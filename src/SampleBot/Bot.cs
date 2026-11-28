@@ -22,7 +22,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private DateTime _lastPotion = DateTime.MinValue;
     // The last healing (or mana) potion and the life (mana) then: a potion heals over several seconds, so another waits.
-    private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue, _lastAntidote = DateTime.MinValue;
+    private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue, _lastAntidote = DateTime.MinValue, _lastStatesLog = DateTime.MinValue;
     private int _lifeAtHealing;
     private bool _retreating;
     private GeneratedAct? _act;
@@ -1847,10 +1847,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
         // resists poison for 30 seconds; one at a time.
-        if (player.HasState(StateId.Poison) && life < 85 && DateTime.UtcNow - _lastAntidote > TimeSpan.FromSeconds(30)
+        // Also, whatever the states read, when a boss whose hits poison (Andariel) is near and she is hurt: the
+        // antidote's resistance takes most of the poison before it lands.
+        var poisonBoss = life < 90 && Enemies(player.Position, 12).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
+            && data.Monsters.Find(m.Class)?.Poisons == true);
+        if (life < 60 && DateTime.UtcNow - _lastStatesLog > TimeSpan.FromSeconds(10) && Enemies(player.Position, 12).Any())
+        {
+            _lastStatesLog = DateTime.UtcNow;
+            Log($"Life {life}%: states [{string.Join(", ", player.States)}].");
+        }
+
+        if ((player.HasState(StateId.Poison) && life < 85 || poisonBoss) && DateTime.UtcNow - _lastAntidote > TimeSpan.FromSeconds(30)
             && InventoryPanel.Drink(this, Ui, PotionType.Antidote))
         {
-            Log($"Life {life}%, poisoned: drinking an antidote.");
+            Log($"Life {life}%, {(player.HasState(StateId.Poison) ? "poisoned" : "a poisoning boss near")}: drinking an antidote.");
             (_lastAntidote, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
             return;
         }

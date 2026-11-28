@@ -227,6 +227,7 @@ public sealed class GameDatabase
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
+                Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
                 ResistancesHell = ReadResistances(t, r, "(H)"),

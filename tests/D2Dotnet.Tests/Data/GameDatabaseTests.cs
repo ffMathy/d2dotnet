@@ -340,6 +340,9 @@ public class GameDatabaseTests
         Assert.True(db.Monsters.Find(MonsterId.Ghost)?.DrainsMana);
         Assert.True(db.Monsters.Find(MonsterId.Wraith)?.DrainsMana);
         Assert.False(db.Monsters.Find(MonsterId.Fallen)?.DrainsMana);
+        // Andariel's hits poison (El1Type "pois"); a Fallen's do not.
+        Assert.True(db.Monsters.Find(MonsterId.Andariel)?.Poisons);
+        Assert.False(db.Monsters.Find(MonsterId.Fallen)?.Poisons);
         Assert.Equal("Bishibosh", db.SuperUniques[0].Code);
         Assert.Equal((8, 9, 0), db.SuperUniques[0].Mods); // magic resistant, fire enchanted
         Assert.Equal("dru", db.ClassOf("pelt"));
