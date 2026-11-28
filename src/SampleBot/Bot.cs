@@ -469,13 +469,27 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private void TakeWarp(RouteStep step, bool fight, Point? entry = null)
     {
         var grid = new MapGrid(step.From);
-        var exit = step.Exits.MinBy(e => Distance(Player().Position, step.From.ToWorld(e.Position)));
+        // The nearest way in, but not one that would not take her before (Lut Gholein's trap door by a guard: the other
+        // way into the sewers works), while there is another.
+        var exits = step.Exits.Where(e => !_failedWarps.Contains((step.From.Id, step.From.ToWorld(e.Position)))).ToList();
+        var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Distance(Player().Position, step.From.ToWorld(e.Position)));
         var warp = step.From.ToWorld(exit.Position);
         // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
         if (!reader.ReadWarps().Any(w => Distance(w.Position, warp) <= 40))
             WalkTo(grid, warp, arriveWithin: 6, fight);
-        EnterWarp(warp, step.To.Id, entry);
+        try
+        {
+            EnterWarp(warp, step.To.Id, entry);
+        }
+        catch (Stuck) when (step.Exits.Count > 1)
+        {
+            _failedWarps.Add((step.From.Id, warp));
+            throw;
+        }
     }
+
+    // Ways into a level that would not take her (by level and map spot), for the rest of the run.
+    private readonly HashSet<(AreaId, Point)> _failedWarps = [];
 
     // Walks into the next level: along the shortest path to the first of its subtiles that is a little way past the
     // border (searched outwards from the player, so a fenced town is entered through its gate), until the game says
