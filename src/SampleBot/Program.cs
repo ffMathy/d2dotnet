@@ -260,6 +260,52 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_PRESS") is { Length: > 0 } pressKeys)
+{
+    // Presses keys (hex virtual-key codes, comma separated) with the cursor on the player, then shows what changed.
+    var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+    var me = bot.Player();
+    bot.Aim(me.Position, me.Position, 0);
+    foreach (var key in pressKeys.Split(','))
+    {
+        bot.Input.PressKey(Convert.ToInt32(key, 16));
+        Thread.Sleep(400);
+    }
+
+    Thread.Sleep(1000);
+    bot.Screenshot("pressed");
+    var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+    Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; gone: [{string.Join(", ", shownBefore.Except(shownAfter))}]; mercenary {reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Class.ToString() ?? "none"}; gold {reader.ReadInventory().Gold}.");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
+{
+    // The hireling NPC's menu and what its option opens: the widgets shown before and after, and screenshots.
+    var npc = bot.Town == AreaId.LutGholein ? MonsterId.Greiz : MonsterId.Kashya;
+    bot.TravelTo(bot.Town);
+    var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+    Console.WriteLine($"Mercenary now: {reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Class.ToString() ?? "none"}; dialog: {bot.OpenDialog(npc)}");
+    Thread.Sleep(800);
+    bot.Screenshot("hire-menu");
+    var me = bot.Player();
+    bot.Aim(me.Position, me.Position, 0);
+    bot.Input.PressKey(0x24);
+    for (var i = 0; i < int.Parse(hireOption); i++)
+    {
+        Thread.Sleep(120);
+        bot.Input.PressKey(Native.VkDown);
+    }
+
+    Thread.Sleep(120);
+    bot.Input.PressKey(Native.VkReturn);
+    Thread.Sleep(1500);
+    bot.Screenshot("hire-after");
+    var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+    Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; gone: [{string.Join(", ", shownBefore.Except(shownAfter))}]; menus {reader.ReadMenus()}.");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_STATES") == "1")
 {
     // The player's stat block before and after an antidote (the Antidote state, 178, for 30 s): which words change

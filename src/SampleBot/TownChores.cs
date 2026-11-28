@@ -44,6 +44,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             FreeBeltForHealing();
             WithdrawForPotions();
             Repair();
+            HireMercenary();
             InventoryPanel.RefillBelt(bot, ui);
             Sell();
             bot.CloseDialog();
@@ -334,6 +335,55 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             bot.Failure($"Could not repair at {smith}.");
             // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
             _noRepairUntil = DateTime.UtcNow.AddMinutes(30);
+        bot.CloseDialog();
+    }
+
+    // ---- The mercenary ----
+
+    private static DateTime _noHireUntil = DateTime.MinValue;
+
+    /// <summary>
+    /// Hires a mercenary at the town's hireling NPC (Kashya, Greiz, Asheara, Qual-Kehk) when none follows the player:
+    /// it takes the hits that would bring her life down. The NPC's second option ("Hire") opens the list
+    /// (HireMenuPanel); Return hires the first, selected one. Only with 2000 gold or more, stash included.
+    /// </summary>
+    public void HireMercenary()
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) || DateTime.UtcNow < _noHireUntil
+            || inventory.Gold + inventory.StashGold.Sum() < 2000)
+            return;
+        MonsterId? hireling = bot.Town switch
+        {
+            AreaId.RogueEncampment => MonsterId.Kashya,
+            AreaId.LutGholein => MonsterId.Greiz,
+            AreaId.KurastDocks => MonsterId.Asheara,
+            AreaId.Harrogath => MonsterId.QualKehk,
+            _ => null,
+        };
+        if (hireling is not { } npc)
+            return;
+        bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+        if (Shop.ChooseOption(bot, npc, () => bot.Reader.IsWidgetShown("HireMenuPanel") || Hired(), settle: 2))
+        {
+            if (!Hired())
+            {
+                bot.Input.PressKey(Native.VkReturn);
+                Wait(Hired, 3);
+            }
+        }
+
+        if (Hired())
+        {
+            Bot.Log($"Hired a mercenary at {npc}.");
+            bot.Proof("hired a mercenary");
+        }
+        else
+        {
+            bot.Failure($"Could not hire a mercenary at {npc}.");
+            _noHireUntil = DateTime.UtcNow.AddMinutes(20);
+        }
+
         bot.CloseDialog();
     }
 
