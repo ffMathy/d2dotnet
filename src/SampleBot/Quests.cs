@@ -281,7 +281,23 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
     {
         Bot.Log($"To {nextTown} with {guide}.");
         bot.TravelTo(bot.Town);
-        if (!Shop.ChooseOption(bot, guide, () => bot.Reader.ReadMainPlayer()?.Area == nextTown || bot.Reader.ReadMenus().LoadingScreen, settle: 3))
+        // The act's closing cinematic plays once the way is picked (three and a half minutes for Act 1's): skipped with
+        // Space every 3 seconds while no menu is open (Space only closes panels in the game; Escape would open its menu).
+        var nextSkip = DateTime.UtcNow.AddSeconds(3);
+        bool Arrived()
+        {
+            if (bot.Reader.ReadMainPlayer()?.Area == nextTown || bot.Reader.ReadMenus().LoadingScreen)
+                return true;
+            if (DateTime.UtcNow >= nextSkip && !bot.Reader.ReadMenus().NpcInteract)
+            {
+                bot.Input.PressKey(0x20);
+                nextSkip = DateTime.UtcNow.AddSeconds(3);
+            }
+
+            return false;
+        }
+
+        if (!Shop.ChooseOption(bot, guide, Arrived, settle: 3))
             throw new Stuck($"Could not pick {guide}'s way to {nextTown}.");
         bot.WaitForArea(nextTown, seconds: 20);
         bot.Proof($"in {nextTown}");
