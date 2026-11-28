@@ -1279,7 +1279,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // player fights a melee boss such as the Smith; the others a few times a fight.
             // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
             // (By the strongest at arm's length, not only the target: Andariel beside her while she casts at a shaman.)
-            var strongest = Enemies(player.Position, 4).Append(monster)
+            // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
+            var bossNear = Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
+            var strongest = Enemies(player.Position, 4).Concat(bossNear).Append(monster)
                 .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
             var kiteLimit = strongest.Type switch
             {
@@ -1287,10 +1289,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 MonsterType.Champion => 10,
                 _ => 3,
             };
-            if ((kites < kiteLimit && Enemies(player.Position, 4).Any() || drainerKites < 8 && drainerClose)
+            if ((kites < kiteLimit && (Enemies(player.Position, 4).Any() || bossNear.Count > 0) || drainerKites < 8 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
-                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 11 : 8))
-                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 14) is { Count: > 1 } away)
+                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) || m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
+                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
             {
                 if (drainerClose)
                     drainerKites++;
