@@ -343,6 +343,9 @@ public class GameDatabaseTests
         // Andariel's hits poison (El1Type "pois"); a Fallen's do not.
         Assert.True(db.Monsters.Find(MonsterId.Andariel)?.Poisons);
         Assert.False(db.Monsters.Find(MonsterId.Fallen)?.Poisons);
+        // The Staff of Kings is a staff (type "staf") with the quest column set; a plain staff is not.
+        Assert.True(db.Items.Find(ItemId.StaffOfKings)?.IsQuest);
+        Assert.False(db.Items.Find(ItemId.ShortStaff)?.IsQuest);
         Assert.Equal("Bishibosh", db.SuperUniques[0].Code);
         Assert.Equal((8, 9, 0), db.SuperUniques[0].Mods); // magic resistant, fire enchanted
         Assert.Equal("dru", db.ClassOf("pelt"));

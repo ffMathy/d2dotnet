@@ -207,6 +207,9 @@ public sealed record ItemInfo(
 
     /// <summary>The <c>2handed</c> column is set: the weapon takes both hands.</summary>
     public bool IsTwoHanded { get; init; }
+
+    /// <summary>The <c>quest</c> column is set: a quest item (the Staff of Kings, the Amulet of the Viper, the Horadric Cube...).</summary>
+    public bool IsQuest { get; init; }
 }
 
 

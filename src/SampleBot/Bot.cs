@@ -794,6 +794,42 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
     }
 
+    /// <summary>
+    /// Drops carried items at the player's feet until an item of <paramref name="width"/> by <paramref name="height"/>
+    /// fits: those to sell first, then other unkept items, then spare potions (never tomes, scrolls, quest items or
+    /// good charms). A quest item is never left lying for want of room (a full inventory left the Staff of Kings).
+    /// </summary>
+    public void MakeRoomFor(int width, int height)
+    {
+        for (var dropped = 0; dropped < 8; dropped++)
+        {
+            var inventory = reader.ReadInventory();
+            if (TownChores.Fits(inventory.Items, width, height))
+                return;
+            var player = Player();
+            var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+            var drop = inventory.Items
+                .Where(i => i.Location == ItemLocation.Inventory && !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion)
+                            && !Items.IsGoodCharm(i, player))
+                .OrderBy(i => Items.IsToSell(i, player, equipped) ? 0 : i.IsPotion ? 2 : 1)
+                .ThenByDescending(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1))
+                .FirstOrDefault();
+            if (drop is null)
+                return;
+            InventoryPanel.Open(this);
+            Ui.ClickRightPanel(InventoryPanel.CentreOf(drop));
+            var deadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Id == drop.Id && i.Location == ItemLocation.Cursor))
+                Thread.Sleep(100);
+            InventoryPanel.Close(this);
+            Aim(Player().Position, Player().Position, aimHeight: 0);
+            input.LeftClick();
+            Thread.Sleep(400);
+            _unreachableItems.Add(drop.Id);
+            Log($"Dropped {drop.Class} to make room for a {width}x{height} quest item.");
+        }
+    }
+
     /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
     public void ClosePanels()
     {
@@ -1770,6 +1806,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (Distance(player.Position, item.Position) > 3)
                 WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
             Step = $"{step} (picking up {item.Class})";
+            if (QuestItems.Contains(item.Class) || item.IsQuestItem)
+                MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1);
 
             // The item clicked through the game's memory (see ClickTargets).
             var clicked = Clicks.Click("Item", UnitType.Item, item.Id, item.Position, null, (0, -5));

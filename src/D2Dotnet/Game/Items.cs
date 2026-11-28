@@ -171,8 +171,8 @@ public sealed record Item
     /// <summary>A healing, mana or rejuvenation potion.</summary>
     public bool IsPotion => IsHealingPotion || IsManaPotion || IsRejuvenationPotion;
 
-    /// <summary>A quest item (item type <c>ques</c>).</summary>
-    public bool IsQuestItem => IsType(ItemTypeCode.Quest);
+    /// <summary>A quest item: item type <c>ques</c>, or the <c>quest</c> column set (the Staff of Kings is a staff).</summary>
+    public bool IsQuestItem => IsType(ItemTypeCode.Quest) || Info is { IsQuest: true };
 
     /// <summary>True when the item is a potion of <paramref name="type"/>.</summary>
     public bool IsPotionOf(PotionType type) => type switch
