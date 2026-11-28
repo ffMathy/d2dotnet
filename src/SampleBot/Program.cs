@@ -260,6 +260,15 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_RECOVER") == "1")
+{
+    // To town, and the quest items lying there picked up.
+    bot.TravelTo(bot.Town);
+    bot.RecoverQuestItems();
+    Console.WriteLine($"Horadric Staff carried: {bot.HasItem(ItemId.HoradricStaff)}.");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_PRESS") is { Length: > 0 } pressKeys)
 {
     // Presses keys (hex virtual-key codes, comma separated) with the cursor on the player, then shows what changed.

@@ -39,6 +39,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         try
         {
             // Gold is stashed last: what selling brings in pays for the potions first.
+            bot.RecoverQuestItems();
             Identify();
             WearUpgrades();
             FreeBeltForHealing();

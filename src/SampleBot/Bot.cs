@@ -783,6 +783,21 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Thread.Sleep(300);
         }
 
+        // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
+        // goes to the ground in its stead (a transmuted Horadric Staff was dropped in town).
+        if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && held.IsQuestItem
+            && SwapPlace(held) is { } swap)
+        {
+            Ui.ClickRightPanel(InventoryPanel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
+            Thread.Sleep(400);
+            Log($"No room for {held.Class}: swapped it in for {swap.Out.Class}.");
+            if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
+            {
+                held = now;
+                _unreachableItems.Add(now.Id);
+            }
+        }
+
         InventoryPanel.Close(this);
         if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor))
         {
@@ -792,6 +807,33 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Thread.Sleep(300);
             Log($"No room for {held.Class}: dropped it.");
         }
+    }
+
+    // Where the held item can go in for exactly one droppable item (the game swaps them): the cell, and that item.
+    private ((int X, int Y) Cell, Item Out)? SwapPlace(Item held)
+    {
+        int width = held.Info?.InventoryWidth ?? 1, height = held.Info?.InventoryHeight ?? 1;
+        var inventory = reader.ReadInventory();
+        var player = Player();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        bool Droppable(Item i) => !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion) && !Items.IsGoodCharm(i, player);
+        bool Covers(Item i, int x, int y) =>
+            i.Position.X < x + width && x < i.Position.X + (i.Info?.InventoryWidth ?? 1)
+            && i.Position.Y < y + height && y < i.Position.Y + (i.Info?.InventoryHeight ?? 1);
+        ((int X, int Y) Cell, Item Out)? best = null;
+        for (var x = 0; x + width <= 10; x++)
+        {
+            for (var y = 0; y + height <= 4; y++)
+            {
+                var under = carried.Where(i => Covers(i, x, y)).ToList();
+                if (under is [var only] && Droppable(only)
+                    && (best is null || (Items.IsToSell(only, player, equipped) && !Items.IsToSell(best.Value.Out, player, equipped))))
+                    best = ((x, y), only);
+            }
+        }
+
+        return best;
     }
 
     /// <summary>
@@ -1782,6 +1824,26 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems { get; } = [];
+
+    /// <summary>
+    /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
+    /// up: a quest item left lying is lost with the game.
+    /// </summary>
+    public void RecoverQuestItems()
+    {
+        var lying = reader.ReadInventory().Items
+            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
+            .OrderBy(i => Distance(Player().Position, i.Position))
+            .ToList();
+        foreach (var item in lying.Take(3))
+        {
+            Log($"The {item.Class} lies at {item.Position}: picking it up.");
+            QuestItems.Add(item.Class);
+            if (Distance(Player().Position, item.Position) > 3)
+                WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
+            PickUpNearby(6);
+        }
+    }
 
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
     public void PickUpNearby(int range = 15)
