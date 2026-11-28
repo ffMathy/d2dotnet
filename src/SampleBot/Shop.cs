@@ -207,7 +207,9 @@ internal static class Shop
         var inventory = bot.Reader.ReadInventory();
         var (room, spare) = PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
-        if ((room + spare <= 0 && !tomes) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
+        // (Antidotes missing count too, with the gold for them.)
+        var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes && inventory.Gold >= 500;
+        if ((room + spare <= 0 && !tomes && !antidotesMissing) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
             return;
         var vendor = PotionVendor(bot.Town);
         if (!OpenTrade(bot, vendor))

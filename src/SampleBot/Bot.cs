@@ -1243,7 +1243,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
             // player fights a melee boss such as the Smith; the others a few times a fight.
             // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
-            var kiteLimit = monster.Type switch
+            // (By the strongest at arm's length, not only the target: Andariel beside her while she casts at a shaman.)
+            var strongest = Enemies(player.Position, 4).Append(monster)
+                .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
+            var kiteLimit = strongest.Type switch
             {
                 MonsterType.Unique or MonsterType.SuperUnique => 40,
                 MonsterType.Champion => 10,
