@@ -1925,7 +1925,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // Out of mana with nothing to drink for it: a caster cannot fight. With no monster near, mana comes back on its
         // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-            && mana < 5 && !_retreating && !Healers.ContainsKey(player.Area) && player.Class == CharacterClass.Sorceress)
+            && mana < 5 && !_retreating && !Healers.ContainsKey(player.Area) && player.Class == CharacterClass.Sorceress
+            // (One in the inventory is drunk below instead.)
+            && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
         {
             if (Enemies(player.Position, 10).Any())
                 throw new LowLife($"Mana is at {mana}% with monsters near, and the belt has no mana potion left.");
