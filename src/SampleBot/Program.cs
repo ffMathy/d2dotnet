@@ -260,6 +260,86 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_MOVES") == "1")
+{
+    // A force move 6 subtiles each way: where the player ends up (to see whether something holds her).
+    foreach (var (dx, dy) in new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (4, 4), (-4, -4) })
+    {
+        var from = reader.ReadMainPlayer()!.Position;
+        var moved = bot.MoveTo(new Point(from.X + dx, from.Y + dy));
+        Console.WriteLine($"({dx}, {dy}) from {from}: {(moved ? "moved" : "did not")}, now {reader.ReadMainPlayer()!.Position}, walkable target {bot.GridHere().IsWalkable(new Point(from.X + dx, from.Y + dy))}.");
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_OPENDOOR") == "1")
+{
+    // The nearest closed door clicked at its selection box's middle (game data), with no hover check; is it open after?
+    var me = reader.ReadMainPlayer()!;
+    if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).MinBy(o => Bot.Distance(me.Position, o.Position)) is { } door
+        && game.Data.Objects.Find(door.Class) is { } info)
+    {
+        // Back a few steps first (standing in the door's swing may keep it shut).
+        foreach (var (dx, dy) in new[] { (0, -6), (0, 6), (6, 0), (-6, 0) })
+        {
+            if (Bot.Distance(reader.ReadMainPlayer()!.Position, door.Position) >= 6)
+                break;
+            var from = reader.ReadMainPlayer()!.Position;
+            var to = new Point(from.X + dx, from.Y + dy);
+            if (Bot.Distance(to, door.Position) > Bot.Distance(from, door.Position))
+                bot.MoveTo(to);
+        }
+
+        me = reader.ReadMainPlayer()!;
+        var at = bot.Window.ToScreen(me.Position, door.Position, info.Selection.Centre);
+        Console.WriteLine($"{door.Class} at {door.Position}, {Bot.Distance(me.Position, door.Position):F0} away: clicking {at}, hovered there: {bot.Input.Peek(at, reader.ReadHover)}.");
+        bot.Input.AimAt(at);
+        bot.Input.LeftClick();
+        Thread.Sleep(2500);
+        var now = reader.ReadObjects().FirstOrDefault(o => o.Id == door.Id);
+        Console.WriteLine($"Selectable after: {now?.IsSelectable}; the player at {reader.ReadMainPlayer()!.Position}.");
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_CLICKBOX") == "1")
+{
+    // For the objects and warps near: the screen point of their selection box's middle (game data), with and without
+    // the draw offset, and what the game says is under the cursor there.
+    var me = reader.ReadMainPlayer()!;
+    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(me.Position, o.Position) <= 20 && (o.IsDoor || o.IsChest || o.IsWaypoint || o.IsShrine)).Take(6))
+    {
+        var info = game.Data.Objects.Find(o.Class);
+        if (info is null)
+            continue;
+        var c = info.Selection.Centre;
+        var variants = new (string Name, (int X, int Y) At)[]
+        {
+            ("box", bot.Window.ToScreen(me.Position, o.Position, c)),
+            ("box+offset px", bot.Window.ToScreen(me.Position, o.Position, (c.X + info.DrawOffset.X, c.Y + info.DrawOffset.Y))),
+            ("box+offset subtiles", bot.Window.ToScreen(me.Position, new Point(o.Position.X + info.DrawOffset.X, o.Position.Y + info.DrawOffset.Y), c)),
+            ("spot", bot.Window.ToScreen(me.Position, o.Position)),
+        };
+        foreach (var (name, at) in variants)
+        {
+            var hover = bot.Input.Peek(at, reader.ReadHover);
+            Console.WriteLine($"{o.Class} {o.Id.Value} at {o.Position} (box {info.Selection}, offset {info.DrawOffset}), {name} {at}: {(hover is { } h && h.Id == o.Id ? "HOVERED" : $"{hover?.Type} {hover?.Id.Value}")}");
+        }
+    }
+
+    foreach (var w in reader.ReadWarps().Where(w => Bot.Distance(me.Position, w.Position) <= 25).Take(3))
+    {
+        var info = game.Data.Warps.Find(w.Class);
+        var at = bot.Window.ToScreen(me.Position, w.Position, info?.Selection.Centre ?? (0, 0));
+        var hover = bot.Input.Peek(at, reader.ReadHover);
+        Console.WriteLine($"warp {w.Class} {info?.Name} at {w.Position} (box {info?.Selection}) {at}: {(hover is { } h && h.Id == w.Id ? "HOVERED" : $"{hover?.Type} {hover?.Id.Value}")}");
+    }
+
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_SWEEP") == "1")
 {
     // Moves the cursor over the screen in 50 pixel steps and lists what the game says is under it (finds warps and

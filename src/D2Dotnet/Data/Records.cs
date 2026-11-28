@@ -108,7 +108,30 @@ public sealed record SuperUniqueInfo(int Index, string Code, string NameKey, str
 /// <param name="HasCollision">The <c>HasCollision0</c> column is set.</param>
 /// <param name="Selectable">The <c>Selectable0</c> column is set.</param>
 /// <param name="OperateFn">The <c>OperateFn</c> column.</param>
-public sealed record ObjectInfo(ObjectId Id, string NameKey, int SizeX, int SizeY, bool HasCollision, bool Selectable, int OperateFn);
+public sealed record ObjectInfo(ObjectId Id, string NameKey, int SizeX, int SizeY, bool HasCollision, bool Selectable, int OperateFn)
+{
+    /// <summary>
+    /// Where the object is clicked: its selection box (the <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c>
+    /// columns), in the original game's pixels from where the object stands (a door: 40 by 40 from 20 left and 80 up).
+    /// </summary>
+    public SelectionBox Selection { get; init; }
+
+    /// <summary>The <c>Xoffset</c> and <c>Yoffset</c> columns: how far the object is drawn from where it stands.</summary>
+    public (int X, int Y) DrawOffset { get; init; }
+}
+
+/// <summary>A box to click, in the original game's pixels (800 by 600) from a unit's spot; empty when all zero.</summary>
+public readonly record struct SelectionBox(int Left, int Top, int Width, int Height)
+{
+    /// <summary>True when the table gives no box.</summary>
+    public bool IsEmpty => Width == 0 && Height == 0;
+
+    /// <summary>The middle of the box, in the original game's pixels from the unit's spot (y up is negative).</summary>
+    public (int X, int Y) Centre => (Left + Width / 2, Top + Height / 2);
+}
+
+/// <summary>A row of lvlwarp.txt: a kind of level warp (stairs, a cave mouth) and its selection box.</summary>
+public sealed record WarpInfo(int Id, string Name, SelectionBox Selection);
 
 /// <summary>The excel table a base item comes from.</summary>
 public enum ItemKind

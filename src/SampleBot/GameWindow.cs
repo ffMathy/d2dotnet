@@ -87,6 +87,19 @@ internal sealed class GameWindow
             y + height / 2 + (int)Math.Round((dx + dy) * SubtileHeight * scale) - (int)Math.Round(aimHeight * scale));
     }
 
+    /// <summary>
+    /// Where a point given in the original game's pixels from <paramref name="target"/>'s spot is on screen: a selection
+    /// box's middle (objects.txt, lvlwarp.txt). The original drew a subtile 32 by 16 pixels; this projection draws it
+    /// <see cref="SubtileWidth"/> twice wide, so an original pixel is SubtileWidth / 16 of the reference pixels.
+    /// </summary>
+    public (int X, int Y) ToScreen(Point player, Point target, (int X, int Y) originalPixels)
+    {
+        var (_, _, _, height) = ClientArea();
+        var (x, y) = ToScreen(player, target);
+        var scale = height / ReferenceHeight * SubtileWidth / 16;
+        return (x + (int)Math.Round(originalPixels.X * scale), y + (int)Math.Round(originalPixels.Y * scale));
+    }
+
     /// <summary>True when the screen point is in the client area, clear of its edges and of the bottom panel.</summary>
     public bool IsClickable((int X, int Y) point)
     {

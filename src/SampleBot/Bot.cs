@@ -793,7 +793,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
             foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
-                grid.Open(door.Position, radius: 2);
+            {
+                // A door that would not open (the game never takes a click on it: one in Andariel's level) is a wall.
+                if (_stuckDoors.Contains((Player().Area, door.Position)) && door.IsSelectable)
+                    grid.Block(door.Position, radius: 2);
+                else
+                    grid.Open(door.Position, radius: 2);
+            }
 
             // Not fighting (a retreat): keep away from the monsters where the map leaves room.
             var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
@@ -910,14 +916,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         var me = Player().Position;
         var ahead = path.Take(StepLength + 6).ToList();
+        var area = Player().Area;
         if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(me, o.Position) <= 15
+                && !_stuckDoors.Contains((area, o.Position))
                 && ahead.Any(p => Distance(p, o.Position) <= 3)).MinBy(o => Distance(me, o.Position)) is not { } door)
             return;
         Log($"Opening a {door.Class} at {door.Position}.");
         _openingDoor = true;
         try
         {
-            UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
+            if (!UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))
+            {
+                // Not opened: a wall from now on in this level, and the way goes round it.
+                Log($"The {door.Class} at {door.Position} does not open: going round it.");
+                _stuckDoors.Add((area, door.Position));
+                GridHere().Block(door.Position, radius: 2);
+                throw new Stuck($"The {door.Class} at {door.Position} does not open.");
+            }
         }
         finally
         {
@@ -926,6 +941,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private bool _openingDoor;
+
+    // Doors that would not open, by level (the same game's layout; a new game keeps the same map).
+    private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;

@@ -31,6 +31,7 @@ public sealed class GameDatabase
     private readonly Lazy<GameTable<MonsterId, MonsterInfo>> _monsters;
     private readonly Lazy<GameTable<int, SuperUniqueInfo>> _superUniques;
     private readonly Lazy<GameTable<ObjectId, ObjectInfo>> _objects;
+    private readonly Lazy<GameTable<int, WarpInfo>> _warps;
     private readonly Lazy<GameTable<ItemId, ItemInfo>> _items;
     private readonly Lazy<IReadOnlyDictionary<string, ItemInfo>> _itemsByCode;
     private readonly Lazy<GameTable<string, ItemTypeInfo>> _itemTypes;
@@ -50,6 +51,7 @@ public sealed class GameDatabase
         _monsters = new(LoadMonsters, Once);
         _superUniques = new(LoadSuperUniques, Once);
         _objects = new(LoadObjects, Once);
+        _warps = new(LoadWarps, Once);
         _items = new(LoadItems, Once);
         _itemsByCode = new(() => new GameTable<string, ItemInfo>(Items, i => i.Code, StringComparer.Ordinal).ByKey, Once);
         _itemTypes = new(LoadItemTypes, Once);
@@ -72,6 +74,9 @@ public sealed class GameDatabase
 
     /// <summary>superuniques.txt by <see cref="SuperUniqueInfo.Index"/>.</summary>
     public GameTable<int, SuperUniqueInfo> SuperUniques => _superUniques.Value;
+
+    /// <summary>lvlwarp.txt by its <c>Id</c> (a warp unit's class).</summary>
+    public GameTable<int, WarpInfo> Warps => _warps.Value;
 
     /// <summary>objects.txt by <see cref="ObjectId"/>.</summary>
     public GameTable<ObjectId, ObjectInfo> Objects => _objects.Value;
@@ -258,10 +263,26 @@ public sealed class GameDatabase
         int id = t.FindColumn("*ID", "Id"), nameKey = t.GetRequiredColumnIndex("Name");
         int sizeX = t.GetColumnIndex("SizeX"), sizeY = t.GetColumnIndex("SizeY"), collision = t.GetColumnIndex("HasCollision0");
         int selectable = t.GetColumnIndex("Selectable0"), operate = t.GetColumnIndex("OperateFn");
+        int left = t.GetColumnIndex("Left"), top = t.GetColumnIndex("Top"), width = t.GetColumnIndex("Width"), height = t.GetColumnIndex("Height");
+        int xOffset = t.GetColumnIndex("Xoffset"), yOffset = t.GetColumnIndex("Yoffset");
         var records = GameRows(t).Select((r, i) => new ObjectInfo(
             (ObjectId)(id < 0 ? i : t.ParseInt32(r, id)), t.GetString(r, nameKey), Optional(t, r, sizeX), Optional(t, r, sizeY),
-            Flag(t, r, collision), Flag(t, r, selectable), Optional(t, r, operate)));
+            Flag(t, r, collision), Flag(t, r, selectable), Optional(t, r, operate))
+        {
+            Selection = new SelectionBox(Optional(t, r, left), Optional(t, r, top), Optional(t, r, width), Optional(t, r, height)),
+            DrawOffset = (Optional(t, r, xOffset), Optional(t, r, yOffset)),
+        });
         return new GameTable<ObjectId, ObjectInfo>(records, o => o.Id);
+    }
+
+    private GameTable<int, WarpInfo> LoadWarps()
+    {
+        var t = GetRequiredTable("lvlwarp");
+        int id = t.GetRequiredColumnIndex("Id"), name = t.GetColumnIndex("Name");
+        int x = t.GetColumnIndex("SelectX"), y = t.GetColumnIndex("SelectY"), dx = t.GetColumnIndex("SelectDX"), dy = t.GetColumnIndex("SelectDY");
+        var records = GameRows(t, id).Select(r => new WarpInfo(t.ParseInt32(r, id), name < 0 ? "" : t.GetString(r, name),
+            new SelectionBox(Optional(t, r, x), Optional(t, r, y), Optional(t, r, dx), Optional(t, r, dy))));
+        return new GameTable<int, WarpInfo>(records, w => w.Id);
     }
 
     private GameTable<ItemId, ItemInfo> LoadItems()
