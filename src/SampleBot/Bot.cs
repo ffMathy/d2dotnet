@@ -1669,7 +1669,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
     public double LowestDurability() =>
-        reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped)
+        reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped && i.GetStat(StatId.Durability) is not null)
+            // (An item whose durability does not read is not counted as broken: heavy gloves read "/8", and the smith
+            // then has nothing to repair.)
             .Select(i => (Now: i.GetStat(StatId.Durability) ?? 0, Max: i.GetStat(StatId.MaxDurability) ?? 0))
             .Where(d => d.Max > 0).Select(d => (double)d.Now / d.Max).DefaultIfEmpty(1).Min();
 

@@ -46,11 +46,34 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
             // Stalker) is the level's only super unique.
             bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target : m.Type == MonsterType.SuperUnique);
             bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsBoss));
-            if (bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
+            // Fought until dead: a fight ends when the boss is out of sight a moment (Andariel's "lost after 0.9 s"),
+            // so back to where it was last seen, and again.
+            Point? lastSeen = null;
+            for (var round = 0; round < 5; round++)
             {
-                Bot.Log($"{name} found.");
-                bot.Proof($"{name} found");
-                bot.Fight(found.Id, seconds: 120);
+                if (bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
+                {
+                    if (round == 0)
+                    {
+                        Bot.Log($"{name} found.");
+                        bot.Proof($"{name} found");
+                    }
+
+                    if (found.LifePercent == 0)
+                        break;
+                    lastSeen = found.Position;
+                    bot.Fight(found.Id, seconds: 120);
+                }
+                else if (lastSeen is { } spot)
+                {
+                    bot.WalkTo(bot.GridHere(), spot, arriveWithin: 10, fight: true, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
+                    if (!bot.Reader.ReadMonsters().Any(IsBoss))
+                        break;
+                }
+                else
+                {
+                    break;
+                }
             }
         }
         else
