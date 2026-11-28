@@ -261,6 +261,26 @@ public sealed class BlockTests
         Assert.True(grid.IsWalkable(new Point(2, 2)));
         Assert.Throws<ArgumentOutOfRangeException>(() => grid.Block(new Point(0, 0), -1));
     }
+
+    [Fact]
+    public void Open_MakesASolidDoorwayWalkable_SoPathsGoThroughIt()
+    {
+        // A wall down the middle (x 2) with the doorway at (2, 2) held as solid, as the map holds a closed door.
+        var cells = new ushort[25];
+        for (var y = 0; y < 5; y++)
+            cells[y * 5 + 2] = CollisionMap.BlockPlayer;
+        var level = new MapLevel { Id = AreaId.JailLevel1, Bounds = new Rect(0, 0, 1, 1), Collision = new CollisionMap(5, 5, cells) };
+        var grid = new MapGrid(level);
+        Assert.Null(grid.FindPath(new Point(0, 2), new Point(4, 2)));
+
+        grid.Open(new Point(2, 2));
+        Assert.True(grid.IsWalkable(new Point(2, 2)));
+        Assert.Contains(new Point(2, 2), grid.FindPath(new Point(0, 2), new Point(4, 2))!);
+
+        grid.Block(new Point(2, 2));
+        Assert.False(grid.IsWalkable(new Point(2, 2))); // a block still wins
+        Assert.Throws<ArgumentOutOfRangeException>(() => grid.Open(new Point(0, 0), -1));
+    }
 }
 
 /// <summary>Paths with an extra cost per subtile.</summary>

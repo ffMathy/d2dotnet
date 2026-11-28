@@ -772,6 +772,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 return;
             Step = $"walking to {target} (finding the path)";
 
+            // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
+            foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
+                grid.Open(door.Position, radius: 2);
+
             // Not fighting (a retreat): keep away from the monsters where the map leaves room.
             var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
             var path = (dangers.Count > 0 ? grid.FindPath(Player().Position, target, p => Danger(p, dangers)) : grid.FindPath(Player().Position, target))

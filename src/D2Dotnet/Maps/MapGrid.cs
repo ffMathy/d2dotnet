@@ -64,9 +64,26 @@ public sealed class MapGrid
 
     /// <summary>True when <paramref name="world"/> is walkable: the collision map says so and it is not <see cref="Block"/>ed.</summary>
     public bool IsWalkable(Point world) =>
-        !_blocked.Contains(world) && LevelAt(world) is { } level && level.Collision!.IsWalkable(level.ToLocal(world));
+        !_blocked.Contains(world) && LevelAt(world) is { } level
+        && (_opened.Contains(world) || level.Collision!.IsWalkable(level.ToLocal(world)));
 
     private readonly HashSet<Point> _blocked = [];
+    private readonly HashSet<Point> _opened = [];
+
+    /// <summary>
+    /// Makes the subtiles within <paramref name="radius"/> of <paramref name="world"/> (Chebyshev distance) walkable,
+    /// for a passage the collision map holds as solid: a closed door, which is opened on the way. <see cref="Block"/>
+    /// still wins.
+    /// </summary>
+    public void Open(Point world, int radius = 0)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(radius);
+        for (var dy = -radius; dy <= radius; dy++)
+        {
+            for (var dx = -radius; dx <= radius; dx++)
+                _opened.Add(new Point(world.X + dx, world.Y + dy));
+        }
+    }
 
     /// <summary>The subtiles <see cref="Block"/> made unwalkable.</summary>
     public IReadOnlyCollection<Point> Blocked => _blocked;
