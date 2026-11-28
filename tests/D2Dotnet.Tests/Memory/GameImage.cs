@@ -180,7 +180,7 @@ internal sealed class GameImage
         WriteStatList(statsEx + 0x30, p.BaseStats);
         WriteStatList(statsEx + 0x88, p.Stats);
         for (var i = 0; i < 6; i++)
-            Memory.WriteU32(statsEx + 0xAD0 + (ulong)(i * 4), p.StateWords[i]);
+            Memory.WriteU32(statsEx + 0xB50 + (ulong)(i * 4), p.StateWords[i]);
         Memory.WriteU64(unit + 0x88, statsEx);
 
         Memory.WriteU64(unit + 0xD8, p.StashOrder);

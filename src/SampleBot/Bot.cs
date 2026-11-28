@@ -1146,6 +1146,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var movesWithoutAttack = 0;
         var kites = 0;
         var drainerKites = 0;
+        var bossKites = 0;
         var lastLife = int.MaxValue;
         var startMana = Player().GetStat(StatId.Mana) ?? 0;
         int? startLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
@@ -1196,6 +1197,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 outcome = "left for a summoner";
                 break;
+            }
+
+            // A boss within 7 (Andariel): away from it before anything else (the rules below would stand and trade blows
+            // beside it): to 11 from it with a clear line back at it, else anywhere 11 from it.
+            if (bossKites < 40
+                && Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList() is { Count: > 0 } bosses
+                && Enemies(player.Position, 30).ToList() is var all
+                && (grid.FindPathTo(player.Position, p => all.All(m => Distance(p, m.Position) >= (bosses.Any(b => b.Id == m.Id) ? 11 : 6))
+                        && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 20)
+                    ?? grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
+            {
+                bossKites++;
+                MoveTo(escape[^1]);
+                continue;
             }
 
             // Hit at arm's length by another (a pack pinning her in a doorway while she moved for a shot at a shaman

@@ -260,6 +260,52 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_STATES") == "1")
+{
+    // The player's stat block before and after an antidote (the Antidote state, 178, for 30 s): which words change
+    // (where the state flags are).
+    var unit = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    // The unit itself and every block a pointer in its first 0x300 bytes leads to.
+    var blocks = new List<(string Name, nuint At)> { ("unit", unit.Address) };
+    for (var o = 0; o < 0x300; o += 8)
+    {
+        var ptr = process.ReadPointer(unchecked(unit.Address + (nuint)o));
+        if (ptr > 0x10000 && ptr < 0x7FFFFFFFFFFF)
+            blocks.Add(($"[unit+0x{o:X}]", ptr));
+    }
+
+    uint[] BlockWords(nuint at)
+    {
+        try
+        {
+            var bytes = process.ReadBytes(at, 0x1000);
+            return Enumerable.Range(0, 0x1000 / 4).Select(i => BitConverter.ToUInt32(bytes, i * 4)).ToArray();
+        }
+        catch (Exception)
+        {
+            return new uint[0x1000 / 4];
+        }
+    }
+
+    var snapshots = blocks.Select(x => BlockWords(x.At)).ToList();
+    Console.WriteLine($"Drank: {InventoryPanel.Drink(bot, bot.Ui, PotionType.Antidote)}; states read before: [{string.Join(", ", reader.ReadMainPlayer()!.States)}].");
+    Thread.Sleep(1500);
+    for (var b = 0; b < blocks.Count; b++)
+    {
+        var after = BlockWords(blocks[b].At);
+        for (var i = 0; i < after.Length; i++)
+        {
+            // A single new bit (a state flag) is what is wanted; counters and positions change too.
+            var diff = snapshots[b][i] ^ after[i];
+            if (diff != 0 && (diff & (diff - 1)) == 0)
+                Console.WriteLine($"  {blocks[b].Name}+0x{i * 4:X}: {snapshots[b][i]:X8} -> {after[i]:X8} (bit {System.Numerics.BitOperations.Log2(diff)})");
+        }
+    }
+
+    Console.WriteLine($"States read after: [{string.Join(", ", reader.ReadMainPlayer()!.States)}].");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_HOVERCLICK") == "1" && hook is not null)
 {
     // The nearest closed door made the hovered unit in memory (written again and again while the click goes), and a
