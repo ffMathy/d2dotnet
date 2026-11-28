@@ -49,7 +49,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
             // Fought until dead: a fight ends when the boss is out of sight a moment (Andariel's "lost after 0.9 s"),
             // so back to where it was last seen, and again.
             Point? lastSeen = null;
-            for (var round = 0; round < 5; round++)
+            for (var round = 0; round < 12; round++)
             {
                 if (bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
                 {
@@ -59,9 +59,18 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
                         bot.Proof($"{name} found");
                     }
 
+                    // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
+                    // up to it first, fighting on the way; only close does 0% mean dead.
+                    lastSeen = found.Position;
+                    if (Bot.Distance(bot.Player().Position, found.Position) > 25)
+                    {
+                        bot.WalkTo(bot.GridHere(), found.Position, arriveWithin: 20, fight: true,
+                            until: () => bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && Bot.Distance(bot.Player().Position, b.Position) <= 20);
+                        continue;
+                    }
+
                     if (found.LifePercent == 0)
                         break;
-                    lastSeen = found.Position;
                     bot.Fight(found.Id, seconds: 120);
                 }
                 else if (lastSeen is { } spot)
