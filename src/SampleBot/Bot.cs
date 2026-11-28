@@ -1097,7 +1097,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             }
         }
 
-        return value + (monster.GetStat(resistance) ?? 0);
+        // The game's own stat, when the monster carries it, already holds the base (monstats) and its modifiers: not
+        // added to the table's (a Burning Dead's 50 fire read as 100, immune, and she hit them with her sword).
+        return monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
     }
 
     // How much further than the fight range summoners are gone for.
