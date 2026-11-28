@@ -1447,7 +1447,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             }
             else if (Distance(player.Position, target.Position) > 5)
             {
-                WalkTo(GridHere(), target.Position, arriveWithin: 4, fight: !_retreating);
+                // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
+                var grid = GridHere();
+                if (grid.FindPathTo(player.Position, p => Distance(p, target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
+                    WalkTo(grid, way[^1], arriveWithin: 1, fight: !_retreating);
+                else if (Distance(player.Position, target.Position) > 10)
+                    WalkTo(grid, target.Position, arriveWithin: 4, fight: !_retreating);
             }
 
             // Points up and around the object, until the game says it is under the cursor; out to its edges for a wide
