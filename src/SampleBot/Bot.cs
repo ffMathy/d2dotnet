@@ -1820,11 +1820,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         // Early, so that the game rarely has to be left: healing below 70%, a rejuvenation below 45%, mana below 30%.
         PotionType? need = life < 45 ? PotionType.Rejuvenation : life < 70 ? PotionType.Healing : mana < 30 ? PotionType.Mana : null;
-        if (need is null)
-            return;
         // A healing potion heals over about 7 seconds: another only once it has done its work, or when life still drops
-        // (10 points below where it was drunk). The same for mana.
+        // (10 points below where it was drunk); meanwhile mana, if low (a caster out of mana among a pack heals in
+        // vain: she cannot cast). The same for mana.
         if (need == PotionType.Healing && DateTime.UtcNow - _lastHealing < TimeSpan.FromSeconds(5) && life > _lifeAtHealing - 10)
+            need = mana < 30 ? PotionType.Mana : null;
+        if (need is null)
             return;
         if (need == PotionType.Mana && DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(5))
             return;
