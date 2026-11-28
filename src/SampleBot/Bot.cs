@@ -1259,6 +1259,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 break;
             }
 
+            // Hit at arm's length by another (a pack pinning her in a doorway while she moved for a shot at a shaman
+            // behind it, her mana full and her life going): the one beside her first, before any walking for the target.
+            if (Distance(player.Position, monster.Position) > 3
+                && Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !IsImmune(player, m)) is { } pressing)
+            {
+                Combat.Attack(this, player, pressing);
+                attacks++;
+                continue;
+            }
+
             // A wall between them: to the nearest spot with a clear shot from a distance, not up to the monster (in
             // cluttered ground the line only clears right next to it); with none near, round the wall towards it.
             // After a few such moves without a cast (the wide check too strict among rocks and bushes), the thin line
