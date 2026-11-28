@@ -240,8 +240,9 @@ internal static class Shop
                 Buy(bot, ui, ItemId.ScrollOfIdentify, 5 - (idTome.GetStat(StatId.Quantity) ?? 0));
 
             Buy(bot, ui, healing, spare);
-            if (caster)
-                Buy(bot, ui, mana, Math.Max(0, SpareHealing - Carried(bot).Count(i => i.IsManaPotion)));
+            // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
+            if (caster && TownChores.FreeCellsOf(Carried(bot)) >= 4)
+                Buy(bot, ui, mana, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion)));
         }
         finally
         {
@@ -297,6 +298,9 @@ internal static class Shop
 
     // How many healing potions to carry in the inventory besides the belt.
     private const int SpareHealing = 6;
+
+    // How many mana potions a caster carries in the inventory besides the belt.
+    private const int SpareMana = 8;
 
     private static List<Item> Carried(Bot bot) => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

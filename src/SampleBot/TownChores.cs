@@ -353,9 +353,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var toSell = Carried().Where(i => rules.IsToSell(i, player, equipped)).ToList();
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
-        var potions = Carried().Where(i => i.IsPotion && !i.IsRejuvenationPotion).OrderByDescending(i => i.Class).ToList();
-        var rejuvenations = Carried().Count(i => i.IsRejuvenationPotion);
-        toSell.AddRange(potions.Skip(Math.Max(0, PotionReserve - rejuvenations)));
+        // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):
+        // up to 12 healing and 10 mana kept, the strongest of each.
+        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(12));
+        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(10));
         if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8))
             return;
 
