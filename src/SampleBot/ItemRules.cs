@@ -66,6 +66,9 @@ internal sealed class ItemRules(GameDatabase data)
     {
         if (!item.IsIdentified && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
             return null;
+        // Broken (no durability left: the stat is gone): worth nothing worn, so anything for the slot replaces it.
+        if (IsBroken(item))
+            return 0;
         var caster = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
         double Stat(StatId id) => item.GetStat(id) ?? 0;
         // Life and mana bonuses on items are kept in 1/256 points.
@@ -98,6 +101,10 @@ internal sealed class ItemRules(GameDatabase data)
 
         return score;
     }
+
+    /// <summary>True when the item wears out and has no durability left (a broken item does nothing worn).</summary>
+    public static bool IsBroken(Item item) =>
+        (item.GetStat(StatId.MaxDurability) ?? 0) > 0 && (item.GetStat(StatId.Durability) ?? 0) == 0;
 
     /// <summary>True for items picked up and kept whatever they are worth: gold, potions, the Identify and Town Portal scrolls.</summary>
     public static bool IsSupply(Item item) =>
