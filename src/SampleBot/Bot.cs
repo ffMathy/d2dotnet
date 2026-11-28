@@ -159,24 +159,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (Distance(here, corpse.Position) is < 3 or > 5
                 && grid.FindPathTo(here, p => Distance(p, corpse.Position) is >= 3 and <= 5 && (attempt == 0 || Distance(p, here) >= 2), maxLength: 200) is { Count: > 1 } way)
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
-            var clicked = false;
-            foreach (var offset in new[] { new Point(0, 0), new Point(1, 0), new Point(0, 1), new Point(-1, 0), new Point(0, -1) })
-            {
-                foreach (var height in new[] { 10, 25, 0, 40 })
-                {
-                    var aim = Aim(Player().Position, new Point(corpse.Position.X + offset.X, corpse.Position.Y + offset.Y), height);
-                    if (input.Peek(aim, reader.ReadHover) is { Type: UnitType.Player } hover && hover.Id == corpse.Id)
-                    {
-                        input.LeftClick();
-                        Thread.Sleep(1000);
-                        clicked = true;
-                        break;
-                    }
-                }
-
-                if (clicked)
-                    break;
-            }
+            if (Clicks.Click("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15)))
+                Thread.Sleep(1000);
         }
 
         if (reader.ReadPlayers().Any(p => p.IsCorpse))
@@ -447,6 +431,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private GameUi? _ui;
 
+    /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
+    public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
+
+    private ClickTargets? _clicks;
+
     /// <summary>The game's panels, for the bot's own use (waypoints, the inventory).</summary>
     public GameUi Ui => _ui ??= new GameUi(this);
 
@@ -482,14 +471,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var grid = new MapGrid(step.From);
         var exit = step.Exits.MinBy(e => Distance(Player().Position, step.From.ToWorld(e.Position)));
         var warp = step.From.ToWorld(exit.Position);
-        // Several exits at one spot: the map does not place them (the Forgotten Tower), so the screen is searched.
-        if (step.From.Exits.Count(e => e.Position == exit.Position) > 1)
-        {
-            if (SweepForWarp(step.To.Id, entry))
-                return;
-        }
-
-        WalkTo(grid, warp, arriveWithin: 6, fight);
+        // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
+        if (!reader.ReadWarps().Any(w => Distance(w.Position, warp) <= 40))
+            WalkTo(grid, warp, arriveWithin: 6, fight);
         EnterWarp(warp, step.To.Id, entry);
     }
 
@@ -534,100 +518,64 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     /// <summary>
-    /// Clicks a level warp: sweeps the cursor around it until a warp tile is hovered, then clicks it. When none is
-    /// there (the map places some small levels' warps at their centre: the Forgotten Tower's ladder and stairs), the
-    /// whole screen is swept, and the warp farthest from where the player came in (<paramref name="entry"/>, the way
-    /// back) is taken.
+    /// Enters a level warp: the warp as the game has it (a tile unit read from memory, where it really is: the map
+    /// places some at their room's centre), the loaded one nearest the map's spot <paramref name="around"/> (of two, the
+    /// one away from where the player came in, <paramref name="entry"/>: the Forgotten Tower's ladder and stairs),
+    /// walked up to and clicked at its selection box (lvlwarp.txt; see <see cref="ClickTargets"/>).
     /// </summary>
     public void EnterWarp(Point around, AreaId destination, Point? entry = null)
     {
-        if (EnterKnownWarp(around, destination, entry))
-            return;
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            // Monsters that followed (run past while travelling) first: the search takes seconds.
-            ClearAround();
-            // A click that did not take the player through (the stairs behind a wall from here, the game's walk there
-            // blocked): right up to the warp's spot first.
-            if (attempt > 0 && GridHere() is var grid
-                && grid.FindPathTo(Player().Position, p => Distance(p, around) <= 3, maxLength: 200) is { Count: > 1 } closer)
-            {
-                Log($"Walking up to the entrance to {destination} at {around}.");
-                WalkTo(grid, closer[^1], arriveWithin: 1, fight: true);
-            }
-
-            var player = Player();
-            var looked = 0;
-            foreach (var spot in Spiral(around, radius: 14, step: 2))
-            {
-                if (++looked % 8 == 0)
-                    ClearAround();
-                var aim = Aim(player.Position, spot, aimHeight: 0);
-                if (input.Peek(aim, reader.ReadHover) is { Type: UnitType.Tile })
-                {
-                    Log($"Entering {destination}.");
-                    input.LeftClick();
-                    if (WaitForArea(destination, seconds: 8))
-                        return;
-                    break;
-                }
-            }
-        }
-
-        if (SweepForWarp(destination, entry))
-            return;
-        Failure($"Could not find the entrance to {destination} near {around}.");
-        throw new Stuck($"Could not find the entrance to {destination} near {around}.");
-    }
-
-    // The warp as the game has it (a tile unit, where it really is: the map places some at their room's centre): the
-    // loaded one nearest the map's spot (of two, the one away from where the player came in), walked up to and clicked.
-    private bool EnterKnownWarp(Point around, AreaId destination, Point? entry)
-    {
         var start = Player().Area;
-        var warps = reader.ReadWarps().Where(w => Distance(w.Position, around) <= 40).ToList();
-        if (warps.Count == 0)
-            return false;
-        var warp = entry is { } e && warps.Count > 1
-            ? warps.OrderByDescending(w => Distance(w.Position, e)).First()
-            : warps.MinBy(w => Distance(w.Position, around));
         for (var attempt = 0; attempt < 3; attempt++)
         {
             ClearAround();
             var grid = GridHere();
+            var warps = reader.ReadWarps().Where(w => Distance(w.Position, around) <= 40).ToList();
+            if (warps.Count == 0)
+            {
+                // Not loaded yet: up to the map's spot, where it is.
+                if (grid.FindPathTo(Player().Position, p => Distance(p, around) <= 4, maxLength: 400) is { Count: > 1 } toSpot)
+                    WalkTo(grid, toSpot[^1], arriveWithin: 1, fight: true);
+                continue;
+            }
+
+            var warp = entry is { } e && warps.Count > 1
+                ? warps.OrderByDescending(w => Distance(w.Position, e)).First()
+                : warps.MinBy(w => Distance(w.Position, around));
             if (Distance(Player().Position, warp.Position) > 4
                 && grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) <= 3, maxLength: 300) is { Count: > 1 } way)
             {
                 Step = $"walking to the warp to {destination} at {warp.Position}";
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
                 if (Player().Area != start)
-                    return Player().Area == destination || LogOther(destination);
-            }
-
-            // Points on and round the warp, at a few heights (stairs rise), until the game says that warp is under the cursor.
-            var me = Player();
-            foreach (var spot in Spiral(warp.Position, radius: 3, step: 1))
-            {
-                foreach (var height in new[] { 0, 25, 50 })
                 {
-                    var aim = Aim(me.Position, spot, height);
-                    if (input.Peek(aim, reader.ReadHover) is not { Type: UnitType.Tile } hover || hover.Id != warp.Id)
-                        continue;
-                    Log($"Entering {destination} (the warp at {warp.Position}).");
-                    input.AimAt(aim);
-                    input.LeftClick();
-                    WaitWhileIn(start, seconds: 8);
-                    WaitWhileLoading();
-                    if (Player().Area != start)
-                        return Player().Area == destination || LogOther(destination);
-                    goto next;
+                    if (Player().Area != destination)
+                        LogOther(destination);
+                    return;
                 }
             }
 
-            next: ;
+            Log($"Entering {destination} (the warp at {warp.Position}).");
+            var box = data.Warps.Find(warp.Class)?.Selection;
+            if (Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, warp.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -40)))
+            {
+                WaitWhileIn(start, seconds: 8);
+                WaitWhileLoading();
+                if (Player().Area != start)
+                {
+                    if (Player().Area != destination)
+                        LogOther(destination);
+                    return;
+                }
+            }
+            else
+            {
+                Log($"The warp to {destination} at {warp.Position} was never under the cursor.");
+            }
         }
 
-        return false;
+        Failure($"Could not find the entrance to {destination} near {around}.");
+        throw new Stuck($"Could not find the entrance to {destination} near {around}.");
     }
 
     private bool LogOther(AreaId destination)
@@ -647,70 +595,6 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (Enemies(me.Position, 8).Any())
             FightNearby(10);
     }
-
-    // The screen swept for warp tiles; each one, farthest from the way back first, is clicked until one leads to the
-    // destination. True when the player is there; a warp to elsewhere is left to the route (it starts again from there).
-    private bool SweepForWarp(AreaId destination, Point? entry)
-    {
-        var start = Player().Area;
-        var (cx, cy, cw, ch) = Window.ClientArea();
-        var tiles = new Dictionary<uint, (int X, int Y)>();
-        ClearAround();
-        var looked = 0;
-        for (var y = cy + 30; y < cy + ch * 88 / 100; y += 55)
-        {
-            for (var x = cx + 30; x < cx + cw - 30; x += 55)
-            {
-                if (++looked % 8 == 0)
-                    ClearAround();
-                if (input.Peek((x, y), reader.ReadHover) is { Type: UnitType.Tile } hover)
-                    tiles.TryAdd(hover.Id.Value, (x, y));
-            }
-        }
-
-        var back = entry is { } e ? Aim(Player().Position, e, 0) : (cx + cw / 2, cy + ch / 2);
-        Log($"Swept the screen for the entrance to {destination}: {tiles.Count} warps.");
-        foreach (var (_, found) in tiles.OrderByDescending(t => Math.Pow(t.Value.X - back.Item1, 2) + Math.Pow(t.Value.Y - back.Item2, 2)))
-        {
-            var spot = found;
-            // The game does not always walk to a warp clicked from afar (round a wall): the bot walks next to it, finds
-            // it again there, and clicks it.
-            var me = Player();
-            var world = WorldAt(me.Position, spot);
-            if (Distance(me.Position, world) > 5 && GridHere() is var grid
-                && grid.FindPathTo(me.Position, p => Distance(p, world) <= 3, maxLength: 200) is { Count: > 1 } way)
-            {
-                Log($"Walking to the warp at {world}.");
-                WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
-                me = Player();
-                spot = Spiral(world, radius: 4, step: 1).Select(p => Aim(me.Position, p, 0))
-                    .FirstOrDefault(s => input.Peek(s, reader.ReadHover) is { Type: UnitType.Tile }, spot);
-            }
-
-            if (input.Peek(spot, reader.ReadHover) is not { Type: UnitType.Tile })
-                continue;
-            Log($"Entering the warp at screen {spot}.");
-            input.AimAt(spot);
-            input.LeftClick();
-            // The click walks the player there first.
-            WaitWhileIn(start, seconds: 15);
-            WaitWhileLoading();
-            if (Player().Area == destination)
-                return true;
-            if (Player().Area != start)
-            {
-                Log($"That warp led to {Player().Area}.");
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // The world subtile drawn nearest a screen point (at ground height), seen from the player.
-    private Point WorldAt(Point player, (int X, int Y) screen) =>
-        Enumerable.Range(-50, 101).SelectMany(dx => Enumerable.Range(-50, 101).Select(dy => new Point(player.X + dx, player.Y + dy)))
-            .MinBy(p => window.ToScreen(player, p, 0) is var q ? (q.X - screen.X) * (q.X - screen.X) + (q.Y - screen.Y) * (q.Y - screen.Y) : 0);
 
     // After a warp's click: until the player is out of the level, a loading screen (however long) not counting as
     // the click having failed (it was taken for one after 8 seconds, and the warp clicked again mid-load).
@@ -1513,39 +1397,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     WalkTo(grid, target.Position, arriveWithin: 4, fight: !_retreating);
             }
 
-            // Points up and around the object, until the game says it is under the cursor; out to its edges for a wide
-            // one (a waypoint with an NPC standing in its middle: Kashya on the camp's).
-            var offsets = new[]
+            // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
+            var box = data.Objects.Find(target.Class)?.Selection;
+            if (Clicks.Click($"Object:{(int)target.Class}", UnitType.Object, target.Id, target.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -30)))
             {
-                new Point(0, 0), new Point(1, 0), new Point(0, 1), new Point(-1, 0), new Point(0, -1),
-                new Point(2, 2), new Point(-2, -2), new Point(2, -2), new Point(-2, 2),
-                new Point(3, 0), new Point(0, 3), new Point(-3, 0), new Point(0, -3),
-            };
-            var clicked = false;
-            foreach (var offset in offsets)
-            {
-                // (A door's picture stands well above its spot: higher points too.)
-                foreach (var height in new[] { 40, 20, 60, 5, 80, 100, 120, 140 })
-                {
-                    var aim = Aim(Player().Position, new Point(target.Position.X + offset.X, target.Position.Y + offset.Y), height);
-                    if (input.Peek(aim, reader.ReadHover) is not { Type: UnitType.Object } hover || hover.Id != target.Id)
-                        continue;
-                    input.LeftClick();
-                    clicked = true;
-                    var deadline = DateTime.UtcNow.AddSeconds(3);
-                    while (until is not null && !until() && DateTime.UtcNow < deadline)
-                        Thread.Sleep(150);
-                    if (until is null || until())
-                        return true;
-                    break;
-                }
-
-                if (clicked)
-                    break;
+                var deadline = DateTime.UtcNow.AddSeconds(4);
+                while (until is not null && !until() && DateTime.UtcNow < deadline)
+                    Thread.Sleep(150);
+                if (until is null || until())
+                    return true;
             }
-
-            if (!clicked)
+            else
+            {
                 Log($"The {target.Class} at {target.Position} was never under the cursor (try {attempt + 1}).");
+            }
         }
 
         return false;
@@ -1603,19 +1468,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
             // is under the cursor (a click on the ground beside them walks instead).
-            foreach (var height in new[] { Window.AimHeight, 40, 70, 25, 90 })
+            var npcNow = reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
+            if (Clicks.Click($"Npc:{(int)npc}", UnitType.Monster, who.Id, npcNow.Position, null, (0, -50)))
             {
-                var now = reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
-                var aim = Aim(Player().Position, now.Position, height);
-                if (input.Peek(aim, reader.ReadHover) is not { Type: UnitType.Monster } hover || hover.Id != who.Id)
-                    continue;
-                input.LeftClick();
                 var deadline = DateTime.UtcNow.AddSeconds(4);
                 while (DateTime.UtcNow < deadline && !reader.ReadMenus().NpcInteract)
                     Thread.Sleep(150);
                 if (reader.ReadMenus().NpcInteract)
                     return true;
-                break;
             }
         }
 
@@ -1834,24 +1694,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
             Step = $"{step} (picking up {item.Class})";
 
-            // Items lie on the ground: aim low, and click only once the game says the item is under the cursor.
-            var clicked = false;
-            foreach (var offset in new[] { new Point(0, 0), new Point(1, 0), new Point(0, 1), new Point(-1, 0), new Point(0, -1) })
-            {
-                foreach (var height in new[] { 5, 15, 0, 25 })
-                {
-                    var aim = Aim(Player().Position, new Point(item.Position.X + offset.X, item.Position.Y + offset.Y), height);
-                    if (input.Peek(aim, reader.ReadHover) is { Type: UnitType.Item } hover && hover.Id == item.Id)
-                    {
-                        input.LeftClick();
-                        clicked = true;
-                        break;
-                    }
-                }
-
-                if (clicked)
-                    break;
-            }
+            // The item clicked through the game's memory (see ClickTargets).
+            var clicked = Clicks.Click("Item", UnitType.Item, item.Id, item.Position, null, (0, -5));
 
             // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
             if (!clicked && item.Class == ItemId.Gold)

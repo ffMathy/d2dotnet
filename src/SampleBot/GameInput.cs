@@ -22,6 +22,9 @@ internal interface IGameInput
 
     /// <summary>Puts the cursor at <paramref name="screen"/> for <paramref name="read"/> (to read what is hovered there).</summary>
     T Peek<T>((int X, int Y) screen, Func<T> read);
+
+    /// <summary>The hooks in the game, when installed (they also let the bot tell the game which unit is hovered).</summary>
+    InputHook? Hook => null;
 }
 
 /// <summary>Synthesized input (<c>SendInput</c>) and the real cursor: the game must be in front.</summary>
@@ -70,6 +73,8 @@ internal sealed class ForegroundInput : IGameInput
 /// </summary>
 internal sealed class BackgroundInput(GameWindow window, InputHook? hook = null) : IGameInput
 {
+    public InputHook? Hook => hook;
+
     private const uint MouseMove = 0x0200, LeftDown = 0x0201, LeftUp = 0x0202, RightDown = 0x0204, RightUp = 0x0205;
     private const uint KeyDown = 0x0100, KeyUp = 0x0101;
     private const nint LeftButton = 0x1, RightButton = 0x2, ShiftKey = 0x4; // MK_*

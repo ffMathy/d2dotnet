@@ -144,6 +144,9 @@ internal sealed class InputHook : IDisposable
     /// <summary>The game sees Shift down (or not).</summary>
     public void Shift(bool down) => Write(_process, _page + ShiftOn, BitConverter.GetBytes(down ? 1 : 0));
 
+    /// <summary>Writes bytes at an address of the game (data the game reads, such as the hovered unit).</summary>
+    public void WriteGame(nuint address, byte[] data) => Write(_process, (nint)address, data);
+
     /// <summary>The game sees the real cursor and keyboard again.</summary>
     public void Release()
     {

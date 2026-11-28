@@ -260,6 +260,39 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_HOVERCLICK") == "1" && hook is not null)
+{
+    // The nearest closed door made the hovered unit in memory (written again and again while the click goes), and a
+    // click sent: does the game open the door, whatever the cursor is over?
+    var me = reader.ReadMainPlayer()!;
+    if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).MinBy(o => Bot.Distance(me.Position, o.Position)) is { } door)
+    {
+        var address = unchecked(process.ModuleBaseAddress + reader.Offsets.Hover);
+        var record = new byte[12];
+        BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
+        BitConverter.TryWriteBytes(record.AsSpan(4), (uint)UnitType.Object);
+        BitConverter.TryWriteBytes(record.AsSpan(8), door.Id.Value);
+        Console.WriteLine($"{door.Class} {door.Id.Value} at {door.Position}, {Bot.Distance(me.Position, door.Position):F0} away; hover before: {reader.ReadHover()}.");
+        using var stop = new CancellationTokenSource();
+        var writer = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+                hook.WriteGame(address, record);
+        });
+        Thread.Sleep(50);
+        Console.WriteLine($"hover while written: {reader.ReadHover()}.");
+        bot.Input.AimAt(bot.Window.ToScreen(me.Position, door.Position, (0, -60)));
+        bot.Input.LeftClick();
+        Thread.Sleep(1500);
+        stop.Cancel();
+        writer.Wait();
+        Thread.Sleep(1500);
+        Console.WriteLine($"Selectable after: {reader.ReadObjects().FirstOrDefault(o => o.Id == door.Id)?.IsSelectable}; the player at {reader.ReadMainPlayer()!.Position}.");
+    }
+
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_MOVES") == "1")
 {
     // A force move 6 subtiles each way: where the player ends up (to see whether something holds her).
