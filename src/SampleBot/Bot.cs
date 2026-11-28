@@ -1918,8 +1918,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // (One in the inventory is drunk below instead.)
             && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
         {
+            // Life still good: through a town portal (the level's progress kept, the portal back to it); else out.
             if (Enemies(player.Position, 10).Any())
-                throw new LowLife($"Mana is at {mana}% with monsters near, and the belt has no mana potion left.");
+                throw life >= 60 && TownPortals() > 0
+                    ? new NeedTown($"Mana is at {mana}% with monsters near, and no mana potion is left: to town for more.")
+                    : new LowLife($"Mana is at {mana}% with monsters near, and the belt has no mana potion left.");
             var deadline = DateTime.UtcNow.AddSeconds(25);
             while (DateTime.UtcNow < deadline && (Player().ManaPercent ?? 100) < 50 && !Enemies(Player().Position, 10).Any())
                 Thread.Sleep(500);
