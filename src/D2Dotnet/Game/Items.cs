@@ -85,6 +85,9 @@ public enum PotionType
 
     /// <summary>Rejuvenation potions (item type <c>rpot</c>).</summary>
     Rejuvenation,
+
+    /// <summary>Antidote potions (item type <c>apot</c>): cure poison and resist it for a while.</summary>
+    Antidote,
 }
 
 /// <summary>An item unit.</summary>
@@ -156,6 +159,9 @@ public sealed record Item
     /// <summary>A healing potion.</summary>
     public bool IsHealingPotion => IsType(ItemTypeCode.HealingPotion);
 
+    /// <summary>An antidote potion (not one of <see cref="IsPotion"/>, which are the belt's).</summary>
+    public bool IsAntidotePotion => IsType(ItemTypeCode.AntidotePotion);
+
     /// <summary>A mana potion.</summary>
     public bool IsManaPotion => IsType(ItemTypeCode.ManaPotion);
 
@@ -174,6 +180,7 @@ public sealed record Item
         PotionType.Healing => IsHealingPotion,
         PotionType.Mana => IsManaPotion,
         PotionType.Rejuvenation => IsRejuvenationPotion,
+        PotionType.Antidote => IsAntidotePotion,
         _ => false,
     };
 }

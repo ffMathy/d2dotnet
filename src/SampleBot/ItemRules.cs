@@ -110,9 +110,10 @@ internal sealed class ItemRules(GameDatabase data)
     public static bool IsSupply(Item item) =>
         item.Class is ItemId.Gold or ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal || item.IsPotion;
 
-    /// <summary>True for items the bot never sells: tomes, quest items, keys.</summary>
+    /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes.</summary>
     public static bool IsKept(Item item) =>
-        item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem;
+        item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
+        || item.IsAntidotePotion;
 
     /// <summary>
     /// True when the item on the ground is worth picking up: supplies; magic, rare, set and unique items while gold is

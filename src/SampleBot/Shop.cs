@@ -240,6 +240,11 @@ internal static class Shop
                 Buy(bot, ui, ItemId.ScrollOfIdentify, 5 - (idTome.GetStat(StatId.Quantity) ?? 0));
 
             Buy(bot, ui, healing, spare);
+            // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
+            if (goods.Any(g => g.Class == ItemId.AntidotePotion) && bot.Reader.ReadInventory().Gold >= 500
+                && Carried(bot).Count(i => i.IsAntidotePotion) is var antidotes && antidotes < Antidotes
+                && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Antidotes - antidotes)
+                Buy(bot, ui, ItemId.AntidotePotion, Antidotes - antidotes);
             // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
             if (caster && TownChores.FreeCellsOf(Carried(bot)) >= 4)
                 Buy(bot, ui, mana, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion)));
@@ -301,6 +306,9 @@ internal static class Shop
 
     // How many mana potions a caster carries in the inventory besides the belt.
     private const int SpareMana = 8;
+
+    // Antidotes carried.
+    private const int Antidotes = 3;
 
     private static List<Item> Carried(Bot bot) => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

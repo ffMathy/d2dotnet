@@ -22,7 +22,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private DateTime _lastPotion = DateTime.MinValue;
     // The last healing (or mana) potion and the life (mana) then: a potion heals over several seconds, so another waits.
-    private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue;
+    private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue, _lastAntidote = DateTime.MinValue;
     private int _lifeAtHealing;
     private bool _retreating;
     private GeneratedAct? _act;
@@ -1242,7 +1242,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var drainerClose = AttackUsesMana(player) && Enemies(player.Position, 8).Any(DrainsMana);
             // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
             // player fights a melee boss such as the Smith; the others a few times a fight.
-            var kiteLimit = monster.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion ? 10 : 3;
+            // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
+            var kiteLimit = monster.Type switch
+            {
+                MonsterType.Unique or MonsterType.SuperUnique => 40,
+                MonsterType.Champion => 10,
+                _ => 3,
+            };
             if ((kites < kiteLimit && Enemies(player.Position, 4).Any() || drainerKites < 8 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
                 && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 11 : 8))
@@ -1798,6 +1804,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // One potion a second at most (the leaving above is checked every time). None in town: the healer heals.
         if (DateTime.UtcNow - _lastPotion < TimeSpan.FromSeconds(1) || Healers.ContainsKey(player.Area))
             return;
+
+        // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
+        // resists poison for 30 seconds; one at a time.
+        if (player.HasState(StateId.Poison) && life < 85 && DateTime.UtcNow - _lastAntidote > TimeSpan.FromSeconds(30)
+            && InventoryPanel.Drink(this, Ui, PotionType.Antidote))
+        {
+            Log($"Life {life}%, poisoned: drinking an antidote.");
+            (_lastAntidote, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
+            return;
+        }
 
         // Early, so that the game rarely has to be left: healing below 70%, a rejuvenation below 45%, mana below 30%.
         PotionType? need = life < 45 ? PotionType.Rejuvenation : life < 70 ? PotionType.Healing : mana < 30 ? PotionType.Mana : null;

@@ -93,6 +93,9 @@ internal sealed class ClassCombat : ICombat
             // checks (other monsters, the line, potions) between bursts.
             var deadline = DateTime.UtcNow.AddMilliseconds(900);
             var aim = target;
+            // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
+            // for the fight to step back from it.
+            var clearAtStart = !bot.Enemies(player.Position, 3).Any();
             while (true)
             {
                 bot.Input.RightClickStandingStill();
@@ -102,6 +105,8 @@ internal sealed class ClassCombat : ICombat
                 var me = bot.Player();
                 bot.DrinkIfNeeded(me);
                 if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
+                    return;
+                if (clearAtStart && bot.Enemies(me.Position, 3).Any())
                     return;
                 aim = now;
                 bot.Aim(me.Position, aim.Position, bot.Window.AimHeight);
