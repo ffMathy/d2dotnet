@@ -63,6 +63,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // ---- Reading ----
 
     /// <summary>The main player; stops the bot when End is pressed or the game is gone, and waits while the game must be in front and is not.</summary>
+    // When the player came into the level (for how long the first move takes after it).
+    private DateTime? _arrivedAt;
+
     public MainPlayer Player()
     {
         WaitWhileNotForeground();
@@ -78,6 +81,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (player.Area != _lastArea)
         {
             _lastArea = player.Area;
+            _arrivedAt = DateTime.UtcNow;
             Proof($"arrived in {player.Area}");
         }
 
@@ -612,9 +616,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     Log($"Entering {destination} (the warp at {warp.Position}).");
                     input.AimAt(aim);
                     input.LeftClick();
-                    var deadline = DateTime.UtcNow.AddSeconds(8);
-                    while (DateTime.UtcNow < deadline && Player().Area == start)
-                        Thread.Sleep(200);
+                    WaitWhileIn(start, seconds: 8);
                     WaitWhileLoading();
                     if (Player().Area != start)
                         return Player().Area == destination || LogOther(destination);
@@ -691,9 +693,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             input.AimAt(spot);
             input.LeftClick();
             // The click walks the player there first.
-            var deadline = DateTime.UtcNow.AddSeconds(15);
-            while (DateTime.UtcNow < deadline && Player().Area == start)
-                Thread.Sleep(200);
+            WaitWhileIn(start, seconds: 15);
             WaitWhileLoading();
             if (Player().Area == destination)
                 return true;
@@ -712,15 +712,34 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         Enumerable.Range(-50, 101).SelectMany(dx => Enumerable.Range(-50, 101).Select(dy => new Point(player.X + dx, player.Y + dy)))
             .MinBy(p => window.ToScreen(player, p, 0) is var q ? (q.X - screen.X) * (q.X - screen.X) + (q.Y - screen.Y) * (q.Y - screen.Y) : 0);
 
+    // After a warp's click: until the player is out of the level, a loading screen (however long) not counting as
+    // the click having failed (it was taken for one after 8 seconds, and the warp clicked again mid-load).
+    private void WaitWhileIn(AreaId start, int seconds)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+        while (DateTime.UtcNow < deadline && (reader.ReadMainPlayer()?.Area ?? start) == start)
+        {
+            if (reader.ReadMenus().LoadingScreen)
+                deadline = new DateTime(Math.Max(deadline.Ticks, DateTime.UtcNow.AddSeconds(3).Ticks), DateTimeKind.Utc);
+            Thread.Sleep(150);
+        }
+    }
+
     public bool WaitForArea(AreaId area, int seconds)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)
         {
-            Thread.Sleep(200);
-            if (reader.ReadMainPlayer() is { } p && p.Area == area && !reader.ReadMenus().LoadingScreen)
+            Thread.Sleep(150);
+            if (reader.ReadMenus().LoadingScreen)
             {
-                Thread.Sleep(800); // let the level's units load
+                deadline = new DateTime(Math.Max(deadline.Ticks, DateTime.UtcNow.AddSeconds(3).Ticks), DateTimeKind.Utc);
+                continue;
+            }
+
+            if (reader.ReadMainPlayer() is { } p && p.Area == area)
+            {
+                Thread.Sleep(300); // the level's units load
                 return true;
             }
         }
@@ -936,6 +955,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 if (Distance(path[i], player.Position) <= Distance(path[at], player.Position))
                     at = i;
+            }
+
+            if (_arrivedAt is { } arrived)
+            {
+                Log($"Moving {(DateTime.UtcNow - arrived).TotalSeconds:F1} s after arriving in {player.Area}.");
+                _arrivedAt = null;
             }
 
             Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
@@ -1481,7 +1506,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var clicked = false;
             foreach (var offset in offsets)
             {
-                foreach (var height in new[] { 40, 20, 60, 5, 80 })
+                // (A door's picture stands well above its spot: higher points too.)
+                foreach (var height in new[] { 40, 20, 60, 5, 80, 100, 120, 140 })
                 {
                     var aim = Aim(Player().Position, new Point(target.Position.X + offset.X, target.Position.Y + offset.Y), height);
                     if (input.Peek(aim, reader.ReadHover) is not { Type: UnitType.Object } hover || hover.Id != target.Id)
@@ -1499,6 +1525,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (clicked)
                     break;
             }
+
+            if (!clicked)
+                Log($"The {target.Class} at {target.Position} was never under the cursor (try {attempt + 1}).");
         }
 
         return false;
