@@ -805,7 +805,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _openingDoor = true;
                 try
                 {
-                    UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable));
+                    UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
                 }
                 finally
                 {
@@ -898,7 +898,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         _openingDoor = true;
         try
         {
-            UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable));
+            UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
         }
         finally
         {
@@ -1421,13 +1421,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
     /// could not be clicked.
     /// </summary>
-    public bool UseObject(ObjectId objectClass, Func<bool>? until = null)
+    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null)
     {
         for (var attempt = 0; attempt < 5; attempt++)
         {
             var player = Player();
             DrinkIfNeeded(player);
-            if (reader.ReadObjects().Where(o => o.Class == objectClass).MinBy(o => Distance(player.Position, o.Position)) is not { } target)
+            // (That one object when asked: of two doors of a kind, the far one must not get the near one's clicks.)
+            if (reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => Distance(player.Position, o.Position)) is not { } target)
             {
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
