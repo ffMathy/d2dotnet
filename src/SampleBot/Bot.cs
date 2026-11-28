@@ -826,6 +826,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private bool _openingDoor;
 
+    /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
+    private GameObject? ClosedDoorOnLine(Point a, Point b)
+    {
+        double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
+        return reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).FirstOrDefault(o =>
+        {
+            var t = length == 0 ? 0 : Math.Clamp(((o.Position.X - a.X) * dx + (o.Position.Y - a.Y) * dy) / length, 0, 1);
+            double px = a.X + t * dx - o.Position.X, py = a.Y + t * dy - o.Position.Y;
+            return px * px + py * py <= 4;
+        });
+    }
+
     // Doors that would not open, by level (the same game's layout; a new game keeps the same map).
     private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
 
@@ -1196,13 +1208,36 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 continue;
             }
 
+            // A closed door on the line (the walking grid counts doors in sight as open): opened first, if it opens,
+            // else the line is blocked (bolts burst on it: 19 casts at a ghoul behind one emptied her mana).
+            var closedDoor = ClosedDoorOnLine(player.Position, monster.Position);
+            if (closedDoor is not null && !_openingDoor && !_stuckDoors.Contains((player.Area, closedDoor.Position)))
+            {
+                Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
+                _openingDoor = true;
+                try
+                {
+                    if (!UseObject(closedDoor.Class, until: () => !reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id))
+                    {
+                        _stuckDoors.Add((player.Area, closedDoor.Position));
+                        grid.Block(closedDoor.Position, radius: 2);
+                    }
+                }
+                finally
+                {
+                    _openingDoor = false;
+                }
+
+                continue;
+            }
+
             // A wall between them: to the nearest spot with a clear shot from a distance, not up to the monster (in
             // cluttered ground the line only clears right next to it); with none near, round the wall towards it.
             // After a few such moves without a cast (the wide check too strict among rocks and bushes), the thin line
             // is enough.
-            var blocked = movesWithoutAttack < 4
+            var blocked = closedDoor is not null || (movesWithoutAttack < 4
                 ? !grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth)
-                : !grid.IsLineClear(player.Position, monster.Position);
+                : !grid.IsLineClear(player.Position, monster.Position));
             if (blocked)
             {
                 movesWithoutAttack++;
