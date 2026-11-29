@@ -214,6 +214,13 @@ internal sealed class SevenTombsQuest : IQuest
     // Down the way to Duriel that opens by the orifice.
     private static void EnterLair(Bot bot)
     {
+        // (By the orifice: the way down opens beside it; in a later game she arrives at the tomb's entrance.)
+        if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && Bot.Distance(bot.Player().Position, orifice) > 12)
+        {
+            bot.WalkTo(bot.GridHere(), orifice, arriveWithin: 6, fight: true);
+            bot.FightNearby(20);
+        }
+
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline && !bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal))
             Thread.Sleep(500);
