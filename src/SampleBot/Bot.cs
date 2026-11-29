@@ -491,7 +491,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         _lastRefill = DateTime.UtcNow;
         var inventory = reader.ReadInventory();
-        if (inventory.Belt.Items.Count >= inventory.Belt.Rows * 4 || !inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsPotion))
+        if (inventory.Belt.Items.Count >= inventory.Belt.Rows * 4
+            || !inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)))
             return;
         // No healing potion left in the belt (and some in the inventory): with nothing within 12, not 25.
         var noHealing = !inventory.Belt.Items.Any(i => i.IsHealingPotion || i.IsRejuvenationPotion)
@@ -2342,7 +2343,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         if ((player.HasState(StateId.Poison) && life < 85 || poisonBoss) && DateTime.UtcNow - _lastAntidote > TimeSpan.FromSeconds(30)
-            && InventoryPanel.Drink(this, Ui, PotionType.Antidote))
+            && DrinkSpecial(PotionType.Antidote))
         {
             Log($"Life {life}%, {(player.HasState(StateId.Poison) ? "poisoned" : "a poisoning boss near")}: drinking an antidote.");
             (_lastAntidote, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
@@ -2353,7 +2354,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // (half his Holy Freeze's and his blows' cold), drunk again once its state is gone.
         if (!player.HasState(StateId.Thawing) && DateTime.UtcNow - _lastThawing > TimeSpan.FromSeconds(10)
             && Enemies(player.Position, 20).Any(m => m.Class is MonsterId.Duriel)
-            && InventoryPanel.Drink(this, Ui, PotionType.Thawing))
+            && DrinkSpecial(PotionType.Thawing))
         {
             Log($"Life {life}%, Duriel near: drinking a thawing potion.");
             (_lastThawing, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
@@ -2413,6 +2414,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         Log($"Life {life}%, mana {mana}%: drinking from belt column {potion.Position.X + 1}.");
         Press(Keys.UseBelt[potion.Position.X]);
         _lastPotion = DateTime.UtcNow;
+    }
+
+    // An antidote or a thawing potion: from its belt column (a key) when it has one, else from the inventory.
+    private bool DrinkSpecial(PotionType type)
+    {
+        if (reader.ReadInventory().Belt.FindPotion(type) is { } potion)
+        {
+            Press(Keys.UseBelt[potion.Position.X]);
+            return true;
+        }
+
+        return InventoryPanel.Drink(this, Ui, type);
     }
 
     // The healer of each act's town: talking to them heals.

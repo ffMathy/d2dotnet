@@ -224,12 +224,15 @@ internal static class Shop
             var goods = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
             var healing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(ItemId.MinorHealingPotion).Max();
             var mana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(ItemId.MinorManaPotion).Max();
-            // Casters live on mana: half the belt for it; the others a third.
             var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
-            var manaCount = caster ? room / 2 : room / 3;
+            // The belt's columns as BeltLayout plans them: what each kind lacks (in the belt and carried for it).
+            var layout = BeltLayout(bot);
+            var belt = bot.Reader.ReadInventory().Belt;
+            int Lacking(PotionType type) => Math.Max(0, belt.Rows * layout.Count(t => t == type)
+                - belt.Items.Count(i => FitsColumn(i, type)) - Carried(bot).Count(i => FitsColumn(i, type)));
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
-            Buy(bot, ui, healing, room - manaCount);
-            Buy(bot, ui, mana, manaCount);
+            Buy(bot, ui, healing, Math.Min(room, Lacking(PotionType.Healing)));
+            Buy(bot, ui, mana, Lacking(PotionType.Mana));
             foreach (var tome in new[] { ItemId.TomeOfTownPortal, ItemId.TomeOfIdentify })
             {
                 if (!bot.HasItem(tome) && TownChores.FreeCellsOf(Carried(bot)) >= 4)
@@ -319,12 +322,32 @@ internal static class Shop
     public const int LootRoom = 12;
 
     // Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.
-    private static int Antidotes(Bot bot) =>
+    internal static int Antidotes(Bot bot) =>
         BossAhead(bot, QuestId.Act1SistersToTheSlaughter, bot.Town == AreaId.RogueEncampment)
         || BossAhead(bot, QuestId.Act2RadamentsLair, bot.Town == AreaId.LutGholein) ? 4 : 2;
 
     // Thawing potions carried: 3 while Duriel is still to be killed (Act 2), else none.
-    private static int Thawings(Bot bot) => BossAhead(bot, QuestId.Act2TheSevenTombs, bot.Town == AreaId.LutGholein) ? 3 : 0;
+    internal static int Thawings(Bot bot) => BossAhead(bot, QuestId.Act2TheSevenTombs, bot.Town == AreaId.LutGholein) ? 4 : 0;
+
+    /// <summary>
+    /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
+    /// or two (a caster lives on it: two, the others one); a boss ahead whose blows poison (Andariel, Radament) gets the
+    /// last column for antidotes, Duriel for thawing potions, so they are drunk with a key, not from the inventory.
+    /// </summary>
+    public static PotionType[] BeltLayout(Bot bot)
+    {
+        var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+        PotionType? special = Thawings(bot) > 0 ? PotionType.Thawing : Antidotes(bot) > 2 ? PotionType.Antidote : null;
+        return special is { } kind
+            ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, kind]
+            : caster
+                ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana]
+                : [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
+    }
+
+    /// <summary>True when the potion goes in a column of <paramref name="type"/> (rejuvenations count as healing).</summary>
+    public static bool FitsColumn(Item potion, PotionType type) =>
+        potion.IsPotionOf(type) || (type == PotionType.Healing && potion.IsRejuvenationPotion);
 
     private static bool BossAhead(Bot bot, QuestId quest, bool inItsAct) =>
         inItsAct && bot.Reader.ReadQuests().GetValueOrDefault(quest) is var status && !status.IsCompleted()

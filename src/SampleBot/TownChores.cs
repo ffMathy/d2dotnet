@@ -654,27 +654,30 @@ internal static class InventoryPanel
     {
         var inventory = bot.Reader.ReadInventory();
         var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
-        var potions = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && i.IsPotion).ToList();
+        var potions = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)).ToList();
         if (room <= 0 || potions.Count == 0)
             return 0;
 
-        var mana = potions.Where(p => p.IsManaPotion).Take(Math.Max(1, room / 3));
-        var order = potions.Where(p => p.IsHealingPotion || p.IsRejuvenationPotion).Concat(mana).Concat(potions.Where(p => p.IsManaPotion)).Distinct().Take(room).ToList();
+        // Each kind up to its columns in the layout (Shop.BeltLayout), in the layout's order: a kind with more than its
+        // columns would take an empty column that another kind is planned for (a belt all healing and mana left the
+        // antidotes for Radament in the inventory).
+        var layout = Shop.BeltLayout(bot);
+        var order = new List<Item>();
+        foreach (var type in layout.Distinct())
+        {
+            var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => Shop.FitsColumn(i, type));
+            order.AddRange(potions.Where(p => Shop.FitsColumn(p, type) && !order.Contains(p))
+                .OrderBy(p => p.IsRejuvenationPotion).Take(Math.Max(0, wanted)));
+        }
+
+        order = order.Take(room).ToList();
+        if (order.Count == 0)
+            return 0;
         Open(bot);
         var moved = 0;
         foreach (var potion in order)
         {
-            // A potion goes to a column of its kind with room, else to an empty column: mana may take two columns at
-            // most, so the healing potions bought later have room (a belt all mana left nothing to heal with).
             var belt = bot.Reader.ReadInventory().Belt;
-            if (potion.IsManaPotion)
-            {
-                var manaColumns = belt.Items.Where(i => i.IsManaPotion).Select(i => i.Position.X % 4).Distinct().ToList();
-                var roomInMana = manaColumns.Any(c => belt.Items.Count(i => i.Position.X % 4 == c) < belt.Rows);
-                if (!roomInMana && manaColumns.Count >= 2)
-                    continue;
-            }
-
             var before = belt.Items.Count;
             ui.ClickRightPanel(CentreOf(potion), shift: true);
             var deadline = DateTime.UtcNow.AddSeconds(1);
