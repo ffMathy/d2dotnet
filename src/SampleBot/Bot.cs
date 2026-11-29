@@ -1821,6 +1821,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // Potions carried in the inventory besides the belt, at most.
     private const int PotionReserve = 16;
     private DateTime _nextSellingTrip = DateTime.MinValue;
+    private DateTime _lastFleeToTown = DateTime.MinValue;
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems { get; } = [];
@@ -1958,6 +1959,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         // Close to dying with monsters about: out of the game (see Bot.ExitAndRetry), which is at once, so only at a
         // quarter of the life.
+        // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
+        if (_retreating && life < LeaveBelowLife && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
+            throw new LowLife($"Life is at {life}% on the way to town.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {
             var crowd = about.Count(m => Distance(player.Position, m.Position) <= 10) >= 5;
@@ -1969,7 +1973,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
             if (life < 50 && _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20)
+            {
+                // With a third of the life left: a town portal, healed in town and back through it, so what was killed
+                // stays dead (leaving the game brings the whole level back, and the next try meets the same pack). Not
+                // twice within a minute: then out of the game.
+                if (life >= 30 && TownPortals() > 0 && DateTime.UtcNow - _lastFleeToTown > TimeSpan.FromMinutes(1))
+                {
+                    _lastFleeToTown = DateTime.UtcNow;
+                    throw new NeedTown($"Life is falling fast: {life}% with {about.Count} monsters about; to town to heal.");
+                }
+
                 throw new LowLife($"Life is falling fast: {life}% with {about.Count} monsters about.");
+            }
         }
 
         // One potion a second at most (the leaving above is checked every time). None in town: the healer heals.

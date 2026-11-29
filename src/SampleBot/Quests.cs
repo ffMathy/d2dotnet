@@ -538,6 +538,18 @@ internal sealed class QuestRunner(Bot bot)
                 {
                     Bot.Log($"{stuck.Message} (going to town) Trying again.");
                 }
+                catch (Exception danger) when (danger is LowLife or TooDangerous)
+                {
+                    // Hurt too much on the way to town: out of the game.
+                    try
+                    {
+                        bot.ExitAndRetry(danger.Message);
+                    }
+                    catch (Died exitDeath)
+                    {
+                        died = exitDeath;
+                    }
+                }
             }
             catch (Died death)
             {
