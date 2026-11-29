@@ -231,7 +231,10 @@ internal static class Act2
     /// <summary>True once the staff is in the orifice (the Horadric Staff quest is done and the staff is gone).</summary>
     public static bool StaffPlaced(Bot bot) =>
         !bot.HasItem(ItemId.HoradricStaff)
-        && bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheHoradricStaff).IsCompleted();
+        && (bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheHoradricStaff) is var status)
+        // Completed in the log once made; the staff in the orifice shows as the primary goal done (RewardGranted,
+        // InProgress7, PrimaryGoalCompleted).
+        && (status.IsCompleted() || (status & QuestStatus.PrimaryGoalCompleted) != 0);
 
     /// <summary>The Horadric Staff made or used: its pieces are no longer wanted.</summary>
     public static bool StaffDone(Bot bot) => HasStaff(bot) || StaffPlaced(bot);
