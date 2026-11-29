@@ -78,6 +78,19 @@ public sealed partial class GameReader
         }
     }
 
+    // Whether the main player's inventory record could be read, and the id of the item it holds on the cursor (+0x40,
+    // found by holding a ring: Reign of the Warlock).
+    private (bool Known, uint? Id) CursorItem(PlayerUnit? main)
+    {
+        if (main is null)
+            return (false, null);
+        var inventory = Process.ReadPointer(unchecked(main.Address + 0x90));
+        if (inventory == 0 || Process.ReadUInt32(inventory) != 0x01020304)
+            return (false, null);
+        var held = Process.ReadPointer(unchecked(inventory + 0x40));
+        return held != 0 && Process.ReadUInt32(held) == (uint)UnitType.Item ? (true, Process.ReadUInt32(unchecked(held + 0x08))) : (true, null);
+    }
+
     internal Inventory ReadInventory(IReadOnlyList<PlayerUnit> players, HoveredUnit? hover)
     {
         var main = players.FirstOrDefault(p => p.IsMainPlayer);
@@ -95,7 +108,9 @@ public sealed partial class GameReader
         for (var i = 0; i < stashes.Length; i++)
             stashGold[i + 1] = stashes[i].BaseStats.GetValue(StatId.StashGold) ?? 0;
 
-        const uint NoOwner = 0xFFFF_FFFF;
+        // The item on the cursor: the main player's inventory record (signature 0x01020304) points at it at +0x40.
+        // (Unknown without the record: then every item in the cursor mode counts as held.)
+        var (cursorKnown, cursorId) = CursorItem(main);
         bool OwnedByMain(uint owner) => owner == PlayerOwner || (main is not null && owner == main.Id.Value);
         bool InStash(uint owner, int tab, uint fallbackOwner) =>
             owner == fallbackOwner || (tab < stashes.Length && owner == stashes[tab].Id.Value);
@@ -158,9 +173,9 @@ public sealed partial class GameReader
                         location = ItemLocation.Ground;
                         break;
                     case 4:
-                        // Owned by no one (0xFFFFFFFF): not held but put into an object (the Horadric Staff in the
-                        // orifice, page 255); left out.
-                        if (owner != NoOwner)
+                        // Only the item the player's inventory record says is held: an item put into an object (the
+                        // Horadric Staff in the orifice) is in this mode too, with the same owner and page.
+                        if (cursorKnown is false || cursorId == id.Value)
                             location = ItemLocation.Cursor;
                         break;
                     case 6:

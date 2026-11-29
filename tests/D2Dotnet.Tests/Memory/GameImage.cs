@@ -292,6 +292,9 @@ internal sealed class GameImage
             Memory.WriteU64(Memory.ReadU64(items[i] + 0x10) + 0xB0, i + 1 < items.Length ? items[i + 1] : 0);
     }
 
+    /// <summary>Puts an item unit on the player's cursor: the inventory record's +0x40 (0 for none).</summary>
+    public void SetCursorItem(ulong player, ulong item) => Memory.WriteU64(Memory.ReadU64(player + 0x90) + 0x40, item);
+
     // ---- fixed structures ----
 
     /// <summary>The hovered unit (game_reader.go hoveredData).</summary>

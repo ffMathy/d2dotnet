@@ -56,6 +56,26 @@ public sealed class InventoryTests
     }
 
     [Fact]
+    public void CursorMode_IsHeldOnlyForTheItemTheInventoryRecordHolds()
+    {
+        // The held ring and the staff put into the orifice are both in the cursor mode, owned by no one; the inventory
+        // record's +0x40 names the held one.
+        var image = new GameImage();
+        var main = image.AddPlayer(new PlayerSpec { UnitId = MainId, Name = "Main", IsMain = true });
+        var ring = image.AddItem(10, 46, 4, 0xFFFF_FFFF, invPage: 255);
+        image.AddItem(11, 43, 4, 0xFFFF_FFFF, invPage: 255);
+        image.SetInventoryList(main);
+        image.SetCursorItem(main, ring);
+
+        var item = Assert.Single(Read(image).Items);
+        Assert.Equal(46u, item.Id.Value);
+        Assert.Equal(ItemLocation.Cursor, item.Location);
+
+        image.SetCursorItem(main, 0);
+        Assert.Empty(Read(image).Items);
+    }
+
+    [Fact]
     public void Items_InTheInventoryListButNotTheTable_AreListedOnce()
     {
         var image = new GameImage();
@@ -113,7 +133,6 @@ public sealed class InventoryTests
     [InlineData(1u, 77u, 0u)]           // equipped on someone else
     [InlineData(2u, 77u, 0u)]           // someone else's belt
     [InlineData(7u, MainId, 0u)]        // unknown location
-    [InlineData(4u, 0xFFFF_FFFFu, 0u)]  // on no one's cursor: put into an object (the staff in the orifice)
     public void UnknownLocations_AreLeftOut(uint where, uint owner, uint flags)
     {
         var image = WithPlayers();

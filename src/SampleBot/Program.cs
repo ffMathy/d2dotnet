@@ -260,6 +260,40 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_CURSOR") == "1")
+{
+    // The main player's inventory record (unit +0x90): every pointer in its first 0x100 bytes that leads to an item
+    // unit, to find the one to the item held on the cursor.
+    var unit = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    var inventory = process.ReadPointer(unchecked(unit.Address + 0x90));
+    Console.WriteLine($"Inventory record at 0x{inventory:X}, signature 0x{process.ReadUInt32(inventory):X8}.");
+    for (var o = 0; o < 0x100; o += 8)
+    {
+        var ptr = process.ReadPointer(unchecked(inventory + (nuint)o));
+        if (ptr < 0x10000 || ptr > 0x7FFFFFFFFFFF)
+        {
+            Console.WriteLine($"  +0x{o:X2}: 0x{ptr:X}");
+            continue;
+        }
+
+        uint type = 99, cls = 0, id = 0, mode = 0;
+        try
+        {
+            type = process.ReadUInt32(ptr);
+            cls = process.ReadUInt32(ptr + 4);
+            id = process.ReadUInt32(ptr + 8);
+            mode = process.ReadUInt32(ptr + 0xC);
+        }
+        catch (Exception)
+        {
+        }
+
+        Console.WriteLine($"  +0x{o:X2}: 0x{ptr:X} -> type {type}{(type == 4 ? $" item {(ItemId)cls} id {id} mode {mode}" : "")}");
+    }
+
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
 {
     // The orifice clicked: which widget opens, and a screenshot with the inventory open and the staff on the cursor.
