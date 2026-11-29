@@ -2505,13 +2505,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var actBoss = Enemies(player.Position, 25).Any(m => ActBosses.Contains(m.Class));
         var noHealing = belt.FindPotion(PotionType.Healing) is null
             && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
+        // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
+        // life near 70% she drank healing, walked up to the High Council without a spell, and died).
+        var caster = player.Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+        // A mana potion fills over a few seconds too: another while its state is on only makes it last longer.
+        var manaWorks = player.HasState(StateId.ManaPotion) || DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(1.5);
         PotionType? need = life < (actBoss ? 50 : 30) && (healingWorks || noHealing || life < 30) ? PotionType.Rejuvenation
+            : caster && mana < 15 && life >= 50 && !manaWorks ? PotionType.Mana
             : life < 70 && !healingWorks ? PotionType.Healing
-            : mana < 30 ? PotionType.Mana
+            : mana < 30 && !manaWorks ? PotionType.Mana
             : null;
         if (need is null)
-            return;
-        if (need == PotionType.Mana && DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(5))
             return;
         if (need == PotionType.Healing)
             (_lastHealing, _lifeAtHealing) = (DateTime.UtcNow, life);
