@@ -252,6 +252,38 @@ if (Environment.GetEnvironmentVariable("D2_CLICKWARP") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_TRAPDOOR") == "1")
+{
+    // Clicks the nearest warp-opening object (an opened trap door) through the game's memory, and says where she is.
+    var me = reader.ReadMainPlayer()!;
+    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(o.Position, me.Position) < 20))
+        Console.WriteLine($"  object {o.Class} {o.Id.Value} at {o.Position}, mode {o.Mode}, interact {o.InteractType}");
+    var door = reader.ReadObjects().Where(o => o.OpensWarp).MinBy(o => Bot.Distance(o.Position, me.Position))!;
+    bot.Clicks.Interact(UnitType.Object, door.Id, door.Position);
+    Thread.Sleep(5000);
+    Console.WriteLine($"Now in {reader.ReadMainPlayer()!.Area} at {reader.ReadMainPlayer()!.Position}.");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_ENTER") is { Length: > 0 } enterName)
+{
+    // Enters the level's exit to the named area (the bot's own EnterWarp), and says where the player is after.
+    var destination = Enum.Parse<AreaId>(enterName);
+    var me = reader.ReadMainPlayer()!;
+    var level = bot.Act[me.Area];
+    var exit = level.Exits.First(e => e.Destination == destination);
+    if (Environment.GetEnvironmentVariable("D2_STEP") is { Length: > 0 } stepSpec)
+    {
+        var d = stepSpec.Split(',').Select(int.Parse).ToArray();
+        bot.MoveTo(new Point(me.Position.X + d[0], me.Position.Y + d[1]));
+        Console.WriteLine($"Stepped from {me.Position} to {reader.ReadMainPlayer()!.Position}.");
+    }
+
+    bot.EnterWarp(level.ToWorld(exit.Position), destination);
+    Console.WriteLine($"Now in {reader.ReadMainPlayer()!.Area}.");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
 {
     // The warps (tile units) the game has loaded, and the level's exits as the map has them.

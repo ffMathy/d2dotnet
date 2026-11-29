@@ -281,6 +281,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     continue;
                 }
 
+                // No way on foot from here (the Lost City to the Canyon of the Magi, past the Arcane Sanctuary): to town,
+                // where the waypoints are, and on from there.
+                if (here != Town && area != Town && TownPortals() > 0)
+                {
+                    Log($"No way from {here} to {area} on foot: to town by town portal first.");
+                    if (TownPortalHome())
+                        continue;
+                }
+
                 throw new BotStopped($"No route from {here} to {area}.");
             }
 
@@ -601,15 +610,34 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
             }
 
-            // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened first, else the warp's
-            // clicks do nothing.
-            if (reader.ReadObjects().Where(o => o.OpensWarp && o.IsSelectable && Distance(o.Position, warp.Position) <= 6)
+            // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
+            // takes her down (the warp tile under it takes no click: measured at the Lost City's trap door).
+            if (reader.ReadObjects().Where(o => o.OpensWarp && Distance(o.Position, warp.Position) <= 6)
                     .MinBy(o => Distance(o.Position, warp.Position)) is { } cover)
             {
-                Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
-                if (!UseObject(cover.Class, until: () => !reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id))
-                    Log($"The {cover.Class} at {cover.Position} did not open.");
-                Thread.Sleep(300);
+                if (cover.IsSelectable)
+                {
+                    Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
+                    if (!UseObject(cover.Class, until: () => !reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id))
+                        Log($"The {cover.Class} at {cover.Position} did not open.");
+                    Thread.Sleep(500);
+                }
+
+                Log($"Entering {destination} through the {cover.Class} at {cover.Position}.");
+                var coverBox = data.Objects.Find(cover.Class)?.Selection;
+                if (Clicks.Click($"Object:{(int)cover.Class}", UnitType.Object, cover.Id, cover.Position, coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)))
+                {
+                    WaitWhileIn(start, seconds: 8);
+                    WaitWhileLoading();
+                    if (Player().Area != start)
+                    {
+                        if (Player().Area != destination)
+                            LogOther(destination);
+                        return;
+                    }
+                }
+
+                continue;
             }
 
             Log($"Entering {destination} (the warp at {warp.Position}).");
