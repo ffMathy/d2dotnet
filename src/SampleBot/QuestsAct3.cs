@@ -331,9 +331,20 @@ internal static class Act3
         bool Dropped() => bot.Reader.ReadInventory().Items.Any(i => i.Class == item);
         if (!Dropped())
             bot.UseObject(shown, until: Dropped);
-        Thread.Sleep(800);
-        bot.FightNearby(20);
-        bot.PickUpNearby();
+        // What the container calls (the Gidbinn's altar: Flayers, one of them a unique that drops the Gidbinn near it)
+        // fought round it for up to a minute, picking up as they fall, until the item is carried.
+        var until = DateTime.UtcNow.AddSeconds(60);
+        var quiet = 0;
+        while (!bot.HasItem(item) && DateTime.UtcNow < until && quiet < 3)
+        {
+            Thread.Sleep(800);
+            var here = bot.Player().Position;
+            var near = bot.Reader.ReadMonsters().Count(m => m.IsEnemy && Bot.Distance(here, m.Position) <= 30);
+            quiet = near == 0 ? quiet + 1 : 0;
+            bot.FightNearby(30);
+            bot.PickUpNearby(30);
+        }
+
         if (!bot.HasItem(item))
             throw new Stuck($"No {item} after the {shown}.");
         Bot.Log($"Got {item}.");
