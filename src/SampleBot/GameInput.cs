@@ -1,9 +1,6 @@
 /// <summary>How the bot aims, clicks and presses keys in the game.</summary>
 internal interface IGameInput
 {
-    /// <summary>True when the game must be the foreground window for the input to reach it.</summary>
-    bool NeedsForeground { get; }
-
     /// <summary>Where the next click or key aims, in screen pixels.</summary>
     void AimAt((int X, int Y) screen);
 
@@ -27,51 +24,14 @@ internal interface IGameInput
     InputHook? Hook => null;
 }
 
-/// <summary>Synthesized input (<c>SendInput</c>) and the real cursor: the game must be in front.</summary>
-internal sealed class ForegroundInput : IGameInput
-{
-    public bool NeedsForeground => true;
-
-    public void AimAt((int X, int Y) screen) => Native.SetCursorPos(screen.X, screen.Y);
-
-    public void LeftClick() => Native.LeftClick();
-
-    public void RightClick() => Native.RightClick();
-
-    public void ShiftLeftClick()
-    {
-        Native.KeyDown(Native.VkShift);
-        Native.LeftClick();
-        Native.KeyUpFor(Native.VkShift);
-    }
-
-    public void RightClickStandingStill()
-    {
-        Native.KeyDown(Native.VkShift);
-        Native.RightClick();
-        Native.KeyUpFor(Native.VkShift);
-    }
-
-    public void PressKey(int virtualKey) => Native.PressKey(virtualKey);
-
-    public T Peek<T>((int X, int Y) screen, Func<T> read)
-    {
-        AimAt(screen);
-        Thread.Sleep(150);
-        return read();
-    }
-}
-
 /// <summary>
-/// Window messages sent to the game, which acts on them while another window is in front. The game aims at the cursor
-/// (<c>GetCursorPos</c>), not at the position a message carries: with the <see cref="InputHook"/> the game is told the
-/// aim for the action, and the player keeps the real cursor and keyboard. Without the hook the real cursor is
-/// borrowed: moved to the aim, the messages sent (each waits until the game has handled it), and put back. Measured in
-/// a running game: about 80 ms per click or key, plus a 50 ms rest so the game sees the unit under the cursor before
-/// an attack (without it, clicks on monsters walked to them); giving the cursor back after the button-down alone is
-/// too early.
+/// Window messages sent to the game, which acts on them while another window is in front (or the game is not focused).
+/// The game aims at the cursor (<c>GetCursorPos</c>) and reads Shift from the keyboard's state (<c>GetKeyState</c>), not
+/// from a message: the <see cref="InputHook"/> tells it the aim and Shift for each action, so the real mouse pointer is
+/// never moved and the player keeps the mouse and keyboard. Each message waits until the game has handled it; a 50 ms
+/// rest lets the game see the unit under the aim before an attack (without it, clicks on monsters walked to them).
 /// </summary>
-internal sealed class BackgroundInput(GameWindow window, InputHook? hook = null) : IGameInput
+internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGameInput
 {
     public InputHook? Hook => hook;
 
@@ -86,9 +46,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook? hook = null)
 
     // Where the messages say the cursor is: in the game's real pixels with the hook (as the hook tells the cursor),
     // else where the real cursor is.
-    private nint Where() => hook is not null ? window.InClientPhysical(_acting) : window.InClient(_acting);
-
-    public bool NeedsForeground => false;
+    private nint Where() => window.InClientPhysical(_acting);
 
     public void AimAt((int X, int Y) screen) => _aim = screen;
 
@@ -113,22 +71,22 @@ internal sealed class BackgroundInput(GameWindow window, InputHook? hook = null)
         }
     });
 
-    // Shift as the game reads it: the hook's, else the real key.
-    private void HoldShift(bool down)
-    {
-        if (hook is not null)
-            hook.Shift(down);
-        else if (down)
-            Native.KeyDown(Native.VkShift);
-        else
-            Native.KeyUpFor(Native.VkShift);
-    }
+    // Shift as the game reads it: the hook's (the real key is never pressed).
+    private void HoldShift(bool down) => hook.Shift(down);
 
     public void RightClickStandingStill() => Borrowed(_aim, () =>
     {
-        Key(Native.VkShift, down: true);
-        Click(RightDown, RightUp, RightButton, ShiftKey);
-        Key(Native.VkShift, down: false);
+        HoldShift(true);
+        try
+        {
+            Key(Native.VkShift, down: true);
+            Click(RightDown, RightUp, RightButton, ShiftKey);
+            Key(Native.VkShift, down: false);
+        }
+        finally
+        {
+            HoldShift(false);
+        }
     });
 
     public void PressKey(int virtualKey) => Borrowed(_aim, () =>
@@ -151,39 +109,22 @@ internal sealed class BackgroundInput(GameWindow window, InputHook? hook = null)
         return result;
     }
 
-    // The game sees the cursor at the aim for the action: through the hook, else the real cursor is moved there and
-    // back to where the player left it.
+    // The game sees the cursor at the aim for the action, through the hook; the real pointer stays where the player
+    // left it.
     private void Borrowed((int X, int Y) aim, Action action)
     {
         var step = Bot.Step;
         Bot.Step = $"{step} (input at {aim})";
         _acting = aim;
-        if (hook is not null)
-        {
-            // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
-            // reading the cursor again then. The hook gives the real cursor back when the bot stops.
-            hook.Aim(window.ToPhysical(aim));
-            try
-            {
-                action();
-            }
-            finally
-            {
-                Bot.Step = step;
-            }
-
-            return;
-        }
-
-        Native.GetCursorPos(out var own);
-        Native.SetCursorPos(aim.X, aim.Y);
+        // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
+        // reading the cursor again then. The hook gives the real cursor back when the bot stops.
+        hook.Aim(window.ToPhysical(aim));
         try
         {
             action();
         }
         finally
         {
-            Native.SetCursorPos(own.X, own.Y);
             Bot.Step = step;
         }
     }

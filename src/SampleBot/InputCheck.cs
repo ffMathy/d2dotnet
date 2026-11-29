@@ -13,7 +13,7 @@ internal static class InputCheck
         var player = bot.Player();
         if (player.Area is not (AreaId.RogueEncampment or AreaId.BloodMoor))
             throw new BotStopped($"Start the input check in the Rogue Encampment or the Blood Moor, not in {player.Area}.");
-        Bot.Log($"Checking the input ({(bot.Input.NeedsForeground ? "synthesized; the game must stay in front" : "sent to the game window; the game can be in the background")}).");
+        Bot.Log("Checking the input (sent to the game window, aimed through the hook: the game can be in the background).");
         bot.Calibrate();
 
         var town = bot.Act[AreaId.RogueEncampment];

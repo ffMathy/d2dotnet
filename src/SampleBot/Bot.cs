@@ -62,13 +62,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // ---- Reading ----
 
-    /// <summary>The main player; stops the bot when End is pressed or the game is gone, and waits while the game must be in front and is not.</summary>
+    /// <summary>The main player; stops the bot when End is pressed or the game is gone.</summary>
     // When the player came into the level (for how long the first move takes after it).
     private DateTime? _arrivedAt;
 
     public MainPlayer Player()
     {
-        WaitWhileNotForeground();
         if (Native.IsKeyDown(Native.VkEnd))
             throw new BotStopped("End pressed.");
         var player = reader.ReadMainPlayer() ?? throw new BotStopped("Not in a game any more.");
@@ -2228,20 +2227,6 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     // ---- Input ----
-
-    private void WaitWhileNotForeground()
-    {
-        var announced = false;
-        while (input.NeedsForeground && !window.IsForeground)
-        {
-            if (!announced)
-                Log("Paused: the game is not the foreground window.");
-            announced = true;
-            if (Native.IsKeyDown(Native.VkEnd))
-                throw new BotStopped("End pressed.");
-            Thread.Sleep(300);
-        }
-    }
 
     /// <summary>Aims the next click or key at <paramref name="target"/>, and returns where that is on screen.</summary>
     public (int X, int Y) Aim(Point player, Point target, int aimHeight)

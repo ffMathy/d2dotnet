@@ -1,15 +1,13 @@
 // A bot that plays the game's quests, offline, from the character's current state (see PLAN.md; it knows Den of Evil
-// and Sisters' Burial Grounds so far). Usage: dotnet run [-- [--plan | --check-input] [--foreground] [<D2R folder>]].
+// and Sisters' Burial Grounds so far). Usage: dotnet run [-- [--plan | --check-input] [<D2R folder>]].
 //   --plan         prints the quests the bot knows and their state, and sends no input.
 //   --check-input  checks moving, clicking and casting from the Rogue Encampment or the Blood Moor.
 //   --spend-points spends the unspent stat and skill points by the class's build, and stops.
 //   --new-game     saves and exits, and starts a new game on Normal with the same character.
 //   --town         goes to town and does the town chores: stash gold, identify, wear upgrades, sell, buy potions.
 //   --screenshot   saves a picture of the game window (also taken when the bot is stuck, gives up, dies or stops).
-//   --foreground   synthesizes input (SendInput), which needs the game in front. By default the clicks and keys are
-//                  sent to the game window, which works with the game in the background, and the game is told the aim
-//                  by a hook of GetCursorPos in it (the player keeps the mouse).
-//   --borrow-cursor  no hook: the bot borrows the real cursor for about 80 ms per click or key and puts it back.
+// The clicks and keys are sent to the game window, so the game can be in the background and unfocused, and the game is
+// told the aim and Shift by hooks of GetCursorPos and GetKeyState in it: the mouse pointer is never moved.
 // Press End to stop the bot.
 using System.Runtime.Versioning;
 using D2Dotnet;
@@ -22,7 +20,6 @@ using D2Dotnet.Memory;
 
 
 var planOnly = args.Contains("--plan");
-var foreground = args.Contains("--foreground");
 var checkInput = args.Contains("--check-input");
 var spendPoints = args.Contains("--spend-points");
 var probeTrade = args.Contains("--probe-trade");
@@ -32,8 +29,7 @@ var town = args.Contains("--town");
 var walls = args.Contains("--walls");
 var trail = args.Contains("--trail");
 var questLog = args.Contains("--quest-log");
-var borrowCursor = args.Contains("--borrow-cursor");
-args = [.. args.Where(a => a is not ("--plan" or "--foreground" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log" or "--borrow-cursor"))];
+args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log"))];
 var installPath = args.Length > 0 ? args[0] : @"C:\Program Files (x86)\Diablo II Resurrected";
 using var game = GameInstall.Open(installPath);
 
@@ -99,15 +95,22 @@ var reader = new GameReader(process, game.Data, OffsetCache.LoadOrScan(process))
 foreach (var missing in reader.Offsets.Missing)
     Console.Error.WriteLine($"warning: the {missing} offset was not found in this game build; what depends on it is unavailable.");
 
-// The game told the bot's aim (GetCursorPos hooked in the game), so the player keeps the real mouse; without the hook
-// (or with --borrow-cursor) the real cursor is borrowed for each click.
-using var hook = foreground || borrowCursor ? null : InputHook.Install((int)process.ProcessId);
+// The game told the bot's aim (GetCursorPos hooked in the game), so the player keeps the real mouse. Without the hook
+// the bot does not play: it never moves the mouse pointer.
+using var installed = planOnly ? null : InputHook.Install((int)process.ProcessId);
+if (installed is null && !planOnly)
+{
+    Console.WriteLine("The input hook could not be installed in the game (see above), and the bot never moves the mouse pointer: stopping.");
+    return 1;
+}
+
+var hook = installed!;
 
 // At the character selection (a run stopped between Save and Exit and Play): into a game first.
 if (reader.ReadMapContext() is null && reader.IsInCharacterSelection() && !reader.IsOnline())
 {
     var startWindow = GameWindow.Of(process.ProcessId);
-    var starter = new Bot(reader, game.Data, game.Maps, startWindow, foreground ? new ForegroundInput() : new BackgroundInput(startWindow, hook));
+    var starter = new Bot(reader, game.Data, game.Maps, startWindow, new BackgroundInput(startWindow, hook));
     GameSession.EnterFromCharacterSelection(starter);
 }
 
@@ -136,7 +139,7 @@ if (reader.IsOnline())
 }
 
 var window = GameWindow.Of(process.ProcessId);
-IGameInput input = foreground ? new ForegroundInput() : new BackgroundInput(window, hook);
+IGameInput input = new BackgroundInput(window, hook);
 var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();
@@ -685,15 +688,7 @@ if (planOnly)
     return 0;
 }
 
-if (foreground)
-{
-    Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game window comes to the front.");
-    window.BringToFront();
-}
-else
-{
-    Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background{(hook is not null ? ", and you keep the mouse" : " (the mouse pointer is borrowed for a moment per click)")}.");
-}
+Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background and unfocused, and you keep the mouse.");
 
 Thread.Sleep(3000);
 
