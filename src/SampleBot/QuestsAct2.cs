@@ -177,39 +177,37 @@ internal sealed class SevenTombsQuest : IQuest
         }
     }
 
-    // The staff into the orifice: the orifice clicked opens a small panel with one slot; the staff (on the cursor) is
-    // dropped into the middle of what appeared (found in pictures from before and after, as the skill icons are).
+    // The staff into the orifice: the orifice clicked opens the ImbueItemsPanel (imbueitemspanelhd.json, a left panel:
+    // the ItemDropRegion at (411, 570), 335 by 444; the AcceptModeButton, the cube's transmute button, at (520, 1084))
+    // with the inventory; the staff picked up there and dropped into the region, then the button.
+    private const int DropX = 411 + 335 / 2, DropY = 570 + 444 / 2, AcceptX = 520 + 60, AcceptY = 1084 + 40;
+
     private static void PlaceStaff(Bot bot)
     {
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new Stuck("This tomb has no orifice.");
         bot.WalkTo(bot.GridHere(), orifice, arriveWithin: 5, fight: true);
         bot.FightNearby(20);
-        var before = GameScreen.Capture(bot.Window.Handle);
-        var shownBefore = bot.Reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
-        var used = bot.UseObject(ObjectId.HoradricOrifice, until: () => bot.Reader.ReadMenus().IsAnyPanelOpen);
-        Thread.Sleep(600);
-        var after = GameScreen.Capture(bot.Window.Handle);
-        var panel = SkillBinder.FindIcons(before, after, bot.Window.ClientArea());
-        var shownAfter = bot.Reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
-        Bot.Log($"The orifice: used {used}, {panel.Count} changed squares, widgets shown now [{string.Join(", ", shownAfter.Except(shownBefore))}], menus {bot.Reader.ReadMenus()}.");
-        bot.Proof("the orifice clicked");
+        if (!bot.UseObject(ObjectId.HoradricOrifice, until: () => bot.Reader.IsWidgetShown("ImbueItemsPanel")))
+            throw new Stuck("The orifice's panel did not open.");
+        Thread.Sleep(400);
         var ui = bot.Ui;
         InventoryPanel.Open(bot);
         var staff = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff)
             ?? throw new Stuck("No Horadric Staff in the inventory.");
         ui.ClickRightPanel(InventoryPanel.CentreOf(staff));
         Thread.Sleep(400);
-        // The slot: the middle of the changed squares on the left half (the inventory opened on the right).
-        var (cx, _, cw, _) = bot.Window.ClientArea();
-        var left = panel.Where(p => p.X < cx + cw / 2).ToList();
-        if (left.Count > 0)
+        ui.ClickLeftPanel((DropX, DropY));
+        Thread.Sleep(800);
+        bot.Proof("the staff dropped on the orifice");
+        // Still there in the slot (not gone into the orifice): the button.
+        if (bot.Reader.ReadInventory().Items.Any(i => i.Class == ItemId.HoradricStaff))
         {
-            bot.Input.AimAt(((int)left.Average(p => p.X), (int)left.Average(p => p.Y)));
-            bot.Input.LeftClick();
-            Thread.Sleep(800);
+            Bot.Log($"The staff is at {string.Join(", ", bot.Reader.ReadInventory().Items.Where(i => i.Class == ItemId.HoradricStaff).Select(i => i.Location))}: the orifice's button.");
+            ui.ClickLeftPanel((AcceptX, AcceptY));
+            Thread.Sleep(1200);
+            bot.Proof("the orifice's button");
         }
 
-        bot.Proof("the staff dropped on the orifice");
         bot.ClosePanels();
         bot.ClearCursor();
         if (!Act2.StaffPlaced(bot))
