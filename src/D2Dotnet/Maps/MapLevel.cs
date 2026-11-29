@@ -43,7 +43,17 @@ public enum ExitKind
 /// maze room, 2 for a room of a preset (DS1) map.</param>
 /// <param name="PickedFile">For a preset room the DS1 file variant picked; for an outdoor room the sub-theme variant
 /// picked; -1 otherwise.</param>
-public readonly record struct MapRoom(Rect Bounds, int Type, int PresetType, int PickedFile);
+public readonly record struct MapRoom(Rect Bounds, int Type, int PresetType, int PickedFile)
+{
+    /// <summary>For a room of a preset (DS1) map: its lvlprest.txt row (the <c>Def</c>); -1 otherwise.</summary>
+    public int LevelPreset { get; init; } = -1;
+
+    /// <summary>
+    /// For a room of a preset (DS1) map: which of its lvlprest.txt row's files the map was built from (0 for
+    /// <c>File1</c>); -1 otherwise.
+    /// </summary>
+    public int MapFile { get; init; } = -1;
+}
 
 /// <summary>A unit the level places: an object or a monster/NPC.</summary>
 /// <param name="Kind">An object or a monster/NPC.</param>

@@ -63,8 +63,43 @@ internal sealed class PresetTables
         return m;
     }
 
-    public PresetTables(ExcelTable monStats, ExcelTable superUniques, ExcelTable monPlace, ExcelTable monPreset, int[] presetObjectTable)
+    /// <summary>
+    /// The object classes whose preset units take a roll of the level seed in DRLGPRESET_AddPresetUnitToDrlgMap (1.14d
+    /// 0x66771a): the two floor traps (1.14d 0xc4, 0x105; copied on an even roll) and the random treasure chest
+    /// placeholder (0x245; skipped on a roll of 0 mod 4), in this data's numbering. The 1.14d engine names them by
+    /// number; the game since added objects.txt rows before the chest (Reign of the Warlock: desert shrines, so
+    /// PlaceRandomTreasureChest is 585), and the chest keeps its roll there: with 0x245 hard-coded every chest was
+    /// skipped, the level seed ran two steps short in the Durance of Hate's first level, and the later rooms took the
+    /// other of their two DS1 files (a wall row the map held open was solid in the game). So by name, through
+    /// objects.txt's <c>Class</c>, where the data has it.
+    /// </summary>
+    public int FloorTrap { get; } = 0xc4;
+
+    /// <inheritdoc cref="FloorTrap"/>
+    public int FloorTrapDesert { get; } = 0x105;
+
+    /// <inheritdoc cref="FloorTrap"/>
+    public int RandomTreasureChest { get; } = 0x245;
+
+    public PresetTables(ExcelTable monStats, ExcelTable superUniques, ExcelTable monPlace, ExcelTable monPreset, int[] presetObjectTable,
+        ExcelTable? objects = null)
     {
+        if (objects != null && objects.FindColumn("Class") is var classCol and >= 0 && objects.FindColumn("*ID", "Id") is var idCol and >= 0)
+        {
+            for (int r = 0; r < objects.RowCount; r++)
+            {
+                if (objects.IsEmpty(r, idCol))
+                    continue;
+                var id = (int)objects.GetInt64(r, idCol);
+                switch (objects.GetString(r, classCol))
+                {
+                    case "FloorTrap": FloorTrap = id; break;
+                    case "FloorTrapDesert": FloorTrapDesert = id; break;
+                    case "PlaceRandomTreasureChest": RandomTreasureChest = id; break;
+                }
+            }
+        }
+
         if (presetObjectTable.Length < 750) throw new ArgumentException("the preset object table must hold 5*150 entries", nameof(presetObjectTable));
 
         // The compiled tables leave out the "Expansion" divider rows of MonStats.txt and

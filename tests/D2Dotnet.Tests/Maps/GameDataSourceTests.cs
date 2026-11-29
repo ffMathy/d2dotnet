@@ -33,6 +33,27 @@ public sealed class GameDataSourceTests
     }
 
     [Fact]
+    public void PresetTables_RolledObjects_AreFoundByClassName_ElseThe114dNumbers()
+    {
+        // The object classes whose preset units roll the level seed: the floor traps and the random treasure chest.
+        // 1.14d's objects.txt has no Class column (and no row for the chest placeholder, 0x245); the game's later
+        // objects.txt adds rows before it (desert shrines), so its chest is 585 and must still roll.
+        var src = LibD2Fixtures.Source;
+        PresetTables Tables(ExcelTable? objects) => new(src.GetTable(ExcelTables.MonStats)!, src.GetTable(ExcelTables.SuperUniques)!,
+            src.GetTable(ExcelTables.MonPlace)!, src.GetTable(ExcelTables.MonPreset)!, src.GetPresetObjectTable(), objects);
+
+        var old = Tables(src.GetTable(ExcelTables.Objects));
+        Assert.Equal((0xc4, 0x105, 0x245), (old.FloorTrap, old.FloorTrapDesert, old.RandomTreasureChest));
+        Assert.Equal((0xc4, 0x105, 0x245), (Tables(null).FloorTrap, Tables(null).FloorTrapDesert, Tables(null).RandomTreasureChest));
+
+        var objects = ExcelTable.Parse("Name\t*ID\tClass\n" + "a trap\t196\tFloorTrap\n" + "a trap\t261\tFloorTrapDesert\n"
+            + "DesertShrineResist\t580\tDesertShrineResist\n" + "PlaceUniqueChest\t584\tPlaceUniqueChest\n"
+            + "PlaceRandomTreasureChest\t585\tPlaceRandomTreasureChest\n", "objects");
+        var now = Tables(objects);
+        Assert.Equal((196, 261, 585), (now.FloorTrap, now.FloorTrapDesert, now.RandomTreasureChest));
+    }
+
+    [Fact]
     public void ReadsTablesByNameAndTilesByRelativePath()
     {
         var src = new GameDataSource(new GameDatabase(LibD2Tree()), LibD2Fixtures.Source.GetPresetObjectTable());

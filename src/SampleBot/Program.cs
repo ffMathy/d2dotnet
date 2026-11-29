@@ -62,6 +62,18 @@ if (Environment.GetEnvironmentVariable("D2_ROWS") is { Length: > 0 } rowsSpec)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_ROOMS") is { Length: > 0 } roomsArea)
+{
+    // The generated rooms of an area (seed 0x3CF40E7A unless D2_SEED): bounds, type, preset type, picked file.
+    var area = Enum.Parse<AreaId>(roomsArea);
+    var seed = Convert.ToUInt32(Environment.GetEnvironmentVariable("D2_SEED") ?? "3CF40E7A", 16);
+    var level = game.Maps.Generate(seed, Difficulty.Normal, area.GetAct()).Find(area)!;
+    Console.WriteLine($"{area}: {level.Bounds}, origin {level.Origin}");
+    foreach (var r in level.Rooms)
+        Console.WriteLine($"  tile {r.Bounds.X},{r.Bounds.Y} {r.Bounds.Width}x{r.Bounds.Height} type {r.Type} lvlprest {r.LevelPreset} file {r.MapFile}");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_RAW") is { Length: > 0 } rawSpec)
 {
     // The raw collision flags (hex) of an area's map over world subtiles "Area:x1,y1,x2,y2" (seed 0x3CF40E7A unless
@@ -907,6 +919,70 @@ if (Environment.GetEnvironmentVariable("D2_SWEEP") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_VISIT") is { Length: > 0 } visitSpec)
+{
+    // "Area[:via]": travels there (the bot's own travel, fighting; through "via" first, a waypoint's), and writes each
+    // loaded room whose collision differs from the generated map to D2_DUMP (default collision-dump.txt): the game's
+    // and the map's raw flags side by side. Then back to town. On trouble: back to town.
+    var parts = visitSpec.Split(':');
+    var dump = Environment.GetEnvironmentVariable("D2_DUMP") ?? "collision-dump.txt";
+    try
+    {
+        if (parts.Length > 1)
+            bot.TravelTo(Enum.Parse<AreaId>(parts[1]));
+        bot.TravelTo(Enum.Parse<AreaId>(parts[0]));
+        Thread.Sleep(1500);
+        var grid = bot.GridHere();
+        var level = grid.Levels[0];
+        // The game's rooms against the generated ones: lvlprest row and file.
+        var gameRooms = reader.ReadLevelRooms();
+        Console.WriteLine($"{level.Id}: the game has {gameRooms.Count} rooms, the map {level.Rooms.Count}.");
+        foreach (var mine in level.Rooms)
+        {
+            var theirs = gameRooms.FirstOrDefault(r => r.Bounds == mine.Bounds);
+            var same = theirs is not null && theirs.LevelPreset == mine.LevelPreset && theirs.MapFile == mine.MapFile;
+            Console.WriteLine($"  tile {mine.Bounds.X},{mine.Bounds.Y}: map lvlprest {mine.LevelPreset} file {mine.MapFile}; game {(theirs is null ? "no such room" : $"lvlprest {theirs.LevelPreset} file {theirs.MapFile}")}{(same ? "" : "   <== differs")}");
+        }
+
+        using var writer = new StreamWriter(dump);
+        foreach (var room in reader.ReadRoomCollisions().Where(r => r.Area == level.Id))
+        {
+            var rows = new List<string>();
+            var differ = 0;
+            for (var y = room.Bounds.Y; y < room.Bounds.Bottom; y++)
+            {
+                var gameRow = new System.Text.StringBuilder();
+                var mapRow = new System.Text.StringBuilder();
+                for (var x = room.Bounds.X; x < room.Bounds.Right; x++)
+                {
+                    var local = level.ToLocal(new Point(x, y));
+                    var mapFlags = level.Collision!.Contains(local.X, local.Y) ? level.Collision[local] : (ushort)0xFFFF;
+                    var gameFlags = room[new Point(x, y)];
+                    if (((gameFlags ^ mapFlags) & 1) != 0)
+                        differ++;
+                    gameRow.Append((gameFlags & 1) != 0 ? '#' : '.');
+                    mapRow.Append((mapFlags & 1) != 0 ? '#' : mapFlags == 0xFFFF ? ' ' : '.');
+                }
+
+                rows.Add($"{y,6} {gameRow}   {mapRow}");
+            }
+
+            writer.WriteLine($"{room.Area} room {room.Bounds.X},{room.Bounds.Y} {room.Bounds.Width}x{room.Bounds.Height} (level-local tile {(room.Bounds.X - level.Origin.X) / 5},{(room.Bounds.Y - level.Origin.Y) / 5}): {differ} differ (game | map)");
+            if (differ > 0)
+                rows.ForEach(writer.WriteLine);
+        }
+
+        Console.WriteLine($"Wrote {dump}.");
+    }
+    catch (Exception e)
+    {
+        Console.WriteLine($"Trouble: {e.Message}");
+    }
+
+    bot.Retreat("Back from a visit.");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_HOME") == "1")
 {
     // To town by portal and healed there (the bot's own retreat).
@@ -954,6 +1030,111 @@ if (Environment.GetEnvironmentVariable("D2_COLL") == "1")
         Console.WriteLine($"{room.Area} {room.Bounds.X},{room.Bounds.Y} {room.Bounds.Width}x{room.Bounds.Height}: {differ.Count} of {cells} differ{(differ.Count > 0 ? ": " + string.Join("; ", differ.Take(8)) : "")}");
     }
 
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_LEVELS") == "1")
+{
+    // Pointers to level structs (an id at +0x1F8 between 1 and 136, and a first room at +0x10) in the player's level
+    // and in the act misc; then the list walked through each candidate next pointer.
+    var me = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    var room2 = process.ReadPointer(process.ReadPointer(process.ReadPointer(me.Address + 0x38) + 0x20) + 0x18);
+    var levelPtr = process.ReadPointer(room2 + 0x90);
+    var actMisc = process.ReadPointer(process.ReadPointer(me.Address + 0x20) + 0x70);
+    bool LooksLikeLevel(nuint l) => l > 0x10000 && l < 0x7FFFFFFFFFFF && process.ReadUInt32(l + 0x1F8) is > 0 and < 137;
+    foreach (var (name, baseAddr, size) in new[] { ("level", levelPtr, 0x400), ("actmisc", actMisc, 0x1000) })
+    {
+        for (nuint off = 0; off < (nuint)size; off += 8)
+        {
+            var ptr = process.ReadPointer(baseAddr + off);
+            if (ptr != levelPtr && LooksLikeLevel(ptr))
+                Console.WriteLine($"  {name} +0x{off:X}: level {process.ReadUInt32(ptr + 0x1F8)}");
+        }
+    }
+
+    var firstLevel = process.ReadPointer(actMisc + 0x868);
+    for (nuint off = 0; off < 0x400; off += 8)
+    {
+        var ptr = process.ReadPointer(firstLevel + off);
+        if (LooksLikeLevel(ptr))
+            Console.WriteLine($"  first level +0x{off:X}: level {(AreaId)process.ReadUInt32(ptr + 0x1F8)}");
+    }
+
+    var chain = new List<string>();
+    for (var l = process.ReadPointer(actMisc + 0x868); LooksLikeLevel(l) && chain.Count < 200; l = process.ReadPointer(l + 0x1B8))
+        chain.Add($"{(AreaId)process.ReadUInt32(l + 0x1F8)}{(LooksLikeLevel(process.ReadPointer(l + 0x10)) ? "" : process.ReadPointer(l + 0x10) == 0 ? "(no rooms)" : "")}");
+    Console.WriteLine($"chain: {string.Join(" ", chain)}");
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_LEVELSCAN") == "1")
+{
+    // The player's level (room2 +0x90): pointers in its first 0x400 bytes to something shaped like a map room (tile
+    // position and size at +0x60/+0x68 inside the level's bounds); and in her room2, pointers to other such rooms.
+    var me = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    var room1 = process.ReadPointer(process.ReadPointer(me.Address + 0x38) + 0x20);
+    var room2 = process.ReadPointer(room1 + 0x18);
+    var levelPtr = process.ReadPointer(room2 + 0x90);
+    var bounds = bot.Act[me.Area].Bounds;
+    bool LooksLikeRoom(nuint r)
+    {
+        if (r < 0x10000 || r > 0x7FFFFFFFFFFF)
+            return false;
+        int x = (int)process.ReadUInt32(r + 0x60), y = (int)process.ReadUInt32(r + 0x64);
+        int w = (int)process.ReadUInt32(r + 0x68), h = (int)process.ReadUInt32(r + 0x6C);
+        return bounds.Contains(x, y) && w is > 0 and <= 64 && h is > 0 and <= 64;
+    }
+
+    Console.WriteLine($"level 0x{levelPtr:X} (id {process.ReadUInt32(levelPtr + 0x1F8)}), room2 0x{room2:X}");
+    for (nuint off = 0; off < 0x400; off += 8)
+    {
+        var ptr = process.ReadPointer(levelPtr + off);
+        if (LooksLikeRoom(ptr))
+            Console.WriteLine($"  level +0x{off:X}: room at {process.ReadUInt32(ptr + 0x60)},{process.ReadUInt32(ptr + 0x64)}");
+    }
+
+    for (nuint off = 0; off < 0x100; off += 8)
+    {
+        var ptr = process.ReadPointer(room2 + off);
+        if (LooksLikeRoom(ptr))
+            Console.WriteLine($"  room2 +0x{off:X}: room at {process.ReadUInt32(ptr + 0x60)},{process.ReadUInt32(ptr + 0x64)}");
+    }
+
+    foreach (nuint next in new nuint[] { 0x38, 0x48 })
+    {
+        var walk = new List<string>();
+        for (var r = process.ReadPointer(levelPtr + 0x10); LooksLikeRoom(r) && walk.Count < 80; r = process.ReadPointer(r + next))
+            walk.Add($"{process.ReadUInt32(r + 0x60)},{process.ReadUInt32(r + 0x64)}");
+        Console.WriteLine($"  next +0x{next:X}: {walk.Count} rooms: {string.Join(" ", walk.Take(8))}");
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_ROOM2") == "1")
+{
+    // The main player's map room (room1 +0x18): its first 0x100 bytes as ints, and for each pointer in it the first
+    // 8 ints it points to (looking for the preset data: lvlprest row, file).
+    var me = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    var room1 = process.ReadPointer(process.ReadPointer(me.Address + 0x38) + 0x20);
+    var room2 = process.ReadPointer(room1 + 0x18);
+    Console.WriteLine($"player at {me.Position}, room2 0x{room2:X}");
+    for (nuint off = 0; off < 0x100; off += 8)
+    {
+        var lo = (int)process.ReadUInt32(room2 + off);
+        var hi = (int)process.ReadUInt32(room2 + off + 4);
+        var ptr = process.ReadPointer(room2 + off);
+        var target = ptr > 0x10000 && ptr < 0x7FFFFFFFFFFF
+            ? string.Join(" ", Enumerable.Range(0, 8).Select(i => (int)process.ReadUInt32(ptr + (nuint)(i * 4))))
+            : "";
+        Console.WriteLine($"  +0x{off:X2}: {lo} {hi}   {target}");
+    }
+
+    var preset = process.ReadPointer(room2 + 0x40);
+    var map = process.ReadPointer(preset + 8);
+    Console.WriteLine($"preset data: {string.Join(" ", Enumerable.Range(0, 8).Select(i => (int)process.ReadUInt32(preset + (nuint)(i * 4))))}");
+    Console.WriteLine($"its map: {string.Join(" ", Enumerable.Range(0, 16).Select(i => (int)process.ReadUInt32(map + (nuint)(i * 4))))}");
     return 0;
 }
 

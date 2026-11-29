@@ -250,8 +250,16 @@ public sealed class MapGenerator
     {
         var rooms = new List<MapRoom>();
         for (var p = pLevel->pRoomExFirst; p != null; p = p->pRoomExNext)
+        {
+            var preset = p->nPresetType == 2 && p->pRoomExData != null ? (D2DrlgPresetRoomStrc*)p->pRoomExData : null;
+            var map = preset == null ? null : preset->pMap;
             rooms.Add(new MapRoom(new Rect(p->sCoords.WorldPosition.x, p->sCoords.WorldPosition.y, p->sCoords.WorldSize.x, p->sCoords.WorldSize.y),
-                p->nType, p->nPresetType, RoomPickedFile(p)));
+                p->nType, p->nPresetType, RoomPickedFile(p))
+            {
+                LevelPreset = map == null ? -1 : map->nNumber,
+                MapFile = map == null ? -1 : map->nRandomMapFileSelector,
+            });
+        }
         var row = _data.Tables.Level(lid)!.Value;
         var w = new LevelWork
         {

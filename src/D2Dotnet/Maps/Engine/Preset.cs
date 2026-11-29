@@ -200,13 +200,14 @@ internal static unsafe class Preset
             else if (pPresetUnit->eType == UNIT_OBJECT)
             {
                 int classId = pPresetUnit->nClassId;
-                if (classId == 0xc4 || classId == 0x105)
+                var presets = GenContext.Data.Presets;
+                if (classId == presets.FloorTrap || classId == presets.FloorTrapDesert)
                 {
                     var newSeed = DrlgRng.SeedNext(*pSeed);
                     *pSeed = newSeed;
                     if (((uint)newSeed.nSeedLow & 1) != 0) bCopy = false; // odd -> skip copy
                 }
-                else if (classId == 0x245)
+                else if (classId == presets.RandomTreasureChest)
                 {
                     // LAB_00667687 (&3 path)
                     var newSeed = DrlgRng.SeedNext(*pSeed);

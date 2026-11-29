@@ -46,6 +46,10 @@ internal static class ExcelTables
     public const string MonPlace = "MonPlace";
     public const string MonPreset = "MonPreset";
 
+    /// <summary>Optional: the object classes whose preset units take a roll, by name (see
+    /// <see cref="PresetTables.RandomTreasureChest"/>); without it the 1.14d numbers.</summary>
+    public const string Objects = "Objects";
+
     /// <summary>Every table <see cref="MapGenerator"/> needs.</summary>
     public static IReadOnlyList<string> Required { get; } =
     [

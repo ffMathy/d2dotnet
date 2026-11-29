@@ -25,7 +25,7 @@ internal sealed class DrlgData
         Tables = new GameTables(Need(ExcelTables.Levels), Need(ExcelTables.LvlPrest), Need(ExcelTables.LvlTypes),
             Need(ExcelTables.LvlMaze), Need(ExcelTables.LvlSub), Need(ExcelTables.LvlWarp));
         Presets = new PresetTables(Need(ExcelTables.MonStats), Need(ExcelTables.SuperUniques), Need(ExcelTables.MonPlace),
-            Need(ExcelTables.MonPreset), source.GetPresetObjectTable());
+            Need(ExcelTables.MonPreset), source.GetPresetObjectTable(), source.GetTable(ExcelTables.Objects));
     }
 
     /// <summary>Normalise a tiles-relative path the way the data source keys it.</summary>
