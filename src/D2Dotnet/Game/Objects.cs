@@ -196,7 +196,15 @@ public sealed record GameObject
     /// An object that opens a level warp beneath it (objects.txt <c>OpenWarp</c>): the Lost City's trap door to the
     /// Ancient Tunnels, Lut Gholein's to the sewers, Kurast's stairs. Until it is opened, a click on the warp does nothing.
     /// </summary>
-    public bool OpensWarp => Class is ObjectId.TrappDoor or ObjectId.StairsL or ObjectId.StairsR or ObjectId.StairSR;
+    public bool OpensWarp => Class is ObjectId.TrappDoor or ObjectId.StairsL or ObjectId.StairsR or ObjectId.StairSR
+        // The Kurast Sewers' stairs down to their second level (objects.txt 366, "sewer stairs"), opened by its lever.
+        or ObjectId.Act3SewerStairs;
+
+    /// <summary>
+    /// A lever that opens a level's way on (objects.txt 367, "sewer lever": the Kurast Sewers' first level, whose stairs
+    /// down to the second stay shut until it is pulled).
+    /// </summary>
+    public bool IsWarpLever => Class == ObjectId.Act3SewerStairsToLevel3;
 
     /// <summary>A door or gate.</summary>
     public bool IsDoor => Class is ObjectId.DoorCathedralLeft or ObjectId.DoorCathedralRight or ObjectId.DoorCathedralDouble

@@ -612,6 +612,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
             }
 
+            // A lever that opens the way (the Kurast Sewers' first level: its stairs down stay shut until it is pulled):
+            // pulled first, wherever in sight it is.
+            if (reader.ReadObjects().FirstOrDefault(o => o.IsWarpLever && o.IsSelectable) is { } lever)
+            {
+                Log($"Pulling the lever at {lever.Position} that opens the way to {destination}.");
+                if (!UseObject(lever.Class, until: () => !reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id))
+                    Log($"The lever at {lever.Position} did not move.");
+                Thread.Sleep(1500); // the stairs open
+            }
+
             // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
             // takes her down (the warp tile under it takes no click: measured at the Lost City's trap door).
             if (reader.ReadObjects().Where(o => o.OpensWarp && Distance(o.Position, warp.Position) <= 6)
