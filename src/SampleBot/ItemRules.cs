@@ -112,6 +112,21 @@ internal sealed class ItemRules(GameDatabase data)
         // Chipped and standard gems: with 3 healing and 3 mana potions, a (full) rejuvenation in the Horadric Cube.
         || item.IsChippedGem || item.IsStandardGem;
 
+    /// <summary>The tome a scroll goes into (Identify, Town Portal), or null for anything else.</summary>
+    public static ItemId? TomeOf(Item item) => item.Class switch
+    {
+        ItemId.ScrollOfIdentify => ItemId.TomeOfIdentify,
+        ItemId.ScrollOfTownPortal => ItemId.TomeOfTownPortal,
+        _ => null,
+    };
+
+    /// <summary>
+    /// True for a scroll whose tome is carried (<paramref name="full"/>: and holds its 20): a picked-up scroll goes into
+    /// a tome with room by itself, so a loose one only takes a cell (ten of them filled a quarter of the inventory).
+    /// </summary>
+    public static bool IsLooseScroll(Item item, IEnumerable<Item> carried, bool full) =>
+        TomeOf(item) is { } tome && carried.Any(t => t.Class == tome && (!full || (t.GetStat(StatId.Quantity) ?? 0) >= 20));
+
     /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem

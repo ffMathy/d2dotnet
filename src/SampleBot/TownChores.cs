@@ -506,7 +506,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // to sell or to give the mercenary).
         toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(Shop.SpareHealing));
         toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(Shop.SpareMana));
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8))
+        // Loose scrolls beside their tome: they only take cells.
+        var looseScrolls = Carried().Where(i => ItemRules.IsLooseScroll(i, Carried(), full: false)).ToList();
+        toSell.AddRange(looseScrolls);
+        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && looseScrolls.Count == 0))
             return;
 
         var vendor = bot.Town switch

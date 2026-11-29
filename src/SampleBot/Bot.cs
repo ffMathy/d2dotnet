@@ -2210,6 +2210,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return false;
         if (item.Class == ItemId.Gold)
             return true;
+        if (ItemRules.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
+            return false;
         var fits = TownChores.Fits(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1);
         if (item.IsPotion)
         {
