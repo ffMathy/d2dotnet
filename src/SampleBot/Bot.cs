@@ -1356,7 +1356,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // boss with a clear line back at it, else where the walk would have gone.
                 var far = grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 16)
                         && Distance(p, player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
-                if (!TeleportTo(far is { Count: > 1 } ? far[^1] : escape[^1]))
+                var to = far is { Count: > 1 } ? far[^1] : escape[^1];
+                var teleported = TeleportTo(to);
+                Log($"{bosses[0].Class} at {Distance(player.Position, bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {Distance(to, bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
+                if (!teleported)
                     MoveTo(escape[^1]);
                 continue;
             }
