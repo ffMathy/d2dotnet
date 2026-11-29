@@ -41,6 +41,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             // Gold is stashed last: what selling brings in pays for the potions first.
             bot.RecoverQuestItems();
             Identify();
+            // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
+            if (Act3.OrbSmashed(bot))
+                Act3.WearOldWeapon(bot);
             WearUpgrades();
             GearMercenary();
             FreeBeltForHealing();

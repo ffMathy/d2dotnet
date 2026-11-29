@@ -110,6 +110,7 @@ internal sealed class CompellingOrbQuest : IQuest
         if (!Act3.OrbSmashed(bot))
             throw new Stuck("The Compelling Orb is not smashed.");
         Bot.Log("The Compelling Orb is smashed.");
+        Act3.WearOldWeapon(bot);
     }
 }
 
@@ -382,6 +383,60 @@ internal static class Act3
         bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act3KhalimsWill) is var status
         && (status & (QuestStatus.RewardGranted | QuestStatus.PrimaryGoalCompleted)) != 0;
 
+    /// <summary>The weapon Khalim's Will replaced, worn again once the orb is smashed.</summary>
+    public static UnitId? OldWeapon { get; private set; }
+
+    /// <summary>
+    /// The weapon worn before Khalim's Will back in its slot (the will is no use once the orb is smashed: she went to
+    /// Mephisto with it in hand); the will into the inventory, or dropped and left when it has no room.
+    /// </summary>
+    public static void WearOldWeapon(Bot bot)
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (!inventory.Items.Any(i => i.Class == ItemId.KhalimsWill && i.Location == ItemLocation.Equipped))
+            return;
+        // (Not remembered after a restart: the best weapon she carries.)
+        var player = bot.Player();
+        var weapon = inventory.Items.FirstOrDefault(i => i.Id == OldWeapon && i.Location == ItemLocation.Inventory)
+            ?? inventory.Items.Where(i => i.Location == ItemLocation.Inventory && !i.IsQuestItem && bot.Items.SlotOf(i) == Slot.Weapon
+                                          && bot.Items.CanWear(player, i))
+                .MaxBy(i => bot.Items.Score(i, player.Class) ?? 0);
+        if (weapon is null)
+        {
+            Bot.Log("No weapon of hers to wear again instead of Khalim's Will.");
+            return;
+        }
+
+        bot.ClosePanels();
+        InventoryPanel.Open(bot);
+        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(weapon));
+        Thread.Sleep(400);
+        var rect = TownChores.SlotRects[Slot.Weapon];
+        bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+        Thread.Sleep(500);
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } will)
+        {
+            int width = will.Info?.InventoryWidth ?? 2, height = will.Info?.InventoryHeight ?? 3;
+            var carried = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            if (InventoryPanel.FreePlace(carried, width, height) is { } place)
+            {
+                bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
+                Thread.Sleep(400);
+            }
+        }
+
+        bot.ClosePanels();
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor && i.Class == ItemId.KhalimsWill) is { } held)
+        {
+            bot.QuestItems.Remove(ItemId.KhalimsWill);
+            bot.ClearCursor();
+            bot.IgnoreItem(held.Id);
+        }
+
+        var worn = bot.Reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);
+        Bot.Log(worn ? $"Wearing her {weapon.Class} again instead of Khalim's Will." : $"Could not wear her {weapon.Class} again.");
+    }
+
     /// <summary>Khalim's Will into the weapon slot (from the inventory); what was there goes where the will was.</summary>
     public static void WearWill(Bot bot)
     {
@@ -397,9 +452,10 @@ internal static class Act3
         var rect = TownChores.SlotRects[Slot.Weapon];
         bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
         Thread.Sleep(500);
-        // What came off (the old weapon) back where the will was.
-        if (bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor))
+        // What came off (the old weapon) back where the will was; remembered, to be worn again after the orb.
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } old)
         {
+            OldWeapon = old.Id;
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
             Thread.Sleep(400);
         }
