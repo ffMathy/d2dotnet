@@ -1005,8 +1005,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
             // What giving an item up costs: one to sell least, then other unkept items, then potions, a rejuvenation
             // (none is sold: made in the cube) most; tomes, scrolls, quest items and good charms never go.
+            // (Gems, keys, loose scrolls and good charms too, dearly, before a quest item is left lying: Khalim's Flail,
+            // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
+            // items never.)
             double? Cost(Item i) =>
-                ItemRules.IsKept(i) || (ItemRules.IsSupply(i) && !i.IsPotion) || Items.IsGoodCharm(i, player) ? null
+                i.IsQuestItem || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+                : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
+                : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
+                : Items.IsGoodCharm(i, player) ? 25
+                : ItemRules.IsKept(i) ? 30
                 : Items.IsToSell(i, player, equipped) ? 1
                 : i.IsRejuvenationPotion ? 20
                 : i.IsPotion ? 3 : 2;
@@ -2330,7 +2337,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var item = inventory.Items
                 .Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && Distance(player.Position, i.Position) <= range)
                 .Where(i => QuestItems.Contains(i.Class) || IsWanted(i, player, inventory))
-                .MinBy(i => Distance(player.Position, i.Position));
+                // Quest items first (loot picked up before Khalim's Flail took its room).
+                .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
+                .ThenBy(i => Distance(player.Position, i.Position))
+                .FirstOrDefault();
             if (item is null)
                 return;
 
@@ -2362,7 +2372,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
                 if (clicked && _pickTries[item.Id] < 3)
                     continue;
-                _unreachableItems.Add(item.Id);
+                // (A quest item is tried again on the next pick up, never given up on.)
+                if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
+                    _unreachableItems.Add(item.Id);
+                else
+                {
+                    _pickTries.Remove(item.Id);
+                    Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
+                    return;
+                }
                 Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
             }
             else
