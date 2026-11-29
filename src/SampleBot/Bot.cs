@@ -1174,7 +1174,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var start = player.Position;
         Aim(start, point, aimHeight: 0);
         input.RightClick();
-        var deadline = DateTime.UtcNow.AddMilliseconds(700);
+        // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
+        // a walk then started over it.
+        var deadline = DateTime.UtcNow.AddMilliseconds(1500);
         while (DateTime.UtcNow < deadline)
         {
             Thread.Sleep(60);
