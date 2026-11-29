@@ -1002,12 +1002,36 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 return;
             var player = Player();
             var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-            var drop = inventory.Items
-                .Where(i => i.Location == ItemLocation.Inventory && !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion)
-                            && !Items.IsGoodCharm(i, player))
-                .OrderBy(i => Items.IsToSell(i, player, equipped) ? 0 : i.IsPotion ? 2 : 1)
-                .ThenByDescending(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1))
-                .FirstOrDefault();
+            var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            // What giving an item up costs: one to sell least, then other unkept items, then potions, a rejuvenation
+            // (none is sold: made in the cube) most; tomes, scrolls, quest items and good charms never go.
+            double? Cost(Item i) =>
+                ItemRules.IsKept(i) || (ItemRules.IsSupply(i) && !i.IsPotion) || Items.IsGoodCharm(i, player) ? null
+                : Items.IsToSell(i, player, equipped) ? 1
+                : i.IsRejuvenationPotion ? 20
+                : i.IsPotion ? 3 : 2;
+            bool Covers(Item i, int x, int y) =>
+                i.Position.X < x + width && x < i.Position.X + (i.Info?.InventoryWidth ?? 1)
+                && i.Position.Y < y + height && y < i.Position.Y + (i.Info?.InventoryHeight ?? 1);
+            // The place whose items cost least to give up (dropping single cells here and there never made a 2x2 hole:
+            // eight potions went, three rejuvenations among them, and the tome still did not fit): its items go, the
+            // cheapest first, until the place is free.
+            List<Item>? cheapest = null;
+            var cheapestCost = double.MaxValue;
+            for (var x = 0; x + width <= 10; x++)
+            {
+                for (var y = 0; y + height <= 4; y++)
+                {
+                    var under = carried.Where(i => Covers(i, x, y)).ToList();
+                    var costs = under.Select(Cost).ToList();
+                    if (costs.Any(c => c is null) || costs.Sum(c => c!.Value) is var total && total >= cheapestCost)
+                        continue;
+                    cheapest = under;
+                    cheapestCost = total;
+                }
+            }
+
+            var drop = cheapest?.OrderBy(i => Cost(i)).FirstOrDefault();
             if (drop is null)
                 return;
             InventoryPanel.Open(this);
