@@ -744,7 +744,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // blocked (then everything close).
                 var me = Player();
                 // (Or being hurt: what is run past still shoots from behind, the skeleton mages of the Jail.)
-                var hemmed = failures > 0 || Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75;
+                // (Or hit on the way, by whatever it was: one passed over as too low to be worth it hits back all the same.)
+                var hemmed = failures > 0 || Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || _hitWhileWalking;
+                if (_hitWhileWalking)
+                    Log($"Hit while walking (life {me.LifePercent}%): fighting back.");
+                _hitWhileWalking = false;
                 if (!_travelling || hemmed)
                     FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
                 else
@@ -878,6 +882,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
         return (blocking.Count, clear ? around : null);
     }
+
+    // monumod.txt: lightning (Lightning Enchanted) and scarab (the beetles' charged bolts when hit).
+    private const int LightningEnchantedMod = 17, ScarabMod = 20;
+
+    /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
+    public static bool ShocksWhenHit(Monster monster) =>
+        monster.Mods.Contains(LightningEnchantedMod) || monster.Mods.Contains(ScarabMod)
+        || monster.Class is MonsterId.DungSoldier or MonsterId.SandWarrior or MonsterId.Scarab or MonsterId.SteelWeevil
+            or MonsterId.AlbinoRoach or MonsterId.Scarab2 or MonsterId.SteelWeevil2 or MonsterId.SteelWeevil3;
 
     private static float Danger(Point p, List<Point> monsters)
     {
@@ -1042,6 +1055,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private bool _openingDoor;
+    private bool _hitWhileWalking;
 
     /// <summary>The doors (in any mode) within 2 subtiles of the line from a to b.</summary>
     private IEnumerable<GameObject> DoorsOnLine(Point a, Point b)
@@ -1084,6 +1098,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var last = Math.Min(upTo, path.Count - 1);
         var goal = path[last];
         var start = Player().Position;
+        var lifeAtStart = Player().GetStat(StatId.Life) ?? 0;
         var deadline = DateTime.UtcNow.AddSeconds(2.5);
         var at = 0;
         while (DateTime.UtcNow < deadline)
@@ -1091,6 +1106,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var player = Player();
             if (Distance(player.Position, goal) <= 2)
                 return true;
+            // Hit on the way (life down, an enemy close): the step ends here, and the walk fights back.
+            if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && Enemies(player.Position, 12).Any())
+            {
+                _hitWhileWalking = true;
+                return true;
+            }
+
             DrinkIfNeeded(player);
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.
@@ -1407,6 +1429,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var repositions = 0;
         var castsWithoutDamage = 0;
         var movesWithoutAttack = 0;
+        var shockSteps = 0;
         var kites = 0;
         var drainerKites = 0;
         var bossKites = 0;
@@ -1481,6 +1504,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 Log($"{bosses[0].Class} at {Distance(player.Position, bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {Distance(to, bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
                 if (!teleported)
                     MoveTo(escape[^1]);
+                continue;
+            }
+
+            // One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to
+            // 10 or more with a clear shot, so the bolts its hits let loose spread out before they reach her (at most 3
+            // times a fight: the beetles follow).
+            if (ShocksWhenHit(monster) && Distance(player.Position, monster.Position) < 8 && shockSteps < 3
+                && grid.FindPathTo(player.Position, p => Distance(p, monster.Position) >= 10 && Distance(p, player.Position) <= 15
+                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 30) is { Count: > 1 } off)
+            {
+                shockSteps++;
+                Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({Distance(off[^1], monster.Position):F0} from it).");
+                MoveTo(off[^1]);
                 continue;
             }
 
@@ -1951,6 +1987,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var started = DateTime.UtcNow;
         var deadline = started.AddSeconds(8);
         var clicks = 0;
+        var fights = 0;
+        var lastDistance = double.MaxValue;
         var modes = new List<uint>();
         while (DateTime.UtcNow < deadline)
         {
@@ -1968,6 +2006,22 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 Thread.Sleep(50);
                 continue;
             }
+
+            // Clicked twice and no nearer (monsters between her and it, or round her): they are fought off first, and
+            // the portal gets more time (up to 20 s in all).
+            var distance = Distance(me.Position, portal.Position);
+            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && Enemies(me.Position, 12).Any())
+            {
+                fights++;
+                Log($"The town portal is {distance:F0} away and monsters keep her from it: clearing the way.");
+                FightNearby(12);
+                deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
+                clicks = 0;
+                lastDistance = double.MaxValue;
+                continue;
+            }
+
+            lastDistance = distance;
 
             Clicks.Interact(UnitType.Object, portal.Id, portal.Position);
             clicks++;

@@ -270,6 +270,9 @@ internal static class Act2
             bot.WaitForArea(AreaId.ArcaneSanctuary, seconds: 10);
         }
 
+        // Its waypoint stands by the portal's landing: taken (the journey here was by portal, not by travelling, which
+        // takes waypoints on the way, so it was never activated).
+        bot.ActivateWaypointHere();
         var journal = bot.PresetPosition(ObjectId.YetAnotherTome) ?? throw new Stuck("The Arcane Sanctuary has no journal.");
         Bot.Log($"To Horazon's Journal at {journal}.");
         bot.WalkTo(bot.GridHere(), journal, arriveWithin: 12, fight: true);
