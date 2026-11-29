@@ -2052,10 +2052,27 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var fights = 0;
         var lastDistance = double.MaxValue;
         var modes = new List<uint>();
+        // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
+        // she was in with no click made, and she stood 10 s under the High Council's fire waiting for town).
+        bool Left()
+        {
+            for (var read = 0; read < 3; read++)
+            {
+                if (read > 0)
+                    Thread.Sleep(100);
+                if (reader.ReadMainPlayer() is { } p && p.Area == from && !reader.ReadMenus().LoadingScreen)
+                    return false;
+            }
+
+            return true;
+        }
+
         while (DateTime.UtcNow < deadline)
         {
-            if (reader.ReadMainPlayer() is not { } me || me.Area != from || reader.ReadMenus().LoadingScreen)
+            if (Left())
                 break;
+            if (reader.ReadMainPlayer() is not { } me || me.Area != from)
+                continue;
             if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < reach
                         && (o.Owner.Length == 0 || o.Owner == me.Name))
                     .MinBy(o => Distance(me.Position, o.Position)) is not { } portal)
@@ -2093,7 +2110,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 Thread.Sleep(50);
         }
 
-        var left = reader.ReadMainPlayer() is not { } now || now.Area != from || reader.ReadMenus().LoadingScreen;
+        var left = Left();
         Log($"Into the town portal: {(left ? "in" : "not in")} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
         if (!left)
             return false;
