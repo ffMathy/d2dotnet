@@ -260,6 +260,47 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
+{
+    // The orifice clicked: which widget opens, and a screenshot with the inventory open and the staff on the cursor.
+    bot.ClearCursor();
+    bot.ClosePanels();
+    bot.TravelTo(bot.Town);
+    new TownChores(bot, bot.Ui, bot.Items).Run();
+    for (var trip = 0; trip < 4; trip++)
+    {
+        try
+        {
+            bot.TravelTo(Act2.TrueTomb(bot)!.Value);
+            bot.WalkTo(bot.GridHere(), bot.PresetPosition(ObjectId.HoradricOrifice)!.Value, arriveWithin: 5, fight: true);
+            bot.FightNearby(20);
+            break;
+        }
+        catch (NeedTown) when (trip < 3)
+        {
+            // (A "no room" errand: ignored by the probe.)
+        }
+    }
+
+    var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+    Console.WriteLine($"Used: {bot.UseObject(ObjectId.HoradricOrifice, until: () => reader.ReadMenus().IsAnyPanelOpen)}");
+    Thread.Sleep(800);
+    var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+    Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; menus {reader.ReadMenus()}.");
+    bot.Screenshot("orifice-open");
+    InventoryPanel.Open(bot);
+    var staff = reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff);
+    if (staff is not null)
+    {
+        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(staff));
+        Thread.Sleep(500);
+    }
+
+    bot.Screenshot("orifice-staff-held");
+    Console.WriteLine($"Shown with the inventory: [{string.Join(", ", reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name))}].");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_RECOVER") == "1")
 {
     // To town, and the quest items lying there picked up.

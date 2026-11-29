@@ -185,10 +185,14 @@ internal sealed class SevenTombsQuest : IQuest
         bot.WalkTo(bot.GridHere(), orifice, arriveWithin: 5, fight: true);
         bot.FightNearby(20);
         var before = GameScreen.Capture(bot.Window.Handle);
-        bot.UseObject(ObjectId.HoradricOrifice, until: () => bot.Reader.ReadMenus().IsAnyPanelOpen);
+        var shownBefore = bot.Reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+        var used = bot.UseObject(ObjectId.HoradricOrifice, until: () => bot.Reader.ReadMenus().IsAnyPanelOpen);
         Thread.Sleep(600);
         var after = GameScreen.Capture(bot.Window.Handle);
         var panel = SkillBinder.FindIcons(before, after, bot.Window.ClientArea());
+        var shownAfter = bot.Reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
+        Bot.Log($"The orifice: used {used}, {panel.Count} changed squares, widgets shown now [{string.Join(", ", shownAfter.Except(shownBefore))}], menus {bot.Reader.ReadMenus()}.");
+        bot.Proof("the orifice clicked");
         var ui = bot.Ui;
         InventoryPanel.Open(bot);
         var staff = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff)
@@ -205,6 +209,7 @@ internal sealed class SevenTombsQuest : IQuest
             Thread.Sleep(800);
         }
 
+        bot.Proof("the staff dropped on the orifice");
         bot.ClosePanels();
         bot.ClearCursor();
         if (!Act2.StaffPlaced(bot))
