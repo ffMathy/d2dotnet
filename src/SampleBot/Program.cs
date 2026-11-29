@@ -760,6 +760,7 @@ try
 catch (BotStopped stopped)
 {
     bot.Screenshot("stopped");
+    bot.FlushScreenshots();
     Console.WriteLine($"Stopped: {stopped.Message}");
     return 2;
 }

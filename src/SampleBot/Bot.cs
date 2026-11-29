@@ -2493,6 +2493,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private AreaId? _lastArea;
     private readonly object _captureLock = new();
+    private readonly object _savingLock = new();
+    private Task _saving = Task.CompletedTask;
+
+    /// <summary>Waits (up to 10 seconds) until the screenshots taken so far are on disk: before the bot exits.</summary>
+    public void FlushScreenshots()
+    {
+        Task saving;
+        lock (_savingLock)
+            saving = _saving;
+        saving.Wait(TimeSpan.FromSeconds(10));
+    }
     private int _savedSinceCheck;
 
     /// <summary>The most the screenshots (trails and single ones) may take on disk: 1 GB, a rolling window.</summary>
@@ -2548,10 +2559,29 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Directory.CreateDirectory(folder);
             var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
             var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+            // Only the capture holds the bot up (a fraction of a second); the JPEG, the file and the budget's scan of the
+            // folder (1 to 2 seconds together, before every first cast on arriving somewhere) are done in the background,
+            // one after another.
+            Screenshot shot;
             lock (_captureLock)
-                GameScreen.Capture(window.Handle).SaveJpeg(path, quality: 80);
-            if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
-                KeepWithinBudget();
+                shot = GameScreen.Capture(window.Handle);
+            lock (_savingLock)
+            {
+                _saving = _saving.ContinueWith(_ =>
+                {
+                    try
+                    {
+                        shot.SaveJpeg(path, quality: 80);
+                        if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
+                            KeepWithinBudget();
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        Log($"No screenshot saved at {path}: {e.Message}");
+                    }
+                }, TaskScheduler.Default);
+            }
+
             if (log)
                 Log($"Screenshot: {path}");
             return path;
