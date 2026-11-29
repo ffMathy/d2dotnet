@@ -2374,7 +2374,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // Close to dying with monsters about: out of the game (see Bot.ExitAndRetry), which is at once, so only at a
         // quarter of the life.
         // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
-        if (_retreating && life < LeaveBelowLife && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
+        // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
+        // game gives the boss all his life back.)
+        var leaveBelow = BossLairs.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelowLife;
+        if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {
