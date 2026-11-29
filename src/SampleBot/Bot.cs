@@ -1107,12 +1107,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var player = Player();
             if (Distance(player.Position, goal) <= 2)
                 return true;
-            // Hit on the way (life down, an enemy close): the step ends here, and the walk fights back.
+            // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
+            // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
+            // behind a wall in Tal Rasha's tomb.)
             if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && Enemies(player.Position, 12).Any())
-            {
                 _hitWhileWalking = true;
-                return true;
-            }
 
             DrinkIfNeeded(player);
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
