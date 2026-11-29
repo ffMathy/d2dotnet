@@ -111,6 +111,8 @@ public sealed partial class GameReader
         // The item on the cursor: the main player's inventory record (signature 0x01020304) points at it at +0x40.
         // (Unknown without the record: then every item in the cursor mode counts as held.)
         var (cursorKnown, cursorId) = CursorItem(main);
+        // The mercenary (its unit id), looked up only when an item is worn by someone else.
+        uint? mercenary = null;
         bool OwnedByMain(uint owner) => owner == PlayerOwner || (main is not null && owner == main.Id.Value);
         bool InStash(uint owner, int tab, uint fallbackOwner) =>
             owner == fallbackOwner || (tab < stashes.Length && owner == stashes[tab].Id.Value);
@@ -163,6 +165,8 @@ public sealed partial class GameReader
                     case 1:
                         if (OwnedByMain(owner))
                             location = ItemLocation.Equipped;
+                        else if (owner == (mercenary ??= ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Id.Value ?? 0) && owner != 0)
+                            location = ItemLocation.Mercenary;
                         break;
                     case 2:
                         if (OwnedByMain(owner))

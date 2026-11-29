@@ -72,6 +72,12 @@ public enum ItemLocation
 
     /// <summary>For sale at a vendor.</summary>
     Vendor,
+
+    /// <summary>
+    /// Worn by the main player's mercenary (its <see cref="Item.Position"/> X is the body location: 1 head, 3 torso, 4 the
+    /// weapon hand, 5 the shield hand).
+    /// </summary>
+    Mercenary,
 }
 
 /// <summary>A kind of potion that goes in the belt.</summary>

@@ -260,6 +260,18 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_CHORES") == "1")
+{
+    // To town and the town chores only (hiring and dressing the mercenary among them), then what the mercenary wears.
+    bot.TravelTo(bot.Town);
+    new TownChores(bot, bot.Ui, bot.Items).Run();
+    var mercenary = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+    Console.WriteLine($"Mercenary: {mercenary?.Class.ToString() ?? "none"} (level {mercenary?.GetStat(StatId.Level)}, strength {mercenary?.GetStat(StatId.Strength)}, dexterity {mercenary?.GetStat(StatId.Dexterity)}); wears [{string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).Select(i => $"{i.Quality} {i.Class}"))}].");
+    foreach (var item in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory))
+        Console.WriteLine($"  carried {item.Quality} {item.Class}: mercenary slot {(mercenary is null ? "-" : bot.Items.MercenarySlotOf(item, mercenary.Class).ToString())}, score {bot.Items.MercenaryScore(item)}");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_CURSOR") == "1")
 {
     // The main player's inventory record (unit +0x90): every pointer in its first 0x100 bytes that leads to an item

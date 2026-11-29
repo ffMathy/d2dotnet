@@ -18,7 +18,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     private const int GridX = 93, GridY = 897, Cell = 98, Columns = 10, Rows = 4;
 
     // Potions kept in the inventory besides the belt; more are sold.
-    private const int PotionReserve = 16;
+    private const int PotionReserve = 11;
     private static readonly (int X, int Y) GoldButton = (429 + 30, 1347 + 30);
     private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
 
@@ -42,6 +42,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             bot.RecoverQuestItems();
             Identify();
             WearUpgrades();
+            GearMercenary();
             FreeBeltForHealing();
             WithdrawForPotions();
             Repair();
@@ -289,6 +290,75 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
     }
 
+    // The mercenary's panel (hirelinginventorypanelhd.json, a left panel): its slots for the head, the torso, the weapon
+    // hand and the shield hand.
+    private static readonly Dictionary<Slot, (int X, int Y, int Width, int Height)> MercenarySlotRects = new()
+    {
+        [Slot.Head] = (481, 193, 196, 196), [Slot.Torso] = (481, 433, 196, 294),
+        [Slot.Weapon] = (108, 336, 196, 392), [Slot.Shield] = (861, 336, 196, 392),
+    };
+
+    /// <summary>
+    /// Gives the mercenary the carried items it would do better with than with its own (a polearm, a helm, armour no use
+    /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
+    /// it wore comes back to the cursor and goes where the item was (sold later).
+    /// </summary>
+    public void GearMercenary()
+    {
+        for (var round = 0; round < 4; round++)
+        {
+            if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } mercenary)
+                return;
+            var inventory = bot.Reader.ReadInventory();
+            var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+            var player = bot.Player();
+            var equipped = Equipped();
+            var upgrade = Carried()
+                .Where(i => rules.IsMercenaryUpgrade(i, mercenary, wears) && !rules.IsUpgrade(i, player, equipped))
+                .MaxBy(i => rules.MercenaryScore(i) ?? 0);
+            if (upgrade is null)
+                return;
+
+            var slot = rules.MercenarySlotOf(upgrade, mercenary.Class);
+            var rect = MercenarySlotRects[slot];
+            bot.ClosePanels();
+            bot.Press(bot.Keys.MercenaryScreen);
+            Wait(() => bot.Reader.IsWidgetShown("HirelingInventoryPanel"), 2);
+            OpenInventory();
+            ui.ClickRightPanel(CentreOf(upgrade));
+            if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))
+            {
+                bot.Failure($"Could not pick up {upgrade.Class} for the mercenary.");
+                return;
+            }
+
+            ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+            if (!Wait(() => bot.Reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2))
+            {
+                bot.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
+                ui.ClickRightPanel(CentreOf(upgrade));
+                Wait(() => OnCursor() is null, 2);
+                ClosePanels();
+                return;
+            }
+
+            Thread.Sleep(200);
+            if (OnCursor() is { } off)
+            {
+                ui.ClickRightPanel(CentreOf(upgrade));
+                Wait(() => OnCursor() is null, 2);
+                Bot.Log($"The mercenary wears {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
+            }
+            else
+            {
+                Bot.Log($"The mercenary wears {upgrade.Quality} {upgrade.Class}.");
+            }
+
+            bot.Proof($"the mercenary wears {upgrade.Class}");
+            ClosePanels();
+        }
+    }
+
     // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
     // as its body location (7 for the left hand), else the first slot.
     private static int RingIndex(Item? replaced, IReadOnlyList<Item> equipped) =>
@@ -342,18 +412,20 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     // ---- The mercenary ----
 
     private static DateTime _noHireUntil = DateTime.MinValue;
+    private const int VkUp = 0x26;
 
     /// <summary>
     /// Hires a mercenary at the town's hireling NPC (Kashya, Greiz, Asheara, Qual-Kehk) when none follows the player:
     /// it takes the hits that would bring her life down. The NPC's second option ("Hire") opens the list
-    /// (HireMenuPanel); Return hires the first, selected one. Only with 10,000 gold or more, stash included (one dying at
-    /// every try against a boss costs about 900 a time, and the potions come first).
+    /// (HireMenuPanel); Return hires the first, selected one. Only with 3,000 gold or more, stash included (one dying at
+    /// every try against a boss costs about 900 a time, and the potions come first); a dead one wearing the bot's gear
+    /// is resurrected instead (about 3,600) with 8,000 or more.
     /// </summary>
     public void HireMercenary()
     {
         var inventory = bot.Reader.ReadInventory();
         if (bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) || DateTime.UtcNow < _noHireUntil
-            || inventory.Gold + inventory.StashGold.Sum() < 10_000)
+            || inventory.Gold + inventory.StashGold.Sum() < 3_000)
             return;
         MonsterId? hireling = bot.Town switch
         {
@@ -366,10 +438,33 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (hireling is not { } npc)
             return;
         bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-        if (Shop.ChooseOption(bot, npc, () => bot.Reader.IsWidgetShown("HireMenuPanel") || Hired(), settle: 2))
+        bool ListOpen() => bot.Reader.IsWidgetShown("HireMenuPanel");
+        // With a dead mercenary the menu is Talk, "Resurrect <name>: <gold>", Hire, Cancel; without one, Talk, Hire,
+        // Cancel. A dead one wearing what the bot gave it is brought back (about four times a new one's price, the gear
+        // kept); else a new one is hired: the third option (the list, when there is a dead one), else the second.
+        var main = bot.Player().Id.Value;
+        var deadOnesGear = bot.Reader.ReadItemUnits().Any(u => u.Where == 1 && u.Owner != main && u.Owner is not (0 or 1 or 0xFFFF_FFFF));
+        var resurrected = false;
+        if (deadOnesGear && inventory.Gold + inventory.StashGold.Sum() >= 8_000)
+            resurrected = Shop.ChooseOptionByKeys(bot, npc, () => Hired() || ListOpen(), settle: 2, option: 1) && Hired();
+        if (!Hired() && !ListOpen())
         {
-            if (!Hired())
+            bot.CloseDialog();
+            if (!Shop.ChooseOptionByKeys(bot, npc, ListOpen, settle: 2, option: 2))
             {
+                bot.CloseDialog();
+                Shop.ChooseOptionByKeys(bot, npc, () => ListOpen() || Hired(), settle: 2, option: 1);
+            }
+        }
+
+        if (ListOpen() && !Hired())
+        {
+            bot.Input.PressKey(Native.VkReturn);
+            // Over a dead one: "This mercenary will replace your current one." with No selected: Up to Yes, Return.
+            if (!Wait(Hired, 1.5))
+            {
+                bot.Input.PressKey(VkUp);
+                Thread.Sleep(200);
                 bot.Input.PressKey(Native.VkReturn);
                 Wait(Hired, 3);
             }
@@ -377,8 +472,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         if (Hired())
         {
-            Bot.Log($"Hired a mercenary at {npc}.");
-            bot.Proof("hired a mercenary");
+            Bot.Log(resurrected ? $"Resurrected the mercenary at {npc}, with its gear." : $"Hired a mercenary at {npc}.");
+            bot.Proof(resurrected ? "resurrected the mercenary" : "hired a mercenary");
         }
         else
         {
@@ -406,9 +501,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
         // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):
-        // up to 12 healing and 10 mana kept, the strongest of each.
-        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(12));
-        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(10));
+        // up to 6 healing and 5 mana kept, the strongest of each (more filled every cell, and nothing could be picked up
+        // to sell or to give the mercenary).
+        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(Shop.SpareHealing));
+        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(Shop.SpareMana));
         if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8))
             return;
 
@@ -454,7 +550,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
     }
 
-    private static bool Wait(Func<bool> condition, int seconds)
+    private static bool Wait(Func<bool> condition, double seconds)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)

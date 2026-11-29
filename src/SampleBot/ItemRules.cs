@@ -119,13 +119,71 @@ internal sealed class ItemRules(GameDatabase data)
     /// True when the item on the ground is worth picking up: supplies; magic, rare, set and unique items while gold is
     /// below <see cref="SellingBelowGold"/> (to sell, or to wear); and a plain item only when it would be worn.
     /// </summary>
-    public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold)
+    public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold,
+        Monster? mercenary = null, IReadOnlyList<Item>? mercenaryWears = null)
     {
         if (IsSupply(item) || item.IsQuestItem)
             return true;
+        // What the mercenary would wear instead of its own (a better polearm, helm or armour for an Act 2 guard), when it
+        // is no use to the player.
+        var forMercenary = mercenary is not null && IsMercenaryUpgrade(item, mercenary, mercenaryWears ?? []);
         if (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
-            return totalGold < SellingBelowGold || IsUpgrade(item, player, equipped);
-        return IsUpgrade(item, player, equipped);
+            return totalGold < SellingBelowGold || IsUpgrade(item, player, equipped) || forMercenary
+                   || (mercenary is not null && !item.IsIdentified && MercenarySlotOf(item, mercenary.Class) != Slot.None);
+        return IsUpgrade(item, player, equipped) || forMercenary;
+    }
+
+    // ---- The mercenary ----
+
+    // The weapons each hireling uses (itemtypes.txt codes): the Act 1 rogue bows, the Act 2 guard polearms and spears,
+    // the Act 3 iron wolf swords (and a shield), the Act 5 barbarian swords. All wear helms and body armour.
+    private static readonly Dictionary<MonsterId, string[]> MercenaryWeapons = new()
+    {
+        [MonsterId.Rogue2] = ["bow"],
+        [MonsterId.Guard] = ["pole", "spea"],
+        [MonsterId.IronWolf] = ["swor"],
+        [MonsterId.Act5Hireling1Hand] = ["swor"],
+        [MonsterId.Act5Hireling2Hand] = ["swor"],
+    };
+
+    /// <summary>The mercenary's slot for the item (head, torso, weapon, the iron wolf's shield), or none when it cannot use it.</summary>
+    public Slot MercenarySlotOf(Item item, MonsterId mercenary)
+    {
+        if (item.TypeCode is not { } type || data.ClassOf(type).Length > 0)
+            return Slot.None; // class items (a Wolf Head, a wand...) are the players'
+        if (data.IsItemType(type, "helm") || data.IsItemType(type, "circ"))
+            return Slot.Head;
+        if (data.IsItemType(type, "tors"))
+            return Slot.Torso;
+        if (MercenaryWeapons.TryGetValue(mercenary, out var weapons) && weapons.Any(w => data.IsItemType(type, w)))
+            return Slot.Weapon;
+        return mercenary == MonsterId.IronWolf && data.IsItemType(type, "shie") ? Slot.Shield : Slot.None;
+    }
+
+    /// <summary>
+    /// True when the mercenary meets the item's level, strength and dexterity (its own stats; a stat the game does not
+    /// show for it counts as met, the game then says no).
+    /// </summary>
+    public static bool MercenaryCanWear(Monster mercenary, Item item) =>
+        item.Info is { } info
+        && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= info.RequiredLevel
+        && (mercenary.GetStat(StatId.Strength) ?? int.MaxValue) >= info.RequiredStrength
+        && (mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue) >= info.RequiredDexterity;
+
+    /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
+    public double? MercenaryScore(Item item) => Score(item, CharacterClass.Barbarian);
+
+    /// <summary>
+    /// True when the mercenary can use and wear the item (identified) and it scores better than what it wears in that
+    /// slot (anything beats an empty one).
+    /// </summary>
+    public bool IsMercenaryUpgrade(Item item, Monster mercenary, IReadOnlyList<Item> mercenaryWears)
+    {
+        var slot = MercenarySlotOf(item, mercenary.Class);
+        if (slot == Slot.None || !MercenaryCanWear(mercenary, item) || MercenaryScore(item) is not { } score)
+            return false;
+        var worn = mercenaryWears.Where(w => MercenarySlotOf(w, mercenary.Class) == slot).Select(w => MercenaryScore(w) ?? 0).ToList();
+        return worn.Count == 0 || score > worn.Max() + 1;
     }
 
     /// <summary>True when the item (identified) can be worn and scores better than what is worn in its slot (the worse ring for a ring).</summary>

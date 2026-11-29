@@ -1798,7 +1798,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private bool IsWanted(Item item, MainPlayer player, Inventory inventory)
     {
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-        if (!Items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum()))
+        var mercenary = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        if (!Items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
             return false;
         if (item.Class == ItemId.Gold)
             return true;
@@ -1821,7 +1823,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     return false;
             }
 
-            return (beltRoom > 0 && inventory.Belt.Items.Any(b => b.Class == item.Class)) || (fits && carried < PotionReserve);
+            return (beltRoom > 0 && inventory.Belt.Items.Any(b => b.Class == item.Class))
+                   || (fits && carried < PotionReserve && TownChores.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > Shop.LootRoom);
         }
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
@@ -1836,7 +1839,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     // Potions carried in the inventory besides the belt, at most.
-    private const int PotionReserve = 16;
+    private const int PotionReserve = 11;
     private DateTime _nextSellingTrip = DateTime.MinValue;
     private DateTime _lastFleeToTown = DateTime.MinValue;
 

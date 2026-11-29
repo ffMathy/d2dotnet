@@ -98,7 +98,7 @@ internal static class Shop
     /// over the NPC, so its rows have no fixed place on screen; the keys need none. The options the bot wants are the
     /// second of each menu: Trade (or Trade/Repair), Warriv's Go East, Meshif's Sail East.
     /// </summary>
-    private static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option)
+    internal static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -248,8 +248,8 @@ internal static class Shop
                 && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Antidotes - antidotes)
                 Buy(bot, ui, ItemId.AntidotePotion, Antidotes - antidotes);
             // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
-            if (caster && TownChores.FreeCellsOf(Carried(bot)) >= 4)
-                Buy(bot, ui, mana, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion)));
+            if (caster && TownChores.FreeCellsOf(Carried(bot)) - LootRoom is > 0 and var manaRoom)
+                Buy(bot, ui, mana, Math.Min(manaRoom, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion))));
         }
         finally
         {
@@ -296,21 +296,23 @@ internal static class Shop
         var inventory = bot.Reader.ReadInventory();
         var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
         var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-        // With 1000 gold (gold and stash together; a potion costs tens), twice the spares: a fight in the Countess's
-        // cellars empties the belt within minutes.
-        var target = inventory.Gold + inventory.StashGold.Sum() >= 1000 ? 2 * SpareHealing : SpareHealing;
-        var spare = TownChores.FreeCellsOf(carried) < 6 ? 0 : Math.Max(0, Math.Min(target, TownChores.FreeCellsOf(carried) - 4) - carried.Count(i => i.IsHealingPotion));
+        // Spares only while LootRoom cells stay free (loot to sell, to wear, to give the mercenary).
+        var free = TownChores.FreeCellsOf(carried) - LootRoom;
+        var spare = Math.Max(0, Math.Min(SpareHealing - carried.Count(i => i.IsHealingPotion), free));
         return (Math.Max(0, room), spare);
     }
 
-    // How many healing potions to carry in the inventory besides the belt.
-    private const int SpareHealing = 6;
+    /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
+    public const int SpareHealing = 6;
 
-    // How many mana potions a caster carries in the inventory besides the belt.
-    private const int SpareMana = 8;
+    /// <summary>How many mana potions a caster carries in the inventory besides the belt.</summary>
+    public const int SpareMana = 5;
+
+    /// <summary>Inventory cells kept free of bought potions for loot.</summary>
+    public const int LootRoom = 12;
 
     // Antidotes carried.
-    private const int Antidotes = 3;
+    private const int Antidotes = 2;
 
     private static List<Item> Carried(Bot bot) => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

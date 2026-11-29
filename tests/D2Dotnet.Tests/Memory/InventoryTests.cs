@@ -1,3 +1,4 @@
+using D2Dotnet;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Tests.Memory;
@@ -53,6 +54,20 @@ public sealed class InventoryTests
         Assert.Equal([7, 0, 0, 0], inv.StashGold);
 
         Assert.Equal([0, 0, 0, 0], Read(new GameImage()).StashGold);
+    }
+
+    [Fact]
+    public void Equipped_ByTheMercenary_IsMercenary_ByAnyoneElse_LeftOut()
+    {
+        var image = WithPlayers();
+        image.AddMonster((uint)MonsterId.Guard, 700, 102, 100, stats: [new RawStat(StatId.Life, 100 * 256), new RawStat(StatId.Experience, 5000)]);
+        image.AddItem(10, 1, 1, 700, x: 4);
+        image.AddItem(11, 2, 1, 77, x: 1);
+
+        var item = Assert.Single(Read(image).Items);
+        Assert.Equal(1u, item.Id.Value);
+        Assert.Equal(ItemLocation.Mercenary, item.Location);
+        Assert.Equal(4, item.Position.X);
     }
 
     [Fact]
