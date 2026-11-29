@@ -346,13 +346,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// <summary>
     /// Hires a mercenary at the town's hireling NPC (Kashya, Greiz, Asheara, Qual-Kehk) when none follows the player:
     /// it takes the hits that would bring her life down. The NPC's second option ("Hire") opens the list
-    /// (HireMenuPanel); Return hires the first, selected one. Only with 2000 gold or more, stash included.
+    /// (HireMenuPanel); Return hires the first, selected one. Only with 10,000 gold or more, stash included (one dying at
+    /// every try against a boss costs about 900 a time, and the potions come first).
     /// </summary>
     public void HireMercenary()
     {
         var inventory = bot.Reader.ReadInventory();
         if (bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) || DateTime.UtcNow < _noHireUntil
-            || inventory.Gold + inventory.StashGold.Sum() < 2000)
+            || inventory.Gold + inventory.StashGold.Sum() < 10_000)
             return;
         MonsterId? hireling = bot.Town switch
         {
