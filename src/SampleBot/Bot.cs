@@ -2321,6 +2321,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
             if (life < 50 && _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20)
             {
+                // A rejuvenation heals at once (a healing potion only over seconds, too slow for this): one first, and the
+                // fight goes on; only without one, or still falling after it, away.
+                if (DateTime.UtcNow - _lastRejuvenation > TimeSpan.FromSeconds(3) && DrinkRejuvenation())
+                {
+                    Log($"Life is falling fast: {life}% with {about.Count} monsters about; a rejuvenation potion instead of fleeing.");
+                    (_lastRejuvenation, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
+                    _lifeSeen.Clear();
+                    return;
+                }
+
                 // With a third of the life left: a town portal, healed in town and back through it, so what was killed
                 // stays dead (leaving the game brings the whole level back, and the next try meets the same pack). Not
                 // twice within a minute: then out of the game.
@@ -2431,6 +2441,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         Log($"Life {life}%, mana {mana}%: drinking from belt column {potion.Position.X + 1}.");
         Press(Keys.UseBelt[potion.Position.X]);
         _lastPotion = DateTime.UtcNow;
+    }
+
+    private DateTime _lastRejuvenation = DateTime.MinValue;
+
+    // A rejuvenation potion: from the belt (a key) when one is there, else from the inventory; false with none.
+    private bool DrinkRejuvenation()
+    {
+        if (reader.ReadInventory().Belt.FindPotion(PotionType.Rejuvenation) is { } potion)
+        {
+            Press(Keys.UseBelt[potion.Position.X]);
+            return true;
+        }
+
+        return InventoryPanel.Drink(this, Ui, PotionType.Rejuvenation);
     }
 
     // An antidote or a thawing potion: from its belt column (a key) when it has one, else from the inventory.
