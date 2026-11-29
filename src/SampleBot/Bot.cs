@@ -727,6 +727,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         ClosePanels();
         var failures = 0;
         var near = 0;
+        var fightThrough = 0;
         while (Distance(Player().Position, target) > arriveWithin && until?.Invoke() != true)
         {
             // A click near an NPC can open their dialog, which then takes the clicks: close it.
@@ -779,6 +780,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
             if (Distance(path[^1], Player().Position) <= 3)
                 return;
+            // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
+            // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
+            if (fight && fightThrough < 3 && MonstersOnWay(grid, path, target) is { } walled)
+            {
+                if (walled.Around is { } around)
+                {
+                    path = around;
+                }
+                else
+                {
+                    fightThrough++;
+                    Log($"The way to {target} is walled off by {walled.Count} monsters: fighting through.");
+                    FightNearby(12);
+                    continue;
+                }
+            }
+
             var step = path[Math.Min(StepLength, path.Count - 1)];
             OpenDoorInWay(path);
             Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
@@ -843,6 +861,24 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     // How much a subtile near monsters costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.
+    // The monsters on the next 25 steps of the path (within 2 of it), and a way round them (each subtile within 2 of one
+    // made very dear) when one exists that is at most 40 steps longer and keeps off them; null when none is on the way.
+    private (int Count, IReadOnlyList<Point>? Around)? MonstersOnWay(MapGrid grid, IReadOnlyList<Point> path, Point target)
+    {
+        var me = Player().Position;
+        var monsters = Enemies(me, 30).Select(m => m.Position).ToList();
+        if (monsters.Count == 0)
+            return null;
+        static bool On(Point p, List<Point> at) => at.Any(m => Distance(p, m) < 2);
+        var ahead = path.Take(25).ToList();
+        var blocking = monsters.Where(m => ahead.Any(p => Distance(p, m) < 2)).ToList();
+        if (blocking.Count == 0)
+            return null;
+        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f);
+        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
+        return (blocking.Count, clear ? around : null);
+    }
+
     private static float Danger(Point p, List<Point> monsters)
     {
         var cost = 0f;
@@ -1887,12 +1923,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             if (!opened)
                 Failure($"The town portal did not open{(attempt == 0 ? "; trying again" : "")}.");
+            else
+                Log($"The town portal is up after {(DateTime.UtcNow - deadline.AddSeconds(-3)).TotalSeconds:F1} s.");
         }
 
         if (!opened)
             return false;
 
-        if (!UseObject(ObjectId.TownPortal, until: () => reader.ReadMainPlayer() is { } p && p.Area == Town))
+        if (!EnterTownPortal(from))
         {
             Failure("Could not go through the town portal.");
             return false;
@@ -1902,6 +1940,48 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (Player().Area == Town)
             _portalArea = from;
         return Player().Area == Town;
+    }
+
+    // Into the portal she just opened: clicked through the game's memory (it walks her there), and clicked again every
+    // 0.7 s until she has left the level: a click while the portal still rises is lost, and the general object click
+    // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
+    // harmless. Logs how long each part took, and the portal's modes.
+    private bool EnterTownPortal(AreaId from)
+    {
+        var started = DateTime.UtcNow;
+        var deadline = started.AddSeconds(8);
+        var clicks = 0;
+        var modes = new List<uint>();
+        while (DateTime.UtcNow < deadline)
+        {
+            if (reader.ReadMainPlayer() is not { } me || me.Area != from || reader.ReadMenus().LoadingScreen)
+                break;
+            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < 12)
+                    .MinBy(o => Distance(me.Position, o.Position)) is not { } portal)
+                return false;
+            if (modes.Count == 0 || modes[^1] != portal.Mode)
+                modes.Add(portal.Mode);
+            DrinkIfNeeded(me);
+            // Still rising (mode 1): a click now is lost; clicked the moment it is open (mode 2).
+            if (portal.Mode == 1)
+            {
+                Thread.Sleep(50);
+                continue;
+            }
+
+            Clicks.Interact(UnitType.Object, portal.Id, portal.Position);
+            clicks++;
+            var next = DateTime.UtcNow.AddMilliseconds(700);
+            while (DateTime.UtcNow < next && reader.ReadMainPlayer() is { } p && p.Area == from && !reader.ReadMenus().LoadingScreen)
+                Thread.Sleep(50);
+        }
+
+        var left = reader.ReadMainPlayer() is not { } now || now.Area != from || reader.ReadMenus().LoadingScreen;
+        Log($"Into the town portal: {(left ? "in" : "not in")} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
+        if (!left)
+            return false;
+        WaitWhileLoading();
+        return WaitForArea(Town, seconds: 10);
     }
 
     // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills): the key
