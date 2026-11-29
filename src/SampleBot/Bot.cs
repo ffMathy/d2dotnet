@@ -1861,28 +1861,36 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var from = Player().Area;
         DrinkIfNeeded(Player());
         ClearCursor();
-        if (!CastTownPortal(book))
+        // Twice: a cast can be lost to a blow (stunned by a champion in Tal Rasha's tomb); the second time from the
+        // inventory, whatever the key did.
+        var opened = false;
+        for (var attempt = 0; attempt < 2 && !opened; attempt++)
         {
-            // No key for the tome (or a loose scroll only): a right click on it in the inventory.
-            InventoryPanel.Open(this);
-            Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
-            Thread.Sleep(300);
-            InventoryPanel.Close(this);
-            ClosePanels();
+            if (attempt > 0 || !CastTownPortal(book))
+            {
+                // No key for the tome (or a loose scroll only, or the key's cast lost): a right click on it in the inventory.
+                book = reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) ?? book;
+                InventoryPanel.Open(this);
+                Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
+                Thread.Sleep(300);
+                InventoryPanel.Close(this);
+                ClosePanels();
+            }
+
+            // The portal rises in front of the player within a second or so.
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            while (DateTime.UtcNow < deadline && !(opened = reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(Player().Position, o.Position) < 8)))
+            {
+                DrinkIfNeeded(Player()); // the blows go on while the portal rises
+                Thread.Sleep(150);
+            }
+
+            if (!opened)
+                Failure($"The town portal did not open{(attempt == 0 ? "; trying again" : "")}.");
         }
 
-        // The portal rises in front of the player within a second or so.
-        var deadline = DateTime.UtcNow.AddSeconds(3);
-        while (DateTime.UtcNow < deadline && !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(Player().Position, o.Position) < 8))
-        {
-            DrinkIfNeeded(Player()); // the blows go on while the portal rises
-            Thread.Sleep(150);
-        }
-        if (!reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(Player().Position, o.Position) < 8))
-        {
-            Failure("The town portal did not open.");
+        if (!opened)
             return false;
-        }
 
         if (!UseObject(ObjectId.TownPortal, until: () => reader.ReadMainPlayer() is { } p && p.Area == Town))
         {
@@ -2325,6 +2333,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             }
             else
             {
+                // No way home on foot (Tal Rasha's tomb, the Arcane Sanctuary): out of the game instead.
+                if (Act.FindRoute(Player().Area, Town) is null)
+                    throw new LowLife($"{reason} No town portal, and no way to town on foot from {Player().Area}.");
                 Log($"{reason} Running back to town.");
                 TravelTo(Town, fight: false);
             }
