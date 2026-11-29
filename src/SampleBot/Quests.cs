@@ -493,6 +493,25 @@ internal sealed class QuestRunner(Bot bot)
         }
     }
 
+    // The act bosses (Andariel, Duriel, Mephisto, Diablo, Baal).
+    private static readonly HashSet<MonsterId> ActBosses =
+        [MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab];
+
+    // Driven out (low life, or dead) of an act boss's quest with the boss about: every second time, the level to reach
+    // before the next try goes up by one, from the level it was first tried at.
+    private void CountBossBeating(IQuest quest)
+    {
+        if (LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id) == 0)
+            return;
+        var player = bot.Reader.ReadMainPlayer();
+        if (player is null || !bot.Reader.ReadMonsters()
+            .Any(m => ActBosses.Contains(m.Class) && Bot.Distance(player.Position, m.Position) <= 40))
+            return;
+        _bossTriedAt.TryAdd(quest.Id, player.Level);
+        var beaten = _beatenByBoss[quest.Id] = _beatenByBoss.GetValueOrDefault(quest.Id) + 1;
+        Bot.Log($"{quest.Id}: beaten by the boss {beaten} times{(beaten % 2 == 0 ? $"; levelling to {_bossTriedAt[quest.Id] + beaten / 2} first" : "")}.");
+    }
+
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
     public IQuest? Next() => Quests.FirstOrDefault(q => !q.IsDone(bot));
 
@@ -580,14 +599,7 @@ internal sealed class QuestRunner(Bot bot)
             {
                 // Too much for now: out of the game, and the quest again in a new one. Beaten by the act boss: the level
                 // to reach before it goes up by one every second time, from the level it was first tried at.
-                if (danger.Message.Contains("a boss close") && LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id) > 0)
-                {
-                    _bossTriedAt.TryAdd(quest.Id, bot.Player().Level);
-                    var beaten = _beatenByBoss[quest.Id] = _beatenByBoss.GetValueOrDefault(quest.Id) + 1;
-                    if (beaten % 2 == 0)
-                        Bot.Log($"{quest.Id}: the boss has beaten her {beaten} times; levelling to {_bossTriedAt[quest.Id] + beaten / 2} first.");
-                }
-
+                CountBossBeating(quest);
                 try
                 {
                     bot.ExitAndRetry(danger.Message);
@@ -615,6 +627,7 @@ internal sealed class QuestRunner(Bot bot)
                 catch (Exception danger) when (danger is LowLife or TooDangerous)
                 {
                     // Hurt too much on the way to town: out of the game.
+                    CountBossBeating(quest);
                     try
                     {
                         bot.ExitAndRetry(danger.Message);
@@ -627,6 +640,7 @@ internal sealed class QuestRunner(Bot bot)
             }
             catch (Died death)
             {
+                CountBossBeating(quest);
                 died = death;
             }
             catch (Stuck stuck)
