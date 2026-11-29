@@ -332,12 +332,24 @@ internal sealed class QuestRunner(Bot bot)
         new SummonerQuest(),
         new SevenTombsQuest(),
         new TravelEastQuest(QuestId.Act2TheSevenTombs, MonsterId.Meshif, AreaId.KurastDocks),
+
+        // Act 3: Khalim's Will (his eye, brain and heart from their chests, his flail from the High Council at Travincal,
+        // transmuted), the Compelling Orb smashed with it, Mephisto in the Durance of Hate, and his Hell Gate to Act 4.
+        new KhalimPartQuest(AreaId.SpiderCavern, ItemId.KhalimsEye),
+        new KhalimPartQuest(AreaId.FlayerDungeonLevel3, ItemId.KhalimsBrain),
+        new KhalimPartQuest(AreaId.SewersLevel2Act3, ItemId.KhalimsHeart),
+        new KhalimsFlailQuest(),
+        new TransmuteWillQuest(),
+        new CompellingOrbQuest(),
+        new ClearAreaQuest(QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3, MonsterId.Mephisto),
+        new HellGateQuest(),
     ];
 
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
     private void ReadBooks()
     {
-        bot.QuestItems.UnionWith([ItemId.BookOfSkill, ItemId.HoradricCube, ItemId.StaffOfKings, ItemId.AmuletOfTheViper, ItemId.HoradricStaff]);
+        bot.QuestItems.UnionWith([ItemId.BookOfSkill, ItemId.HoradricCube, ItemId.StaffOfKings, ItemId.AmuletOfTheViper, ItemId.HoradricStaff,
+            ItemId.KhalimsEye, ItemId.KhalimsBrain, ItemId.KhalimsHeart, ItemId.KhalimsFlail, ItemId.KhalimsWill]);
         if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.BookOfSkill) is not { } book)
             return;
         Bot.Log("Reading the Book of Skill.");

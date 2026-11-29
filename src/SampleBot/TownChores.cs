@@ -22,7 +22,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     private static readonly (int X, int Y) GoldButton = (429 + 30, 1347 + 30);
     private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
 
-    private static readonly Dictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new()
+    internal static readonly Dictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new()
     {
         [Slot.Head] = (482, 185, 196, 196), [Slot.Neck] = (718, 353, 98, 98), [Slot.Torso] = (482, 428, 196, 294),
         [Slot.Weapon] = (108, 232, 196, 392), [Slot.Shield] = (860, 232, 196, 392), [Slot.Belt] = (483, 769, 196, 98),
