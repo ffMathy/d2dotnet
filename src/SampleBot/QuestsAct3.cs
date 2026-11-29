@@ -444,8 +444,18 @@ internal static class HoradricCube
         ui.ClickLeftPanel((ButtonX + 60, ButtonY + 40));
         Thread.Sleep(1200);
 
-        // What came out (at the top left), into the first free place of the inventory.
-        ui.ClickLeftPanel((GridX + Cell * outWidth / 2, GridY + Cell * outHeight / 2));
+        // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
+        // place of the inventory.
+        var made = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube && i.Class == output);
+        if (made is null)
+        {
+            var left = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class);
+            bot.ClosePanels();
+            throw new Stuck($"No {output} in the cube after the transmute (in it: {string.Join(", ", left)}).");
+        }
+
+        Bot.Log($"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
+        ui.ClickLeftPanel((GridX + Cell * made.Position.X + Cell * outWidth / 2, GridY + Cell * made.Position.Y + Cell * outHeight / 2));
         Thread.Sleep(400);
         if (InventoryPanel.FreePlace(Carried(bot), outWidth, outHeight) is { } place)
         {
