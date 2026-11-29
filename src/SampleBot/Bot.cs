@@ -22,6 +22,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private DateTime _lastPotion = DateTime.MinValue;
     // The last healing (or mana) potion and the life (mana) then: a potion heals over several seconds, so another waits.
+    private DateTime _lastThawing = DateTime.MinValue;
     private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue, _lastAntidote = DateTime.MinValue, _lastStatesLog = DateTime.MinValue;
     private int _lifeAtHealing;
     private bool _retreating;
@@ -2203,6 +2204,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             Log($"Life {life}%, {(player.HasState(StateId.Poison) ? "poisoned" : "a poisoning boss near")}: drinking an antidote.");
             (_lastAntidote, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
+            return;
+        }
+
+        // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
+        // (half his Holy Freeze's and his blows' cold), drunk again once its state is gone.
+        if (!player.HasState(StateId.Thawing) && DateTime.UtcNow - _lastThawing > TimeSpan.FromSeconds(10)
+            && Enemies(player.Position, 20).Any(m => m.Class is MonsterId.Duriel)
+            && InventoryPanel.Drink(this, Ui, PotionType.Thawing))
+        {
+            Log($"Life {life}%, Duriel near: drinking a thawing potion.");
+            (_lastThawing, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
             return;
         }
 

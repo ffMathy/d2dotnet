@@ -208,8 +208,9 @@ internal static class Shop
         var (room, spare) = PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
         // (Antidotes missing count too, with the gold for them.)
-        var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes && inventory.Gold >= 500;
-        if ((room + spare <= 0 && !tomes && !antidotesMissing) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
+        var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes(bot) && inventory.Gold >= 500;
+        var thawingMissing = Carried(bot).Count(i => i.IsThawingPotion) < Thawings(bot) && inventory.Gold >= 500;
+        if ((room + spare <= 0 && !tomes && !antidotesMissing && !thawingMissing) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
             return;
         var vendor = PotionVendor(bot.Town);
         if (!OpenTrade(bot, vendor))
@@ -243,10 +244,16 @@ internal static class Shop
 
             Buy(bot, ui, healing, spare);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
+            // More while a poisoning boss is ahead (Andariel, Radament: his blows and his skeletons' poison).
             if (goods.Any(g => g.Class == ItemId.AntidotePotion) && bot.Reader.ReadInventory().Gold >= 500
-                && Carried(bot).Count(i => i.IsAntidotePotion) is var antidotes && antidotes < Antidotes
-                && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Antidotes - antidotes)
-                Buy(bot, ui, ItemId.AntidotePotion, Antidotes - antidotes);
+                && Carried(bot).Count(i => i.IsAntidotePotion) is var antidotes && antidotes < Antidotes(bot)
+                && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Antidotes(bot) - antidotes)
+                Buy(bot, ui, ItemId.AntidotePotion, Antidotes(bot) - antidotes);
+            // Thawing potions while Duriel is ahead: his Holy Freeze and cold blows, half of it resisted for a while.
+            if (goods.Any(g => g.Class == ItemId.ThawingPotion) && bot.Reader.ReadInventory().Gold >= 500
+                && Carried(bot).Count(i => i.IsThawingPotion) is var thawings && thawings < Thawings(bot)
+                && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Thawings(bot) - thawings)
+                Buy(bot, ui, ItemId.ThawingPotion, Thawings(bot) - thawings);
             // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
             if (caster && TownChores.FreeCellsOf(Carried(bot)) - LootRoom is > 0 and var manaRoom)
                 Buy(bot, ui, mana, Math.Min(manaRoom, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion))));
@@ -311,8 +318,17 @@ internal static class Shop
     /// <summary>Inventory cells kept free of bought potions for loot.</summary>
     public const int LootRoom = 12;
 
-    // Antidotes carried.
-    private const int Antidotes = 2;
+    // Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.
+    private static int Antidotes(Bot bot) =>
+        BossAhead(bot, QuestId.Act1SistersToTheSlaughter, bot.Town == AreaId.RogueEncampment)
+        || BossAhead(bot, QuestId.Act2RadamentsLair, bot.Town == AreaId.LutGholein) ? 4 : 2;
+
+    // Thawing potions carried: 3 while Duriel is still to be killed (Act 2), else none.
+    private static int Thawings(Bot bot) => BossAhead(bot, QuestId.Act2TheSevenTombs, bot.Town == AreaId.LutGholein) ? 3 : 0;
+
+    private static bool BossAhead(Bot bot, QuestId quest, bool inItsAct) =>
+        inItsAct && bot.Reader.ReadQuests().GetValueOrDefault(quest) is var status && !status.IsCompleted()
+        && (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) == 0;
 
     private static List<Item> Carried(Bot bot) => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

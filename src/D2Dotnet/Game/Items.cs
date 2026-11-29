@@ -94,6 +94,9 @@ public enum PotionType
 
     /// <summary>Antidote potions (item type <c>apot</c>): cure poison and resist it for a while.</summary>
     Antidote,
+
+    /// <summary>Thawing potions (item type <c>wpot</c>): thaw a frozen character and resist cold for a while.</summary>
+    Thawing,
 }
 
 /// <summary>An item unit.</summary>
@@ -168,6 +171,9 @@ public sealed record Item
     /// <summary>An antidote potion (not one of <see cref="IsPotion"/>, which are the belt's).</summary>
     public bool IsAntidotePotion => IsType(ItemTypeCode.AntidotePotion);
 
+    /// <summary>A thawing potion (not one of <see cref="IsPotion"/>, which are the belt's).</summary>
+    public bool IsThawingPotion => IsType(ItemTypeCode.ThawingPotion);
+
     /// <summary>A mana potion.</summary>
     public bool IsManaPotion => IsType(ItemTypeCode.ManaPotion);
 
@@ -187,6 +193,7 @@ public sealed record Item
         PotionType.Mana => IsManaPotion,
         PotionType.Rejuvenation => IsRejuvenationPotion,
         PotionType.Antidote => IsAntidotePotion,
+        PotionType.Thawing => IsThawingPotion,
         _ => false,
     };
 }
