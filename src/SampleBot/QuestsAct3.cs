@@ -57,19 +57,7 @@ internal sealed class KhalimsFlailQuest : IQuest
         bot.QuestItems.Add(ItemId.KhalimsFlail);
         Bot.Log("Khalim's Will: the flail from the High Council at Travincal.");
         bot.TravelTo(AreaId.Travincal);
-        var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new Stuck("Travincal has no Compelling Orb.");
-        bot.WalkTo(bot.GridHere(), orb, arriveWithin: 10, fight: true);
-        for (var round = 0; round < 6 && !bot.HasItem(ItemId.KhalimsFlail); round++)
-        {
-            bot.FightNearby(40);
-            bot.PickUpNearby(30);
-            // The council members wander off the temple: the nearest one still standing next.
-            if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
-                    .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is { } member)
-                bot.WalkTo(bot.GridHere(), member.Position, arriveWithin: 10, fight: true);
-        }
-
-        bot.PickUpNearby(40);
+        Act3.FightCouncil(bot, until: () => bot.HasItem(ItemId.KhalimsFlail));
         if (!bot.HasItem(ItemId.KhalimsFlail))
             throw new Stuck("No Khalim's Flail after the council.");
         Bot.Log("Khalim's Will: got Khalim's Flail.");
@@ -147,9 +135,203 @@ internal sealed class HellGateQuest : IQuest
     }
 }
 
+/// <summary>
+/// The Blackened Temple: the High Council at Travincal dead (most fall getting Khalim's Flail), then Cain told.
+/// </summary>
+internal sealed class BlackenedTempleQuest : IQuest
+{
+    public QuestId Id => QuestId.Act3TheBlackenedTemple;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public MonsterId[] RewardGivers => [MonsterId.DeckardCain3];
+
+    public void Run(Bot bot)
+    {
+        Bot.Log("The Blackened Temple: the High Council at Travincal.");
+        bot.TravelTo(AreaId.Travincal);
+        Act3.FightCouncil(bot, until: () => Act3.GoalMet(bot, Id));
+        if (!IsDone(bot))
+        {
+            bot.TravelTo(bot.Town);
+            bot.TalkTo(MonsterId.DeckardCain3, speech: 6);
+        }
+
+        bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+    }
+}
+
+/// <summary>
+/// Lam Esen's Tome: the book on its altar in one of the six Kurast temples (the one whose level places it), picked up
+/// and given to Alkor: five stat points.
+/// </summary>
+internal sealed class LamEsensTomeQuest : IQuest
+{
+    private static readonly AreaId[] Temples =
+    [
+        AreaId.RuinedTemple, AreaId.DisusedFane, AreaId.ForgottenReliquary, AreaId.ForgottenTemple, AreaId.RuinedFane, AreaId.DisusedReliquary,
+    ];
+
+    public QuestId Id => QuestId.Act3LamEsensTome;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public MonsterId[] RewardGivers => [MonsterId.Alkor];
+
+    public void Run(Bot bot)
+    {
+        if (!bot.HasItem(ItemId.LamEsensTome))
+        {
+            bot.QuestItems.Add(ItemId.LamEsensTome);
+            var temple = Temples.FirstOrDefault(t => bot.PresetPosition(ObjectId.LamEsensTome, t) is not null);
+            if (temple == default)
+                throw new BotStopped("No Kurast temple places Lam Esen's Tome.");
+            Bot.Log($"Lam Esen's Tome: in {temple}.");
+            Act3.FetchFrom(bot, temple, ObjectId.LamEsensTome, ItemId.LamEsensTome);
+        }
+
+        bot.TravelTo(bot.Town);
+        bot.TalkTo(MonsterId.Alkor, speech: 6);
+        bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+    }
+}
+
+/// <summary>
+/// The Blade of the Old Religion: the Gidbinn from its altar in the Flayer Jungle (fought for: the altar calls
+/// Flayers), given to Ormus; the reward is a ring from him (and a free mercenary from Asheara).
+/// </summary>
+internal sealed class GidbinnQuest : IQuest
+{
+    public QuestId Id => QuestId.Act3BladeOfTheOldReligion;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public MonsterId[] RewardGivers => [MonsterId.Ormus];
+
+    public void Run(Bot bot)
+    {
+        if (!bot.HasItem(ItemId.TheGidbinn))
+        {
+            bot.QuestItems.Add(ItemId.TheGidbinn);
+            Bot.Log("The Blade of the Old Religion: the Gidbinn in the Flayer Jungle.");
+            Act3.FetchFrom(bot, AreaId.FlayerJungle, ObjectId.GidbinnAltar, ItemId.TheGidbinn);
+        }
+
+        bot.TravelTo(bot.Town);
+        bot.TalkTo(MonsterId.Ormus, speech: 6);
+        bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+    }
+}
+
+/// <summary>
+/// The Golden Bird: a Jade Figurine (dropped by an Act 3 unique monster) to Meshif, who gives the Golden Bird; the bird
+/// to Alkor, who makes a Potion of Life (+20 life for good) when talked to again; the potion drunk.
+/// </summary>
+internal sealed class GoldenBirdQuest : IQuest
+{
+    private static readonly AreaId[] Hunting = [AreaId.SpiderForest, AreaId.GreatMarsh, AreaId.FlayerJungle, AreaId.LowerKurast];
+
+    public QuestId Id => QuestId.Act3TheGoldenBird;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id) && !bot.HasItem(ItemId.PotionOfLife);
+
+    public void Run(Bot bot)
+    {
+        bot.QuestItems.UnionWith([ItemId.AJadeFigurine, ItemId.TheGoldenBird, ItemId.PotionOfLife]);
+        if (!bot.HasItem(ItemId.AJadeFigurine) && !bot.HasItem(ItemId.TheGoldenBird) && !bot.HasItem(ItemId.PotionOfLife))
+        {
+            // The figurine drops from a unique monster: the wilderness explored until one is picked up.
+            foreach (var area in Hunting)
+            {
+                Bot.Log($"The Golden Bird: hunting unique monsters for the Jade Figurine in {area}.");
+                bot.TravelTo(area);
+                bot.ExploreLevel(until: () => bot.HasItem(ItemId.AJadeFigurine));
+                bot.PickUpNearby(30);
+                if (bot.HasItem(ItemId.AJadeFigurine))
+                    break;
+            }
+
+            if (!bot.HasItem(ItemId.AJadeFigurine))
+                throw new Stuck("No Jade Figurine yet.");
+        }
+
+        bot.TravelTo(bot.Town);
+        if (bot.HasItem(ItemId.AJadeFigurine))
+            bot.TalkTo(MonsterId.Meshif2, speech: 6);
+        for (var talk = 0; talk < 3 && bot.HasItem(ItemId.TheGoldenBird); talk++)
+            bot.TalkTo(MonsterId.Alkor, speech: 6);
+        if (!bot.HasItem(ItemId.PotionOfLife))
+            bot.TalkTo(MonsterId.Alkor, speech: 6);
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Class == ItemId.PotionOfLife && i.Location == ItemLocation.Inventory) is { } potion)
+        {
+            InventoryPanel.Open(bot);
+            bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(potion), right: true);
+            Thread.Sleep(600);
+            bot.ClosePanels();
+            Bot.Log("Drank the Potion of Life.");
+        }
+
+        bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+    }
+}
+
 /// <summary>What the Act 3 quests share.</summary>
 internal static class Act3
 {
+    /// <summary>True once the quest's goal is met (the reward pending or granted, or the log says completed).</summary>
+    public static bool GoalMet(Bot bot, QuestId id) =>
+        bot.Reader.ReadQuests().GetValueOrDefault(id) is var status
+        && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0);
+
+    /// <summary>
+    /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
+    /// they drop, until <paramref name="until"/> holds or none is in sight.
+    /// </summary>
+    public static void FightCouncil(Bot bot, Func<bool> until)
+    {
+        var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new Stuck("Travincal has no Compelling Orb.");
+        bot.WalkTo(bot.GridHere(), orb, arriveWithin: 10, fight: true);
+        for (var round = 0; round < 6 && !until(); round++)
+        {
+            bot.FightNearby(40);
+            bot.PickUpNearby(30);
+            // The council members wander off the temple: the nearest one still standing next.
+            if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
+                    .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is not { } member)
+                break;
+            bot.WalkTo(bot.GridHere(), member.Position, arriveWithin: 10, fight: true);
+        }
+
+        bot.PickUpNearby(40);
+    }
+
+    /// <summary>To the object the level places, fought round, clicked until the item drops, and the item picked up.</summary>
+    public static void FetchFrom(Bot bot, AreaId area, ObjectId container, ItemId item)
+    {
+        bot.TravelTo(area);
+        var spot = bot.PresetPosition(container) ?? throw new Stuck($"{area} has no {container}.");
+        bot.WalkTo(bot.GridHere(), spot, arriveWithin: 6, fight: true);
+        bot.FightNearby(25);
+        bool Dropped() => bot.Reader.ReadInventory().Items.Any(i => i.Class == item);
+        if (!Dropped())
+            bot.UseObject(container, until: Dropped);
+        Thread.Sleep(800);
+        bot.FightNearby(20);
+        bot.PickUpNearby();
+        if (!bot.HasItem(item))
+            throw new Stuck($"No {item} after the {container}.");
+        Bot.Log($"Got {item}.");
+        bot.Proof($"got {item}");
+    }
+
     /// <summary>True once Khalim's Will is carried or worn, or the orb is smashed with it.</summary>
     public static bool WillMade(Bot bot) => bot.HasItem(ItemId.KhalimsWill) || OrbSmashed(bot);
 
