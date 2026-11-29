@@ -1718,17 +1718,6 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (outcome == "gave up")
         {
             _givenUp[id] = DateTime.UtcNow.AddMinutes(1);
-            // Not a single cast with a door on the way (one the game shows shut whatever its mode says: Tal Rasha's
-            // tombs): that door is a wall from now on in this level, so the walks and fights go round it.
-            if (attacks == 0 && reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } left)
-            {
-                var me = Player();
-                foreach (var door in DoorsOnLine(me.Position, left.Position).Where(d => d.Mode != 2 && _stuckDoors.Add((me.Area, d.Position))))
-                {
-                    Log($"The {door.Class} at {door.Position} (mode {door.Mode}) kept her from {name}: a wall from now on.");
-                    GridHere().Block(door.Position, radius: 2);
-                }
-            }
             Screenshot($"gave up on {name}");
         }
         if (notable)
