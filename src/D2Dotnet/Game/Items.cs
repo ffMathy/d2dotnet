@@ -78,6 +78,9 @@ public enum ItemLocation
     /// weapon hand, 5 the shield hand).
     /// </summary>
     Mercenary,
+
+    /// <summary>In the main player's Horadric Cube (inventory page 3; its <see cref="Item.Position"/> is the cell in its 3 by 4 grid).</summary>
+    Cube,
 }
 
 /// <summary>A kind of potion that goes in the belt.</summary>

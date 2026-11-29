@@ -118,6 +118,7 @@ public sealed class InventoryTests
         { 0, MainId, 0, 0, ItemLocation.Inventory, 0 },
         { 0, 1, 0, 0, ItemLocation.Inventory, 0 },
         { 0, MainId, 4, 0, ItemLocation.Stash, 0 },
+        { 0, MainId, 3, 0, ItemLocation.Cube, 0 },
         { 1, MainId, 3, 0, ItemLocation.Equipped, 3 },
         { 1, 1, 0, 0, ItemLocation.Equipped, 0 },
         { 2, MainId, 0, 0, ItemLocation.Belt, 0 },

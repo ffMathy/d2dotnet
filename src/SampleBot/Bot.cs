@@ -920,6 +920,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// Puts an item held on the cursor back in the inventory (the first free place it fits), or drops it when none:
     /// with an item held, every click to walk tries to put it down instead.
     /// </summary>
+    /// <summary>Leaves the item where it is: never picked up in this game (one dropped for want of room).</summary>
+    public void IgnoreItem(UnitId id) => _unreachableItems.Add(id);
+
     public void ClearCursor()
     {
         if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held)

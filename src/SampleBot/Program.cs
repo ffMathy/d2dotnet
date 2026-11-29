@@ -466,6 +466,15 @@ if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_EMPTYCUBE") == "1")
+{
+    // Takes everything out of the Horadric Cube (HoradricCube.EmptyCube), and lists what is left in it.
+    Console.WriteLine($"In the cube: {string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class))}.");
+    Console.WriteLine($"Emptied: {HoradricCube.EmptyCube(bot)}.");
+    Console.WriteLine($"Left in the cube: {string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class))}.");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_QUESTS") == "1")
 {
     // Every quest's status flags as the game has them.

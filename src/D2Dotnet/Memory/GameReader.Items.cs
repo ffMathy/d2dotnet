@@ -181,7 +181,13 @@ public sealed partial class GameReader
                         else if ((0x00002000 & flags) != 0 && owner == VendorOwner)
                             location = ItemLocation.Vendor;
                         else if (OwnedByMain(owner))
-                            (location, page) = page == 0 ? (ItemLocation.Inventory, (byte)0) : (ItemLocation.Stash, (byte)0);
+                            (location, page) = page switch
+                            {
+                                0 => (ItemLocation.Inventory, (byte)0),
+                                // Page 3: inside the Horadric Cube (an axe and a recipe's leftovers were found there).
+                                3 => (ItemLocation.Cube, (byte)0),
+                                _ => (ItemLocation.Stash, (byte)0),
+                            };
                         break;
                     case 1:
                         if (OwnedByMain(owner))
