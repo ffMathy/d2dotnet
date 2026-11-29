@@ -84,7 +84,40 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Proof($"arrived in {player.Area}");
         }
 
+        WatchForStuck(player);
         return player;
+    }
+
+    /// <summary>How long she may stay within the same 10 by 10 tiles (50 by 50 subtiles) before the bot stops.</summary>
+    public static readonly TimeSpan StuckLimit = TimeSpan.FromMinutes(5);
+
+    private const int StuckBox = 25; // subtiles either way from where she settled: 10 tiles across
+    private (AreaId Area, Point At) _settled;
+    private DateTime _settledSince = DateTime.UtcNow;
+    private DateTime _lastSeen = DateTime.UtcNow;
+
+    // Stuck detection: within the same 10 by 10 tiles of one level for more than five minutes (a door that will not
+    // open, a warp that does not take her, a fight that goes nowhere), a screenshot and the bot stops, so the cause is
+    // fixed rather than retried for hours. Time out of a game (a new game being made) does not count.
+    private void WatchForStuck(MainPlayer player)
+    {
+        var now = DateTime.UtcNow;
+        var away = now - _lastSeen > TimeSpan.FromSeconds(30);
+        _lastSeen = now;
+        if (away || player.Area != _settled.Area
+            || Math.Abs(player.Position.X - _settled.At.X) > StuckBox || Math.Abs(player.Position.Y - _settled.At.Y) > StuckBox)
+        {
+            _settled = (player.Area, player.Position);
+            _settledSince = now;
+            return;
+        }
+
+        if (now - _settledSince <= StuckLimit)
+            return;
+        var message = $"Stuck: within 10 tiles of {_settled.At} in {player.Area} for {(now - _settledSince).TotalMinutes:F0} minutes (doing: {Step}).";
+        _settledSince = now; // (the screenshot below reads the player again)
+        Failure(message);
+        throw new BotStopped(message);
     }
 
     private bool _respawning;
@@ -568,6 +601,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
             }
 
+            // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened first, else the warp's
+            // clicks do nothing.
+            if (reader.ReadObjects().Where(o => o.OpensWarp && o.IsSelectable && Distance(o.Position, warp.Position) <= 6)
+                    .MinBy(o => Distance(o.Position, warp.Position)) is { } cover)
+            {
+                Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
+                if (!UseObject(cover.Class, until: () => !reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id))
+                    Log($"The {cover.Class} at {cover.Position} did not open.");
+                Thread.Sleep(300);
+            }
+
             Log($"Entering {destination} (the warp at {warp.Position}).");
             var box = data.Warps.Find(warp.Class)?.Selection;
             if (Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, warp.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -40)))
@@ -692,7 +736,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
             {
                 // A door that would not open (the game never takes a click on it: one in Andariel's level) is a wall.
-                if (_stuckDoors.Contains((Player().Area, door.Position)) && door.IsSelectable)
+                if (_stuckDoors.Contains((Player().Area, door.Position)) && door.Mode != 2)
                     grid.Block(door.Position, radius: 2);
                 else
                     grid.Open(door.Position, radius: 2);
@@ -933,6 +977,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private bool _openingDoor;
+
+    /// <summary>The doors (in any mode) within 2 subtiles of the line from a to b.</summary>
+    private IEnumerable<GameObject> DoorsOnLine(Point a, Point b)
+    {
+        double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
+        return reader.ReadObjects().Where(o => o.IsDoor).Where(o =>
+        {
+            var t = length == 0 ? 0 : Math.Clamp(((o.Position.X - a.X) * dx + (o.Position.Y - a.Y) * dy) / length, 0, 1);
+            double px = a.X + t * dx - o.Position.X, py = a.Y + t * dy - o.Position.Y;
+            return px * px + py * py <= 4;
+        }).ToList();
+    }
 
     /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
     private GameObject? ClosedDoorOnLine(Point a, Point b)
@@ -1382,7 +1438,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _openingDoor = true;
                 try
                 {
-                    if (!UseObject(closedDoor.Class, until: () => !reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id))
+                    var opened = UseObject(closedDoor.Class, until: () => !reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id);
+                    Thread.Sleep(500);
+                    var after = reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
+                    Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");
+                    if (!opened)
                     {
                         _stuckDoors.Add((player.Area, closedDoor.Position));
                         grid.Block(closedDoor.Position, radius: 2);
@@ -1531,6 +1591,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (outcome == "gave up")
         {
             _givenUp[id] = DateTime.UtcNow.AddMinutes(1);
+            // Not a single cast with a door on the way (one the game shows shut whatever its mode says: Tal Rasha's
+            // tombs): that door is a wall from now on in this level, so the walks and fights go round it.
+            if (attacks == 0 && reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } left)
+            {
+                var me = Player();
+                foreach (var door in DoorsOnLine(me.Position, left.Position).Where(d => d.Mode != 2 && _stuckDoors.Add((me.Area, d.Position))))
+                {
+                    Log($"The {door.Class} at {door.Position} (mode {door.Mode}) kept her from {name}: a wall from now on.");
+                    GridHere().Block(door.Position, radius: 2);
+                }
+            }
             Screenshot($"gave up on {name}");
         }
         if (notable)

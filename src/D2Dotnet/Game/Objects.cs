@@ -158,6 +158,9 @@ public sealed record GameObject
     /// <summary>True when the object is in its idle mode (mode 0) and so can be clicked (an opened chest is not).</summary>
     public bool IsSelectable { get; init; }
 
+    /// <summary>The object's mode as the game has it: 0 idle (a closed door), 1 operating (opening), 2 opened.</summary>
+    public uint Mode { get; init; }
+
     /// <summary>How the object can be interacted with; <see cref="InteractType.None"/> for shrines.</summary>
     public InteractType InteractType { get; init; }
 
@@ -188,6 +191,12 @@ public sealed record GameObject
 
     /// <summary>A sparkly chest and the like.</summary>
     public bool IsSuperChest => SuperChests.Contains(Class);
+
+    /// <summary>
+    /// An object that opens a level warp beneath it (objects.txt <c>OpenWarp</c>): the Lost City's trap door to the
+    /// Ancient Tunnels, Lut Gholein's to the sewers, Kurast's stairs. Until it is opened, a click on the warp does nothing.
+    /// </summary>
+    public bool OpensWarp => Class is ObjectId.TrappDoor or ObjectId.StairsL or ObjectId.StairsR or ObjectId.StairSR;
 
     /// <summary>A door or gate.</summary>
     public bool IsDoor => Class is ObjectId.DoorCathedralLeft or ObjectId.DoorCathedralRight or ObjectId.DoorCathedralDouble

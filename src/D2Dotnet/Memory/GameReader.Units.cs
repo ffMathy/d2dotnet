@@ -190,6 +190,7 @@ public sealed partial class GameReader
                     Position = position,
                     IsHovered = hover is { } h && h.Is(UnitType.Object, id),
                     IsSelectable = mode == 0,
+                    Mode = mode,
                     InteractType = isShrine ? InteractType.None : (InteractType)typeByte,
                     Shrine = isShrine ? (ShrineType)typeByte : null,
                     Owner = Process.ReadString(unitData + 0x34, 32),
