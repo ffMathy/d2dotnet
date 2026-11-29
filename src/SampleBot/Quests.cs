@@ -71,6 +71,10 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
 
                     if (found.LifePercent == 0)
                         break;
+                    // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
+                    // walk into when life runs low and come back with the boss still hurt.
+                    if (Bot.HitAndRun.Contains(bot.Player().Area) && bot.OpenPortalHere())
+                        Bot.Log($"A town portal standing for the fight with {name}.");
                     bot.Fight(found.Id, seconds: 120);
                 }
                 else if (lastSeen is { } spot)
