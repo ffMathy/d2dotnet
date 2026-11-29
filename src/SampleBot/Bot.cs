@@ -1860,11 +1860,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var from = Player().Area;
         DrinkIfNeeded(Player());
         ClearCursor();
-        InventoryPanel.Open(this);
-        Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
-        Thread.Sleep(300);
-        InventoryPanel.Close(this);
-        ClosePanels();
+        if (!CastTownPortal(book))
+        {
+            // No key for the tome (or a loose scroll only): a right click on it in the inventory.
+            InventoryPanel.Open(this);
+            Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
+            Thread.Sleep(300);
+            InventoryPanel.Close(this);
+            ClosePanels();
+        }
 
         // The portal rises in front of the player within a second or so.
         var deadline = DateTime.UtcNow.AddSeconds(3);
@@ -1889,6 +1893,33 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (Player().Area == Town)
             _portalArea = from;
         return Player().Area == Town;
+    }
+
+    // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills): the key
+    // and a right click, with no inventory to open and close (about a second quicker, under attack). False when the
+    // tome has no key or the right skill did not become it.
+    private bool CastTownPortal(Item book)
+    {
+        var player = Player();
+        if (book.Class != ItemId.TomeOfTownPortal
+            || Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.TomeOfTownPortal) is not { Skill: SkillId.TomeOfTownPortal } binding
+            || KeyOf(binding.Keys) is not { } key)
+            return false;
+        ClosePanels();
+        if (player.RightSkill != SkillId.TomeOfTownPortal)
+        {
+            input.PressKey(key);
+            var deadline = DateTime.UtcNow.AddMilliseconds(600);
+            while (DateTime.UtcNow < deadline && Player().RightSkill != SkillId.TomeOfTownPortal)
+                Thread.Sleep(40);
+            if (Player().RightSkill != SkillId.TomeOfTownPortal)
+                return false;
+        }
+
+        Aim(player.Position, player.Position, aimHeight: 0);
+        input.RightClick();
+        Log("Town portal cast from its skill key.");
+        return true;
     }
 
     // Waits for the loading screen between areas to go.

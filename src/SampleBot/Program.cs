@@ -252,6 +252,15 @@ if (Environment.GetEnvironmentVariable("D2_CLICKWARP") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_TP") == "1")
+{
+    // Opens a town portal and steps through it (the bot's own TownPortalHome), timed.
+    var started = DateTime.UtcNow;
+    Console.WriteLine($"From {reader.ReadMainPlayer()!.Area}: home {bot.TownPortalHome()} after {(DateTime.UtcNow - started).TotalSeconds:F1} s.");
+    bot.FlushScreenshots();
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_TRAPDOOR") == "1")
 {
     // Clicks the nearest warp-opening object (an opened trap door) through the game's memory, and says where she is.
@@ -682,7 +691,7 @@ if (Environment.GetEnvironmentVariable("D2_INV") == "1")
 
 if (Environment.GetEnvironmentVariable("D2_BIND") == "1")
 {
-    SkillBinder.Bind(bot, ClassCombat.AttackSkillsOf(reader.ReadMainPlayer()!.Class));
+    SkillBinder.Bind(bot, ClassCombat.AttackSkillsOf(reader.ReadMainPlayer()!.Class).Append(SkillId.TomeOfTownPortal));
 }
 
 if (Environment.GetEnvironmentVariable("D2_KEYS") == "1" || Environment.GetEnvironmentVariable("D2_BIND") == "1")
