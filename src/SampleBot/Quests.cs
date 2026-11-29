@@ -466,6 +466,29 @@ internal sealed class QuestRunner(Bot bot)
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
     public IQuest? Next() => Quests.FirstOrDefault(q => !q.IsDone(bot));
 
+    // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
+    // first (the quest checks read the player).
+    private IQuest? NextAlive()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return Next();
+            }
+            catch (Died death) when (attempt < 3)
+            {
+                try
+                {
+                    bot.Respawn(death);
+                }
+                catch (Died)
+                {
+                }
+            }
+        }
+    }
+
     public void Run()
     {
         var tries = 0;
@@ -474,7 +497,7 @@ internal sealed class QuestRunner(Bot bot)
         Died? died = null;
         IQuest? last = null;
         var stuckInRow = 0;
-        while (Next() is { } quest)
+        while (NextAlive() is { } quest)
         {
             // No levelling first: the quest is tried again and again, leaving the game when it is too much; every try is
             // experience. (A cap only against a quest the bot cannot do at all.)
