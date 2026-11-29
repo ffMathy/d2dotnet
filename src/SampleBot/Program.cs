@@ -62,6 +62,19 @@ if (Environment.GetEnvironmentVariable("D2_ROWS") is { Length: > 0 } rowsSpec)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_PRESETS") is { Length: > 0 } presetsArea)
+{
+    // The object and monster presets the map places in an area of the character's act (seed 0x3CF40E7A unless D2_SEED).
+    var area = Enum.Parse<AreaId>(presetsArea);
+    var seed = Convert.ToUInt32(Environment.GetEnvironmentVariable("D2_SEED") ?? "3CF40E7A", 16);
+    var act = game.Maps.Generate(seed, Difficulty.Normal, area.GetAct());
+    var level = act.Find(area);
+    Console.WriteLine(level is null ? $"{area}: not generated" : $"{area}: {level.Presets.Count} presets");
+    foreach (var p in level?.Presets ?? [])
+        Console.WriteLine($"  {p.Kind} {p.ClassId} {(p.Kind == D2Dotnet.Maps.PresetKind.Object ? ((ObjectId)p.ClassId).ToString() : "")} at {p.Position}");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_ACT2") is { Length: > 0 } act2Seed)
 {
     // The Act 2 map of the seed (hex): the routes from Lut Gholein to the quest levels, the quest objects' places, the

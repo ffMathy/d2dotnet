@@ -220,7 +220,7 @@ internal sealed class GidbinnQuest : IQuest
         {
             bot.QuestItems.Add(ItemId.TheGidbinn);
             Bot.Log("The Blade of the Old Religion: the Gidbinn in the Flayer Jungle.");
-            Act3.FetchFrom(bot, AreaId.FlayerJungle, ObjectId.GidbinnAltar, ItemId.TheGidbinn);
+            Act3.FetchFrom(bot, AreaId.FlayerJungle, ObjectId.GidbinnAltar, ItemId.TheGidbinn, ObjectId.GidbinnAltarDecoy);
         }
 
         bot.TravelTo(bot.Town);
@@ -314,20 +314,28 @@ internal static class Act3
     }
 
     /// <summary>To the object the level places, fought round, clicked until the item drops, and the item picked up.</summary>
-    public static void FetchFrom(Bot bot, AreaId area, ObjectId container, ItemId item)
+    public static void FetchFrom(Bot bot, AreaId area, ObjectId container, ItemId item, params ObjectId[] others)
     {
         bot.TravelTo(area);
-        var spot = bot.PresetPosition(container) ?? throw new Stuck($"{area} has no {container}.");
-        bot.WalkTo(bot.GridHere(), spot, arriveWithin: 6, fight: true);
+        // (The level may place another class of it: the Flayer Jungle's map has the Gidbinn's altar as its "decoy", 252.)
+        ObjectId[] classes = [container, .. others];
+        var (placed, spot) = classes.Select(c => (Class: c, Spot: bot.PresetPosition(c))).FirstOrDefault(c => c.Spot is not null);
+        if (spot is not { } at)
+            throw new Stuck($"{area} has no {container}.");
+        bot.WalkTo(bot.GridHere(), at, arriveWithin: 6, fight: true);
         bot.FightNearby(25);
+        // Whichever of the classes the game shows there (the decoy preset may be made the real one).
+        var player = bot.Player();
+        var shown = bot.Reader.ReadObjects().Where(o => classes.Contains(o.Class)).MinBy(o => Bot.Distance(player.Position, o.Position))?.Class ?? placed;
+        Bot.Log($"At the {shown} (the map places a {placed}).");
         bool Dropped() => bot.Reader.ReadInventory().Items.Any(i => i.Class == item);
         if (!Dropped())
-            bot.UseObject(container, until: Dropped);
+            bot.UseObject(shown, until: Dropped);
         Thread.Sleep(800);
         bot.FightNearby(20);
         bot.PickUpNearby();
         if (!bot.HasItem(item))
-            throw new Stuck($"No {item} after the {container}.");
+            throw new Stuck($"No {item} after the {shown}.");
         Bot.Log($"Got {item}.");
         bot.Proof($"got {item}");
     }
