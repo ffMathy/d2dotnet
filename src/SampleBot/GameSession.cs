@@ -57,11 +57,29 @@ internal static class GameSession
 
     private static void SaveAndExit(Bot bot)
     {
-        bot.CloseDialog();
-        bot.Input.PressKey(Native.VkEscape);
-        Thread.Sleep(700);
-        Click(bot, x: 0, y: -130, anchorY: 0.5);
-        if (!WaitUntil(() => !bot.Reader.IsInGame(), seconds: 15))
+        // Up to three tries: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
+        // button is clicked only once the menu is open.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            bot.CloseDialog();
+            if (bot.Reader.ReadMainPlayer() is { LifePercent: 0 })
+            {
+                Bot.Log("Dead while leaving the game: back in town first.");
+                bot.Input.PressKey(Native.VkEscape);
+                WaitUntil(() => bot.Reader.ReadMainPlayer() is { LifePercent: > 0 }, seconds: 8);
+                Thread.Sleep(1500);
+            }
+
+            bot.Input.PressKey(Native.VkEscape);
+            if (!WaitUntil(() => bot.Reader.ReadMenus().QuitMenu, seconds: 2))
+                continue;
+            Thread.Sleep(300);
+            Click(bot, x: 0, y: -130, anchorY: 0.5);
+            if (WaitUntil(() => !bot.Reader.IsInGame(), seconds: 15))
+                break;
+        }
+
+        if (bot.Reader.IsInGame())
             throw new BotStopped("Save and Exit did not leave the game.");
         WaitUntil(() => bot.Reader.IsInCharacterSelection(), seconds: 15);
         Thread.Sleep(1500);
