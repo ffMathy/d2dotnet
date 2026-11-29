@@ -2369,13 +2369,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         }
 
-        // Early, so that the game rarely has to be left: healing below 70%, a rejuvenation below 45%, mana below 30%.
-        PotionType? need = life < 45 ? PotionType.Rejuvenation : life < 70 ? PotionType.Healing : mana < 30 ? PotionType.Mana : null;
-        // A healing potion heals over about 7 seconds: another only once it has done its work, or when life still drops
-        // (10 points below where it was drunk); meanwhile mana, if low (a caster out of mana among a pack heals in
-        // vain: she cannot cast). The same for mana.
-        if (need == PotionType.Healing && DateTime.UtcNow - _lastHealing < TimeSpan.FromSeconds(5) && life > _lifeAtHealing - 10)
-            need = mana < 30 ? PotionType.Mana : null;
+        // A healing potion heals at a fixed rate for a few seconds (misc.txt: hpregen over len frames); while one works
+        // the game holds its rate as stat 74 (ReplenishLife) in the base stats, and another one only makes the healing
+        // last longer, not faster (wasted when the first would have done). So: a healing potion below 70% while none
+        // works (and not in the moment before its stat shows, 1.5 s). Rejuvenations heal at once and are kept for the act
+        // bosses: below 50% with one near when the healing does not keep up (one works already, or none is left), and
+        // elsewhere only below 30%, the last way out before leaving the game. Mana below 30%.
+        var healingWorks = player.BaseStats.Contains(StatId.ReplenishLife) || DateTime.UtcNow - _lastHealing < TimeSpan.FromSeconds(1.5);
+        var actBoss = Enemies(player.Position, 25).Any(m => ActBosses.Contains(m.Class));
+        var noHealing = belt.FindPotion(PotionType.Healing) is null
+            && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
+        PotionType? need = life < (actBoss ? 50 : 30) && (healingWorks || noHealing || life < 30) ? PotionType.Rejuvenation
+            : life < 70 && !healingWorks ? PotionType.Healing
+            : mana < 30 ? PotionType.Mana
+            : null;
         if (need is null)
             return;
         if (need == PotionType.Mana && DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(5))
@@ -2402,9 +2409,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             _lastPotion = DateTime.UtcNow;
             return;
         }
-        var potion = belt.FindPotion(need.Value) ?? (need == PotionType.Rejuvenation ? belt.FindPotion(PotionType.Healing) : null);
+        // No rejuvenation: a healing potion instead, unless one works already (it would only make that one last longer).
+        var healingInstead = need == PotionType.Rejuvenation && !healingWorks;
+        var potion = belt.FindPotion(need.Value) ?? (healingInstead ? belt.FindPotion(PotionType.Healing) : null);
         // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
-        if (potion is null && (InventoryPanel.Drink(this, Ui, need.Value) || (need == PotionType.Rejuvenation && InventoryPanel.Drink(this, Ui, PotionType.Healing))))
+        if (potion is null && (InventoryPanel.Drink(this, Ui, need.Value) || (healingInstead && InventoryPanel.Drink(this, Ui, PotionType.Healing))))
         {
             Log($"Life {life}%, mana {mana}%: drinking a {need} potion from the inventory.");
             _lastPotion = DateTime.UtcNow;
@@ -2435,6 +2444,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         return InventoryPanel.Drink(this, Ui, type);
     }
+
+    /// <summary>The act bosses, whose fights the rejuvenation potions are kept for.</summary>
+    public static readonly HashSet<MonsterId> ActBosses = [MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab];
 
     // The healer of each act's town: talking to them heals.
     private static readonly Dictionary<AreaId, MonsterId> Healers = new()

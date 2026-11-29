@@ -494,8 +494,7 @@ internal sealed class QuestRunner(Bot bot)
     }
 
     // The act bosses (Andariel, Duriel, Mephisto, Diablo, Baal).
-    private static readonly HashSet<MonsterId> ActBosses =
-        [MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab];
+    private static HashSet<MonsterId> ActBosses => Bot.ActBosses;
 
     // Driven out (low life, or dead) of an act boss's quest with the boss about: every second time, the level to reach
     // before the next try goes up by one, from the level it was first tried at.

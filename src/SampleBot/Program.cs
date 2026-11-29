@@ -466,6 +466,149 @@ if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_POTSTAT") == "1")
+{
+    // Stat 74 (hpregen, a healing potion's) and 26 (manarecovery) in the player's full and base stats, every 400 ms
+    // around a potion from the belt.
+    void Show(string when)
+    {
+        var me = reader.ReadMainPlayer()!;
+        Console.WriteLine($"{when}: life {me.GetStat(StatId.Life)}/{me.GetStat(StatId.MaxLife)}, full 74={me.Stats.GetValue((StatId)74)} 26={me.Stats.GetValue((StatId)26)}, base 74={me.BaseStats.GetValue((StatId)74)}");
+    }
+
+    Show("before");
+    bot.Press(bot.Keys.UseBelt[int.Parse(Environment.GetEnvironmentVariable("D2_COLUMN") ?? "0")]);
+    for (var i = 1; i <= 40; i++)
+    {
+        Thread.Sleep(400);
+        Show($"+{i * 400} ms");
+        if (i == 3 && Environment.GetEnvironmentVariable("D2_TWICE") == "1")
+        {
+            bot.Press(bot.Keys.UseBelt[int.Parse(Environment.GetEnvironmentVariable("D2_COLUMN") ?? "0")]);
+            Console.WriteLine("(the second potion)");
+        }
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_POTSCAN") == "1")
+{
+    // Where a healing potion's remaining healing is: the player unit and every block one or two pointers from it
+    // (0x2000 bytes each), snapshot before a potion from the belt and three times after; the 32-bit words that were 0,
+    // then positive and shrinking (or growing: an elapsed count) are printed.
+    var unit = reader.ReadPlayers().First(p => p.IsMainPlayer).Address;
+    var blocks = new List<(string Name, nuint At)> { ("unit", unit) };
+    void AddPointers(string name, nuint at, int depth)
+    {
+        byte[] bytes;
+        try { bytes = process.ReadBytes(at, 0x400); } catch (Exception) { return; }
+        for (var o = 0; o < 0x400; o += 8)
+        {
+            var ptr = (nuint)BitConverter.ToUInt64(bytes, o);
+            if (ptr <= 0x10000 || ptr >= 0x7FFFFFFFFFFF || blocks.Any(b => b.At == ptr))
+                continue;
+            blocks.Add(($"{name}[+0x{o:X}]", ptr));
+            if (depth > 0)
+                AddPointers($"{name}[+0x{o:X}]", ptr, depth - 1);
+        }
+    }
+
+    AddPointers("unit", unit, 1);
+    uint[] Words(nuint at)
+    {
+        try
+        {
+            var bytes = process.ReadBytes(at, 0x2000);
+            return Enumerable.Range(0, 0x2000 / 4).Select(i => BitConverter.ToUInt32(bytes, i * 4)).ToArray();
+        }
+        catch (Exception)
+        {
+            return new uint[0x2000 / 4];
+        }
+    }
+
+    var snaps = new List<List<uint[]>> { blocks.Select(b => Words(b.At)).ToList() };
+    var lives = new List<int?> { reader.ReadMainPlayer()!.GetStat(StatId.Life) };
+    bot.Press(bot.Keys.UseBelt[int.Parse(Environment.GetEnvironmentVariable("D2_COLUMN") ?? "0")]);
+    foreach (var wait in new[] { 500, 1500, 1500 })
+    {
+        Thread.Sleep(wait);
+        snaps.Add(blocks.Select(b => Words(b.At)).ToList());
+        lives.Add(reader.ReadMainPlayer()!.GetStat(StatId.Life));
+    }
+
+    Console.WriteLine($"Blocks: {blocks.Count}; life {string.Join(" -> ", lives)}.");
+    for (var b = 0; b < blocks.Count; b++)
+    {
+        for (var w = 0; w < 0x2000 / 4; w++)
+        {
+            var v = snaps.Select(sn => sn[b][w]).ToArray();
+            var shrinking = v[0] == 0 && v[1] > 0 && v[1] < 1_000_000 && v[2] < v[1] && v[3] < v[2];
+            var growing = v[0] == 0 && v[1] > 0 && v[1] < 1_000_000 && v[2] > v[1] && v[3] > v[2];
+            if (shrinking || growing)
+                Console.WriteLine($"  {blocks[b].Name} 0x{blocks[b].At:X} +0x{w * 4:X}: {string.Join(" -> ", v)}");
+        }
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_POTLISTS") == "1")
+{
+    // The player's chain of stat lists (statsEx+0x70, linked at +0x48) before and after a healing potion from the belt:
+    // where the potion's state, its stats (the healing) and its end are.
+    var unit = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    var statsEx = process.ReadPointer(unchecked(unit.Address + 0x88));
+    void Dump(string when)
+    {
+        var me = reader.ReadMainPlayer()!;
+        Console.WriteLine($"== {when}: life {me.GetStat(StatId.Life)}/{me.GetStat(StatId.MaxLife)}, states [{string.Join(", ", me.States)}]");
+        var seen = new HashSet<nuint>();
+        string ListText(nuint list)
+        {
+            var head = process.ReadBytes(list, 0x60);
+            var statsPtr = (nuint)BitConverter.ToUInt64(head, 0x30);
+            var count = BitConverter.ToUInt64(head, 0x38);
+            if (count is 0 or > 64 || statsPtr < 0x10000)
+                return "";
+            var raw = process.ReadBytes(statsPtr, (int)count * 8);
+            var stats = Enumerable.Range(0, (int)count).Select(i => $"{(StatId)BitConverter.ToInt16(raw, i * 8 + 2)}={BitConverter.ToInt32(raw, i * 8 + 4)}");
+            var words = string.Join(" ", Enumerable.Range(0, 0x30 / 4).Select(i => BitConverter.ToUInt32(head, i * 4).ToString("X")));
+            return $"{words} | {string.Join(", ", stats)}";
+        }
+
+        void Walk(nuint list, string how)
+        {
+            for (var n = 0; list > 0x10000 && list < 0x7FFFFFFFFFFF && n < 30 && seen.Add(list); n++)
+            {
+                string text;
+                try { text = ListText(list); } catch (Exception) { return; }
+                if (text.Length == 0)
+                    return;
+                Console.WriteLine($"  {how} 0x{list:X}: {text}");
+                Walk(process.ReadPointer(unchecked(list + 0x50)), how + ">50");
+                list = process.ReadPointer(unchecked(list + 0x48));
+                how += ">48";
+            }
+        }
+
+        for (var o = 0; o < 0x100; o += 8)
+            Walk(process.ReadPointer(unchecked(statsEx + (nuint)o)), $"[+0x{o:X}]");
+    }
+
+    Dump("before");
+    var column = int.Parse(Environment.GetEnvironmentVariable("D2_COLUMN") ?? "0");
+    bot.Press(bot.Keys.UseBelt[column]);
+    foreach (var wait in new[] { 300, 1500, 3000 })
+    {
+        Thread.Sleep(wait);
+        Dump($"after +{wait} ms");
+    }
+
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_STATES") == "1")
 {
     // The player's stat block before and after an antidote (the Antidote state, 178, for 30 s): which words change
