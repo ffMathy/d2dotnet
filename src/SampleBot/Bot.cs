@@ -2417,6 +2417,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var leaveBelow = HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelowLife;
         if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
+        // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
+        // her from 50% to dead in 3 seconds); it costs a walk, and the boss keeps what he lost.
+        if (!_retreating && life < 60 && HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null
+            && Enemies(player.Position, 30).Any(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)))
+            throw new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {
             var crowd = about.Count(m => Distance(player.Position, m.Position) <= 10) >= 5;
