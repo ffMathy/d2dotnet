@@ -2309,7 +2309,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>
     /// Starts a trail of screenshots for this run, as proof of what happened: one every <paramref name="seconds"/>, and
     /// one at each moment <see cref="Proof"/> is called (a boss found and killed, a quest done, a death...). They go in a
-    /// folder of their own under screenshots/trail, numbered in order; trails older than two days are deleted.
+    /// folder of their own under screenshots/trail, numbered in order; trails older than two days are deleted, and the
+    /// screenshots never take more than <see cref="ScreenshotBudget"/> (the oldest go first).
     /// </summary>
     public void StartTrail(int seconds)
     {
@@ -2325,6 +2326,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
             }
         }
+
+        KeepWithinBudget();
 
         TrailFolder = Path.Combine(root, $"{DateTime.Now:yyyyMMdd-HHmmss}");
         Directory.CreateDirectory(TrailFolder);
@@ -2357,6 +2360,53 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private AreaId? _lastArea;
     private readonly object _captureLock = new();
+    private int _savedSinceCheck;
+
+    /// <summary>The most the screenshots (trails and single ones) may take on disk: 1 GB, a rolling window.</summary>
+    public const long ScreenshotBudget = 1L << 30;
+
+    /// <summary>
+    /// Deletes the oldest screenshots until all of them take at most <see cref="ScreenshotBudget"/>, and the trail
+    /// folders left empty (a picture every 3 seconds as PNG once filled a 1 TB disk).
+    /// </summary>
+    public static void KeepWithinBudget()
+    {
+        try
+        {
+            if (!Directory.Exists(ScreenshotFolder))
+                return;
+            var files = new DirectoryInfo(ScreenshotFolder).EnumerateFiles("*", SearchOption.AllDirectories)
+                .OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+            long kept = 0;
+            foreach (var file in files)
+            {
+                if (kept + file.Length <= ScreenshotBudget)
+                {
+                    kept += file.Length;
+                    continue;
+                }
+
+                try
+                {
+                    file.Delete();
+                }
+                catch (IOException)
+                {
+                }
+            }
+
+            var trails = Path.Combine(ScreenshotFolder, "trail");
+            if (Directory.Exists(trails))
+            {
+                foreach (var empty in new DirectoryInfo(trails).GetDirectories().Where(d => !d.EnumerateFileSystemInfos().Any()))
+                    empty.Delete();
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log($"Could not keep the screenshots within their budget: {e.Message}");
+        }
+    }
 
     private string? Save(string folder, string prefix, string reason, bool log)
     {
@@ -2364,9 +2414,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             Directory.CreateDirectory(folder);
             var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
-            var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.png" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.png");
+            var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
             lock (_captureLock)
-                GameScreen.Capture(window.Handle).SavePng(path);
+                GameScreen.Capture(window.Handle).SaveJpeg(path, quality: 80);
+            if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
+                KeepWithinBudget();
             if (log)
                 Log($"Screenshot: {path}");
             return path;

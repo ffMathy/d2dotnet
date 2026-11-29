@@ -73,6 +73,24 @@ public sealed class Screenshot
         WritePng(file);
     }
 
+    /// <summary>
+    /// Writes the picture as a baseline JPEG file of the <paramref name="quality"/> (1 to 100): a game screenshot about
+    /// fifteen times smaller than as PNG, for keeping many of them.
+    /// </summary>
+    public void SaveJpeg(string path, int quality = 75)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        using var file = new BufferedStream(File.Create(path), 1 << 16);
+        WriteJpeg(file, quality);
+    }
+
+    /// <summary>Writes the picture as a baseline JPEG of the <paramref name="quality"/> (1 to 100) to <paramref name="output"/>.</summary>
+    public void WriteJpeg(Stream output, int quality = 75)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        JpegEncoder.Write(output, Width, Height, _pixels, quality);
+    }
+
     /// <summary>Writes the picture as PNG (8-bit RGB) to <paramref name="output"/>.</summary>
     public void WritePng(Stream output)
     {

@@ -115,10 +115,10 @@ if (reader.ReadMapContext() is not { } context)
 {
     // A picture of what the game shows instead (a menu, an error), for seeing why.
     var outside = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "screenshots",
-        $"{DateTime.Now:yyyyMMdd-HHmmss}-not-in-a-game.png");
+        $"{DateTime.Now:yyyyMMdd-HHmmss}-not-in-a-game.jpg");
     try
     {
-        D2Dotnet.Screen.GameScreen.Capture(process.ProcessId).SavePng(outside);
+        D2Dotnet.Screen.GameScreen.Capture(process.ProcessId).SaveJpeg(outside, quality: 80);
         Console.WriteLine($"Screenshot: {outside}");
     }
     catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)

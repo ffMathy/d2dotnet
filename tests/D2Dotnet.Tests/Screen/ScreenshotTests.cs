@@ -93,4 +93,39 @@ public sealed class ScreenshotTests
 
         return crc ^ 0xFFFF_FFFF;
     }
+    [Fact]
+    public void Jpeg_IsABaselineFile_WithTheSizeInItsFrame()
+    {
+        // A 20x13 gradient: not a multiple of the 8x8 blocks either way.
+        var pixels = new byte[20 * 13 * 4];
+        for (var i = 0; i < 20 * 13; i++)
+            (pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]) = ((byte)(i * 3), (byte)(i * 7), (byte)(255 - i));
+        using var output = new MemoryStream();
+        new Screenshot(20, 13, pixels).WriteJpeg(output, quality: 80);
+        var jpeg = output.ToArray();
+
+        Assert.Equal([0xFF, 0xD8], jpeg[..2]);
+        Assert.Equal([0xFF, 0xD9], jpeg[^2..]);
+        int Marker(byte code, int from) => Enumerable.Range(from, jpeg.Length - from - 1).First(i => jpeg[i] == 0xFF && jpeg[i + 1] == code) + 1;
+        var frame = Marker(0xC0, 2);
+        Assert.Equal(13, BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(frame + 4)));
+        Assert.Equal(20, BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(frame + 6)));
+        // In the entropy-coded data every 0xFF is stuffed with a 0 (no marker until the end).
+        var scan = Marker(0xDA, frame) + 13;
+        for (var i = scan; i < jpeg.Length - 2; i++)
+        {
+            if (jpeg[i] == 0xFF)
+                Assert.Equal(0, jpeg[++i]);
+        }
+    }
+
+    [Fact]
+    public void Jpeg_OfAFlatPicture_IsSmall()
+    {
+        var pixels = new byte[640 * 480 * 4];
+        Array.Fill(pixels, (byte)90);
+        using var jpeg = new MemoryStream();
+        new Screenshot(640, 480, pixels).WriteJpeg(jpeg);
+        Assert.InRange(jpeg.Length, 600, 20_000);
+    }
 }
