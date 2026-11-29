@@ -1145,14 +1145,30 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool TeleportTo(Point point)
     {
         var player = Player();
-        if (!CanCast(player, SkillId.Teleport)
-            || Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.Teleport) is not { Skill: SkillId.Teleport } binding
-            || KeyOf(binding.Keys) is not { } key)
+        if (!CanCast(player, SkillId.Teleport))
+        {
+            Log($"No Teleport: not the mana for it ({player.GetStat(StatId.Mana)}).");
             return false;
+        }
+
+        if (Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.Teleport) is not { Skill: SkillId.Teleport } binding
+            || KeyOf(binding.Keys) is not { } key)
+        {
+            Log("No Teleport: it has no key.");
+            return false;
+        }
+
         if (player.RightSkill != SkillId.Teleport)
         {
             input.PressKey(key);
-            Thread.Sleep(80);
+            var switched = DateTime.UtcNow.AddMilliseconds(500);
+            while (DateTime.UtcNow < switched && Player().RightSkill != SkillId.Teleport)
+                Thread.Sleep(30);
+            if (Player().RightSkill != SkillId.Teleport)
+            {
+                Log($"No Teleport: its key did not make it the right skill (it is {Player().RightSkill}).");
+                return false;
+            }
         }
 
         var start = player.Position;
@@ -1166,6 +1182,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 return true;
         }
 
+        Log($"No Teleport: cast at {point} but she did not move (at {Player().Position}).");
         return false;
     }
 
