@@ -60,9 +60,11 @@ public sealed class InventoryTests
     public void Equipped_ByTheMercenary_IsMercenary_ByAnyoneElse_LeftOut()
     {
         var image = WithPlayers();
-        image.AddMonster((uint)MonsterId.Guard, 700, 102, 100, stats: [new RawStat(StatId.Life, 100 * 256), new RawStat(StatId.Experience, 5000)]);
-        image.AddItem(10, 1, 1, 700, x: 4);
-        image.AddItem(11, 2, 1, 77, x: 1);
+        // In a running game the mercenary's items are owned by no one (0xFFFFFFFF): its inventory list holds them.
+        var guard = image.AddMonster((uint)MonsterId.Guard, 700, 102, 100, stats: [new RawStat(StatId.Life, 100 * 256), new RawStat(StatId.Experience, 5000)]);
+        var helm = image.AddItem(10, 1, 1, 0xFFFF_FFFF, x: 4);
+        image.SetInventoryList(guard, helm);
+        image.AddItem(11, 2, 1, 0xFFFF_FFFF, x: 1);
 
         var item = Assert.Single(Read(image).Items);
         Assert.Equal(1u, item.Id.Value);

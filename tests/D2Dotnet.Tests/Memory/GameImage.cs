@@ -208,6 +208,7 @@ internal sealed class GameImage
         WriteStatList(statsEx + 0x30, stats ?? []);
         Memory.WriteU64(unit + 0x88, statsEx);
         Memory.WriteU32(unit + 0x0C, corpse ? GameReader.MonsterModeDead : 1); // dead, or neutral
+        Memory.WriteU64(unit + 0x90, Memory.Alloc(0x100)); // an inventory record (SetInventoryList fills it)
         Link(MonsterTable, bucket, unit);
         return unit;
     }

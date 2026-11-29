@@ -441,6 +441,11 @@ internal sealed class QuestRunner(Bot bot)
     // apart: a single-player character keeps its map from game to game.)
     private readonly HashSet<AreaId> _explored = [];
 
+    // How often each act boss's quest has ended with the character driven out at low life by the boss: every second time
+    // it levels once more before the next try (the guides' levels assume better gear than a bot finds).
+    private readonly Dictionary<QuestId, int> _beatenByBoss = [];
+    private readonly Dictionary<QuestId, int> _bossTriedAt = [];
+
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
     // this game has not been explored yet, else the next one up; points are spent as it levels.
     private void LevelUp(int level)
@@ -555,8 +560,10 @@ internal sealed class QuestRunner(Bot bot)
                 if (bot.Player().Area == bot.Town)
                     new TownChores(bot, ui, bot.Items).Run();
                 // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
-                var wanted = Math.Max(quest.MinimumLevel,
-                    quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id));
+                var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
+                if (guide > 0)
+                    guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(quest.Id)) + _beatenByBoss.GetValueOrDefault(quest.Id) / 2;
+                var wanted = Math.Max(quest.MinimumLevel, guide);
                 if (bot.Player().Level < wanted)
                 {
                     LevelUp(wanted);
@@ -571,7 +578,16 @@ internal sealed class QuestRunner(Bot bot)
             }
             catch (Exception danger) when (danger is LowLife or TooDangerous)
             {
-                // Too much for now: out of the game, and the quest again in a new one.
+                // Too much for now: out of the game, and the quest again in a new one. Beaten by the act boss: the level
+                // to reach before it goes up by one every second time, from the level it was first tried at.
+                if (danger.Message.Contains("a boss close") && LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id) > 0)
+                {
+                    _bossTriedAt.TryAdd(quest.Id, bot.Player().Level);
+                    var beaten = _beatenByBoss[quest.Id] = _beatenByBoss.GetValueOrDefault(quest.Id) + 1;
+                    if (beaten % 2 == 0)
+                        Bot.Log($"{quest.Id}: the boss has beaten her {beaten} times; levelling to {_bossTriedAt[quest.Id] + beaten / 2} first.");
+                }
+
                 try
                 {
                     bot.ExitAndRetry(danger.Message);

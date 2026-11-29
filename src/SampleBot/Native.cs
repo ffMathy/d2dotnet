@@ -58,6 +58,17 @@ internal static partial class Native
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsIconic(nint window);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ShowWindow(nint window, int command);
+
+    /// <summary>ShowWindow: restores a minimized window without activating it.</summary>
+    public const int SwShowNoActivate = 4;
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ClientToScreen(nint window, ref PointI point);
 
     [LibraryImport("user32.dll")]

@@ -260,6 +260,18 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_MERCS") == "1")
+{
+    // Every hireling-class monster the reader lists, and who owns the items worn by someone other than the player.
+    foreach (var m in reader.ReadMonsters().Where(m => m.IsMercenary))
+        Console.WriteLine($"Hireling {m.Class} id {m.Id.Value} at {m.Position}: life {m.GetStat(StatId.Life)}, level {m.GetStat(StatId.Level)}, experience {m.GetStat(StatId.Experience)}");
+    var mainId = bot.Player().Id.Value;
+    foreach (var u in reader.ReadItemUnits().Where(u => u.Where == 1 && u.Owner != mainId))
+        Console.WriteLine($"Worn by {u.Owner}: {u}");
+    Console.WriteLine($"Mercenary-located items: [{string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).Select(i => $"{i.Quality} {i.Class}"))}]");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_CHORES") == "1")
 {
     // To town and the town chores only (hiring and dressing the mercenary among them), then what the mercenary wears.

@@ -59,6 +59,27 @@ public sealed partial class GameReader
     }
 
     /// <summary>
+    /// The ids of the items in the inventory lists of the hirelings in the monster table (an Act 2 guard's helm...). Their
+    /// owner field reads 0xFFFFFFFF in a running game (Reign of the Warlock), not the mercenary's unit id: the list is
+    /// what ties them to it.
+    /// </summary>
+    private HashSet<uint> MercenaryItemIds()
+    {
+        var ids = new HashSet<uint>();
+        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
+        {
+            var monsterClass = (MonsterId)Process.ReadUInt32(unit + 0x04);
+            if (monsterClass is not (MonsterId.Guard or MonsterId.Act5Hireling1Hand or MonsterId.Act5Hireling2Hand
+                or MonsterId.IronWolf or MonsterId.Rogue2))
+                continue;
+            foreach (var item in WalkInventoryList(unit))
+                ids.Add(Process.ReadUInt32(unchecked(item + 0x08)));
+        }
+
+        return ids;
+    }
+
+    /// <summary>
     /// The item units of a player's inventory list: the inventory at unit <c>+0x90</c> (signature <c>0x01020304</c>)
     /// holds its first item at <c>+0x10</c>; each item's data (unit <c>+0x10</c>) links the next at <c>+0xB0</c>.
     /// Observed in Reign of the Warlock.
@@ -111,8 +132,8 @@ public sealed partial class GameReader
         // The item on the cursor: the main player's inventory record (signature 0x01020304) points at it at +0x40.
         // (Unknown without the record: then every item in the cursor mode counts as held.)
         var (cursorKnown, cursorId) = CursorItem(main);
-        // The mercenary (its unit id), looked up only when an item is worn by someone else.
-        uint? mercenary = null;
+        // The items the mercenary wears (their unit ids), looked up only when an item is worn by someone else.
+        HashSet<uint>? mercenaryItems = null;
         bool OwnedByMain(uint owner) => owner == PlayerOwner || (main is not null && owner == main.Id.Value);
         bool InStash(uint owner, int tab, uint fallbackOwner) =>
             owner == fallbackOwner || (tab < stashes.Length && owner == stashes[tab].Id.Value);
@@ -165,7 +186,7 @@ public sealed partial class GameReader
                     case 1:
                         if (OwnedByMain(owner))
                             location = ItemLocation.Equipped;
-                        else if (owner == (mercenary ??= ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Id.Value ?? 0) && owner != 0)
+                        else if ((mercenaryItems ??= MercenaryItemIds()).Contains(id.Value))
                             location = ItemLocation.Mercenary;
                         break;
                     case 2:

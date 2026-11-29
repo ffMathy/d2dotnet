@@ -29,9 +29,19 @@ internal sealed class GameWindow
 
     public void BringToFront() => Native.SetForegroundWindow(Handle);
 
-    /// <summary>The client area on screen: its top-left corner and size.</summary>
+    /// <summary>
+    /// The client area on screen: its top-left corner and size. A minimized window (empty, its menus out of reach of
+    /// clicks) is restored first, without taking the focus.
+    /// </summary>
     public (int X, int Y, int Width, int Height) ClientArea()
     {
+        if (Native.IsIconic(Handle))
+        {
+            Bot.Log("The game window was minimized: restoring it.");
+            Native.ShowWindow(Handle, Native.SwShowNoActivate);
+            Thread.Sleep(1000);
+        }
+
         Native.GetClientRect(Handle, out var rect);
         var origin = new Native.PointI();
         Native.ClientToScreen(Handle, ref origin);
