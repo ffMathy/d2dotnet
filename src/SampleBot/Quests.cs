@@ -573,7 +573,7 @@ internal sealed class QuestRunner(Bot bot)
                     bot.PickUpCorpse(); // a corpse a new game brought to town
                 bot.HealInTown();
                 CharacterBuild.SpendPoints(bot, ui);
-                SkillBinder.Bind(bot, ClassCombat.AttackSkillsOf(bot.Player().Class));
+                SkillBinder.Bind(bot, ClassCombat.AttackSkillsOf(bot.Player().Class).Append(SkillId.Teleport));
                 CollectRewards();
                 ReadBooks();
                 if (bot.Player().Area == bot.Town)

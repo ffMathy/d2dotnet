@@ -260,6 +260,14 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_GEAR") == "1")
+{
+    // Read only (safe beside a running bot): every item the player wears, carries or stashes, with its quality and score.
+    foreach (var item in reader.ReadInventory().Items.OrderBy(i => i.Location))
+        Console.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{(item.IsIdentified ? "" : " (unidentified)")}, score {bot.Items.Score(item, bot.Player().Class)}");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_MERCS") == "1")
 {
     // Every hireling-class monster the reader lists, and who owns the items worn by someone other than the player.

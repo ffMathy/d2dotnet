@@ -994,6 +994,38 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return Distance(Player().Position, goal) < Distance(start, goal) - 2;
     }
 
+    /// <summary>
+    /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the
+    /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
+    /// did not move.
+    /// </summary>
+    public bool TeleportTo(Point point)
+    {
+        var player = Player();
+        if (!CanCast(player, SkillId.Teleport)
+            || Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.Teleport) is not { Skill: SkillId.Teleport } binding
+            || KeyOf(binding.Keys) is not { } key)
+            return false;
+        if (player.RightSkill != SkillId.Teleport)
+        {
+            input.PressKey(key);
+            Thread.Sleep(80);
+        }
+
+        var start = player.Position;
+        Aim(start, point, aimHeight: 0);
+        input.RightClick();
+        var deadline = DateTime.UtcNow.AddMilliseconds(700);
+        while (DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(60);
+            if (Distance(Player().Position, start) > 4)
+                return true;
+        }
+
+        return false;
+    }
+
     public bool MoveTo(Point point)
     {
         var start = Player().Position;
@@ -1320,7 +1352,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     ?? grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
             {
                 bossKites++;
-                MoveTo(escape[^1]);
+                // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
+                // boss with a clear line back at it, else where the walk would have gone.
+                var far = grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 16)
+                        && Distance(p, player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
+                if (!TeleportTo(far is { Count: > 1 } ? far[^1] : escape[^1]))
+                    MoveTo(escape[^1]);
                 continue;
             }
 
