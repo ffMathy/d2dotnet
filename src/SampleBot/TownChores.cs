@@ -51,6 +51,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Sell();
             bot.CloseDialog();
             Shop.BuyPotions(bot, ui);
+            Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
             StashGold();
         }

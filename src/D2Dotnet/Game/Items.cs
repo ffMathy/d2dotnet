@@ -174,6 +174,14 @@ public sealed record Item
     /// <summary>A thawing potion (not one of <see cref="IsPotion"/>, which are the belt's).</summary>
     public bool IsThawingPotion => IsType(ItemTypeCode.ThawingPotion);
 
+    /// <summary>A chipped gem (misc.txt type2 <c>gem0</c>): the Horadric Cube makes a rejuvenation potion with one.</summary>
+    public bool IsChippedGem => Class is ItemId.ChippedAmethyst or ItemId.ChippedTopaz or ItemId.ChippedSapphire
+        or ItemId.ChippedEmerald or ItemId.ChippedRuby or ItemId.ChippedDiamond or ItemId.ChippedSkull;
+
+    /// <summary>A standard gem (type2 <c>gem2</c>): the Horadric Cube makes a full rejuvenation potion with one.</summary>
+    public bool IsStandardGem => Class is ItemId.Amethyst or ItemId.Topaz or ItemId.Sapphire or ItemId.Emerald
+        or ItemId.Ruby or ItemId.Diamond or ItemId.Skull;
+
     /// <summary>A mana potion.</summary>
     public bool IsManaPotion => IsType(ItemTypeCode.ManaPotion);
 

@@ -108,12 +108,14 @@ internal sealed class ItemRules(GameDatabase data)
 
     /// <summary>True for items picked up and kept whatever they are worth: gold, potions, the Identify and Town Portal scrolls.</summary>
     public static bool IsSupply(Item item) =>
-        item.Class is ItemId.Gold or ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal || item.IsPotion;
+        item.Class is ItemId.Gold or ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal || item.IsPotion
+        // Chipped and standard gems: with 3 healing and 3 mana potions, a (full) rejuvenation in the Horadric Cube.
+        || item.IsChippedGem || item.IsStandardGem;
 
     /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
-        || item.IsAntidotePotion || item.IsThawingPotion;
+        || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem;
 
     /// <summary>
     /// True when the item on the ground is worth picking up: supplies; magic, rare, set and unique items while gold is

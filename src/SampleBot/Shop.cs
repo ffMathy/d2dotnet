@@ -210,7 +210,7 @@ internal static class Shop
         // (Antidotes missing count too, with the gold for them.)
         var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes(bot) && inventory.Gold >= 500;
         var thawingMissing = Carried(bot).Count(i => i.IsThawingPotion) < Thawings(bot) && inventory.Gold >= 500;
-        if ((room + spare <= 0 && !tomes && !antidotesMissing && !thawingMissing) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
+        if ((room + spare <= 0 && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot)) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
             return;
         var vendor = PotionVendor(bot.Town);
         if (!OpenTrade(bot, vendor))
@@ -257,6 +257,17 @@ internal static class Shop
                 && Carried(bot).Count(i => i.IsThawingPotion) is var thawings && thawings < Thawings(bot)
                 && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Thawings(bot) - thawings)
                 Buy(bot, ui, ItemId.ThawingPotion, Thawings(bot) - thawings);
+            // For a rejuvenation from the cube (none is sold): 3 healing and 3 mana potions in the inventory beyond what
+            // the belt takes, the cheapest sold.
+            if (WantsCubeRejuvenation(bot))
+            {
+                var cheapHealing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(healing).Min();
+                var cheapMana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(mana).Min();
+                var wantedEach = 3 * (Rejuvenations - RejuvenationsCarried(bot));
+                Buy(bot, ui, cheapHealing, Math.Min(TownChores.FreeCellsOf(Carried(bot)) / 2, Math.Max(0, wantedEach - Carried(bot).Count(i => i.IsHealingPotion))));
+                Buy(bot, ui, cheapMana, Math.Min(TownChores.FreeCellsOf(Carried(bot)), Math.Max(0, wantedEach - Carried(bot).Count(i => i.IsManaPotion))));
+            }
+
             // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
             if (caster && TownChores.FreeCellsOf(Carried(bot)) - LootRoom is > 0 and var manaRoom)
                 Buy(bot, ui, mana, Math.Min(manaRoom, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion))));
@@ -320,6 +331,62 @@ internal static class Shop
 
     /// <summary>Inventory cells kept free of bought potions for loot.</summary>
     public const int LootRoom = 12;
+
+    /// <summary>The rejuvenation potions to carry (no vendor sells them: made in the Horadric Cube).</summary>
+    public const int Rejuvenations = 3;
+
+    // Rejuvenations carried, in the belt and the inventory (full ones too).
+    private static int RejuvenationsCarried(Bot bot)
+    {
+        var inventory = bot.Reader.ReadInventory();
+        return inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsRejuvenationPotion)
+            + inventory.Belt.Items.Count(i => i.IsRejuvenationPotion);
+    }
+
+    // A rejuvenation to make: the cube and a chipped or standard gem carried, fewer than Rejuvenations, room to work.
+    private static bool WantsCubeRejuvenation(Bot bot) =>
+        bot.HasItem(ItemId.HoradricCube) && RejuvenationsCarried(bot) < Rejuvenations
+        && Carried(bot).Any(i => i.IsChippedGem || i.IsStandardGem) && TownChores.FreeCellsOf(Carried(bot)) >= 2;
+
+    /// <summary>
+    /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
+    /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
+    /// fewer than <see cref="Rejuvenations"/> are carried and the inputs are there.
+    /// </summary>
+    public static void CubeRejuvenations(Bot bot)
+    {
+        for (var made = 0; made < Rejuvenations && WantsCubeRejuvenation(bot); made++)
+        {
+            var carried = Carried(bot);
+            var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(3).ToList();
+            var mana = carried.Where(i => i.IsManaPotion).OrderBy(i => i.Class).Take(3).ToList();
+            var gem = carried.FirstOrDefault(i => i.IsChippedGem) ?? carried.First(i => i.IsStandardGem);
+            if (healing.Count < 3 || mana.Count < 3)
+            {
+                Bot.Log($"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");
+                return;
+            }
+
+            var output = gem.IsChippedGem ? ItemId.RejuvenationPotion : ItemId.FullRejuvenationPotion;
+            var before = RejuvenationsCarried(bot);
+            Bot.Log($"The Horadric Cube: {string.Join(", ", healing.Concat(mana).Select(i => i.Class))} and a {gem.Class} into a {output}.");
+            try
+            {
+                HoradricCube.Transmute(bot, healing.Concat(mana).Select(i => i.Class).Append(gem.Class).ToList(), output);
+            }
+            catch (Stuck stuck)
+            {
+                bot.Failure($"The rejuvenation from the cube failed: {stuck.Message}");
+                return;
+            }
+
+            if (RejuvenationsCarried(bot) <= before)
+            {
+                bot.Failure("The cube made no rejuvenation potion.");
+                return;
+            }
+        }
+    }
 
     // Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.
     internal static int Antidotes(Bot bot) =>
