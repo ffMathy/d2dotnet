@@ -42,6 +42,40 @@ public sealed class MapGridTests
         "    ......");
 
     [Fact]
+    public void Overlay_TheGamesCollision_DecidesWhereItLies()
+    {
+        // The moor's open row 102 is a wall in the game (subtiles 55..64), and its wall at 101 has a gap at 58.
+        var grid = new MapGrid(Town, Moor);
+        Assert.NotNull(grid.FindPath(new Point(56, 100), new Point(56, 103)));
+        var cells = new ushort[10 * 3];
+        for (var x = 0; x < 10; x++)
+        {
+            cells[x] = 0; // row 100: open, as the map
+            cells[10 + x] = x == 3 || x >= 8 ? (ushort)0 : CollisionMap.BlockPlayer; // row 101: the wall to 62, a gap at 58
+            cells[20 + x] = CollisionMap.BlockPlayer; // row 102: a wall the map does not hold
+        }
+
+        var differ = grid.Overlay(new Rect(55, 100, 10, 3), cells);
+
+        Assert.Equal(11, differ.Count); // the gap at 58,101 and the ten subtiles of row 102
+        Assert.Contains(new Point(58, 101), differ);
+        Assert.True(grid.IsWalkable(new Point(58, 101)));
+        Assert.False(grid.IsWalkable(new Point(60, 102)));
+        Assert.True(grid.IsWalkable(new Point(60, 103))); // outside the room: the map
+        // The way down goes round through the town now, never over the new wall.
+        var path = grid.FindPath(new Point(56, 100), new Point(56, 103));
+        Assert.NotNull(path);
+        Assert.DoesNotContain(path, p => p.Y == 102 && p.X >= 55);
+
+        // Laid again at the same place: the newer one counts (the gap closed, row 102 open again as on the map).
+        Array.Fill(cells, (ushort)0, 20, 10);
+        cells[13] = CollisionMap.BlockPlayer;
+        Assert.Empty(grid.Overlay(new Rect(55, 100, 10, 3), cells));
+        Assert.False(grid.IsWalkable(new Point(58, 101)));
+        Assert.True(grid.IsWalkable(new Point(60, 102)));
+    }
+
+    [Fact]
     public void Origin_AndConversions_AreInSubtiles()
     {
         Assert.Equal(new Point(50, 100), Town.Origin);

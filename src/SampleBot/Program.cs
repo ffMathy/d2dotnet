@@ -62,6 +62,33 @@ if (Environment.GetEnvironmentVariable("D2_ROWS") is { Length: > 0 } rowsSpec)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_RAW") is { Length: > 0 } rawSpec)
+{
+    // The raw collision flags (hex) of an area's map over world subtiles "Area:x1,y1,x2,y2" (seed 0x3CF40E7A unless
+    // D2_SEED), and the room each row's first cell is in.
+    var parts = rawSpec.Split(':');
+    var rawArea = Enum.Parse<AreaId>(parts[0]);
+    var c = parts[1].Split(',').Select(int.Parse).ToArray();
+    var seed = Convert.ToUInt32(Environment.GetEnvironmentVariable("D2_SEED") ?? "3CF40E7A", 16);
+    var level = game.Maps.Generate(seed, Difficulty.Normal, rawArea.GetAct()).Find(rawArea)!;
+    Console.WriteLine($"{rawArea}: {level.Bounds}, collision {level.Collision}");
+    Console.Write("      ");
+    for (var x = c[0]; x <= c[2]; x++)
+        Console.Write($"{x % 100,5}");
+    Console.WriteLine();
+    for (var y = c[1]; y <= c[3]; y++)
+    {
+        Console.Write($"{y,6}");
+        for (var x = c[0]; x <= c[2]; x++)
+        {
+            var local = level.ToLocal(new Point(x, y));
+            Console.Write(level.Collision!.Contains(local.X, local.Y) ? $" {level.Collision[local]:X4}" : "    -");
+        }
+        Console.WriteLine();
+    }
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_PRESETS") is { Length: > 0 } presetsArea)
 {
     // The object and monster presets the map places in an area of the character's act (seed 0x3CF40E7A unless D2_SEED).
@@ -877,6 +904,76 @@ if (Environment.GetEnvironmentVariable("D2_SWEEP") == "1")
         Console.WriteLine("  " + new string(Enumerable.Range(level.Origin.X, level.Bounds.Width * 5)
             .Select(x => new Point(x, y) == me.Position ? '@' : grid.IsWalkable(new Point(x, y)) ? '.' : '#').ToArray()));
     bot.Screenshot("sweep");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_HOME") == "1")
+{
+    // To town by portal and healed there (the bot's own retreat).
+    bot.Retreat("A probe.");
+    Console.WriteLine($"In {reader.ReadMainPlayer()!.Area}, life {reader.ReadMainPlayer()!.LifePercent}%.");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_GOTO") is { Length: > 0 } gotoSpec)
+{
+    // Travels to "Area:x,y" (the bot's own travel, fighting on the way) and walks up to the point.
+    var parts = gotoSpec.Split(':');
+    var c = parts[1].Split(',').Select(int.Parse).ToArray();
+    // (D2_VIA: an area to go to first, a waypoint's.)
+    if (Environment.GetEnvironmentVariable("D2_VIA") is { Length: > 0 } via)
+        bot.TravelTo(Enum.Parse<AreaId>(via));
+    bot.TravelTo(Enum.Parse<AreaId>(parts[0]));
+    bot.WalkTo(bot.GridHere(), new Point(c[0], c[1]), arriveWithin: 3, fight: true);
+    Console.WriteLine($"At {reader.ReadMainPlayer()!.Position} in {reader.ReadMainPlayer()!.Area}.");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_COLL") == "1")
+{
+    // The game's collision of the loaded rooms against the generated map: cells where they differ on walking (0x01),
+    // per room, and the first few of them.
+    var me = reader.ReadMainPlayer()!;
+    var grid = bot.GridHere();
+    foreach (var room in reader.ReadRoomCollisions())
+    {
+        var differ = new List<string>();
+        var cells = 0;
+        for (var y = room.Bounds.Y; y < room.Bounds.Bottom; y++)
+        {
+            for (var x = room.Bounds.X; x < room.Bounds.Right; x++)
+            {
+                var p = new Point(x, y);
+                var open = (room[p] & 1) == 0;
+                cells++;
+                if (open != grid.IsWalkable(p))
+                    differ.Add($"{x},{y} game {room[p]:X4} map {(grid.IsWalkable(p) ? "open" : "wall")}");
+            }
+        }
+
+        Console.WriteLine($"{room.Area} {room.Bounds.X},{room.Bounds.Y} {room.Bounds.Width}x{room.Bounds.Height}: {differ.Count} of {cells} differ{(differ.Count > 0 ? ": " + string.Join("; ", differ.Take(8)) : "")}");
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_ROOM") == "1")
+{
+    // Room1 of the main player (unit +0x38 path, +0x20 room): each pointer in its first 0x100 bytes whose target starts
+    // with four ints that hold the player's subtile position as (x, y, width, height).
+    var me = reader.ReadPlayers().First(p => p.IsMainPlayer);
+    var path = process.ReadPointer(me.Address + 0x38);
+    var room1 = process.ReadPointer(path + 0x20);
+    Console.WriteLine($"player at {me.Position}, room1 0x{room1:X}");
+    for (nuint off = 0; off < 0x100; off += 8)
+    {
+        var ptr = process.ReadPointer(room1 + off);
+        if (ptr < 0x10000)
+            continue;
+        var ints = Enumerable.Range(0, 12).Select(i => (int)process.ReadUInt32(ptr + (nuint)(i * 4))).ToArray();
+        var hit = ints[0] <= me.Position.X && me.Position.X < ints[0] + ints[2] && ints[1] <= me.Position.Y && me.Position.Y < ints[1] + ints[3];
+        Console.WriteLine($"  +0x{off:X2} -> 0x{ptr:X}: {string.Join(" ", ints)}{(hit ? "   <== holds the player" : "")}");
+    }
     return 0;
 }
 

@@ -62,13 +62,77 @@ public sealed class MapGrid
         return null;
     }
 
-    /// <summary>True when <paramref name="world"/> is walkable: the collision map says so and it is not <see cref="Block"/>ed.</summary>
-    public bool IsWalkable(Point world) =>
-        !_blocked.Contains(world) && LevelAt(world) is { } level
-        && (_opened.Contains(world) || level.Collision!.IsWalkable(level.ToLocal(world)));
+    /// <summary>
+    /// True when <paramref name="world"/> is walkable: not <see cref="Block"/>ed, and <see cref="Open"/>ed, or else
+    /// walkable by the game's own collision where <see cref="Overlay"/> gave it, or else by the generated collision map.
+    /// </summary>
+    public bool IsWalkable(Point world)
+    {
+        if (_blocked.Contains(world) || LevelAt(world) is not { } level)
+            return false;
+        if (_opened.Contains(world))
+            return true;
+        if (LiveAt(world) is { } live)
+            return (live.Cells[(world.Y - live.Bounds.Y) * live.Bounds.Width + (world.X - live.Bounds.X)] & CollisionMap.BlockPlayer) == 0;
+        return level.Collision!.IsWalkable(level.ToLocal(world));
+    }
 
     private readonly HashSet<Point> _blocked = [];
     private readonly HashSet<Point> _opened = [];
+    private readonly List<(Rect Bounds, ushort[] Cells)> _live = [];
+    private int _lastLive = -1;
+
+    private (Rect Bounds, ushort[] Cells)? LiveAt(Point world)
+    {
+        if (_lastLive >= 0 && _lastLive < _live.Count && _live[_lastLive].Bounds.Contains(world))
+            return _live[_lastLive];
+        for (var i = 0; i < _live.Count; i++)
+        {
+            if (_live[i].Bounds.Contains(world))
+            {
+                _lastLive = i;
+                return _live[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Lays a room's collision as the running game holds it over the grid (a room read from the game's memory: its
+    /// place in world subtiles and its flag words, row by row): where it lies, it decides what is walkable instead of
+    /// the generated map, which can be wrong (the game may draw a wall another way than the generator: a row of the
+    /// Durance of Hate's first level that the map holds open is solid in the game). A room laid again at the same place
+    /// replaces the earlier one.
+    /// </summary>
+    /// <returns>
+    /// The subtiles of the room, inside the grid's levels, whose walkability differs from the generated map's.
+    /// </returns>
+    /// <exception cref="ArgumentException"><paramref name="cells"/> does not hold width × height cells.</exception>
+    public IReadOnlyList<Point> Overlay(Rect bounds, ReadOnlySpan<ushort> cells)
+    {
+        if (bounds.IsEmpty || cells.Length != bounds.Width * bounds.Height)
+            throw new ArgumentException("The room needs width × height cells.", nameof(cells));
+        var copy = cells.ToArray();
+        _live.RemoveAll(r => r.Bounds == bounds);
+        _live.Add((bounds, copy));
+        _lastLive = -1;
+        var differ = new List<Point>();
+        for (var y = bounds.Y; y < bounds.Bottom; y++)
+        {
+            for (var x = bounds.X; x < bounds.Right; x++)
+            {
+                var world = new Point(x, y);
+                if (LevelAt(world) is not { } level)
+                    continue;
+                var live = (copy[(y - bounds.Y) * bounds.Width + (x - bounds.X)] & CollisionMap.BlockPlayer) == 0;
+                if (live != level.Collision!.IsWalkable(level.ToLocal(world)))
+                    differ.Add(world);
+            }
+        }
+
+        return differ;
+    }
 
     /// <summary>
     /// Makes the subtiles within <paramref name="radius"/> of <paramref name="world"/> (Chebyshev distance) walkable,

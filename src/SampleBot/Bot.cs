@@ -1329,11 +1329,38 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     {
         var level = Act[Player().Area];
         if (_grid?.Levels[0] != level)
+        {
             _grid = new MapGrid(level);
+            _liveRead = DateTime.MinValue;
+        }
+
+        OverlayLiveCollision(_grid);
         return _grid;
     }
 
     private MapGrid? _grid;
+    private DateTime _liveRead = DateTime.MinValue;
+    private readonly HashSet<(AreaId, Rect)> _liveLogged = [];
+
+    // The game's own collision of the rooms loaded round her laid over the generated map (twice a second at most):
+    // where the generator is wrong (a row of the Durance of Hate's first level the map holds open is a wall in the
+    // game; she walked into it for five minutes) the walk goes by what is really there. A room that differs is logged
+    // once, with the subtiles.
+    private void OverlayLiveCollision(MapGrid grid)
+    {
+        if (DateTime.UtcNow - _liveRead < TimeSpan.FromMilliseconds(500))
+            return;
+        _liveRead = DateTime.UtcNow;
+        foreach (var room in reader.ReadRoomCollisions())
+        {
+            if (!grid.Levels.Any(l => l.Id == room.Area))
+                continue;
+            var differ = grid.Overlay(room.Bounds, room.Cells);
+            if (differ.Count > 0 && _liveLogged.Add((room.Area, room.Bounds)))
+                Log($"The game's collision differs from the map in {differ.Count} subtiles of {room.Area}'s room at {room.Bounds.X},{room.Bounds.Y} ({room.Bounds.Width}x{room.Bounds.Height}): " +
+                    string.Join(" ", differ.Take(40).Select(p => $"{p.X},{p.Y}:{(grid.IsWalkable(p) ? "open" : "wall")}")) + (differ.Count > 40 ? " ..." : ""));
+        }
+    }
 
     /// <summary>
     /// Fights the enemies within <paramref name="range"/> until none is left: summoners first (shamans, nests, Blood
