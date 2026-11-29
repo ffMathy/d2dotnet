@@ -344,9 +344,10 @@ internal static class Shop
     }
 
     // A rejuvenation to make: the cube and a chipped or standard gem carried, fewer than Rejuvenations, room to work.
-    private static bool WantsCubeRejuvenation(Bot bot) =>
+    // (Room is wanted only to buy the potions for it: the cube itself takes its seven inputs out of the inventory.)
+    private static bool WantsCubeRejuvenation(Bot bot, bool toBuy = true) =>
         bot.HasItem(ItemId.HoradricCube) && RejuvenationsCarried(bot) < Rejuvenations
-        && Carried(bot).Any(i => i.IsChippedGem || i.IsStandardGem) && TownChores.FreeCellsOf(Carried(bot)) >= 2;
+        && Carried(bot).Any(i => i.IsChippedGem || i.IsStandardGem) && (!toBuy || TownChores.FreeCellsOf(Carried(bot)) >= 2);
 
     /// <summary>
     /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
@@ -355,7 +356,14 @@ internal static class Shop
     /// </summary>
     public static void CubeRejuvenations(Bot bot)
     {
-        for (var made = 0; made < Rejuvenations && WantsCubeRejuvenation(bot); made++)
+        if (!WantsCubeRejuvenation(bot, toBuy: false))
+        {
+            if (bot.HasItem(ItemId.HoradricCube) && RejuvenationsCarried(bot) < Rejuvenations)
+                Bot.Log($"No rejuvenation from the cube: {RejuvenationsCarried(bot)} carried, no chipped or standard gem in the inventory.");
+            return;
+        }
+
+        for (var made = 0; made < Rejuvenations && WantsCubeRejuvenation(bot, toBuy: false); made++)
         {
             var carried = Carried(bot);
             var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(3).ToList();
