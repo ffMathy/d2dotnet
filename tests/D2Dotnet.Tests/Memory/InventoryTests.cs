@@ -113,6 +113,7 @@ public sealed class InventoryTests
     [InlineData(1u, 77u, 0u)]           // equipped on someone else
     [InlineData(2u, 77u, 0u)]           // someone else's belt
     [InlineData(7u, MainId, 0u)]        // unknown location
+    [InlineData(4u, 0xFFFF_FFFFu, 0u)]  // on no one's cursor: put into an object (the staff in the orifice)
     public void UnknownLocations_AreLeftOut(uint where, uint owner, uint flags)
     {
         var image = WithPlayers();

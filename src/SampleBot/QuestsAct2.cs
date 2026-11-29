@@ -199,15 +199,10 @@ internal sealed class SevenTombsQuest : IQuest
         ui.ClickLeftPanel((DropX, DropY));
         Thread.Sleep(800);
         bot.Proof("the staff dropped on the orifice");
-        // Still there in the slot (not gone into the orifice): the button.
-        if (bot.Reader.ReadInventory().Items.Any(i => i.Class == ItemId.HoradricStaff))
-        {
-            Bot.Log($"The staff is at {string.Join(", ", bot.Reader.ReadInventory().Items.Where(i => i.Class == ItemId.HoradricStaff).Select(i => i.Location))}: the orifice's button.");
-            ui.ClickLeftPanel((AcceptX, AcceptY));
-            Thread.Sleep(1200);
-            bot.Proof("the orifice's button");
-        }
-
+        // The button (the staff in the slot is the orifice's item then: owned by no one, no longer the player's).
+        ui.ClickLeftPanel((AcceptX, AcceptY));
+        Thread.Sleep(1200);
+        bot.Proof("the orifice's button");
         bot.ClosePanels();
         bot.ClearCursor();
         if (!Act2.StaffPlaced(bot))

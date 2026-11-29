@@ -95,6 +95,7 @@ public sealed partial class GameReader
         for (var i = 0; i < stashes.Length; i++)
             stashGold[i + 1] = stashes[i].BaseStats.GetValue(StatId.StashGold) ?? 0;
 
+        const uint NoOwner = 0xFFFF_FFFF;
         bool OwnedByMain(uint owner) => owner == PlayerOwner || (main is not null && owner == main.Id.Value);
         bool InStash(uint owner, int tab, uint fallbackOwner) =>
             owner == fallbackOwner || (tab < stashes.Length && owner == stashes[tab].Id.Value);
@@ -157,7 +158,10 @@ public sealed partial class GameReader
                         location = ItemLocation.Ground;
                         break;
                     case 4:
-                        location = ItemLocation.Cursor;
+                        // Owned by no one (0xFFFFFFFF): not held but put into an object (the Horadric Staff in the
+                        // orifice, page 255); left out.
+                        if (owner != NoOwner)
+                            location = ItemLocation.Cursor;
                         break;
                     case 6:
                         location = ItemLocation.Socket;
