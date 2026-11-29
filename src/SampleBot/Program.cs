@@ -466,6 +466,14 @@ if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_QUESTS") == "1")
+{
+    // Every quest's status flags as the game has them.
+    foreach (var (quest, status) in reader.ReadQuests())
+        Console.WriteLine($"  {quest}: {status} (0x{(ushort)status:X4})");
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_POTSTAT") == "1")
 {
     // Stat 74 (hpregen, a healing potion's) and 26 (manarecovery) in the player's full and base stats, every 400 ms
