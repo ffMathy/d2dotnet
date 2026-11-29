@@ -840,6 +840,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     _openingDoor = false;
                 }
             }
+            else if (failures % 3 == 0 && CanCast(Player(), SkillId.Teleport)
+                     && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
+                     && TeleportTo(beyond))
+            {
+                // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
+                // walked into for five minutes): teleported over it, along the path.
+                failures = 0;
+                Log($"Blocked: teleported over it to {beyond}.");
+            }
             else if (failures % 3 == 0)
             {
                 // Something the map does not show is in the way (a unit, a barrel): step back a little in a free

@@ -198,6 +198,40 @@ if (args.Contains("--ui-flags") || Environment.GetEnvironmentVariable("D2_UI_FLA
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_MOVE") is { Length: > 0 } moveSpec)
+{
+    // Force-moves to each "x,y" in turn ("x,y;x,y"), printing where she ends up, and a screenshot after.
+    foreach (var spec in moveSpec.Split(';'))
+    {
+        var c = spec.Split(',').Select(int.Parse).ToArray();
+        var target = new Point(c[0], c[1]);
+        var reached = Environment.GetEnvironmentVariable("D2_TELE") == "1" ? bot.TeleportTo(target) : bot.MoveTo(target);
+        Thread.Sleep(600);
+        Console.WriteLine($"to {target}: at {reader.ReadMainPlayer()!.Position} (reached {reached})");
+    }
+
+    bot.Screenshot("D2_MOVE");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
+{
+    // The objects within 30 of the player (class, place, mode, selectable), and the walkable map round her (# wall).
+    var me = reader.ReadMainPlayer()!;
+    Console.WriteLine($"{me.Area} at {me.Position}");
+    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(me.Position, o.Position) <= 30).OrderBy(o => Bot.Distance(me.Position, o.Position)))
+        Console.WriteLine($"  {o.Class} ({(int)o.Class}) at {o.Position}, {Bot.Distance(me.Position, o.Position):F0} away, mode {o.Mode}, selectable {o.IsSelectable}, door {o.IsDoor}");
+    var grid = bot.GridHere();
+    for (var y = me.Position.Y - 20; y <= me.Position.Y + 50; y += 2)
+    {
+        var row = new System.Text.StringBuilder();
+        for (var x = me.Position.X - 30; x <= me.Position.X + 30; x++)
+            row.Append(x == me.Position.X && Math.Abs(y - me.Position.Y) < 2 ? '@' : grid.IsWalkable(new Point(x, y)) ? '.' : '#');
+        Console.WriteLine($"{y,6} {row}");
+    }
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_PATH") is { Length: > 0 } pathTo)
 {
     // Times a path search from the player to "x,y" (world subtiles) on the player's level.
@@ -207,8 +241,21 @@ if (Environment.GetEnvironmentVariable("D2_PATH") is { Length: > 0 } pathTo)
     var grid = bot.GridHere();
     var level = bot.Act[me.Area];
     Console.WriteLine($"{me.Area} {level.Bounds} from {me.Position} (walkable {grid.IsWalkable(me.Position)}) to {to} (walkable {grid.IsWalkable(to)}, level {grid.LevelAt(to)?.Id})");
+    // D2_BLOCKROW="x1,x2,y": that row (and the next) made a wall first.
+    if (Environment.GetEnvironmentVariable("D2_BLOCKROW") is { Length: > 0 } rowSpec)
+    {
+        var r = rowSpec.Split(',').Select(int.Parse).ToArray();
+        for (var x = r[0]; x <= r[1]; x++)
+        {
+            grid.Block(new Point(x, r[2]));
+            grid.Block(new Point(x, r[2] + 1));
+        }
+    }
+
     var watch = System.Diagnostics.Stopwatch.StartNew();
     var path = grid.FindPath(me.Position, to);
+    if (path is not null && Environment.GetEnvironmentVariable("D2_BLOCKROW") is not null)
+        Console.WriteLine(string.Join(" ", path.Where((_, i) => i % 15 == 0).Select(p => $"{p.X},{p.Y}")));
     Console.WriteLine($"FindPath: {(path is null ? "none" : path.Count + " steps")} in {watch.ElapsedMilliseconds} ms");
     return 0;
 }
