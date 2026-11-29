@@ -311,6 +311,13 @@ internal static class Act3
     public static void FightCouncil(Bot bot, Func<bool> until)
     {
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new Stuck("Travincal has no Compelling Orb.");
+        bool CouncilNear() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.SuperUnique
+            && Bot.Distance(bot.Player().Position, m.Position) <= 35);
+        // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
+        // back keeps what they lost.
+        bot.WalkTo(bot.GridHere(), orb, arriveWithin: 10, fight: true, until: CouncilNear);
+        if (CouncilNear() && bot.OpenPortalHere())
+            Bot.Log("The High Council near: a town portal left standing for the fight.");
         bot.WalkTo(bot.GridHere(), orb, arriveWithin: 10, fight: true);
         for (var round = 0; round < 6 && !until(); round++)
         {

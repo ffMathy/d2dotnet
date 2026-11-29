@@ -2414,7 +2414,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
         // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
         // game gives the boss all his life back.)
-        var leaveBelow = BossLairs.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelowLife;
+        var leaveBelow = HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelowLife;
         if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
@@ -2427,7 +2427,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (life < LeaveBelowLife)
             {
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
-                if (BossLairs.Contains(player.Area) && OwnPortalHere(player, 40) is not null)
+                if (HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null)
                     throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through her standing portal.");
                 throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             }
@@ -2449,7 +2449,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // twice within a minute: then out of the game.
                 // (With her own portal standing in an act boss's level, any time: a walk into it, and back through it to
                 // wear the boss down.)
-                var standing = BossLairs.Contains(player.Area) && OwnPortalHere(player, 40) is not null;
+                var standing = HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null;
                 if (standing || life >= 30 && TownPortals() > 0 && DateTime.UtcNow - _lastFleeToTown > TimeSpan.FromMinutes(1))
                 {
                     _lastFleeToTown = DateTime.UtcNow;
@@ -2594,6 +2594,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public static readonly HashSet<AreaId> BossLairs = [AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3,
         AreaId.ChaosSanctuary, AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber];
 
+    /// <summary>
+    /// The levels fought hit and run from her own standing portal (out through it when life runs low, back with the
+    /// foes still hurt, since a level with no player in it stands still): the act bosses' lairs, and Travincal, where
+    /// the High Council's fire killed her three times in a row at level 28.
+    /// </summary>
+    public static readonly HashSet<AreaId> HitAndRun = [.. BossLairs, AreaId.Travincal];
+
     /// <summary>The act bosses, whose fights the rejuvenation potions are kept for.</summary>
     public static readonly HashSet<MonsterId> ActBosses = [MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab];
 
@@ -2634,7 +2641,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var twice = _lastRetreat is { } last && last.Area == leaving && DateTime.UtcNow - last.At < TimeSpan.FromMinutes(3);
         _lastRetreat = (leaving, DateTime.UtcNow);
         // (Not an act boss's level: going back and forth through a portal there is the way to wear the boss down.)
-        if (twice && !Healers.ContainsKey(leaving) && !BossLairs.Contains(leaving))
+        if (twice && !Healers.ContainsKey(leaving) && !HitAndRun.Contains(leaving))
         {
             _avoided[leaving] = DateTime.UtcNow.AddMinutes(10);
             Log($"{leaving}: retreating from it twice in a row; avoiding it for ten minutes.");
