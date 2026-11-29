@@ -739,15 +739,32 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
                 // direction, and go round the spot.
-                grid.Block(path[Math.Min(3, path.Count - 1)], radius: 1);
                 var here = Player().Position;
-                var back = new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5) }
-                    .Select(d => new Point(here.X + d.Item1, here.Y + d.Item2))
-                    .Where(grid.IsWalkable)
-                    .OrderBy(_ => Random.Shared.Next())
+                var ahead = path[Math.Min(3, path.Count - 1)];
+                // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
+                // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
+                var mercenaryInWay = reader.ReadMonsters().Any(m => m.IsMercenary && Distance(m.Position, here) <= 4
+                    && Distance(m.Position, ahead) < Distance(here, ahead));
+                if (!mercenaryInWay)
+                    grid.Block(ahead, radius: 1);
+                var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
+                var length = Math.Max(1, Math.Sqrt(ax * ax + ay * ay));
+                var straightBack = new Point(here.X - (int)Math.Round(ax / length * 8), here.Y - (int)Math.Round(ay / length * 8));
+                var back = (mercenaryInWay && grid.IsWalkable(straightBack) ? [straightBack] : Array.Empty<Point>())
+                    .Concat(new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5) }
+                        .Select(d => new Point(here.X + d.Item1, here.Y + d.Item2))
+                        .Where(grid.IsWalkable)
+                        .OrderBy(p => mercenaryInWay ? -Distance(p, ahead) : Random.Shared.Next()))
                     .FirstOrDefault();
                 if (back != default)
+                {
                     MoveTo(back);
+                    if (mercenaryInWay)
+                    {
+                        Log("Her mercenary is in the way: backing off for him to follow.");
+                        Thread.Sleep(800);
+                    }
+                }
                 Log($"Blocked at {here}: going round.");
             }
         }
