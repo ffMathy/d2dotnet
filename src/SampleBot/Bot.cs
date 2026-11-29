@@ -2508,8 +2508,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
         // life near 70% she drank healing, walked up to the High Council without a spell, and died).
         var caster = player.Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
-        // A mana potion fills over a few seconds too: another while its state is on only makes it last longer.
-        var manaWorks = player.HasState(StateId.ManaPotion) || DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(1.5);
+        // A mana potion fills over a few seconds too: not another in the first 3. (Not its ManaPotion state: that stays
+        // on long after, and with it no mana potion was drunk at 1% before the High Council.)
+        var manaWorks = DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(3);
         PotionType? need = life < (actBoss ? 50 : 30) && (healingWorks || noHealing || life < 30) ? PotionType.Rejuvenation
             : caster && mana < 15 && life >= 50 && !manaWorks ? PotionType.Mana
             : life < 70 && !healingWorks ? PotionType.Healing
