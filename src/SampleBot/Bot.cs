@@ -1432,6 +1432,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // A closed door on the line (the walking grid counts doors in sight as open): opened first, if it opens,
             // else the line is blocked (bolts burst on it: 19 casts at a ghoul behind one emptied her mana).
             var closedDoor = ClosedDoorOnLine(player.Position, monster.Position);
+            // Or one beside her while her moves get no shot: the walk to a clear shot goes through its doorway (the
+            // grid counts doors in sight as open) without the door being on the straight line (Tal Rasha's tombs: half
+            // a minute pressed against it).
+            if (closedDoor is null && movesWithoutAttack >= 1)
+                closedDoor = reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(o.Position, player.Position) <= 5)
+                    .MinBy(o => Distance(o.Position, player.Position));
             if (closedDoor is not null && !_openingDoor && !_stuckDoors.Contains((player.Area, closedDoor.Position)))
             {
                 Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
