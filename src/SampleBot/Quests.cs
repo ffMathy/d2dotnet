@@ -316,7 +316,7 @@ internal sealed class QuestRunner(Bot bot)
         new SearchForCainQuest(),
         new ClearAreaQuest(QuestId.Act1TheForgottenTower, AreaId.TowerCellarLevel5, minimumLevel: 10, MonsterId.Akara, superUnique: "TheCountess"),
         new ToolsOfTheTradeQuest(),
-        new ClearAreaQuest(QuestId.Act1SistersToTheSlaughter, AreaId.CatacombsLevel4, minimumLevel: 18, MonsterId.Akara, MonsterId.Andariel),
+        new ClearAreaQuest(QuestId.Act1SistersToTheSlaughter, AreaId.CatacombsLevel4, minimumLevel: 1, MonsterId.Akara, MonsterId.Andariel),
         new TravelEastQuest(QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein),
 
         // Act 2: Radament (a skill point: his Book of Skill read), the three pieces of the Horadric Staff and the staff,
@@ -406,7 +406,14 @@ internal sealed class QuestRunner(Bot bot)
             }
         }
 
-        return BestLevellingAreas(characterLevel);
+        // The guides' places for the level (the Act 2 tombs, Travincal, Baal's throne, the Chaos Sanctuary, the Pit),
+        // when the character can get there (on foot from town, or from a waypoint it has).
+        var player = bot.Player();
+        var guided = LevellingGuide.Areas(bot.Act.Difficulty, bot.Act.Act, characterLevel)
+            .Where(a => bot.Act.FindRoute(bot.Town, a) is not null
+                        || bot.Act.Levels.Any(l => bot.HasWaypoint(player, l.Id) && bot.Act.FindRoute(l.Id, a) is not null))
+            .ToList();
+        return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
     }
 
     // Areas left out of levelling: a portal leads to Tristram; Andariel's lair and the Den of Evil are quest places.
@@ -517,8 +524,9 @@ internal sealed class QuestRunner(Bot bot)
         var stuckInRow = 0;
         while (NextAlive() is { } quest)
         {
-            // No levelling first: the quest is tried again and again, leaving the game when it is too much; every try is
-            // experience. (A cap only against a quest the bot cannot do at all.)
+            // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and
+            // again, leaving the game when it is too much; every try is experience. (A cap only against a quest the bot
+            // cannot do at all.)
             tries = quest == last ? tries + 1 : 1;
             last = quest;
             if (tries > 300)
@@ -546,6 +554,15 @@ internal sealed class QuestRunner(Bot bot)
                 ReadBooks();
                 if (bot.Player().Area == bot.Town)
                     new TownChores(bot, ui, bot.Items).Run();
+                // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
+                var wanted = Math.Max(quest.MinimumLevel,
+                    quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id));
+                if (bot.Player().Level < wanted)
+                {
+                    LevelUp(wanted);
+                    continue;
+                }
+
                 bot.Proof($"{quest.Id} start");
                 quest.Run(bot);
                 stuckInRow = 0;
