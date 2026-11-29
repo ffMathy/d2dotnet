@@ -499,15 +499,27 @@ internal sealed class QuestRunner(Bot bot)
     // Driven out (low life, or dead) of an act boss's quest with the boss about: every second time, the level to reach
     // before the next try goes up by one, from the level it was first tried at.
     private readonly Dictionary<QuestId, DateTime> _lastBeating = [];
+    private readonly Dictionary<QuestId, int> _bossLifeSeen = [];
 
     private void CountBossBeating(IQuest quest)
     {
         if (LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id) == 0)
             return;
         var player = bot.Reader.ReadMainPlayer();
-        if (player is null || !bot.Reader.ReadMonsters()
-            .Any(m => ActBosses.Contains(m.Class) && Bot.Distance(player.Position, m.Position) <= 40))
+        if (player is null || bot.Reader.ReadMonsters()
+                .FirstOrDefault(m => ActBosses.Contains(m.Class) && Bot.Distance(player.Position, m.Position) <= 40) is not { } boss)
             return;
+        // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a
+        // beating; the levelling waits while each round takes some of his life.
+        var bossLife = boss.LifePercent ?? 100;
+        var before = _bossLifeSeen.GetValueOrDefault(quest.Id, 100);
+        _bossLifeSeen[quest.Id] = bossLife;
+        if (bossLife < before - 2)
+        {
+            Bot.Log($"{quest.Id}: {boss.Class} is down to {bossLife}% (from {before}%): not counted as a beating.");
+            return;
+        }
+
         // One fight is one beating: the flee to town and the leaving of the game after it (seconds apart) count once.
         if (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60))
             return;

@@ -1935,6 +1935,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var items = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
+        // Her own portal standing in this level (opened on arriving at an act boss): into it, no cast under the blows.
+        var here = Player();
+        if (OwnPortalHere(here, 40) is { } standing)
+        {
+            Step = "into her standing town portal";
+            Log($"To her town portal standing at {standing.Position} ({Distance(here.Position, standing.Position):F0} away).");
+            if (Distance(here.Position, standing.Position) > 8)
+                TeleportTo(standing.Position);
+            if (EnterTownPortal(here.Area, reach: 45))
+            {
+                _portalArea = here.Area;
+                return true;
+            }
+
+            Log("Her standing town portal did not take her: opening another.");
+        }
+
         if (book is null)
             return false;
 
@@ -1991,7 +2008,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // 0.7 s until she has left the level: a click while the portal still rises is lost, and the general object click
     // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
     // harmless. Logs how long each part took, and the portal's modes.
-    private bool EnterTownPortal(AreaId from)
+    private bool EnterTownPortal(AreaId from, int reach = 12)
     {
         var started = DateTime.UtcNow;
         var deadline = started.AddSeconds(8);
@@ -2003,7 +2020,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             if (reader.ReadMainPlayer() is not { } me || me.Area != from || reader.ReadMenus().LoadingScreen)
                 break;
-            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < 12)
+            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < reach
+                        && (o.Owner.Length == 0 || o.Owner == me.Name))
                     .MinBy(o => Distance(me.Position, o.Position)) is not { } portal)
                 return false;
             if (modes.Count == 0 || modes[^1] != portal.Mode)
@@ -2045,6 +2063,55 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return false;
         WaitWhileLoading();
         return WaitForArea(Town, seconds: 10);
+    }
+
+    // Her own town portal in this level within reach, if one stands.
+    private GameObject? OwnPortalHere(MainPlayer player, int reach) =>
+        reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == player.Name && Distance(player.Position, o.Position) <= reach)
+            .MinBy(o => Distance(player.Position, o.Position));
+
+    /// <summary>
+    /// Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight, to walk
+    /// into instead of casting one under the blows, and back through from town with the boss still hurt (a level with
+    /// no player in it stands still: its monsters do not heal). False when none could be opened.
+    /// </summary>
+    public bool OpenPortalHere()
+    {
+        var player = Player();
+        if (OwnPortalHere(player, 60) is not null)
+            return true;
+        var items = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
+            ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
+        if (book is null)
+            return false;
+        if (!CastTownPortal(book))
+        {
+            InventoryPanel.Open(this);
+            Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
+            Thread.Sleep(300);
+            InventoryPanel.Close(this);
+            ClosePanels();
+        }
+
+        var deadline = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < deadline && OwnPortalHere(Player(), 12) is null)
+            Thread.Sleep(100);
+        var opened = OwnPortalHere(Player(), 12) is not null;
+        Log(opened ? $"A town portal opened in {player.Area}, left standing as the way out." : "The town portal to leave standing did not open.");
+        return opened;
+    }
+
+    /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
+    public bool ReturnThroughPortal(AreaId area)
+    {
+        if (Player().Area != Town || _portalArea != area || !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
+            return false;
+        Log($"Back to {area} through her town portal.");
+        if (!UseObject(ObjectId.TownPortal, until: () => reader.ReadMainPlayer() is { } p && p.Area == area))
+            return false;
+        WaitWhileLoading();
+        return Player().Area == area;
     }
 
     // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills): the key
@@ -2317,7 +2384,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
             if (life < LeaveBelowLife)
+            {
+                // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
+                if (BossLairs.Contains(player.Area) && OwnPortalHere(player, 40) is not null)
+                    throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through her standing portal.");
                 throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
+            }
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
             if (life < 50 && _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20)
             {
@@ -2334,7 +2406,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // With a third of the life left: a town portal, healed in town and back through it, so what was killed
                 // stays dead (leaving the game brings the whole level back, and the next try meets the same pack). Not
                 // twice within a minute: then out of the game.
-                if (life >= 30 && TownPortals() > 0 && DateTime.UtcNow - _lastFleeToTown > TimeSpan.FromMinutes(1))
+                // (With her own portal standing in an act boss's level, any time: a walk into it, and back through it to
+                // wear the boss down.)
+                var standing = BossLairs.Contains(player.Area) && OwnPortalHere(player, 40) is not null;
+                if (standing || life >= 30 && TownPortals() > 0 && DateTime.UtcNow - _lastFleeToTown > TimeSpan.FromMinutes(1))
                 {
                     _lastFleeToTown = DateTime.UtcNow;
                     throw new NeedTown($"Life is falling fast: {life}% with {about.Count} monsters about; to town to heal.");
@@ -2469,6 +2544,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return InventoryPanel.Drink(this, Ui, type);
     }
 
+    /// <summary>The levels where the act bosses wait.</summary>
+    public static readonly HashSet<AreaId> BossLairs = [AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3,
+        AreaId.ChaosSanctuary, AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber];
+
     /// <summary>The act bosses, whose fights the rejuvenation potions are kept for.</summary>
     public static readonly HashSet<MonsterId> ActBosses = [MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab];
 
@@ -2508,7 +2587,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var leaving = Player().Area;
         var twice = _lastRetreat is { } last && last.Area == leaving && DateTime.UtcNow - last.At < TimeSpan.FromMinutes(3);
         _lastRetreat = (leaving, DateTime.UtcNow);
-        if (twice && !Healers.ContainsKey(leaving))
+        // (Not an act boss's level: going back and forth through a portal there is the way to wear the boss down.)
+        if (twice && !Healers.ContainsKey(leaving) && !BossLairs.Contains(leaving))
         {
             _avoided[leaving] = DateTime.UtcNow.AddMinutes(10);
             Log($"{leaving}: retreating from it twice in a row; avoiding it for ten minutes.");

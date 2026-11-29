@@ -149,6 +149,9 @@ internal sealed class SevenTombsQuest : IQuest
     {
         var tomb = Act2.TrueTomb(bot) ?? throw new BotStopped("No tomb of the act places the Horadric Orifice.");
         Bot.Log($"The Seven Tombs: the true tomb is {tomb}.");
+        // Back from town after a flight: through her portal, Duriel as hurt as she left him.
+        if (bot.Player().Area != AreaId.DurielsLair)
+            bot.ReturnThroughPortal(AreaId.DurielsLair);
         if (bot.Player().Area != AreaId.DurielsLair)
         {
             if (!bot.HasWaypoint(bot.Player(), AreaId.CanyonOfTheMagi))
@@ -159,9 +162,13 @@ internal sealed class SevenTombsQuest : IQuest
             EnterLair(bot);
         }
 
+        // A way out first, opened where she lands (Duriel is a few steps off): a flight is a walk into it then, not a
+        // cast under his blows, and the way back keeps the life he lost.
+        if (bot.Reader.ReadMonsters().Any(m => m.Class == MonsterId.Duriel && m.IsEnemy))
+            bot.OpenPortalHere();
         if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Duriel && m.IsEnemy) is { } duriel)
         {
-            Bot.Log("Duriel found.");
+            Bot.Log($"Duriel found (life {duriel.LifePercent}%).");
             bot.Proof("Duriel found");
             bot.Fight(duriel.Id, seconds: 180);
         }
