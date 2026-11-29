@@ -611,7 +611,10 @@ internal sealed class QuestRunner(Bot bot)
             }
             catch (NeedTown errand)
             {
-                // An errand (selling, repairs): to town by portal, and back to the quest.
+                // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
+                // as a beating.)
+                if (errand.Message.Contains("Life"))
+                    CountBossBeating(quest);
                 try
                 {
                     bot.Retreat(errand.Message);
