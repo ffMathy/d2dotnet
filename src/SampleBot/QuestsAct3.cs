@@ -216,6 +216,18 @@ internal sealed class GidbinnQuest : IQuest
 
     public void Run(Bot bot)
     {
+        // Once Ormus has the Gidbinn the quest log says "Talk to Asheara": the quest ends with her (a free mercenary).
+        // Tried first when the Gidbinn is not carried (it may be given already); cheap, she is in town.
+        if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
+        {
+            bot.TalkTo(MonsterId.Asheara, speech: 4);
+            if (IsDone(bot))
+            {
+                bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+                return;
+            }
+        }
+
         if (!bot.HasItem(ItemId.TheGidbinn))
         {
             bot.QuestItems.Add(ItemId.TheGidbinn);
@@ -225,6 +237,7 @@ internal sealed class GidbinnQuest : IQuest
 
         bot.TravelTo(bot.Town);
         bot.TalkTo(MonsterId.Ormus, speech: 6);
+        bot.TalkTo(MonsterId.Asheara, speech: 4);
         bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
     }
 }
