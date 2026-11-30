@@ -89,6 +89,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             InventoryPanel.RefillBelt(bot, ui);
             Sell();
             bot.CloseDialog();
+            // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
+            if (BuyMissingGear())
+                WearUpgrades();
             Shop.BuyPotions(bot, ui);
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
@@ -267,6 +270,83 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button offers all of
     /// it (as much as can be carried), confirmed with Enter. The rest goes back with <see cref="StashGold"/>.
     /// </summary>
+    // The slots worth filling from a shop when empty.
+    private static readonly Slot[] ShopSlots = [Slot.Belt, Slot.Gloves, Slot.Feet, Slot.Head];
+
+    /// <summary>
+    /// An empty belt, gloves, boots or helm slot: the best item for it she can wear bought from the town's smith (gold
+    /// out of the stash for it if need be). She lost hers with a corpse, and with no belt only four potions fit in it.
+    /// True when something was bought.
+    /// </summary>
+    public bool BuyMissingGear()
+    {
+        var player = bot.Player();
+        var empty = ShopSlots.Where(s => !Equipped().Any(e => rules.SlotOf(e) == s)
+            && !Carried().Any(c => rules.SlotOf(c) == s && rules.CanWear(player, c))).ToList();
+        if (empty.Count == 0)
+            return false;
+        if (bot.Reader.ReadInventory().Gold < 5000)
+            WithdrawGold();
+        var smith = Smith();
+        if (!Shop.OpenTrade(bot, smith))
+        {
+            bot.Failure($"Could not open {smith}'s shop to buy gear.");
+            return false;
+        }
+
+        var bought = false;
+        try
+        {
+            Thread.Sleep(400);
+            var goods = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            foreach (var slot in empty)
+            {
+                var best = goods.Where(g => rules.SlotOf(g) == slot && rules.CanWear(player, g)
+                                            && Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                    .MaxBy(g => rules.Score(g, player.Class) ?? 0);
+                if (best is null)
+                {
+                    Bot.Log($"{smith} sells nothing she can wear for the empty {slot} slot.");
+                    continue;
+                }
+
+                bought |= Shop.BuyThis(bot, ui, best);
+            }
+        }
+        finally
+        {
+            bot.CloseDialog();
+        }
+
+        if (bought)
+            bot.Proof("gear bought");
+        return bought;
+    }
+
+    private MonsterId Smith() => bot.Town switch
+    {
+        AreaId.RogueEncampment => MonsterId.Charsi,
+        AreaId.LutGholein => MonsterId.Fara,
+        AreaId.KurastDocks => MonsterId.Hratli,
+        AreaId.PandemoniumFortress => MonsterId.Halbu,
+        _ => MonsterId.Larzuk,
+    };
+
+    // All the stash's gold into the inventory (stashed again at the end of the visit).
+    private void WithdrawGold()
+    {
+        if (bot.Reader.ReadInventory().StashGold.Sum() <= 0 || !bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
+            return;
+        Thread.Sleep(400);
+        var gold = bot.Reader.ReadInventory().Gold;
+        ui.ClickLeftPanel(WithdrawButton);
+        Thread.Sleep(500);
+        bot.Input.PressKey(Native.VkReturn);
+        if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
+            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for gear.");
+        ClosePanels();
+    }
+
     public void WithdrawForPotions()
     {
         var inventory = bot.Reader.ReadInventory();

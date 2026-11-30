@@ -154,6 +154,23 @@ internal static class Shop
     // from (91, 233), 98-pixel cells. A vendor item's page is its tab (Akara: weapons on 1 and 2, the rest on 3).
     private const int TabX = 82, TabY = 162, TabWidth = 249, TabHeight = 75, GridX = 91, GridY = 233, Cell = 98;
 
+    /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
+    public static bool BuyThis(Bot bot, GameUi ui, Item goods)
+    {
+        var gold = bot.Reader.ReadInventory().Gold;
+        ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
+        Thread.Sleep(250);
+        int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
+        ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
+        var deadline = DateTime.UtcNow.AddSeconds(1.5);
+        while (DateTime.UtcNow < deadline && bot.Reader.ReadInventory().Gold == gold)
+            Thread.Sleep(100);
+        var bought = bot.Reader.ReadInventory().Gold < gold;
+        if (bought)
+            Bot.Log($"Bought {goods.Quality} {goods.Class} for {gold - bot.Reader.ReadInventory().Gold} gold.");
+        return bought;
+    }
+
     /// <summary>
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it;
     /// returns how many were bought, checked through the gold.
