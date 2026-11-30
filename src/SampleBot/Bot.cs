@@ -867,10 +867,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     if (_hitWhileWalking)
                         Log($"Hit while walking (life {me.LifePercent}%): fighting back.");
                     _hitWhileWalking = false;
-                    if (!_travelling || hemmed)
-                        FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
-                    else if (!TeleportTravel(me))
-                        FightNearby(FightRange, m => GivesExperience(me, m));
+                    using (new Timed("looking for a fight on the way"))
+                    {
+                        if (!_travelling || hemmed)
+                            FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
+                        else if (!TeleportTravel(me))
+                            FightNearby(FightRange, m => GivesExperience(me, m));
+                    }
                     Step = $"walking to {target} (picking up)";
                     using (new Timed("picking up on the way"))
                         PickUpNearby();
@@ -878,9 +881,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     if (!TeleportTravel(Player()))
                     {
                         Step = $"walking to {target} (chests and shrines)";
-                        UseNearbyObjects();
+                        using (new Timed("chests and shrines on the way"))
+                            UseNearbyObjects();
                         Step = $"walking to {target} (refilling the belt)";
-                        RefillBeltWhenQuiet();
+                        using (new Timed("refilling the belt on the way"))
+                            RefillBeltWhenQuiet();
                     }
                 }
 
@@ -1447,6 +1452,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             .ToList();
         var visited = new HashSet<int>();
         var quietRooms = 0;
+        DateTime? roomDone = null;
         while (visited.Count < rooms.Count && until?.Invoke() != true)
         {
             // While levelling, 15 rooms in a row without a monster in sight: this game's monsters here are dead.
@@ -1456,6 +1462,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 break;
             }
 
+            if (roomDone is { } done && (DateTime.UtcNow - done).TotalMilliseconds > 100)
+                Log($"Slow: {(DateTime.UtcNow - done).TotalMilliseconds:F0} ms between two rooms.");
             var here = Player().Position;
             var next = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).MinBy(i => Distance(here, rooms[i]));
             Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}.");
@@ -1467,6 +1475,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 Log($"{stuck.Message} Skipping the room.");
             }
+
+            roomDone = DateTime.UtcNow;
 
             // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
             if (LowestDurability() < 0.15 && !_retreating && DateTime.UtcNow > _nextRepairTrip
