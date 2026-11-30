@@ -450,6 +450,27 @@ internal sealed class QuestRunner(Bot bot)
     // How often each act boss's quest has ended with the character driven out at low life by the boss: every second time
     // it levels once more before the next try (the guides' levels assume better gear than a bot finds).
     private readonly Dictionary<QuestId, int> _beatenByBoss = [];
+
+    // Any other quest whose tries end in flight (low life or mana, a death): every third one levels her once more first
+    // (Izual's Plains of Despair drove her out 28 times at level 30, and no level was gained in hours).
+    private readonly Dictionary<QuestId, int> _hardTries = [];
+    private readonly Dictionary<QuestId, int> _hardTriedAt = [];
+
+    private void CountHardTry(IQuest quest)
+    {
+        if (bot.Reader.ReadMainPlayer() is not { } player
+            || (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60)))
+            return;
+        _lastBeating[quest.Id] = DateTime.UtcNow;
+        _hardTriedAt.TryAdd(quest.Id, player.Level);
+        var tries = _hardTries[quest.Id] = _hardTries.GetValueOrDefault(quest.Id) + 1;
+        if (tries % 3 == 0)
+            Bot.Log($"{quest.Id}: driven out {tries} times; levelling to {_hardTriedAt[quest.Id] + tries / 3} first.");
+    }
+
+    // The level the hard tries ask for (0 when none).
+    private int HardTryLevel(IQuest quest) =>
+        _hardTries.GetValueOrDefault(quest.Id) >= 3 ? _hardTriedAt[quest.Id] + _hardTries[quest.Id] / 3 : 0;
     private readonly Dictionary<QuestId, int> _bossTriedAt = [];
 
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
@@ -510,7 +531,11 @@ internal sealed class QuestRunner(Bot bot)
     private void CountBossBeating(IQuest quest)
     {
         if (LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id) == 0)
+        {
+            CountHardTry(quest);
             return;
+        }
+
         var player = bot.Reader.ReadMainPlayer();
         if (player is null || bot.Reader.ReadMonsters()
                 .FirstOrDefault(m => ActBosses.Contains(m.Class) && Bot.Distance(player.Position, m.Position) <= 40) is not { } boss)
@@ -623,7 +648,7 @@ internal sealed class QuestRunner(Bot bot)
                 var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
                 if (guide > 0)
                     guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(quest.Id)) + _beatenByBoss.GetValueOrDefault(quest.Id) / 2;
-                var wanted = Math.Max(quest.MinimumLevel, guide);
+                var wanted = Math.Max(Math.Max(quest.MinimumLevel, guide), HardTryLevel(quest));
                 if (bot.Player().Level < wanted)
                 {
                     LevelUp(wanted);
@@ -654,7 +679,7 @@ internal sealed class QuestRunner(Bot bot)
             {
                 // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
                 // as a beating.)
-                if (errand.Message.Contains("Life"))
+                if (errand.Message.Contains("Life") || errand.Message.Contains("Mana"))
                     CountBossBeating(quest);
                 try
                 {
