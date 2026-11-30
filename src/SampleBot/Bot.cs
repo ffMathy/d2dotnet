@@ -1993,7 +1993,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Proof($"{name} {outcome}");
         Log($"{name} {id.Value}: {outcome} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {attacks} attacks"
             + (firstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
-            + (Combat.Selected is { } used ? $" with {used}" : "") + ", " +
+            + ((Combat as ClassCombat)?.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%.");
     }
 
