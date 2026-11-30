@@ -867,74 +867,200 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     private static DateTime _noHireUntil = DateTime.MinValue;
     private const int VkUp = 0x26;
 
+    /// <summary>The kind of mercenary a class takes, kept all game long.</summary>
+    private enum MercenaryKind
+    {
+        // Act 2 Defensive: Defiance in Normal and Hell, Holy Freeze in Nightmare.
+        Act2Defensive,
+
+        // Act 2 Offensive: Blessed Aim in Normal and Hell, Might in Nightmare.
+        Act2Offensive,
+    }
+
+    // The guides (icy-veins fireball sorceress, gameslikefinder's mercenary guide, maxroll; read 2026-11-30): the Act 2
+    // mercenary for nearly every build; Holy Freeze (Defensive, Nightmare) the safe choice for a caster who stays back,
+    // Might (Offensive) for those who fight up close.
+    private static MercenaryKind KindFor(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer
+        ? MercenaryKind.Act2Defensive
+        : MercenaryKind.Act2Offensive;
+
+    // True when the mercenary near her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
+    // then neither of the Nightmare guard's others, Might or Thorns).
+    private bool IsKind(MercenaryKind kind)
+    {
+        var player = bot.Player();
+        var nightmare = bot.Act.Difficulty == Difficulty.Nightmare;
+        return kind switch
+        {
+            MercenaryKind.Act2Defensive => nightmare ? !player.HasState(StateId.Might) && !player.HasState(StateId.Thorns) : player.HasState(StateId.Defiance),
+            _ => player.HasState(nightmare ? StateId.Might : StateId.BlessedAim),
+        };
+    }
+
     /// <summary>
-    /// Hires a mercenary at the town's hireling NPC (Kashya, Greiz, Asheara, Qual-Kehk) when none follows the player:
-    /// it takes the hits that would bring her life down. The NPC's second option ("Hire") opens the list
-    /// (HireMenuPanel); Return hires the first, selected one. Only with 3,000 gold or more, stash included (one dying at
-    /// every try against a boss costs about 900 a time, and the potions come first); a dead one wearing the bot's gear
-    /// is resurrected instead (about 3,600) with 8,000 or more.
+    /// A mercenary when none follows her, of one kind all game long (see <see cref="KindFor"/>; hired in every act's
+    /// town before, a new kind each act). A dead one is first resurrected, at any town's hireling NPC, so its gear is
+    /// kept; with too little gold for that, gold farming is asked for, and no new one hired over it (that loses the
+    /// gear). A new one only at the Act 2 town (Greiz), checked by its aura, up to four from his list.
     /// </summary>
     public void HireMercenary()
     {
         var inventory = bot.Reader.ReadInventory();
-        if (bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) || DateTime.UtcNow < _noHireUntil
-            || inventory.Gold + inventory.StashGold.Sum() < 3_000)
+        var kind = KindFor(bot.Player().Class);
+        var total = inventory.Gold + inventory.StashGold.Sum();
+        // One of another kind beside her (hired before the kind was kept, a new kind each act): swapped once, with
+        // 10,000 gold or more, for one of the kind.
+        var player = bot.Player();
+        var swap = !_swapTried && Hired() && total >= 10_000 && bot.HasBeenInAct(ActId.Act2)
+                   && bot.Reader.ReadMonsters().Any(m => m.IsMercenary && Bot.Distance(m.Position, player.Position) <= 8)
+                   && !IsKind(kind);
+        if ((Hired() && !swap) || DateTime.UtcNow < _noHireUntil || total < 3_000)
             return;
-        MonsterId? hireling = bot.Town switch
+        if (swap)
         {
-            AreaId.RogueEncampment => MonsterId.Kashya,
-            AreaId.LutGholein => MonsterId.Greiz,
-            AreaId.KurastDocks => MonsterId.Asheara,
-            AreaId.Harrogath => MonsterId.QualKehk,
-            _ => null,
-        };
-        if (hireling is not { } npc)
-            return;
-        bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-        bool ListOpen() => bot.Reader.IsWidgetShown("HireMenuPanel");
-        // With a dead mercenary the menu is Talk, "Resurrect <name>: <gold>", Hire, Cancel; without one, Talk, Hire,
-        // Cancel. A dead one wearing what the bot gave it is brought back (about four times a new one's price, the gear
-        // kept); else a new one is hired: the third option (the list, when there is a dead one), else the second.
-        var main = bot.Player().Id.Value;
-        var deadOnesGear = bot.Reader.ReadItemUnits().Any(u => u.Where == 1 && u.Owner != main && u.Owner is not (0 or 1 or 0xFFFF_FFFF));
-        var resurrected = false;
-        if (deadOnesGear && inventory.Gold + inventory.StashGold.Sum() >= 8_000)
-            resurrected = Shop.ChooseOptionByKeys(bot, npc, () => Hired() || ListOpen(), settle: 2, option: 1) && Hired();
-        if (!Hired() && !ListOpen())
+            _swapTried = true;
+            Bot.Log($"The mercenary is not {kind} (states {string.Join(", ", player.States)}): one of the kind from Greiz.");
+        }
+
+        // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
+        WithdrawGold();
+
+        // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else Hire
+        // (which opens the list: none dead).
+        if (!swap && Hireling(bot.Town) is { } here)
+        {
+            Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
+            if (Hired())
+            {
+                Bot.Log($"Resurrected the mercenary at {here}, with its gear.");
+                bot.Proof("resurrected the mercenary");
+                bot.CloseDialog();
+                return;
+            }
+
+            var noneDead = ListOpen();
+            bot.CloseDialog();
+            if (!noneDead)
+            {
+                bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
+                GoldFarmQuest.Request("the mercenary's resurrection");
+                _noHireUntil = DateTime.UtcNow.AddMinutes(10);
+                return;
+            }
+        }
+
+        // A new one, of the class's kind, from Greiz.
+        var home = bot.Town;
+        if (home != AreaId.LutGholein)
+        {
+            if (!bot.HasBeenInAct(ActId.Act2))
+            {
+                HireFirst(Hireling(home));
+                return;
+            }
+
+            Bot.Log($"No mercenary: to Lut Gholein for an {kind} one.");
+            bot.TravelTo(AreaId.LutGholein);
+        }
+
+        try
+        {
+            for (var entry = 0; entry < 4 && bot.Reader.ReadInventory().Gold >= 2_000; entry++)
+            {
+                if (!Shop.ChooseOptionByKeys(bot, MonsterId.Greiz, ListOpen, settle: 2, option: 1))
+                    break;
+                for (var i = 0; i < entry; i++)
+                {
+                    bot.Input.PressKey(Native.VkDown);
+                    Thread.Sleep(150);
+                }
+
+                Confirm();
+                bot.CloseDialog();
+                if (!Hired())
+                    break;
+                // The aura reaches her once the new one stands by her.
+                Wait(() => IsKind(kind), 2.5);
+                if (IsKind(kind))
+                {
+                    Bot.Log($"Hired an {kind} mercenary at Greiz (the list's entry {entry + 1}).");
+                    bot.Proof("hired a mercenary");
+                    return;
+                }
+
+                Bot.Log($"The mercenary from Greiz's entry {entry + 1} is not {kind} (states {string.Join(", ", bot.Player().States)}): the next.");
+            }
+
+            if (!Hired())
+            {
+                bot.Failure("Could not hire a mercenary at Greiz.");
+                _noHireUntil = DateTime.UtcNow.AddMinutes(20);
+            }
+            else
+            {
+                Bot.Log($"Kept a mercenary of another kind than {kind} (no {kind} one in Greiz's first four).");
+            }
+        }
+        finally
         {
             bot.CloseDialog();
-            if (!Shop.ChooseOptionByKeys(bot, npc, ListOpen, settle: 2, option: 2))
-            {
-                bot.CloseDialog();
-                Shop.ChooseOptionByKeys(bot, npc, () => ListOpen() || Hired(), settle: 2, option: 1);
-            }
+            if (bot.Town != home)
+                bot.TravelTo(home);
         }
+    }
 
-        if (ListOpen() && !Hired())
+    private static bool _swapTried;
+
+    private bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+
+    private bool ListOpen() => bot.Reader.IsWidgetShown("HireMenuPanel");
+
+    private static MonsterId? Hireling(AreaId town) => town switch
+    {
+        AreaId.RogueEncampment => MonsterId.Kashya,
+        AreaId.LutGholein => MonsterId.Greiz,
+        AreaId.KurastDocks => MonsterId.Asheara,
+        AreaId.Harrogath => MonsterId.QualKehk,
+        _ => null,
+    };
+
+    // Return on the selected entry hires it; over a living one, "This mercenary will replace your current one." comes
+    // with No selected: Up to Yes, Return.
+    private void Confirm()
+    {
+        var had = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.Id;
+        bool New() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Id != had);
+        bot.Input.PressKey(Native.VkReturn);
+        if (!Wait(New, 1.5))
         {
+            bot.Input.PressKey(VkUp);
+            Thread.Sleep(200);
             bot.Input.PressKey(Native.VkReturn);
-            // Over a dead one: "This mercenary will replace your current one." with No selected: Up to Yes, Return.
-            if (!Wait(Hired, 1.5))
-            {
-                bot.Input.PressKey(VkUp);
-                Thread.Sleep(200);
-                bot.Input.PressKey(Native.VkReturn);
-                Wait(Hired, 3);
-            }
+            Wait(New, 3);
+        }
+    }
+
+    // Before Act 2: the first of the town's list (Kashya's rogues), until Greiz can be reached.
+    private void HireFirst(MonsterId? npc)
+    {
+        if (npc is not { } at || !Shop.ChooseOptionByKeys(bot, at, ListOpen, settle: 2, option: 1))
+        {
+            bot.CloseDialog();
+            return;
         }
 
+        Confirm();
+        bot.CloseDialog();
         if (Hired())
         {
-            Bot.Log(resurrected ? $"Resurrected the mercenary at {npc}, with its gear." : $"Hired a mercenary at {npc}.");
-            bot.Proof(resurrected ? "resurrected the mercenary" : "hired a mercenary");
+            Bot.Log($"Hired a mercenary at {at} (Greiz not reached yet).");
+            bot.Proof("hired a mercenary");
         }
         else
         {
-            bot.Failure($"Could not hire a mercenary at {npc}.");
+            bot.Failure($"Could not hire a mercenary at {at}.");
             _noHireUntil = DateTime.UtcNow.AddMinutes(20);
         }
-
-        bot.CloseDialog();
     }
 
     // ---- Selling ----
