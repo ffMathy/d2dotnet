@@ -111,7 +111,16 @@ internal sealed class LeafQuest : IQuest
     private static bool BuyStaff(Bot bot, bool onlyHere)
     {
         var ui = new GameUi(bot);
-        var sellers = onlyHere ? new[] { Shop.PotionVendor(bot.Town) } : new[] { Shop.PotionVendor(bot.Town) }.Concat(StaffSellers).Distinct();
+        // (After a new game, the staff seller of this town: Lysander, Lut Gholein's potion seller, sells no staves, and
+        // ten new games were looked at him alone.)
+        var here = bot.Town switch
+        {
+            AreaId.RogueEncampment => MonsterId.Akara,
+            AreaId.LutGholein => MonsterId.Drognan,
+            AreaId.KurastDocks => MonsterId.Ormus,
+            _ => Shop.PotionVendor(bot.Town),
+        };
+        var sellers = onlyHere ? new[] { here } : new[] { here }.Concat(StaffSellers).Distinct();
         foreach (var seller in sellers)
         {
             var town = seller switch
