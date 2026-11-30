@@ -1348,7 +1348,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // panel in the way of the keys), and the walk looks again.
             if (DateTime.UtcNow - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
             {
-                if (reader.ReadMenus().IsAnyPanelOpen)
+                var panel = reader.ReadMenus().IsAnyPanelOpen;
+                // (Why she stood: logged to find the cause of these stalls.)
+                Log($"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
+                    + $"walkable {GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
+                    + $"monsters within 3: {Enemies(player.Position, 3).Count()}, objects within 3: "
+                    + $"{string.Join("/", reader.ReadObjects().Where(o => Distance(o.Position, player.Position) <= 3).Select(o => o.Class))}.");
+                if (panel)
                     ClosePanels();
                 return false;
             }
