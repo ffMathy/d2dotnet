@@ -57,6 +57,15 @@ public record PlayerUnit
     /// <summary>The position, in world subtiles.</summary>
     public Point Position { get; init; }
 
+    /// <summary>
+    /// The animation mode (the unit's +0x0C, as for monsters): 0 death, 1 neutral, 2 walk, 3 run, 4 get hit, 5 town
+    /// neutral, 6 town walk, 7 and 8 attack, 9 block, 10 cast, 11 throw, 12 kick, 13 to 16 skills, 17 dead.
+    /// </summary>
+    public uint Mode { get; init; }
+
+    /// <summary>True while standing doing nothing (neutral, or neutral in town).</summary>
+    public bool IsIdle => Mode is 1 or 5;
+
     /// <summary>True for the player this game client controls.</summary>
     public bool IsMainPlayer { get; init; }
 

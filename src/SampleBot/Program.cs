@@ -203,6 +203,7 @@ IGameInput input = new BackgroundInput(window, hook);
 var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();
+bot.StartIdleLog();
 // What the bot does, where and why, over the game (a click-through window of the bot's own).
 // Gold, level, area, life and mana, stats and skills, at all times.
 Overlay.Status = () =>

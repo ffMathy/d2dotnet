@@ -2481,7 +2481,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             }
 
             return (beltRoom > 0 && inventory.Belt.Items.Any(b => b.Class == item.Class))
-                   || (fits && carried < PotionReserve && TownChores.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > Shop.LootRoom);
+                   || (fits && !NoPotions && carried < PotionReserve
+                       && TownChores.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > Shop.LootRoom);
         }
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
@@ -3269,6 +3270,47 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private Timer? _watchdog;
+
+    /// <summary>
+    /// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
+    /// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting.
+    /// </summary>
+    public void StartIdleLog()
+    {
+        var thread = new Thread(() =>
+        {
+            DateTime? since = null;
+            var steps = new List<string>();
+            while (true)
+            {
+                Thread.Sleep(50);
+                MainPlayer? player;
+                try
+                {
+                    player = reader.ReadMainPlayer();
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                if (player is { IsIdle: true })
+                {
+                    since ??= DateTime.UtcNow;
+                    var step = Step;
+                    if (steps.Count == 0 || steps[^1] != step)
+                        steps.Add(step);
+                    continue;
+                }
+
+                if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
+                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms: {string.Join(" / ", steps.TakeLast(3))}.");
+                since = null;
+                steps.Clear();
+            }
+        }) { IsBackground = true, Name = "Idle log" };
+        thread.Start();
+    }
 
     /// <summary>
     /// Saves a picture of the game window to %LOCALAPPDATA%\D2Dotnet\screenshots, named after the time and

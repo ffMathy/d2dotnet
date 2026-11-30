@@ -56,6 +56,20 @@ public sealed class PlayerTests
     }
 
     [Theory]
+    [InlineData(1u, true)]
+    [InlineData(5u, true)]
+    [InlineData(2u, false)]
+    [InlineData(10u, false)]
+    public void Player_IsIdle_WhenNeutral(uint mode, bool idle)
+    {
+        var image = new GameImage();
+        image.AddPlayer(new PlayerSpec { UnitId = 3, Name = "Testing", IsMain = true, Mode = mode });
+
+        Assert.Equal(mode, image.Reader().ReadPlayers()[0].Mode);
+        Assert.Equal(idle, image.Reader().ReadMainPlayer()!.IsIdle);
+    }
+
+    [Theory]
     [InlineData(1, true, 3, 4, true)]
     [InlineData(1, true, 0, 4, false)]
     [InlineData(1, true, 3, 0, false)]

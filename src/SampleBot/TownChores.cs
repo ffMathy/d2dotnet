@@ -112,6 +112,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Shop.BuyPotions(bot, ui);
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
+            PackInventory();
             KeepReserve();
             CorpseGuard.RememberGear(bot);
             StashGold();
@@ -122,6 +123,81 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             ClosePanels();
             bot.ClearCursor();
         }
+    }
+
+    /// <summary>
+    /// The inventory packed for the most room: the items moved to the right, the biggest first, each to the rightmost
+    /// (then lowest) place it fits, so the free cells make one block on the left (scattered cells hold no 2 by 4 item).
+    /// Moves an item only when it goes further right; at most 24 moves.
+    /// </summary>
+    public void PackInventory()
+    {
+        var opened = false;
+        try
+        {
+            for (var move = 0; move < 24; move++)
+            {
+                var carried = Carried();
+                (Item Item, (int X, int Y) To)? best = null;
+                foreach (var item in carried.OrderByDescending(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1)).ThenBy(i => i.Position.X))
+                {
+                    int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+                    var others = carried.Where(i => i.Id != item.Id).ToList();
+                    var places = Enumerable.Range(0, Columns - width + 1).SelectMany(x => Enumerable.Range(0, Rows - height + 1).Select(y => (X: x, Y: y)))
+                        .Where(p => FitsAt(others, p.X, p.Y, width, height))
+                        .OrderByDescending(p => p.X).ThenByDescending(p => p.Y).ToList();
+                    if (places.Count > 0 && places[0].X > item.Position.X)
+                    {
+                        best = (item, places[0]);
+                        break;
+                    }
+                }
+
+                if (best is not { } m)
+                    break;
+                if (!opened)
+                {
+                    bot.ClosePanels();
+                    OpenInventory();
+                    opened = true;
+                }
+
+                int w = m.Item.Info?.InventoryWidth ?? 1, h = m.Item.Info?.InventoryHeight ?? 1;
+                ui.ClickRightPanel(CentreOf(m.Item));
+                if (!Wait(() => OnCursor()?.Id == m.Item.Id, 1.5))
+                    break;
+                ui.ClickRightPanel(InventoryPanel.CentreOfCells(m.To, w, h));
+                if (!Wait(() => OnCursor() is null, 1.5))
+                {
+                    bot.ClearCursor();
+                    break;
+                }
+            }
+
+            if (opened)
+                Bot.Log($"Inventory packed: {FreeCells()} cells free, a 2x4 block {(HasReserve(Carried()) ? "free" : "not free")}.");
+        }
+        finally
+        {
+            if (opened)
+                ClosePanels();
+        }
+    }
+
+    // True when an item of the size fits with its top-left cell at (x, y) among the items.
+    private static bool FitsAt(IReadOnlyList<Item> items, int x, int y, int width, int height)
+    {
+        var used = Used(items);
+        for (var dx = 0; dx < width; dx++)
+        {
+            for (var dy = 0; dy < height; dy++)
+            {
+                if (used[x + dx, y + dy])
+                    return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -779,8 +855,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):
         // up to 6 healing and 5 mana kept, the strongest of each (more filled every cell, and nothing could be picked up
         // to sell or to give the mercenary).
-        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(Shop.SpareHealing));
-        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(Shop.SpareMana));
+        // (Gold farming, no potions drunk: none kept in the inventory but two rejuvenations; the cells are for loot.)
+        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(bot.NoPotions ? 0 : Shop.SpareHealing));
+        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(bot.NoPotions ? 0 : Shop.SpareMana));
+        if (bot.NoPotions)
+            toSell.AddRange(Carried().Where(i => i.IsRejuvenationPotion).Skip(2));
         // Loose scrolls beside their tome: they only take cells.
         var looseScrolls = Carried().Where(i => ItemRules.IsLooseScroll(i, Carried(), full: false)).ToList();
         toSell.AddRange(looseScrolls);
