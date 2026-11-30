@@ -848,6 +848,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             while (Distance(Player().Position, target) > arriveWithin && until?.Invoke() != true)
             {
+                Step = $"walking to {target} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (reader.ReadMenus().IsAnyPanelOpen)
                     ClosePanels();
@@ -3460,7 +3461,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
-                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(inTown ? " in town" : "")}: {string.Join(" / ", steps.TakeLast(3))}.");
+                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}.");
                 since = null;
                 steps.Clear();
             }
