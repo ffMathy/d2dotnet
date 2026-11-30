@@ -839,6 +839,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var failures = 0;
         var near = 0;
         var fightThrough = 0;
+        IReadOnlyList<Point>? lastPath = null;
+        var lastPathAt = DateTime.MinValue;
         var hops = 0;
         var teleportMs = 0.0;
         DateTime? hopsSince = null;
@@ -899,9 +901,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 // Not fighting (a retreat): keep away from the monsters where the map leaves room.
                 var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
-                IReadOnlyList<Point>? found;
-                using (new Timed($"finding the path to {target}"))
-                    found = dangers.Count > 0 ? grid.FindPath(Player().Position, target, p => Danger(p, dangers)) : grid.FindPath(Player().Position, target);
+                IReadOnlyList<Point>? found = null;
+                // The last path while she is still on it (within 2 of one of its next 15 points), for 1.5 s: each step
+                // searched it again (0.1 to 0.2 s, standing).
+                var at = Player().Position;
+                if (dangers.Count == 0 && lastPath is not null && DateTime.UtcNow - lastPathAt < TimeSpan.FromSeconds(1.5)
+                    && lastPath.Take(15).Select((p, i) => (p, i)).Where(t => Distance(t.p, at) <= 2).Select(t => t.i).DefaultIfEmpty(-1).Max() is var on and >= 0)
+                    found = lastPath.Skip(on).ToList();
+                if (found is null)
+                {
+                    using (new Timed($"finding the path to {target}"))
+                        found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.FindPath(at, target);
+                    (lastPath, lastPathAt) = (found, DateTime.UtcNow);
+                }
                 var path = found ?? throw new Stuck($"No path from {Player().Position} to {target}.");
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
@@ -911,7 +923,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
                 (int Count, IReadOnlyList<Point>? Around)? walled;
                 using (new Timed("monsters on the way"))
-                    walled = fight && fightThrough < 3 ? MonstersOnWay(grid, path, target) : null;
+                    walled = fight && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
                 if (walled is { } blocked)
                 {
                     if (blocked.Around is { } around)
@@ -1297,10 +1309,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var stepStart = DateTime.UtcNow;
         var deadline = DateTime.UtcNow.AddSeconds(2.5);
         var at = 0;
+        // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
+        // (reached at 2, she stopped there each step: half a second idle each).
+        var reachedWithin = last < path.Count - 1 ? 4 : 2;
         while (DateTime.UtcNow < deadline)
         {
             var player = Player();
-            if (Distance(player.Position, goal) <= 2)
+            if (Distance(player.Position, goal) <= reachedWithin)
                 return true;
             // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
             // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
