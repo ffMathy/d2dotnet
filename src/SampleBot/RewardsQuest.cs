@@ -8,6 +8,8 @@ using D2Dotnet.Game;
 /// </summary>
 internal sealed class RewardsQuest(ActId act) : IQuest
 {
+    public string Title => $"{act}: every reward";
+
     // Who gives each quest's reward.
     private static readonly Dictionary<QuestId, MonsterId> Givers = new()
     {

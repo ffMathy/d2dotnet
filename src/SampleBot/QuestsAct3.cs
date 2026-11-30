@@ -246,6 +246,8 @@ internal sealed class MephistoQuest : IQuest
 /// <summary>To Act 4 through the Hell Gate that opens by Mephisto's bridge once he is dead.</summary>
 internal sealed class HellGateQuest : IQuest
 {
+    public string Title => "To Act 4 through the Hell Gate";
+
     public QuestId Id => QuestId.Act3TheGuardian;
 
     public int MinimumLevel => 1;

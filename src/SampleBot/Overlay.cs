@@ -17,6 +17,29 @@ internal static class Overlay
     private static readonly Queue<string> Recent = new();
     private const int RecentLines = 8;
 
+    /// <summary>The character's state (gold, level, stats, skills) as lines, read when the overlay asks (every second).</summary>
+    public static Func<string[]>? Status { get; set; }
+
+    private static string[] _status = [];
+    private static DateTime _statusRead = DateTime.MinValue;
+
+    private static string[] StatusLines()
+    {
+        if (Status is null || DateTime.UtcNow - _statusRead < TimeSpan.FromSeconds(1))
+            return _status;
+        _statusRead = DateTime.UtcNow;
+        try
+        {
+            _status = Status();
+        }
+        catch (Exception)
+        {
+            // (A read while the game loads; the last lines stay.)
+        }
+
+        return _status;
+    }
+
     /// <summary>The last line logged.</summary>
     public static string LastLog
     {
@@ -69,6 +92,7 @@ internal static class Overlay
         private readonly Font _font;
         private readonly Font _small;
         private string[] _lines = [];
+        private int _statusCount;
 
         public OverlayForm(nint game, byte[]? textFont, byte[]? titleFont)
         {
@@ -154,7 +178,9 @@ internal static class Overlay
                 Show();
             Layer();
 
-            var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(RecentLog()).ToArray();
+            var status = StatusLines();
+            _statusCount = status.Length;
+            var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(status).Concat(RecentLog()).ToArray();
             if (!lines.SequenceEqual(_lines))
             {
                 _lines = lines;
@@ -202,7 +228,10 @@ internal static class Overlay
             using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
             // The quest in the title font (the game's gold), the step in white, then the log, newest last, in grey.
             Font FontOf(int i) => i == 0 ? _title : i == 1 ? _font : _small;
-            var heights = _lines.Select((l, i) => (int)Math.Ceiling(g.MeasureString(l, FontOf(i), width, format).Height) + (i == 1 ? 4 : 0)).ToArray();
+            // (A long status line, the skills, wraps rather than being cut.)
+            using var wrap = new StringFormat();
+            StringFormat FormatOf(int i) => i >= 2 && i < 2 + _statusCount ? wrap : format;
+            var heights = _lines.Select((l, i) => (int)Math.Ceiling(g.MeasureString(l, FontOf(i), width, FormatOf(i)).Height) + (i == 1 || i == 1 + _statusCount ? 4 : 0)).ToArray();
             var box = new Rectangle(pad, pad + 40, width + 2 * pad, heights.Sum() + 2 * pad);
             using var back = new SolidBrush(Color.FromArgb(12, 10, 8));
             g.FillRectangle(back, box);
@@ -211,9 +240,11 @@ internal static class Overlay
             var y = box.Y + pad;
             for (var i = 0; i < _lines.Length; i++)
             {
-                var color = i == 0 ? Color.FromArgb(199, 179, 119) : i == 1 ? Color.WhiteSmoke : Color.FromArgb(150, 150, 150);
+                // The quest gold, the step white, the status the game's blue, the log grey.
+                var color = i == 0 ? Color.FromArgb(199, 179, 119) : i == 1 ? Color.WhiteSmoke
+                    : i < 2 + _statusCount ? Color.FromArgb(120, 140, 230) : Color.FromArgb(150, 150, 150);
                 using var brush = new SolidBrush(color);
-                g.DrawString(_lines[i], FontOf(i), brush, new RectangleF(box.X + pad, y, width, heights[i]), format);
+                g.DrawString(_lines[i], FontOf(i), brush, new RectangleF(box.X + pad, y, width, heights[i]), FormatOf(i));
                 y += heights[i];
             }
         }

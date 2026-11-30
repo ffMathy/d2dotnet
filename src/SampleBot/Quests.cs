@@ -15,6 +15,9 @@ internal interface IQuest
     /// <summary>Who gives the reward once the goal is met (talked to while the log says it is pending), or null.</summary>
     MonsterId[] RewardGivers => [];
 
+    /// <summary>What the task is, for the log and the overlay (the bot's own tasks borrow a quest's id).</summary>
+    string Title => Id.ToString();
+
     void Run(Bot bot);
 }
 
@@ -250,6 +253,8 @@ internal sealed class ToolsOfTheTradeQuest : IQuest
 /// </summary>
 internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nextTown) : IQuest
 {
+    public string Title => $"To {nextTown} with {guide}";
+
     // Logged and counted as the quest whose end it follows.
     public QuestId Id => after;
 
@@ -619,7 +624,7 @@ internal sealed class QuestRunner(Bot bot)
             last = quest;
             if (tries > 300)
                 throw new BotStopped($"{quest.Id} is still not done after {tries - 1} tries.");
-            Bot.Log($"{quest.Id}: try {tries} at level {bot.Reader.ReadMainPlayer()?.Level}."); // (a death shows in the try below)
+            Bot.Log($"{quest.Title}: try {tries} at level {bot.Reader.ReadMainPlayer()?.Level}."); // (a death shows in the try below)
             if (bot.Input.Hook?.Blocked() is { } blocked && blocked != _blockedLogged)
             {
                 _blockedLogged = blocked;
@@ -697,8 +702,7 @@ internal sealed class QuestRunner(Bot bot)
                 }
 
                 bot.Proof($"{quest.Id} start");
-                Overlay.Quest = (quest is ClearAreaQuest or TravelEastQuest ? $"{quest.Id}" : $"{quest.GetType().Name.Replace("Quest", "")} ({quest.Id})")
-                                + $", level {bot.Player().Level}";
+                Overlay.Quest = quest.Title;
                 _levelling = false;
                 quest.Run(bot);
                 stuckInRow = 0;
@@ -874,6 +878,8 @@ internal static class Boss
 /// </summary>
 internal sealed class WaypointsQuest(ActId act) : IQuest
 {
+    public string Title => $"{act}: every waypoint";
+
     // A waypoint that could not be activated in this run: not tried again (the quest would never end).
     private readonly HashSet<AreaId> _failed = [];
 
@@ -914,6 +920,8 @@ internal sealed class WaypointsQuest(ActId act) : IQuest
 /// </summary>
 internal sealed class RespecQuest : IQuest
 {
+    public string Title => "Respec at Akara";
+
     private static readonly string Marker =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "respec-used.txt");
 

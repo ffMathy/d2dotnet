@@ -20,6 +20,8 @@ internal sealed class LeafQuest : IQuest
 
     public QuestId Id => QuestId.Act1TheForgottenTower;
 
+    public string Title => "Leaf staff (Tir + Ral)";
+
     public int MinimumLevel => 19;
 
     public bool IsDone(Bot bot)

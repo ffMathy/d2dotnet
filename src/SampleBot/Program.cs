@@ -204,6 +204,26 @@ var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();
 // What the bot does, where and why, over the game (a click-through window of the bot's own).
+// Gold, level, area, life and mana, stats and skills, at all times.
+Overlay.Status = () =>
+{
+    if (reader.ReadMainPlayer() is not { } me)
+        return [];
+    var gold = reader.ReadInventory();
+    var stats = me.BaseStats;
+    var act = game.Data.Levels.Find(me.Area)?.Act;
+    string[] builtIn = ["AttackSkill", "Kick", "Throw", "Unsummon", "ScrollOfIdentify", "TomeOfIdentify", "ScrollOfTownPortal", "TomeOfTownPortal"];
+    var skills = me.Skills.Where(k => k.Value.Level > 0 && !builtIn.Contains(k.Key.ToString()))
+        .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}");
+    return
+    [
+        $"Level {me.Level} in {me.Area}{(act is { } a ? $" ({a})" : "")}  ·  gold {gold.Gold:N0} + {gold.StashGold.Sum():N0} stashed  ·  life {me.LifePercent}%  mana {me.ManaPercent}%",
+        $"Str {stats.GetValue(StatId.Strength)}  Dex {stats.GetValue(StatId.Dexterity)}  Vit {stats.GetValue(StatId.Vitality)}  Ene {stats.GetValue(StatId.Energy)}"
+        + $"  ·  resist fire {me.GetStat(StatId.FireResist) ?? 0} cold {me.GetStat(StatId.ColdResist) ?? 0} light {me.GetStat(StatId.LightningResist) ?? 0} poison {me.GetStat(StatId.PoisonResist) ?? 0}"
+        + $"  ·  cast rate {me.GetStat(StatId.FasterCastRate) ?? 0}%",
+        "Skills: " + string.Join(", ", skills),
+    ];
+};
 Overlay.Start(window.Handle, game.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf"),
     game.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf"));
 if (trail)

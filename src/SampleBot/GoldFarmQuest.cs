@@ -38,6 +38,8 @@ internal sealed class GoldFarmQuest : IQuest
 
     public QuestId Id => QuestId.Act1DenOfEvil;
 
+    public string Title => $"Gold farming (to {StopAt:N0})";
+
     public int MinimumLevel => 1;
 
     public bool IsDone(Bot bot)
