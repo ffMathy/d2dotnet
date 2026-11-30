@@ -47,7 +47,14 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
         {
             // Explore until the boss is in sight, then fight it. A super unique of a common class (the Countess, a Dark
             // Stalker) is the level's only super unique.
-            bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target : m.Type == MonsterType.SuperUnique);
+            // A super unique named: that one, by its superuniques.txt name (Shenk, not Dac Farren in the same level);
+            // else, or when the table does not know the name, the level's super unique.
+            bool Named(Monster m) => m.SuperUniqueId is { } su && bot.Data.SuperUniques.Find(su) is { } info
+                && string.Equals(info.Code.Replace(" ", ""), superUnique!.Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
+            var known = superUnique is not null && bot.Data.SuperUniques.Any(s => string.Equals(s.Code.Replace(" ", ""),
+                superUnique.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
+            bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target
+                : m.Type == MonsterType.SuperUnique && (!known || Named(m)));
             bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsBoss));
             Boss.Fight(bot, IsBoss, name);
         }
@@ -313,7 +320,7 @@ internal sealed class QuestRunner(Bot bot)
         new BlackenedTempleQuest(),
         new TransmuteWillQuest(),
         new CompellingOrbQuest(),
-        new ClearAreaQuest(QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3, MonsterId.Mephisto),
+        new MephistoQuest(),
         new HellGateQuest(),
 
         // Act 4, every quest: Izual in the Plains of Despair (Tyrael's two skill points), the Hellforge (Mephisto's
@@ -322,16 +329,28 @@ internal sealed class QuestRunner(Bot bot)
         new HellForgeQuest(),
         new TerrorsEndQuest(),
         new TravelEastQuest(QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
+
+        // Act 5, every quest: Shenk in the Bloody Foothills (Larzuk's socket), the barbarians freed in the Frigid
+        // Highlands (Qual-Kehk's runes), Anya thawed (Malah's Scroll of Resistance), Nihlathak (Anya's personalizing),
+        // the Ancients on Arreat Summit, and Baal.
+        new ClearAreaQuest(QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Shenk the Overseer"),
+        new ClearAreaQuest(QuestId.Act5RescueOnMountArreat, AreaId.FrigidHighlands, minimumLevel: 1, MonsterId.QualKehk),
+        new PrisonOfIceQuest(),
+        new BetrayalOfHarrogathQuest(),
+        new RiteOfPassageQuest(),
+        new EveOfDestructionQuest(),
     ];
 
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
     private void ReadBooks()
     {
         bot.QuestItems.UnionWith([ItemId.BookOfSkill, ItemId.HoradricCube, ItemId.StaffOfKings, ItemId.AmuletOfTheViper, ItemId.HoradricStaff,
-            ItemId.KhalimsEye, ItemId.KhalimsBrain, ItemId.KhalimsHeart, ItemId.KhalimsFlail, ItemId.KhalimsWill]);
-        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.BookOfSkill) is not { } book)
+            ItemId.KhalimsEye, ItemId.KhalimsBrain, ItemId.KhalimsHeart, ItemId.KhalimsFlail, ItemId.KhalimsWill, ItemId.ScrollOfResistance]);
+        // (And Malah's Scroll of Resistance: +10 to every resistance.)
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory
+                && i.Class is ItemId.BookOfSkill or ItemId.ScrollOfResistance) is not { } book)
             return;
-        Bot.Log("Reading the Book of Skill.");
+        Bot.Log($"Reading the {book.Class}.");
         InventoryPanel.Open(bot);
         ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
         Thread.Sleep(800);

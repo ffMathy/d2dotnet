@@ -1,0 +1,201 @@
+using D2Dotnet;
+using D2Dotnet.Game;
+
+/// <summary>
+/// Prison of Ice: Anya frozen in the Frozen River found (her first word asks for Malah's thawing potion), the potion
+/// fetched from Malah, Anya thawed with it, and Malah told: her Scroll of Resistance (read for +10 to every
+/// resistance, see <see cref="QuestRunner"/>).
+/// </summary>
+internal sealed class PrisonOfIceQuest : IQuest
+{
+    public QuestId Id => QuestId.Act5PrisonOfIce;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id) && !bot.HasItem(ItemId.ScrollOfResistance);
+
+    public MonsterId[] RewardGivers => [MonsterId.Malah];
+
+    public void Run(Bot bot)
+    {
+        bot.QuestItems.UnionWith([ItemId.MalahsPotion, ItemId.ScrollOfResistance]);
+        if (!Act3.GoalMet(bot, Id))
+        {
+            if (!bot.HasItem(ItemId.MalahsPotion))
+            {
+                // Anya seen first: until then Malah has no potion to give.
+                Bot.Log("Prison of Ice: to Anya in the Frozen River.");
+                GoToAnya(bot);
+                bot.UseObject(ObjectId.FrozenAnya);
+                Thread.Sleep(3000);
+                bot.TravelTo(bot.Town, fight: true);
+                bot.TalkTo(MonsterId.Malah, speech: 5);
+                if (!bot.HasItem(ItemId.MalahsPotion))
+                    throw new Stuck("Malah gave no thawing potion.");
+            }
+
+            Bot.Log("Prison of Ice: Anya thawed with Malah's potion.");
+            GoToAnya(bot);
+            bot.UseObject(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion));
+            Thread.Sleep(3000);
+            bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
+            bot.TravelTo(bot.Town, fight: true);
+        }
+
+        if (!bot.HasItem(ItemId.ScrollOfResistance))
+            bot.TalkTo(MonsterId.Malah, speech: 5);
+        bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+    }
+
+    private static void GoToAnya(Bot bot)
+    {
+        bot.TravelTo(AreaId.FrozenRiver);
+        var anya = bot.PresetPosition(ObjectId.FrozenAnya) ?? throw new Stuck("The Frozen River places no Anya.");
+        bot.WalkTo(bot.GridHere(), anya, arriveWithin: 6, fight: true);
+        bot.FightNearby(25);
+    }
+}
+
+/// <summary>
+/// Betrayal of Harrogath: Nihlathak in the Halls of Vaught (through Anya's red portal in town to his temple), killed,
+/// and Anya told (she personalizes an item).
+/// </summary>
+internal sealed class BetrayalOfHarrogathQuest : IQuest
+{
+    public QuestId Id => QuestId.Act5BetrayalOfHarrogath;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public MonsterId[] RewardGivers => [MonsterId.Drehya];
+
+    public void Run(Bot bot)
+    {
+        Bot.Log("Betrayal of Harrogath: to Nihlathak in the Halls of Vaught.");
+        bot.TravelTo(AreaId.HallsOfVaught);
+        if (bot.PresetPosition(ObjectId.NihlathakWildernessStartPositionName) is { } spot)
+            bot.WalkTo(bot.GridHere(), spot, arriveWithin: 20, fight: true,
+                until: () => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak));
+        else
+            bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak));
+        if (Boss.Fight(bot, m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak"))
+        {
+            Bot.Log("Nihlathak killed.");
+            bot.Proof("Nihlathak killed");
+        }
+
+        bot.PickUpNearby(30);
+        if (!IsDone(bot))
+        {
+            bot.TravelTo(bot.Town, fight: true);
+            bot.TalkTo(MonsterId.Drehya, speech: 6);
+        }
+
+        Bot.Log(IsDone(bot) ? $"{Id}: the goal is met." : $"{Id}: the quest log has not moved on.");
+    }
+}
+
+/// <summary>
+/// Rite of Passage: the Altar of the Heavens on Arreat Summit touched, and the three Ancients it wakes (Talic, Madawc,
+/// Korlic) fought until all are dead.
+/// </summary>
+internal sealed class RiteOfPassageQuest : IQuest
+{
+    private static readonly MonsterId[] Ancients = [MonsterId.AncientBarbarian, MonsterId.AncientBarbarian2, MonsterId.AncientBarbarian3];
+
+    public QuestId Id => QuestId.Act5RiteOfPassage;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public MonsterId[] RewardGivers => [MonsterId.QualKehk];
+
+    public void Run(Bot bot)
+    {
+        Bot.Log("Rite of Passage: to the Ancients on Arreat Summit.");
+        bot.TravelTo(AreaId.ArreatSummit);
+        var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new Stuck("Arreat Summit places no altar.");
+        bot.WalkTo(bot.GridHere(), altar, arriveWithin: 6, fight: true);
+        bool Awake() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && Ancients.Contains(m.Class));
+        if (!Awake())
+        {
+            bot.UseObject(ObjectId.AncientsAltar);
+            // Their speech, then they come down from their pedestals.
+            var until = DateTime.UtcNow.AddSeconds(20);
+            while (!Awake() && DateTime.UtcNow < until)
+            {
+                bot.CloseDialog();
+                Thread.Sleep(1000);
+            }
+        }
+
+        bot.Proof("the Ancients");
+        for (var round = 0; round < 10 && !IsDone(bot); round++)
+        {
+            var here = bot.Player().Position;
+            if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && Ancients.Contains(m.Class) && m.LifePercent > 0)
+                    .MinBy(m => Bot.Distance(here, m.Position)) is not { } ancient)
+                break;
+            Boss.Fight(bot, m => m.Id == ancient.Id, ancient.Class.ToString());
+        }
+
+        Thread.Sleep(2000);
+        bot.Proof(IsDone(bot) ? "the Ancients beaten" : "the Ancients not beaten");
+        Bot.Log(IsDone(bot) ? $"{Id}: the goal is met." : $"{Id}: the quest log has not moved on.");
+    }
+}
+
+/// <summary>
+/// Eve of Destruction: the Throne of Destruction cleared of Baal's five waves of minions, then Baal followed through his
+/// portal into the Worldstone Chamber and killed.
+/// </summary>
+internal sealed class EveOfDestructionQuest : IQuest
+{
+    public QuestId Id => QuestId.Act5EveOfDestruction;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public void Run(Bot bot)
+    {
+        if (bot.Player().Area != AreaId.WorldstoneChamber)
+        {
+            Bot.Log("Eve of Destruction: to Baal's throne.");
+            bot.TravelTo(AreaId.ThroneOfDestruction);
+            bool PortalOpen() => bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.BaalsPortal);
+            Point? throne = bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
+            // The waves come out before the throne: fought there until Baal has gone through his portal.
+            var until = DateTime.UtcNow.AddMinutes(12);
+            while (!PortalOpen() && DateTime.UtcNow < until)
+            {
+                throne ??= bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
+                if (throne is { } at && Bot.Distance(bot.Player().Position, at) > 25)
+                    bot.WalkTo(bot.GridHere(), at, arriveWithin: 22, fight: true, until: PortalOpen);
+                bot.FightNearby(40, m => m.Class != MonsterId.BaalThrone);
+                bot.PickUpNearby(25);
+                Thread.Sleep(500);
+            }
+
+            if (!PortalOpen())
+                throw new Stuck("Baal's portal did not open.");
+            bot.Proof("the waves beaten");
+            if (!bot.UseObject(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber))
+                throw new Stuck("Could not take Baal's portal.");
+            bot.WaitForArea(AreaId.WorldstoneChamber, seconds: 20);
+        }
+
+        bool BaalNear() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.BaalCrab);
+        bot.ExploreLevel(until: BaalNear);
+        if (Boss.Fight(bot, m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal"))
+        {
+            Bot.Log("Baal killed.");
+            bot.Proof("Baal killed");
+        }
+
+        Thread.Sleep(3000);
+        Bot.Log(IsDone(bot) ? $"{Id}: the goal is met." : $"{Id}: the quest log has not moved on.");
+    }
+}

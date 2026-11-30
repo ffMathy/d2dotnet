@@ -62,11 +62,11 @@ internal static class GameSession
         for (var attempt = 0; attempt < 3; attempt++)
         {
             bot.CloseDialog();
-            if (bot.Reader.ReadMainPlayer() is { LifePercent: 0 })
+            if (bot.Reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
             {
+                // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)
                 Bot.Log("Dead while leaving the game: back in town first.");
-                bot.Input.PressKey(Native.VkEscape);
-                WaitUntil(() => bot.Reader.ReadMainPlayer() is { LifePercent: > 0 }, seconds: 8);
+                bot.ComeBackFromDeath();
                 Thread.Sleep(1500);
             }
 

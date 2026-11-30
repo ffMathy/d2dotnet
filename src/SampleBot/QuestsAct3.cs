@@ -114,6 +114,111 @@ internal sealed class CompellingOrbQuest : IQuest
     }
 }
 
+/// <summary>
+/// The Guardian: Mephisto in the Durance of Hate's third level. A sorceress with Teleport uses the moat trick (kolbot's
+/// Mephisto.js, its spots and pauses): she shows herself at the moat's near end, goes round it to the far side, where
+/// he follows to the water's edge and stands stuck, and fights him from there; his lightning took her from full life to
+/// dead in five seconds face to face. Otherwise (or when he will not be lured) the plain fight.
+/// </summary>
+internal sealed class MephistoQuest : IQuest
+{
+    // (The level is a fixed map: the same world spots in every game.)
+    private static readonly Point Bait = new(17563, 8072);
+    private static readonly Point Stand = new(17610, 8094);
+    private static readonly (Point Spot, int Pause)[] Round =
+        [(new(17575, 8086), 350), (new(17584, 8091), 1200), (new(17600, 8095), 550), (Stand, 2500)];
+
+    private readonly ClearAreaQuest _plain = new(QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3,
+        MonsterId.Mephisto);
+
+    public QuestId Id => QuestId.Act3TheGuardian;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => _plain.IsDone(bot);
+
+    public MonsterId[] RewardGivers => [MonsterId.DeckardCain3];
+
+    public void Run(Bot bot)
+    {
+        if (!bot.CanCast(bot.Player(), SkillId.Teleport))
+        {
+            _plain.Run(bot);
+            return;
+        }
+
+        Bot.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
+        bot.TravelTo(AreaId.DuranceOfHateLevel3);
+        // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
+        bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 25, fight: true);
+        bot.TopUpMana(80);
+        bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 4, fight: true);
+        Monster? Mephisto() => bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsEnemy && m.Class == MonsterId.Mephisto);
+        var lured = false;
+        for (var round = 0; round < 5 && !lured; round++)
+        {
+            if (round > 0)
+                bot.TopUpMana(70);
+            MoveTo(bot, Bait);
+            Thread.Sleep(350);
+            for (var wait = 0; wait < 20 && Mephisto() is null; wait++)
+                Thread.Sleep(250);
+            if (Mephisto() is null)
+                throw new Stuck("Mephisto is not in sight from the moat.");
+            foreach (var (spot, pause) in Round)
+            {
+                MoveTo(bot, spot);
+                Thread.Sleep(pause);
+            }
+
+            bot.FightNearby(10);
+            MoveTo(bot, Stand);
+            lured = Mephisto() is { } him && Bot.Distance(bot.Player().Position, him.Position) <= 27;
+            Bot.Log(lured ? $"Mephisto lured to the moat (at {Mephisto()!.Position})." : $"Mephisto not lured (round {round + 1}).");
+        }
+
+        if (!lured)
+        {
+            _plain.Run(bot);
+            return;
+        }
+
+        bot.Proof("Mephisto at the moat");
+        if (bot.OpenPortalHere())
+            Bot.Log("A town portal standing for the fight with Mephisto.");
+        for (var fight = 0; fight < 10 && Mephisto() is { } him && !(him.LifePercent == 0 && Bot.Distance(bot.Player().Position, him.Position) <= 30); fight++)
+        {
+            if (Bot.Distance(bot.Player().Position, Stand) > 3)
+                MoveTo(bot, Stand);
+            bot.Fight(him.Id, seconds: 60);
+        }
+
+        if (Mephisto() is null)
+        {
+            Bot.Log("Mephisto killed.");
+            bot.Proof("Mephisto killed");
+        }
+
+        Thread.Sleep(2000);
+        if (!IsDone(bot))
+        {
+            bot.TravelTo(bot.Town, fight: true);
+            bot.TalkTo(MonsterId.DeckardCain3, speech: 6);
+        }
+
+        Bot.Log(IsDone(bot) ? "Act3TheGuardian: the goal is met." : "Act3TheGuardian: the quest log has not moved on.");
+    }
+
+    // A teleport there (across the water when need be), else a walk.
+    private static void MoveTo(Bot bot, Point spot)
+    {
+        if (Bot.Distance(bot.Player().Position, spot) <= 3)
+            return;
+        if (!bot.TeleportTo(spot))
+            bot.WalkTo(bot.GridHere(), spot, arriveWithin: 2, fight: false);
+    }
+}
+
 /// <summary>To Act 4 through the Hell Gate that opens by Mephisto's bridge once he is dead.</summary>
 internal sealed class HellGateQuest : IQuest
 {

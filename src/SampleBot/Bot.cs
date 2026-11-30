@@ -124,13 +124,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private bool _respawning;
 
     /// <summary>
-    /// After a death: presses Esc to come back to life in the act's town, heals, and goes back for the corpse (clicking
-    /// it gives the character's items back).
+    /// Dead: Esc pressed every 1.5 seconds (the death screen takes it only once the fall is over) until she is alive
+    /// again in town, up to 30 seconds. True when she is alive.
     /// </summary>
-    public void Respawn(Died death)
+    public bool ComeBackFromDeath()
     {
-        Screenshot($"died in {death.Area}");
-        Log($"Died in {death.Area}. Pressing Esc to come back in town.");
         _respawning = true;
         try
         {
@@ -146,7 +144,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             _respawning = false;
         }
 
-        if (reader.ReadMainPlayer() is not { } back || (back.GetStat(StatId.Life) ?? 0) == 0)
+        return reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0;
+    }
+
+    /// <summary>
+    /// After a death: presses Esc to come back to life in the act's town, heals, and goes back for the corpse (clicking
+    /// it gives the character's items back).
+    /// </summary>
+    public void Respawn(Died death)
+    {
+        Screenshot($"died in {death.Area}");
+        Log($"Died in {death.Area}. Pressing Esc to come back in town.");
+        if (!ComeBackFromDeath() || reader.ReadMainPlayer() is not { } back)
             throw new BotStopped("Pressing Esc did not bring the character back.");
         WaitForArea(back.Area, seconds: 10);
 
@@ -2652,6 +2661,38 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private DateTime _lastRejuvenation = DateTime.MinValue;
+
+    /// <summary>
+    /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the teleports of Mephisto's moat
+    /// trick): mana potions drunk 3 seconds apart (belt, else inventory), else waited for while no monster is within 15;
+    /// up to 30 seconds. True when it got there.
+    /// </summary>
+    public bool TopUpMana(int percent)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (DateTime.UtcNow < deadline && (Player().ManaPercent ?? 100) < percent)
+        {
+            var player = Player();
+            DrinkIfNeeded(player);
+            if (Enemies(player.Position, 15).Any())
+                FightNearby(15);
+            else if (DateTime.UtcNow - _lastMana >= TimeSpan.FromSeconds(3))
+            {
+                _lastMana = DateTime.UtcNow;
+                if (reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is { } potion)
+                {
+                    Log($"Mana {player.ManaPercent}%: a mana potion from belt column {potion.Position.X + 1}, for what comes.");
+                    Press(Keys.UseBelt[potion.Position.X]);
+                }
+                else if (InventoryPanel.Drink(this, Ui, PotionType.Mana))
+                    Log($"Mana {player.ManaPercent}%: a mana potion from the inventory, for what comes.");
+            }
+
+            Thread.Sleep(300);
+        }
+
+        return (Player().ManaPercent ?? 100) >= percent;
+    }
 
     // A rejuvenation potion: from the belt (a key) when one is there, else from the inventory; false with none.
     private bool DrinkRejuvenation()
