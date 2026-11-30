@@ -425,6 +425,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     public void WithdrawForPotions()
     {
+        if (bot.NoPotions)
+            return;
         var inventory = bot.Reader.ReadInventory();
         var (room, spare) = Shop.PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);

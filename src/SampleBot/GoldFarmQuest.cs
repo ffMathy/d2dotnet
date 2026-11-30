@@ -32,6 +32,8 @@ internal sealed class GoldFarmQuest : IQuest
         [Difficulty.Normal] =
         [
             [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel1Act2], [AreaId.SwampyPitLevel1, AreaId.SwampyPitLevel2, AreaId.SwampyPitLevel3],
+            // (The guides' Nightmare and Hell loot spot, and the levelling guides' Normal one.)
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
         ],
         [Difficulty.Nightmare] =
         [
@@ -80,28 +82,42 @@ internal sealed class GoldFarmQuest : IQuest
     public void Run(Bot bot)
     {
         var spot = Spot(bot);
-        Bot.Log($"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(bot, spot[0])}).");
-        foreach (var area in spot)
+        Bot.Log($"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(bot, spot[0])}): items to sell, no potions.");
+        bot.NoPotions = true;
+        try
         {
-            bot.TravelTo(area);
-            bot.ExploreLevel();
-            bot.PickUpNearby(30);
-        }
+            foreach (var area in spot)
+            {
+                bot.TravelTo(area);
+                bot.ExploreLevel();
+                bot.PickUpNearby(30);
+            }
 
-        // Loot sold at the next town visit (the quest loop's chores), and the monsters back with a new game.
-        bot.TravelTo(bot.Town, fight: true);
-        new TownChores(bot, new GameUi(bot), bot.Items).Run();
-        GameSession.NewGame(bot);
+            // Loot sold in town, and the monsters back with a new game.
+            bot.TravelTo(bot.Town, fight: true);
+            new TownChores(bot, new GameUi(bot), bot.Items).Run();
+            GameSession.NewGame(bot);
+        }
+        finally
+        {
+            bot.NoPotions = false;
+        }
     }
 
     private static int MonsterLevel(Bot bot, AreaId area) =>
         bot.Data.Levels.Find(area)?.MonsterLevelIn(bot.Act.Difficulty) ?? 0;
 
-    // The guide's spot with the highest monster level she can clear; the lowest when none is.
+    // The guide's spot with the highest monster level she can clear, at least two acts below the latest she has reached
+    // (easy there: no potions needed); the lowest when none is.
     private static AreaId[] Spot(Bot bot)
     {
         var level = bot.Player().Level;
-        var spots = Spots[bot.Act.Difficulty].OrderBy(s => MonsterLevel(bot, s[0])).ToList();
+        var latest = Enum.GetValues<ActId>().Where(bot.HasBeenInAct).DefaultIfEmpty(ActId.Act1).Max();
+        var spots = Spots[bot.Act.Difficulty]
+            .Where(s => bot.Data.Levels.Find(s[0])?.Act is { } act && (act <= latest - 2 || latest < ActId.Act3 && act == ActId.Act1))
+            .OrderBy(s => MonsterLevel(bot, s[0])).ToList();
+        if (spots.Count == 0)
+            spots = Spots[bot.Act.Difficulty].OrderBy(s => MonsterLevel(bot, s[0])).ToList();
         return spots.LastOrDefault(s => MonsterLevel(bot, s[0]) <= level - 2) ?? spots[0];
     }
 }

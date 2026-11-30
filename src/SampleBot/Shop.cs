@@ -229,6 +229,24 @@ internal static class Shop
     /// </summary>
     public static void BuyPotions(Bot bot, GameUi ui)
     {
+        // (Gold farming: no potions bought; only the scrolls for the tomes, a way to town.)
+        if (bot.NoPotions)
+        {
+            if (bot.TownPortals() < 4 && OpenTrade(bot, ScrollVendor(bot.Town)))
+            {
+                try
+                {
+                    Buy(bot, ui, ItemId.ScrollOfTownPortal, 8 - bot.TownPortals());
+                }
+                finally
+                {
+                    bot.CloseDialog();
+                }
+            }
+
+            return;
+        }
+
         var inventory = bot.Reader.ReadInventory();
         var (room, spare) = PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
@@ -428,6 +446,8 @@ internal static class Shop
     /// </summary>
     public static void CubeRejuvenations(Bot bot)
     {
+        if (bot.NoPotions)
+            return;
         if (!WantsCubeRejuvenation(bot, toBuy: false))
         {
             if (bot.HasItem(ItemId.HoradricCube) && RejuvenationsCarried(bot) < Rejuvenations)

@@ -2486,7 +2486,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         if (!fits && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique
-            && !_retreating && DateTime.UtcNow > _nextSellingTrip && TownPortals() > 0)
+            && !_retreating && (DateTime.UtcNow > _nextSellingTrip || NoPotions) && TownPortals() > 0)
         {
             _nextSellingTrip = DateTime.UtcNow.AddMinutes(5);
             throw new NeedTown($"No room for the {item.Quality} {item.Class}: to town to sell.");
@@ -2639,6 +2639,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public void DrinkIfNeeded(MainPlayer player)
     {
         GoRepairWhenBroken(player);
+        if (NoPotions)
+        {
+            FleeWithoutPotions(player);
+            return;
+        }
+
         _lifeSeen.Enqueue((DateTime.UtcNow, player.LifePercent ?? 100));
         while (_lifeSeen.Count > 0 && DateTime.UtcNow - _lifeSeen.Peek().At > TimeSpan.FromSeconds(3))
             _lifeSeen.Dequeue();
@@ -3032,6 +3038,28 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         _nextBrokenCheck = DateTime.UtcNow.AddMinutes(2);
         throw new NeedTown($"Her {broken.Class} is broken: to town to repair it.");
+    }
+
+    /// <summary>
+    /// Gold farming: no potion bought or drunk (they cost what the farming earns). Low life or mana sends her to town by
+    /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
+    /// </summary>
+    public bool NoPotions { get; set; }
+
+    private void FleeWithoutPotions(MainPlayer player)
+    {
+        if (_retreating || Healers.ContainsKey(player.Area))
+            return;
+        var life = player.LifePercent ?? 100;
+        var mana = player.ManaPercent ?? 100;
+        if (life < LeaveBelowLife && Enemies(player.Position, 15).Any())
+            throw new LowLife($"Life is at {life}% (no potions while gold farming).");
+        if (life < 50 || mana < 10)
+        {
+            if (TownPortals() == 0)
+                throw new LowLife($"Life {life}%, mana {mana}%, no potions while gold farming and no town portal.");
+            throw new NeedTown($"Life {life}%, mana {mana}%: no potions while gold farming, to town to heal.");
+        }
     }
 
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
