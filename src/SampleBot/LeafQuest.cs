@@ -33,13 +33,13 @@ internal sealed class LeafQuest : IQuest
             return true;
         if (DateTime.UtcNow < _retryAt)
             return true;
-        // Gold first (the staff and its upkeep): below 50,000, gold farming before it; not once the staff is bought (the
-        // runes cost nothing: buying it took her under 50,000, and she went back to farming).
+        // Gold first (the staff): below GoldFarmQuest.StopAt, gold farming before it; not once the staff is bought (the
+        // runes cost nothing: buying it took her under the mark, and she went back to farming).
         var inventory = bot.Reader.ReadInventory();
         if (inventory.Gold + inventory.StashGold.Sum() < GoldFarmQuest.StopAt
             && !inventory.Items.Any(i => (i.IsRuneword && Staves.Contains(i.Class)) || (i.Location == ItemLocation.Inventory && IsBase(i))))
         {
-            GoldFarmQuest.Request("the Leaf staff waits for 50,000 gold");
+            GoldFarmQuest.Request($"the Leaf staff waits for {GoldFarmQuest.StopAt:N0} gold");
             return true;
         }
         return bot.Reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && i.IsRuneword

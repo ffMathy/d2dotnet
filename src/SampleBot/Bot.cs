@@ -2621,6 +2621,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             && !_retreating && (DateTime.UtcNow > _nextSellingTrip || NoPotions) && TownPortals() > 0)
         {
             _nextSellingTrip = DateTime.UtcNow.AddMinutes(5);
+            // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
+            // errand, began the quest over: the waypoint, the level explored again from its first room).
+            if (SellingTrip($"No room for the {item.Quality} {item.Class}"))
+                return TownChores.FitsKeepingReserve(reader.ReadInventory().Items, width, height)
+                       || (width * height <= 2 && TownChores.Fits(reader.ReadInventory().Items, width, height));
             throw new NeedTown($"No room for the {item.Quality} {item.Class}: to town to sell.");
         }
 
@@ -2630,6 +2635,24 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // Potions carried in the inventory besides the belt, at most.
     private const int PotionReserve = 11;
     private DateTime _nextSellingTrip = DateTime.MinValue;
+
+    /// <summary>
+    /// By town portal to town, the loot sold (see <see cref="TownChores.SellingVisit"/>), and back through the same
+    /// portal. True when she is back where she was; false when she did not get to town (nothing changed). Stuck in town
+    /// (the portal back failed): a town errand, so the quest goes on from town.
+    /// </summary>
+    private bool SellingTrip(string why)
+    {
+        var area = Player().Area;
+        Log($"{why}: to town to sell, and back by the portal.");
+        if (area == Town || !TownPortalHome())
+            return false;
+        new TownChores(this, new GameUi(this), Items).SellingVisit();
+        if (!TakePortalBack(area))
+            throw new NeedTown($"{why}: sold, but the portal back to {area} did not take her.");
+        Log($"Back in {area} after selling: picking up on.");
+        return true;
+    }
     private DateTime _lastFleeToTown = DateTime.MinValue;
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>

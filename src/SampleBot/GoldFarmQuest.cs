@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 /// <summary>
 /// Gold farming: with less than 10,000 gold (carried and stashed) above level 10, the guide's farming spots of her
-/// difficulty are cleared (their loot picked up and sold) until she has 50,000. Nothing else goes on meanwhile: broke, she
+/// difficulty are cleared (their loot picked up and sold) until she has 5,000. Nothing else goes on meanwhile: broke, she
 /// cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the guides' one (SegmentNext,
 /// "Best Farming Areas by Level", read 2026-11-30) with the highest monster level she can clear (her level less 2), the
 /// lowest when none is: items and gold drops grow with the monster level, and selling items is the guides' main source
@@ -11,9 +11,10 @@ using D2Dotnet.Game;
 /// </summary>
 internal sealed class GoldFarmQuest : IQuest
 {
-    // Everything waits for gold: below 10,000 past level 10, farmed to 50,000 before anything else (quests, rewards,
+    // Everything waits for gold: below 1,000 past level 10, farmed to 5,000 before anything else (quests, rewards,
     // waypoints, the Leaf staff); then played on until it falls below 10,000 again.
-    public const int StartBelow = 10_000, StopAt = 50_000, FromLevel = 11;
+    // (5,000, not 50,000: the user's call; the Leaf staff costs about 1,000.)
+    public const int StartBelow = 1_000, StopAt = 5_000, FromLevel = 11;
 
     // Something to buy is waiting for gold (the Leaf staff): farming until StopAt.
     private static bool _requested;

@@ -112,6 +112,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Shop.BuyPotions(bot, ui);
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
+            MergeKeys();
             PackInventory();
             KeepReserve();
             CorpseGuard.RememberGear(bot);
@@ -176,6 +177,78 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
             if (opened)
                 Bot.Log($"Inventory packed: {FreeCells()} cells free, a 2x4 block {(HasReserve(Carried()) ? "free" : "not free")}.");
+        }
+        finally
+        {
+            if (opened)
+                ClosePanels();
+        }
+    }
+
+    /// <summary>
+    /// A short visit for a selling trip (no room left for loot): identified, sold, packed, the gold stashed; then back
+    /// through the portal to the loot.
+    /// </summary>
+    public void SellingVisit()
+    {
+        try
+        {
+            Identify();
+            Sell();
+            bot.CloseDialog();
+            MergeKeys();
+            PackInventory();
+            StashGold();
+        }
+        finally
+        {
+            bot.CloseDialog();
+            ClosePanels();
+            bot.ClearCursor();
+        }
+    }
+
+    /// <summary>
+    /// Key stacks put together (three stacks of a few keys took three cells): the smallest stack dropped on another,
+    /// which the game merges up to 12, while that saves a cell.
+    /// </summary>
+    public void MergeKeys()
+    {
+        static int Count(Item i) => i.GetStat(StatId.Quantity) ?? 1;
+        var opened = false;
+        try
+        {
+            for (var round = 0; round < 6; round++)
+            {
+                var keys = Carried().Where(i => i.Class == ItemId.Key).OrderBy(Count).ToList();
+                // Fewer stacks possible only while the keys fit in one stack fewer (12 a stack).
+                if (keys.Count < 2 || keys.Sum(Count) > 12 * (keys.Count - 1))
+                    break;
+                var from = keys[0];
+                var onto = keys.Skip(1).First(k => Count(k) < 12);
+                if (!opened)
+                {
+                    bot.ClosePanels();
+                    OpenInventory();
+                    opened = true;
+                }
+
+                ui.ClickRightPanel(CentreOf(from));
+                if (!Wait(() => OnCursor()?.Id == from.Id, 1.5))
+                    break;
+                ui.ClickRightPanel(CentreOf(onto));
+                Wait(() => OnCursor() is null, 1.5);
+                if (OnCursor() is not null)
+                {
+                    // (The other stack full after all: the rest back where it was.)
+                    ui.ClickRightPanel(CentreOf(from));
+                    Wait(() => OnCursor() is null, 1.5);
+                    bot.ClearCursor();
+                    break;
+                }
+
+                Bot.Log($"Keys: {Count(from)} put onto a stack of {Count(onto)}.");
+            }
         }
         finally
         {
@@ -875,7 +948,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // Loose scrolls beside their tome: they only take cells.
         var looseScrolls = Carried().Where(i => ItemRules.IsLooseScroll(i, Carried(), full: false)).ToList();
         toSell.AddRange(looseScrolls);
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && looseScrolls.Count == 0))
+        // Clutter: gems beyond two (two are for the cube's rejuvenations), the best kept; thawing potions and antidotes
+        // beyond what the bosses ahead call for (four thawing potions carried on long after Duriel was dead).
+        var clutter = Carried().Where(i => i.IsChippedGem || i.IsStandardGem).OrderByDescending(i => i.IsStandardGem).Skip(2)
+            .Concat(Carried().Where(i => i.IsThawingPotion).Skip(Shop.Thawings(bot)))
+            .Concat(Carried().Where(i => i.IsAntidotePotion).Skip(Shop.Antidotes(bot)))
+            .ToList();
+        toSell.AddRange(clutter.Where(c => toSell.All(t => t.Id != c.Id)));
+        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && looseScrolls.Count == 0 && clutter.Count == 0))
             return;
 
         var vendor = bot.Town switch
