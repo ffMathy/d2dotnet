@@ -135,8 +135,10 @@ internal sealed class RewardsQuest(ActId act) : IQuest
         Thread.Sleep(500);
         bot.ClosePanels();
         bot.ClearCursor();
-        var after = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id);
-        Bot.Log($"Imbued: the {item.Class} is {after?.Quality.ToString() ?? "gone"} now.");
-        return !Waiting(bot, QuestId.Act1ToolsOfTheTrade);
+        // The imbued item comes back as a new unit (a new id), rare; the quest log may still say the reward waits a while.
+        var rare = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Class == item.Class && i.Quality == ItemQuality.Rare
+            && i.Location is ItemLocation.Inventory or ItemLocation.Equipped or ItemLocation.Cursor);
+        Bot.Log(rare is not null ? $"Imbued: the {item.Class} came back rare." : $"Imbued: no rare {item.Class} came back.");
+        return rare is not null || !Waiting(bot, QuestId.Act1ToolsOfTheTrade);
     }
 }
