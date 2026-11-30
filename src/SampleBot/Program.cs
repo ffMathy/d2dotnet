@@ -41,6 +41,14 @@ if (Environment.GetEnvironmentVariable("D2_LAYOUT") is { Length: > 0 } layoutNam
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_FILES") is { Length: > 0 } folder)
+{
+    // Lists the game's files under a folder (data/hd/ui/fonts...).
+    foreach (var file in game.Files.EnumerateFiles(folder))
+        Console.WriteLine(file);
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_COLUMNS") is { Length: > 0 } tableName)
 {
     Console.WriteLine(string.Join(", ", game.Data.GetRequiredTable(tableName).Columns));
@@ -196,7 +204,8 @@ var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();
 // What the bot does, where and why, over the game (a click-through window of the bot's own).
-Overlay.Start(window.Handle);
+Overlay.Start(window.Handle, game.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf"),
+    game.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf"));
 if (trail)
     bot.StartTrail(seconds: 3);
 

@@ -3168,7 +3168,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     {
         _lastLog = DateTime.UtcNow;
         if (!message.StartsWith("Screenshot:", StringComparison.Ordinal))
-            Overlay.LastLog = message;
+            Overlay.Add(message);
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
     }
 

@@ -13,16 +13,47 @@ internal static class Overlay
     /// <summary>Why: the quest (or errand) the bot is on.</summary>
     public static string Quest { get; set; } = "";
 
-    /// <summary>The last line logged.</summary>
-    public static string LastLog { get; set; } = "";
+    // The last lines logged (screenshot lines left out), newest last.
+    private static readonly Queue<string> Recent = new();
+    private const int RecentLines = 8;
 
-    /// <summary>Shows the overlay over the game window (on a thread of its own).</summary>
-    public static void Start(nint game)
+    /// <summary>The last line logged.</summary>
+    public static string LastLog
+    {
+        get
+        {
+            lock (Recent)
+                return Recent.LastOrDefault() ?? "";
+        }
+    }
+
+    /// <summary>Adds a logged line to the overlay's log.</summary>
+    public static void Add(string line)
+    {
+        lock (Recent)
+        {
+            Recent.Enqueue($"{DateTime.Now:HH:mm:ss}  {line}");
+            while (Recent.Count > RecentLines)
+                Recent.Dequeue();
+        }
+    }
+
+    private static string[] RecentLog()
+    {
+        lock (Recent)
+            return [.. Recent];
+    }
+
+    /// <summary>
+    /// Shows the overlay over the game window (on a thread of its own), in the game's own fonts when given: the text
+    /// font (Formal436BT, data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf).
+    /// </summary>
+    public static void Start(nint game, byte[]? textFont = null, byte[]? titleFont = null)
     {
         var thread = new Thread(() =>
         {
             Application.EnableVisualStyles();
-            Application.Run(new OverlayForm(game));
+            Application.Run(new OverlayForm(game, textFont, titleFont));
         }) { IsBackground = true, Name = "Overlay" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
@@ -33,12 +64,20 @@ internal static class Overlay
         private static readonly Color Key = Color.FromArgb(1, 0, 1);
         private readonly nint _game;
         private readonly System.Windows.Forms.Timer _timer = new() { Interval = 250 };
-        private readonly Font _font = new("Consolas", 11f, FontStyle.Bold);
+        private readonly System.Drawing.Text.PrivateFontCollection _fonts = new();
+        private readonly Font _title;
+        private readonly Font _font;
+        private readonly Font _small;
         private string[] _lines = [];
 
-        public OverlayForm(nint game)
+        public OverlayForm(nint game, byte[]? textFont, byte[]? titleFont)
         {
             _game = game;
+            var text = LoadFont(textFont);
+            var title = LoadFont(titleFont) ?? text;
+            _title = title is null ? new Font("Georgia", 11f, FontStyle.Bold) : new Font(title, 12f, FontStyle.Regular);
+            _font = text is null ? new Font("Georgia", 10f) : new Font(text, 11f, FontStyle.Regular);
+            _small = text is null ? new Font("Georgia", 9f) : new Font(text, 9.5f, FontStyle.Regular);
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -47,6 +86,27 @@ internal static class Overlay
             DoubleBuffered = true;
             _timer.Tick += (_, _) => Follow();
             _timer.Start();
+        }
+
+        // A font from the game's files (kept in memory for as long as the overlay lives); null when it does not load
+        // (an OpenType font with PostScript outlines does not: Exocet).
+        private FontFamily? LoadFont(byte[]? bytes)
+        {
+            if (bytes is not { Length: > 0 })
+                return null;
+            var before = _fonts.Families.Length;
+            var memory = Marshal.AllocCoTaskMem(bytes.Length);
+            Marshal.Copy(bytes, 0, memory, bytes.Length);
+            try
+            {
+                _fonts.AddMemoryFont(memory, bytes.Length);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+
+            return _fonts.Families.Length > before ? _fonts.Families[^1] : null;
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -92,8 +152,9 @@ internal static class Overlay
                 Bounds = bounds;
             if (!Visible)
                 Show();
+            Layer();
 
-            var lines = new[] { $"Quest: {Overlay.Quest}", $"Doing: {Bot.Step}", Overlay.LastLog };
+            var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(RecentLog()).ToArray();
             if (!lines.SequenceEqual(_lines))
             {
                 _lines = lines;
@@ -101,21 +162,58 @@ internal static class Overlay
             }
         }
 
+        // One with the game in the z-order: topmost while the game has the focus (focused, the game covered its owned
+        // overlay), else just above the game window (under whatever covers the game).
+        private void Layer()
+        {
+            var focused = GetForegroundWindow() == _game;
+            if (focused)
+            {
+                if (!_topmost)
+                {
+                    SetWindowPos(Handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+                    _topmost = true;
+                }
+
+                return;
+            }
+
+            if (_topmost)
+            {
+                SetWindowPos(Handle, HwndNoTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+                _topmost = false;
+            }
+
+            // Just above the game: under the window that is above the game (the topmost of the screen when none is).
+            var above = GetWindow(_game, GwHwndPrev);
+            if (above != Handle)
+                SetWindowPos(Handle, above == 0 ? HwndTop : above, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+        }
+
+        private bool _topmost;
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit;
             const int pad = 8;
-            var width = Math.Min(ClientSize.Width - 2 * pad, 900);
-            var heights = _lines.Select(l => (int)Math.Ceiling(g.MeasureString(l, _font, width).Height)).ToArray();
+            // Narrow, out of the way of the play (at most 620 pixels, or 45% of the window); a line too long is cut.
+            var width = Math.Min((int)(ClientSize.Width * 0.45), 620);
+            using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+            // The quest in the title font (the game's gold), the step in white, then the log, newest last, in grey.
+            Font FontOf(int i) => i == 0 ? _title : i == 1 ? _font : _small;
+            var heights = _lines.Select((l, i) => (int)Math.Ceiling(g.MeasureString(l, FontOf(i), width, format).Height) + (i == 1 ? 4 : 0)).ToArray();
             var box = new Rectangle(pad, pad + 40, width + 2 * pad, heights.Sum() + 2 * pad);
-            using var back = new SolidBrush(Color.FromArgb(16, 16, 16));
+            using var back = new SolidBrush(Color.FromArgb(12, 10, 8));
             g.FillRectangle(back, box);
+            using var border = new Pen(Color.FromArgb(90, 75, 45));
+            g.DrawRectangle(border, box);
             var y = box.Y + pad;
             for (var i = 0; i < _lines.Length; i++)
             {
-                using var brush = new SolidBrush(i == 0 ? Color.Gold : i == 1 ? Color.White : Color.LightGray);
-                g.DrawString(_lines[i], _font, brush, new RectangleF(box.X + pad, y, width, heights[i]));
+                var color = i == 0 ? Color.FromArgb(199, 179, 119) : i == 1 ? Color.WhiteSmoke : Color.FromArgb(150, 150, 150);
+                using var brush = new SolidBrush(color);
+                g.DrawString(_lines[i], FontOf(i), brush, new RectangleF(box.X + pad, y, width, heights[i]), format);
                 y += heights[i];
             }
         }
@@ -137,6 +235,18 @@ internal static class Overlay
 
         [DllImport("user32.dll")]
         private static extern nint SetWindowLongPtr(nint window, int index, nint value);
+
+        [DllImport("user32.dll")]
+        private static extern nint GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern nint GetWindow(nint window, uint command);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(nint window, nint insertAfter, int x, int y, int width, int height, uint flags);
+
+        private const uint GwHwndPrev = 3, SwpNoSize = 0x1, SwpNoMove = 0x2, SwpNoActivate = 0x10;
+        private static readonly nint HwndTop = 0, HwndTopmost = -1, HwndNoTopmost = -2;
 
         [DllImport("user32.dll")]
         private static extern bool IsWindow(nint window);
