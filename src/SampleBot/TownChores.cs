@@ -496,13 +496,17 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
     /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
     /// </summary>
+    /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
+    public const int InspectFromGold = 10_000;
+
     public bool InspectShops()
     {
         var inventory = bot.Reader.ReadInventory();
-        if (DateTime.UtcNow < _nextShopInspection || inventory.Gold + inventory.StashGold.Sum() < GoldFarmQuest.StopAt)
+        // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
+        if (DateTime.UtcNow < _nextShopInspection || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
         _nextShopInspection = DateTime.UtcNow.AddMinutes(10);
-        if (inventory.Gold < GoldFarmQuest.StopAt)
+        if (inventory.Gold < InspectFromGold)
             WithdrawGold();
         var bought = false;
         foreach (var vendor in new[] { Smith(), Shop.PotionVendor(bot.Town) }.Distinct())
@@ -521,9 +525,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 double Worn(Slot slot) => equipped.Where(e => rules.SlotOf(e) == slot).Select(e => rules.Score(e, player.Class) ?? 0).DefaultIfEmpty(0).Min();
                 var forHer = goods.Where(g => rules.IsUpgrade(g, player, equipped) && (rules.Score(g, player.Class) ?? 0) >= Worn(rules.SlotOf(g)) + 5)
                     .GroupBy(g => rules.SlotOf(g)).Select(s => s.MaxBy(g => rules.Score(g, player.Class) ?? 0)!);
+                // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
+                // at each visit, 11,500 gold in 40 minutes.)
+                double HisWorn(Slot slot) => wears.Where(w => mercenary is not null && rules.MercenarySlotOf(w, mercenary.Class) == slot)
+                    .Select(w => rules.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Min();
                 var forMercenary = mercenary is null
                     ? []
-                    : goods.Where(g => rules.IsMercenaryUpgrade(g, mercenary, wears))
+                    : goods.Where(g => rules.IsMercenaryUpgrade(g, mercenary, wears)
+                                       && (rules.MercenaryScore(g) ?? 0) >= HisWorn(rules.MercenarySlotOf(g, mercenary.Class)) + 5)
                         .GroupBy(g => rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => rules.MercenaryScore(g) ?? 0)!);
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {

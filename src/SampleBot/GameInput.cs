@@ -103,11 +103,15 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     // WM_CHAR: a key message sent (not posted) is never translated into the character a text field reads.
     public void TypeText(string text)
     {
-        // (A character every 80 ms: sent at once, only the first reached the field, "5000" withdrew 5 gold.)
+        // Each character as a real key press brings it: the key down, the character (with the key's scan code), the key
+        // up. (The character alone, at once or 80 or 300 ms apart: only the first reached the field, "5000" withdrew 5.)
         foreach (var c in text)
         {
-            Send(0x0102, c, 1);
-            Thread.Sleep(80);
+            var key = char.ToUpperInvariant(c);
+            Key(key, down: true);
+            Send(0x0102, c, 1 | ((nint)Native.ScanCode(key) << 16));
+            Key(key, down: false);
+            Thread.Sleep(100);
         }
     }
 
