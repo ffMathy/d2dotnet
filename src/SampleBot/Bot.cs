@@ -1007,8 +1007,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         finally
         {
             if (hops > 0 && hopsSince is { } since)
-                Log($"Teleported {hops} times on the way to {target}, one every {(DateTime.UtcNow - since).TotalSeconds / hops:F2} s"
-                    + $" ({teleportMs / hops / 1000:F2} s of it in the cast).");
+            {
+                Log($"Teleported {hops} times on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
+                    + $"between hops {(hops > 1 ? _hopGapMs / (hops - 1) / 1000 : 0):F2} s, {_failedHops} casts that did not move her ({_failedHopMs / 1000:F1} s).");
+                _hopGapMs = _failedHopMs = 0;
+                _failedHops = 0;
+                _lastHopEnd = null;
+            }
         }
     }
 
@@ -1326,7 +1331,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
     /// did not move.
     /// </summary>
-    public bool TeleportTo(Point point)
+    public bool TeleportTo(Point point, bool quick = false)
     {
         var player = Player();
         if (!CanCast(player, SkillId.Teleport))
@@ -1360,7 +1365,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         input.RightClick();
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
         // a walk then started over it.
-        var deadline = DateTime.UtcNow.AddMilliseconds(1500);
+        // (Travelling, 0.8 s: a cast that has not moved her by then failed; else 1.5, for one slowed by Holy Freeze.)
+        var deadline = DateTime.UtcNow.AddMilliseconds(quick ? 800 : 1500);
         while (DateTime.UtcNow < deadline)
         {
             Thread.Sleep(60);
@@ -2932,14 +2938,32 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return reader.ReadMainPlayer()?.Area == area;
     }
 
-    // A teleport, its time added up.
+    // A teleport, its time added up: the cast (one that moved her), the casts that did not, and the gap since the last
+    // one ended (what the walk did between the hops).
     private bool TimedTeleport(Point to, ref double ms)
     {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var moved = TeleportTo(to);
-        ms += watch.Elapsed.TotalMilliseconds;
+        var start = DateTime.UtcNow;
+        if (_lastHopEnd is { } end && start - end < TimeSpan.FromSeconds(10))
+            _hopGapMs += (start - end).TotalMilliseconds;
+        var moved = TeleportTo(to, quick: true);
+        var took = (DateTime.UtcNow - start).TotalMilliseconds;
+        if (moved)
+        {
+            ms += took;
+            _lastHopEnd = DateTime.UtcNow;
+        }
+        else
+        {
+            _failedHopMs += took;
+            _failedHops++;
+        }
+
         return moved;
     }
+
+    private DateTime? _lastHopEnd;
+    private double _hopGapMs, _failedHopMs;
+    private int _failedHops;
 
     // A monster she would fight now in range with a clear line (what ends a walk step early).
     private bool MonsterToFight()
