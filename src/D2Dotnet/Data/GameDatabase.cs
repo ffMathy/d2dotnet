@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using System.Collections.Concurrent;
 using D2Dotnet.Files;
 
@@ -135,6 +136,38 @@ public sealed class GameDatabase
 
     /// <summary>skills.txt by <see cref="SkillId"/>.</summary>
     public GameTable<SkillId, SkillInfo> Skills => _skills.Value;
+
+    /// <summary>
+    /// missiles.txt by missile class (a missile unit's class): its <c>*ID</c> or <c>Id</c> column when it has one, else
+    /// the row's place. Empty when the game has no such file.
+    /// </summary>
+    public IReadOnlyDictionary<int, MissileInfo> Missiles => _missiles ??= LoadMissiles();
+
+    private IReadOnlyDictionary<int, MissileInfo>? _missiles;
+
+    private IReadOnlyDictionary<int, MissileInfo> LoadMissiles()
+    {
+        var table = GetTable("missiles");
+        if (table is null)
+            return new Dictionary<int, MissileInfo>();
+        var id = table.FindColumn("*ID", "Id", "*Id");
+        var name = table.FindColumn("Missile");
+        var velocity = table.FindColumn("Vel");
+        var element = table.FindColumn("EType");
+        var missiles = new Dictionary<int, MissileInfo>();
+        for (var row = 0; row < table.RowCount; row++)
+        {
+            if (name < 0 || table.IsEmpty(row, name))
+                continue;
+            var key = id >= 0 && table.TryGetInt64(row, id, out var value) ? (int)value : row;
+            missiles.TryAdd(key, new MissileInfo(
+                table.GetString(row, name),
+                velocity >= 0 ? table.GetInt32(row, velocity) : 0,
+                element >= 0 ? table.GetString(row, element) : ""));
+        }
+
+        return missiles;
+    }
 
     /// <summary>skilldesc.txt by <see cref="SkillDescriptionInfo.Name"/> (what <see cref="SkillInfo.Description"/> names).</summary>
     public GameTable<string, SkillDescriptionInfo> SkillDescriptions => _skillDescriptions.Value;

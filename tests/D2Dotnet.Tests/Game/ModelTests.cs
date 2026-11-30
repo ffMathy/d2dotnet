@@ -426,3 +426,16 @@ public class GameSnapshotTests
     [InlineData(QuestId.Act5EveOfDestruction, ActId.Act5)]
     public void Quest_IsInTheActOfItsQuestLog(QuestId quest, ActId act) => Assert.Equal(act, quest.Act());
 }
+
+public class MissileTests
+{
+    [Fact]
+    public void IsGroundFire_IsFireThatDoesNotMove()
+    {
+        Assert.True(new MissileInfo("firewall", 0, "fire").IsGroundFire);
+        Assert.True(new MissileInfo("firewall", 0, "Fire").IsGroundFire);
+        Assert.False(new MissileInfo("fireball", 12, "fire").IsGroundFire); // flies
+        Assert.False(new MissileInfo("glacialspike", 0, "cold").IsGroundFire); // not fire
+        Assert.False(new MissileInfo("arrow", 0, "").IsGroundFire);
+    }
+}

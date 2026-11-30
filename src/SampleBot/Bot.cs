@@ -1719,6 +1719,58 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // Subtiles either side of a missile's line where a monster is hit instead of the target (a monster is about 2 wide).
     private const double InTheWayWidth = 1.6;
 
+    // ---- Fire on the ground ----
+
+    // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
+    private static readonly HashSet<string> OwnFire = new(StringComparer.OrdinalIgnoreCase) { "firewall", "firewallmaker", "blaze", "meteorfire" };
+
+    private readonly HashSet<string> _fireSeen = [];
+
+    /// <summary>
+    /// Where enemy fire lies on the ground within 20 of her (missiles.txt fire that stays where it is: fire walls,
+    /// burning ground); a sorceress's own is left out. Each kind is logged the first time it is seen.
+    /// </summary>
+    public IReadOnlyList<Point> GroundFire()
+    {
+        var player = Player();
+        var own = player.Class == CharacterClass.Sorceress;
+        var fire = new List<Point>();
+        foreach (var missile in reader.ReadMissiles())
+        {
+            if (Distance(missile.Position, player.Position) > 20)
+                break; // (nearest first)
+            if (!missile.IsGroundFire || (own && missile.Name is { } name && OwnFire.Contains(name)))
+                continue;
+            if (_fireSeen.Add(missile.Name ?? missile.Class.ToString()))
+                Log($"Fire on the ground: {missile.Name ?? $"missile {missile.Class}"} at {missile.Position} ({Distance(missile.Position, player.Position):F0} from her).");
+            fire.Add(missile.Position);
+        }
+
+        return fire;
+    }
+
+    // True when a spot is within 3 of fire on the ground.
+    private static bool InFire(Point p, IReadOnlyList<Point> fire) => fire.Any(f => Distance(p, f) < 3);
+
+    /// <summary>
+    /// Out of fire on the ground when she stands within 2 of it: to the nearest spot 4 or more from any (walked, else
+    /// teleported). True when she moved.
+    /// </summary>
+    public bool StepOutOfFire(MainPlayer player)
+    {
+        var fire = GroundFire();
+        if (!fire.Any(f => Distance(f, player.Position) <= 2))
+            return false;
+        var grid = GridHere();
+        if (grid.FindPathTo(player.Position, p => fire.All(f => Distance(p, f) >= 4), maxLength: 20) is not { Count: > 1 } way)
+            return false;
+        Log($"Standing in fire at {player.Position}: stepping out to {way[^1]}.");
+        Step = "out of the fire";
+        if (!MoveTo(way[^1]) && CanCast(Player(), SkillId.Teleport))
+            TeleportTo(way[^1], quick: true);
+        return true;
+    }
+
     /// <summary>
     /// The way to the nearest place from which the target can be shot (no wall and no other monster in the line, no
     /// monster within 3 subtiles, within <paramref name="castRange"/> of it), at most 15 steps; null when there is none.
@@ -1726,9 +1778,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public IReadOnlyList<Point>? WayToClearShot(MapGrid grid, Monster target, IReadOnlyList<Monster> enemies, int castRange = CastRange - 1)
     {
         var others = enemies.Where(e => e.Id != target.Id).ToList();
+        var fire = GroundFire();
         return grid.FindPathTo(Player().Position, p =>
             Distance(p, target.Position) is var d && d <= castRange && d >= 8
-            && others.All(e => Distance(p, e.Position) >= 3)
+            && others.All(e => Distance(p, e.Position) >= 3) && !InFire(p, fire)
             && grid.IsLineClear(p, target.Position, MissileHalfWidth)
             && InTheWay(p, target, others) is null, maxLength: 15);
     }
@@ -1744,6 +1797,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var castsWithoutDamage = 0;
         var movesWithoutAttack = 0;
         var shockSteps = 0;
+        var fireSteps = 0;
         var kites = 0;
         var drainerKites = 0;
         var bossKites = 0;
@@ -1796,6 +1850,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 outcome = reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
                 break;
+            }
+
+            // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
+            if (fireSteps < 8 && StepOutOfFire(player))
+            {
+                fireSteps++;
+                continue;
             }
 
             if (IsImmune(player, monster))
@@ -1950,6 +2011,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
             // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
             var drainerClose = AttackUsesMana(player) && Enemies(player.Position, 12).Any(DrainsMana);
+            var fire = GroundFire();
             // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
             // player fights a melee boss such as the Smith; the others a few times a fight.
             // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
@@ -1967,7 +2029,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if ((kites < kiteLimit && (Enemies(player.Position, 4).Any() || bossNear.Count > 0) || drainerKites < 20 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
                 && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 14 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
-                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
+                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && !InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
             {
                 if (drainerClose)
                     drainerKites++;

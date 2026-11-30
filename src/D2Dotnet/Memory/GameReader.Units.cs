@@ -13,6 +13,7 @@ public sealed partial class GameReader
     internal const nuint ObjectTable = 2 * 1024;
     internal const nuint ItemTable = 4 * 1024;
     internal const nuint TileTable = 5 * 1024;
+    internal const nuint MissileTable = 3 * 1024;
 
     // A monster unit's mode (+0x0C) while it dies and once it is dead.
     internal const uint MonsterModeDeath = 0;
@@ -49,6 +50,39 @@ public sealed partial class GameReader
 
     /// <summary>The objects (unit type 2) of the object unit table, nearest to the player first.</summary>
     public IReadOnlyList<GameObject> ReadObjects() => ReadObjects(PlayerPosition(), ReadHover());
+
+    /// <summary>
+    /// The missiles in the game (bolts in flight, fire on the ground), nearest the player first; each named from
+    /// missiles.txt, with <see cref="Missile.IsGroundFire"/> for fire that stays where it is.
+    /// </summary>
+    public IReadOnlyList<Missile> ReadMissiles()
+    {
+        var missiles = new List<Missile>();
+        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MissileTable)))
+        {
+            unchecked
+            {
+                if (Process.ReadUInt32(unit + 0x00) != (uint)UnitType.Missile)
+                    continue;
+                var missileClass = (int)Process.ReadUInt32(unit + 0x04);
+                var id = new UnitId(Process.ReadUInt32(unit + 0x08));
+                // A missile moves like a monster: the dynamic path's whole-subtile position.
+                var path = Process.ReadPointer(unit + 0x38);
+                var position = new Point(Process.ReadUInt16(path + 0x02), Process.ReadUInt16(path + 0x06));
+                var info = Database.Missiles.GetValueOrDefault(missileClass);
+                missiles.Add(new Missile
+                {
+                    Id = id,
+                    Class = missileClass,
+                    Name = info?.Name,
+                    Position = position,
+                    IsGroundFire = info?.IsGroundFire ?? false,
+                });
+            }
+        }
+
+        return NearestFirst(missiles, m => m.Position, PlayerPosition());
+    }
 
     /// <summary>
     /// The level warps near the player (stairs, ladders, cave mouths: the game's tile units), nearest first: where each
