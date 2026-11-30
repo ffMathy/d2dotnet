@@ -149,11 +149,14 @@ internal sealed class MephistoQuest : IQuest
 
         Bot.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
         bot.TravelTo(AreaId.DuranceOfHateLevel3);
-        // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
-        bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 25, fight: true);
-        bot.TopUpMana(80);
-        bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 4, fight: true);
         Monster? Mephisto() => bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsEnemy && m.Class == MonsterId.Mephisto);
+        // (The walk stops once he is near: fought on the way, he is not lured.)
+        bool Near() => Mephisto() is { } m && Bot.Distance(bot.Player().Position, m.Position) <= 40;
+        // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
+        bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 25, fight: true, until: Near);
+        bot.TopUpMana(80);
+        if (!Near())
+            bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 4, fight: true, until: Near);
         var lured = false;
         for (var round = 0; round < 5 && !lured; round++)
         {

@@ -2031,9 +2031,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var items = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
-        // Her own portal standing in this level (opened on arriving at an act boss): into it, no cast under the blows.
+        // Her own portal standing near (opened on meeting an act boss): into it, no cast under the blows. Farther off a
+        // new one here is quicker (26 steps to the old one under Mephisto's lightning, and she died on the way).
         var here = Player();
-        if (OwnPortalHere(here, 40) is { } standing)
+        if (OwnPortalHere(here, 12) is { } standing)
         {
             Step = "into her standing town portal";
             Log($"To her town portal standing at {standing.Position} ({Distance(here.Position, standing.Position):F0} away).");
@@ -2508,7 +2509,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
         // her from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
         // short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
-        var nearBosses = !_retreating && life < 70 && HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null
+        var nearBosses = !_retreating && life < 70 && CanHitAndRun(player)
             ? Enemies(player.Position, 30).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList()
             : [];
         if (nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0))
@@ -2523,8 +2524,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (life < LeaveBelowLife)
             {
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
-                if (HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null)
-                    throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through her standing portal.");
+                if (CanHitAndRun(player))
+                    throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
                 throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             }
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
@@ -2661,6 +2662,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private DateTime _lastRejuvenation = DateTime.MinValue;
+
+    // In a hit-and-run level with her portal standing (anywhere in it) or a scroll for a new one: out by portal, not
+    // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).
+    private bool CanHitAndRun(MainPlayer player) =>
+        HitAndRun.Contains(player.Area) && (OwnPortalHere(player, 400) is not null || TownPortals() > 0);
 
     /// <summary>
     /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the teleports of Mephisto's moat
