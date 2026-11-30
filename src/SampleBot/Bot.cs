@@ -2779,6 +2779,31 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     /// <summary>Runs back to the act's town without fighting (low life and nothing to drink), and heals there.</summary>
+    /// <summary>
+    /// Waits to be in <paramref name="area"/>, skipping an act's closing cinematic on the way (Space every 3 seconds
+    /// while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
+    /// four minutes while the bot tried to walk on.
+    /// </summary>
+    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+        var nextSkip = DateTime.UtcNow.AddSeconds(2);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (reader.ReadMainPlayer()?.Area == area || done?.Invoke() == true)
+                return true;
+            if (DateTime.UtcNow >= nextSkip && !reader.ReadMenus().NpcInteract && !reader.ReadMenus().LoadingScreen)
+            {
+                input.PressKey(0x20);
+                nextSkip = DateTime.UtcNow.AddSeconds(3);
+            }
+
+            Thread.Sleep(200);
+        }
+
+        return reader.ReadMainPlayer()?.Area == area;
+    }
+
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
     public bool QuickReturn { get; set; }
 

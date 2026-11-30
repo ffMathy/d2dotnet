@@ -256,9 +256,14 @@ internal sealed class HellGateQuest : IQuest
     {
         Bot.Log("To the Pandemonium Fortress through the Hell Gate.");
         bot.TravelTo(AreaId.DuranceOfHateLevel3);
+        bool Through() => bot.Reader.ReadMainPlayer()?.Area != AreaId.DuranceOfHateLevel3 || bot.Reader.ReadMenus().LoadingScreen;
+        // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
-            bot.WalkTo(bot.GridHere(), gate, arriveWithin: 6, fight: true);
-        if (!bot.UseObject(ObjectId.HellGate, until: () => bot.Reader.ReadMainPlayer()?.Area == AreaId.PandemoniumFortress))
+            bot.WalkTo(bot.GridHere(), gate, arriveWithin: 8, fight: true,
+                until: () => Through() || bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.HellGate && Bot.Distance(bot.Player().Position, o.Position) < 10));
+        if (!Through())
+            bot.UseObject(ObjectId.HellGate, until: Through);
+        if (!bot.WaitThroughCinematic(AreaId.PandemoniumFortress))
             throw new Stuck("Could not take the Hell Gate.");
         bot.WaitForArea(AreaId.PandemoniumFortress, seconds: 20);
         bot.Proof("in the Pandemonium Fortress");
