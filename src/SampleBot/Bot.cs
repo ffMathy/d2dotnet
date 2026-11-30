@@ -839,162 +839,174 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var failures = 0;
         var near = 0;
         var fightThrough = 0;
-        while (Distance(Player().Position, target) > arriveWithin && until?.Invoke() != true)
+        var hops = 0;
+        DateTime? hopsSince = null;
+        try
         {
-            // A click near an NPC can open their dialog, which then takes the clicks: close it.
-            if (reader.ReadMenus().IsAnyPanelOpen)
-                ClosePanels();
-
-            // MoveTo counts 3 subtiles as there: closer than that, a few tries are enough (else this loops for ever).
-            if (Distance(Player().Position, target) <= 3 && ++near > 3)
-                return;
-
-            if (fight)
+            while (Distance(Player().Position, target) > arriveWithin && until?.Invoke() != true)
             {
-                // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is
-                // blocked (then everything close).
-                var me = Player();
-                // (Or being hurt: what is run past still shoots from behind, the skeleton mages of the Jail.)
-                // (Or hit on the way, by whatever it was: one passed over as too low to be worth it hits back all the same.)
-                var hemmed = failures > 0 || Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || _hitWhileWalking;
-                if (_hitWhileWalking)
-                    Log($"Hit while walking (life {me.LifePercent}%): fighting back.");
-                _hitWhileWalking = false;
-                if (!_travelling || hemmed)
-                    FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
-                else if (!TeleportTravel(me))
-                    FightNearby(FightRange, m => GivesExperience(me, m));
-                Step = $"walking to {target} (picking up)";
-                PickUpNearby();
-                // (Hopping by teleport: no detours to chests and shrines, no belt refills between the hops.)
-                if (!TeleportTravel(Player()))
+                // A click near an NPC can open their dialog, which then takes the clicks: close it.
+                if (reader.ReadMenus().IsAnyPanelOpen)
+                    ClosePanels();
+
+                // MoveTo counts 3 subtiles as there: closer than that, a few tries are enough (else this loops for ever).
+                if (Distance(Player().Position, target) <= 3 && ++near > 3)
+                    return;
+
+                if (fight)
                 {
-                    Step = $"walking to {target} (chests and shrines)";
-                    UseNearbyObjects();
-                    Step = $"walking to {target} (refilling the belt)";
-                    RefillBeltWhenQuiet();
-                }
-            }
-
-            // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
-            if (grid.LevelAt(Player().Position) is null)
-                return;
-            Step = $"walking to {target} (finding the path)";
-
-            // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
-            foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
-            {
-                // A door that would not open (the game never takes a click on it: one in Andariel's level) is a wall.
-                if (_stuckDoors.Contains((Player().Area, door.Position)) && door.Mode != 2)
-                    grid.Block(door.Position, radius: 2);
-                else
-                    grid.Open(door.Position, radius: 2);
-            }
-
-            // Not fighting (a retreat): keep away from the monsters where the map leaves room.
-            var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
-            var path = (dangers.Count > 0 ? grid.FindPath(Player().Position, target, p => Danger(p, dangers)) : grid.FindPath(Player().Position, target))
-                ?? throw new Stuck($"No path from {Player().Position} to {target}.");
-            // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
-            // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
-            if (Distance(path[^1], Player().Position) <= 3)
-                return;
-            // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
-            // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
-            if (fight && fightThrough < 3 && MonstersOnWay(grid, path, target) is { } walled)
-            {
-                if (walled.Around is { } around)
-                {
-                    path = around;
-                }
-                else
-                {
-                    fightThrough++;
-                    Log($"The way to {target} is walled off by {walled.Count} monsters: fighting through.");
-                    FightNearby(12);
-                    continue;
-                }
-            }
-
-            // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
-            // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
-            if (TeleportTravel(Player()) && path.Count > 12
-                && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
-                && TeleportTo(hop))
-            {
-                failures = 0;
-                continue;
-            }
-
-            var step = path[Math.Min(StepLength, path.Count - 1)];
-            OpenDoorInWay(path);
-            Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
-            if (FollowPath(path, StepLength, fight && !TeleportTravel(Player()) ? MonsterToFight : null))
-            {
-                failures = 0;
-            }
-            else if (++failures >= 10)
-            {
-                Screenshot("stuck");
-                throw new Stuck($"Stuck at {Player().Position} on the way to {target}.");
-            }
-            else if (failures % 3 == 0 && !_openingDoor
-                     && reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(Player().Position, o.Position) <= 6)
-                         .MinBy(o => Distance(Player().Position, o.Position)) is { } door)
-            {
-                // A closed door is what is in the way.
-                Log($"Blocked by a {door.Class}: opening it.");
-                _openingDoor = true;
-                try
-                {
-                    UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
-                }
-                finally
-                {
-                    _openingDoor = false;
-                }
-            }
-            else if (failures % 3 == 0 && CanCast(Player(), SkillId.Teleport)
-                     && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
-                     && TeleportTo(beyond))
-            {
-                // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
-                // walked into for five minutes): teleported over it, along the path.
-                failures = 0;
-                Log($"Blocked: teleported over it to {beyond}.");
-            }
-            else if (failures % 3 == 0)
-            {
-                // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
-                // direction, and go round the spot.
-                var here = Player().Position;
-                var ahead = path[Math.Min(3, path.Count - 1)];
-                // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
-                // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
-                var mercenaryInWay = reader.ReadMonsters().Any(m => m.IsMercenary && Distance(m.Position, here) <= 4
-                    && Distance(m.Position, ahead) < Distance(here, ahead));
-                if (!mercenaryInWay)
-                    grid.Block(ahead, radius: 1);
-                var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
-                var length = Math.Max(1, Math.Sqrt(ax * ax + ay * ay));
-                var straightBack = new Point(here.X - (int)Math.Round(ax / length * 8), here.Y - (int)Math.Round(ay / length * 8));
-                var back = (mercenaryInWay && grid.IsWalkable(straightBack) ? [straightBack] : Array.Empty<Point>())
-                    .Concat(new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5) }
-                        .Select(d => new Point(here.X + d.Item1, here.Y + d.Item2))
-                        .Where(grid.IsWalkable)
-                        .OrderBy(p => mercenaryInWay ? -Distance(p, ahead) : Random.Shared.Next()))
-                    .FirstOrDefault();
-                if (back != default)
-                {
-                    MoveTo(back);
-                    if (mercenaryInWay)
+                    // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is
+                    // blocked (then everything close).
+                    var me = Player();
+                    // (Or being hurt: what is run past still shoots from behind, the skeleton mages of the Jail.)
+                    // (Or hit on the way, by whatever it was: one passed over as too low to be worth it hits back all the same.)
+                    var hemmed = failures > 0 || Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || _hitWhileWalking;
+                    if (_hitWhileWalking)
+                        Log($"Hit while walking (life {me.LifePercent}%): fighting back.");
+                    _hitWhileWalking = false;
+                    if (!_travelling || hemmed)
+                        FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
+                    else if (!TeleportTravel(me))
+                        FightNearby(FightRange, m => GivesExperience(me, m));
+                    Step = $"walking to {target} (picking up)";
+                    PickUpNearby();
+                    // (Hopping by teleport: no detours to chests and shrines, no belt refills between the hops.)
+                    if (!TeleportTravel(Player()))
                     {
-                        Log("Her mercenary is in the way: backing off for him to follow.");
-                        Thread.Sleep(800);
+                        Step = $"walking to {target} (chests and shrines)";
+                        UseNearbyObjects();
+                        Step = $"walking to {target} (refilling the belt)";
+                        RefillBeltWhenQuiet();
                     }
                 }
-                Log($"Blocked at {here}: going round.");
+
+                // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
+                if (grid.LevelAt(Player().Position) is null)
+                    return;
+                Step = $"walking to {target} (finding the path)";
+
+                // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
+                foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
+                {
+                    // A door that would not open (the game never takes a click on it: one in Andariel's level) is a wall.
+                    if (_stuckDoors.Contains((Player().Area, door.Position)) && door.Mode != 2)
+                        grid.Block(door.Position, radius: 2);
+                    else
+                        grid.Open(door.Position, radius: 2);
+                }
+
+                // Not fighting (a retreat): keep away from the monsters where the map leaves room.
+                var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
+                var path = (dangers.Count > 0 ? grid.FindPath(Player().Position, target, p => Danger(p, dangers)) : grid.FindPath(Player().Position, target))
+                    ?? throw new Stuck($"No path from {Player().Position} to {target}.");
+                // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
+                // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
+                if (Distance(path[^1], Player().Position) <= 3)
+                    return;
+                // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
+                // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
+                if (fight && fightThrough < 3 && MonstersOnWay(grid, path, target) is { } walled)
+                {
+                    if (walled.Around is { } around)
+                    {
+                        path = around;
+                    }
+                    else
+                    {
+                        fightThrough++;
+                        Log($"The way to {target} is walled off by {walled.Count} monsters: fighting through.");
+                        FightNearby(12);
+                        continue;
+                    }
+                }
+
+                // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
+                // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
+                if (TeleportTravel(Player()) && path.Count > 12
+                    && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
+                    && TeleportTo(hop))
+                {
+                    failures = 0;
+                    hops++;
+                    hopsSince ??= DateTime.UtcNow;
+                    continue;
+                }
+
+                var step = path[Math.Min(StepLength, path.Count - 1)];
+                OpenDoorInWay(path);
+                Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                if (FollowPath(path, StepLength, fight && !TeleportTravel(Player()) ? MonsterToFight : null))
+                {
+                    failures = 0;
+                }
+                else if (++failures >= 10)
+                {
+                    Screenshot("stuck");
+                    throw new Stuck($"Stuck at {Player().Position} on the way to {target}.");
+                }
+                else if (failures % 3 == 0 && !_openingDoor
+                         && reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(Player().Position, o.Position) <= 6)
+                             .MinBy(o => Distance(Player().Position, o.Position)) is { } door)
+                {
+                    // A closed door is what is in the way.
+                    Log($"Blocked by a {door.Class}: opening it.");
+                    _openingDoor = true;
+                    try
+                    {
+                        UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
+                    }
+                    finally
+                    {
+                        _openingDoor = false;
+                    }
+                }
+                else if (failures % 3 == 0 && CanCast(Player(), SkillId.Teleport)
+                         && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
+                         && TeleportTo(beyond))
+                {
+                    // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
+                    // walked into for five minutes): teleported over it, along the path.
+                    failures = 0;
+                    Log($"Blocked: teleported over it to {beyond}.");
+                }
+                else if (failures % 3 == 0)
+                {
+                    // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
+                    // direction, and go round the spot.
+                    var here = Player().Position;
+                    var ahead = path[Math.Min(3, path.Count - 1)];
+                    // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
+                    // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
+                    var mercenaryInWay = reader.ReadMonsters().Any(m => m.IsMercenary && Distance(m.Position, here) <= 4
+                        && Distance(m.Position, ahead) < Distance(here, ahead));
+                    if (!mercenaryInWay)
+                        grid.Block(ahead, radius: 1);
+                    var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
+                    var length = Math.Max(1, Math.Sqrt(ax * ax + ay * ay));
+                    var straightBack = new Point(here.X - (int)Math.Round(ax / length * 8), here.Y - (int)Math.Round(ay / length * 8));
+                    var back = (mercenaryInWay && grid.IsWalkable(straightBack) ? [straightBack] : Array.Empty<Point>())
+                        .Concat(new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5) }
+                            .Select(d => new Point(here.X + d.Item1, here.Y + d.Item2))
+                            .Where(grid.IsWalkable)
+                            .OrderBy(p => mercenaryInWay ? -Distance(p, ahead) : Random.Shared.Next()))
+                        .FirstOrDefault();
+                    if (back != default)
+                    {
+                        MoveTo(back);
+                        if (mercenaryInWay)
+                        {
+                            Log("Her mercenary is in the way: backing off for him to follow.");
+                            Thread.Sleep(800);
+                        }
+                    }
+                    Log($"Blocked at {here}: going round.");
+                }
             }
+        }
+        finally
+        {
+            if (hops > 0 && hopsSince is { } since)
+                Log($"Teleported {hops} times on the way to {target}, one every {(DateTime.UtcNow - since).TotalSeconds / hops:F2} s.");
         }
     }
 
@@ -3028,7 +3040,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // goes at it; one on the ground beside it goes where the cursor is.
     private readonly Dictionary<MonsterId, int> _aimHeights = [];
     private readonly Dictionary<MonsterId, int> _aimMisses = [];
-    private static readonly int[] AimHeights = [55, 35, 75, 20, 95, 10];
+    private static readonly int[] AimHeights = [55, 35, 75, 20];
 
     /// <summary>
     /// The height above its feet to aim at the monster: the one that puts it under the cursor (read back from the game,
@@ -3155,7 +3167,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public static void Log(string message)
     {
         _lastLog = DateTime.UtcNow;
-        Overlay.LastLog = message;
+        if (!message.StartsWith("Screenshot:", StringComparison.Ordinal))
+            Overlay.LastLog = message;
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
     }
 

@@ -697,7 +697,8 @@ internal sealed class QuestRunner(Bot bot)
                 }
 
                 bot.Proof($"{quest.Id} start");
-                Overlay.Quest = $"{quest.Id} ({quest.GetType().Name.Replace("Quest", "")}), level {bot.Player().Level}";
+                Overlay.Quest = (quest is ClearAreaQuest or TravelEastQuest ? $"{quest.Id}" : $"{quest.GetType().Name.Replace("Quest", "")} ({quest.Id})")
+                                + $", level {bot.Player().Level}";
                 _levelling = false;
                 quest.Run(bot);
                 stuckInRow = 0;
