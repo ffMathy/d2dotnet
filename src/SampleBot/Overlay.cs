@@ -105,8 +105,8 @@ internal static class Overlay
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
+            // (No colour key: the window's pixels are given with their own alpha, see Render.)
             BackColor = Key;
-            TransparencyKey = Key;
             DoubleBuffered = true;
             _timer.Tick += (_, _) => Follow();
             _timer.Start();
@@ -172,7 +172,8 @@ internal static class Overlay
             var origin = new PointI();
             ClientToScreen(_game, ref origin);
             var bounds = new Rectangle(origin.X, origin.Y, rect.Right - rect.Left, rect.Bottom - rect.Top);
-            if (Bounds != bounds)
+            var moved = Bounds != bounds;
+            if (moved)
                 Bounds = bounds;
             if (!Visible)
                 Show();
@@ -181,10 +182,10 @@ internal static class Overlay
             var status = StatusLines();
             _statusCount = status.Length;
             var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(status).Concat(RecentLog()).ToArray();
-            if (!lines.SequenceEqual(_lines))
+            if (moved || !lines.SequenceEqual(_lines))
             {
                 _lines = lines;
-                Invalidate();
+                Render();
             }
         }
 
@@ -218,10 +219,77 @@ internal static class Overlay
 
         private bool _topmost;
 
-        protected override void OnPaint(PaintEventArgs e)
+        // The picture with its own alpha (the box partly see-through, the text solid), given to the layered window
+        // whole: a colour key only makes pixels fully clear or fully solid.
+        private void Render()
         {
-            var g = e.Graphics;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.SingleBitPerPixelGridFit;
+            var size = ClientSize;
+            if (size.Width <= 0 || size.Height <= 0)
+                return;
+            using var bitmap = new Bitmap(size.Width, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(bitmap))
+            {
+                g.Clear(Color.Transparent);
+                Draw(g);
+            }
+
+            var screen = GetDC(0);
+            var memory = CreateCompatibleDC(screen);
+            var picture = bitmap.GetHbitmap(Color.FromArgb(0));
+            var old = SelectObject(memory, picture);
+            try
+            {
+                var at = new PointI { X = Left, Y = Top };
+                var extent = new SizeI { Width = size.Width, Height = size.Height };
+                var from = new PointI();
+                var blend = new Blend { Op = 0, Flags = 0, Alpha = 255, Format = 1 }; // AC_SRC_OVER, AC_SRC_ALPHA
+                UpdateLayeredWindow(Handle, screen, ref at, ref extent, memory, ref from, 0, ref blend, 2); // ULW_ALPHA
+            }
+            finally
+            {
+                SelectObject(memory, old);
+                DeleteObject(picture);
+                DeleteDC(memory);
+                ReleaseDC(0, screen);
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SizeI
+        {
+            public int Width, Height;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        private struct Blend
+        {
+            public byte Op, Flags, Alpha, Format;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool UpdateLayeredWindow(nint hwnd, nint hdcDst, ref PointI pptDst, ref SizeI psize, nint hdcSrc, ref PointI pptSrc, int crKey, ref Blend pblend, int dwFlags);
+
+        [DllImport("user32.dll")]
+        private static extern nint GetDC(nint hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern int ReleaseDC(nint hwnd, nint hdc);
+
+        [DllImport("gdi32.dll")]
+        private static extern nint CreateCompatibleDC(nint hdc);
+
+        [DllImport("gdi32.dll")]
+        private static extern bool DeleteDC(nint hdc);
+
+        [DllImport("gdi32.dll")]
+        private static extern nint SelectObject(nint hdc, nint obj);
+
+        [DllImport("gdi32.dll")]
+        private static extern bool DeleteObject(nint obj);
+
+        private void Draw(Graphics g)
+        {
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             const int pad = 8;
             // Narrow, out of the way of the play (at most 620 pixels, or 45% of the window); a line too long is cut.
             var width = Math.Min((int)(ClientSize.Width * 0.45), 620);
@@ -233,7 +301,8 @@ internal static class Overlay
             StringFormat FormatOf(int i) => i >= 2 && i < 2 + _statusCount ? wrap : format;
             var heights = _lines.Select((l, i) => (int)Math.Ceiling(g.MeasureString(l, FontOf(i), width, FormatOf(i)).Height) + (i == 1 || i == 1 + _statusCount ? 4 : 0)).ToArray();
             var box = new Rectangle(pad, pad + 40, width + 2 * pad, heights.Sum() + 2 * pad);
-            using var back = new SolidBrush(Color.FromArgb(12, 10, 8));
+            // The box about 70% solid: the game shows through a little.
+            using var back = new SolidBrush(Color.FromArgb(180, 12, 10, 8));
             g.FillRectangle(back, box);
             using var border = new Pen(Color.FromArgb(90, 75, 45));
             g.DrawRectangle(border, box);
