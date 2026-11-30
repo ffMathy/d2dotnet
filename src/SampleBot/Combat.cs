@@ -93,7 +93,8 @@ internal sealed class ClassCombat : ICombat
             }
 
             _selected = chosen;
-            // A burst of casts, a click every 140 ms (the next cast starts as soon as the last one ends: a cast takes
+            // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
+            // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes
             // about half a second), each aimed where the target is now, until it dies or for at most 0.9 s; the fight's
             // checks (other monsters, the line, potions) between bursts.
             var deadline = DateTime.UtcNow.AddMilliseconds(900);
@@ -123,7 +124,7 @@ internal sealed class ClassCombat : ICombat
     }
 
     // How often a burst clicks to cast.
-    private const int CastClickMs = 140;
+    private const int CastClickMs = 40;
 
     // The attack skill to use now: of the class's skills that can be cast and selected (the right skill already, or
     // on a key), those the target does not resist almost fully; the strongest (the table's order) with at least 4

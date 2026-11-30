@@ -1562,7 +1562,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var player = Player();
             var grid = GridHere();
             var enemies = Enemies(player.Position, range + SummonerReach)
-                .Where(m => !skipped.Contains(m.Id) && !GivenUp(m.Id) && !IsImmune(player, m) && (Distance(player.Position, m.Position) <= range || IsSummoner(m)))
+                .Where(m => !skipped.Contains(m.Id) && !GivenUp(m.Id) && !Hopeless(player, m) && !IsImmune(player, m) && (Distance(player.Position, m.Position) <= range || IsSummoner(m)))
                 .Where(m => worth?.Invoke(m) != false)
                 .ToList();
             var target = enemies
@@ -1598,6 +1598,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private readonly Dictionary<UnitId, DateTime> _givenUp = [];
 
     private bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && DateTime.UtcNow < until;
+
+    // Kinds of monster given up on unhurt twice in an area (Tal Rasha's black locusts, young rock worms: no shot at
+    // them, 5 to 14 s stood at each while the next one was picked): left alone there from then on.
+    private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
+
+    private bool Hopeless(MainPlayer player, Monster monster) =>
+        monster.Type is MonsterType.Normal or MonsterType.Minion
+        && _unhurtGiveUps.TryGetValue((player.Area, monster.Class), out var times) && times >= 2;
 
     /// <summary>
     /// True when the monster resists the attack the character would make now so much (95% or more, such as
@@ -1731,6 +1739,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Log($"{name} {id.Value} is {first!.Type}{(first.SuperUniqueId is { } su ? $" {su} ({data.SuperUniques.Find(su)?.Code})" : "")}, mods [{string.Join(", ", first.Mods)}].");
         }
         var nextPicture = DateTime.UtcNow.AddSeconds(5);
+        var (attacksSeen, lastAttackAt) = (0, DateTime.UtcNow);
         var loopStarts = (DateTime.UtcNow - started).TotalMilliseconds; // after the picture of a notable one
         string outcome;
         while (true)
@@ -1747,9 +1756,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 break;
             }
 
-            // No attack 4 s in (no shot: a door that will not open, a wall between): given up for now, not stood at for
-            // the whole fight (30 s behind a tomb door, no attack).
-            if (attacks == 0 && DateTime.UtcNow - started > TimeSpan.FromSeconds(4))
+            // No attack 2.5 s in, or none for 3 s later on (no shot: a door that will not open, a wall between, a locust
+            // swarm over a wall): given up for now, not stood at for the whole fight (30 s behind a tomb door; 14 s
+            // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
+            if (attacks != attacksSeen)
+                (attacksSeen, lastAttackAt) = (attacks, DateTime.UtcNow);
+            if (attacks == 0 ? DateTime.UtcNow - started > TimeSpan.FromSeconds(2.5)
+                    : !notable && DateTime.UtcNow - lastAttackAt > TimeSpan.FromSeconds(3))
             {
                 outcome = "no shot";
                 break;
@@ -1998,6 +2011,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             _givenUp[id] = DateTime.UtcNow.AddMinutes(1);
             Screenshot($"gave up on {name}");
+            if (first is not null && endLife >= (startLife ?? 100))
+            {
+                var key = (Player().Area, first.Class);
+                _unhurtGiveUps[key] = _unhurtGiveUps.GetValueOrDefault(key) + 1;
+                if (_unhurtGiveUps[key] == 2)
+                    Log($"{name}: given up on unhurt twice in {key.Item1}: left alone here from now on.");
+            }
         }
         if (notable)
             Proof($"{name} {outcome}");
@@ -3361,6 +3381,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var thread = new Thread(() =>
         {
             DateTime? since = null;
+            var inTown = false;
             var steps = new List<string>();
             while (true)
             {
@@ -3377,7 +3398,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 if (player is { IsIdle: true })
                 {
-                    since ??= DateTime.UtcNow;
+                    if (since is null)
+                        (since, inTown) = (DateTime.UtcNow, player.Area.IsTown());
                     var step = Step;
                     if (steps.Count == 0 || steps[^1] != step)
                         steps.Add(step);
@@ -3385,7 +3407,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
 
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
-                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms: {string.Join(" / ", steps.TakeLast(3))}.");
+                    // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
+                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(inTown ? " in town" : "")}: {string.Join(" / ", steps.TakeLast(3))}.");
                 since = null;
                 steps.Clear();
             }
