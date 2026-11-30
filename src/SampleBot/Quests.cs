@@ -456,9 +456,13 @@ internal sealed class QuestRunner(Bot bot)
     private readonly Dictionary<QuestId, int> _hardTries = [];
     private readonly Dictionary<QuestId, int> _hardTriedAt = [];
 
+    // True while levelling: its flights are not the quest's (counted, they raised the level wanted faster than she
+    // gained levels: 35 wanted at 31 within half an hour).
+    private bool _levelling;
+
     private void CountHardTry(IQuest quest)
     {
-        if (bot.Reader.ReadMainPlayer() is not { } player
+        if (_levelling || bot.Reader.ReadMainPlayer() is not { } player
             || (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60)))
             return;
         _lastBeating[quest.Id] = DateTime.UtcNow;
@@ -476,6 +480,14 @@ internal sealed class QuestRunner(Bot bot)
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
     // this game has not been explored yet, else the next one up; points are spent as it levels.
     private void LevelUp(int level)
+    {
+        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
+        // quest loop's catch, which must not count it.)
+        _levelling = true;
+        LevelUpUntil(level);
+    }
+
+    private void LevelUpUntil(int level)
     {
         Bot.Log($"Level {bot.Player().Level}: levelling to {level} in {string.Join(", ", GuideAreas(bot.Player().Level))}.");
         while (bot.Player().Level < level)
@@ -656,6 +668,7 @@ internal sealed class QuestRunner(Bot bot)
                 }
 
                 bot.Proof($"{quest.Id} start");
+                _levelling = false;
                 quest.Run(bot);
                 stuckInRow = 0;
                 if (quest.IsDone(bot))
