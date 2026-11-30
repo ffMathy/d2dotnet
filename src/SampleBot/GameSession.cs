@@ -25,6 +25,14 @@ internal static class GameSession
     /// <summary>Saves and exits, then starts a new game on Normal with the same character.</summary>
     public static void NewGame(Bot bot)
     {
+        // Never out of a game with her corpse lying in town unclaimed (another death could cost it): picked up first.
+        if (bot.Reader.ReadMainPlayer() is { } alive && (alive.GetStat(StatId.Life) ?? 0) > 0 && alive.Area == bot.Town
+            && bot.Reader.ReadPlayers().Any(p => p.IsCorpse))
+        {
+            Bot.Log("Her corpse lies in town: picked up before leaving the game.");
+            bot.PickUpCorpse();
+        }
+
         Bot.Log("Starting a new game, so the monsters come back.");
         SaveAndExit(bot);
         Play(bot);
@@ -35,6 +43,9 @@ internal static class GameSession
         Thread.Sleep(1500);
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen, seconds: 15);
         Bot.Log($"In a new game: seed 0x{bot.Reader.ReadMapContext()!.Value.Seed:X8}.");
+        // A corpse comes to town with a new game: picked up at once, whatever led here (a death while leaving too).
+        if (bot.Reader.ReadPlayers().Any(p => p.IsCorpse) || CorpseGuard.Pending)
+            bot.PickUpCorpse();
     }
 
     /// <summary>

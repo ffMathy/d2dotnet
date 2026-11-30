@@ -129,6 +129,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// </summary>
     public bool ComeBackFromDeath()
     {
+        CorpseGuard.Died(this, reader.ReadMainPlayer()?.Area ?? AreaId.None);
         _respawning = true;
         try
         {
@@ -191,7 +192,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (reader.ReadPlayers().FirstOrDefault(p => p.IsCorpse) is not { } corpse)
             {
                 if (attempt > 0)
+                {
                     Log("The corpse is picked up.");
+                    CorpseGuard.PickedUp(this);
+                }
+
                 return;
             }
 
@@ -208,7 +213,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (reader.ReadPlayers().Any(p => p.IsCorpse))
             Failure("Could not pick up the corpse.");
         else
+        {
             Log("The corpse is picked up.");
+            CorpseGuard.PickedUp(this);
+        }
     }
 
     public IEnumerable<Monster> Enemies(Point from, int range) =>

@@ -1259,6 +1259,9 @@ try
     }
     else
     {
+        // Her corpse first, wherever an earlier run left it.
+        CorpseGuard.Recover(bot);
+        CorpseGuard.RememberGear(bot);
         quests.Run();
     }
 

@@ -68,6 +68,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
             KeepReserve();
+            CorpseGuard.RememberGear(bot);
             StashGold();
         }
         finally
