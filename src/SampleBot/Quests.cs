@@ -55,6 +55,13 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
                 superUnique.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
             bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target
                 : m.Type == MonsterType.SuperUnique && (!known || Named(m)));
+            // Where the level places the boss (Izual): straight there, by teleport past the packs, not room by room.
+            if (boss is { } placed && bot.PresetMonster(placed) is { } lair)
+            {
+                Bot.Log($"{name} is placed at {lair}: going there.");
+                bot.GoTo(lair, arriveWithin: 20, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
+            }
+
             bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsBoss));
             Boss.Fight(bot, IsBoss, name);
         }

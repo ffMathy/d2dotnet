@@ -862,7 +862,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _hitWhileWalking = false;
                 if (!_travelling || hemmed)
                     FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
-                else
+                else if (!TeleportTravel(me))
                     FightNearby(FightRange, m => GivesExperience(me, m));
                 Step = $"walking to {target} (picking up)";
                 PickUpNearby();
@@ -910,6 +910,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     FightNearby(12);
                     continue;
                 }
+            }
+
+            // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
+            // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
+            if (TeleportTravel(Player()) && path.Count > 12
+                && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
+                && TeleportTo(hop))
+            {
+                failures = 0;
+                continue;
             }
 
             var step = path[Math.Min(StepLength, path.Count - 1)];
@@ -1521,7 +1531,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// True when the monster resists the attack the character would make now so much (95% or more, such as
     /// Bishibosh against Fire Bolt: fire enchanted and magic resistant) that fighting it is a waste.
     /// </summary>
-    public bool IsImmune(MainPlayer player, Monster monster) => !Combat.CanHurt(this, player, monster);
+    // Act IV's trapped souls: fire-spitting traps in the walls, never hurt (twelve casts each, life still 100%).
+    public bool IsImmune(MainPlayer player, Monster monster) =>
+        monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !Combat.CanHurt(this, player, monster);
 
     /// <summary>
     /// True for a unique, champion or super unique that is lightning enchanted (Rakanishu, packs with it): every hit on it sends out charged bolts,
@@ -2885,6 +2897,41 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         return reader.ReadMainPlayer()?.Area == area;
+    }
+
+    // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
+    private const int TeleportHop = 14;
+
+    // Travelling by teleport: a caster with Teleport and a third of her mana or more, not fleeing, not in a town (where
+    // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked).
+    private bool TeleportTravel(MainPlayer me) =>
+        _travelling && !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 35 && CanCast(me, SkillId.Teleport);
+
+    /// <summary>
+    /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
+    /// a boss whose place the level gives.
+    /// </summary>
+    public void GoTo(Point target, int arriveWithin, Func<bool>? until = null)
+    {
+        var outer = _travelling;
+        _travelling = true;
+        try
+        {
+            WalkTo(GridHere(), target, arriveWithin, fight: true, until);
+        }
+        finally
+        {
+            _travelling = outer;
+        }
+    }
+
+    /// <summary>Where the level places a monster of the class (a boss's preset), or null.</summary>
+    public Point? PresetMonster(MonsterId monster)
+    {
+        var level = Act[Player().Area];
+        return level.Presets.FirstOrDefault(p => p.Kind == PresetKind.Npc && p.ClassId == (int)monster) is { } preset && preset != default
+            ? level.ToWorld(preset.Position)
+            : null;
     }
 
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
