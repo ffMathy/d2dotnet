@@ -1543,7 +1543,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (notable)
         {
             Proof($"fighting {name}");
-            Log($"{name} {id.Value} is {first!.Type}, mods [{string.Join(", ", first.Mods)}].");
+            Log($"{name} {id.Value} is {first!.Type}{(first.SuperUniqueId is { } su ? $" {su} ({data.SuperUniques.Find(su)?.Code})" : "")}, mods [{string.Join(", ", first.Mods)}].");
         }
         var nextPicture = DateTime.UtcNow.AddSeconds(5);
         string outcome;

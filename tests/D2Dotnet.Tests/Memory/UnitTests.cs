@@ -121,6 +121,18 @@ public sealed class UnitTests
     }
 
     [Fact]
+    public void SuperUniques_SayWhichOfTheTableTheyAre()
+    {
+        var image = WithPlayerAt(0, 0);
+        image.AddMonster((uint)MonsterId.Zombie, 1, 5, 5, typeFlag: 10, superUnique: 37);
+        image.AddMonster((uint)MonsterId.Zombie, 2, 9, 9, typeFlag: 8, superUnique: 37);
+
+        var monsters = image.Reader().ReadMonsters();
+        Assert.Equal(37, monsters.Single(m => m.Id.Value == 1).SuperUniqueId);
+        Assert.Null(monsters.Single(m => m.Id.Value == 2).SuperUniqueId); // a unique has none
+    }
+
+    [Fact]
     public void Corpses_AreSortedAndTyped()
     {
         var image = WithPlayerAt(0, 0);

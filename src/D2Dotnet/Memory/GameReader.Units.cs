@@ -77,6 +77,9 @@ public sealed partial class GameReader
 
     private Point PlayerPosition() => ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer)?.Position ?? default;
 
+    // A super unique's superuniques.txt row in its monster data.
+    internal const nuint SuperUniqueIdOffset = 0x2A;
+
     internal (IReadOnlyList<Monster> Living, IReadOnlyList<Monster> Dead) ReadMonsterTable(Point origin, HoveredUnit? hover)
     {
         var living = new List<Monster>();
@@ -95,6 +98,8 @@ public sealed partial class GameReader
                 // super uniques (Bishibosh: 8 magic resistant, 9 fire enchanted).
                 var modBytes = Process.ReadBytes(unitData + 0x20, 10);
                 var mods = modBytes.TakeWhile(b => b != 0).Select(b => (int)b).ToArray();
+                var type = MonsterTypeOf(typeFlag);
+                int? superUnique = type == MonsterType.SuperUnique ? Process.ReadUInt16(unitData + SuperUniqueIdOffset) : null;
                 // Dying (mode 0) or dead (12). d2go read a flag at +0x1A6, which Reign of the Warlock no longer sets for
                 // dead monsters (observed in a running game: every corpse in mode 12, the byte 0).
                 var isCorpse = BinaryPrimitives.ReadUInt32LittleEndian(data[0x0C..]) is MonsterModeDeath or MonsterModeDead;
@@ -113,8 +118,9 @@ public sealed partial class GameReader
                 {
                     Id = id,
                     Class = monsterClass,
-                    Type = MonsterTypeOf(typeFlag),
+                    Type = type,
                     Mods = mods,
+                    SuperUniqueId = superUnique,
                     Position = position,
                     IsHovered = hover is { } h && h.Is(UnitType.Monster, id),
                     Stats = stats,

@@ -68,6 +68,13 @@ public sealed record Monster
     /// </summary>
     public IReadOnlyList<int> Mods { get; init; } = [];
 
+    /// <summary>
+    /// For a super unique: its superuniques.txt row (<see cref="Data.GameDatabase.SuperUniques"/>), which tells two of
+    /// one level apart (Shenk and Dac Farren in the Bloody Foothills); null for others. Read from the monster data
+    /// (+0x2A: classic's boss index, +0x26, moved on by 4 like the type flag and the modifiers).
+    /// </summary>
+    public int? SuperUniqueId { get; init; }
+
     /// <summary>The position, in world subtiles.</summary>
     public Point Position { get; init; }
 

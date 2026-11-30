@@ -193,7 +193,7 @@ internal sealed class GameImage
 
     /// <summary>Lays out a monster unit (monsters.go) and links it into its bucket.</summary>
     public ulong AddMonster(uint txtFileNo, uint unitId, ushort x, ushort y, byte typeFlag = 0, bool corpse = false,
-        IReadOnlyList<RawStat>? stats = null, int bucket = 0)
+        IReadOnlyList<RawStat>? stats = null, int bucket = 0, ushort superUnique = 0)
     {
         var unit = Memory.Alloc(0x200);
         Memory.WriteU32(unit + 0x00, 1);
@@ -201,6 +201,7 @@ internal sealed class GameImage
         Memory.WriteU32(unit + 0x08, unitId);
         var unitData = Memory.Alloc(0x100);
         Memory.WriteU8(unitData + 0x1A, typeFlag);
+        Memory.WriteU16(unitData + 0x2A, superUnique);
         Memory.WriteU64(unit + 0x10, unitData);
         Memory.WriteU64(unit + 0x38, Path(x, y, 0x02));
         var statsEx = Memory.Alloc(0x100);
