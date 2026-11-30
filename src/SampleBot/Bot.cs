@@ -1918,9 +1918,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 // Out of sight (units are in memory only near the player): walk to where the level places the NPC, else
                 // towards the town's centre, where the NPCs stand.
-                var home = level.Presets.FirstOrDefault(p => p.Kind == PresetKind.Npc && p.ClassId == (int)npc) is { } preset && preset != default
-                    ? level.ToWorld(preset.Position)
-                    : level.ToWorld(new Point(level.Collision!.Width / 2, level.Collision.Height / 2));
+                // Some NPCs have no preset of their own but stand at an object placed for them (Hratli's start and end
+                // positions): try each in turn, the end one first.
+                var homes = level.Presets.Where(p => p.Kind == PresetKind.Npc && p.ClassId == (int)npc)
+                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object
+                        && Enum.GetName((ObjectId)p.ClassId) is { } name && name.StartsWith(npc.ToString(), StringComparison.Ordinal)
+                        && name.Contains("Position", StringComparison.Ordinal))
+                        .OrderBy(p => Enum.GetName((ObjectId)p.ClassId)!.Contains("End", StringComparison.Ordinal) ? 0 : 1))
+                    .Select(p => level.ToWorld(p.Position))
+                    .Append(level.ToWorld(new Point(level.Collision!.Width / 2, level.Collision.Height / 2)))
+                    .ToList();
+                var home = homes[attempt % homes.Count];
                 Log($"{npc} is not in sight: walking to {home}.");
                 WalkTo(GridHere(), home, arriveWithin: 5, fight: false, until: () => reader.ReadMonsters().Any(m => m.Class == npc));
                 continue;
