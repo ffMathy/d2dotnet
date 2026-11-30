@@ -1322,7 +1322,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             var player = Player();
             if (Distance(player.Position, goal) <= reachedWithin)
+            {
+                // Short of the path's end: one more move a step further on along it (in a straight line from her), so she
+                // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
+                // stopped there whenever the look took longer, half a second standing a step).
+                if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
+                    && GridHere().IsLineClear(player.Position, on))
+                {
+                    Aim(player.Position, on, aimHeight: 0);
+                    Press(Keys.ForceMove);
+                }
+
                 return true;
+            }
+
             // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
             // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
             // behind a wall in Tal Rasha's tomb.)
