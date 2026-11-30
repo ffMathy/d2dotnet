@@ -48,7 +48,7 @@ internal sealed class LeafQuest : IQuest
     public void Run(Bot bot)
     {
         bot.QuestItems.UnionWith([ItemId.TirRune, ItemId.RalRune]);
-        if (Base(bot) is null && !BuyStaff(bot))
+        if (Base(bot) is null && !BuyStaff(bot, onlyHere: _shopRerolls > 0))
         {
             // A new game stocks the vendors anew: again at once, ten times, before waiting.
             if (_shopRerolls++ < 10)
@@ -99,10 +99,11 @@ internal sealed class LeafQuest : IQuest
         bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && Staves.Contains(i.Class)
             && i.Quality is ItemQuality.Normal or ItemQuality.Superior && (i.GetStat(StatId.NumSockets) ?? 0) == 2 && !i.IsRuneword);
 
-    private static bool BuyStaff(Bot bot)
+    // (After a new game, only the town she is in: going round three acts for each new stock takes minutes.)
+    private static bool BuyStaff(Bot bot, bool onlyHere)
     {
         var ui = new GameUi(bot);
-        var sellers = new[] { Shop.PotionVendor(bot.Town) }.Concat(StaffSellers).Distinct();
+        var sellers = onlyHere ? new[] { Shop.PotionVendor(bot.Town) } : new[] { Shop.PotionVendor(bot.Town) }.Concat(StaffSellers).Distinct();
         foreach (var seller in sellers)
         {
             var town = seller switch
