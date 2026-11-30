@@ -56,6 +56,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Shop.BuyPotions(bot, ui);
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
+            KeepReserve();
             StashGold();
         }
         finally
@@ -64,6 +65,21 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             ClosePanels();
             bot.ClearCursor();
         }
+    }
+
+    /// <summary>
+    /// The free block for a really big item made again before leaving town (a big item picked up into it, potions bought
+    /// round it): the cheapest carried items given up (see <see cref="Bot.MakeRoomFor"/>).
+    /// </summary>
+    public void KeepReserve()
+    {
+        if (HasReserve(Carried()))
+            return;
+        Bot.Log($"No free {ReserveWidth}x{ReserveHeight} block for a big item: making room.");
+        bot.ClosePanels();
+        bot.MakeRoomFor(ReserveWidth, ReserveHeight);
+        if (!HasReserve(Carried()))
+            Bot.Log($"Still no free {ReserveWidth}x{ReserveHeight} block (only kept items left).");
     }
 
     // ---- The inventory ----
@@ -77,6 +93,59 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     /// <summary>The free cells of the 10 by 4 inventory with these items carried.</summary>
     public static int FreeCellsOf(IReadOnlyList<Item> carried) => Columns * Rows - Used(carried).Cast<bool>().Count(u => u);
+
+    /// <summary>The block kept free in the inventory for a really big item (a two-handed weapon or a body armour is 2 by 4 or 2 by 3).</summary>
+    public const int ReserveWidth = 2, ReserveHeight = 4;
+
+    /// <summary>True when the inventory has the free <see cref="ReserveWidth"/> by <see cref="ReserveHeight"/> block.</summary>
+    public static bool HasReserve(IReadOnlyList<Item> carried) => Fits(carried, ReserveWidth, ReserveHeight);
+
+    /// <summary>
+    /// True when an item of the size fits somewhere among the carried items and leaves the free block for a really big
+    /// item (<see cref="ReserveWidth"/> by <see cref="ReserveHeight"/>).
+    /// </summary>
+    public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height)
+    {
+        var used = Used(carried);
+        foreach (var (x, y) in Places(used, width, height))
+        {
+            Mark(used, x, y, width, height, true);
+            var reserve = Places(used, ReserveWidth, ReserveHeight).Any();
+            Mark(used, x, y, width, height, false);
+            if (reserve)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void Mark(bool[,] used, int x, int y, int width, int height, bool value)
+    {
+        for (var dx = 0; dx < width; dx++)
+        {
+            for (var dy = 0; dy < height; dy++)
+                used[x + dx, y + dy] = value;
+        }
+    }
+
+    private static IEnumerable<(int X, int Y)> Places(bool[,] used, int width, int height)
+    {
+        for (var x = 0; x + width <= Columns; x++)
+        {
+            for (var y = 0; y + height <= Rows; y++)
+            {
+                var free = true;
+                for (var dx = 0; dx < width && free; dx++)
+                {
+                    for (var dy = 0; dy < height && free; dy++)
+                        free = !used[x + dx, y + dy];
+                }
+
+                if (free)
+                    yield return (x, y);
+            }
+        }
+    }
 
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
     public static bool Fits(IReadOnlyList<Item> carried, int width, int height)

@@ -2314,7 +2314,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return true;
         if (ItemRules.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
             return false;
-        var fits = TownChores.Fits(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1);
+        // Always a free 2 by 4 block left for a really big item; only such an item (2 by 3 or more) may take it (the
+        // next town visit makes it again, see TownChores.KeepReserve).
+        int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+        var fits = TownChores.FitsKeepingReserve(inventory.Items, width, height)
+                   || (width * height >= 6 && TownChores.Fits(inventory.Items, width, height));
         if (item.IsPotion)
         {
             // Into the belt when it has room; else into the inventory only up to a reserve, and only where it fits.
