@@ -884,17 +884,49 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         ? MercenaryKind.Act2Defensive
         : MercenaryKind.Act2Offensive;
 
-    // True when the mercenary near her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
-    // then neither of the Nightmare guard's others, Might or Thorns).
-    private bool IsKind(MercenaryKind kind)
+    // True when the mercenary by her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
+    // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
+    // were hired in a row there, each "not of the kind", none with any aura).
+    private static bool IsKind(Bot bot, MainPlayer player, MercenaryKind kind)
     {
-        var player = bot.Player();
         var nightmare = bot.Act.Difficulty == Difficulty.Nightmare;
         return kind switch
         {
             MercenaryKind.Act2Defensive => nightmare ? !player.HasState(StateId.Might) && !player.HasState(StateId.Thorns) : player.HasState(StateId.Defiance),
             _ => player.HasState(nightmare ? StateId.Might : StateId.BlessedAim),
         };
+    }
+
+    // What the field showed of the mercenary's kind (null: not looked at yet since he was hired or brought back).
+    private static bool? _rightKind;
+    private static DateTime _besideSince = DateTime.MaxValue;
+
+    // The next entry of Greiz's list to hire when the kind was wrong, and how many were tried (at most four).
+    private static int _nextEntry;
+
+    /// <summary>
+    /// Out of town, with the mercenary beside her (within 6) for two seconds: whether he is of the class's kind, read
+    /// from her aura states and kept until the next hire (the town visit swaps a wrong one). Cheap; called often.
+    /// </summary>
+    public static void CheckMercenaryKind(Bot bot)
+    {
+        if (_rightKind is not null || bot.Reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
+            return;
+        if (!bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && Bot.Distance(m.Position, player.Position) <= 6))
+        {
+            _besideSince = DateTime.MaxValue;
+            return;
+        }
+
+        if (_besideSince == DateTime.MaxValue)
+            _besideSince = DateTime.UtcNow;
+        if (DateTime.UtcNow - _besideSince < TimeSpan.FromSeconds(2))
+            return;
+        var kind = KindFor(player.Class);
+        _rightKind = IsKind(bot, player, kind);
+        Bot.Log(_rightKind.Value
+            ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
+            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): the next town visit swaps him.");
     }
 
     /// <summary>
@@ -908,19 +940,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var inventory = bot.Reader.ReadInventory();
         var kind = KindFor(bot.Player().Class);
         var total = inventory.Gold + inventory.StashGold.Sum();
-        // One of another kind beside her (hired before the kind was kept, a new kind each act): swapped once, with
-        // 10,000 gold or more, for one of the kind.
-        var player = bot.Player();
-        var swap = !_swapTried && Hired() && total >= 10_000 && bot.HasBeenInAct(ActId.Act2)
-                   && bot.Reader.ReadMonsters().Any(m => m.IsMercenary && Bot.Distance(m.Position, player.Position) <= 8)
-                   && !IsKind(kind);
+        // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
+        // field), up to four tries, with 10,000 gold or more.
+        var swap = Hired() && _rightKind == false && _nextEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
         if ((Hired() && !swap) || DateTime.UtcNow < _noHireUntil || total < 3_000)
             return;
         if (swap)
-        {
-            _swapTried = true;
-            Bot.Log($"The mercenary is not {kind} (states {string.Join(", ", player.States)}): one of the kind from Greiz.");
-        }
+            Bot.Log($"The mercenary is not {kind}: Greiz's entry {_nextEntry + 1} instead.");
 
         // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
         WithdrawGold();
@@ -934,6 +960,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             if (Hired())
             {
                 _resurrectionCost = Math.Max(_resurrectionCost, before - bot.Reader.ReadInventory().Gold);
+                (_rightKind, _besideSince) = (null, DateTime.MaxValue);
                 Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {before - bot.Reader.ReadInventory().Gold} gold.");
                 bot.Proof("resurrected the mercenary");
                 bot.CloseDialog();
@@ -968,10 +995,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         try
         {
-            for (var entry = 0; entry < 4 && bot.Reader.ReadInventory().Gold >= 2_000; entry++)
+            // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
+            var entry = swap ? _nextEntry : 0;
+            if (Shop.ChooseOptionByKeys(bot, MonsterId.Greiz, ListOpen, settle: 2, option: 1))
             {
-                if (!Shop.ChooseOptionByKeys(bot, MonsterId.Greiz, ListOpen, settle: 2, option: 1))
-                    break;
                 for (var i = 0; i < entry; i++)
                 {
                     bot.Input.PressKey(Native.VkDown);
@@ -979,29 +1006,20 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 }
 
                 Confirm();
-                bot.CloseDialog();
-                if (!Hired())
-                    break;
-                // The aura reaches her once the new one stands by her.
-                Wait(() => IsKind(kind), 2.5);
-                if (IsKind(kind))
-                {
-                    Bot.Log($"Hired an {kind} mercenary at Greiz (the list's entry {entry + 1}).");
-                    bot.Proof("hired a mercenary");
-                    return;
-                }
-
-                Bot.Log($"The mercenary from Greiz's entry {entry + 1} is not {kind} (states {string.Join(", ", bot.Player().States)}): the next.");
             }
 
-            if (!Hired())
+            bot.CloseDialog();
+            if (Hired())
             {
-                bot.Failure("Could not hire a mercenary at Greiz.");
-                _noHireUntil = DateTime.UtcNow.AddMinutes(20);
+                _nextEntry = entry + 1;
+                (_rightKind, _besideSince) = (null, DateTime.MaxValue);
+                Bot.Log($"Hired a mercenary at Greiz (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
+                bot.Proof("hired a mercenary");
             }
             else
             {
-                Bot.Log($"Kept a mercenary of another kind than {kind} (no {kind} one in Greiz's first four).");
+                bot.Failure("Could not hire a mercenary at Greiz.");
+                _noHireUntil = DateTime.UtcNow.AddMinutes(20);
             }
         }
         finally
@@ -1012,7 +1030,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
     }
 
-    private static bool _swapTried;
 
     // What resurrecting the mercenary cost last (11,000 at level 31 in Normal).
     private static int _resurrectionCost;

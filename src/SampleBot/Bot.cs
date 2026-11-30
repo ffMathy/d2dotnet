@@ -1489,6 +1489,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var here = Player().Position;
             var next = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).MinBy(i => Distance(here, rooms[i]));
             Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}.");
+            TownChores.CheckMercenaryKind(this);
             try
             {
                 WalkTo(grid, rooms[next], arriveWithin: 8, fight: true, until: until);
@@ -1855,6 +1856,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 break;
             }
 
+            TownChores.CheckMercenaryKind(this);
             // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
             if (fireSteps < 8 && StepOutOfFire(player))
             {
