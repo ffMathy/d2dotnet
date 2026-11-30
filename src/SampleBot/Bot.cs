@@ -3435,6 +3435,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             DateTime? since = null;
             var inTown = false;
+            var areaAtStart = default(AreaId);
             var steps = new List<string>();
             while (true)
             {
@@ -3452,7 +3453,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (player is { IsIdle: true })
                 {
                     if (since is null)
-                        (since, inTown) = (DateTime.UtcNow, player.Area.IsTown());
+                        (since, inTown, areaAtStart) = (DateTime.UtcNow, player.Area.IsTown(), player.Area);
                     var step = Step;
                     if (steps.Count == 0 || steps[^1] != step)
                         steps.Add(step);
@@ -3461,7 +3462,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
-                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}.");
+                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}.");
                 since = null;
                 steps.Clear();
             }
