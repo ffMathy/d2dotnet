@@ -284,6 +284,8 @@ internal sealed class QuestRunner(Bot bot)
         new GoldFarmQuest(),
         new ClearAreaQuest(QuestId.Act1DenOfEvil, AreaId.DenOfEvil, minimumLevel: 3, MonsterId.Akara),
         new RespecQuest(),
+        // A Sorceress's Leaf staff (Tir and Ral in a 2-socket staff) from level 19.
+        new LeafQuest(),
         new ClearAreaQuest(QuestId.Act1SistersBurialGrounds, AreaId.BurialGrounds, minimumLevel: 7, MonsterId.Kashya, MonsterId.BloodRaven),
         new SearchForCainQuest(),
         new ClearAreaQuest(QuestId.Act1TheForgottenTower, AreaId.TowerCellarLevel5, minimumLevel: 10, MonsterId.Akara, superUnique: "TheCountess"),

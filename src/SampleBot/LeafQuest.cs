@@ -1,0 +1,153 @@
+using D2Dotnet;
+using D2Dotnet.Game;
+
+/// <summary>
+/// Leaf (Tir then Ral in a 2-socket staff) for a Sorceress from level 19: +3 to Fire skills, +3 Fire Bolt, +2 mana after
+/// each kill. The guides (d2runewizard, gamertweak, blizzplanet; read 2026-11-30) call it one of the best starter
+/// runewords for a Fire Sorceress, from level 19; the staff from Akara, Tir and Ral from the Countess. A normal 2-socket
+/// staff is bought from a potion seller (the town's, else Akara's, Drognan's, Ormus's), the runes farmed from the Countess
+/// (a new game each run, ten runs at a time, then again later), socketed Tir first, and the staff is then worn by the
+/// town chores (its score is far above a sword's). Done once she wears a runeword staff.
+/// </summary>
+internal sealed class LeafQuest : IQuest
+{
+    private static readonly ItemId[] Staves = [ItemId.ShortStaff, ItemId.LongStaff, ItemId.GnarledStaff, ItemId.BattleStaff, ItemId.WarStaff];
+    private static readonly MonsterId[] StaffSellers = [MonsterId.Akara, MonsterId.Drognan, MonsterId.Ormus];
+
+    // Countess runs left before trying again later.
+    private int _runsLeft = 10;
+    private DateTime _retryAt = DateTime.MinValue;
+
+    public QuestId Id => QuestId.Act1TheForgottenTower;
+
+    public int MinimumLevel => 19;
+
+    public bool IsDone(Bot bot)
+    {
+        if (bot.Reader.ReadMainPlayer() is not { Class: CharacterClass.Sorceress } player || player.Level < MinimumLevel)
+            return true;
+        if (DateTime.UtcNow < _retryAt)
+            return true;
+        return bot.Reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && i.IsRuneword
+                                                         && Staves.Contains(i.Class));
+    }
+
+    public void Run(Bot bot)
+    {
+        bot.QuestItems.UnionWith([ItemId.TirRune, ItemId.RalRune]);
+        if (Base(bot) is null && !BuyStaff(bot))
+        {
+            Later(bot, "no 2-socket staff for sale");
+            return;
+        }
+
+        if (!bot.HasItem(ItemId.TirRune) || !bot.HasItem(ItemId.RalRune))
+        {
+            if (_runsLeft-- <= 0)
+            {
+                _runsLeft = 10;
+                Later(bot, "the Countess dropped no Tir and Ral in ten runs");
+                return;
+            }
+
+            Bot.Log($"Leaf: the Countess for {(bot.HasItem(ItemId.TirRune) ? "" : "Tir ")}{(bot.HasItem(ItemId.RalRune) ? "" : "Ral")} ({_runsLeft} runs left).");
+            bot.TravelTo(AreaId.TowerCellarLevel5);
+            bool IsCountess(Monster m) => m.IsEnemy && m.Type == MonsterType.SuperUnique;
+            bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsCountess));
+            Boss.Fight(bot, IsCountess, "The Countess");
+            Thread.Sleep(800);
+            bot.PickUpNearby(30);
+            GameSession.NewGame(bot);
+            return;
+        }
+
+        Socket(bot);
+    }
+
+    private void Later(Bot bot, string why)
+    {
+        _retryAt = DateTime.UtcNow.AddMinutes(30);
+        Bot.Log($"Leaf: {why}; trying again in 30 minutes.");
+    }
+
+    // A normal staff with two empty sockets, carried.
+    private static Item? Base(Bot bot) =>
+        bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && Staves.Contains(i.Class)
+            && i.Quality is ItemQuality.Normal or ItemQuality.Superior && (i.GetStat(StatId.NumSockets) ?? 0) == 2 && !i.IsRuneword);
+
+    private static bool BuyStaff(Bot bot)
+    {
+        var ui = new GameUi(bot);
+        var sellers = new[] { Shop.PotionVendor(bot.Town) }.Concat(StaffSellers).Distinct();
+        foreach (var seller in sellers)
+        {
+            var town = seller switch
+            {
+                MonsterId.Akara => AreaId.RogueEncampment,
+                MonsterId.Drognan => AreaId.LutGholein,
+                MonsterId.Ormus => AreaId.KurastDocks,
+                _ => bot.Town,
+            };
+            if (bot.Data.Levels.Find(town)?.Act is { } act && !bot.HasBeenInAct(act))
+                continue;
+            bot.TravelTo(town);
+            var open = seller == Shop.PotionVendor(bot.Town) ? Shop.OpenPotionShop(bot, ui, seller) : Shop.OpenTrade(bot, seller);
+            if (!open)
+                continue;
+            try
+            {
+                var staff = Shop.AllGoods(bot, ui).Where(g => Staves.Contains(g.Class) && g.Quality is ItemQuality.Normal or ItemQuality.Superior
+                                                               && (g.GetStat(StatId.NumSockets) ?? 0) == 2)
+                    .MinBy(g => (int)g.Class);
+                if (staff is null)
+                {
+                    Bot.Log($"Leaf: {seller} sells no 2-socket staff.");
+                    continue;
+                }
+
+                if (Shop.BuyThis(bot, ui, staff))
+                {
+                    Bot.Log($"Leaf: bought a 2-socket {staff.Class} from {seller}.");
+                    return true;
+                }
+
+                Bot.Log($"Leaf: could not buy the {staff.Class} from {seller} (gold {bot.Reader.ReadInventory().Gold}).");
+            }
+            finally
+            {
+                bot.CloseDialog();
+            }
+        }
+
+        return false;
+    }
+
+    // Tir, then Ral, into the staff (a rune picked up and dropped on the staff in the inventory).
+    private static void Socket(Bot bot)
+    {
+        var ui = new GameUi(bot);
+        foreach (var rune in new[] { ItemId.TirRune, ItemId.RalRune })
+        {
+            var inventory = bot.Reader.ReadInventory().Items;
+            if (inventory.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == rune) is not { } stone
+                || inventory.FirstOrDefault(i => i.Location == ItemLocation.Inventory && Staves.Contains(i.Class) && !i.IsRuneword
+                                                 && (i.GetStat(StatId.NumSockets) ?? 0) == 2) is not { } staff)
+                throw new Stuck($"Leaf: no {rune} or staff to socket.");
+            bot.ClosePanels();
+            InventoryPanel.Open(bot);
+            ui.ClickRightPanel(InventoryPanel.CentreOf(stone));
+            Thread.Sleep(400);
+            ui.ClickRightPanel(InventoryPanel.CentreOf(staff));
+            Thread.Sleep(600);
+            bot.ClearCursor();
+            Bot.Log(bot.Reader.ReadInventory().Items.Any(i => i.Class == rune && i.Location == ItemLocation.Socket)
+                ? $"Leaf: {rune} is in the staff."
+                : $"Leaf: {rune} did not go into the staff.");
+        }
+
+        bot.ClosePanels();
+        var made = bot.Reader.ReadInventory().Items.Any(i => i.IsRuneword && Staves.Contains(i.Class));
+        Bot.Log(made ? "Leaf is made." : "Leaf: the staff is no runeword after the runes.");
+        bot.Proof(made ? "Leaf made" : "Leaf not made");
+    }
+}
