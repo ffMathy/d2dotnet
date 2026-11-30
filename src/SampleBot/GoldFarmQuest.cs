@@ -16,16 +16,23 @@ internal sealed class GoldFarmQuest : IQuest
     // (5,000, not 50,000: the user's call; the Leaf staff costs about 1,000.)
     public const int StartBelow = 1_000, StopAt = 5_000, FromLevel = 11;
 
-    // Something to buy is waiting for gold (the Leaf staff): farming until StopAt.
+    // Something to buy is waiting for gold (the Leaf staff, the mercenary's resurrection): farming until _target.
     private static bool _requested;
 
-    /// <summary>Asks for gold farming until <see cref="StopAt"/> (a purchase waiting for the gold).</summary>
-    public static void Request(string why)
+    // The gold farmed to: StopAt, or more for a dearer purchase (a resurrection took 11,000).
+    private static int _target = StopAt;
+
+    /// <summary>
+    /// Asks for gold farming until <paramref name="until"/> (at least <see cref="StopAt"/>): a purchase waiting for the
+    /// gold.
+    /// </summary>
+    public static void Request(string why, int until = StopAt)
     {
+        _target = Math.Max(_target, until);
         if (_requested || _farming)
             return;
         _requested = true;
-        Bot.Log($"Gold farming first: {why}.");
+        Bot.Log($"Gold farming first: {why} (to {_target:N0}).");
     }
 
     private static readonly Dictionary<Difficulty, AreaId[][]> Spots = new()
@@ -55,7 +62,7 @@ internal sealed class GoldFarmQuest : IQuest
 
     public QuestId Id => QuestId.Act1DenOfEvil;
 
-    public string Title => $"Gold farming (to {StopAt:N0})";
+    public string Title => $"Gold farming (to {_target:N0})";
 
     public int MinimumLevel => 1;
 
@@ -65,15 +72,20 @@ internal sealed class GoldFarmQuest : IQuest
             return true;
         var inventory = bot.Reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
-        if (!_farming && (gold < StartBelow || (_requested && gold < StopAt)))
+        if (!_farming && (gold < StartBelow || (_requested && gold < _target)))
         {
             _farming = true;
             _requested = false;
-            Bot.Log($"Gold: {gold}: farming gold until {StopAt}.");
+            Bot.Log($"Gold: {gold}: farming gold until {_target}.");
         }
-        else if (_farming && gold >= StopAt)
+        else if (_requested && gold >= _target)
+        {
+            _requested = false;
+        }
+        else if (_farming && gold >= _target)
         {
             _farming = false;
+            _target = StopAt;
             Bot.Log($"Gold: {gold}: done farming.");
         }
 

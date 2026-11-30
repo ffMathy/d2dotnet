@@ -929,10 +929,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // (which opens the list: none dead).
         if (!swap && Hireling(bot.Town) is { } here)
         {
+            var before = bot.Reader.ReadInventory().Gold;
             Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
             if (Hired())
             {
-                Bot.Log($"Resurrected the mercenary at {here}, with its gear.");
+                _resurrectionCost = Math.Max(_resurrectionCost, before - bot.Reader.ReadInventory().Gold);
+                Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {before - bot.Reader.ReadInventory().Gold} gold.");
                 bot.Proof("resurrected the mercenary");
                 bot.CloseDialog();
                 return;
@@ -943,7 +945,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             if (!noneDead)
             {
                 bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
-                GoldFarmQuest.Request("the mercenary's resurrection");
+                // (Farmed to the last resurrection's price and some: it costs far more than the usual 5,000.)
+                GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, _resurrectionCost + 1_000));
                 _noHireUntil = DateTime.UtcNow.AddMinutes(10);
                 return;
             }
@@ -1010,6 +1013,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     }
 
     private static bool _swapTried;
+
+    // What resurrecting the mercenary cost last (11,000 at level 31 in Normal).
+    private static int _resurrectionCost;
 
     private bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
