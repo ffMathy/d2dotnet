@@ -200,7 +200,7 @@ public sealed class InventoryTests
     {
         var image = WithPlayers();
         image.AddItem(0, 0x8000_0001, 3, 0, quality: 7, flags: 0x00400000 | 0x00000010 | 0x04000000, x: 300, y: 400);
-        image.AddItem((uint)ItemId.HealingPotion, 2, 3, 0, quality: 4, flags: 0x00000010, x: 101, y: 100);
+        image.AddItem((uint)ItemId.HealingPotion, 2, 3, 0, quality: 4, flags: 0x00000010 | 0x00000100, x: 101, y: 100);
         image.AddItem(2, 3, 4, 0, unitType: 3); // not an item unit
         image.AddItem(9999, 4, 4, 0, x: 1000); // an id the game data does not have
         var inv = Read(image);
@@ -213,6 +213,7 @@ public sealed class InventoryTests
         Assert.Equal(ItemQuality.Magic, near.Quality);
         Assert.Equal(new Point(101, 100), near.Position);
         Assert.True(near.IsIdentified);
+        Assert.True(near.IsBroken);
         Assert.False(near.IsEthereal);
         Assert.False(near.IsRuneword);
 
@@ -220,6 +221,7 @@ public sealed class InventoryTests
         Assert.Equal(new UnitId(0x8000_0001), far.Id);
         Assert.Equal(ItemQuality.Unique, far.Quality);
         Assert.True(far.IsEthereal && far.IsIdentified && far.IsRuneword);
+        Assert.False(far.IsBroken);
 
         Assert.Null(inv.Items[2].Info);
     }

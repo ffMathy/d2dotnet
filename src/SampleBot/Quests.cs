@@ -645,6 +645,8 @@ internal sealed class QuestRunner(Bot bot)
                     _statesLogged = true;
                     var states = bot.Reader.ReadQuests();
                     Bot.Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+                    Bot.Log("Skills: " + string.Join(", ", bot.Player().Skills.Where(k => k.Value.Level > 0)
+                        .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}")) + ".");
                     Bot.Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(bot.HasBeenInAct)
                         .SelectMany(a => bot.WaypointsOf(a)).Where(w => !bot.HasWaypoint(bot.Player(), w))) + ".");
                 }

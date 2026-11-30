@@ -78,7 +78,9 @@ internal sealed class ClassCombat : ICombat
     public void Attack(Bot bot, MainPlayer player, Monster target)
     {
         var skill = Choose(bot, player, target);
-        bot.Aim(player.Position, target.Position, bot.Window.AimHeight);
+        // At the height that puts this kind of monster under the cursor, so the cast goes at it.
+        var height = bot.AimHeightFor(target);
+        bot.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
             if (player.RightSkill != chosen && KeyFor(bot, chosen) is { } key)
@@ -109,7 +111,7 @@ internal sealed class ClassCombat : ICombat
                 if (clearAtStart && bot.Enemies(me.Position, 3).Any())
                     return;
                 aim = now;
-                bot.Aim(me.Position, aim.Position, bot.Window.AimHeight);
+                bot.Aim(me.Position, aim.Position, height);
             }
         }
 

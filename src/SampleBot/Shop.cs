@@ -180,6 +180,10 @@ internal static class Shop
         var bought = 0;
         for (var i = 0; i < count; i++)
         {
+            // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
+            // broken shield).
+            if (bot.Reader.ReadInventory().Gold < RepairReserve && !IsScroll(item))
+                break;
             if (bot.Reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
             var gold = bot.Reader.ReadInventory().Gold;
@@ -272,8 +276,17 @@ internal static class Shop
             if (!goods.Any(g => g.IsPotion))
                 Bot.Log($"{vendor}'s goods show no potion: {goods.Count} items on pages {string.Join(", ", goods.Select(g => g.Page).Distinct().Order())}"
                         + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
-            var healing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(ItemId.MinorHealingPotion).Max();
-            var mana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(ItemId.MinorManaPotion).Max();
+            // The best kind while there is gold for it; below 20,000 the kind below it (greater potions at every visit
+            // took 80,000 gold in a few hours).
+            var wealthy = bot.Reader.ReadInventory().Gold + bot.Reader.ReadInventory().StashGold.Sum() >= 20_000;
+            ItemId Kind(PotionType type, ItemId none)
+            {
+                var kinds = goods.Where(g => g.IsPotionOf(type)).Select(g => g.Class).Distinct().Order().ToList();
+                return kinds.Count == 0 ? none : wealthy || kinds.Count == 1 ? kinds[^1] : kinds[^2];
+            }
+
+            var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
+            var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
             var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
             // The belt's columns as BeltLayout plans them: what each kind lacks (in the belt and carried for it).
             var layout = BeltLayout(bot);
@@ -378,6 +391,11 @@ internal static class Shop
 
     /// <summary>How many mana potions a caster carries in the inventory besides the belt.</summary>
     public const int SpareMana = 5;
+
+    /// <summary>Gold kept back from potions for repairs.</summary>
+    public const int RepairReserve = 3000;
+
+    private static bool IsScroll(ItemId item) => item is ItemId.ScrollOfTownPortal or ItemId.ScrollOfIdentify;
 
     /// <summary>Inventory cells kept free of bought potions for loot.</summary>
     public const int LootRoom = 12;

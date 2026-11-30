@@ -87,6 +87,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
             if (Act3.OrbSmashed(bot))
                 Act3.WearOldWeapon(bot);
+            // Repairs before anything that spends gold (a broken item does nothing worn).
+            Repair();
             WearUpgrades();
             GearMercenary();
             // Unique and set items of no use now: into the stash, never sold.
@@ -579,9 +581,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     public void Repair()
     {
         var lowest = LowestDurability();
+        var broken = Equipped().Any(i => i.IsBroken);
         if (lowest >= 0.5 || bot.Reader.ReadInventory().Gold + bot.Reader.ReadInventory().StashGold.Sum() < 100
-            || DateTime.UtcNow < _noRepairUntil)
+            || (DateTime.UtcNow < _noRepairUntil && !broken))
             return;
+        // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
+        if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve)
+            WithdrawGold();
         var smith = bot.Town switch
         {
             AreaId.RogueEncampment => MonsterId.Charsi,
@@ -604,9 +610,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (Wait(() => LowestDurability() > lowest, 2))
             Bot.Log($"Repaired at {smith} (lowest durability was {lowest:P0}).");
         else
+        {
             bot.Failure($"Could not repair at {smith}.");
             // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
             _noRepairUntil = DateTime.UtcNow.AddMinutes(30);
+        }
         bot.CloseDialog();
     }
 

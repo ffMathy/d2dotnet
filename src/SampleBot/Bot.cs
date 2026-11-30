@@ -2369,6 +2369,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
     public double LowestDurability() =>
+        reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Equipped && i.IsBroken) ? 0 :
         reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped && i.GetStat(StatId.Durability) is not null)
             // (An item whose durability does not read is not counted as broken: heavy gloves read "/8", and the smith
             // then has nothing to repair.)
@@ -2598,6 +2599,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     public void DrinkIfNeeded(MainPlayer player)
     {
+        GoRepairWhenBroken(player);
         _lifeSeen.Enqueue((DateTime.UtcNow, player.LifePercent ?? 100));
         while (_lifeSeen.Count > 0 && DateTime.UtcNow - _lifeSeen.Peek().At > TimeSpan.FromSeconds(3))
             _lifeSeen.Dequeue();
@@ -2935,6 +2937,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             : null;
     }
 
+    private DateTime _nextBrokenCheck = DateTime.MinValue;
+
+    // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
+    private void GoRepairWhenBroken(MainPlayer player)
+    {
+        if (DateTime.UtcNow < _nextBrokenCheck || _retreating || Healers.ContainsKey(player.Area) || TownPortals() == 0)
+            return;
+        _nextBrokenCheck = DateTime.UtcNow.AddSeconds(10);
+        if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken)
+            return;
+        _nextBrokenCheck = DateTime.UtcNow.AddMinutes(2);
+        throw new NeedTown($"Her {broken.Class} is broken: to town to repair it.");
+    }
+
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
     public bool QuickReturn { get; set; }
 
@@ -2980,6 +2996,41 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     // ---- Calibration ----
+
+    // How far above the feet each monster class is hovered (found once per class): a cast with the cursor on the monster
+    // goes at it; one on the ground beside it goes where the cursor is.
+    private readonly Dictionary<MonsterId, int> _aimHeights = [];
+    private readonly Dictionary<MonsterId, int> _aimMisses = [];
+    private static readonly int[] AimHeights = [55, 35, 75, 20, 95, 10];
+
+    /// <summary>
+    /// The height above its feet to aim at the monster: the one that puts it under the cursor (read back from the game,
+    /// once per class); else low (15), so a missile at least flies along the ground at it. The one height for every
+    /// class missed Act 4's Doom Knights and Gropers: the point above them was the ground behind, and Fire Balls flew
+    /// past.
+    /// </summary>
+    public int AimHeightFor(Monster monster)
+    {
+        if (_aimHeights.TryGetValue(monster.Class, out var known))
+            return known;
+        var player = Player();
+        foreach (var height in AimHeights)
+        {
+            var aim = Aim(player.Position, monster.Position, height);
+            if (input.Peek(aim, reader.ReadHover) is { } hover && hover.Id == monster.Id)
+            {
+                _aimHeights[monster.Class] = height;
+                if (height != window.AimHeight)
+                    Log($"{monster.Class} is hovered {height} pixels above its feet.");
+                return height;
+            }
+        }
+
+        // Not found this time (it moved, it was dark): low for now, and looked for again (three times, then kept low).
+        if ((_aimMisses[monster.Class] = _aimMisses.GetValueOrDefault(monster.Class) + 1) >= 3)
+            _aimHeights[monster.Class] = 15;
+        return 15;
+    }
 
     /// <summary>
     /// Checks the screen mapping by putting the cursor on a nearby unit and reading back what is hovered, and finds how

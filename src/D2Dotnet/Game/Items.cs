@@ -138,6 +138,12 @@ public sealed record Item
     /// <summary>True for an identified item.</summary>
     public bool IsIdentified { get; init; }
 
+    /// <summary>
+    /// True for a broken item (no durability left: it does nothing worn until repaired). The game drops a stat that is
+    /// 0, so a broken item's durability does not read at all; this is the item's own flag (0x100).
+    /// </summary>
+    public bool IsBroken { get; init; }
+
     /// <summary>True for a runeword.</summary>
     public bool IsRuneword { get; init; }
 
