@@ -276,6 +276,40 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 throw new BotStopped($"Travelling to {area} takes too many steps.");
             var here = Player().Area;
             var entry = Player().Position; // where the player came into the level (the way back is there)
+            // In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).
+            if (data.Levels.Find(area)?.Act is { } targetAct && targetAct != Act.Act)
+            {
+                if (here != Town)
+                {
+                    Travel(Town, fight);
+                    continue;
+                }
+
+                var town = data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Healers.ContainsKey);
+                Log($"{here} -> {town} by waypoint (on to {area}, in {targetAct}).");
+                if (!UseWaypoint(town))
+                    throw new BotStopped($"The waypoint did not take her to {town}.");
+                WaitWhileLoading();
+                continue;
+            }
+
+            // The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.
+            if (area == AreaId.ArcaneSanctuary && here != AreaId.PalaceCellarLevel3 && Act.FindRoute(here, area) is null)
+            {
+                Travel(AreaId.PalaceCellarLevel3, fight);
+                continue;
+            }
+
+            if (area == AreaId.ArcaneSanctuary && here == AreaId.PalaceCellarLevel3)
+            {
+                if (PresetPosition(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
+                    WalkTo(GridHere(), portalSpot, arriveWithin: 6, fight: fight);
+                if (!UseObject(ObjectId.ArcaneSanctuaryPortal, until: () => Player().Area == AreaId.ArcaneSanctuary))
+                    throw new Stuck("Could not take the portal to the Arcane Sanctuary.");
+                WaitForArea(AreaId.ArcaneSanctuary, seconds: 10);
+                continue;
+            }
+
             ActivateWaypointHere();
             // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).
             if (area == Town && !_retreating && (Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && TownPortals() >= 3)
@@ -334,7 +368,38 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public void ActivateWaypointHere()
     {
         // A level with a waypoint the character lacks: that first, before going on (it saves the walk next time).
+        ActivateWaypoint(force: false);
+    }
+
+    /// <summary>
+    /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
+    /// record yet. True when it is on record afterwards.
+    /// </summary>
+    public bool ActivateWaypoint(bool force)
+    {
         var player = Player();
+        if (force && !Healers.ContainsKey(player.Area) && data.Levels.Find(player.Area) is { Waypoint: < 255 } && PresetWaypoint() is { } at)
+        {
+            Log($"Activating the {player.Area} waypoint.");
+            WalkTo(GridHere(), at, arriveWithin: 6, fight: true);
+            if (reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && UseObject(wp, until: () => reader.ReadMenus().Waypoint))
+            {
+                RememberWaypoint(player.Area);
+                Thread.Sleep(400);
+                ClosePanels();
+                return true;
+            }
+
+            Failure($"Could not activate the {player.Area} waypoint.");
+            return false;
+        }
+
+        ActivateWaypointHereOnce(player);
+        return HasWaypoint(Player(), player.Area);
+    }
+
+    private void ActivateWaypointHereOnce(MainPlayer player)
+    {
         if (_retreating || Healers.ContainsKey(player.Area) || HasWaypoint(player, player.Area)
             || data.Levels.Find(player.Area) is not { Waypoint: < 255 } || PresetWaypoint() is not { } spot)
             return;
@@ -385,7 +450,25 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool HasWaypoint(MainPlayer player, AreaId area) =>
         Healers.ContainsKey(area) || player.AvailableWaypoints.Contains(area) || KnownWaypoints(player).Contains(area);
 
-    private void RememberWaypoint(AreaId area)
+    /// <summary>
+    /// True once she has been in the act: she stands in it or a later one, or the bot has a waypoint of it on record
+    /// (towns are recorded on every visit). The way on to an act is not taken again to come back to it.
+    /// </summary>
+    public bool HasBeenInAct(ActId act) =>
+        Act.Act >= act || KnownWaypoints(Player()).Any(w => data.Levels.Find(w)?.Act is { } a && a >= act);
+
+    /// <summary>The waypoint areas of the act, its town's left out.</summary>
+    public IReadOnlyList<AreaId> WaypointsOf(ActId act) =>
+        data.Levels.Where(l => l.Act == act && l.Waypoint < 255 && !Healers.ContainsKey(l.Id)).Select(l => l.Id).ToList();
+
+    /// <summary>Records the town she stands in (a town's waypoint is always active): she has been in its act.</summary>
+    public void RememberTown()
+    {
+        if (Player().Area is var area && Healers.ContainsKey(area))
+            RememberWaypoint(area);
+    }
+
+    public void RememberWaypoint(AreaId area)
     {
         var player = Player();
         if (!KnownWaypoints(player).Add(area))

@@ -250,7 +250,7 @@ internal sealed class HellGateQuest : IQuest
 
     public int MinimumLevel => 1;
 
-    public bool IsDone(Bot bot) => bot.Reader.ReadMainPlayer() is { } player && (int)player.Area >= (int)AreaId.PandemoniumFortress;
+    public bool IsDone(Bot bot) => bot.HasBeenInAct(ActId.Act4);
 
     public void Run(Bot bot)
     {

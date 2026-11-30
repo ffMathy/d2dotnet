@@ -1,0 +1,142 @@
+using D2Dotnet;
+using D2Dotnet.Game;
+
+/// <summary>
+/// Every reward of the act collected before going on (the quest log says <see cref="QuestStatus.RewardPending"/>):
+/// the giver talked to in the act's town (Kashya, Atma, ...), and Charsi's imbue (Tools of the Trade) given to a normal
+/// item she wears, which comes back rare. From a later act, the towns' waypoints lead back.
+/// </summary>
+internal sealed class RewardsQuest(ActId act) : IQuest
+{
+    // Who gives each quest's reward.
+    private static readonly Dictionary<QuestId, MonsterId> Givers = new()
+    {
+        [QuestId.Act1DenOfEvil] = MonsterId.Akara, [QuestId.Act1SistersBurialGrounds] = MonsterId.Kashya,
+        [QuestId.Act1ToolsOfTheTrade] = MonsterId.Charsi, [QuestId.Act1TheSearchForCain] = MonsterId.Akara,
+        [QuestId.Act1TheForgottenTower] = MonsterId.Akara, [QuestId.Act1SistersToTheSlaughter] = MonsterId.Warriv,
+        [QuestId.Act2RadamentsLair] = MonsterId.Atma, [QuestId.Act2TheHoradricStaff] = MonsterId.DeckardCain2,
+        [QuestId.Act2TaintedSun] = MonsterId.Drognan, [QuestId.Act2ArcaneSanctuary] = MonsterId.Drognan,
+        [QuestId.Act2TheSummoner] = MonsterId.Drognan, [QuestId.Act2TheSevenTombs] = MonsterId.Jerhyn,
+        [QuestId.Act3LamEsensTome] = MonsterId.Alkor, [QuestId.Act3KhalimsWill] = MonsterId.DeckardCain3,
+        [QuestId.Act3BladeOfTheOldReligion] = MonsterId.Ormus, [QuestId.Act3TheGoldenBird] = MonsterId.Alkor,
+        [QuestId.Act3TheBlackenedTemple] = MonsterId.DeckardCain3, [QuestId.Act3TheGuardian] = MonsterId.DeckardCain3,
+        [QuestId.Act4TheFallenAngel] = MonsterId.Tyrael2, [QuestId.Act4HellForge] = MonsterId.DeckardCain4,
+        [QuestId.Act5SiegeOnHarrogath] = MonsterId.Larzuk, [QuestId.Act5RescueOnMountArreat] = MonsterId.QualKehk,
+        [QuestId.Act5PrisonOfIce] = MonsterId.Malah, [QuestId.Act5BetrayalOfHarrogath] = MonsterId.Drehya,
+    };
+
+    // The imbue panel (imbueitemspanelhd.json, a left panel): the item dropped at the middle of its region from
+    // (411, 570), 335 by 444; the accept button (the cube's Transmute image) at (520, 1084).
+    private static readonly (int X, int Y) DropRegion = (411 + 335 / 2, 570 + 444 / 2), AcceptButton = (520 + 60, 1084 + 40);
+
+    // Rewards that could not be collected in this run: not tried again (the quest would never end).
+    private readonly HashSet<QuestId> _failed = [];
+
+    public QuestId Id => Enum.GetValues<QuestId>().Last(q => q.Act() == act);
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Pending(bot).Count == 0;
+
+    private List<QuestId> Pending(Bot bot)
+    {
+        var states = bot.Reader.ReadQuests();
+        return Givers.Keys.Where(q => q.Act() == act && !_failed.Contains(q)
+                                      && (states.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0).ToList();
+    }
+
+    public void Run(Bot bot)
+    {
+        var pending = Pending(bot);
+        Bot.Log($"{act}'s rewards waiting: {string.Join(", ", pending)}.");
+        var town = bot.Data.Levels.Where(l => l.Act == act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
+            or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
+        bot.TravelTo(town);
+        foreach (var quest in pending)
+        {
+            var collected = quest == QuestId.Act1ToolsOfTheTrade ? Imbue(bot) : Talk(bot, quest);
+            if (!collected)
+            {
+                _failed.Add(quest);
+                bot.Failure($"The {quest} reward could not be collected ({bot.Reader.ReadQuests().GetValueOrDefault(quest)}).");
+                continue;
+            }
+
+            Bot.Log($"The {quest} reward is collected.");
+            bot.ProofQuestLog($"{quest} reward");
+        }
+    }
+
+    private static bool Waiting(Bot bot, QuestId quest) => (bot.Reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardPending) != 0;
+
+    private static bool Talk(Bot bot, QuestId quest)
+    {
+        bot.TalkTo(Givers[quest], speech: 5);
+        Thread.Sleep(1000);
+        return !Waiting(bot, quest);
+    }
+
+    // Charsi's imbue: a normal (or superior) item she can wear onto the anvil, accepted; it comes back rare. Her worn
+    // normal armour or weapon is taken off for it when she carries none.
+    private static bool Imbue(Bot bot)
+    {
+        var player = bot.Player();
+        bool Imbuable(Item i) => i.Quality is ItemQuality.Normal or ItemQuality.Superior && bot.Items.SlotOf(i) != Slot.None
+                                 && bot.Items.CanWear(player, i) && !i.IsQuestItem;
+        var inventory = bot.Reader.ReadInventory();
+        var item = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && Imbuable(i)).MaxBy(i => bot.Items.Score(i, player.Class) ?? 0);
+        if (item is null && inventory.Items.Where(i => i.Location == ItemLocation.Equipped && Imbuable(i))
+                .OrderBy(i => bot.Items.SlotOf(i) == Slot.Torso ? 0 : bot.Items.SlotOf(i) == Slot.Weapon ? 1 : 2).FirstOrDefault() is { } worn)
+        {
+            // Off into the inventory, to be imbued and worn again.
+            var slot = bot.Items.SlotOf(worn);
+            int width = worn.Info?.InventoryWidth ?? 2, height = worn.Info?.InventoryHeight ?? 3;
+            if (InventoryPanel.FreePlace(inventory.Items, width, height) is not { } place)
+            {
+                Bot.Log($"No room to take off the {worn.Class} for Charsi's imbue.");
+                return false;
+            }
+
+            bot.ClosePanels();
+            InventoryPanel.Open(bot);
+            var rect = TownChores.SlotRects[slot];
+            bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+            Thread.Sleep(500);
+            bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
+            Thread.Sleep(500);
+            bot.ClosePanels();
+            item = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == worn.Id && i.Location == ItemLocation.Inventory);
+            Bot.Log(item is null ? $"Could not take off the {worn.Class} for the imbue." : $"Took off the {worn.Quality} {worn.Class} for Charsi's imbue.");
+        }
+
+        if (item is null)
+        {
+            Bot.Log("No normal item she can wear for Charsi's imbue.");
+            return false;
+        }
+
+        if (!Shop.ChooseOption(bot, MonsterId.Charsi, () => bot.Reader.ReadMenus().Anvil, settle: 2, option: 2))
+        {
+            Bot.Log("Could not open Charsi's imbue.");
+            return false;
+        }
+
+        Thread.Sleep(400);
+        var now = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
+        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(now));
+        Thread.Sleep(400);
+        bot.Ui.ClickLeftPanel(DropRegion);
+        Thread.Sleep(400);
+        bot.Proof($"imbuing the {item.Class}");
+        bot.Ui.ClickLeftPanel(AcceptButton);
+        var deadline = DateTime.UtcNow.AddSeconds(4);
+        while (DateTime.UtcNow < deadline && Waiting(bot, QuestId.Act1ToolsOfTheTrade))
+            Thread.Sleep(200);
+        Thread.Sleep(500);
+        bot.ClosePanels();
+        bot.ClearCursor();
+        var after = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id);
+        Bot.Log($"Imbued: the {item.Class} is {after?.Quality.ToString() ?? "gone"} now.");
+        return !Waiting(bot, QuestId.Act1ToolsOfTheTrade);
+    }
+}

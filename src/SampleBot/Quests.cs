@@ -248,7 +248,7 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
 
     public int MinimumLevel => 1;
 
-    public bool IsDone(Bot bot) => bot.Reader.ReadMainPlayer() is { } player && (int)player.Area >= (int)nextTown;
+    public bool IsDone(Bot bot) => bot.Data.Levels.Find(nextTown)?.Act is { } act && bot.HasBeenInAct(act);
 
     public void Run(Bot bot)
     {
@@ -279,6 +279,8 @@ internal sealed class QuestRunner(Bot bot)
         new ClearAreaQuest(QuestId.Act1TheForgottenTower, AreaId.TowerCellarLevel5, minimumLevel: 10, MonsterId.Akara, superUnique: "TheCountess"),
         new ToolsOfTheTradeQuest(),
         new ClearAreaQuest(QuestId.Act1SistersToTheSlaughter, AreaId.CatacombsLevel4, minimumLevel: 1, MonsterId.Akara, MonsterId.Andariel),
+        new RewardsQuest(ActId.Act1),
+        new WaypointsQuest(ActId.Act1),
         new TravelEastQuest(QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein),
 
         // Act 2: Radament (a skill point: his Book of Skill read), the three pieces of the Horadric Staff and the staff,
@@ -293,6 +295,8 @@ internal sealed class QuestRunner(Bot bot)
         new TransmuteStaffQuest(),
         new SummonerQuest(),
         new SevenTombsQuest(),
+        new RewardsQuest(ActId.Act2),
+        new WaypointsQuest(ActId.Act2),
         new TravelEastQuest(QuestId.Act2TheSevenTombs, MonsterId.Meshif, AreaId.KurastDocks),
 
         // Act 3, every quest: Khalim's Will (his eye, brain and heart from their chests, his flail from the High Council at
@@ -310,6 +314,8 @@ internal sealed class QuestRunner(Bot bot)
         new TransmuteWillQuest(),
         new CompellingOrbQuest(),
         new MephistoQuest(),
+        new RewardsQuest(ActId.Act3),
+        new WaypointsQuest(ActId.Act3),
         new HellGateQuest(),
 
         // Act 4, every quest: Izual in the Plains of Despair (Tyrael's two skill points), the Hellforge (Mephisto's
@@ -317,6 +323,8 @@ internal sealed class QuestRunner(Bot bot)
         new ClearAreaQuest(QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, minimumLevel: 1, MonsterId.Tyrael2, MonsterId.Izual),
         new HellForgeQuest(),
         new TerrorsEndQuest(),
+        new RewardsQuest(ActId.Act4),
+        new WaypointsQuest(ActId.Act4),
         new TravelEastQuest(QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
 
         // Act 5, every quest: Shenk in the Bloody Foothills (Larzuk's socket), the barbarians freed in the Frigid
@@ -327,6 +335,8 @@ internal sealed class QuestRunner(Bot bot)
         new PrisonOfIceQuest(),
         new BetrayalOfHarrogathQuest(),
         new RiteOfPassageQuest(),
+        new RewardsQuest(ActId.Act5),
+        new WaypointsQuest(ActId.Act5),
         new EveOfDestructionQuest(),
     ];
 
@@ -345,6 +355,8 @@ internal sealed class QuestRunner(Bot bot)
         Thread.Sleep(800);
         InventoryPanel.Close(bot);
     }
+
+    private bool _statesLogged;
 
     // What the input hook had blocked when last logged.
     private (int, int, int) _blockedLogged;
@@ -578,7 +590,19 @@ internal sealed class QuestRunner(Bot bot)
                 if (bot.Player() is { LifePercent: < Bot.LeaveBelowLife } hurt && hurt.Area != bot.Town)
                     throw new LowLife($"Life is at {hurt.LifePercent}%.");
                 if (bot.Player().Area == bot.Town)
+                {
                     bot.PickUpCorpse(); // a corpse a new game brought to town
+                    bot.RememberTown();
+                }
+
+                if (!_statesLogged)
+                {
+                    _statesLogged = true;
+                    var states = bot.Reader.ReadQuests();
+                    Bot.Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+                    Bot.Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(bot.HasBeenInAct)
+                        .SelectMany(a => bot.WaypointsOf(a)).Where(w => !bot.HasWaypoint(bot.Player(), w))) + ".");
+                }
                 bot.HealInTown();
                 CharacterBuild.SpendPoints(bot, ui);
                 SkillBinder.Bind(bot, ClassCombat.AttackSkillsOf(bot.Player().Class).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal));
@@ -764,5 +788,45 @@ internal static class Boss
         }
 
         return bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && Bot.Distance(bot.Player().Position, alive.Position) <= 25;
+    }
+}
+
+/// <summary>
+/// Every waypoint of the act activated before going on to the next act: each one not on record is travelled to (from
+/// another act through the towns' waypoints) and clicked.
+/// </summary>
+internal sealed class WaypointsQuest(ActId act) : IQuest
+{
+    // A waypoint that could not be activated in this run: not tried again (the quest would never end).
+    private readonly HashSet<AreaId> _failed = [];
+
+    // Logged as the act's last quest.
+    public QuestId Id => Enum.GetValues<QuestId>().Last(q => q.Act() == act);
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Missing(bot).Count == 0;
+
+    private List<AreaId> Missing(Bot bot) =>
+        bot.WaypointsOf(act).Where(w => !bot.HasWaypoint(bot.Player(), w) && !_failed.Contains(w)).ToList();
+
+    public void Run(Bot bot)
+    {
+        var missing = Missing(bot);
+        Bot.Log($"{act}'s waypoints: {string.Join(", ", missing)} not activated yet.");
+        // The nearest first (in the act's order, which is the way through it).
+        foreach (var area in missing)
+        {
+            bot.TravelTo(area);
+            if (!bot.ActivateWaypoint(force: true))
+            {
+                _failed.Add(area);
+                bot.Failure($"The {area} waypoint could not be activated.");
+                continue;
+            }
+
+            Bot.Log($"The {area} waypoint is activated.");
+            bot.Proof($"{area} waypoint");
+        }
     }
 }
