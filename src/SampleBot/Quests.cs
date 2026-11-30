@@ -625,6 +625,7 @@ internal sealed class QuestRunner(Bot bot)
             if (tries > 300)
                 throw new BotStopped($"{quest.Id} is still not done after {tries - 1} tries.");
             Bot.Log($"{quest.Title}: try {tries} at level {bot.Reader.ReadMainPlayer()?.Level}."); // (a death shows in the try below)
+            Overlay.Quest = quest.Title;
             if (bot.Input.Hook?.Blocked() is { } blocked && blocked != _blockedLogged)
             {
                 _blockedLogged = blocked;

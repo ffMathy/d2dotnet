@@ -55,6 +55,10 @@ internal static class Shop
     {
         if (ChooseOptionByKeys(bot, npc, done, settle, option))
             return true;
+        // A menu with no Talk row (Act 4's: Halbu's reads Trade/Repair, Cancel; Jamella's Trade, Gamble, Cancel): the row
+        // above, by the keys too, before the clicks.
+        if (option > 0 && ChooseOptionByKeys(bot, npc, done, settle, option - 1))
+            return true;
 
         // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
         // Points" after the Den of Evil), then the whole range again.
