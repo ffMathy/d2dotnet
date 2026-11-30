@@ -1596,13 +1596,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && DateTime.UtcNow < until;
 
-    // Kinds of monster given up on unhurt twice in an area (Tal Rasha's black locusts, young rock worms: no shot at
+    // Kinds of monster given up on unhurt three times in an area, none of them killed there since (Tal Rasha's black locusts, young rock worms: no shot at
     // them, 5 to 14 s stood at each while the next one was picked): left alone there from then on.
     private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
 
     private bool Hopeless(MainPlayer player, Monster monster) =>
         monster.Type is MonsterType.Normal or MonsterType.Minion
-        && _unhurtGiveUps.TryGetValue((player.Area, monster.Class), out var times) && times >= 2;
+        && _unhurtGiveUps.TryGetValue((player.Area, monster.Class), out var times) && times >= 3;
 
     /// <summary>
     /// True when the monster resists the attack the character would make now so much (95% or more, such as
@@ -1753,13 +1753,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 break;
             }
 
-            // No attack 2.5 s in, or none for 3 s later on (no shot: a door that will not open, a wall between, a locust
+            // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
             // swarm over a wall): given up for now, not stood at for the whole fight (30 s behind a tomb door; 14 s
             // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
             if (attacks != attacksSeen)
                 (attacksSeen, lastAttackAt) = (attacks, DateTime.UtcNow);
-            if (attacks == 0 ? DateTime.UtcNow - started > TimeSpan.FromSeconds(2.5)
-                    : !notable && DateTime.UtcNow - lastAttackAt > TimeSpan.FromSeconds(3))
+            if (attacks == 0 ? DateTime.UtcNow - started > TimeSpan.FromSeconds(4)
+                    : !notable && DateTime.UtcNow - lastAttackAt > TimeSpan.FromSeconds(4))
             {
                 outcome = "no shot";
                 break;
@@ -1806,6 +1806,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 var teleported = TeleportTo(to);
                 Log($"{bosses[0].Class} at {Distance(player.Position, bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {Distance(to, bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
                 if (!teleported)
+                    Step = $"fighting {name} {id.Value} (away from the boss)";
                     MoveTo(escape[^1]);
                 continue;
             }
@@ -1819,6 +1820,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 shockSteps++;
                 Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({Distance(off[^1], monster.Position):F0} from it).");
+                Step = $"fighting {name} {id.Value} (off a lightning thrower)";
                 MoveTo(off[^1]);
                 continue;
             }
@@ -1879,6 +1881,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 movesWithoutAttack++;
                 if (movesWithoutAttack <= 4 && WayToClearShot(grid, monster, Enemies(player.Position, 40).ToList()) is { Count: > 1 } shot)
                 {
+                    Step = $"fighting {name} {id.Value} (to a clear shot)";
                     MoveTo(shot[Math.Min(8, shot.Count - 1)]);
                     continue;
                 }
@@ -1889,6 +1892,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     break;
                 }
 
+                Step = $"fighting {name} {id.Value} (round the wall)";
                 MoveTo(path[Math.Min(4, path.Count - 1)]);
                 continue;
             }
@@ -1901,6 +1905,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // Only as far as casting range: the first point of the path within it, at most 6 steps on.
                 // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
                 var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => Distance(x.p, monster.Position) <= CastRange - 1).i;
+                Step = $"fighting {name} {id.Value} (closer, out of range)";
                 MoveTo(nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))]);
                 continue;
             }
@@ -1936,6 +1941,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     drainerKites++;
                 else
                     kites++;
+                Step = $"fighting {name} {id.Value} (stepping back)";
                 MoveTo(away[^1]);
                 continue;
             }
@@ -1959,6 +1965,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 {
                     repositions++;
                     Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
+                    Step = $"fighting {name} {id.Value} (past one in the way)";
                     MoveTo(way[Math.Min(8, way.Count - 1)]);
                     continue;
                 }
@@ -1992,11 +1999,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 var elsewhere = grid.FindPathTo(here, p =>
                     Distance(p, here) >= 3 && Distance(p, monster.Position) is var d && d >= 4 && d <= CastRange - 2
                     && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && InTheWay(p, monster, others) is null, maxLength: 12);
+                Step = $"fighting {name} {id.Value} (casts not hurting)";
                 MoveTo(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)]);
                 continue;
             }
 
             firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
+            Step = $"fighting {name} {id.Value}";
             Combat.Attack(this, player, monster);
             attacks++;
             castsWithoutDamage++;
@@ -2012,9 +2021,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 var key = (Player().Area, first.Class);
                 _unhurtGiveUps[key] = _unhurtGiveUps.GetValueOrDefault(key) + 1;
-                if (_unhurtGiveUps[key] == 2)
-                    Log($"{name}: given up on unhurt twice in {key.Item1}: left alone here from now on.");
+                if (_unhurtGiveUps[key] == 3)
+                    Log($"{name}: given up on unhurt three times in {key.Item1}: left alone here until one is killed.");
             }
+        }
+        // (One of the kind killed: it can be hit here after all.)
+        if (outcome == "killed" && first is not null)
+        {
+            _unhurtGiveUps.Remove((Player().Area, first.Class));
         }
         if (notable)
             Proof($"{name} {outcome}");
