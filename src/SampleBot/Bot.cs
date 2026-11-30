@@ -840,6 +840,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var near = 0;
         var fightThrough = 0;
         var hops = 0;
+        var teleportMs = 0.0;
         DateTime? hopsSince = null;
         try
         {
@@ -924,7 +925,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
                 if (TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
-                    && TeleportTo(hop))
+                    && TimedTeleport(hop, ref teleportMs))
                 {
                     failures = 0;
                     hops++;
@@ -1006,7 +1007,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         finally
         {
             if (hops > 0 && hopsSince is { } since)
-                Log($"Teleported {hops} times on the way to {target}, one every {(DateTime.UtcNow - since).TotalSeconds / hops:F2} s.");
+                Log($"Teleported {hops} times on the way to {target}, one every {(DateTime.UtcNow - since).TotalSeconds / hops:F2} s"
+                    + $" ({teleportMs / hops / 1000:F2} s of it in the cast).");
         }
     }
 
@@ -2928,6 +2930,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         return reader.ReadMainPlayer()?.Area == area;
+    }
+
+    // A teleport, its time added up.
+    private bool TimedTeleport(Point to, ref double ms)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var moved = TeleportTo(to);
+        ms += watch.Elapsed.TotalMilliseconds;
+        return moved;
     }
 
     // A monster she would fight now in range with a clear line (what ends a walk step early).
