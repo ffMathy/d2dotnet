@@ -25,8 +25,12 @@ internal sealed record CharacterBuild(
                 (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
                 (SkillId.Inferno, 1), (SkillId.Telekinesis, 1),
                 (SkillId.FireBall, 1), (SkillId.Blaze, 1), (SkillId.FireBall, 8), (SkillId.FireBolt, 10),
-                (SkillId.Teleport, 1), (SkillId.Warmth, 5), (SkillId.FireWall, 1), (SkillId.FireBall, 16),
-                (SkillId.Meteor, 1), (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireMastery, 20),
+                (SkillId.Teleport, 1), (SkillId.Warmth, 5), (SkillId.FireWall, 1),
+                // Maxroll's Meteor Sorceress (2026-11-13): one point each in Static Field (a quarter of a boss's life
+                // a cast), Teleport, Warmth, Telekinesis and Frozen Armor; Meteor, Fire Mastery and Fire Ball maxed.
+                // Meteor and Fire Mastery as soon as they can be had (24 and 30), Fire Ball maxed first while levelling.
+                (SkillId.ChargedBolt, 1), (SkillId.StaticField, 1), (SkillId.Meteor, 1), (SkillId.FireMastery, 1),
+                (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireMastery, 20),
                 (SkillId.Warmth, 20),
             ]),
     };
