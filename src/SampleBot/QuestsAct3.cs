@@ -152,12 +152,21 @@ internal sealed class MephistoQuest : IQuest
         Monster? Mephisto() => bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsEnemy && m.Class == MonsterId.Mephisto);
         // (The walk stops once he is near: fought on the way, he is not lured.)
         bool Near() => Mephisto() is { } m && Bot.Distance(bot.Player().Position, m.Position) <= 40;
-        // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
-        bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 25, fight: true, until: Near);
-        bot.TopUpMana(80);
-        if (!Near())
-            bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 4, fight: true, until: Near);
-        var lured = false;
+        bool AtTheMoat() => Bot.Distance(bot.Player().Position, Stand) <= 8 && Mephisto() is { } m && Bot.Distance(Stand, m.Position) <= 30;
+        // Back through her own portal (it stands at the moat) with him still there: the fight at once, no new lure (the
+        // walk back to the bait took her through his lightning).
+        var lured = AtTheMoat();
+        if (lured)
+            Bot.Log("Back at the moat with Mephisto still there: fighting at once.");
+        else
+        {
+            // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
+            bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 25, fight: true, until: Near);
+            bot.TopUpMana(80);
+            if (!Near())
+                bot.WalkTo(bot.GridHere(), new Point(17566, 8069), arriveWithin: 4, fight: true, until: Near);
+        }
+
         for (var round = 0; round < 5 && !lured; round++)
         {
             if (round > 0)
@@ -171,7 +180,19 @@ internal sealed class MephistoQuest : IQuest
             foreach (var (spot, pause) in Round)
             {
                 MoveTo(bot, spot);
-                Thread.Sleep(pause);
+                if (spot != Stand)
+                {
+                    Thread.Sleep(pause);
+                    continue;
+                }
+
+                // The way out cast while he is still coming round (not after, under his lightning), then he is waited
+                // for only until he is in reach.
+                var until = DateTime.UtcNow.AddMilliseconds(pause);
+                if (bot.OpenPortalHere())
+                    Bot.Log("A town portal standing at the moat.");
+                while (DateTime.UtcNow < until && !(Mephisto() is { } m && Bot.Distance(bot.Player().Position, m.Position) <= 27))
+                    Thread.Sleep(100);
             }
 
             bot.FightNearby(10);

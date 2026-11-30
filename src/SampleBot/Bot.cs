@@ -2174,7 +2174,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             Clicks.Interact(UnitType.Object, portal.Id, portal.Position);
             clicks++;
-            var next = DateTime.UtcNow.AddMilliseconds(700);
+            var next = DateTime.UtcNow.AddMilliseconds(350);
             while (DateTime.UtcNow < next && reader.ReadMainPlayer() is { } p && p.Area == from && !reader.ReadMenus().LoadingScreen)
                 Thread.Sleep(50);
         }
@@ -2779,6 +2779,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     /// <summary>Runs back to the act's town without fighting (low life and nothing to drink), and heals there.</summary>
+    /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
+    public bool QuickReturn { get; set; }
+
     public void Retreat(string reason)
     {
         // A second retreat from the same area within three minutes: what is there is too much for now; the area is
@@ -2794,6 +2797,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         _retreating = true;
+        // Out of a hit-and-run fight to heal: a quick town visit, and straight back (a whole round of chores took 40 s).
+        QuickReturn = HitAndRun.Contains(leaving);
         try
         {
             Log($"{reason} Leaving for town.");

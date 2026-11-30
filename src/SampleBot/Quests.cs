@@ -596,7 +596,8 @@ internal sealed class QuestRunner(Bot bot)
                 CollectRewards();
                 ReadBooks();
                 if (bot.Player().Area == bot.Town)
-                    new TownChores(bot, ui, bot.Items).Run();
+                    new TownChores(bot, ui, bot.Items).Run(quick: bot.QuickReturn);
+                bot.QuickReturn = false;
                 // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
                 var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
                 if (guide > 0)

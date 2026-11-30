@@ -32,10 +32,35 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     private static readonly (int X, int Y, int Width, int Height)[] RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
 
     /// <summary>Everything, in order: identify, wear upgrades, sell, buy potions, potions from the inventory to the belt, the gold left to the stash.</summary>
-    public void Run()
+    public void Run(bool quick = false)
     {
         if (bot.Player().Area != bot.Town)
             return;
+        // Back from a hit-and-run fight (healed already): the belt refilled, potions bought only when it runs short.
+        if (quick && !bot.Reader.ReadPlayers().Any(p => p.IsCorpse))
+        {
+            try
+            {
+                Bot.Log("A quick town visit: the belt refilled, then back to the fight.");
+                InventoryPanel.RefillBelt(bot, ui);
+                var belt = bot.Reader.ReadInventory().Belt;
+                if (belt.Items.Count < belt.Rows * 4 / 2)
+                {
+                    WithdrawForPotions();
+                    Shop.BuyPotions(bot, ui);
+                    InventoryPanel.RefillBelt(bot, ui);
+                }
+            }
+            finally
+            {
+                bot.CloseDialog();
+                ClosePanels();
+                bot.ClearCursor();
+            }
+
+            return;
+        }
+
         try
         {
             // Gold is stashed last: what selling brings in pays for the potions first.
@@ -247,7 +272,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var inventory = bot.Reader.ReadInventory();
         var (room, spare) = Shop.PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
-        if ((room + spare <= 0 && !tomes && LowestDurability() >= 0.5) || inventory.Gold >= 500 || inventory.StashGold.Sum() <= 0)
+        // What it may cost: potions about 100 each, a tome 500, repairs a few thousand.
+        var needed = (room + spare) * 100 + (tomes ? 500 : 0) + (LowestDurability() < 0.5 ? 3000 : 0);
+        if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
             return;
         if (!bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
         {
