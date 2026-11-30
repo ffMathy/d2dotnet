@@ -1805,7 +1805,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             // A summoner come into reach goes first (FightNearby picks it next).
             var grid = GridHere();
-            if (!IsSummoner(monster)
+            // (Not a boss: a quest fights it again at once, and the two took turns, 0.1 s each, Izual at 15%.)
+            if (!IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
                 && Enemies(player.Position, FightRange + SummonerReach).Any(m => IsSummoner(m) && !GivenUp(m.Id) && !IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position, MissileHalfWidth)))
             {
                 outcome = "left for a summoner";

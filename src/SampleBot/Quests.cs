@@ -582,7 +582,13 @@ internal sealed class QuestRunner(Bot bot)
     }
 
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
-    public IQuest? Next() => Quests.FirstOrDefault(q => !q.IsDone(bot));
+    // Twice over: a later quest's check can ask for an earlier one (the Leaf staff asks for gold farming, listed first);
+    // the first pass makes the request, the second sees it (once, a restart went to Izual with 38,000 gold, not to 50,000).
+    public IQuest? Next()
+    {
+        _ = Quests.FirstOrDefault(q => !q.IsDone(bot));
+        return Quests.FirstOrDefault(q => !q.IsDone(bot));
+    }
 
     // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
     // first (the quest checks read the player).
