@@ -229,14 +229,16 @@ internal static class Shop
     /// </summary>
     public static void BuyPotions(Bot bot, GameUi ui)
     {
-        // (Gold farming: no potions bought; only the scrolls for the tomes, a way to town.)
+        // (Gold farming: no potions bought; only the scrolls for the tomes, a way to town, and keys for locked chests.)
         if (bot.NoPotions)
         {
-            if (bot.TownPortals() < 4 && OpenTrade(bot, ScrollVendor(bot.Town)))
+            if ((bot.TownPortals() < 4 || bot.KeysCarried() < MinKeys) && OpenPotionShop(bot, ui, PotionVendor(bot.Town)))
             {
                 try
                 {
-                    Buy(bot, ui, ItemId.ScrollOfTownPortal, 8 - bot.TownPortals());
+                    if (bot.TownPortals() < 4)
+                        Buy(bot, ui, ItemId.ScrollOfTownPortal, 8 - bot.TownPortals());
+                    BuyKeys(bot, ui);
                 }
                 finally
                 {
@@ -253,7 +255,8 @@ internal static class Shop
         // (Antidotes missing count too, with the gold for them.)
         var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes(bot) && inventory.Gold >= 500;
         var thawingMissing = Carried(bot).Count(i => i.IsThawingPotion) < Thawings(bot) && inventory.Gold >= 500;
-        if ((room + spare <= 0 && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot)) || inventory.Gold < 50 || bot.Player().Area != bot.Town)
+        if ((room + spare <= 0 && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot) && bot.KeysCarried() >= MinKeys)
+            || inventory.Gold < 50 || bot.Player().Area != bot.Town)
             return;
         var vendor = PotionVendor(bot.Town);
         if (!OpenTrade(bot, vendor))
@@ -331,6 +334,7 @@ internal static class Shop
                 Buy(bot, ui, ItemId.ScrollOfIdentify, 5 - (idTome.GetStat(StatId.Quantity) ?? 0));
 
             Buy(bot, ui, healing, spare);
+            BuyKeys(bot, ui);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
             // More while a poisoning boss is ahead (Andariel, Radament: his blows and his skeletons' poison).
             if (goods.Any(g => g.Class == ItemId.AntidotePotion) && bot.Reader.ReadInventory().Gold >= 500
@@ -413,6 +417,19 @@ internal static class Shop
 
     /// <summary>How many mana potions a caster carries in the inventory besides the belt.</summary>
     public const int SpareMana = 5;
+
+    /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
+    public const int MinKeys = 6;
+
+    // A stack of keys when fewer than MinKeys are carried and the shop sells them.
+    private static void BuyKeys(Bot bot, GameUi ui)
+    {
+        if (bot.KeysCarried() >= MinKeys)
+            return;
+        var before = bot.KeysCarried();
+        if (Buy(bot, ui, ItemId.Key, 1) > 0)
+            Bot.Log($"Keys: {before} -> {bot.KeysCarried()}.");
+    }
 
     /// <summary>Gold kept back from potions for repairs.</summary>
     public const int RepairReserve = 3000;

@@ -148,7 +148,8 @@ internal sealed class ItemRules(GameDatabase data)
     public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold,
         Monster? mercenary = null, IReadOnlyList<Item>? mercenaryWears = null)
     {
-        if (IsSupply(item) || item.IsQuestItem || IsTreasure(item) || IsRune(item))
+        // (Keys always: locked chests hold the better loot.)
+        if (IsSupply(item) || item.IsQuestItem || IsTreasure(item) || IsRune(item) || item.Class == ItemId.Key)
             return true;
         // What the mercenary would wear instead of its own (a better polearm, helm or armour for an Act 2 guard), when it
         // is no use to the player.

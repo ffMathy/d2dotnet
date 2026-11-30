@@ -2204,6 +2204,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return true;
     }
 
+    /// <summary>The keys carried (the stacks' quantities).</summary>
+    public int KeysCarried() =>
+        reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.Key)
+            .Sum(i => i.GetStat(StatId.Quantity) ?? 1);
+
     /// <summary>The town portal scrolls carried: the Tome of Town Portal's charges and loose scrolls.</summary>
     public int TownPortals() =>
         reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)
@@ -2666,14 +2671,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             _ => false,
         };
 
+        // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
+        var hasKey = KeysCarried() > 0;
         var target = reader.ReadObjects()
             .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && Distance(player.Position, o.Position) <= 12
-                        && (o.IsChest || o.IsSuperChest || (o.Shrine is { } shrine && Helps(shrine))))
+                        && (o.IsChest || o.IsSuperChest || (o.Shrine is { } shrine && Helps(shrine)))
+                        && (hasKey || (o.InteractType & InteractType.Locked) == 0))
             .MinBy(o => Distance(player.Position, o.Position));
         if (target is null)
             return;
         _usedObjects.Add(target.Id);
-        Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}." : $"Opening a {target.Class}.");
+        Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}."
+            : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
         if (UseObject(target.Class))
             PickUpNearby();
     }
