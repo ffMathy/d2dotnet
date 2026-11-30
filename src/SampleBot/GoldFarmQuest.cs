@@ -11,7 +11,19 @@ using D2Dotnet.Game;
 /// </summary>
 internal sealed class GoldFarmQuest : IQuest
 {
-    public const int StartBelow = 1_000, StopAt = 10_000, FromLevel = 11;
+    public const int StartBelow = 1_000, StopAt = 50_000, FromLevel = 11;
+
+    // Something to buy is waiting for gold (the Leaf staff): farming until StopAt.
+    private static bool _requested;
+
+    /// <summary>Asks for gold farming until <see cref="StopAt"/> (a purchase waiting for the gold).</summary>
+    public static void Request(string why)
+    {
+        if (_requested || _farming)
+            return;
+        _requested = true;
+        Bot.Log($"Gold farming first: {why}.");
+    }
 
     private static readonly Dictionary<Difficulty, AreaId[][]> Spots = new()
     {
@@ -48,10 +60,11 @@ internal sealed class GoldFarmQuest : IQuest
             return true;
         var inventory = bot.Reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
-        if (!_farming && gold < StartBelow)
+        if (!_farming && (gold < StartBelow || (_requested && gold < StopAt)))
         {
             _farming = true;
-            Bot.Log($"Gold: {gold}, below {StartBelow}: farming gold until {StopAt}.");
+            _requested = false;
+            Bot.Log($"Gold: {gold}: farming gold until {StopAt}.");
         }
         else if (_farming && gold >= StopAt)
         {
