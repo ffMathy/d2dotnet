@@ -1906,7 +1906,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (movesWithoutAttack <= 4 && WayToClearShot(grid, monster, Enemies(player.Position, 40).ToList()) is { Count: > 1 } shot)
                 {
                     Step = $"fighting {name} {id.Value} (to a clear shot)";
-                    MoveTo(shot[Math.Min(8, shot.Count - 1)]);
+                    // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
+                    // straight to the spot with the shot.
+                    if (!MoveTo(shot[Math.Min(8, shot.Count - 1)]) && CanCast(Player(), SkillId.Teleport) && TeleportTo(shot[^1], quick: true))
+                        Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
                     continue;
                 }
 
@@ -1917,7 +1920,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
 
                 Step = $"fighting {name} {id.Value} (round the wall)";
-                MoveTo(path[Math.Min(4, path.Count - 1)]);
+                if (!MoveTo(path[Math.Min(4, path.Count - 1)]) && CanCast(Player(), SkillId.Teleport)
+                    && path.Take(Math.Min(TeleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
+                    && TeleportTo(hop, quick: true))
+                    Log($"Could not walk round the wall to {name}: teleported to {hop}.");
                 continue;
             }
 
