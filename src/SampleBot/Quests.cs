@@ -584,6 +584,9 @@ internal sealed class QuestRunner(Bot bot)
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
     // Twice over: a later quest's check can ask for an earlier one (the Leaf staff asks for gold farming, listed first);
     // the first pass makes the request, the second sees it (once, a restart went to Izual with 38,000 gold, not to 50,000).
+    // When unexpected errors happened (the last ten minutes').
+    private readonly List<DateTime> _unexpected = [];
+
     public IQuest? Next()
     {
         _ = Quests.FirstOrDefault(q => !q.IsDone(bot));
@@ -790,6 +793,25 @@ internal sealed class QuestRunner(Bot bot)
                 else
                 {
                     Bot.Log($"{stuck.Message} Trying {quest.Id} again.");
+                }
+            }
+            catch (Exception unexpected) when (unexpected is not BotStopped)
+            {
+                // A bug (a skill list empty at 3 mana stopped the whole run): logged with its stack and a picture, out of
+                // the game and the quest again. Five within ten minutes: something keeps failing, the bot stops.
+                _unexpected.Add(DateTime.UtcNow);
+                _unexpected.RemoveAll(t => DateTime.UtcNow - t > TimeSpan.FromMinutes(10));
+                Bot.Log($"Unexpected error in {quest.Id}: {unexpected}");
+                bot.Screenshot($"error {unexpected.GetType().Name}");
+                if (_unexpected.Count >= 5)
+                    throw;
+                try
+                {
+                    bot.ExitAndRetry($"Unexpected error: {unexpected.Message}");
+                }
+                catch (Died exitDeath)
+                {
+                    died = exitDeath;
                 }
             }
 
