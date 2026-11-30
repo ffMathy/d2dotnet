@@ -2904,11 +2904,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
     private const int TeleportHop = 14;
 
-    // Travelling by teleport: a caster with Teleport and 60% of her mana or more (with 35% the hops left none to fight
-    // with), not fleeing, not in a town (where
-    // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked).
+    // Teleporting along the way: a caster with Teleport and 40% of her mana or more, not fleeing, not in a town (where
+    // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
+    // or exploring and levelling with no monster within 20 (walking there, she teleported too rarely).
     private bool TeleportTravel(MainPlayer me) =>
-        _travelling && !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 60 && CanCast(me, SkillId.Teleport);
+        !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 40 && CanCast(me, SkillId.Teleport)
+        && (_travelling || !Enemies(me.Position, 20).Any(m => !IsImmune(me, m)));
 
     /// <summary>
     /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
