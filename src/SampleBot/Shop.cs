@@ -238,7 +238,40 @@ internal static class Shop
 
         try
         {
-            var goods = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            List<Item> Goods() => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            var goods = Goods();
+            // The goods of a tab are in memory only once it is shown: the other tabs opened, Misc last.
+            List<Item> AllTabs()
+            {
+                var seen = Goods();
+                for (var tab = 3; tab >= 1 && !seen.Any(g => g.IsPotion); tab--)
+                {
+                    ui.ClickLeftPanel((TabX + TabWidth * tab + TabWidth / 2, TabY + TabHeight / 2));
+                    Thread.Sleep(400);
+                    seen = Goods();
+                }
+
+                return seen;
+            }
+
+            goods = AllTabs();
+            // No potions at all: the menu has no Talk row (Jamella's reads Trade, Gamble, Cancel), so the row picked as
+            // Trade was Gamble, whose goods are never potions (nothing was bought in Act 4 for an hour). The row above.
+            if (!goods.Any(g => g.IsPotion))
+            {
+                bot.CloseDialog();
+                Thread.Sleep(300);
+                if (ChooseOptionByKeys(bot, vendor, () => IsOpen(bot), settle: 1.5, option: 0))
+                {
+                    Thread.Sleep(400);
+                    goods = AllTabs();
+                    Bot.Log(goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's first row." : $"{vendor}'s first row shows no potions either.");
+                }
+            }
+
+            if (!goods.Any(g => g.IsPotion))
+                Bot.Log($"{vendor}'s goods show no potion: {goods.Count} items on pages {string.Join(", ", goods.Select(g => g.Page).Distinct().Order())}"
+                        + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
             var healing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(ItemId.MinorHealingPotion).Max();
             var mana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(ItemId.MinorManaPotion).Max();
             var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;

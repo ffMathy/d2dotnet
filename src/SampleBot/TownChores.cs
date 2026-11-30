@@ -71,6 +71,15 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 bot.PickUpCorpse();
             }
 
+            // What she carries, for seeing why a shop sells her nothing (no room, a full belt...).
+            {
+                var carried = Carried();
+                var belt = bot.Reader.ReadInventory().Belt;
+                Bot.Log($"Carrying ({FreeCells()} cells free, a 2x4 block {(HasReserve(carried) ? "free" : "not free")}): "
+                        + string.Join(", ", carried.GroupBy(i => $"{i.Quality} {i.Class}").Select(g => g.Count() > 1 ? $"{g.Count()} {g.Key}" : g.Key))
+                        + $"; belt {belt.Items.Count}/{belt.Rows * 4}: {string.Join(", ", belt.Items.GroupBy(i => i.Class).Select(g => $"{g.Count()} {g.Key}"))}.");
+            }
+
             bot.RecoverQuestItems();
             Identify();
             // Unique and set items in the stash that are of use now, taken out to be worn.
