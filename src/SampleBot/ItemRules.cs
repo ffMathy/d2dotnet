@@ -130,7 +130,13 @@ internal sealed class ItemRules(GameDatabase data)
     /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
-        || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem;
+        || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem || IsTreasure(item);
+
+    /// <summary>
+    /// A unique or set item: never sold or dropped; worn, given to the mercenary, or kept in the stash until it is of use
+    /// (see <see cref="StashPanel"/>).
+    /// </summary>
+    public static bool IsTreasure(Item item) => item.Quality is ItemQuality.Unique or ItemQuality.Set;
 
     /// <summary>
     /// True when the item on the ground is worth picking up: supplies; magic, rare, set and unique items while gold is
@@ -139,7 +145,7 @@ internal sealed class ItemRules(GameDatabase data)
     public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold,
         Monster? mercenary = null, IReadOnlyList<Item>? mercenaryWears = null)
     {
-        if (IsSupply(item) || item.IsQuestItem)
+        if (IsSupply(item) || item.IsQuestItem || IsTreasure(item))
             return true;
         // What the mercenary would wear instead of its own (a better polearm, helm or armour for an Act 2 guard), when it
         // is no use to the player.

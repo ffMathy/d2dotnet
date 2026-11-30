@@ -955,7 +955,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
         // goes to the ground in its stead (a transmuted Horadric Staff was dropped in town).
-        if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && held.IsQuestItem
+        if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && (held.IsQuestItem || ItemRules.IsTreasure(held))
             && SwapPlace(held) is { } swap)
         {
             Ui.ClickRightPanel(InventoryPanel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
@@ -1027,7 +1027,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
             // items never.)
             double? Cost(Item i) =>
-                i.IsQuestItem || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+                i.IsQuestItem || ItemRules.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
                 : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
                 : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
                 : Items.IsGoodCharm(i, player) ? 25
@@ -1069,7 +1069,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             input.LeftClick();
             Thread.Sleep(400);
             _unreachableItems.Add(drop.Id);
-            Log($"Dropped {drop.Class} to make room for a {width}x{height} quest item.");
+            Log($"Dropped {drop.Class} to make room for a {width}x{height} item.");
         }
     }
 

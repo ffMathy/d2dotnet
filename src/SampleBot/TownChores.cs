@@ -41,11 +41,15 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             // Gold is stashed last: what selling brings in pays for the potions first.
             bot.RecoverQuestItems();
             Identify();
+            // Unique and set items in the stash that are of use now, taken out to be worn.
+            StashPanel.TakeUpgrades(bot);
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
             if (Act3.OrbSmashed(bot))
                 Act3.WearOldWeapon(bot);
             WearUpgrades();
             GearMercenary();
+            // Unique and set items of no use now: into the stash, never sold.
+            StashPanel.StoreTreasures(bot);
             FreeBeltForHealing();
             WithdrawForPotions();
             Repair();
