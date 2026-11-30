@@ -1739,6 +1739,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             if (Distance(missile.Position, player.Position) > 20)
                 break; // (nearest first)
+            // (Every kind seen once in the log: proof the missiles are read, and what is about.)
+            if (_fireSeen.Add("any " + (missile.Name ?? missile.Class.ToString())))
+                Log($"Missile seen: {missile.Name ?? $"class {missile.Class}"} at {missile.Position} ({Distance(missile.Position, player.Position):F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
             if (!missile.IsGroundFire || (own && missile.Name is { } name && OwnFire.Contains(name)))
                 continue;
             if (_fireSeen.Add(missile.Name ?? missile.Class.ToString()))
