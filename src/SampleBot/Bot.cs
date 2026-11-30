@@ -946,6 +946,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
+                Step = $"walking to {target} (teleporting)";
                 if (TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
                     && (TimedTeleport(hop, ref teleportMs) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
@@ -1341,11 +1342,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     at = i;
             }
 
-            if (_arrivedAt is { } arrived)
-            {
-                Log($"Moving {(DateTime.UtcNow - arrived).TotalSeconds:F1} s after arriving in {player.Area}.");
-                _arrivedAt = null;
-            }
+            NoteFirstMove(player.Area, "walking");
 
             // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
             // panel in the way of the keys), and the walk looks again.
@@ -3050,8 +3047,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // A teleport, its time added up: the cast (one that moved her), the casts that did not, and the gap since the last
     // one ended (what the walk did between the hops).
+    // The time from arriving in an area to her first move there (a walk step or a teleport), logged once an area.
+    private void NoteFirstMove(AreaId area, string how)
+    {
+        if (_arrivedAt is not { } arrived)
+            return;
+        Log($"Moving ({how}) {(DateTime.UtcNow - arrived).TotalSeconds:F1} s after arriving in {area}.");
+        _arrivedAt = null;
+    }
+
     private bool TimedTeleport(Point to, ref double ms)
     {
+        NoteFirstMove(Player().Area, "teleporting");
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
         var ready = _lastCastStart.AddMilliseconds(CastMs);
