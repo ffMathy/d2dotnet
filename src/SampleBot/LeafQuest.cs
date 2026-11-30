@@ -91,6 +91,9 @@ internal sealed class LeafQuest : IQuest
             if (bot.Data.Levels.Find(town)?.Act is { } act && !bot.HasBeenInAct(act))
                 continue;
             bot.TravelTo(town);
+            // The gold for it out of the stash (Drognan had one, and she had none on her).
+            if (bot.Reader.ReadInventory().Gold < 2_000)
+                new TownChores(bot, ui, bot.Items).WithdrawGold();
             var open = seller == Shop.PotionVendor(bot.Town) ? Shop.OpenPotionShop(bot, ui, seller) : Shop.OpenTrade(bot, seller);
             if (!open)
                 continue;

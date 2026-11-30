@@ -408,8 +408,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         _ => MonsterId.Larzuk,
     };
 
-    // All the stash's gold into the inventory (stashed again at the end of the visit).
-    private void WithdrawGold()
+    /// <summary>All the stash's gold into the inventory (stashed again at the end of the visit).</summary>
+    public void WithdrawGold()
     {
         if (bot.Reader.ReadInventory().StashGold.Sum() <= 0 || !bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
             return;
