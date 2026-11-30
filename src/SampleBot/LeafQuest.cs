@@ -96,16 +96,26 @@ internal sealed class LeafQuest : IQuest
     }
 
     // A normal staff with two empty sockets, carried.
-    private static Item? Base(Bot bot) =>
-        bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && IsBase(i));
+    private static Item? Base(Bot bot)
+    {
+        var carried = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        if (carried.FirstOrDefault(IsBase) is { } found)
+            return found;
+        // (A carried staff that is not taken for a base: why, for the log.)
+        foreach (var staff in carried.Where(i => Staves.Contains(i.Class)))
+            Bot.Log($"Leaf: a {staff.Quality} {staff.Class} carried is no base (sockets {staff.GetStat(StatId.NumSockets)?.ToString() ?? "unread"}, socketed flag {staff.IsSocketed}, runeword {staff.IsRuneword}).");
+        return null;
+    }
 
     // The most gold carried while buying the staff: the most it can cost.
     private const int MaxPrice = 5_000;
 
     /// <summary>A Leaf base: a normal (or superior) staff with two empty sockets; never sold.</summary>
+    // (The socket count reads for a shop's goods but not always once carried: the staff bought was then sold, or
+    // dropped, as no base, and another bought, seven times. The item's socketed flag is the fallback.)
     public static bool IsBase(Item item) =>
-        Staves.Contains(item.Class) && item.Quality is ItemQuality.Normal or ItemQuality.Superior
-        && (item.GetStat(StatId.NumSockets) ?? 0) == 2 && !item.IsRuneword;
+        Staves.Contains(item.Class) && item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword
+        && (item.GetStat(StatId.NumSockets) is { } sockets ? sockets == 2 : item.IsSocketed);
 
     // (After a new game, only the town she is in: going round three acts for each new stock takes minutes.)
     private static bool BuyStaff(Bot bot, bool onlyHere)

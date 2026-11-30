@@ -147,6 +147,12 @@ public sealed record Item
     /// <summary>True for a runeword.</summary>
     public bool IsRuneword { get; init; }
 
+    /// <summary>
+    /// True for an item with sockets (its flag 0x800), filled or not; the number is the <see cref="StatId.NumSockets"/>
+    /// stat, which a carried item does not always show.
+    /// </summary>
+    public bool IsSocketed { get; init; }
+
     /// <summary>True when the mouse is over the item.</summary>
     public bool IsHovered { get; init; }
 
