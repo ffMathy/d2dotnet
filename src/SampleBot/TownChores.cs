@@ -485,7 +485,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     };
 
     /// <summary>All the stash's gold into the inventory (stashed again at the end of the visit).</summary>
-    public void WithdrawGold()
+    /// <summary>
+    /// Takes gold out of the stash: all of it, or <paramref name="amount"/> (typed over the dialog's amount, which is all
+    /// of it), for a purchase that must not cost more than that.
+    /// </summary>
+    public void WithdrawGold(int? amount = null)
     {
         if (bot.Reader.ReadInventory().StashGold.Sum() <= 0 || !bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
             return;
@@ -493,6 +497,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var gold = bot.Reader.ReadInventory().Gold;
         ui.ClickLeftPanel(WithdrawButton);
         Thread.Sleep(500);
+        if (amount is { } wanted)
+        {
+            for (var i = 0; i < 8; i++)
+                bot.Input.PressKey(Native.VkBack);
+            bot.Input.TypeText(wanted.ToString());
+            Thread.Sleep(200);
+        }
+
         bot.Input.PressKey(Native.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
             Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for gear.");

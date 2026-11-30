@@ -130,7 +130,9 @@ internal sealed class ItemRules(GameDatabase data)
     /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
-        || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem || IsTreasure(item) || IsRune(item);
+        || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem || IsTreasure(item) || IsRune(item)
+        // (A Leaf base: the one bought was sold for 589 at the next town visit, and another bought.)
+        || LeafQuest.IsBase(item);
 
     /// <summary>
     /// A unique or set item: never sold or dropped; worn, given to the mercenary, or kept in the stash until it is of use

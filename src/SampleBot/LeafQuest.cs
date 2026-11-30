@@ -33,10 +33,11 @@ internal sealed class LeafQuest : IQuest
             return true;
         if (DateTime.UtcNow < _retryAt)
             return true;
-        // Gold first (the staff and its upkeep): below 50,000, gold farming before it.
+        // Gold first (the staff and its upkeep): below 50,000, gold farming before it; not once the staff is bought (the
+        // runes cost nothing: buying it took her under 50,000, and she went back to farming).
         var inventory = bot.Reader.ReadInventory();
         if (inventory.Gold + inventory.StashGold.Sum() < GoldFarmQuest.StopAt
-            && !inventory.Items.Any(i => i.IsRuneword && Staves.Contains(i.Class)))
+            && !inventory.Items.Any(i => (i.IsRuneword && Staves.Contains(i.Class)) || (i.Location == ItemLocation.Inventory && IsBase(i))))
         {
             GoldFarmQuest.Request("the Leaf staff waits for 50,000 gold");
             return true;
@@ -96,8 +97,15 @@ internal sealed class LeafQuest : IQuest
 
     // A normal staff with two empty sockets, carried.
     private static Item? Base(Bot bot) =>
-        bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && Staves.Contains(i.Class)
-            && i.Quality is ItemQuality.Normal or ItemQuality.Superior && (i.GetStat(StatId.NumSockets) ?? 0) == 2 && !i.IsRuneword);
+        bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && IsBase(i));
+
+    // The most gold carried while buying the staff: the most it can cost.
+    private const int MaxPrice = 5_000;
+
+    /// <summary>A Leaf base: a normal (or superior) staff with two empty sockets; never sold.</summary>
+    public static bool IsBase(Item item) =>
+        Staves.Contains(item.Class) && item.Quality is ItemQuality.Normal or ItemQuality.Superior
+        && (item.GetStat(StatId.NumSockets) ?? 0) == 2 && !item.IsRuneword;
 
     // (After a new game, only the town she is in: going round three acts for each new stock takes minutes.)
     private static bool BuyStaff(Bot bot, bool onlyHere)
@@ -116,9 +124,19 @@ internal sealed class LeafQuest : IQuest
             if (bot.Data.Levels.Find(town)?.Act is { } act && !bot.HasBeenInAct(act))
                 continue;
             bot.TravelTo(town);
-            // The gold for it out of the stash (Drognan had one, and she had none on her).
+            // The gold for it, and no more: all of it to the stash, then 5,000 out (a staff costs about 1,000; with all of
+            // it carried, one "staff" took 29,266 gold). Not bought when only that much could not be taken out.
+            var chores = new TownChores(bot, ui, bot.Items);
+            if (bot.Reader.ReadInventory().Gold > MaxPrice)
+                chores.StashGold();
             if (bot.Reader.ReadInventory().Gold < 2_000)
-                new TownChores(bot, ui, bot.Items).WithdrawGold();
+                chores.WithdrawGold(MaxPrice);
+            if (bot.Reader.ReadInventory().Gold > MaxPrice)
+            {
+                bot.Failure($"Leaf: could not carry only {MaxPrice} gold for the staff ({bot.Reader.ReadInventory().Gold} carried): not buying it.");
+                chores.StashGold();
+                return false;
+            }
             var open = seller == Shop.PotionVendor(bot.Town) ? Shop.OpenPotionShop(bot, ui, seller) : Shop.OpenTrade(bot, seller);
             if (!open)
                 continue;

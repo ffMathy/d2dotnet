@@ -10,6 +10,7 @@ internal static partial class Native
     public const int VkEnd = 0x23;
     public const int VkEscape = 0x1B;
     public const int VkReturn = 0x0D;
+    public const int VkBack = 0x08;
     public const int VkUp = 0x26;
     public const int VkDown = 0x28;
 

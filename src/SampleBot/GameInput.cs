@@ -17,6 +17,9 @@ internal interface IGameInput
     /// <summary>A key press, aimed (force move and skills act where the cursor is).</summary>
     void PressKey(int virtualKey);
 
+    /// <summary>Types text into the focused field of the game (a gold amount): one character message each.</summary>
+    void TypeText(string text);
+
     /// <summary>Puts the cursor at <paramref name="screen"/> for <paramref name="read"/> (to read what is hovered there).</summary>
     T Peek<T>((int X, int Y) screen, Func<T> read);
 
@@ -96,6 +99,13 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         Key(virtualKey, down: true);
         Key(virtualKey, down: false);
     });
+
+    // WM_CHAR: a key message sent (not posted) is never translated into the character a text field reads.
+    public void TypeText(string text)
+    {
+        foreach (var c in text)
+            Send(0x0102, c, 1);
+    }
 
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {
