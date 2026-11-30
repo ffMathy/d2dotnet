@@ -221,6 +221,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             for (var round = 0; round < 6; round++)
             {
                 var keys = Carried().Where(i => i.Class == ItemId.Key).OrderBy(Count).ToList();
+                if (round == 0 && keys.Count >= 2)
+                    Bot.Log($"Keys: {keys.Count} stacks ({string.Join(", ", keys.Select(Count))}).");
                 // Fewer stacks possible only while the keys fit in one stack fewer (12 a stack).
                 if (keys.Count < 2 || keys.Sum(Count) > 12 * (keys.Count - 1))
                     break;
@@ -235,7 +237,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
                 ui.ClickRightPanel(CentreOf(from));
                 if (!Wait(() => OnCursor()?.Id == from.Id, 1.5))
+                {
+                    bot.Failure($"Keys: could not pick up the stack at {from.Position} (on the cursor: {OnCursor()?.Class.ToString() ?? "nothing"}).");
+                    bot.ClearCursor();
                     break;
+                }
+
                 ui.ClickRightPanel(CentreOf(onto));
                 Wait(() => OnCursor() is null, 1.5);
                 if (OnCursor() is not null)
