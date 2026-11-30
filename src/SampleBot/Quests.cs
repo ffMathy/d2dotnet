@@ -357,6 +357,9 @@ internal sealed class QuestRunner(Bot bot)
         InventoryPanel.Close(bot);
     }
 
+    // What the input hook had blocked when last logged.
+    private (int, int, int) _blockedLogged;
+
     // Rewards already asked for in this run: each is asked for once.
     private readonly HashSet<QuestId> _rewardsAsked = [];
 
@@ -567,6 +570,11 @@ internal sealed class QuestRunner(Bot bot)
             if (tries > 300)
                 throw new BotStopped($"{quest.Id} is still not done after {tries - 1} tries.");
             Bot.Log($"{quest.Id}: try {tries} at level {bot.Reader.ReadMainPlayer()?.Level}."); // (a death shows in the try below)
+            if (bot.Input.Hook?.Blocked() is { } blocked && blocked != _blockedLogged)
+            {
+                _blockedLogged = blocked;
+                Bot.Log($"Input hook: the game asked {blocked.SetCursorPos} times to move the cursor, {blocked.ClipCursor} to clip it, {blocked.Foreground} to take the focus; all blocked.");
+            }
 
             try
             {

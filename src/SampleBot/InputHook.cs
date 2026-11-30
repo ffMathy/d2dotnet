@@ -4,7 +4,9 @@ using System.Runtime.InteropServices;
 /// Hooks in the game process that let the bot aim without the real cursor: <c>GetCursorPos</c> answers the bot's aim
 /// while the bot acts (and the real cursor otherwise), and <c>GetKeyState</c> and <c>GetAsyncKeyState</c> answer that
 /// Shift is down while the bot holds it. The clicks and keys themselves stay window messages, so the player keeps the
-/// mouse and keyboard.
+/// mouse and keyboard. While the bot runs, the game's own <c>SetCursorPos</c>, <c>ClipCursor</c> and
+/// <c>SetForegroundWindow</c> do nothing (and say they did): the game never moves or traps the real pointer, or takes
+/// the focus.
 /// </summary>
 /// <remarks>
 /// user32 is mapped at the same address in every process of a boot, so the functions are found in this process and
@@ -25,13 +27,18 @@ internal sealed class InputHook : IDisposable
     private const int KeyboardStateCalls = 0x54, KeyboardStateOriginal = 0x58, RawInputOriginal = 0x60, RawInputCalls = 0x68;
     private const int CursorStub = 0x100, KeyStateStub = 0x200, AsyncKeyStateStub = 0x300, CursorInfoStub = 0x400, MessagePosStub = 0x500;
     private const int KeyboardStateStub = 0x600, RawInputStub = 0x700;
-    private static readonly byte[] MagicBytes = "D2DHOOK4"u8.ToArray();
+    // The guard (on while the bot runs) and the blocked functions.
+    private const int GuardOn = 0x6C, SetCursorPosOriginal = 0x70, ClipCursorOriginal = 0x78, ForegroundOriginal = 0x80;
+    private const int SetCursorPosCalls = 0x88, ClipCursorCalls = 0x8C, ForegroundCalls = 0x90;
+    private const int SetCursorPosStub = 0x800, ClipCursorStub = 0x900, ForegroundStub = 0xA00;
+    private static readonly byte[] MagicBytes = "D2DHOOK5"u8.ToArray();
 
     // Each slot stub and where its original pointer is kept.
     private static readonly Dictionary<int, int> OriginalOf = new()
     {
         [CursorStub] = CursorOriginal, [CursorInfoStub] = CursorInfoOriginal, [MessagePosStub] = MessagePosOriginal,
         [KeyboardStateStub] = KeyboardStateOriginal, [RawInputStub] = RawInputOriginal,
+        [SetCursorPosStub] = SetCursorPosOriginal, [ClipCursorStub] = ClipCursorOriginal, [ForegroundStub] = ForegroundOriginal,
     };
     private static readonly byte[] MagicPrefix = "D2DHOOK"u8.ToArray();
 
@@ -69,6 +76,9 @@ internal sealed class InputHook : IDisposable
             var keyboardStateSlot = SlotOf(process, GetProcAddress(user32, "GetKeyboardState"));
             var rawInputSlot = SlotOf(process, GetProcAddress(user32, "GetRawInputData"));
             var asyncKeyState = GetProcAddress(user32, "GetAsyncKeyState");
+            var setCursorPosSlot = SlotOf(process, GetProcAddress(user32, "SetCursorPos"));
+            var clipCursorSlot = SlotOf(process, GetProcAddress(user32, "ClipCursor"));
+            var foregroundSlot = SlotOf(process, GetProcAddress(user32, "SetForegroundWindow"));
 
             // GetCursorPos: mov edx, 1 (ba 01 00 00 00); jmp [rip + disp] (48 ff 25 disp32).
             var head = Read(process, cursor, 12);
@@ -86,7 +96,7 @@ internal sealed class InputHook : IDisposable
             {
                 // An older version's hooks: put the functions back as they were, and install this version.
                 var old = pointed - CursorStub;
-                foreach (var each in new[] { slot, cursorInfoSlot, messagePosSlot, keyboardStateSlot, rawInputSlot })
+                foreach (var each in new[] { slot, cursorInfoSlot, messagePosSlot, keyboardStateSlot, rawInputSlot, setCursorPosSlot, clipCursorSlot, foregroundSlot })
                     Unhook(process, each, old);
                 pointed = (nint)BitConverter.ToInt64(Read(process, slot, 8));
                 Restore(process, keyState, KeyStatePrologue);
@@ -108,6 +118,12 @@ internal sealed class InputHook : IDisposable
                 HookSlot(process, page, messagePosSlot, MessagePosStub, MessagePosCode(page + MessagePosStub));
                 HookSlot(process, page, keyboardStateSlot, KeyboardStateStub, KeyboardStateCode(page + KeyboardStateStub));
                 HookSlot(process, page, rawInputSlot, RawInputStub, CountingCode(page + RawInputStub, RawInputCalls, RawInputOriginal));
+                HookSlot(process, page, setCursorPosSlot, SetCursorPosStub,
+                    BlockingCode(page + SetCursorPosStub, SetCursorPosCalls, SetCursorPosOriginal, passNull: false));
+                HookSlot(process, page, clipCursorSlot, ClipCursorStub,
+                    BlockingCode(page + ClipCursorStub, ClipCursorCalls, ClipCursorOriginal, passNull: true));
+                HookSlot(process, page, foregroundSlot, ForegroundStub,
+                    BlockingCode(page + ForegroundStub, ForegroundCalls, ForegroundOriginal, passNull: false));
                 // Last: the cursor slot, one aligned eight byte write.
                 WriteProtected(process, slot, BitConverter.GetBytes((long)(page + CursorStub)));
                 Bot.Log($"Input hook: installed in the game at 0x{page:X}.");
@@ -119,6 +135,7 @@ internal sealed class InputHook : IDisposable
 
             var hook = new InputHook(process, page);
             hook.Release();
+            hook.Guard(true);
             return hook;
         }
         catch (Exception e)
@@ -157,7 +174,39 @@ internal sealed class InputHook : IDisposable
     public void Dispose()
     {
         Release();
+        Guard(false);
         CloseHandle(_process);
+    }
+
+    // While on, the game's own SetCursorPos, ClipCursor and SetForegroundWindow do nothing.
+    private void Guard(bool on) => Write(_process, _page + GuardOn, BitConverter.GetBytes(on ? 1 : 0));
+
+    /// <summary>How often the game asked to move the real cursor, to clip it, and to take the focus (all blocked).</summary>
+    public (int SetCursorPos, int ClipCursor, int Foreground) Blocked()
+    {
+        var data = Read(_process, _page + SetCursorPosCalls, 12);
+        return (BitConverter.ToInt32(data, 0), BitConverter.ToInt32(data, 4), BitConverter.ToInt32(data, 8));
+    }
+
+    // SetCursorPos / ClipCursor / SetForegroundWindow: success without acting while the guard is on (ClipCursor(NULL),
+    // a release, passes on), else the original.
+    private static byte[] BlockingCode(nint at, int calls, int original, bool passNull)
+    {
+        var a = new Assembler(at);
+        a.RipRelative([0xFF, 0x05], Data(at, calls));               // inc dword [calls]
+        a.RipRelative([0x83, 0x3D], Data(at, GuardOn), [0x00]);     // cmp dword [guard], 0
+        a.JumpShort(0x74, "original");
+        if (passNull)
+        {
+            a.Bytes(0x48, 0x85, 0xC9);                              // test rcx, rcx
+            a.JumpShort(0x74, "original");
+        }
+
+        a.Bytes(0xB8, 0x01, 0x00, 0x00, 0x00);                      // mov eax, 1
+        a.Bytes(0xC3);
+        a.Label("original");
+        a.RipRelative([0xFF, 0x25], Data(at, original));            // jmp [original]
+        return a.Build();
     }
 
     /// <summary>How often the game called GetCursorPos, GetKeyState and GetAsyncKeyState through the hooks.</summary>
