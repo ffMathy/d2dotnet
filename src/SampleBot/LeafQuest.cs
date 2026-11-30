@@ -136,6 +136,9 @@ internal sealed class LeafQuest : IQuest
                 if (Shop.BuyThis(bot, ui, staff))
                 {
                     Bot.Log($"Leaf: bought a 2-socket {staff.Class} from {seller}.");
+                    bot.CloseDialog();
+                    // The gold back in the stash at once (carried, a death drops some).
+                    new TownChores(bot, ui, bot.Items).StashGold();
                     return true;
                 }
 

@@ -1992,7 +1992,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (notable)
             Proof($"{name} {outcome}");
         Log($"{name} {id.Value}: {outcome} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {attacks} attacks"
-            + (firstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "") + ", " +
+            + (firstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
+            + (Combat.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%.");
     }
 
@@ -2000,6 +2001,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
     /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast.
     /// </summary>
+    /// <summary>The skill's mana cost at her level of it (0 when unknown).</summary>
+    public double ManaCostOf(MainPlayer player, SkillId skill) =>
+        player.Skills.TryGetValue(skill, out var points) && data.Skills.Find(skill) is { } info ? info.ManaCost(Math.Max(1, (int)points.Level)) : 0;
+
     public bool CanCast(MainPlayer player, SkillId skill)
     {
         if (skill is SkillId.AttackSkill or SkillId.None)
@@ -2494,6 +2499,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (!Items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
             return false;
         if (item.Class == ItemId.Gold)
+            return true;
+        // (Gold farming: plain weapons and armour too, they sell.)
+        if (NoPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && Items.SlotOf(item) != Slot.None
+            && TownChores.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
             return true;
         if (ItemRules.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
             return false;
@@ -3051,7 +3060,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // or exploring and levelling with no monster within 20 (walking there, she teleported too rarely).
     private bool TeleportTravel(MainPlayer me) =>
         !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 40 && CanCast(me, SkillId.Teleport)
-        && (_travelling || !Enemies(me.Position, 20).Any(m => !IsImmune(me, m)));
+        && (_travelling || (!NoPotions && !Enemies(me.Position, 20).Any(m => !IsImmune(me, m))));
 
     /// <summary>
     /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for

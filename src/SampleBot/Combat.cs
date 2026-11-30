@@ -144,6 +144,11 @@ internal sealed class ClassCombat : ICombat
             if (target is not null && bot.Enemies(target.Position, 5).Count() >= 3
                 && usable.Where(s => AreaSkills.Contains(s.Skill) && Points(s.Skill) > 0).OrderBy(s => s.Order).FirstOrDefault() is { Skill: not SkillId.None } area)
                 return area.Skill;
+            // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
+            // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
+            if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !bot.GivesExperience(player, target)
+                && usable.Where(s => Points(s.Skill) > 0).MinBy(s => bot.ManaCostOf(player, s.Skill)) is { Skill: not SkillId.None } cheap)
+                return cheap.Skill;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
             var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
             if (ready.Count > 0)
