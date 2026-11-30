@@ -103,7 +103,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         Borrowed(screen, () =>
         {
             Send(MouseMove, 0, Where());
-            Thread.Sleep(120); // the game updates what is hovered on its next frames
+            Thread.Sleep(60); // the game updates what is hovered on its next frames (a few at 60 a second)
             result = read();
         });
         return result;

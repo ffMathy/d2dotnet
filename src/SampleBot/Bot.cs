@@ -866,10 +866,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     FightNearby(FightRange, m => GivesExperience(me, m));
                 Step = $"walking to {target} (picking up)";
                 PickUpNearby();
-                Step = $"walking to {target} (chests and shrines)";
-                UseNearbyObjects();
-                Step = $"walking to {target} (refilling the belt)";
-                RefillBeltWhenQuiet();
+                // (Hopping by teleport: no detours to chests and shrines, no belt refills between the hops.)
+                if (!TeleportTravel(Player()))
+                {
+                    Step = $"walking to {target} (chests and shrines)";
+                    UseNearbyObjects();
+                    Step = $"walking to {target} (refilling the belt)";
+                    RefillBeltWhenQuiet();
+                }
             }
 
             // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
@@ -925,7 +929,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var step = path[Math.Min(StepLength, path.Count - 1)];
             OpenDoorInWay(path);
             Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
-            if (FollowPath(path, StepLength))
+            if (FollowPath(path, StepLength, fight && !TeleportTravel(Player()) ? MonsterToFight : null))
             {
                 failures = 0;
             }
@@ -1257,7 +1261,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// walls as the search found it) instead of the game's own way to a farther point. True when it got there, or at
     /// least nearer, within 2.5 seconds.
     /// </summary>
-    public bool FollowPath(IReadOnlyList<Point> path, int upTo)
+    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null)
     {
         var last = Math.Min(upTo, path.Count - 1);
         var goal = path[last];
@@ -1275,6 +1279,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // behind a wall in Tal Rasha's tomb.)
             if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && Enemies(player.Position, 12).Any())
                 _hitWhileWalking = true;
+            // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
+            // walked to its end first (a second or two before the first cast).
+            if (interrupt is not null && Distance(player.Position, start) >= 2 && interrupt())
+                return true;
 
             DrinkIfNeeded(player);
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
@@ -1636,6 +1644,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         var started = DateTime.UtcNow;
+        double? firstCast = null; // ms from the fight's start to its first cast (reaction time)
         var attacks = 0;
         var repositions = 0;
         var castsWithoutDamage = 0;
@@ -1658,6 +1667,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             Log($"{name} {id.Value} is {first!.Type}{(first.SuperUniqueId is { } su ? $" {su} ({data.SuperUniques.Find(su)?.Code})" : "")}, mods [{string.Join(", ", first.Mods)}].");
         }
         var nextPicture = DateTime.UtcNow.AddSeconds(5);
+        var loopStarts = (DateTime.UtcNow - started).TotalMilliseconds; // after the picture of a notable one
         string outcome;
         while (true)
         {
@@ -1736,6 +1746,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (Distance(player.Position, monster.Position) > 3
                 && Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !IsImmune(player, m)) is { } pressing)
             {
+                firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
                 Combat.Attack(this, player, pressing);
                 attacks++;
                 continue;
@@ -1849,6 +1860,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             if (Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id) is { } close)
             {
+                firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
                 Combat.Attack(this, player, close);
                 attacks++;
                 continue;
@@ -1869,6 +1881,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     continue;
                 }
 
+                firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
                 Combat.Attack(this, player, blocker);
                 attacks++;
                 continue;
@@ -1901,6 +1914,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 continue;
             }
 
+            firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
             Combat.Attack(this, player, monster);
             attacks++;
             castsWithoutDamage++;
@@ -1915,7 +1929,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
         if (notable)
             Proof($"{name} {outcome}");
-        Log($"{name} {id.Value}: {outcome} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {attacks} attacks, " +
+        Log($"{name} {id.Value}: {outcome} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {attacks} attacks"
+            + (firstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "") + ", " +
             $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%.");
     }
 
@@ -2903,8 +2918,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return reader.ReadMainPlayer()?.Area == area;
     }
 
+    // A monster she would fight now in range with a clear line (what ends a walk step early).
+    private bool MonsterToFight()
+    {
+        var me = Player();
+        var grid = _grid;
+        return Enemies(me.Position, FightRange).Any(m => !IsImmune(me, m) && (!_travelling || GivesExperience(me, m))
+            && (grid is null || grid.IsLineClear(me.Position, m.Position, MissileHalfWidth)));
+    }
+
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
-    private const int TeleportHop = 14;
+    private const int TeleportHop = 18;
 
     // Teleporting along the way: a caster with Teleport and 40% of her mana or more, not fleeing, not in a town (where
     // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
@@ -3030,7 +3054,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         // Not found this time (it moved, it was dark): low for now, and looked for again (three times, then kept low).
-        if ((_aimMisses[monster.Class] = _aimMisses.GetValueOrDefault(monster.Class) + 1) >= 3)
+        if ((_aimMisses[monster.Class] = _aimMisses.GetValueOrDefault(monster.Class) + 1) >= 1)
             _aimHeights[monster.Class] = 15;
         return 15;
     }
@@ -3131,6 +3155,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public static void Log(string message)
     {
         _lastLog = DateTime.UtcNow;
+        Overlay.LastLog = message;
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
     }
 

@@ -647,6 +647,23 @@ internal sealed class QuestRunner(Bot bot)
                     _statesLogged = true;
                     var states = bot.Reader.ReadQuests();
                     Bot.Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+                    // How long the reads the fight repeats take (a slow one delays every reaction).
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    for (var i = 0; i < 20; i++)
+                        bot.Reader.ReadMonsters();
+                    var monstersMs = watch.Elapsed.TotalMilliseconds / 20;
+                    watch.Restart();
+                    for (var i = 0; i < 20; i++)
+                        bot.GridHere();
+                    var gridMs = watch.Elapsed.TotalMilliseconds / 20;
+                    watch.Restart();
+                    for (var i = 0; i < 20; i++)
+                        bot.Player();
+                    var playerMs = watch.Elapsed.TotalMilliseconds / 20;
+                    watch.Restart();
+                    bot.Proof("timing", log: false);
+                    var proofMs = watch.Elapsed.TotalMilliseconds;
+                    Bot.Log($"Timings: ReadMonsters {monstersMs:F1} ms, GridHere {gridMs:F1} ms, Player {playerMs:F1} ms, a screenshot {proofMs:F0} ms ({bot.Reader.ReadMonsters().Count} monsters).");
                     var me = bot.Player();
                     Bot.Log($"Level {me.Level}: strength {me.BaseStats.GetValue(StatId.Strength)}, dexterity {me.BaseStats.GetValue(StatId.Dexterity)}, "
                             + $"vitality {me.BaseStats.GetValue(StatId.Vitality)}, energy {me.BaseStats.GetValue(StatId.Energy)}; life {me.GetStat(StatId.MaxLife) / 256}, "
@@ -678,6 +695,7 @@ internal sealed class QuestRunner(Bot bot)
                 }
 
                 bot.Proof($"{quest.Id} start");
+                Overlay.Quest = $"{quest.Id} ({quest.GetType().Name.Replace("Quest", "")}), level {bot.Player().Level}";
                 _levelling = false;
                 quest.Run(bot);
                 stuckInRow = 0;

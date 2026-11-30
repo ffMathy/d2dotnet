@@ -195,6 +195,8 @@ IGameInput input = new BackgroundInput(window, hook);
 var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();
+// What the bot does, where and why, over the game (a click-through window of the bot's own).
+Overlay.Start(window.Handle);
 if (trail)
     bot.StartTrail(seconds: 3);
 

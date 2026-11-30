@@ -77,9 +77,12 @@ internal sealed class ClassCombat : ICombat
 
     public void Attack(Bot bot, MainPlayer player, Monster target)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var skill = Choose(bot, player, target);
         // At the height that puts this kind of monster under the cursor, so the cast goes at it.
         var height = bot.AimHeightFor(target);
+        if (watch.ElapsedMilliseconds > 150)
+            Bot.Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class}.");
         bot.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
