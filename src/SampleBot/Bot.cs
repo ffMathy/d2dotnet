@@ -1417,12 +1417,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool MoveTo(Point point)
     {
         var start = Player().Position;
+        var began = DateTime.UtcNow;
         var deadline = DateTime.UtcNow.AddSeconds(2.5);
         while (DateTime.UtcNow < deadline)
         {
             var player = Player();
             if (Distance(player.Position, point) <= 3)
                 return true;
+            // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
+            // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
+            if (DateTime.UtcNow - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
+                return false;
             DrinkIfNeeded(player);
             Aim(player.Position, point, aimHeight: 0);
             Press(Keys.ForceMove);
