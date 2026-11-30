@@ -925,7 +925,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
                 if (TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
-                    && TimedTeleport(hop, ref teleportMs))
+                    && (TimedTeleport(hop, ref teleportMs) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
+                    && nearer != default && TimedTeleport(nearer, ref teleportMs))))
                 {
                     failures = 0;
                     hops++;
@@ -1362,6 +1363,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         var start = player.Position;
         Aim(start, point, aimHeight: 0);
+        _lastCastStart = DateTime.UtcNow;
         input.RightClick();
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
         // a walk then started over it.
@@ -2942,6 +2944,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // one ended (what the walk did between the hops).
     private bool TimedTeleport(Point to, ref double ms)
     {
+        // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
+        // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
+        var ready = _lastCastStart.AddMilliseconds(CastMs);
+        if (DateTime.UtcNow < ready)
+            Thread.Sleep(ready - DateTime.UtcNow);
         var start = DateTime.UtcNow;
         if (_lastHopEnd is { } end && start - end < TimeSpan.FromSeconds(10))
             _hopGapMs += (start - end).TotalMilliseconds;
@@ -2962,6 +2969,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private DateTime? _lastHopEnd;
+    private DateTime _lastCastStart = DateTime.MinValue;
+    private const int CastMs = 550;
     private double _hopGapMs, _failedHopMs;
     private int _failedHops;
 
