@@ -870,7 +870,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     else if (!TeleportTravel(me))
                         FightNearby(FightRange, m => GivesExperience(me, m));
                     Step = $"walking to {target} (picking up)";
-                    PickUpNearby();
+                    using (new Timed("picking up on the way"))
+                        PickUpNearby();
                     // (Hopping by teleport: no detours to chests and shrines, no belt refills between the hops.)
                     if (!TeleportTravel(Player()))
                     {
@@ -898,24 +899,29 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 // Not fighting (a retreat): keep away from the monsters where the map leaves room.
                 var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
-                var path = (dangers.Count > 0 ? grid.FindPath(Player().Position, target, p => Danger(p, dangers)) : grid.FindPath(Player().Position, target))
-                    ?? throw new Stuck($"No path from {Player().Position} to {target}.");
+                IReadOnlyList<Point>? found;
+                using (new Timed($"finding the path to {target}"))
+                    found = dangers.Count > 0 ? grid.FindPath(Player().Position, target, p => Danger(p, dangers)) : grid.FindPath(Player().Position, target);
+                var path = found ?? throw new Stuck($"No path from {Player().Position} to {target}.");
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
                 if (Distance(path[^1], Player().Position) <= 3)
                     return;
                 // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
-                if (fight && fightThrough < 3 && MonstersOnWay(grid, path, target) is { } walled)
+                (int Count, IReadOnlyList<Point>? Around)? walled;
+                using (new Timed("monsters on the way"))
+                    walled = fight && fightThrough < 3 ? MonstersOnWay(grid, path, target) : null;
+                if (walled is { } blocked)
                 {
-                    if (walled.Around is { } around)
+                    if (blocked.Around is { } around)
                     {
                         path = around;
                     }
                     else
                     {
                         fightThrough++;
-                        Log($"The way to {target} is walled off by {walled.Count} monsters: fighting through.");
+                        Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
                         FightNearby(12);
                         continue;
                     }
@@ -935,7 +941,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
 
                 var step = path[Math.Min(StepLength, path.Count - 1)];
-                OpenDoorInWay(path);
+                using (new Timed("a door on the way"))
+                    OpenDoorInWay(path);
                 Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (FollowPath(path, StepLength, fight && !TeleportTravel(Player()) ? MonsterToFight : null))
                 {
@@ -1287,6 +1294,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var goal = path[last];
         var start = Player().Position;
         var lifeAtStart = Player().GetStat(StatId.Life) ?? 0;
+        var stepStart = DateTime.UtcNow;
         var deadline = DateTime.UtcNow.AddSeconds(2.5);
         var at = 0;
         while (DateTime.UtcNow < deadline)
@@ -1317,6 +1325,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 Log($"Moving {(DateTime.UtcNow - arrived).TotalSeconds:F1} s after arriving in {player.Area}.");
                 _arrivedAt = null;
+            }
+
+            // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
+            // panel in the way of the keys), and the walk looks again.
+            if (DateTime.UtcNow - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
+            {
+                if (reader.ReadMenus().IsAnyPanelOpen)
+                    ClosePanels();
+                return false;
             }
 
             Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
@@ -1705,6 +1722,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 break;
             }
 
+            // No attack 4 s in (no shot: a door that will not open, a wall between): given up for now, not stood at for
+            // the whole fight (30 s behind a tomb door, no attack).
+            if (attacks == 0 && DateTime.UtcNow - started > TimeSpan.FromSeconds(4))
+            {
+                outcome = "no shot";
+                break;
+            }
+
             var player = Player();
             DrinkIfNeeded(player);
             if (reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
@@ -1944,7 +1969,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         var endLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
-        if (outcome == "gave up")
+        if (outcome is "gave up" or "no shot")
         {
             _givenUp[id] = DateTime.UtcNow.AddMinutes(1);
             Screenshot($"gave up on {name}");
@@ -2945,6 +2970,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         return reader.ReadMainPlayer()?.Area == area;
+    }
+
+    /// <summary>Times a part of the bot's work; logs it when it took over 100 ms (where the character idles).</summary>
+    private readonly struct Timed(string what) : IDisposable
+    {
+        private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        public void Dispose()
+        {
+            var ms = System.Diagnostics.Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+            if (ms > 100)
+                Log($"Slow: {what} took {ms:F0} ms.");
+        }
     }
 
     // A teleport, its time added up: the cast (one that moved her), the casts that did not, and the gap since the last
