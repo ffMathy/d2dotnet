@@ -14,6 +14,9 @@ internal sealed class LeafQuest : IQuest
     private static readonly ItemId[] Staves = [ItemId.ShortStaff, ItemId.LongStaff, ItemId.GnarledStaff, ItemId.BattleStaff, ItemId.WarStaff];
     private static readonly MonsterId[] StaffSellers = [MonsterId.Akara, MonsterId.Drognan, MonsterId.Ormus];
 
+    // New games tried for a staff in the shops.
+    private int _shopRerolls;
+
     // Countess runs left before trying again later.
     private int _runsLeft = 10;
     private DateTime _retryAt = DateTime.MinValue;
@@ -47,9 +50,20 @@ internal sealed class LeafQuest : IQuest
         bot.QuestItems.UnionWith([ItemId.TirRune, ItemId.RalRune]);
         if (Base(bot) is null && !BuyStaff(bot))
         {
-            Later(bot, "no 2-socket staff for sale");
+            // A new game stocks the vendors anew: again at once, ten times, before waiting.
+            if (_shopRerolls++ < 10)
+            {
+                Bot.Log($"Leaf: no 2-socket staff for sale; a new game for new stock ({_shopRerolls} of 10).");
+                GameSession.NewGame(bot);
+                return;
+            }
+
+            _shopRerolls = 0;
+            Later(bot, "no 2-socket staff for sale in ten new games");
             return;
         }
+
+        _shopRerolls = 0;
 
         if (!bot.HasItem(ItemId.TirRune) || !bot.HasItem(ItemId.RalRune))
         {
