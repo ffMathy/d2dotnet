@@ -580,7 +580,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         bot.Input.PressKey(Native.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
-            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for gear.");
+            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for gear{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         ClosePanels();
     }
 
