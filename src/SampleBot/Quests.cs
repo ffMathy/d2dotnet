@@ -274,6 +274,7 @@ internal sealed class QuestRunner(Bot bot)
     public static IReadOnlyList<IQuest> Quests { get; } =
     [
         new ClearAreaQuest(QuestId.Act1DenOfEvil, AreaId.DenOfEvil, minimumLevel: 3, MonsterId.Akara),
+        new RespecQuest(),
         new ClearAreaQuest(QuestId.Act1SistersBurialGrounds, AreaId.BurialGrounds, minimumLevel: 7, MonsterId.Kashya, MonsterId.BloodRaven),
         new SearchForCainQuest(),
         new ClearAreaQuest(QuestId.Act1TheForgottenTower, AreaId.TowerCellarLevel5, minimumLevel: 10, MonsterId.Akara, superUnique: "TheCountess"),
@@ -828,5 +829,60 @@ internal sealed class WaypointsQuest(ActId act) : IQuest
             Bot.Log($"The {area} waypoint is activated.");
             bot.Proof($"{area} waypoint");
         }
+    }
+}
+
+/// <summary>
+/// The Den of Evil's reward used once: Akara resets every stat and skill point, and the build spends them again (a
+/// Sorceress built before Energy was in her build: 93 mana at level 30). Marked on disk once tried, never repeated.
+/// </summary>
+internal sealed class RespecQuest : IQuest
+{
+    private static readonly string Marker =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "respec-used.txt");
+
+    public QuestId Id => QuestId.Act1DenOfEvil;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) =>
+        File.Exists(Marker) || bot.Player() is not { Class: CharacterClass.Sorceress } player
+        || (player.BaseStats.GetValue(StatId.Energy) ?? 0) >= 60
+        || !bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1DenOfEvil).IsCompleted();
+
+    public void Run(Bot bot)
+    {
+        Bot.Log($"Respec: her points again by the build (energy {bot.Player().BaseStats.GetValue(StatId.Energy)}, mana {bot.Player().GetStat(StatId.MaxMana) / 256}).");
+        bot.TravelTo(AreaId.RogueEncampment);
+        var before = bot.Player().GetStat(StatId.StatPoints) ?? 0;
+        var nextEnter = DateTime.UtcNow.AddSeconds(1);
+        bool Reset()
+        {
+            if ((bot.Player().GetStat(StatId.StatPoints) ?? 0) > before + 20)
+                return true;
+            // The confirmation: a second NPC menu, "Reset Stat/Skill Points", OK highlighted (an Enter only with no
+            // menu open never pressed it).
+            if (DateTime.UtcNow >= nextEnter)
+            {
+                bot.Input.PressKey(Native.VkReturn);
+                nextEnter = DateTime.UtcNow.AddSeconds(1);
+            }
+
+            return false;
+        }
+
+        // Talk, Trade, Reset Stat/Skill Points (seen in the game).
+        var done = Shop.ChooseOptionByKeys(bot, MonsterId.Akara, Reset, settle: 5, option: 2);
+        bot.CloseDialog();
+        Directory.CreateDirectory(Path.GetDirectoryName(Marker)!);
+        File.WriteAllText(Marker, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
+        if (!done)
+        {
+            bot.Failure("Akara's respec did not reset the points.");
+            return;
+        }
+
+        Bot.Log($"Respec: {bot.Player().GetStat(StatId.StatPoints)} stat and {bot.Player().GetStat(StatId.SkillPoints)} skill points to spend again.");
+        bot.Proof("respec");
     }
 }

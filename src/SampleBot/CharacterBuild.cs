@@ -15,15 +15,17 @@ internal sealed record CharacterBuild(
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } = new Dictionary<CharacterClass, CharacterBuild>
     {
         // A fire Sorceress with Teleport: Fire Bolt early, Fire Ball as soon as it can be had (level 12), Meteor from 24, then Fire Mastery.
+        // Energy to 80 before Vitality: with all of it in Vitality she had 93 mana at level 30 and ran dry in every
+        // fight (Izual, the Spider Forest); Warmth (mana back faster) to 5 once Teleport is had.
         [CharacterClass.Sorceress] = new(
-            Stats: [(StatId.Strength, 35)],
+            Stats: [(StatId.Strength, 35), (StatId.Energy, 80)],
             RestOfTheStats: StatId.Vitality,
             Skills:
             [
                 (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
                 (SkillId.Inferno, 1), (SkillId.Telekinesis, 1),
                 (SkillId.FireBall, 1), (SkillId.Blaze, 1), (SkillId.FireBall, 8), (SkillId.FireBolt, 10),
-                (SkillId.Teleport, 1), (SkillId.FireWall, 1), (SkillId.FireBall, 16),
+                (SkillId.Teleport, 1), (SkillId.Warmth, 5), (SkillId.FireWall, 1), (SkillId.FireBall, 16),
                 (SkillId.Meteor, 1), (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireMastery, 20),
                 (SkillId.Warmth, 20),
             ]),
