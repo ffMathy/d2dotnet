@@ -150,6 +150,10 @@ internal sealed class ItemRules(GameDatabase data)
         // What the mercenary would wear instead of its own (a better polearm, helm or armour for an Act 2 guard), when it
         // is no use to the player.
         var forMercenary = mercenary is not null && IsMercenaryUpgrade(item, mercenary, mercenaryWears ?? []);
+        // Unidentified, its magic unknown (no score, so never an upgrade): one she could wear is taken to be identified
+        // (with 100,000 gold she took no magic item at all, and her empty gloves, belt and boots stayed empty).
+        if (!item.IsIdentified && SlotOf(item) != Slot.None && CanWear(player, item))
+            return true;
         if (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
             return totalGold < SellingBelowGold || IsUpgrade(item, player, equipped) || forMercenary
                    || (mercenary is not null && !item.IsIdentified && MercenarySlotOf(item, mercenary.Class) != Slot.None);

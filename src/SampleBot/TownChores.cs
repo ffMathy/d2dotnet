@@ -39,6 +39,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         try
         {
             // Gold is stashed last: what selling brings in pays for the potions first.
+            // Her corpse lying in town (a run stopped while she was dead: the next one played on naked) picked up first.
+            if (bot.Reader.ReadPlayers().Any(p => p.IsCorpse))
+            {
+                Bot.Log("Her corpse lies in town: picking it up.");
+                bot.PickUpCorpse();
+            }
+
             bot.RecoverQuestItems();
             Identify();
             // Unique and set items in the stash that are of use now, taken out to be worn.
