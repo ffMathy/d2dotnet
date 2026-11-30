@@ -37,3 +37,17 @@ public enum QuestId : short
     Act5RiteOfPassage = 25,
     Act5EveOfDestruction = 26,
 }
+
+/// <summary>What a quest is part of.</summary>
+public static class QuestIdExtensions
+{
+    /// <summary>The act whose quest log holds the quest (six quests to an act, three in Act IV).</summary>
+    public static ActId Act(this QuestId quest) => quest switch
+    {
+        < QuestId.Act2RadamentsLair => ActId.Act1,
+        < QuestId.Act3LamEsensTome => ActId.Act2,
+        < QuestId.Act4TheFallenAngel => ActId.Act3,
+        < QuestId.Act5SiegeOnHarrogath => ActId.Act4,
+        _ => ActId.Act5,
+    };
+}

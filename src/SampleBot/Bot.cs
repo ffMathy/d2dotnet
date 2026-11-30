@@ -2497,9 +2497,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
         // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
-        // her from 50% to dead in 3 seconds); it costs a walk, and the boss keeps what he lost.
-        if (!_retreating && life < 60 && HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null
-            && Enemies(player.Position, 30).Any(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)))
+        // her from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
+        // short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
+        var nearBosses = !_retreating && life < 70 && HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null
+            ? Enemies(player.Position, 30).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList()
+            : [];
+        if (nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0))
             throw new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {

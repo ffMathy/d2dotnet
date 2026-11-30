@@ -412,4 +412,17 @@ public class GameSnapshotTests
         Assert.Equal(16, d.KeyBindings.Skills.Count);
         Assert.Equal(4, d.KeyBindings.UseBelt.Count);
     }
+
+    [Theory]
+    [InlineData(QuestId.Act1DenOfEvil, ActId.Act1)]
+    [InlineData(QuestId.Act1SistersToTheSlaughter, ActId.Act1)]
+    [InlineData(QuestId.Act2RadamentsLair, ActId.Act2)]
+    [InlineData(QuestId.Act2TheSevenTombs, ActId.Act2)]
+    [InlineData(QuestId.Act3LamEsensTome, ActId.Act3)]
+    [InlineData(QuestId.Act3TheGuardian, ActId.Act3)]
+    [InlineData(QuestId.Act4TheFallenAngel, ActId.Act4)]
+    [InlineData(QuestId.Act4TerrorsEnd, ActId.Act4)]
+    [InlineData(QuestId.Act5SiegeOnHarrogath, ActId.Act5)]
+    [InlineData(QuestId.Act5EveOfDestruction, ActId.Act5)]
+    public void Quest_IsInTheActOfItsQuestLog(QuestId quest, ActId act) => Assert.Equal(act, quest.Act());
 }

@@ -31,6 +31,9 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
 
     public bool IsDone(Bot bot) => GoalMet(bot.Reader.ReadQuests().GetValueOrDefault(id));
 
+    // The giver has the reward once the goal is met (Tyrael's two skill points for Izual, Atma's for Radament).
+    public MonsterId[] RewardGivers => [giver];
+
     // The goal is met once the quest log has moved on to the reward (or the quest is done).
     private static bool GoalMet(QuestStatus status) =>
         status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0;
@@ -46,48 +49,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
             // Stalker) is the level's only super unique.
             bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target : m.Type == MonsterType.SuperUnique);
             bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsBoss));
-            // Fought until dead: a fight ends when the boss is out of sight a moment (Andariel's "lost after 0.9 s"),
-            // so back to where it was last seen, and again.
-            Point? lastSeen = null;
-            for (var round = 0; round < 12; round++)
-            {
-                if (bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
-                {
-                    if (round == 0)
-                    {
-                        Bot.Log($"{name} found.");
-                        bot.Proof($"{name} found");
-                    }
-
-                    // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
-                    // up to it first, fighting on the way; only close does 0% mean dead.
-                    lastSeen = found.Position;
-                    if (Bot.Distance(bot.Player().Position, found.Position) > 25)
-                    {
-                        bot.WalkTo(bot.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                            until: () => bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && Bot.Distance(bot.Player().Position, b.Position) <= 20);
-                        continue;
-                    }
-
-                    if (found.LifePercent == 0)
-                        break;
-                    // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
-                    // walk into when life runs low and come back with the boss still hurt.
-                    if (Bot.HitAndRun.Contains(bot.Player().Area) && bot.OpenPortalHere())
-                        Bot.Log($"A town portal standing for the fight with {name}.");
-                    bot.Fight(found.Id, seconds: 120);
-                }
-                else if (lastSeen is { } spot)
-                {
-                    bot.WalkTo(bot.GridHere(), spot, arriveWithin: 10, fight: true, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
-                    if (!bot.Reader.ReadMonsters().Any(IsBoss))
-                        break;
-                }
-                else
-                {
-                    break;
-                }
-            }
+            Boss.Fight(bot, IsBoss, name);
         }
         else
         {
@@ -353,6 +315,13 @@ internal sealed class QuestRunner(Bot bot)
         new CompellingOrbQuest(),
         new ClearAreaQuest(QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3, MonsterId.Mephisto),
         new HellGateQuest(),
+
+        // Act 4, every quest: Izual in the Plains of Despair (Tyrael's two skill points), the Hellforge (Mephisto's
+        // Soulstone smashed), the seals of the Chaos Sanctuary and Diablo, then Tyrael's way to Harrogath.
+        new ClearAreaQuest(QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, minimumLevel: 1, MonsterId.Tyrael2, MonsterId.Izual),
+        new HellForgeQuest(),
+        new TerrorsEndQuest(),
+        new TravelEastQuest(QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
     ];
 
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
@@ -380,7 +349,9 @@ internal sealed class QuestRunner(Bot bot)
         foreach (var quest in Quests)
         {
             var status = bot.Reader.ReadQuests().GetValueOrDefault(quest.Id);
-            if (quest.RewardGivers.Length == 0 || (status & QuestStatus.RewardPending) == 0 || !_rewardsAsked.Add(quest.Id))
+            // (Only the givers of this town: a reward left in an earlier act waits for a trip back there.)
+            if (quest.RewardGivers.Length == 0 || (status & QuestStatus.RewardPending) == 0 || quest.Id.Act() != bot.Act.Act
+                || !_rewardsAsked.Add(quest.Id))
                 continue;
             Bot.Log($"{quest.Id}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
@@ -719,5 +690,62 @@ internal sealed class QuestRunner(Bot bot)
 
         CollectRewards();
         Bot.Log($"Every quest the bot knows is done ({string.Join(", ", Quests.Select(q => q.Id))}).");
+    }
+}
+
+/// <summary>A boss fought until dead.</summary>
+internal static class Boss
+{
+    /// <summary>
+    /// The boss (in sight) fought until dead: a fight ends when it is out of sight a moment (Andariel's "lost after
+    /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
+    /// False when it is still alive (or never seen).
+    /// </summary>
+    public static bool Fight(Bot bot, Func<Monster, bool> isBoss, string name)
+    {
+        bool IsBoss(Monster m) => isBoss(m);
+        Point? lastSeen = null;
+        for (var round = 0; round < 12; round++)
+        {
+            if (bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
+            {
+                if (round == 0)
+                {
+                    Bot.Log($"{name} found.");
+                    bot.Proof($"{name} found");
+                    // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
+                    // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
+                    // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
+                    if (Bot.HitAndRun.Contains(bot.Player().Area) && bot.OpenPortalHere())
+                        Bot.Log($"A town portal standing for the fight with {name}.");
+                }
+
+                // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
+                // up to it first, fighting on the way; only close does 0% mean dead.
+                lastSeen = found.Position;
+                if (Bot.Distance(bot.Player().Position, found.Position) > 25)
+                {
+                    bot.WalkTo(bot.GridHere(), found.Position, arriveWithin: 20, fight: true,
+                        until: () => bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && Bot.Distance(bot.Player().Position, b.Position) <= 20);
+                    continue;
+                }
+
+                if (found.LifePercent == 0)
+                    break;
+                bot.Fight(found.Id, seconds: 120);
+            }
+            else if (lastSeen is { } spot)
+            {
+                bot.WalkTo(bot.GridHere(), spot, arriveWithin: 10, fight: true, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
+                if (!bot.Reader.ReadMonsters().Any(IsBoss))
+                    break;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && Bot.Distance(bot.Player().Position, alive.Position) <= 25;
     }
 }

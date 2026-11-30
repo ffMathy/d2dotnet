@@ -390,10 +390,10 @@ internal static class Act3
     /// The weapon worn before Khalim's Will back in its slot (the will is no use once the orb is smashed: she went to
     /// Mephisto with it in hand); the will into the inventory, or dropped and left when it has no room.
     /// </summary>
-    public static void WearOldWeapon(Bot bot)
+    public static void WearOldWeapon(Bot bot, ItemId instead = ItemId.KhalimsWill)
     {
         var inventory = bot.Reader.ReadInventory();
-        if (!inventory.Items.Any(i => i.Class == ItemId.KhalimsWill && i.Location == ItemLocation.Equipped))
+        if (!inventory.Items.Any(i => i.Class == instead && i.Location == ItemLocation.Equipped))
             return;
         // (Not remembered after a restart: the best weapon she carries.)
         var player = bot.Player();
@@ -403,7 +403,7 @@ internal static class Act3
                 .MaxBy(i => bot.Items.Score(i, player.Class) ?? 0);
         if (weapon is null)
         {
-            Bot.Log("No weapon of hers to wear again instead of Khalim's Will.");
+            Bot.Log($"No weapon of hers to wear again instead of {instead}.");
             return;
         }
 
@@ -426,25 +426,28 @@ internal static class Act3
         }
 
         bot.ClosePanels();
-        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor && i.Class == ItemId.KhalimsWill) is { } held)
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor && i.Class == instead) is { } held)
         {
-            bot.QuestItems.Remove(ItemId.KhalimsWill);
+            bot.QuestItems.Remove(instead);
             bot.ClearCursor();
             bot.IgnoreItem(held.Id);
         }
 
         var worn = bot.Reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);
-        Bot.Log(worn ? $"Wearing her {weapon.Class} again instead of Khalim's Will." : $"Could not wear her {weapon.Class} again.");
+        Bot.Log(worn ? $"Wearing her {weapon.Class} again instead of {instead}." : $"Could not wear her {weapon.Class} again.");
     }
 
     /// <summary>Khalim's Will into the weapon slot (from the inventory); what was there goes where the will was.</summary>
-    public static void WearWill(Bot bot)
+    public static void WearWill(Bot bot) => WearInHand(bot, ItemId.KhalimsWill);
+
+    /// <summary>A quest weapon (Khalim's Will, the Hellforge Hammer) from the inventory into the weapon slot; what was there goes where it was, remembered.</summary>
+    public static void WearInHand(Bot bot, ItemId item)
     {
         var inventory = bot.Reader.ReadInventory();
-        if (inventory.Items.Any(i => i.Class == ItemId.KhalimsWill && i.Location == ItemLocation.Equipped))
+        if (inventory.Items.Any(i => i.Class == item && i.Location == ItemLocation.Equipped))
             return;
-        var will = inventory.Items.FirstOrDefault(i => i.Class == ItemId.KhalimsWill && i.Location == ItemLocation.Inventory)
-            ?? throw new Stuck("Khalim's Will is not in the inventory.");
+        var will = inventory.Items.FirstOrDefault(i => i.Class == item && i.Location == ItemLocation.Inventory)
+            ?? throw new Stuck($"{item} is not in the inventory.");
         bot.ClosePanels();
         InventoryPanel.Open(bot);
         bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
@@ -462,9 +465,9 @@ internal static class Act3
 
         bot.ClosePanels();
         bot.ClearCursor();
-        if (!bot.Reader.ReadInventory().Items.Any(i => i.Class == ItemId.KhalimsWill && i.Location == ItemLocation.Equipped))
-            throw new Stuck("Could not wear Khalim's Will.");
-        Bot.Log("Wearing Khalim's Will.");
+        if (!bot.Reader.ReadInventory().Items.Any(i => i.Class == item && i.Location == ItemLocation.Equipped))
+            throw new Stuck($"Could not wear {item}.");
+        Bot.Log($"Wearing {item}.");
     }
 }
 
