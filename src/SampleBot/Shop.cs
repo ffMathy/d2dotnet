@@ -502,6 +502,39 @@ internal static class Shop
     public static bool IsOpen(Bot bot) => bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
 
     /// <summary>
+    /// Every tab of the open shop shown (a tab's goods are in memory only once it is shown); the goods of them all.
+    /// </summary>
+    public static List<Item> AllGoods(Bot bot, GameUi ui)
+    {
+        var seen = new Dictionary<UnitId, Item>();
+        for (var tab = 0; tab < 4; tab++)
+        {
+            ui.ClickLeftPanel((TabX + TabWidth * tab + TabWidth / 2, TabY + TabHeight / 2));
+            Thread.Sleep(350);
+            foreach (var item in bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
+                seen[item.Id] = item;
+        }
+
+        return [.. seen.Values];
+    }
+
+    /// <summary>
+    /// The shop of a potion seller opened for trade, not gamble: one showing no potions is Gamble (a menu with no Talk
+    /// row: Jamella's reads Trade, Gamble, Cancel), closed, and the first row taken.
+    /// </summary>
+    public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor)
+    {
+        if (!OpenTrade(bot, vendor))
+            return false;
+        Thread.Sleep(400);
+        if (AllGoods(bot, ui).Any(g => g.IsPotion))
+            return true;
+        bot.CloseDialog();
+        Thread.Sleep(300);
+        return ChooseOptionByKeys(bot, vendor, () => IsOpen(bot), settle: 1.5, option: 0) && AllGoods(bot, ui).Any(g => g.IsPotion);
+    }
+
+    /// <summary>
     /// Finds where the NPC dialog's Trade is: opens Akara's dialog and clicks above her, higher each time, until the shop
     /// opens. The keyboard does not pick dialog options (Up, Down and Enter were tried). Prints what worked.
     /// </summary>

@@ -103,6 +103,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
             if (BuyMissingGear())
                 WearUpgrades();
+            // With gold to spare, the shops looked over now and then for something better to wear.
+            if (InspectShops())
+            {
+                WearUpgrades();
+                GearMercenary();
+            }
             Shop.BuyPotions(bot, ui);
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
@@ -331,6 +337,65 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         if (bought)
             bot.Proof("gear bought");
+        return bought;
+    }
+
+    private static DateTime _nextShopInspection = DateTime.MinValue;
+
+    /// <summary>
+    /// With 10,000 gold or more (at most every ten minutes): the smith's and the potion seller's goods (staves, wands
+    /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
+    /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
+    /// </summary>
+    public bool InspectShops()
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (DateTime.UtcNow < _nextShopInspection || inventory.Gold + inventory.StashGold.Sum() < GoldFarmQuest.StopAt)
+            return false;
+        _nextShopInspection = DateTime.UtcNow.AddMinutes(10);
+        if (inventory.Gold < GoldFarmQuest.StopAt)
+            WithdrawGold();
+        var bought = false;
+        foreach (var vendor in new[] { Smith(), Shop.PotionVendor(bot.Town) }.Distinct())
+        {
+            var open = vendor == Shop.PotionVendor(bot.Town) ? Shop.OpenPotionShop(bot, ui, vendor) : Shop.OpenTrade(bot, vendor);
+            if (!open)
+                continue;
+            try
+            {
+                Thread.Sleep(400);
+                var goods = Shop.AllGoods(bot, ui);
+                var player = bot.Player();
+                var equipped = Equipped();
+                var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+                var wears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+                double Worn(Slot slot) => equipped.Where(e => rules.SlotOf(e) == slot).Select(e => rules.Score(e, player.Class) ?? 0).DefaultIfEmpty(0).Min();
+                var forHer = goods.Where(g => rules.IsUpgrade(g, player, equipped) && (rules.Score(g, player.Class) ?? 0) >= Worn(rules.SlotOf(g)) + 5)
+                    .GroupBy(g => rules.SlotOf(g)).Select(s => s.MaxBy(g => rules.Score(g, player.Class) ?? 0)!);
+                var forMercenary = mercenary is null
+                    ? []
+                    : goods.Where(g => rules.IsMercenaryUpgrade(g, mercenary, wears))
+                        .GroupBy(g => rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => rules.MercenaryScore(g) ?? 0)!);
+                foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
+                {
+                    if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve * 2
+                        || !Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
+                        break;
+                    if (Shop.BuyThis(bot, ui, item))
+                    {
+                        bought = true;
+                        Bot.Log($"From {vendor}'s shop: {item.Quality} {item.Class} (score {rules.Score(item, player.Class):F0}), better than what is worn.");
+                    }
+                }
+            }
+            finally
+            {
+                bot.CloseDialog();
+            }
+        }
+
+        if (bought)
+            bot.Proof("bought from the shops");
         return bought;
     }
 

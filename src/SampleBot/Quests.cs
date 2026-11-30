@@ -280,6 +280,8 @@ internal sealed class QuestRunner(Bot bot)
 
     public static IReadOnlyList<IQuest> Quests { get; } =
     [
+        // Broke (below 1,000 gold past level 10): gold farmed to 10,000 before anything else.
+        new GoldFarmQuest(),
         new ClearAreaQuest(QuestId.Act1DenOfEvil, AreaId.DenOfEvil, minimumLevel: 3, MonsterId.Akara),
         new RespecQuest(),
         new ClearAreaQuest(QuestId.Act1SistersBurialGrounds, AreaId.BurialGrounds, minimumLevel: 7, MonsterId.Kashya, MonsterId.BloodRaven),

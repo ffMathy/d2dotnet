@@ -1817,7 +1817,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // A monster at arm's length: step back out of reach first (a few times a fight), then deal with it.
             // A caster keeps monsters that drain mana away (closer than 8, not only at arm's length): their hits take
             // the mana the spells need.
-            var drainerClose = AttackUsesMana(player) && Enemies(player.Position, 8).Any(DrainsMana);
+            // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
+            // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
+            var drainerClose = AttackUsesMana(player) && Enemies(player.Position, 12).Any(DrainsMana);
             // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
             // player fights a melee boss such as the Smith; the others a few times a fight.
             // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
@@ -1832,9 +1834,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 MonsterType.Champion => 10,
                 _ => 3,
             };
-            if ((kites < kiteLimit && (Enemies(player.Position, 4).Any() || bossNear.Count > 0) || drainerKites < 8 && drainerClose)
+            if ((kites < kiteLimit && (Enemies(player.Position, 4).Any() || bossNear.Count > 0) || drainerKites < 20 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
-                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) || m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
+                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 14 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
                     && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
             {
                 if (drainerClose)
