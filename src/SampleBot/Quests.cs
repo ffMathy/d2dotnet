@@ -485,8 +485,20 @@ internal sealed class QuestRunner(Bot bot)
     // gained levels: 35 wanted at 31 within half an hour).
     private bool _levelling;
 
+    // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
+    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [];
+
     private void CountHardTry(IQuest quest)
     {
+        // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
+        // her out at once); the next easier one is levelled in until she gains a level.
+        if (_levelling && bot.Reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
+        {
+            if (_tooHardToLevel.Add((leveller.Area, leveller.Level)))
+                Bot.Log($"Driven out of {leveller.Area} while levelling: an easier area until level {leveller.Level + 1}.");
+            return;
+        }
+
         // (Gold farming's trips to town to heal are its way of working without potions, not a sign she is too weak.)
         if (_levelling || quest is GoldFarmQuest || bot.Reader.ReadMainPlayer() is not { } player
             || (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60)))
@@ -522,6 +534,8 @@ internal sealed class QuestRunner(Bot bot)
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game
             // brings them back (quicker than clearing easier ones, which give next to nothing).
             var ready = GuideAreas(characterLevel);
+            if (ready.Where(a => !_tooHardToLevel.Contains((a, characterLevel))).ToList() is { Count: > 0 } easier)
+                ready = easier;
             var fresh = ready.Where(a => !_explored.Contains(a) && !bot.IsAvoided(a)).ToList();
             if (fresh.Count == 0)
                 fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
