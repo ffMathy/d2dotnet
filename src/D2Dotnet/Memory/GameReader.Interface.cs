@@ -123,6 +123,13 @@ public sealed partial class GameReader
     }
 
     /// <summary>The key bindings. Each key is two bytes; the offsets in the 0x500-byte binding blob are d2go's.</summary>
+    /// <summary>
+    /// Where the game keeps the skill bound to hotkey slot <paramref name="slot"/> (0 to 15): an entry of 0x1c bytes, the
+    /// skill id first and at +8 a 0 when a skill is bound (1 when the slot is empty). Writing a skill there binds it, as
+    /// the skill selection's hover and key would (the game then selects it with the slot's key).
+    /// </summary>
+    public nuint SkillKeyBindingAddress(int slot) => Module(SkillKeyBindingsAddress) + (nuint)(slot * 0x1c);
+
     public KeyBindings ReadKeyBindings()
     {
         var blob = Process.ReadBytes(Module(KeyBindingsAddress), 0x500);

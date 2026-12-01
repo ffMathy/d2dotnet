@@ -262,6 +262,18 @@ if (walls)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_KEYS") == "1")
+{
+    // The skill hotkey slots as read (skill and key), and the raw skill blob's first words, to check the reading.
+    var bindings = reader.ReadKeyBindings();
+    for (var i = 0; i < bindings.Skills.Count; i++)
+        Console.WriteLine($"slot {i + 1}: {bindings.Skills[i].Skill} key {Bot.KeyOf(bindings.Skills[i].Keys)?.ToString() ?? "-"}");
+    var raw = process.ReadBytes(unchecked(process.ModuleBaseAddress + (nuint)0x1E12330), 0x1c * 17);
+    for (var i = 0; i < 17; i++)
+        Console.WriteLine($"raw {i}: {Convert.ToHexString(raw, i * 0x1c, 0x1c)}");
+    return 0;
+}
+
 if (args.Contains("--ui-flags") || Environment.GetEnvironmentVariable("D2_UI_FLAGS") == "1")
 {
     // The non-zero bytes of the panel flags (from 0x14 before the UI offset), to find a panel's flag: open it, run this,

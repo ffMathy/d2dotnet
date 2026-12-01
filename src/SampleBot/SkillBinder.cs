@@ -10,6 +10,7 @@ using D2Dotnet.Screen;
 /// </summary>
 internal static class SkillBinder
 {
+
     // The right skill button on the HUD, as a share of the client's height from the centre's x and from the top:
     // measured at 2189x1387 (its centre at 1185, 1335).
     private const double RightButtonX = 0.0652, RightButtonY = 0.9625;
@@ -52,40 +53,20 @@ internal static class SkillBinder
             free.RemoveAt(0);
         }
 
-        bot.ClosePanels();
-        var before = GameScreen.Capture(bot.Window.Handle);
-        if (!Open(bot))
-        {
-            bot.Failure("Could not open the skill selection to bind skills.");
+        // Written into the game's binding table (the skill id, and 0 for bound): the skill selection's way, a key on the
+        // hovered icon, took nothing since the bot's hover is not seen in that menu (twelve seconds of probing at every
+        // town visit, and the probes took Teleport, Fire Ball and the tome off their keys).
+        if (bot.Input.Hook is not { } hook)
             return 0;
-        }
-
-        var after = GameScreen.Capture(bot.Window.Handle);
-        var icons = FindIcons(before, after, bot.Window.ClientArea());
-        Bot.Log($"Skill selection: {icons.Count} icons found.");
-
-        // Each icon to the probe slot's key, to learn which skill it is.
-        var probe = Bot.KeyOf(keys.Skills[probeSlot].Keys)!.Value;
-        var found = new Dictionary<SkillId, (int X, int Y)>();
-        foreach (var icon in icons)
-        {
-            bot.Input.AimAt(icon);
-            bot.Input.PressKey(probe);
-            Thread.Sleep(150);
-            var skill = bot.Reader.ReadKeyBindings().Skills[probeSlot].Skill;
-            if (skill != SkillId.None)
-                found.TryAdd(skill, icon);
-        }
-
-        Bot.Log($"Skill selection: {found.Count} skills under the icons ({string.Join(", ", found.Keys)}); wanted {string.Join(", ", slotOf.Select(p => $"{p.Key} in slot {p.Value + 1}"))}, probing with slot {probeSlot + 1}.");
         var bound = 0;
-        foreach (var (skill, slot) in slotOf)
+        foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key))
         {
-            if (!found.TryGetValue(skill, out var icon))
-                continue;
-            bot.Input.AimAt(icon);
-            bot.Input.PressKey(Bot.KeyOf(keys.Skills[slot].Keys)!.Value);
-            Thread.Sleep(150);
+            var address = bot.Reader.SkillKeyBindingAddress(slot);
+            var entry = bot.Reader.Process.ReadBytes(address, 0x1c);
+            BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
+            BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
+            hook.WriteGame(address, entry);
+            Thread.Sleep(50);
             if (bot.Reader.ReadKeyBindings().Skills[slot].Skill == skill)
             {
                 Bot.Log($"Bound {skill} to slot {slot + 1}.");
@@ -93,7 +74,7 @@ internal static class SkillBinder
             }
             else
             {
-                Bot.Log($"Could not bind {skill} to slot {slot + 1} (it holds {bot.Reader.ReadKeyBindings().Skills[slot].Skill}).");
+                bot.Failure($"Could not bind {skill} to slot {slot + 1} (it holds {bot.Reader.ReadKeyBindings().Skills[slot].Skill}).");
             }
         }
 
