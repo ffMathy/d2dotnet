@@ -94,9 +94,11 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
 
     public void PressKey(int virtualKey) => Borrowed(_aim, () =>
     {
-        // (No rest for the hover: a key does not depend on what is under the cursor, and the 50 ms delayed every skill
-        // switch before its cast.)
-        Send(MouseMove, 0, Where());
+        // The hover rest only when the cursor moved: a skill key in a fight needs none (the 50 ms delayed every switch
+        // before its cast), but binding a skill is a key on the icon hovered (without the rest no binding took).
+        var at = Where();
+        Send(MouseMove, 0, at);
+        Settle(at);
         Key(virtualKey, down: true);
         Key(virtualKey, down: false);
     });
@@ -154,17 +156,23 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     {
         var at = Where();
         Send(MouseMove, modifiers, at);
-        // The game updates what is hovered on its next frame; a click before that misses the unit. Not again when the
-        // cursor stayed where the last click was, a moment ago (a burst of casts at one spot).
-        if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
-            Thread.Sleep(SettleMs);
-        (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
+        // The game updates what is hovered on its next frame; a click before that misses the unit.
+        Settle(at);
         Send(down, button | modifiers, at);
         Send(up, modifiers, at);
     }
 
     private nint _lastClickAt;
     private DateTime _lastClickTime;
+
+    // Rests for the hover unless the cursor stayed where the last input was, a moment ago (a burst of casts at one
+    // spot, a skill key at her feet).
+    private void Settle(nint at)
+    {
+        if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
+            Thread.Sleep(SettleMs);
+        (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
+    }
 
     // How long the cursor rests on the aim before a click or key: about three frames at 60 frames a second.
     private const int SettleMs = 50;
