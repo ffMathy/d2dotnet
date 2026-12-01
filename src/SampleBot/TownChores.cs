@@ -955,7 +955,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
         var swap = Hired() && _rightKind == false && _nextEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
-        if ((Hired() && !swap) || DateTime.UtcNow < _noHireUntil || total < 3_000)
+        if (!Hired() && total < 3_000)
+        {
+            // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
+            GoldFarmQuest.Request("a mercenary", Math.Max(12_000, _resurrectionCost + 1_000));
+            return;
+        }
+        if ((Hired() && !swap) || DateTime.UtcNow < _noHireUntil)
             return;
         if (swap)
             Bot.Log($"The mercenary is not {kind}: Greiz's entry {_nextEntry + 1} instead.");
