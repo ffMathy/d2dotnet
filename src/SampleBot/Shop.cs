@@ -254,6 +254,10 @@ internal static class Shop
                     bot.CloseDialog();
                 }
             }
+
+            // (Lut Gholein's potion seller sells no identify scrolls: Drognan does. Without this the tome stayed empty.)
+            if (ScrollVendor(bot.Town) != PotionVendor(bot.Town) && IdentifyScrolls(bot) < 5)
+                BuyScrolls(bot, ui, ScrollVendor(bot.Town));
         }
 
         var inventory = bot.Reader.ReadInventory();
