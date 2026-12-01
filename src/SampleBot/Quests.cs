@@ -487,15 +487,19 @@ internal sealed class QuestRunner(Bot bot)
 
     // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
     private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [];
+    private AreaId? _levellingIn;
 
     private void CountHardTry(IQuest quest)
     {
         // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
         // her out at once); the next easier one is levelled in until she gains a level.
+        // (The area she was going to level in, not the one she stood in: the River of Flame on the way to the Chaos
+        // Sanctuary.)
         if (_levelling && bot.Reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
         {
-            if (_tooHardToLevel.Add((leveller.Area, leveller.Level)))
-                Bot.Log($"Driven out of {leveller.Area} while levelling: an easier area until level {leveller.Level + 1}.");
+            var area = _levellingIn ?? leveller.Area;
+            if (_tooHardToLevel.Add((area, leveller.Level)))
+                Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
             return;
         }
 
@@ -549,6 +553,7 @@ internal sealed class QuestRunner(Bot bot)
                 continue;
             }
             var area = fresh[^1];
+            _levellingIn = area;
             try
             {
                 if (area == AreaId.Tristram)
