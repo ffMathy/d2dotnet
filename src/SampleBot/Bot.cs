@@ -2056,23 +2056,29 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var bossNear = Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
             var strongest = Enemies(player.Position, 4).Concat(bossNear).Append(monster)
                 .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
+            // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once: up to 15 a fight
+            // (Act 4's Dark Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast, three
+            // walking steps back allowed).
+            var canHop = CanCast(player, SkillId.Teleport) && player.ManaPercent >= 25 && player.Area != Town;
             var kiteLimit = strongest.Type switch
             {
                 MonsterType.Unique or MonsterType.SuperUnique => 40,
                 MonsterType.Champion => 10,
-                _ => 3,
+                _ => canHop ? 15 : 3,
             };
             if ((kites < kiteLimit && (Enemies(player.Position, 4).Any() || bossNear.Count > 0) || drainerKites < 20 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
-                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 14 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
-                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && !InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
+                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 14 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : canHop ? 11 : 8))
+                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && !InFire(p, fire), maxLength: canHop ? 30 : bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
             {
                 if (drainerClose)
                     drainerKites++;
                 else
                     kites++;
                 Step = $"fighting {name} {id.Value} (stepping back)";
-                MoveTo(away[^1]);
+                // Teleport for a spot more than a few steps off (it lands where the cursor points: within its reach).
+                if (!canHop || Distance(player.Position, away[^1]) < 5 || !TeleportTo(away[Math.Min(away.Count - 1, 24)], quick: true))
+                    MoveTo(away[^1]);
                 continue;
             }
 
