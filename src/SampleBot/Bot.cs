@@ -3206,7 +3206,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public static readonly HashSet<MonsterId> ActBosses = [MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab];
 
     // The healer of each act's town: talking to them heals.
-    private static readonly Dictionary<AreaId, MonsterId> Healers = new()
+    internal static readonly Dictionary<AreaId, MonsterId> Healers = new()
     {
         [AreaId.RogueEncampment] = MonsterId.Akara,
         [AreaId.LutGholein] = MonsterId.Fara,

@@ -442,14 +442,30 @@ internal sealed class QuestRunner(Bot bot)
     internal List<AreaId> BestLevellingAreas(int characterLevel)
     {
         var difficulty = bot.Act.Difficulty;
-        return bot.Act.Levels
+        var here = bot.Act.Levels
             .Select(l => (l.Id, Monsters: bot.Data.Levels.Find(l.Id)?.MonsterLevelIn(difficulty) ?? 0))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1 && !NotForLevelling.Contains(l.Id)
                         && l.Id != bot.Town && bot.Act.FindRoute(bot.Town, l.Id) is not null)
             .OrderBy(l => l.Monsters)
             .TakeLast(4)
-            .Select(l => l.Id)
             .ToList();
+
+        // Another act's waypoint areas with monsters nearer her level (an act left behind gives next to nothing: Act 2's
+        // Maggot Lair at level 33 gave no level in an hour): the waypoint takes her there, and the act's own areas
+        // follow once she stands in it.
+        var player = bot.Player();
+        var elsewhere = bot.Data.Levels
+            .Where(l => l.Act != bot.Act.Act && l.Act is { } act && bot.HasBeenInAct(act) && bot.HasWaypoint(player, l.Id)
+                        && !Bot.Healers.ContainsKey(l.Id) && !NotForLevelling.Contains(l.Id))
+            .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
+            .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
+            .OrderBy(l => l.Monsters)
+            .TakeLast(2)
+            .ToList();
+        var best = here.Count > 0 ? here[^1].Monsters : 0;
+        if (elsewhere.Count > 0 && elsewhere[^1].Monsters > best + 3 && best < characterLevel - Bot.LowExperienceGap)
+            return elsewhere.Select(l => l.Id).ToList();
+        return here.Select(l => l.Id).ToList();
     }
 
     // The areas explored in this game: their monsters stay dead until a new game. (The map seed does not tell games
@@ -471,7 +487,8 @@ internal sealed class QuestRunner(Bot bot)
 
     private void CountHardTry(IQuest quest)
     {
-        if (_levelling || bot.Reader.ReadMainPlayer() is not { } player
+        // (Gold farming's trips to town to heal are its way of working without potions, not a sign she is too weak.)
+        if (_levelling || quest is GoldFarmQuest || bot.Reader.ReadMainPlayer() is not { } player
             || (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60)))
             return;
         _lastBeating[quest.Id] = DateTime.UtcNow;
