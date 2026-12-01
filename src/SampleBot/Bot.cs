@@ -2790,6 +2790,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
     public void PickUpNearby(int range = 15)
     {
+        // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
+        range = Math.Max(range, PickupReach);
         for (var picked = 0; picked < 12; picked++)
         {
             var player = Player();
@@ -3370,6 +3372,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
     public int ObjectReach { get; set; } = 12;
+
+    /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
+    public int PickupReach { get; set; } = 15;
 
     private void FleeWithoutPotions(MainPlayer player)
     {

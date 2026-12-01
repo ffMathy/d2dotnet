@@ -77,6 +77,7 @@ internal static class SkillBinder
                 found.TryAdd(skill, icon);
         }
 
+        Bot.Log($"Skill selection: {found.Count} skills under the icons ({string.Join(", ", found.Keys)}); wanted {string.Join(", ", slotOf.Select(p => $"{p.Key} in slot {p.Value + 1}"))}, probing with slot {probeSlot + 1}.");
         var bound = 0;
         foreach (var (skill, slot) in slotOf)
         {
@@ -89,6 +90,10 @@ internal static class SkillBinder
             {
                 Bot.Log($"Bound {skill} to slot {slot + 1}.");
                 bound++;
+            }
+            else
+            {
+                Bot.Log($"Could not bind {skill} to slot {slot + 1} (it holds {bot.Reader.ReadKeyBindings().Skills[slot].Skill}).");
             }
         }
 
