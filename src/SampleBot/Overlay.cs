@@ -509,7 +509,9 @@ internal static class Overlay
         private static string Short(string step)
         {
             var parts = System.Text.RegularExpressions.Regex.Matches(step, @"\(([^()]*)\)").Select(m => m.Groups[1].Value)
-                .Where(p => !p.StartsWith("input at") && !p.StartsWith("moving to") && !p.Contains("steps left")).ToList();
+                // (Not the click's coordinates, "(686, 449)" inside "(input at (...))", nor the walk's own details.)
+                .Where(p => !p.StartsWith("input at") && !p.StartsWith("moving to") && !p.Contains("steps left")
+                            && !System.Text.RegularExpressions.Regex.IsMatch(p, @"^[\d\s,.-]*$")).ToList();
             var head = System.Text.RegularExpressions.Regex.Replace(step, @"\s*\(.*$", "");
             head = System.Text.RegularExpressions.Regex.Replace(head, @" to Point \{[^}]*\}", "");
             head = System.Text.RegularExpressions.Regex.Replace(head, @"\s\d+$", "");
