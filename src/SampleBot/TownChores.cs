@@ -1313,7 +1313,15 @@ internal static class InventoryPanel
             while (bot.Reader.ReadInventory().Belt.Items.Count == before && DateTime.UtcNow < deadline)
                 Thread.Sleep(20);
             if (bot.Reader.ReadInventory().Belt.Items.Count == before)
+            {
+                var now = bot.Reader.ReadInventory();
+                var cursor = now.Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
+                bot.Failure($"Could not move {potion.Class} at {potion.Position} into the belt (belt: "
+                            + string.Join(", ", now.Belt.Items.OrderBy(i => i.Position.X).Select(i => $"{i.Class} at {i.Position}"))
+                            + $"; layout {string.Join(", ", layout)}; on the cursor: {cursor?.Class.ToString() ?? "nothing"}"
+                            + $"; still in the inventory: {now.Items.Any(i => i.Id == potion.Id && i.Location == ItemLocation.Inventory)}).");
                 break;
+            }
             moved++;
         }
 
