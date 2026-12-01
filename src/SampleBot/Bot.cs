@@ -1160,9 +1160,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>
     /// Drops carried items at the player's feet until an item of <paramref name="width"/> by <paramref name="height"/>
     /// fits: those to sell first, then other unkept items, then spare potions (never tomes, scrolls, quest items or
-    /// good charms). A quest item is never left lying for want of room (a full inventory left the Staff of Kings).
+    /// good charms). A quest item is never left lying for want of room (a full inventory left the Staff of Kings):
+    /// with <paramref name="dropKept"/> kept items (runes, gems, keys) go too, dearly; without it (the free block kept
+    /// for a big find) never (Tir, Ral, the Leaf staff itself and five Tal runes were dropped for that block).
     /// </summary>
-    public void MakeRoomFor(int width, int height)
+    public void MakeRoomFor(int width, int height, bool dropKept = false)
     {
         for (var dropped = 0; dropped < 8; dropped++)
         {
@@ -1179,6 +1181,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // items never.)
             double? Cost(Item i) =>
                 i.IsQuestItem || ItemRules.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+                : i.IsRuneword || (!dropKept && ItemRules.IsKept(i)) ? null
                 : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
                 : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
                 : Items.IsGoodCharm(i, player) ? 25
@@ -2560,31 +2563,55 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return Player().Area == area;
     }
 
-    // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills): the key
-    // and a right click, with no inventory to open and close (about a second quicker, under attack). False when the
-    // tome has no key or the right skill did not become it.
+    // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills), with no
+    // inventory to open and close. Spammed: the key again while the right skill is not the tome, a right click every
+    // 40 ms (a click during a cast or a stun is ignored, so none is wasted) until the tome loses a charge, then only
+    // the wait for the portal. (One key press, a wait for the switch and one click lost the click to a stun, and the
+    // portal came seconds later.) True once the portal stands by her; false when the tome has no key or none opened.
     private bool CastTownPortal(Item book)
     {
-        var player = Player();
         if (book.Class != ItemId.TomeOfTownPortal
             || Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.TomeOfTownPortal) is not { Skill: SkillId.TomeOfTownPortal } binding
             || KeyOf(binding.Keys) is not { } key)
             return false;
         ClosePanels();
-        if (player.RightSkill != SkillId.TomeOfTownPortal)
+        int Charges() => reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id)?.GetStat(StatId.Quantity) ?? 0;
+        var before = Charges();
+        var cast = false;
+        var started = DateTime.UtcNow;
+        var deadline = started.AddSeconds(4);
+        while (DateTime.UtcNow < deadline)
         {
-            input.PressKey(key);
-            var deadline = DateTime.UtcNow.AddMilliseconds(600);
-            while (DateTime.UtcNow < deadline && Player().RightSkill != SkillId.TomeOfTownPortal)
+            var me = Player();
+            if (reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < 8))
+            {
+                Log($"Town portal open {(DateTime.UtcNow - started).TotalMilliseconds:F0} ms after the first key.");
+                return true;
+            }
+
+            DrinkIfNeeded(me);
+            if (!cast && Charges() < before)
+                cast = true;
+            if (cast)
+            {
                 Thread.Sleep(40);
-            if (Player().RightSkill != SkillId.TomeOfTownPortal)
-                return false;
+                continue;
+            }
+
+            if (me.RightSkill != SkillId.TomeOfTownPortal)
+            {
+                input.PressKey(key);
+                Thread.Sleep(20);
+                continue;
+            }
+
+            Aim(me.Position, me.Position, aimHeight: 0);
+            input.RightClick();
+            Thread.Sleep(40);
         }
 
-        Aim(player.Position, player.Position, aimHeight: 0);
-        input.RightClick();
-        Log("Town portal cast from its skill key.");
-        return true;
+        Log($"Town portal: none opened from the skill key in 4 s (cast {cast}).");
+        return false;
     }
 
     // Waits for the loading screen between areas to go.
@@ -2772,7 +2799,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
             Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
-                MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1);
+                MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem);
 
             // The item clicked through the game's memory (see ClickTargets).
             var clicked = Clicks.Click("Item", UnitType.Item, item.Id, item.Position, null, (0, -5));

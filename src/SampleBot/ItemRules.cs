@@ -87,6 +87,10 @@ internal sealed class ItemRules(GameDatabase data)
         score += (Stat(StatId.LifeSteal) + Stat(StatId.ManaSteal)) * (caster ? 0.2 : 2);
         score += Stat(StatId.Defense) * (caster ? 0.15 : 0.3) + Stat(StatId.EnhancedDefense) * 0.05;
 
+        // A runeword was made to be worn (not all its stats are read: Leaf, made, was not taken for an upgrade).
+        if (item.IsRuneword)
+            score += 100;
+
         // A belt's rows hold potions: worth more than its defense (a Sash 2, a Belt 3, a Plated Belt 4).
         if (SlotOf(item) == Slot.Belt)
             score += new Belt { Equipped = item.Class }.Rows * 10;
@@ -131,8 +135,9 @@ internal sealed class ItemRules(GameDatabase data)
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
         || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem || IsTreasure(item) || IsRune(item)
-        // (A Leaf base: the one bought was sold for 589 at the next town visit, and another bought.)
-        || LeafQuest.IsBase(item);
+        // (A Leaf base: the one bought was sold for 589 at the next town visit, and another bought. A runeword: Leaf,
+        // made, was sold nine seconds later for 5,000 at Charsi, and the Countess runs began again.)
+        || LeafQuest.IsBase(item) || item.IsRuneword;
 
     /// <summary>
     /// A unique or set item: never sold or dropped; worn, given to the mercenary, or kept in the stash until it is of use
@@ -224,6 +229,8 @@ internal sealed class ItemRules(GameDatabase data)
     {
         var slot = SlotOf(item);
         if (slot == Slot.None || !CanWear(player, item) || Score(item, player.Class) is not { } score)
+            return false;
+        if (slot == Slot.Shield && equipped.Any(e => SlotOf(e) == Slot.Weapon && e.Info?.IsTwoHanded == true))
             return false;
         var worn = equipped.Where(e => SlotOf(e) == slot).Select(e => Score(e, player.Class) ?? 0).ToList();
         // Anything wearable beats an empty slot (a belt adds potion rows even with no magic on it).

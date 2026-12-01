@@ -623,7 +623,7 @@ internal static class HoradricCube
         bot.ClosePanels();
         var outputInfo = bot.Data.Items.Find(output);
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
-        bot.MakeRoomFor(outWidth, outHeight);
+        bot.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
         InventoryPanel.Open(bot);
         var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
         ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);

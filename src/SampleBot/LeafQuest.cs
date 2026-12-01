@@ -217,5 +217,49 @@ internal sealed class LeafQuest : IQuest
         var made = bot.Reader.ReadInventory().Items.Any(i => i.IsRuneword && Staves.Contains(i.Class));
         Bot.Log(made ? "Leaf is made." : "Leaf: the staff is no runeword after the runes.");
         bot.Proof(made ? "Leaf made" : "Leaf not made");
+        if (made)
+            Wear(bot);
+    }
+
+    /// <summary>
+    /// Leaf from the inventory into the weapon slot: the shield off first (a staff takes both hands), the old weapon
+    /// back where the staff was. Also when Leaf is carried but not worn (made before this was done).
+    /// </summary>
+    public static void Wear(Bot bot)
+    {
+        var items = bot.Reader.ReadInventory().Items;
+        if (items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.IsRuneword && Staves.Contains(i.Class)) is not { } leaf)
+            return;
+        var ui = new GameUi(bot);
+        bot.ClosePanels();
+        if (items.Any(i => i.Location == ItemLocation.Equipped && bot.Items.SlotOf(i) == Slot.Shield))
+        {
+            InventoryPanel.Open(bot);
+            var shield = TownChores.SlotRects[Slot.Shield];
+            ui.ClickRightPanel((shield.X + shield.Width / 2, shield.Y + shield.Height / 2));
+            Thread.Sleep(400);
+            bot.ClearCursor();
+        }
+
+        InventoryPanel.Open(bot);
+        ui.ClickRightPanel(InventoryPanel.CentreOf(leaf));
+        Thread.Sleep(400);
+        var weapon = TownChores.SlotRects[Slot.Weapon];
+        ui.ClickRightPanel((weapon.X + weapon.Width / 2, weapon.Y + weapon.Height / 2));
+        Thread.Sleep(500);
+        if (bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor))
+        {
+            ui.ClickRightPanel(InventoryPanel.CentreOf(leaf));
+            Thread.Sleep(400);
+        }
+
+        bot.ClosePanels();
+        bot.ClearCursor();
+        var worn = bot.Reader.ReadInventory().Items.Any(i => i.Id == leaf.Id && i.Location == ItemLocation.Equipped);
+        if (worn)
+            Bot.Log("Leaf: wearing it.");
+        else
+            bot.Failure("Leaf: could not wear it.");
+        bot.Proof(worn ? "wearing Leaf" : "Leaf not worn");
     }
 }

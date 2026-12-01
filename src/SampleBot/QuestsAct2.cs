@@ -60,7 +60,7 @@ internal sealed class TransmuteStaffQuest : IQuest
         var ui = bot.Ui;
         bot.ClosePanels();
         // A free column of four for the staff that comes out (with a full inventory it was dropped in town).
-        bot.MakeRoomFor(1, 4);
+        bot.MakeRoomFor(1, 4, dropKept: true);
         InventoryPanel.Open(bot);
         var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
         ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);

@@ -88,8 +88,15 @@ internal sealed class ClassCombat : ICombat
         {
             if (player.RightSkill != chosen && KeyFor(bot, chosen) is { } key)
             {
+                // Pressed until the right skill is it (polled every 15 ms, at most 150 ms), not a fixed 80 ms wait.
+                var switchBy = DateTime.UtcNow.AddMilliseconds(150);
                 bot.Input.PressKey(key);
-                Thread.Sleep(80);
+                while (DateTime.UtcNow < switchBy && bot.Player().RightSkill != chosen)
+                {
+                    Thread.Sleep(15);
+                    if (bot.Player().RightSkill != chosen && DateTime.UtcNow.AddMilliseconds(75) > switchBy)
+                        bot.Input.PressKey(key);
+                }
             }
 
             _selected = chosen;

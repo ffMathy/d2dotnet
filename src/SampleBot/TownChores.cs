@@ -89,6 +89,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 Act3.WearOldWeapon(bot);
             // Repairs before anything that spends gold (a broken item does nothing worn).
             Repair();
+            LeafQuest.Wear(bot);
             WearUpgrades();
             GearMercenary();
             // Unique and set items of no use now: into the stash, never sold.

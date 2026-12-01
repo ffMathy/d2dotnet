@@ -87,6 +87,11 @@ internal static class StashPanel
                 && !i.IsQuestItem && !bot.Items.IsCharm(i) && !bot.Items.IsUpgrade(i, player, equipped)
                 && !(mercenary is not null && bot.Items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
             .ToList();
+        // Runes but one Tir and one Ral (Leaf's): stashed, not carried (eleven runes filled the inventory, and the
+        // free block for a big find was made by dropping them).
+        var runes = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && ItemRules.IsRune(i)).ToList();
+        idle.AddRange(runes.Where(r => r.Class is not (ItemId.TirRune or ItemId.RalRune)));
+        idle.AddRange(runes.Where(r => r.Class is ItemId.TirRune or ItemId.RalRune).GroupBy(r => r.Class).SelectMany(g => g.Skip(1)));
         if (idle.Count == 0)
             return;
         if (!Open(bot))
