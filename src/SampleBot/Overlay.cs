@@ -26,6 +26,57 @@ internal static class Overlay
     /// </summary>
     public static Func<IReadOnlyList<(int X, int Y)>?>? Route { get; set; }
 
+    /// <summary>Where she stands, in the overlay's pixels (for the halo round her).</summary>
+    public static Func<(int X, int Y)?>? Me { get; set; }
+
+    /// <summary>The monsters near her, in the overlay's pixels (marked on the game).</summary>
+    public static Func<IReadOnlyList<(int X, int Y)>?>? Enemies { get; set; }
+
+    /// <summary>The act she is in and its quests in order, done or not (the strip along the top).</summary>
+    public static Func<(string Act, bool[] Done)?>? ActQuests { get; set; }
+
+    // The last events worth a glance (kills, loot, potions, travel, trouble), newest last, with their kind's colour.
+    private static readonly Queue<(DateTime At, string Text, Color Color)> Events = new();
+
+    // A logged line as an event: its kind (by colour) and a short text, or null for the rest of the log.
+    private static (string Text, Color Color)? AsEvent(string line)
+    {
+        if (line.Contains(": killed after"))
+            return (line[..line.IndexOf(':')] is var who ? $"Killed {System.Text.RegularExpressions.Regex.Replace(who, @"\s\d+$", "")}" : line, Color.FromArgb(230, 90, 60));
+        if (line.StartsWith("Picked up ") && !line.StartsWith("Picked up Gold"))
+            return (line.TrimEnd('.'), Color.FromArgb(224, 184, 90));
+        if (line.StartsWith("Sold "))
+            return (line.Replace(" for ", ": ").TrimEnd('.'), Color.FromArgb(224, 184, 90));
+        if (line.StartsWith("Opening a "))
+            return ("Chest opened", Color.FromArgb(224, 184, 90));
+        if (line.Contains("drinking"))
+            return (line[(line.IndexOf("drinking", StringComparison.Ordinal))..].TrimEnd('.') is var d ? $"Potion: {d}" : line, Color.FromArgb(196, 60, 60));
+        if (line.StartsWith("Teleported "))
+            return (line.IndexOf(" on the way", StringComparison.Ordinal) is > 0 and var end ? line[..end] : line, Color.FromArgb(127, 209, 193));
+        if (line.StartsWith("Died") || line.Contains("Leaving the game") || line.StartsWith("Unexpected"))
+            return (line.Length > 60 ? line[..60] + "…" : line, Color.White);
+        if (line.StartsWith("Bound ") || line.StartsWith("Identified ") || line.StartsWith("Stashed "))
+            return (line.TrimEnd('.'), Color.FromArgb(160, 180, 230));
+        return null;
+    }
+
+    // The last frame drawn (premultiplied BGRA), for screenshots: the game's own capture leaves the overlay out.
+    private static (int Width, int Height, byte[] Pixels)? _frame;
+    private static readonly object FrameLock = new();
+
+    /// <summary>The overlay's last frame (premultiplied BGRA, its own size), or null before the first.</summary>
+    public static (int Width, int Height, byte[] Pixels)? Frame()
+    {
+        lock (FrameLock)
+            return _frame;
+    }
+
+    private static (DateTime At, string Text, Color Color)[] RecentEvents()
+    {
+        lock (Events)
+            return [.. Events];
+    }
+
     /// <summary>The character's state (gold, level, stats, skills) as lines, read when the overlay asks (every second).</summary>
     public static Func<string[]>? Status { get; set; }
 
@@ -67,6 +118,16 @@ internal static class Overlay
             Recent.Enqueue($"{DateTime.Now:HH:mm:ss}  {line}");
             while (Recent.Count > RecentLines)
                 Recent.Dequeue();
+        }
+
+        if (AsEvent(line) is { } happened)
+        {
+            lock (Events)
+            {
+                Events.Enqueue((DateTime.UtcNow, happened.Text, happened.Color));
+                while (Events.Count > 5)
+                    Events.Dequeue();
+            }
         }
     }
 
@@ -192,21 +253,29 @@ internal static class Overlay
             var status = StatusLines();
             _statusCount = status.Length;
             var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(status).Concat(RecentLog()).ToArray();
-            IReadOnlyList<(int X, int Y)> route = [];
+            IReadOnlyList<(int X, int Y)> route = [], enemies = [];
             (int Life, int Mana)? vitals = null;
+            (int X, int Y)? me = null;
+            (string Act, bool[] Done)? quests = null;
             try
             {
                 route = Overlay.Route?.Invoke() ?? [];
                 vitals = Overlay.Vitals?.Invoke();
+                me = Overlay.Me?.Invoke();
+                enemies = Overlay.Enemies?.Invoke() ?? [];
+                quests = Overlay.ActQuests?.Invoke();
             }
             catch (Exception)
             {
                 // (A read while the game loads: none this time.)
             }
 
-            if (moved || !lines.SequenceEqual(_lines) || !route.SequenceEqual(_route) || vitals != _vitals)
+            var events = RecentEvents();
+            var signature = $"{quests?.Act}{string.Concat(quests?.Done.Select(d => d ? '1' : '0') ?? [])}{events.LastOrDefault().At.Ticks}{events.Length}{(int)(DateTime.UtcNow - events.FirstOrDefault().At).TotalSeconds}";
+            if (moved || !lines.SequenceEqual(_lines) || !route.SequenceEqual(_route) || vitals != _vitals || me != _me
+                || !enemies.SequenceEqual(_enemies) || signature != _signature)
             {
-                (_lines, _route, _vitals) = (lines, route, vitals);
+                (_lines, _route, _vitals, _me, _enemies, _quests, _events, _signature) = (lines, route, vitals, me, enemies, quests, events, signature);
                 Render();
             }
         }
@@ -240,7 +309,11 @@ internal static class Overlay
         }
 
         private bool _topmost;
-        private IReadOnlyList<(int X, int Y)> _route = [];
+        private IReadOnlyList<(int X, int Y)> _route = [], _enemies = [];
+        private (int X, int Y)? _me;
+        private (string Act, bool[] Done)? _quests;
+        private (DateTime At, string Text, Color Color)[] _events = [];
+        private string _signature = "";
         private (int Life, int Mana)? _vitals;
 
         // The picture with its own alpha (the box partly see-through, the text solid), given to the layered window
@@ -279,6 +352,18 @@ internal static class Overlay
                 Draw(g);
             }
 
+            // A copy for screenshots, at most twice a second (a copy costs a few milliseconds).
+            if (DateTime.UtcNow - _frameCopied > TimeSpan.FromMilliseconds(500))
+            {
+                _frameCopied = DateTime.UtcNow;
+                var data = _surface!.LockBits(new Rectangle(0, 0, size.Width, size.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                var copy = new byte[size.Width * size.Height * 4];
+                Marshal.Copy(data.Scan0, copy, 0, copy.Length);
+                _surface.UnlockBits(data);
+                lock (FrameLock)
+                    _frame = (size.Width, size.Height, copy);
+            }
+
             var memory = _memory;
             try
             {
@@ -294,6 +379,7 @@ internal static class Overlay
             }
         }
 
+        private DateTime _frameCopied;
         private nint _dib, _memory, _oldObject;
         private Size _dibSize;
         private Bitmap? _surface;
@@ -342,47 +428,153 @@ internal static class Overlay
         [DllImport("gdi32.dll")]
         private static extern bool DeleteObject(nint obj);
 
+        // The combined design (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the
+        // step, life and mana, the status), a halo round her (life and mana arcs, what she does now above her head),
+        // the monsters near her marked, the last events at the bottom left, and the path as a trail of rings.
         private void Draw(Graphics g)
         {
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            const int pad = 8;
-            // Narrow, out of the way of the play (at most 620 pixels, or 45% of the window); a line too long is cut.
-            var width = Math.Min((int)(ClientSize.Width * 0.45), 620);
-            using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-            // The quest in the title font (the game's gold), the step in white, then the log, newest last, in grey.
-            Font FontOf(int i) => i == 0 ? _title : i == 1 ? _font : _small;
-            // (A long status line, the skills, wraps rather than being cut.)
-            using var wrap = new StringFormat();
-            StringFormat FormatOf(int i) => i >= 2 && i < 2 + _statusCount ? wrap : format;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var gold = Color.FromArgb(224, 184, 90);
             DrawRoute(g);
-            var heights = _lines.Select((l, i) => (int)Math.Ceiling(g.MeasureString(l, FontOf(i), width, FormatOf(i)).Height) + (i == 1 || i == 1 + _statusCount ? 4 : 0)).ToArray();
-            // Life and mana as two bars under the step, in place of their numbers in text.
-            const int barHeight = 9, barGap = 4;
-            var bars = _vitals is null ? 0 : 2 * barHeight + 2 * barGap;
-            var box = new Rectangle(pad, pad + 40, width + 2 * pad, heights.Sum() + bars + 2 * pad);
-            // The box about 40% solid: the game shows through.
-            using var back = new SolidBrush(Color.FromArgb(105, 12, 10, 8));
-            g.FillRectangle(back, box);
-            using var border = new Pen(Color.FromArgb(140, 90, 75, 45));
-            g.DrawRectangle(border, box);
-            var y = box.Y + pad;
-            for (var i = 0; i < _lines.Length; i++)
-            {
-                if (i == 2 && _vitals is { } v)
-                {
-                    y += barGap;
-                    Bar(g, box.X + pad, y, width, barHeight, v.Life, Color.FromArgb(200, 170, 30, 30));
-                    y += barHeight + barGap;
-                    Bar(g, box.X + pad, y, width, barHeight, v.Mana, Color.FromArgb(200, 50, 70, 200));
-                    y += barHeight + barGap;
-                }
+            DrawEnemies(g);
+            DrawHalo(g);
+            var top = DrawStrip(g, gold);
+            DrawChip(g, gold, top + 8);
+            DrawEvents(g);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
+        }
 
-                // The quest gold, the step white, the status the game's blue, the log grey.
-                var color = i == 0 ? Color.FromArgb(199, 179, 119) : i == 1 ? Color.WhiteSmoke
-                    : i < 2 + _statusCount ? Color.FromArgb(120, 140, 230) : Color.FromArgb(150, 150, 150);
-                using var brush = new SolidBrush(color);
-                g.DrawString(_lines[i], FontOf(i), brush, new RectangleF(box.X + pad, y, width, heights[i]), FormatOf(i));
-                y += heights[i];
+        // The act's quests as segments along the top: done green, the next one gold, the rest dim.
+        private int DrawStrip(Graphics g, Color gold)
+        {
+            if (_quests is not { } q || q.Done.Length == 0)
+                return 8;
+            var width = ClientSize.Width;
+            using var shade = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, width, 30), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
+            g.FillRectangle(shade, 0, 0, width, 30);
+            using var title = new SolidBrush(gold);
+            g.DrawString(q.Act, _font, title, 12, 6);
+            var left = 12 + (int)g.MeasureString(q.Act, _font).Width + 10;
+            var right = width - 12;
+            var segment = (right - left - 6 * (q.Done.Length - 1)) / q.Done.Length;
+            var next = Array.IndexOf(q.Done, false);
+            for (var i = 0; i < q.Done.Length; i++)
+            {
+                var color = q.Done[i] ? Color.FromArgb(200, 111, 174, 111) : i == next ? Color.FromArgb(220, gold) : Color.FromArgb(70, 255, 255, 255);
+                using var fill = new SolidBrush(color);
+                g.FillRectangle(fill, left + i * (segment + 6), 13, segment, 5);
+            }
+
+            return 30;
+        }
+
+        // The chip: the quest, the step in short, life and mana side by side, the status line.
+        private void DrawChip(Graphics g, Color gold, int top)
+        {
+            const int pad = 10, width = 340;
+            var quest = _lines.Length > 0 ? _lines[0] : "";
+            var step = Short(_lines.Length > 1 ? _lines[1] : "");
+            var status = _statusCount > 0 && _lines.Length > 2 ? _lines[2] : "";
+            var height = pad + 22 + 20 + (_vitals is null ? 0 : 26) + (status.Length > 0 ? 18 : 0) + pad;
+            var box = new Rectangle(12, top, width, height);
+            using var back = new SolidBrush(Color.FromArgb(105, 12, 10, 8));
+            using var border = new Pen(Color.FromArgb(110, 140, 115, 70));
+            g.FillRectangle(back, box);
+            g.DrawRectangle(border, box);
+            using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+            var y = top + pad;
+            using (var brush = new SolidBrush(gold))
+                g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, width - 2 * pad, 22), format);
+            y += 22;
+            g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, width - 2 * pad, 20), format);
+            y += 20;
+            if (_vitals is { } v)
+            {
+                var half = (width - 2 * pad - 10) / 2;
+                Bar(g, box.X + pad, y + 6, half, 8, v.Life, Color.FromArgb(220, 196, 60, 60));
+                Bar(g, box.X + pad + half + 10, y + 6, half, 8, v.Mana, Color.FromArgb(220, 74, 100, 216));
+                y += 26;
+            }
+
+            if (status.Length > 0)
+            {
+                using var blue = new SolidBrush(Color.FromArgb(170, 185, 230));
+                g.DrawString(status, _small, blue, new RectangleF(box.X + pad, y, width - 2 * pad, 18), format);
+            }
+        }
+
+        // What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
+        private static string Short(string step)
+        {
+            var parts = System.Text.RegularExpressions.Regex.Matches(step, @"\(([^()]*)\)").Select(m => m.Groups[1].Value)
+                .Where(p => !p.StartsWith("input at") && !p.StartsWith("moving to") && !p.Contains("steps left")).ToList();
+            var head = System.Text.RegularExpressions.Regex.Replace(step, @"\s*\(.*$", "");
+            head = System.Text.RegularExpressions.Regex.Replace(head, @" to Point \{[^}]*\}", "");
+            head = System.Text.RegularExpressions.Regex.Replace(head, @"\s\d+$", "");
+            var text = parts.Count > 0 ? parts[^1] : head;
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"Point \{[^}]*\}", "a spot");
+            return text.Length == 0 ? "" : char.ToUpperInvariant(text[0]) + text[1..];
+        }
+
+        // Round her: life (left) and mana (right) as arcs, and what she does now above her head.
+        private void DrawHalo(Graphics g)
+        {
+            if (_me is not { } me || _vitals is not { } v)
+                return;
+            const int r = 46;
+            var rect = new Rectangle(me.X - r, me.Y - r - 30, 2 * r, 2 * r);
+            using var track = new Pen(Color.FromArgb(50, 255, 255, 255), 4f);
+            using var life = new Pen(Color.FromArgb(220, 196, 60, 60), 4f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
+            using var mana = new Pen(Color.FromArgb(220, 74, 100, 216), 4f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round };
+            // Two arcs of 140 degrees from the bottom up: life on her left, mana on her right.
+            g.DrawArc(track, rect, 110, 140);
+            g.DrawArc(track, rect, 290, 140);
+            if (v.Life > 0)
+                g.DrawArc(life, rect, 110, 140f * Math.Clamp(v.Life, 0, 100) / 100);
+            if (v.Mana > 0)
+                g.DrawArc(mana, rect, 70, -140f * Math.Clamp(v.Mana, 0, 100) / 100);
+            var intent = Short(_lines.Length > 1 ? _lines[1] : "");
+            if (intent.Length == 0)
+                return;
+            var size = g.MeasureString(intent, _small);
+            var at = new PointF(me.X - size.Width / 2, rect.Top - size.Height - 4);
+            using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
+            g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
+            g.DrawString(intent, _small, Brushes.White, at);
+        }
+
+        // The monsters near her: a small red ring on each.
+        private void DrawEnemies(Graphics g)
+        {
+            using var mark = new Pen(Color.FromArgb(200, 230, 90, 60), 2f);
+            foreach (var (x, y) in _enemies)
+                g.DrawEllipse(mark, x - 7, y - 4, 14, 8);
+        }
+
+        // The last few events, newest at the bottom, each with its kind's dot and how long ago.
+        private void DrawEvents(Graphics g)
+        {
+            var events = _events.Where(e => DateTime.UtcNow - e.At < TimeSpan.FromMinutes(2)).ToArray();
+            if (events.Length == 0)
+                return;
+            const int width = 320, row = 18, pad = 8;
+            var height = events.Length * row + 2 * pad;
+            var top = (int)(ClientSize.Height * 0.78) - height;
+            using var back = new SolidBrush(Color.FromArgb(95, 12, 10, 8));
+            g.FillRectangle(back, 12, top, width, height);
+            using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+            using var ago = new SolidBrush(Color.FromArgb(150, 145, 130));
+            for (var i = 0; i < events.Length; i++)
+            {
+                var (at, text, color) = events[i];
+                var y = top + pad + i * row;
+                using var dot = new SolidBrush(color);
+                g.FillEllipse(dot, 12 + pad, y + 5, 8, 8);
+                using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
+                g.DrawString(text, _small, ink, new RectangleF(12 + pad + 14, y, width - 70, row), format);
+                var seconds = (int)(DateTime.UtcNow - at).TotalSeconds;
+                g.DrawString(seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m", _small, ago, 12 + width - 34, y);
             }
         }
 

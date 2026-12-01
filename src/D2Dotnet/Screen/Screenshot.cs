@@ -65,6 +65,36 @@ public sealed class Screenshot
         return new Screenshot(area.Width, area.Height, pixels);
     }
 
+    /// <summary>
+    /// The picture with a layer drawn over it: <paramref name="layer"/> holds <paramref name="width"/> by
+    /// <paramref name="height"/> premultiplied BGRA pixels, row by row from the top, stretched over the whole picture
+    /// (an overlay drawn at another scale than the capture's).
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="layer"/> does not hold width × height × 4 bytes.</exception>
+    public Screenshot WithLayer(int width, int height, byte[] layer)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+        if (width <= 0 || height <= 0 || layer.Length != width * height * 4)
+            throw new ArgumentException($"A {width}x{height} layer needs {width * height * 4} bytes.", nameof(layer));
+        var pixels = (byte[])_pixels.Clone();
+        for (var y = 0; y < Height; y++)
+        {
+            var ly = y * height / Height;
+            for (var x = 0; x < Width; x++)
+            {
+                var l = (ly * width + x * width / Width) * 4;
+                var alpha = layer[l + 3];
+                if (alpha == 0)
+                    continue;
+                var p = (y * Width + x) * 4;
+                for (var c = 0; c < 3; c++)
+                    pixels[p + c] = (byte)Math.Min(255, layer[l + c] + pixels[p + c] * (255 - alpha) / 255);
+            }
+        }
+
+        return new Screenshot(Width, Height, pixels);
+    }
+
     /// <summary>Writes the picture as a PNG file (8-bit RGB).</summary>
     public void SavePng(string path)
     {

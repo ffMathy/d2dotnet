@@ -225,6 +225,36 @@ Overlay.Status = () =>
         + $" · res {me.GetStat(StatId.FireResist) ?? 0}/{me.GetStat(StatId.ColdResist) ?? 0}/{me.GetStat(StatId.LightningResist) ?? 0}/{me.GetStat(StatId.PoisonResist) ?? 0}",
     ];
 };
+// Where she stands and the monsters near her, in the client's pixels (monsters read 10 times a second at most).
+(int X, int Y) InClient((int X, int Y) screen) { var (cx, cy, _, _) = window.ClientArea(); return (screen.X - cx, screen.Y - cy); }
+Overlay.Me = () => reader.ReadMainPlayer() is { } me ? InClient(window.ToScreen(me.Position, me.Position)) : null;
+var enemiesRead = DateTime.MinValue;
+IReadOnlyList<(int X, int Y)> enemiesSeen = [];
+Overlay.Enemies = () =>
+{
+    if (DateTime.UtcNow - enemiesRead < TimeSpan.FromMilliseconds(100))
+        return enemiesSeen;
+    enemiesRead = DateTime.UtcNow;
+    if (reader.ReadMainPlayer() is not { } me || me.Area.IsTown())
+        return enemiesSeen = [];
+    return enemiesSeen = bot.Enemies(me.Position, 30).Select(m => InClient(window.ToScreen(me.Position, m.Position))).ToList();
+};
+// The act's quests (by their names' act), done once rewarded or completed in the log; read once a second.
+var questsRead = DateTime.MinValue;
+(string Act, bool[] Done)? questsSeen = null;
+Overlay.ActQuests = () =>
+{
+    if (DateTime.UtcNow - questsRead < TimeSpan.FromSeconds(1))
+        return questsSeen;
+    questsRead = DateTime.UtcNow;
+    if (reader.ReadMainPlayer() is not { } me || game.Data.Levels.Find(me.Area)?.Act is not { } act)
+        return questsSeen;
+    var prefix = $"Act{(int)act + 1}";
+    var states = reader.ReadQuests();
+    var done = Enum.GetValues<QuestId>().Where(q => q.ToString().StartsWith(prefix))
+        .Select(q => (states.GetValueOrDefault(q) & (QuestStatus.RewardGranted | QuestStatus.UpdateQuestLogCompleted)) != 0).ToArray();
+    return questsSeen = ($"Act {(int)act + 1}", done);
+};
 Overlay.Vitals = () => reader.ReadMainPlayer() is { } me ? (me.LifePercent ?? 0, me.ManaPercent ?? 0) : null;
 // The path walked now (set in the last 3 s), from the step nearest her on: in the client's pixels.
 Overlay.Route = () =>

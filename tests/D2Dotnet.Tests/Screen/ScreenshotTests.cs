@@ -128,4 +128,15 @@ public sealed class ScreenshotTests
         new Screenshot(640, 480, pixels).WriteJpeg(jpeg);
         Assert.InRange(jpeg.Length, 600, 20_000);
     }
+
+    [Fact]
+    public void WithLayer_BlendsAStretchedPremultipliedLayerOver()
+    {
+        // A 2x2 grey picture; a 1x1 layer of half-transparent red (premultiplied: 128 red at alpha 128) covers it all.
+        var pixels = Enumerable.Repeat((byte)100, 2 * 2 * 4).ToArray();
+        var blended = new Screenshot(2, 2, pixels).WithLayer(1, 1, [0, 0, 128, 128]);
+        Assert.Equal((Red: (byte)177, Green: (byte)49, Blue: (byte)49), blended[1, 1]);
+        // A clear layer leaves it as it was.
+        Assert.Equal((Red: (byte)100, Green: (byte)100, Blue: (byte)100), new Screenshot(2, 2, pixels).WithLayer(1, 1, [0, 0, 0, 0])[0, 0]);
+    }
 }
