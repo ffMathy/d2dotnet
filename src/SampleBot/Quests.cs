@@ -577,7 +577,13 @@ internal sealed class QuestRunner(Bot bot)
         var player = bot.Reader.ReadMainPlayer();
         if (player is null || bot.Reader.ReadMonsters()
                 .FirstOrDefault(m => ActBosses.Contains(m.Class) && Bot.Distance(player.Position, m.Position) <= 40) is not { } boss)
+        {
+            // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
+            // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
+            if (player is not null)
+                CountHardTry(quest);
             return;
+        }
         // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a
         // beating; the levelling waits while each round takes some of his life.
         var bossLife = boss.LifePercent ?? 100;
