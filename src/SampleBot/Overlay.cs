@@ -95,7 +95,8 @@ internal static class Overlay
     {
         private static readonly Color Key = Color.FromArgb(1, 0, 1);
         private readonly nint _game;
-        private readonly System.Windows.Forms.Timer _timer = new() { Interval = 250 };
+        // About 30 frames a second: the trail moves with her (at 4 a second it lagged behind every step).
+        private readonly System.Windows.Forms.Timer _timer = new() { Interval = 33 };
         private readonly System.Drawing.Text.PrivateFontCollection _fonts = new();
         private readonly Font _title;
         private readonly Font _font;

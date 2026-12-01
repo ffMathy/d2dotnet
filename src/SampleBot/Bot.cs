@@ -342,6 +342,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         continue;
                 }
 
+                // No portal either (the Lost City with no scrolls: the bot stopped at each of 23 restarts): the waypoint
+                // home, else a new game, which starts in town.
+                if (here != Town && TakeWaypointTowards(Town))
+                    continue;
+                if (here != Town && !_newGameForRoute)
+                {
+                    _newGameForRoute = true;
+                    Log($"No way from {here} to {area}, no portal and no waypoint: a new game, in town.");
+                    GameSession.NewGame(this);
+                    continue;
+                }
+
                 throw new BotStopped($"No route from {here} to {area}.");
             }
 
@@ -3370,6 +3382,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
     /// </summary>
     public bool NoPotions { get; set; }
+
+    // A new game was started for want of a route (once a run: it starts in town).
+    private bool _newGameForRoute;
 
     /// <summary>The path walked last (for the overlay's trail) and when it was set.</summary>
     public IReadOnlyList<Point> Route { get; private set; } = [];
