@@ -15,7 +15,16 @@ internal static class Overlay
 
     // The last lines logged (screenshot lines left out), newest last.
     private static readonly Queue<string> Recent = new();
-    private const int RecentLines = 8;
+    private const int RecentLines = 4;
+
+    /// <summary>Life and mana (percent), read when the overlay asks: drawn as bars.</summary>
+    public static Func<(int Life, int Mana)?>? Vitals { get; set; }
+
+    /// <summary>
+    /// The path the bot walks now, as points in the overlay's pixels (the client area's), the destination last; null or
+    /// empty when there is none. Drawn as a ring every few steps and an X at its end.
+    /// </summary>
+    public static Func<IReadOnlyList<(int X, int Y)>?>? Route { get; set; }
 
     /// <summary>The character's state (gold, level, stats, skills) as lines, read when the overlay asks (every second).</summary>
     public static Func<string[]>? Status { get; set; }
@@ -182,9 +191,21 @@ internal static class Overlay
             var status = StatusLines();
             _statusCount = status.Length;
             var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(status).Concat(RecentLog()).ToArray();
-            if (moved || !lines.SequenceEqual(_lines))
+            IReadOnlyList<(int X, int Y)> route = [];
+            (int Life, int Mana)? vitals = null;
+            try
             {
-                _lines = lines;
+                route = Overlay.Route?.Invoke() ?? [];
+                vitals = Overlay.Vitals?.Invoke();
+            }
+            catch (Exception)
+            {
+                // (A read while the game loads: none this time.)
+            }
+
+            if (moved || !lines.SequenceEqual(_lines) || !route.SequenceEqual(_route) || vitals != _vitals)
+            {
+                (_lines, _route, _vitals) = (lines, route, vitals);
                 Render();
             }
         }
@@ -218,6 +239,8 @@ internal static class Overlay
         }
 
         private bool _topmost;
+        private IReadOnlyList<(int X, int Y)> _route = [];
+        private (int Life, int Mana)? _vitals;
 
         // The picture with its own alpha (the box partly see-through, the text solid), given to the layered window
         // whole: a colour key only makes pixels fully clear or fully solid.
@@ -299,16 +322,29 @@ internal static class Overlay
             // (A long status line, the skills, wraps rather than being cut.)
             using var wrap = new StringFormat();
             StringFormat FormatOf(int i) => i >= 2 && i < 2 + _statusCount ? wrap : format;
+            DrawRoute(g);
             var heights = _lines.Select((l, i) => (int)Math.Ceiling(g.MeasureString(l, FontOf(i), width, FormatOf(i)).Height) + (i == 1 || i == 1 + _statusCount ? 4 : 0)).ToArray();
-            var box = new Rectangle(pad, pad + 40, width + 2 * pad, heights.Sum() + 2 * pad);
-            // The box about 70% solid: the game shows through a little.
-            using var back = new SolidBrush(Color.FromArgb(180, 12, 10, 8));
+            // Life and mana as two bars under the step, in place of their numbers in text.
+            const int barHeight = 9, barGap = 4;
+            var bars = _vitals is null ? 0 : 2 * barHeight + 2 * barGap;
+            var box = new Rectangle(pad, pad + 40, width + 2 * pad, heights.Sum() + bars + 2 * pad);
+            // The box about 40% solid: the game shows through.
+            using var back = new SolidBrush(Color.FromArgb(105, 12, 10, 8));
             g.FillRectangle(back, box);
-            using var border = new Pen(Color.FromArgb(90, 75, 45));
+            using var border = new Pen(Color.FromArgb(140, 90, 75, 45));
             g.DrawRectangle(border, box);
             var y = box.Y + pad;
             for (var i = 0; i < _lines.Length; i++)
             {
+                if (i == 2 && _vitals is { } v)
+                {
+                    y += barGap;
+                    Bar(g, box.X + pad, y, width, barHeight, v.Life, Color.FromArgb(200, 170, 30, 30));
+                    y += barHeight + barGap;
+                    Bar(g, box.X + pad, y, width, barHeight, v.Mana, Color.FromArgb(200, 50, 70, 200));
+                    y += barHeight + barGap;
+                }
+
                 // The quest gold, the step white, the status the game's blue, the log grey.
                 var color = i == 0 ? Color.FromArgb(199, 179, 119) : i == 1 ? Color.WhiteSmoke
                     : i < 2 + _statusCount ? Color.FromArgb(120, 140, 230) : Color.FromArgb(150, 150, 150);
@@ -316,6 +352,39 @@ internal static class Overlay
                 g.DrawString(_lines[i], FontOf(i), brush, new RectangleF(box.X + pad, y, width, heights[i]), FormatOf(i));
                 y += heights[i];
             }
+        }
+
+        // A bar filled to the percent, with the percent on it.
+        private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill)
+        {
+            using var empty = new SolidBrush(Color.FromArgb(120, 30, 26, 22));
+            using var full = new SolidBrush(fill);
+            g.FillRectangle(empty, x, y, width, height);
+            g.FillRectangle(full, x, y, width * Math.Clamp(percent, 0, 100) / 100, height);
+            using var text = new SolidBrush(Color.FromArgb(230, 235, 225, 200));
+            using var font = new Font(_small.FontFamily, 7f);
+            g.DrawString($"{percent}%", font, text, x + 3, y - 2);
+        }
+
+        // Where she is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
+        // X; the rings fade towards the end so the way reads as a trail.
+        private void DrawRoute(Graphics g)
+        {
+            if (_route.Count < 2)
+                return;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            for (var i = 3; i < _route.Count - 1; i += 3)
+            {
+                var alpha = 220 - 120 * i / _route.Count;
+                using var ring = new Pen(Color.FromArgb(alpha, 225, 190, 90), 2f);
+                g.DrawEllipse(ring, _route[i].X - 5, _route[i].Y - 3, 10, 6);
+            }
+
+            var (ex, ey) = _route[^1];
+            using var cross = new Pen(Color.FromArgb(235, 240, 200, 80), 3f);
+            g.DrawLine(cross, ex - 8, ey - 8, ex + 8, ey + 8);
+            g.DrawLine(cross, ex - 8, ey + 8, ex + 8, ey - 8);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
         }
 
         private const int WsExLayered = 0x80000, WsExTransparent = 0x20, WsExNoActivate = 0x8000000, WsExToolWindow = 0x80;

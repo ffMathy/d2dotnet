@@ -1315,6 +1315,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// </summary>
     public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null)
     {
+        (Route, RouteAt) = (path, DateTime.UtcNow);
         var last = Math.Min(upTo, path.Count - 1);
         var goal = path[last];
         var start = Player().Position;
@@ -3369,6 +3370,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
     /// </summary>
     public bool NoPotions { get; set; }
+
+    /// <summary>The path walked last (for the overlay's trail) and when it was set.</summary>
+    public IReadOnlyList<Point> Route { get; private set; } = [];
+    public DateTime RouteAt { get; private set; }
 
     /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
     public int ObjectReach { get; set; } = 12;

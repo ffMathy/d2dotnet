@@ -218,14 +218,23 @@ Overlay.Status = () =>
     string[] builtIn = ["AttackSkill", "Kick", "Throw", "Unsummon", "ScrollOfIdentify", "TomeOfIdentify", "ScrollOfTownPortal", "TomeOfTownPortal"];
     var skills = me.Skills.Where(k => k.Value.Level > 0 && !builtIn.Contains(k.Key.ToString()))
         .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}");
+    // (One line: life and mana are bars; stats and skills left out, less to read.)
     return
     [
-        $"Level {me.Level} in {me.Area}{(act is { } a ? $" ({a})" : "")}  ·  gold {gold.Gold:N0} + {gold.StashGold.Sum():N0} stashed  ·  life {me.LifePercent}%  mana {me.ManaPercent}%",
-        $"Str {stats.GetValue(StatId.Strength)}  Dex {stats.GetValue(StatId.Dexterity)}  Vit {stats.GetValue(StatId.Vitality)}  Ene {stats.GetValue(StatId.Energy)}"
-        + $"  ·  resist fire {me.GetStat(StatId.FireResist) ?? 0} cold {me.GetStat(StatId.ColdResist) ?? 0} light {me.GetStat(StatId.LightningResist) ?? 0} poison {me.GetStat(StatId.PoisonResist) ?? 0}"
-        + $"  ·  cast rate {me.GetStat(StatId.FasterCastRate) ?? 0}%",
-        "Skills: " + string.Join(", ", skills),
+        $"Level {me.Level} · {me.Area}{(act is { } a ? $" ({a})" : "")} · {gold.Gold + gold.StashGold.Sum():N0} gold"
+        + $" · res {me.GetStat(StatId.FireResist) ?? 0}/{me.GetStat(StatId.ColdResist) ?? 0}/{me.GetStat(StatId.LightningResist) ?? 0}/{me.GetStat(StatId.PoisonResist) ?? 0}",
     ];
+};
+Overlay.Vitals = () => reader.ReadMainPlayer() is { } me ? (me.LifePercent ?? 0, me.ManaPercent ?? 0) : null;
+// The path walked now (set in the last 3 s), from the step nearest her on: in the client's pixels.
+Overlay.Route = () =>
+{
+    if (DateTime.UtcNow - bot.RouteAt > TimeSpan.FromSeconds(3) || bot.Route.Count < 2 || reader.ReadMainPlayer() is not { } me)
+        return null;
+    var path = bot.Route;
+    var near = Enumerable.Range(0, path.Count).MinBy(i => Bot.Distance(path[i], me.Position));
+    var (x, y, _, _) = window.ClientArea();
+    return path.Skip(near).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
 };
 Overlay.Start(window.Handle, game.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf"),
     game.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf"));
