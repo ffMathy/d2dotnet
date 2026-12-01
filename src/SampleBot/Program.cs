@@ -226,7 +226,25 @@ Overlay.Status = () =>
     ];
 };
 // Where she stands and the monsters near her, in the client's pixels (monsters read 10 times a second at most).
-(int X, int Y) InClient((int X, int Y) screen) { var (cx, cy, _, _) = window.ClientArea(); return (screen.X - cx, screen.Y - cy); }
+// (A side panel open moves her view: the inventory or skill tree on the right puts her left of the middle by a third
+// of the height, a panel on the left puts her right of it; both, in the middle again. Without this the halo and the
+// rings stood a third of a screen away from her while the inventory was open.)
+var menusRead = DateTime.MinValue;
+var panelShift = 0;
+(int X, int Y) InClient((int X, int Y) screen)
+{
+    var (cx, cy, _, height) = window.ClientArea();
+    if (DateTime.UtcNow - menusRead > TimeSpan.FromMilliseconds(100))
+    {
+        menusRead = DateTime.UtcNow;
+        var menus = reader.ReadMenus();
+        var right = menus.Inventory || menus.SkillTree;
+        var left = menus.Character || menus.Stash || menus.NpcShop || menus.Cube || menus.QuestLog;
+        panelShift = (left ? 1 : 0) - (right ? 1 : 0);
+    }
+
+    return (screen.X - cx + panelShift * (int)(height * 0.32), screen.Y - cy);
+}
 Overlay.Me = () => reader.ReadMainPlayer() is { } me ? InClient(window.ToScreen(me.Position, me.Position)) : null;
 var enemiesRead = DateTime.MinValue;
 IReadOnlyList<(int X, int Y)> enemiesSeen = [];
