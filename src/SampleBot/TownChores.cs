@@ -111,6 +111,15 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 GearMercenary();
             }
             Shop.BuyPotions(bot, ui);
+            // Items still unidentified (the tome was empty until the scrolls just bought): identified and sold now, not
+            // carried until the inventory is full.
+            if (Carried().Any(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))
+            {
+                Identify();
+                Sell();
+                bot.CloseDialog();
+            }
+
             Shop.CubeRejuvenations(bot);
             InventoryPanel.RefillBelt(bot, ui);
             MergeKeys();
@@ -663,7 +672,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         foreach (var item in unknown)
         {
             // The tome, else a scroll.
-            var tome = Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) ?? Carried().FirstOrDefault(i => i.Class == ItemId.ScrollOfIdentify);
+            // (An empty tome identifies nothing: a loose scroll then, else nothing.)
+            var tome = Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify && (i.GetStat(StatId.Quantity) ?? 0) > 0)
+                       ?? Carried().FirstOrDefault(i => i.Class == ItemId.ScrollOfIdentify);
             if (tome is null)
             {
                 Bot.Log("Nothing to identify with (no Tome or Scroll of Identify).");

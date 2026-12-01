@@ -227,18 +227,26 @@ internal static class Shop
     /// while the gold lasts; tomes and scrolls where they are sold. Bought potions that the belt has no room for go to
     /// the inventory.
     /// </summary>
+    // The scrolls in the Tome of Identify (0 without one).
+    private static int IdentifyScrolls(Bot bot) =>
+        Carried(bot).FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify)?.GetStat(StatId.Quantity) ?? 0;
+
     public static void BuyPotions(Bot bot, GameUi ui)
     {
         // (Gold farming: the belt filled with the cheapest potions below; first the scrolls for the tomes, a way to town,
         // and keys for locked chests.)
         if (bot.NoPotions)
         {
-            if ((bot.TownPortals() < 4 || bot.KeysCarried() < MinKeys) && OpenPotionShop(bot, ui, PotionVendor(bot.Town)))
+            if ((bot.TownPortals() < 4 || bot.KeysCarried() < MinKeys || IdentifyScrolls(bot) < 5) && OpenPotionShop(bot, ui, PotionVendor(bot.Town)))
             {
                 try
                 {
                     if (bot.TownPortals() < 4)
                         Buy(bot, ui, ItemId.ScrollOfTownPortal, 8 - bot.TownPortals());
+                    // Identify scrolls too: without them the tome ran empty, nothing found was identified, and nothing
+                    // was sold (129 "Could not identify Amulet" in a night of farming).
+                    if (Carried(bot).FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 10)
+                        Buy(bot, ui, ItemId.ScrollOfIdentify, 10 - (idTome.GetStat(StatId.Quantity) ?? 0));
                     BuyKeys(bot, ui);
                 }
                 finally
