@@ -250,17 +250,36 @@ internal static class Overlay
             var size = ClientSize;
             if (size.Width <= 0 || size.Height <= 0)
                 return;
-            using var bitmap = new Bitmap(size.Width, size.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            using (var g = Graphics.FromImage(bitmap))
+            // One DIB section of the window's size, drawn into in place (a new bitmap and its copy at each of 30 frames
+            // a second took most of a core).
+            var screen = GetDC(0);
+            if (_dib == 0 || _dibSize != size)
             {
+                if (_dib != 0)
+                {
+                    _surface?.Dispose();
+                    SelectObject(_memory, _oldObject);
+                    DeleteObject(_dib);
+                    DeleteDC(_memory);
+                }
+
+                var header = new BitmapInfoHeader { Size = 40, Width = size.Width, Height = -size.Height, Planes = 1, BitCount = 32 };
+                _dib = CreateDIBSection(screen, ref header, 0, out var bits, 0, 0);
+                _memory = CreateCompatibleDC(screen);
+                _oldObject = SelectObject(_memory, _dib);
+                _surface = new Bitmap(size.Width, size.Height, size.Width * 4, System.Drawing.Imaging.PixelFormat.Format32bppPArgb, bits);
+                _dibSize = size;
+            }
+
+            using (var g = Graphics.FromImage(_surface!))
+            {
+                g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
                 g.Clear(Color.Transparent);
+                g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
                 Draw(g);
             }
 
-            var screen = GetDC(0);
-            var memory = CreateCompatibleDC(screen);
-            var picture = bitmap.GetHbitmap(Color.FromArgb(0));
-            var old = SelectObject(memory, picture);
+            var memory = _memory;
             try
             {
                 var at = new PointI { X = Left, Y = Top };
@@ -271,12 +290,24 @@ internal static class Overlay
             }
             finally
             {
-                SelectObject(memory, old);
-                DeleteObject(picture);
-                DeleteDC(memory);
                 ReleaseDC(0, screen);
             }
         }
+
+        private nint _dib, _memory, _oldObject;
+        private Size _dibSize;
+        private Bitmap? _surface;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BitmapInfoHeader
+        {
+            public int Size, Width, Height;
+            public short Planes, BitCount;
+            public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+        }
+
+        [DllImport("gdi32.dll")]
+        private static extern nint CreateDIBSection(nint hdc, ref BitmapInfoHeader info, uint usage, out nint bits, nint section, uint offset);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct SizeI
