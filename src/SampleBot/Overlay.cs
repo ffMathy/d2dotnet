@@ -477,7 +477,8 @@ internal static class Overlay
             var step = Short(_lines.Length > 1 ? _lines[1] : "");
             var status = _statusCount > 0 && _lines.Length > 2 ? _lines[2] : "";
             var height = pad + 22 + 20 + (_vitals is null ? 0 : 26) + (status.Length > 0 ? 18 : 0) + pad;
-            var box = new Rectangle(12, top, width, height);
+            // (Right of the mercenary's portrait, which the game draws in the top left corner.)
+            var box = new Rectangle(80, top, width, height);
             using var back = new SolidBrush(Color.FromArgb(105, 12, 10, 8));
             using var border = new Pen(Color.FromArgb(110, 140, 115, 70));
             g.FillRectangle(back, box);
