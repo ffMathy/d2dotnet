@@ -1030,8 +1030,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             }
             else
             {
-                bot.Failure("Could not hire a mercenary at Greiz.");
+                bot.Failure($"Could not hire a mercenary at Greiz (gold {bot.Reader.ReadInventory().Gold}).");
                 _noHireUntil = DateTime.UtcNow.AddMinutes(20);
+                // (His first option is Resurrect while one lies dead, which Act 4's town has no one for: at 3,060 gold
+                // she could pay for neither, and fought Act 4 alone for hours.) Gold farmed for it.
+                GoldFarmQuest.Request("a mercenary", Math.Max(12_000, _resurrectionCost + 1_000));
             }
         }
         finally
