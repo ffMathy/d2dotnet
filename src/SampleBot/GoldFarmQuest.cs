@@ -95,8 +95,9 @@ internal sealed class GoldFarmQuest : IQuest
     public void Run(Bot bot)
     {
         var spot = Spot(bot);
-        Bot.Log($"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(bot, spot[0])}): items to sell, no potions.");
+        Bot.Log($"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(bot, spot[0])}): items to sell, the cheapest potions, chests within 30.");
         bot.NoPotions = true;
+        bot.ObjectReach = 30;
         try
         {
             foreach (var area in spot)
@@ -114,6 +115,7 @@ internal sealed class GoldFarmQuest : IQuest
         finally
         {
             bot.NoPotions = false;
+            bot.ObjectReach = 12;
         }
     }
 

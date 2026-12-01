@@ -229,7 +229,8 @@ internal static class Shop
     /// </summary>
     public static void BuyPotions(Bot bot, GameUi ui)
     {
-        // (Gold farming: no potions bought; only the scrolls for the tomes, a way to town, and keys for locked chests.)
+        // (Gold farming: the belt filled with the cheapest potions below; first the scrolls for the tomes, a way to town,
+        // and keys for locked chests.)
         if (bot.NoPotions)
         {
             if ((bot.TownPortals() < 4 || bot.KeysCarried() < MinKeys) && OpenPotionShop(bot, ui, PotionVendor(bot.Town)))
@@ -245,8 +246,6 @@ internal static class Shop
                     bot.CloseDialog();
                 }
             }
-
-            return;
         }
 
         var inventory = bot.Reader.ReadInventory();
@@ -307,7 +306,8 @@ internal static class Shop
             ItemId Kind(PotionType type, ItemId none)
             {
                 var kinds = goods.Where(g => g.IsPotionOf(type)).Select(g => g.Class).Distinct().Order().ToList();
-                return kinds.Count == 0 ? none : wealthy || kinds.Count == 1 ? kinds[^1] : kinds[^2];
+                // (Gold farming: the cheapest kind, minor potions cost a few gold.)
+            return kinds.Count == 0 ? none : bot.NoPotions ? kinds[0] : wealthy || kinds.Count == 1 ? kinds[^1] : kinds[^2];
             }
 
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
@@ -321,6 +321,8 @@ internal static class Shop
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
             Buy(bot, ui, healing, Math.Min(room, Lacking(PotionType.Healing)));
             Buy(bot, ui, mana, Lacking(PotionType.Mana));
+            if (bot.NoPotions)
+                return;
             foreach (var tome in new[] { ItemId.TomeOfTownPortal, ItemId.TomeOfIdentify })
             {
                 if (!bot.HasItem(tome) && TownChores.FreeCellsOf(Carried(bot)) >= 4)

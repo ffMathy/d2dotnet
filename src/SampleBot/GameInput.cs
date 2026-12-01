@@ -94,8 +94,9 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
 
     public void PressKey(int virtualKey) => Borrowed(_aim, () =>
     {
+        // (No rest for the hover: a key does not depend on what is under the cursor, and the 50 ms delayed every skill
+        // switch before its cast.)
         Send(MouseMove, 0, Where());
-        Thread.Sleep(SettleMs);
         Key(virtualKey, down: true);
         Key(virtualKey, down: false);
     });
@@ -133,6 +134,8 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     {
         var step = Bot.Step;
         Bot.Step = $"{step} (input at {aim})";
+        Bot.InputCount++;
+        Bot.LastInputAt = DateTime.UtcNow;
         _acting = aim;
         // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
         // reading the cursor again then. The hook gives the real cursor back when the bot stops.
@@ -151,10 +154,17 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     {
         var at = Where();
         Send(MouseMove, modifiers, at);
-        Thread.Sleep(SettleMs); // the game updates what is hovered on its next frame; a click before that misses the unit
+        // The game updates what is hovered on its next frame; a click before that misses the unit. Not again when the
+        // cursor stayed where the last click was, a moment ago (a burst of casts at one spot).
+        if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
+            Thread.Sleep(SettleMs);
+        (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
         Send(down, button | modifiers, at);
         Send(up, modifiers, at);
     }
+
+    private nint _lastClickAt;
+    private DateTime _lastClickTime;
 
     // How long the cursor rests on the aim before a click or key: about three frames at 60 frames a second.
     private const int SettleMs = 50;

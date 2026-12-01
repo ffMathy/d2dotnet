@@ -242,6 +242,16 @@ public sealed record Belt
     /// <summary>The first potion of <paramref name="type"/> in the bottom row (row 0, columns 0 to 3), or null.</summary>
     public Item? FindPotion(PotionType type) =>
         Items.FirstOrDefault(i => i.IsPotionOf(type) && i.Position.Y == 0 && i.Position.X is >= 0 and <= 3);
+
+    /// <summary>
+    /// The smallest (minor before light before greater...) or, with <paramref name="largest"/>, the largest potion of
+    /// <paramref name="type"/> in the bottom row, or null.
+    /// </summary>
+    public Item? FindPotion(PotionType type, bool largest)
+    {
+        var row = Items.Where(i => i.IsPotionOf(type) && i.Position.Y == 0 && i.Position.X is >= 0 and <= 3);
+        return largest ? row.MaxBy(i => i.Class) : row.MinBy(i => i.Class);
+    }
 }
 
 /// <summary>The main player's items, the items around it, and its gold.</summary>

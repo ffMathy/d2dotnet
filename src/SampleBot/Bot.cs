@@ -597,6 +597,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // No healing potion left in the belt (and some in the inventory): with nothing within 12, not 25.
         var noHealing = !inventory.Belt.Items.Any(i => i.IsHealingPotion || i.IsRejuvenationPotion)
             && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion));
+        // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
+        if (!noHealing && inventory.Belt.Rows * 4 - inventory.Belt.Items.Count < 4)
+            return;
         if (Enemies(Player().Position, noHealing ? 12 : 25).Any())
             return;
         InventoryPanel.RefillBelt(this, Ui);
@@ -1410,7 +1413,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             input.PressKey(key);
             var switched = DateTime.UtcNow.AddMilliseconds(500);
             while (DateTime.UtcNow < switched && Player().RightSkill != SkillId.Teleport)
-                Thread.Sleep(30);
+            {
+                Thread.Sleep(15);
+                // The key again once in a while: one lost to a stun or a frame changed nothing.
+                if ((switched - DateTime.UtcNow).TotalMilliseconds is > 300 and < 330 && Player().RightSkill != SkillId.Teleport)
+                    input.PressKey(key);
+            }
             if (Player().RightSkill != SkillId.Teleport)
             {
                 Log($"No Teleport: its key did not make it the right skill (it is {Player().RightSkill}).");
@@ -2868,7 +2876,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
         var hasKey = KeysCarried() > 0;
         var target = reader.ReadObjects()
-            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && Distance(player.Position, o.Position) <= 12
+            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && Distance(player.Position, o.Position) <= ObjectReach
                         && (o.IsChest || o.IsSuperChest || (o.Shrine is { } shrine && Helps(shrine)))
                         && (hasKey || (o.InteractType & InteractType.Locked) == 0))
             .MinBy(o => Distance(player.Position, o.Position));
@@ -2892,7 +2900,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public void DrinkIfNeeded(MainPlayer player)
     {
         GoRepairWhenBroken(player);
-        if (NoPotions)
+        // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead.
+        if (NoPotions && reader.ReadInventory().Belt is var farmBelt
+            && farmBelt.FindPotion(PotionType.Healing) is null && farmBelt.FindPotion(PotionType.Rejuvenation) is null)
         {
             FleeWithoutPotions(player);
             return;
@@ -3046,7 +3056,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
         // No rejuvenation: a healing potion instead, unless one works already (it would only make that one last longer).
         var healingInstead = need == PotionType.Rejuvenation && !healingWorks;
-        var potion = belt.FindPotion(need.Value) ?? (healingInstead ? belt.FindPotion(PotionType.Healing) : null);
+        // The smallest potion of the kind (minor ones cost next to nothing); the largest only when it is urgent: life
+        // below 45%, mana below 15%, or a rejuvenation's place taken by healing.
+        var urgent = need == PotionType.Rejuvenation || (need == PotionType.Healing && life < 45) || (need == PotionType.Mana && mana < 15);
+        var potion = belt.FindPotion(need.Value, urgent) ?? (healingInstead ? belt.FindPotion(PotionType.Healing, largest: true) : null);
         // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
         if (potion is null && (InventoryPanel.Drink(this, Ui, need.Value) || (healingInstead && InventoryPanel.Drink(this, Ui, PotionType.Healing))))
         {
@@ -3268,11 +3281,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
     private const int TeleportHop = 18;
 
-    // Teleporting along the way: a caster with Teleport and 40% of her mana or more, not fleeing, not in a town (where
+    // Teleporting along the way: a caster with Teleport and 75% of her mana or more, not fleeing, not in a town (where
     // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
     // or exploring and levelling with no monster within 20 (walking there, she teleported too rarely).
     private bool TeleportTravel(MainPlayer me) =>
-        !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 40 && CanCast(me, SkillId.Teleport)
+        // (Travel by teleport only down to 75% mana: the rest is kept for the spells of the next fight.)
+        !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 75 && CanCast(me, SkillId.Teleport)
         && (_travelling || (!NoPotions && !Enemies(me.Position, 20).Any(m => !IsImmune(me, m))));
 
     /// <summary>
@@ -3321,6 +3335,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
     /// </summary>
     public bool NoPotions { get; set; }
+
+    /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
+    public int ObjectReach { get; set; } = 12;
 
     private void FleeWithoutPotions(MainPlayer player)
     {
@@ -3525,6 +3542,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>What the bot is doing now, for the watchdog (see <see cref="StartWatchdog"/>).</summary>
     public static string Step { get; set; } = "starting";
 
+    /// <summary>Inputs sent to the game so far, and when the last went (for the idle log: busy, or ignored).</summary>
+    public static int InputCount;
+    public static DateTime LastInputAt;
+
     /// <summary>
     /// Logs, with a screenshot, when nothing was logged for <paramref name="seconds"/>: the step the bot is in and the
     /// main thread's place, so a hang shows where it is.
@@ -3558,6 +3579,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var inTown = false;
             var areaAtStart = default(AreaId);
             var steps = new List<string>();
+            var inputsAtStart = 0;
             while (true)
             {
                 Thread.Sleep(50);
@@ -3574,7 +3596,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (player is { IsIdle: true })
                 {
                     if (since is null)
-                        (since, inTown, areaAtStart) = (DateTime.UtcNow, player.Area.IsTown(), player.Area);
+                        (since, inTown, areaAtStart, inputsAtStart) = (DateTime.UtcNow, player.Area.IsTown(), player.Area, InputCount);
                     var step = Step;
                     if (steps.Count == 0 || steps[^1] != step)
                         steps.Add(step);
@@ -3583,7 +3605,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
-                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}.");
+                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
+                        + $" [{InputCount - inputsAtStart} inputs in it{(InputCount > inputsAtStart ? $", the first {(LastInputAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
                 since = null;
                 steps.Clear();
             }

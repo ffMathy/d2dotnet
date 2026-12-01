@@ -1300,7 +1300,7 @@ internal static class InventoryPanel
             ui.ClickRightPanel(CentreOf(potion), shift: true);
             var deadline = DateTime.UtcNow.AddSeconds(1);
             while (bot.Reader.ReadInventory().Belt.Items.Count == before && DateTime.UtcNow < deadline)
-                Thread.Sleep(80);
+                Thread.Sleep(20);
             if (bot.Reader.ReadInventory().Belt.Items.Count == before)
                 break;
             moved++;

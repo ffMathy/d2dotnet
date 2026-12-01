@@ -113,9 +113,12 @@ internal sealed class ClassCombat : ICombat
             {
                 bot.Input.RightClickStandingStill();
                 Thread.Sleep(CastClickMs);
-                if (DateTime.UtcNow >= deadline)
-                    return;
                 var me = bot.Player();
+                // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
+                // at most 600 ms later. (Ended on the deadline with her already standing, the checks before the next
+                // burst left her idle about 250 ms, some 2,000 times a night.)
+                if (DateTime.UtcNow >= deadline && (!me.IsIdle || DateTime.UtcNow >= deadline.AddMilliseconds(600)))
+                    return;
                 bot.DrinkIfNeeded(me);
                 if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                     return;
@@ -149,7 +152,9 @@ internal sealed class ClassCombat : ICombat
             int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
             // A pack round the target (three or more within 5): a skill that hits them all (Fire Ball's blast), with any
             // points in it; one at a time is too slow against a crowd.
-            if (target is not null && bot.Enemies(target.Position, 5).Count() >= 3
+            // (Also four or more within 10 of her: a crowd closing in from several sides was fought with Fire Bolt, one at
+            // a time, because they were weak.)
+            if (target is not null && (bot.Enemies(target.Position, 6).Count() >= 3 || bot.Enemies(player.Position, 10).Count() >= 4)
                 && usable.Where(s => AreaSkills.Contains(s.Skill) && Points(s.Skill) > 0).OrderBy(s => s.Order).FirstOrDefault() is { Skill: not SkillId.None } area)
                 return area.Skill;
             // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
