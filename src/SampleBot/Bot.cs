@@ -1498,8 +1498,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (roomDone is { } done && (DateTime.UtcNow - done).TotalMilliseconds > 100)
                 Log($"Slow: {(DateTime.UtcNow - done).TotalMilliseconds:F0} ms between two rooms.");
             var here = Player().Position;
-            var next = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).MinBy(i => Distance(here, rooms[i]));
-            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}.");
+            // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
+            // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
+            // walk there fights them on the way.
+            var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
+            var seen = Enemies(here, 70).Where(m => Distance(here, m.Position) > FightRange).MinBy(m => Distance(here, m.Position));
+            var next = seen is not null
+                ? unvisited.MinBy(i => Distance(seen.Position, rooms[i]))
+                : unvisited.MinBy(i => Distance(here, rooms[i]));
+            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {Distance(here, seen.Position):F0} away)" : "")}.");
             TownChores.CheckMercenaryKind(this);
             try
             {
@@ -2858,7 +2865,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public void UseNearbyObjects()
     {
         var player = Player();
-        if (_retreating || Healers.ContainsKey(player.Area) || Enemies(player.Position, 15).Any())
+        // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
+        // second, none waited for, their gold left lying.)
+        if (_usingObject || _retreating || Healers.ContainsKey(player.Area) || Enemies(player.Position, 15).Any())
             return;
         var life = player.LifePercent ?? 100;
         var mana = player.ManaPercent ?? 100;
@@ -2885,9 +2894,32 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         _usedObjects.Add(target.Id);
         Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}."
             : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
-        if (UseObject(target.Class))
+        _usingObject = true;
+        try
+        {
+            // That one object (not the nearest of its class), and for a chest the drop waited for (it falls a moment
+            // after the lid opens: picked up at once, nothing was there yet).
+            var groundBefore = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
+            if (!UseObject(target.Class, only: target.Id))
+                return;
+            if (target.IsChest || target.IsSuperChest)
+            {
+                var deadline = DateTime.UtcNow.AddMilliseconds(900);
+                while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
+                           && !groundBefore.Contains(i.Id) && Distance(i.Position, target.Position) <= 8))
+                    Thread.Sleep(30);
+                Thread.Sleep(150); // the rest of the drop
+            }
+
             PickUpNearby();
+        }
+        finally
+        {
+            _usingObject = false;
+        }
     }
+
+    private bool _usingObject;
 
     // ---- Potions ----
 
