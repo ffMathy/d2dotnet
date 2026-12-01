@@ -1291,6 +1291,32 @@ internal static class InventoryPanel
         // columns would take an empty column that another kind is planned for (a belt all healing and mana left the
         // antidotes for Radament in the inventory).
         var layout = Shop.BeltLayout(bot);
+
+        // A column held by a potion the layout has no column for (a thawing potion left from Act 5's way, an antidote
+        // after Radament) while a planned kind waits with no column free: drunk, so its column opens (a thawing potion
+        // in the fourth column kept her healing potions in the inventory, the belt's one healing column full, and she
+        // died in the River of Flame with two full rejuvenations in her pack).
+        var columnsFree = Enumerable.Range(0, 4).Count(c => inventory.Belt.Items.All(i => i.Position.X % 4 != c));
+        var waiting = layout.Distinct().Any(type => potions.Any(p => Shop.FitsColumn(p, type))
+            && !Enumerable.Range(0, 4).Any(c => inventory.Belt.Items.Where(i => i.Position.X % 4 == c).ToList() is var column
+                                              && column.Count > 0 && column.Count < inventory.Belt.Rows && Shop.FitsColumn(column[0], type)));
+        if (columnsFree == 0 && waiting)
+        {
+            foreach (var column in inventory.Belt.Items.GroupBy(i => i.Position.X % 4)
+                         .Where(g => !layout.Any(type => g.All(i => Shop.FitsColumn(i, type)))))
+            {
+                Bot.Log($"Drinking the {column.First().Class} in belt column {column.Key + 1} (no column of the layout is for it): room for the potions waiting.");
+                foreach (var _ in column)
+                {
+                    bot.Press(bot.Keys.UseBelt[column.Key]);
+                    Thread.Sleep(400);
+                }
+            }
+
+            inventory = bot.Reader.ReadInventory();
+            room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
+        }
+
         var order = new List<Item>();
         foreach (var type in layout.Distinct())
         {
