@@ -899,6 +899,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var failures = 0;
         var near = 0;
         var fightThrough = 0;
+        // The spots she teleported over a wall the map does not show from: landing on the wrong side of it, the path led
+        // round and back to the same spot (the Flayer Jungle: 90 minutes of it).
+        var overWalls = new List<Point>();
         IReadOnlyList<Point>? lastPath = null;
         var lastPathAt = DateTime.MinValue;
         var hops = 0;
@@ -1055,7 +1058,22 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
                     // walked into for five minutes): teleported over it, along the path.
                     failures = 0;
+                    var from = Player().Position;
+                    var before = overWalls.Count(p => Distance(p, from) <= 6);
+                    overWalls.Add(from);
                     Log($"Blocked: teleported over it to {beyond}.");
+                    if (before >= 2)
+                    {
+                        Screenshot("stuck");
+                        throw new Stuck($"Blocked at {from} on the way to {target} for the third time, though she teleported over it each time.");
+                    }
+                    if (before == 1)
+                    {
+                        // Back at the same wall: the map's way through it is no way; another is looked for.
+                        grid.Block(path[Math.Min(4, path.Count - 1)], radius: 2);
+                        lastPath = null;
+                        Log($"Back at the same hidden wall: blocking it on the map, looking for another way to {target}.");
+                    }
                 }
                 else if (failures % 3 == 0)
                 {
