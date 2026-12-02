@@ -1852,7 +1852,6 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var nextPicture = DateTime.UtcNow.AddSeconds(5);
         var (attacksSeen, lastAttackAt) = (0, DateTime.UtcNow);
         var curseHops = 0;
-        var curseUntil = DateTime.MinValue;
         var loopStarts = (DateTime.UtcNow - started).TotalMilliseconds; // after the picture of a notable one
         string outcome;
         while (true)
@@ -1909,11 +1908,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // Cursed with one that multiplies what she takes (the Oblivion Knights' Lower Resist, Amplify Damage and
             // Decrepify: her resistances below zero, physical damage doubled): out of reach by Teleport and no casting
             // until it wears off (up to 12 s a fight, 8 hops); without Teleport or the mana for it, the fight goes on.
+            // (One window per curse, not per fight: Lower Resist lasts long, and fight after fight of hops at 25% mana
+            // got nothing killed in the Chaos Sanctuary.)
             if (player.States.Where(DangerousCurses.Contains).ToList() is { Count: > 0 } curses && player.Area != Town)
             {
-                if (curseUntil == DateTime.MinValue)
-                    curseUntil = DateTime.UtcNow.AddSeconds(12);
-                if (DateTime.UtcNow < curseUntil)
+                if (_cursedSince == DateTime.MinValue)
+                    _cursedSince = DateTime.UtcNow;
+                if (DateTime.UtcNow - _cursedSince < TimeSpan.FromSeconds(12))
                 {
                     var closeBy = Enemies(player.Position, 14).ToList();
                     if (closeBy.Count == 0)
@@ -1931,16 +1932,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         curseHops++;
                         Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
                         Step = $"teleporting away from {string.Join(", ", curses)}";
-                        TeleportTo(safe[Math.Min(safe.Count - 1, 30)], quick: true);
+                        // (A hop reaches about 18 steps: the path's 30th step left her where she stood, half the time.)
+                        TeleportTo(safe[Math.Min(safe.Count - 1, 18)], quick: true);
                         (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
                         continue;
                     }
                 }
             }
-            else if (curseUntil != DateTime.MinValue && DateTime.UtcNow < curseUntil)
+            else if (_cursedSince != DateTime.MinValue)
             {
-                Log("The curse has worn off: fighting again.");
-                curseUntil = DateTime.MaxValue; // once a fight
+                Log($"The curse has worn off after {(DateTime.UtcNow - _cursedSince).TotalSeconds:F0} s: fighting again.");
+                _cursedSince = DateTime.MinValue;
             }
             // (Not a boss: a quest fights it again at once, and the two took turns, 0.1 s each, Izual at 15%.)
             if (!IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
@@ -2734,6 +2736,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on
     /// her 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
     /// </summary>
+    // When the dangerous curse on her now first showed (MinValue: none on her).
+    private DateTime _cursedSince = DateTime.MinValue;
+
     private static readonly HashSet<StateId> DangerousCurses = [StateId.LowerResist, StateId.AmplifyDamage, StateId.Decrepify];
 
     // ---- Picking up ----
