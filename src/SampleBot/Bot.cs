@@ -1851,6 +1851,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
         var nextPicture = DateTime.UtcNow.AddSeconds(5);
         var (attacksSeen, lastAttackAt) = (0, DateTime.UtcNow);
+        var curseHops = 0;
+        var curseUntil = DateTime.MinValue;
         var loopStarts = (DateTime.UtcNow - started).TotalMilliseconds; // after the picture of a notable one
         string outcome;
         while (true)
@@ -1903,6 +1905,43 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             // A summoner come into reach goes first (FightNearby picks it next).
             var grid = GridHere();
+
+            // Cursed with one that multiplies what she takes (the Oblivion Knights' Lower Resist, Amplify Damage and
+            // Decrepify: her resistances below zero, physical damage doubled): out of reach by Teleport and no casting
+            // until it wears off (up to 12 s a fight, 8 hops); without Teleport or the mana for it, the fight goes on.
+            if (player.States.Where(DangerousCurses.Contains).ToList() is { Count: > 0 } curses && player.Area != Town)
+            {
+                if (curseUntil == DateTime.MinValue)
+                    curseUntil = DateTime.UtcNow.AddSeconds(12);
+                if (DateTime.UtcNow < curseUntil)
+                {
+                    var closeBy = Enemies(player.Position, 14).ToList();
+                    if (closeBy.Count == 0)
+                    {
+                        Step = $"waiting out {string.Join(", ", curses)} (fighting {name} {id.Value})";
+                        (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
+                        Thread.Sleep(100);
+                        continue;
+                    }
+
+                    if (curseHops < 8 && CanCast(player, SkillId.Teleport) && player.ManaPercent >= 15
+                        && Enemies(player.Position, 40).ToList() is var curseRing
+                        && grid.FindPathTo(player.Position, p => curseRing.All(m => Distance(p, m.Position) >= 16) && !InFire(p, GroundFire()), maxLength: 35) is { Count: > 1 } safe)
+                    {
+                        curseHops++;
+                        Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
+                        Step = $"teleporting away from {string.Join(", ", curses)}";
+                        TeleportTo(safe[Math.Min(safe.Count - 1, 30)], quick: true);
+                        (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
+                        continue;
+                    }
+                }
+            }
+            else if (curseUntil != DateTime.MinValue && DateTime.UtcNow < curseUntil)
+            {
+                Log("The curse has worn off: fighting again.");
+                curseUntil = DateTime.MaxValue; // once a fight
+            }
             // (Not a boss: a quest fights it again at once, and the two took turns, 0.1 s each, Izual at 15%.)
             if (!IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
                 && Enemies(player.Position, FightRange + SummonerReach).Any(m => IsSummoner(m) && !GivenUp(m.Id) && !IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position, MissileHalfWidth)))
@@ -2690,6 +2729,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool HasItem(ItemId item) =>
         reader.ReadInventory().Items.Any(i => i.Class == item && i.Location is ItemLocation.Inventory or ItemLocation.Cursor or ItemLocation.Equipped);
 
+    /// <summary>
+    /// The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
+    /// (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on
+    /// her 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
+    /// </summary>
+    private static readonly HashSet<StateId> DangerousCurses = [StateId.LowerResist, StateId.AmplifyDamage, StateId.Decrepify];
+
     // ---- Picking up ----
 
     private readonly HashSet<UnitId> _unreachableItems = [];
@@ -2744,8 +2790,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                        && TownChores.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > Shop.LootRoom);
         }
 
+        // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block
+        // again). A trip to town to sell only once the inventory is really full.
+        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique;
+        if (!fits && valuable && TownChores.Fits(inventory.Items, width, height))
+            return true;
+
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
-        if (!fits && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique
+        if (!fits && valuable
             && !_retreating && (DateTime.UtcNow > _nextSellingTrip || NoPotions) && TownPortals() > 0)
         {
             _nextSellingTrip = DateTime.UtcNow.AddMinutes(5);

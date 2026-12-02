@@ -663,11 +663,33 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     // ---- Identifying ----
 
     /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
+    // Deckard Cain, one in each act's town once he is freed.
+    private static readonly HashSet<MonsterId> Cains =
+        [MonsterId.DeckardCain, MonsterId.DeckardCain2, MonsterId.DeckardCain3, MonsterId.DeckardCain4, MonsterId.DeckardCain5, MonsterId.DeckardCain6];
+
     public void Identify()
     {
         var unknown = Carried().Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
         if (unknown.Count == 0)
             return;
+
+        // Deckard Cain in town identifies everything at once, for nothing: his menu's second row (Talk, Identify Items).
+        // The tome only when he is not there (Act 1 before he is freed).
+        if (bot.Reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class)) is { } cain)
+        {
+            bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
+            Shop.ChooseOptionByKeys(bot, cain.Class, AllKnown, settle: 2, option: 1);
+            bot.CloseDialog();
+            if (AllKnown())
+            {
+                Bot.Log($"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
+                return;
+            }
+
+            bot.Failure("Deckard Cain did not identify the items: the tome instead.");
+            unknown = Carried().Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
+        }
+
         OpenInventory();
         foreach (var item in unknown)
         {
