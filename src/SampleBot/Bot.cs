@@ -377,6 +377,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 {
                     if (!TownPortalHome())
                         throw;
+                    // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
+                    // into the Durance, and the same no-path ended the game).
+                    ForgetPortal();
                 }
                 finally
                 {
@@ -662,13 +665,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 WalkTo(grid, warp, arriveWithin: 6, fight);
             }
-            catch (Stuck) when (reader.ReadWarps().Where(w => Distance(w.Position, Player().Position) <= 15).MinBy(w => Distance(w.Position, Player().Position)) is { } beside)
+            catch (Stuck) when (reader.ReadWarps().Where(w => Distance(w.Position, Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
+                                    .MinBy(w => Distance(w.Position, Player().Position)) is { } beside)
             {
                 // No way to the map's spot, a warp beside her (she has just come through it): the stairs from the
                 // Durance of Hate's first level back to Travincal are where she arrives, but the map placed them 180 away
                 // behind walls, and three new games in a row went on it.
                 Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside her at {beside.Position}.");
                 EnterWarp(beside.Position, step.To.Id, entry);
+                // (One that led elsewhere is not taken again: the Durance's stairs down, five times in a row.)
+                if (Player().Area != step.To.Id)
+                    _failedWarps.Add((step.From.Id, beside.Position));
                 return;
             }
         }
