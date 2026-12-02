@@ -634,7 +634,22 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var warp = step.From.ToWorld(exit.Position);
         // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
         if (!reader.ReadWarps().Any(w => Distance(w.Position, warp) <= 40))
-            WalkTo(grid, warp, arriveWithin: 6, fight);
+        {
+            try
+            {
+                WalkTo(grid, warp, arriveWithin: 6, fight);
+            }
+            catch (Stuck) when (reader.ReadWarps().Where(w => Distance(w.Position, Player().Position) <= 15).MinBy(w => Distance(w.Position, Player().Position)) is { } beside)
+            {
+                // No way to the map's spot, a warp beside her (she has just come through it): the stairs from the
+                // Durance of Hate's first level back to Travincal are where she arrives, but the map placed them 180 away
+                // behind walls, and three new games in a row went on it.
+                Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside her at {beside.Position}.");
+                EnterWarp(beside.Position, step.To.Id, entry);
+                return;
+            }
+        }
+
         try
         {
             EnterWarp(warp, step.To.Id, entry);
