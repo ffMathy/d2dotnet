@@ -327,6 +327,19 @@ if (Environment.GetEnvironmentVariable("D2_STATS") == "1")
     Console.WriteLine("base: " + string.Join(", ", me.BaseStats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
     Console.WriteLine("full: " + string.Join(", ", me.Stats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
     Console.WriteLine("states: " + string.Join(", ", me.States));
+    // The game's collision round her: how often each flag bit is set in the loaded rooms, and the flags 12 round her.
+    var collisions = reader.ReadRoomCollisions();
+    Console.WriteLine("collision bits: " + string.Join(", ", Enumerable.Range(0, 16)
+        .Select(b => (Bit: 1 << b, Count: collisions.Sum(r => r.Cells.Count(c => c != 0xFFFF && (c & (1 << b)) != 0))))
+        .Where(t => t.Count > 0).Select(t => $"0x{t.Bit:X}={t.Count}")));
+    var flagGrid = new MapGrid(bot.Act[me.Area]);
+    foreach (var room in collisions)
+        flagGrid.Overlay(room.Bounds, room.Cells);
+    for (var dy = -12; dy <= 12; dy++)
+        Console.WriteLine(string.Join(" ", Enumerable.Range(-12, 25).Select(dx => new Point(me.Position.X + dx, me.Position.Y + dy))
+            .Select(p => p == me.Position ? "  @@" : flagGrid.LiveFlags(p) is { } f ? f.ToString("X4") : "   ?")));
+    Console.WriteLine("objects: " + string.Join(", ", reader.ReadObjects().Where(o => Math.Abs(o.Position.X - me.Position.X) <= 12 && Math.Abs(o.Position.Y - me.Position.Y) <= 12)
+        .Select(o => $"{o.Class} at {o.Position.X - me.Position.X},{o.Position.Y - me.Position.Y} mode {o.Mode}")));
     foreach (var item in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped))
         Console.WriteLine($"{item.Quality} {item.Class}: " + string.Join(", ", item.Stats.Select(s => $"{s.Id}={s.Value}")));
     // Every (pointer, count) pair in the unit's stat block that reads as a stat list: where the full list sits.

@@ -24,6 +24,20 @@ public sealed class CollisionMap
     public const ushort MissileBarrier = 0x04;
 
     /// <summary>
+    /// The flag the running game sets under an object standing on the floor (a barrel, a corpse on a stake, a stash, a
+    /// statue: <c>COLLIDE_OBJECT</c>): it blocks walking as a wall does. A generated map does not hold it (objects are
+    /// placed when the game spawns them); <see cref="MapGrid.Overlay"/> reads it from the game's own collision.
+    /// Observed in a running game (Reign of the Warlock): a DeadVillager2 lay under a 3x3 block of it.
+    /// </summary>
+    public const ushort Object = 0x400;
+
+    /// <summary>
+    /// What blocks walking in the running game's own collision: <see cref="BlockPlayer"/> and <see cref="Object"/>
+    /// (units, the player's own 0x80 and 0x1000 among them, move and are left out).
+    /// </summary>
+    public const ushort BlockWalking = BlockPlayer | Object;
+
+    /// <summary>
     /// What stops a missile in flight: <see cref="BlockPlayer"/> and <see cref="MissileBarrier"/> (the engine's
     /// <c>SKILL_CheckMissileCollisionAtTarget</c> tests a missile's cell with this mask, as libd2 documents it).
     /// </summary>

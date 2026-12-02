@@ -73,9 +73,16 @@ public sealed class MapGrid
         if (_opened.Contains(world))
             return true;
         if (LiveAt(world) is { } live)
-            return (live.Cells[(world.Y - live.Bounds.Y) * live.Bounds.Width + (world.X - live.Bounds.X)] & CollisionMap.BlockPlayer) == 0;
+            return (live.Cells[(world.Y - live.Bounds.Y) * live.Bounds.Width + (world.X - live.Bounds.X)] & CollisionMap.BlockWalking) == 0;
         return level.Collision!.IsWalkable(level.ToLocal(world));
     }
+
+    /// <summary>
+    /// The game's own collision flags at <paramref name="world"/> where <see cref="Overlay"/> gave a room covering it,
+    /// else null.
+    /// </summary>
+    public ushort? LiveFlags(Point world) =>
+        LiveAt(world) is { } live ? live.Cells[(world.Y - live.Bounds.Y) * live.Bounds.Width + (world.X - live.Bounds.X)] : null;
 
     private readonly HashSet<Point> _blocked = [];
     private readonly HashSet<Point> _opened = [];
@@ -125,7 +132,7 @@ public sealed class MapGrid
                 var world = new Point(x, y);
                 if (LevelAt(world) is not { } level)
                     continue;
-                var live = (copy[(y - bounds.Y) * bounds.Width + (x - bounds.X)] & CollisionMap.BlockPlayer) == 0;
+                var live = (copy[(y - bounds.Y) * bounds.Width + (x - bounds.X)] & CollisionMap.BlockWalking) == 0;
                 if (live != level.Collision!.IsWalkable(level.ToLocal(world)))
                     differ.Add(world);
             }

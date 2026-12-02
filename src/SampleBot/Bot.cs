@@ -1449,7 +1449,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 Log($"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
                     + $"walkable {GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
                     + $"monsters within 3: {Enemies(player.Position, 3).Count()}, objects within 3: "
-                    + $"{string.Join("/", reader.ReadObjects().Where(o => Distance(o.Position, player.Position) <= 3).Select(o => o.Class))}.");
+                    + $"{string.Join("/", reader.ReadObjects().Where(o => Distance(o.Position, player.Position) <= 3).Select(o => o.Class))}, "
+                    + $"the game's flags on the way: {StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
                 if (panel)
                     ClosePanels();
                 return false;
@@ -1635,6 +1636,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
         OverlayLiveCollision(_grid);
         return _grid;
+    }
+
+    // The game's collision flags (hex) from one subtile to another, a subtile at a time (why a walk the map holds open
+    // stalls).
+    private string StallFlags(Point from, Point to)
+    {
+        var grid = GridHere();
+        var steps = Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+        return string.Join(" ", Enumerable.Range(0, steps + 1)
+            .Select(i => new Point(from.X + (to.X - from.X) * i / Math.Max(1, steps), from.Y + (to.Y - from.Y) * i / Math.Max(1, steps)))
+            .Select(p => grid.LiveFlags(p) is { } f ? f.ToString("X") : "?"));
     }
 
     private MapGrid? _grid;

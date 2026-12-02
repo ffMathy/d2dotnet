@@ -76,6 +76,26 @@ public sealed class MapGridTests
     }
 
     [Fact]
+    public void Overlay_AnObjectInTheGamesCollision_BlocksWalking_AUnitDoesNot()
+    {
+        // The moor's row 103, open on the map: an object (a 3x1 corpse on a stake) at 57..59, the player herself at 61.
+        var grid = new MapGrid(Town, Moor);
+        var cells = new ushort[10];
+        cells[2] = cells[3] = cells[4] = CollisionMap.Object;
+        cells[6] = 0x1080; // the player's own subtile
+        cells[7] = 0x0080;
+
+        var differ = grid.Overlay(new Rect(55, 103, 10, 1), cells);
+
+        Assert.Equal([new Point(57, 103), new Point(58, 103), new Point(59, 103)], differ);
+        Assert.False(grid.IsWalkable(new Point(58, 103)));
+        Assert.True(grid.IsWalkable(new Point(61, 103)));
+        Assert.True(grid.IsWalkable(new Point(62, 103)));
+        Assert.Equal((ushort)CollisionMap.Object, grid.LiveFlags(new Point(57, 103)));
+        Assert.Null(grid.LiveFlags(new Point(57, 102)));
+    }
+
+    [Fact]
     public void Origin_AndConversions_AreInSubtiles()
     {
         Assert.Equal(new Point(50, 100), Town.Origin);
