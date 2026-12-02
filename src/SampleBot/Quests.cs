@@ -505,7 +505,46 @@ internal sealed class QuestRunner(Bot bot)
     }
 
     // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
-    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [];
+    // (Kept in a file: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the
+    // levelling went to Act 3 again.)
+    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = LoadTooHard();
+
+    private static readonly string TooHardFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "too-hard-to-level.txt");
+
+    private static HashSet<(AreaId, int)> LoadTooHard()
+    {
+        try
+        {
+            return File.Exists(TooHardFile)
+                ? File.ReadAllLines(TooHardFile).Select(l => l.Split(' ')).Where(p => p.Length == 2 && Enum.TryParse<AreaId>(p[0], out _) && int.TryParse(p[1], out _))
+                    .Select(p => (Enum.Parse<AreaId>(p[0]), int.Parse(p[1]))).ToHashSet()
+                : [];
+        }
+        catch (IOException)
+        {
+            return [];
+        }
+    }
+
+    private bool SaveTooHardAnd()
+    {
+        SaveTooHard();
+        return true;
+    }
+
+    private void SaveTooHard()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(TooHardFile)!);
+            File.WriteAllLines(TooHardFile, _tooHardToLevel.Select(t => $"{t.Area} {t.Level}"));
+        }
+        catch (IOException)
+        {
+            // only a memory across restarts
+        }
+    }
     private AreaId? _levellingIn;
 
     private void CountHardTry(IQuest quest)
@@ -517,7 +556,7 @@ internal sealed class QuestRunner(Bot bot)
         if (_levelling && bot.Reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
         {
             var area = _levellingIn ?? leveller.Area;
-            if (_tooHardToLevel.Add((area, leveller.Level)))
+            if (_tooHardToLevel.Add((area, leveller.Level)) && SaveTooHardAnd())
                 Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
             return;
         }
