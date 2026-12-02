@@ -667,6 +667,17 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     private static readonly HashSet<MonsterId> Cains =
         [MonsterId.DeckardCain, MonsterId.DeckardCain2, MonsterId.DeckardCain3, MonsterId.DeckardCain4, MonsterId.DeckardCain5, MonsterId.DeckardCain6];
 
+    // The town's Cain: in every act's town, in the Rogue Encampment once he is freed from Tristram.
+    private static MonsterId? CainOf(Bot bot) => bot.Town switch
+    {
+        AreaId.RogueEncampment when bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted() => MonsterId.DeckardCain5,
+        AreaId.LutGholein => MonsterId.DeckardCain2,
+        AreaId.KurastDocks => MonsterId.DeckardCain3,
+        AreaId.PandemoniumFortress => MonsterId.DeckardCain4,
+        AreaId.Harrogath => MonsterId.DeckardCain6,
+        _ => null,
+    };
+
     public void Identify()
     {
         var unknown = Carried().Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
@@ -675,10 +686,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         // Deckard Cain in town identifies everything at once, for nothing: his menu's second row (Talk, Identify Items).
         // The tome only when he is not there (Act 1 before he is freed).
-        if (bot.Reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class)) is { } cain)
+        // (Out of sight too: the dialog walks to where the town's map places him, as for the vendors.)
+        if ((bot.Reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class))?.Class ?? CainOf(bot)) is { } cain)
         {
             bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
-            Shop.ChooseOptionByKeys(bot, cain.Class, AllKnown, settle: 2, option: 1);
+            Shop.ChooseOptionByKeys(bot, cain, AllKnown, settle: 2, option: 1);
             bot.CloseDialog();
             if (AllKnown())
             {
