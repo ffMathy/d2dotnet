@@ -143,8 +143,9 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 }
 
 // Two bots at once would fight over the cursor and the keys: one at a time.
+// (A read-only look, D2_STATS, sends no input: it may run beside a bot.)
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
-if (!first)
+if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -316,6 +317,39 @@ if (walls)
     }
 
     bot.Screenshot("walls");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_STATS") == "1")
+{
+    // The main player's stat lists as read (base and full), and her states, to check the reading against the game.
+    var me = reader.ReadMainPlayer()!;
+    Console.WriteLine("base: " + string.Join(", ", me.BaseStats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
+    Console.WriteLine("full: " + string.Join(", ", me.Stats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
+    Console.WriteLine("states: " + string.Join(", ", me.States));
+    foreach (var item in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped))
+        Console.WriteLine($"{item.Quality} {item.Class}: " + string.Join(", ", item.Stats.Select(s => $"{s.Id}={s.Value}")));
+    // Every (pointer, count) pair in the unit's stat block that reads as a stat list: where the full list sits.
+    var statsEx = process.ReadPointer(unchecked(me.Address + 0x88));
+    for (nuint offset = 0; offset < 0x200; offset += 8)
+    {
+        var list = process.ReadPointer(unchecked(statsEx + offset));
+        var count = process.ReadUInt64(unchecked(statsEx + offset + 8));
+        if (list == 0 || count is 0 or > 511)
+            continue;
+        try
+        {
+            var bytes = process.ReadBytes(list, (int)count * 8);
+            var ids = Enumerable.Range(0, (int)count).Select(i => (StatId)BitConverter.ToInt16(bytes, i * 8 + 2)).ToList();
+            if (ids.All(id => Enum.IsDefined(id)))
+                Console.WriteLine($"+0x{offset:X}: {count} stats: " + string.Join(", ", Enumerable.Range(0, (int)count)
+                    .Select(i => $"{(StatId)BitConverter.ToInt16(bytes, i * 8 + 2)}={BitConverter.ToInt32(bytes, i * 8 + 4)}")));
+        }
+        catch
+        {
+            // not readable: not a list
+        }
+    }
     return 0;
 }
 

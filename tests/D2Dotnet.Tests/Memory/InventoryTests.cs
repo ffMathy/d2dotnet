@@ -267,70 +267,28 @@ public sealed class InventoryTests
     }
 
     [Fact]
-    public void ItemStats_WithoutTheModifierFlag_AreTheTwoLists()
+    public void ItemStats_AreTheBaseAndFullLists_NotTheLinkedLists()
     {
+        // The list linked from +0x70 leads to other items' lists (a Breast Plate read a staff's two-handed damage):
+        // only the item's own two lists count.
         var image = new GameImage();
-        var node = image.StatListNode(0x80000000, [new RawStat(StatId.Dexterity, 1)]);
-        var stats = image.ItemStats([new RawStat(StatId.Strength, 5)], [new RawStat(StatId.Strength, 10)], flags: 0x7FFF_FFFF, lastStatsList: node);
+        var other = image.StatListNode(0x80000000, [new RawStat(StatId.TwoHandedMinDamage, 4)]);
+        var stats = image.ItemStats([new RawStat(StatId.Defense, 59)], [new RawStat(StatId.Defense, 113), new RawStat(StatId.FireResist, 6)],
+            flags: 0x8000_0000, lastStatsList: other);
 
         var (b, f) = image.Reader().ReadItemStats((nuint)stats);
-        Assert.Equal([new Stat(StatId.Strength, 5)], b);
-        Assert.Equal([new Stat(StatId.Strength, 10)], f);
+        Assert.Equal([new Stat(StatId.Defense, 59)], b);
+        Assert.Equal([new Stat(StatId.Defense, 113), new Stat(StatId.FireResist, 6)], f);
     }
 
     [Fact]
-    public void ItemStats_WithModifiers_ListEachStatOnce_AndTheFullValueWins()
-    {
-        // The full list holds the item's total, a modifier list one part of it: a stat already listed keeps its value,
-        // as in d2go (which assigned a modifier's value to a copy). d2go also added a stat the 0x40 list repeats twice.
-        var image = new GameImage();
-        var n3 = image.StatListNode(0, [new RawStat(StatId.Energy, 4)]);
-        var n2 = image.StatListNode(0x2040, [new RawStat(StatId.Vitality, 3), new RawStat(StatId.Strength, 1), new RawStat(StatId.Vitality, 3)], n3);
-        var n1 = image.StatListNode(0x80000000, [new RawStat(StatId.Dexterity, 7), new RawStat(StatId.Strength, 99), new RawStat(StatId.Strength, 8, Layer: 1)], n2);
-        var stats = image.ItemStats([new RawStat(StatId.Strength, 5)], [new RawStat(StatId.Strength, 10)], flags: 0x8000_0000, lastStatsList: n1);
-
-        var (b, f) = image.Reader().ReadItemStats((nuint)stats);
-
-        // Full: the full list, then the missing stats of the first list with flag 0x40, then the missing stats of every
-        // modifier list (n1, then n2). Neither n1's Strength 99 nor n2's Strength 1 replaces the full list's 10.
-        Assert.Equal(
-            [
-                new Stat(StatId.Strength, 10),
-                new Stat(StatId.Vitality, 3),
-                new Stat(StatId.Dexterity, 7),
-                new Stat(StatId.Strength, 8, 1),
-            ],
-            f);
-        // Base: only the stats of lists whose flags are exactly 0x80000000, when missing.
-        Assert.Equal([new Stat(StatId.Strength, 5), new Stat(StatId.Dexterity, 7), new Stat(StatId.Strength, 8, 1)], b);
-    }
-
-    [Fact]
-    public void ItemStats_AStatInTwoModifierLists_KeepsTheFullValue()
-    {
-        // A weapon with +20 from an affix and +15 from a socketed jewel: the full list has the total, 35.
-        var image = new GameImage();
-        var jewel = image.StatListNode(0x80000000, [new RawStat(StatId.IncreasedAttackSpeed, 15)]);
-        var affix = image.StatListNode(0x80000000, [new RawStat(StatId.IncreasedAttackSpeed, 20), new RawStat(StatId.Dexterity, 2)], jewel);
-        var stats = image.ItemStats([], [new RawStat(StatId.IncreasedAttackSpeed, 35)], flags: 0x8000_0000, lastStatsList: affix);
-
-        var (b, f) = image.Reader().ReadItemStats((nuint)stats);
-        Assert.Equal([new Stat(StatId.IncreasedAttackSpeed, 35), new Stat(StatId.Dexterity, 2)], f);
-        // Base: the first modifier list's value of a stat missing from the base list.
-        Assert.Equal([new Stat(StatId.IncreasedAttackSpeed, 20), new Stat(StatId.Dexterity, 2)], b);
-    }
-
-    [Fact]
-    public void ItemStats_WithoutA0x40List_AddOnlyModifiers()
+    public void ItemStats_WithAnEmptyFullList_AreTheBaseList()
     {
         var image = new GameImage();
-        var n2 = image.StatListNode(0x1, [new RawStat(StatId.Energy, 4)]);
-        var n1 = image.StatListNode(0x8000_0000_0000_0000, [new RawStat(StatId.Dexterity, 7)], n2);
-        var stats = image.ItemStats([], [], flags: 0x8000_0000, lastStatsList: n1);
+        var stats = image.ItemStats([new RawStat(StatId.Defense, 25)], []);
 
         var (b, f) = image.Reader().ReadItemStats((nuint)stats);
-        Assert.Equal([new Stat(StatId.Dexterity, 7), new Stat(StatId.Energy, 4)], f);
-        // 0x8000000000000000 is not exactly 0x80000000: the flags are read as 64 bits.
-        Assert.Empty(b);
+        Assert.Equal([new Stat(StatId.Defense, 25)], b);
+        Assert.Equal(b, f);
     }
 }

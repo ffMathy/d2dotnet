@@ -60,7 +60,7 @@ public sealed partial class GameReader
                     IsCorpse = corpseFlag == 1 && inventory > 0 && x > 0 && y > 0,
                     IsHovered = hover is { } h && h.Is(UnitType.Player, id),
                     BaseStats = ReadStatList(statsEx + 0x30),
-                    Stats = ReadStatList(statsEx + 0x88),
+                    Stats = ReadStatList(statsEx + FullStatsOffset),
                     States = ReadStates(statsEx),
                 });
             }

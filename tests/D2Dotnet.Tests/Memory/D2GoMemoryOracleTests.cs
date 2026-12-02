@@ -213,7 +213,9 @@ public sealed partial class D2GoMemoryOracleTests
         { "memory/monsters.go", ["GameReader.Units.cs", "GameReader.Players.cs"], [] },
         // 0x0A: the shrine test read 8 bytes at unit +0x0A; the object's class decides now.
         { "memory/object.go", ["GameReader.Units.cs", "GameReader.Players.cs"], ["0x0A"] },
-        { "memory/item.go", ["GameReader.Items.cs", "GameReader.Players.cs"], [] },
+        // 0x1C, 0x80000000, 0xFFFFDFFF: d2go's walk of the modifier lists, which lead to other items' lists; the full
+        // list (at +0xE8 since Reign of the Warlock) holds an item's total.
+        { "memory/item.go", ["GameReader.Items.cs", "GameReader.Players.cs"], ["0x1C", "0x80000000", "0xFFFFDFFF"] },
         { "memory/keybindings.go", ["GameReader.Interface.cs"], [] },
         { "memory/roster.go", ["GameReader.Interface.cs"], [] },
         { "memory/quests.go", ["GameReader.Interface.cs"], [] },

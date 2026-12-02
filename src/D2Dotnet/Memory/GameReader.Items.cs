@@ -255,67 +255,18 @@ public sealed partial class GameReader
     }
 
     /// <summary>
-    /// The base and full stats of an item: the lists at <c>+0x30</c> and <c>+0x88</c> of its stats, plus, when flag
-    /// <c>0x80000000</c> is set, the stats of the modifier lists linked from <c>+0x70</c> (each previous list at <c>+0x48</c>).
-    /// A stat (id and layer) is listed once, with the first value found: the full list's (the item's total) wins over a
-    /// modifier list's (one part of it).
+    /// The base and full stats of an item: the lists at <c>+0x30</c> (its own, unmodified) and
+    /// <see cref="FullStatsOffset"/> (its total: affixes, sockets, runeword) of its stats; the full list is the base list
+    /// when it is empty. (The list linked from <c>+0x70</c>, walked for modifiers while the full list was read at the
+    /// wrong offset, leads to other items' lists: a Rare Breast Plate read the staff's two-handed damage.)
     /// </summary>
     internal (StatList BaseStats, StatList Stats) ReadItemStats(nuint statsEx)
     {
         unchecked
         {
-            var full = new List<Stat>(ReadStatList(statsEx + 0x88));
-            var baseStats = new List<Stat>(ReadStatList(statsEx + 0x30));
-
-            var flags = Process.ReadUInt64(statsEx + 0x1C);
-            var last = Process.ReadPointer(statsEx + 0x70);
-            if ((flags & 0x80000000) == 0)
-                return (new StatList(baseStats), new StatList(full));
-
-            // The first previous list with flag 0x40 (and not 0x2000): its base stats that are not listed yet are added.
-            var list = last;
-            for (var n = 0; list != 0 && n < MaxListLength; n++)
-            {
-                if ((0x40 & Process.ReadUInt64(list + 0x1C) & 0xFFFFDFFF) != 0)
-                    break;
-                list = Process.ReadPointer(list + 0x48);
-            }
-
-            if (list != 0)
-            {
-                foreach (var stat in ReadStatList(list + 0x30))
-                    AddMissing(full, stat);
-            }
-
-            // Then every modifier list with flags: its stats that are not listed yet are added to the full stats, and to
-            // the base stats when its flags are exactly 0x80000000. A stat already listed keeps its value: the full list
-            // holds the item's total, a modifier list only its own part of it.
-            list = last;
-            for (var n = 0; list != 0 && n < MaxListLength; n++)
-            {
-                var listFlags = Process.ReadUInt64(list + 0x1C);
-                if (listFlags != 0)
-                {
-                    foreach (var stat in ReadStatList(list + 0x30))
-                    {
-                        AddMissing(full, stat);
-                        if (listFlags == 0x80000000)
-                            AddMissing(baseStats, stat);
-                    }
-                }
-
-                list = Process.ReadPointer(list + 0x48);
-            }
-
-            return (new StatList(baseStats), new StatList(full));
-        }
-
-        static int IndexOf(List<Stat> stats, Stat stat) => stats.FindIndex(s => s.Id == stat.Id && s.Layer == stat.Layer);
-
-        static void AddMissing(List<Stat> stats, Stat stat)
-        {
-            if (IndexOf(stats, stat) < 0)
-                stats.Add(stat);
+            var baseStats = ReadStatList(statsEx + 0x30);
+            var full = ReadStatList(statsEx + FullStatsOffset);
+            return (baseStats, full.Count > 0 ? full : baseStats);
         }
     }
 }

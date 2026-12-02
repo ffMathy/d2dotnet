@@ -180,6 +180,13 @@ public sealed partial class GameReader
         Process.ReadUInt32(Module(FpsAddress)));
 
     /// <summary>
+    /// Where a unit's stats (its <c>+0x88</c>) hold the full list (base stats with every item, skill and aura bonus): at
+    /// <c>+0xE8</c> since Reign of the Warlock (d2go reads <c>+0x88</c>, which now holds no list: her resistances and
+    /// faster cast rate read 0, read in the game as fire 6, cold 33, lightning 14 on 2026-12-02).
+    /// </summary>
+    internal const nuint FullStatsOffset = 0xE8;
+
+    /// <summary>
     /// The stat list at <paramref name="header"/>: a pointer to 8-byte entries (layer u16, id u16, value u32) and a 64-bit
     /// count. Some stats are rescaled (see <see cref="ScaleStat"/>).
     /// </summary>

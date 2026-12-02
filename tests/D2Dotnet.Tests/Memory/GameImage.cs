@@ -179,7 +179,7 @@ internal sealed class GameImage
 
         var statsEx = Memory.Alloc(0xB00);
         WriteStatList(statsEx + 0x30, p.BaseStats);
-        WriteStatList(statsEx + 0x88, p.Stats);
+        WriteStatList(statsEx + 0xE8, p.Stats); // the full list (GameReader.FullStatsOffset)
         for (var i = 0; i < 6; i++)
             Memory.WriteU32(statsEx + 0xB50 + (ulong)(i * 4), p.StateWords[i]);
         Memory.WriteU64(unit + 0x88, statsEx);
@@ -245,7 +245,7 @@ internal sealed class GameImage
     {
         var statsEx = Memory.Alloc(0x100);
         WriteStatList(statsEx + 0x30, baseStats ?? []);
-        WriteStatList(statsEx + 0x88, fullStats ?? []);
+        WriteStatList(statsEx + 0xE8, fullStats ?? []); // the full list (GameReader.FullStatsOffset)
         Memory.WriteU32(statsEx + 0x1C, flags);
         Memory.WriteU64(statsEx + 0x70, lastStatsList);
         return statsEx;
