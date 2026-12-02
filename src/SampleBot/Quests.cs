@@ -485,6 +485,25 @@ internal sealed class QuestRunner(Bot bot)
     // gained levels: 35 wanted at 31 within half an hour).
     private bool _levelling;
 
+    // Waypoint areas (not towns) of the acts she has reached, below the lowest monster level of the areas that drove her
+    // out, not too hard themselves: the two with the highest monster level.
+    private List<AreaId> EasierElsewhere(IReadOnlyList<AreaId> tooHard, int characterLevel)
+    {
+        var difficulty = bot.Act.Difficulty;
+        int Monsters(AreaId a) => bot.Data.Levels.Find(a)?.MonsterLevelIn(difficulty) ?? 0;
+        var below = tooHard.Select(Monsters).Where(m => m > 0).DefaultIfEmpty(characterLevel).Min();
+        var player = bot.Player();
+        return bot.Data.Levels
+            .Where(l => bot.HasBeenInAct(l.Act) && bot.HasWaypoint(player, l.Id) && !Bot.Healers.ContainsKey(l.Id)
+                        && !NotForLevelling.Contains(l.Id) && !_tooHardToLevel.Contains((l.Id, characterLevel)))
+            .Select(l => (l.Id, Monsters: Monsters(l.Id)))
+            .Where(l => l.Monsters > 0 && l.Monsters < below)
+            .OrderBy(l => l.Monsters)
+            .TakeLast(2)
+            .Select(l => l.Id)
+            .ToList();
+    }
+
     // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
     private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [];
     private AreaId? _levellingIn;
@@ -540,6 +559,13 @@ internal sealed class QuestRunner(Bot bot)
             var ready = GuideAreas(characterLevel);
             if (ready.Where(a => !_tooHardToLevel.Contains((a, characterLevel))).ToList() is { Count: > 0 } easier)
                 ready = easier;
+            else if (EasierElsewhere(ready, characterLevel) is { Count: > 0 } elsewhere)
+            {
+                // Every one of the act's areas drove her out (Act 4's four, again and again at level 34, and she died in
+                // the River of Flame): the waypoint areas of the acts behind with the next lower monster level.
+                Bot.Log($"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
+                ready = elsewhere;
+            }
             var fresh = ready.Where(a => !_explored.Contains(a) && !bot.IsAvoided(a)).ToList();
             if (fresh.Count == 0)
                 fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
