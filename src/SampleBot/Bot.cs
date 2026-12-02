@@ -359,12 +359,35 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             var step = route[0];
             Log($"{here} -> {step.To.Id}{(route.Count > 1 ? $" (then {string.Join(", ", route.Skip(1).Select(s => s.To.Id))})" : "")}.");
-            if (step.Exits[0].Kind == ExitKind.Warp)
-                TakeWarp(step, fight, entry);
-            else
-                CrossSeam(step, fight);
+            try
+            {
+                if (step.Exits[0].Kind == ExitKind.Warp)
+                    TakeWarp(step, fight, entry);
+                else
+                    CrossSeam(step, fight);
+            }
+            catch (Stuck stuck) when (here != Town && !_portalAfterStuck && TownPortals() > 0)
+            {
+                // No way to the next level on foot (the Durance of Hate's first level: the map puts its stairs back to
+                // Travincal where no path leads, and a new game followed, again and again): home by portal, and on by
+                // waypoint from there.
+                Log($"{stuck.Message} To town by town portal, and on by waypoint.");
+                _portalAfterStuck = true;
+                try
+                {
+                    if (!TownPortalHome())
+                        throw;
+                }
+                finally
+                {
+                    _portalAfterStuck = false;
+                }
+            }
         }
     }
+
+    // True while a stuck walk is being left by portal (not again from inside it).
+    private bool _portalAfterStuck;
 
     // ---- Waypoints ----
 
