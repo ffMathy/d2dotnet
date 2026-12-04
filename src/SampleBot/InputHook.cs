@@ -173,8 +173,9 @@ internal sealed class InputHook : IDisposable
 
     public void Dispose()
     {
-        Release();
-        Guard(false);
+        // A game that has closed has nothing left to release.
+        try { Release(); Guard(false); }
+        catch (InvalidOperationException) { }
         CloseHandle(_process);
     }
 
