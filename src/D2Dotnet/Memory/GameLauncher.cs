@@ -1,0 +1,117 @@
+using System.Diagnostics;
+using System.Runtime.Versioning;
+using Microsoft.Win32;
+
+namespace D2Dotnet.Memory;
+
+/// <summary>
+/// Starts Diablo II: Resurrected when it is not running: through the Battle.net app (<c>--exec="launch OSI"</c>, OSI
+/// being the game's product code), which must be installed and signed in; the game started on its own
+/// (<c>D2R.exe</c>) only where no Battle.net app is found. The game opens on its title screen.
+/// </summary>
+[SupportedOSPlatform("windows")]
+public static class GameLauncher
+{
+    /// <summary>The game's process name.</summary>
+    public const string ProcessName = "D2R";
+
+    /// <summary>The game's product code in the Battle.net app.</summary>
+    public const string ProductCode = "OSI";
+
+    /// <summary>True when a game process runs.</summary>
+    public static bool IsRunning()
+    {
+        var processes = Process.GetProcessesByName(ProcessName);
+        foreach (var p in processes)
+            p.Dispose();
+        return processes.Length > 0;
+    }
+
+    /// <summary>
+    /// Starts the game unless it runs, and waits until its window is up (at most <paramref name="timeout"/>).
+    /// </summary>
+    /// <returns>The game's process id.</returns>
+    /// <exception cref="InvalidOperationException">Neither the Battle.net app nor the game is installed, or the
+    /// game's window did not come up in time.</exception>
+    public static uint Start(TimeSpan timeout)
+    {
+        if (Find() is { } running)
+            return running;
+
+        var battleNet = BattleNetPath();
+        var game = GamePath();
+        if (battleNet is not null)
+            Process.Start(new ProcessStartInfo(battleNet, $"--exec=\"launch {ProductCode}\"") { UseShellExecute = false })?.Dispose();
+        else if (game is not null)
+            Process.Start(new ProcessStartInfo(game) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(game)! })?.Dispose();
+        else
+            throw new InvalidOperationException("Neither the Battle.net app nor Diablo II: Resurrected is installed.");
+
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (Find() is { } started)
+                return started;
+            Thread.Sleep(500);
+        }
+
+        throw new InvalidOperationException($"Diablo II: Resurrected did not open a window within {timeout.TotalSeconds:0} s.");
+    }
+
+    // A game process with its window up.
+    private static uint? Find()
+    {
+        uint? found = null;
+        foreach (var p in Process.GetProcessesByName(ProcessName))
+        {
+            using (p)
+            {
+                if (found is null && p.MainWindowHandle != 0)
+                    found = (uint)p.Id;
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Where the Battle.net app is installed, or null.</summary>
+    public static string? BattleNetPath()
+    {
+        var x86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        foreach (var candidate in new[]
+                 {
+                     Path.Combine(x86, "Battle.net", "Battle.net.exe"),
+                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Battle.net", "Battle.net.exe"),
+                 })
+        {
+            if (File.Exists(candidate))
+                return candidate;
+        }
+
+        return InstallLocation("Battle.net") is { } folder && File.Exists(Path.Combine(folder, "Battle.net.exe"))
+            ? Path.Combine(folder, "Battle.net.exe")
+            : null;
+    }
+
+    /// <summary>Where the game's <c>D2R.exe</c> is installed, or null.</summary>
+    public static string? GamePath()
+    {
+        var folder = InstallLocation("Diablo II Resurrected")
+                     ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Diablo II Resurrected");
+        var exe = Path.Combine(folder, "D2R.exe");
+        return File.Exists(exe) ? exe : null;
+    }
+
+    // The install folder from the uninstall entry of that name, or null.
+    private static string? InstallLocation(string uninstallName)
+    {
+        foreach (var root in new[] { @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" })
+        {
+            using var key = Registry.LocalMachine.OpenSubKey($@"{root}\{uninstallName}");
+            if (key?.GetValue("InstallLocation") is string folder && folder.Length > 0)
+                return folder;
+        }
+
+        return null;
+    }
+}

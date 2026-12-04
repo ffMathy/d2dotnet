@@ -151,6 +151,14 @@ if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environme
     return 1;
 }
 
+// No game running (it closed, or the computer restarted): started through the Battle.net app.
+if (!planOnly && !GameLauncher.IsRunning())
+{
+    Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The game is not running: starting it.");
+    var launched = GameLauncher.Start(TimeSpan.FromMinutes(3));
+    Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The game started (process {launched}).");
+}
+
 using var process = GameProcess.Attach();
 var reader = new GameReader(process, game.Data, OffsetCache.LoadOrScan(process));
 foreach (var missing in reader.Offsets.Missing)
@@ -167,12 +175,38 @@ if (installed is null && !planOnly)
 
 var hook = installed!;
 
+// On the title screen ("Press any key to begin", a game just started): a key until the character selection.
+if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
+{
+    var titleWindow = GameWindow.Of(process.ProcessId);
+    var titleInput = new BackgroundInput(titleWindow, hook);
+    var titleDeadline = DateTime.UtcNow.AddMinutes(2);
+    while (DateTime.UtcNow < titleDeadline && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
+    {
+        titleInput.PressKey(Native.VkSpace);
+        Thread.Sleep(1000);
+    }
+
+    if (reader.IsInCharacterSelection())
+    {
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Past the title screen: at the character selection.");
+        Thread.Sleep(4000);
+    }
+}
+
 // At the character selection (a run stopped between Save and Exit and Play): into a game first.
 if (reader.ReadMapContext() is null && reader.IsInCharacterSelection() && !reader.IsOnline())
 {
     var startWindow = GameWindow.Of(process.ProcessId);
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, new BackgroundInput(startWindow, hook));
-    GameSession.EnterFromCharacterSelection(starter);
+    try
+    {
+        GameSession.EnterFromCharacterSelection(starter);
+    }
+    catch (BotStopped e)
+    {
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] No game from the character selection: {e.Message}");
+    }
 }
 
 if (reader.ReadMapContext() is not { } context)

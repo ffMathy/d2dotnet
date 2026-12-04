@@ -101,11 +101,15 @@ internal static class GameSession
     // Play, then Normal when the character can choose a difficulty.
     private static void Play(Bot bot)
     {
-        foreach (var x in new[] { -730, -1010 + 150, -500, -900, -300 })
+        // Up to three rounds: a character screen just past the title (a game just started) takes no clicks for a while.
+        for (var round = 0; round < 3 && !bot.Reader.IsWidgetShown("CharacterDifficultyModal") && !bot.Reader.IsInGame(); round++)
         {
-            Click(bot, x, y: 1865 + 70, anchorY: 0);
-            if (WaitUntil(() => bot.Reader.IsWidgetShown("CharacterDifficultyModal") || bot.Reader.IsInGame(), seconds: 3))
-                break;
+            foreach (var x in new[] { -730, -1010 + 150, -500, -900, -300 })
+            {
+                Click(bot, x, y: 1865 + 70, anchorY: 0);
+                if (WaitUntil(() => bot.Reader.IsWidgetShown("CharacterDifficultyModal") || bot.Reader.IsInGame(), seconds: 3))
+                    break;
+            }
         }
 
         if (bot.Reader.IsInGame())
