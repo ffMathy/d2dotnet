@@ -97,6 +97,10 @@ internal sealed class ClassCombat : ICombat
                     if (bot.Player().RightSkill != chosen && DateTime.UtcNow.AddMilliseconds(75) > switchBy)
                         bot.Input.PressKey(key);
                 }
+
+                // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
+                if (bot.Player().RightSkill != chosen)
+                    bot.SkillKeyFailed(chosen);
             }
 
             _selected = chosen;

@@ -48,6 +48,32 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>Reads the key bindings again (after binding skills).</summary>
     public void RefreshKeys() => _keys = null;
 
+    /// <summary>
+    /// Reads the game's skill hotkeys again and binds the skills the bot casts (the class's attack skills, Teleport and
+    /// the town portal tome) where one has lost its key: a new game loads the character's saved hotkeys (IceBolt on F1,
+    /// FireBolt on F2), undoing the bot's bindings, and a key read before then pressed something else (Teleport's F5
+    /// selected nothing for a day and a half: 13,000 "teleports" that never moved her). Returns how many were bound.
+    /// </summary>
+    public int BindSkillKeys()
+    {
+        RefreshKeys();
+        var bound = SkillBinder.Bind(this, ClassCombat.AttackSkillsOf(Player().Class).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal));
+        RefreshKeys();
+        return bound;
+    }
+
+    private DateTime _keysCheckedAt = DateTime.MinValue;
+
+    // A skill key that did not select its skill: the bindings are read again and bound anew, at most every 10 s.
+    internal void SkillKeyFailed(SkillId skill)
+    {
+        if (DateTime.UtcNow - _keysCheckedAt < TimeSpan.FromSeconds(10))
+            return;
+        _keysCheckedAt = DateTime.UtcNow;
+        var bound = BindSkillKeys();
+        Log($"{skill}'s key did not select it: the game's hotkeys read again, {bound} skills bound anew.");
+    }
+
     /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
     public GeneratedAct Act
     {
@@ -1499,6 +1525,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (Player().RightSkill != SkillId.Teleport)
             {
                 Log($"No Teleport: its key did not make it the right skill (it is {Player().RightSkill}).");
+                SkillKeyFailed(SkillId.Teleport);
                 return false;
             }
         }

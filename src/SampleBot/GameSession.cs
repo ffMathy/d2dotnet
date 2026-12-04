@@ -43,6 +43,8 @@ internal static class GameSession
         Thread.Sleep(1500);
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen, seconds: 15);
         Bot.Log($"In a new game: seed 0x{bot.Reader.ReadMapContext()!.Value.Seed:X8}.");
+        // The game loads the character's saved hotkeys with a new game: the bot's own bound again.
+        bot.BindSkillKeys();
         // A corpse comes to town with a new game: picked up at once, whatever led here (a death while leaving too).
         if (bot.Reader.ReadPlayers().Any(p => p.IsCorpse) || CorpseGuard.Pending)
             bot.PickUpCorpse();

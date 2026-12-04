@@ -145,7 +145,7 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 // Two bots at once would fight over the cursor and the keys: one at a time.
 // (A read-only look, D2_STATS, sends no input: it may run beside a bot.)
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
-if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1")
+if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
