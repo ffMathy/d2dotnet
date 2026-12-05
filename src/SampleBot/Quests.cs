@@ -555,7 +555,12 @@ internal sealed class QuestRunner(Bot bot)
         // Sanctuary.)
         if (_levelling && bot.Reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
         {
-            var area = _levellingIn ?? leveller.Area;
+            // (Only when she stands in that area's act: in the Flayer Jungle on another errand, a levelling area left
+            // behind in Act 2 was blamed, and the Dry Hills, the Far Oasis, the Halls of the Dead and the Palace Cellar
+            // went off the list at level 36, until she levelled in the Catacombs for next to nothing.)
+            var area = _levellingIn is { } levellingIn && bot.Data.Levels.Find(levellingIn)?.Act == bot.Data.Levels.Find(leveller.Area)?.Act
+                ? levellingIn
+                : leveller.Area;
             if (_tooHardToLevel.Add((area, leveller.Level)) && SaveTooHardAnd())
                 Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
             return;
@@ -640,6 +645,8 @@ internal sealed class QuestRunner(Bot bot)
                 _explored.Add(area);
             CharacterBuild.SpendPoints(bot, ui);
         }
+
+        _levellingIn = null; // levelled: no area to blame any more
     }
 
     // The act bosses (Andariel, Duriel, Mephisto, Diablo, Baal).
