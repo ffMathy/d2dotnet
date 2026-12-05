@@ -17,6 +17,9 @@ internal interface IGameInput
     /// <summary>A key press, aimed (force move and skills act where the cursor is).</summary>
     void PressKey(int virtualKey);
 
+    /// <summary>A key press with shift held (a belt key: the potion goes to the mercenary).</summary>
+    void ShiftPressKey(int virtualKey);
+
     /// <summary>Types text into the focused field of the game (a gold amount): one character message each.</summary>
     void TypeText(string text);
 
@@ -84,6 +87,22 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         {
             Key(Native.VkShift, down: true);
             Click(RightDown, RightUp, RightButton, ShiftKey);
+            Key(Native.VkShift, down: false);
+        }
+        finally
+        {
+            HoldShift(false);
+        }
+    });
+
+    public void ShiftPressKey(int virtualKey) => Borrowed(_aim, () =>
+    {
+        HoldShift(true);
+        try
+        {
+            Key(Native.VkShift, down: true);
+            Key(virtualKey, down: true);
+            Key(virtualKey, down: false);
             Key(Native.VkShift, down: false);
         }
         finally

@@ -3132,6 +3132,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public void DrinkIfNeeded(MainPlayer player)
     {
         GoRepairWhenBroken(player);
+        TendMercenary(player);
         // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead.
         if (NoPotions && reader.ReadInventory().Belt is var farmBelt
             && farmBelt.FindPotion(PotionType.Healing) is null && farmBelt.FindPotion(PotionType.Rejuvenation) is null)
@@ -3732,6 +3733,41 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     /// <summary>Presses a binding's first usable key.</summary>
+    private DateTime _mercenaryFedAt = DateTime.MinValue;
+    private (UnitId Id, int Life)? _mercenarySeen;
+
+    /// <summary>
+    /// The mercenary kept alive: below half his life, a healing potion from her belt (Shift and the belt key give it to
+    /// him), a rejuvenation below a quarter; at most one every 2.5 s, and not her last two healing potions unless he is
+    /// below a quarter. His death is logged with a screenshot. (Nothing healed him before: he died again and again in
+    /// the Chaos Sanctuary under Amplify Damage and Decrepify, and every new one cost gold.)
+    /// </summary>
+    private void TendMercenary(MainPlayer player)
+    {
+        var mercenary = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var life = mercenary?.LifePercent ?? 0;
+        if (_mercenarySeen is { } seen && (mercenary is null || mercenary.Id == seen.Id) && life == 0 && seen.Life > 0
+            && !player.Area.IsTown() && (mercenary is not null || reader.ReadCorpses().Any(c => c.Id == seen.Id)))
+        {
+            Log($"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {Enemies(player.Position, 15).Count()} monsters near her).");
+            Proof("the mercenary died");
+        }
+
+        _mercenarySeen = mercenary is null ? _mercenarySeen is { } last && reader.ReadCorpses().Any(c => c.Id == last.Id) ? (last.Id, 0) : null : (mercenary.Id, life);
+        if (mercenary is null || life is 0 or >= 50 || DateTime.UtcNow - _mercenaryFedAt < TimeSpan.FromSeconds(2.5))
+            return;
+        var belt = reader.ReadInventory().Belt;
+        var healing = belt.Items.Count(i => i.IsHealingPotion);
+        var potion = life < 25
+            ? belt.FindPotion(PotionType.Rejuvenation) ?? belt.FindPotion(PotionType.Healing)
+            : healing > 2 ? belt.FindPotion(PotionType.Healing) : null;
+        if (potion is null || KeyOf(Keys.UseBelt[potion.Position.X]) is not { } key)
+            return;
+        input.ShiftPressKey(key);
+        _mercenaryFedAt = DateTime.UtcNow;
+        Log($"The mercenary's life is {life}%: gave him a {potion.Class} from belt column {potion.Position.X + 1}.");
+    }
+
     public void Press(KeyBinding binding)
     {
         var key = KeyOf(binding) ?? throw new BotStopped("A key the bot needs (force move or a belt slot) is not bound.");
