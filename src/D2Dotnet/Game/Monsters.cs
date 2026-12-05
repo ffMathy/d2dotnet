@@ -99,9 +99,10 @@ public sealed record Monster
     public int? GetStat(StatId id, ushort layer = 0) => Stats.GetValue(id, layer);
 
     /// <summary>
-    /// The monster's life in percent (0 to 100): its life over its max life when it has one, else over
-    /// <see cref="FullLife"/>. Null when it has no life stat (a monster that has died). The share reading is how the
-    /// game sends monster health to the client; a wounded monster has not been checked against a running game.
+    /// The monster's life in percent (0 to 100). The game gives a monster's life as its share of <see cref="FullLife"/>
+    /// (a mercenary too, though his max life is his real one: 32,768 of 134,400 at full health, and 19,712 to 32,256
+    /// wounded); a life above <see cref="FullLife"/> is real points, over its max life (a mercenary read 68,096 once).
+    /// Null when it has no life stat (a monster that has died).
     /// </summary>
     public int? LifePercent
     {
@@ -109,7 +110,7 @@ public sealed record Monster
         {
             if (GetStat(StatId.Life) is not { } life)
                 return null;
-            var max = GetStat(StatId.MaxLife) is { } m && m > 0 ? m : FullLife;
+            var max = life > FullLife && GetStat(StatId.MaxLife) is { } m && m > 0 ? m : FullLife;
             return (int)Math.Clamp(life * 100L / max, 0, 100);
         }
     }

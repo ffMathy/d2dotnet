@@ -448,7 +448,8 @@ if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
     var me = reader.ReadMainPlayer()!;
     Console.WriteLine($"{me.Area} at {me.Position}");
     foreach (var m in reader.ReadMonsters().OrderBy(m => Bot.Distance(me.Position, m.Position)))
-        Console.WriteLine($"  monster {m.Class} ({(int)m.Class}) id {m.Id.Value} at {m.Position}, {Bot.Distance(me.Position, m.Position):F0} away, type {m.Type}, enemy {m.IsEnemy}");
+        Console.WriteLine($"  monster {m.Class} ({(int)m.Class}) id {m.Id.Value} at {m.Position}, {Bot.Distance(me.Position, m.Position):F0} away, type {m.Type}, enemy {m.IsEnemy}"
+                          + (m.IsMercenary ? $", MERCENARY life {m.GetStat(StatId.Life)} max {m.GetStat(StatId.MaxLife)} ({m.LifePercent}%), stats: {string.Join(" ", m.Stats.Select(st => $"{st.Id}={st.Value}"))}" : ""));
     if (Environment.GetEnvironmentVariable("D2_SCAN") is { Length: > 0 } scanTables)
     {
         if (Environment.GetEnvironmentVariable("D2_SCANNEXT") is { Length: > 0 } next)
