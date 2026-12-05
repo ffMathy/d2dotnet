@@ -641,6 +641,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
     public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
 
+    private HoverOverride? _hover;
+
+    /// <summary>
+    /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by
+    /// a pixel inside its selection box.
+    /// </summary>
+    public HoverOverride? Hover => input.Hook is { } hook
+        ? _hover ??= new HoverOverride(hook, unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover))
+        : null;
+
     private ClickTargets? _clicks;
 
     /// <summary>The game's panels, for the bot's own use (waypoints, the inventory).</summary>

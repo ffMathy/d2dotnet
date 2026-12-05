@@ -175,6 +175,9 @@ if (installed is null && !planOnly)
 }
 
 var hook = installed!;
+// Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
+// bot's waits do not stretch.
+Native.timeBeginPeriod(1);
 
 // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
 if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
@@ -602,6 +605,44 @@ if (Environment.GetEnvironmentVariable("D2_GEAR") == "1")
 
     var needs = bot.Items.NeedsOf(bot.Player().Class);
     Console.WriteLine($"Needs: skills {string.Join(", ", needs.Skills.Select(k => $"{k.Key}={k.Value}"))}; tabs {string.Join(", ", needs.SkillTabs.Select(k => $"{k.Key}={k.Value}"))}.");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
+{
+    // The hover override's proof: the nearest monster held as hovered while the cursor aims the opposite way; three
+    // casts of the right skill. Its life falling means the casts went at the held unit, not at the cursor.
+    var me = bot.Player();
+    if (bot.Enemies(me.Position, 25).Where(m => Bot.Distance(me.Position, m.Position) >= 8).OrderByDescending(m => m.LifePercent).FirstOrDefault() is not { } target)
+    {
+        Console.WriteLine("No monster within 25.");
+        return 1;
+    }
+
+    // Fire Bolt: one target, no blast (Fire Ball's would hit it from anywhere near).
+    if (ClassCombat.KeyFor(bot, SkillId.FireBolt) is { } boltKey)
+    {
+        bot.Input.PressKey(boltKey);
+        Thread.Sleep(200);
+        me = bot.Player();
+    }
+
+    var away = new Point(me.Position.X * 2 - target.Position.X, me.Position.Y * 2 - target.Position.Y);
+    Console.WriteLine($"{target.Class} {target.Id.Value} at {target.Position}, {Bot.Distance(me.Position, target.Position):F0} away, life {target.LifePercent}%; aiming at {away} (the other way), casting {me.RightSkill}, mana {me.GetStat(StatId.Mana)}.");
+    using (bot.Hover!.Holding(UnitType.Monster, target.Id))
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            bot.Aim(bot.Player().Position, away, 0);
+            bot.Input.RightClickStandingStill();
+            Thread.Sleep(900);
+            var now = reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
+            Console.WriteLine($"  cast {i + 1}: its life {(now is null ? "gone (dead)" : $"{now.LifePercent}%")}, mana {bot.Player().GetStat(StatId.Mana)}.");
+            if (now is null || now.LifePercent == 0)
+                break;
+        }
+    }
+
     return 0;
 }
 

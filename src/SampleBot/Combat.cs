@@ -110,6 +110,10 @@ internal sealed class ClassCombat : ICombat
             // checks (other monsters, the line, potions) between bursts.
             var deadline = DateTime.UtcNow.AddMilliseconds(900);
             var aim = target;
+            // The target held as the game's hovered unit for the burst: each cast goes at it by its id, wherever its
+            // selection box is (the pixel aimed at missed tall Oblivion Knights). The aim stays on it too, for a game
+            // that drops the hover.
+            using var held = bot.Hover?.Holding(UnitType.Monster, target.Id);
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
             var clearAtStart = !bot.Enemies(player.Position, 3).Any();
@@ -185,7 +189,7 @@ internal sealed class ClassCombat : ICombat
         !AttackSkills.TryGetValue(player.Class, out var table)
         || table.Where(s => player.Skills.ContainsKey(s)).Any(s => !Elements.TryGetValue(s, out var element) || bot.Resistance(target, element) < 95);
 
-    private static int? KeyFor(Bot bot, SkillId skill) =>
+    internal static int? KeyFor(Bot bot, SkillId skill) =>
         bot.Keys.Skills.FirstOrDefault(b => b.Skill == skill) is { Skill: not SkillId.None } binding ? Bot.KeyOf(binding.Keys) : null;
 
     /// <summary>The skill selected last, for the log.</summary>

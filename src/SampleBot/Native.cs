@@ -27,6 +27,10 @@ internal static partial class Native
         public int X, Y;
     }
 
+    /// <summary>The timer's resolution in milliseconds for this process (1: a sleep of 4 ms lasts 4, not 15.6).</summary>
+    [LibraryImport("winmm.dll")]
+    public static partial uint timeBeginPeriod(uint milliseconds);
+
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
 
