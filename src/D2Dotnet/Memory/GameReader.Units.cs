@@ -45,6 +45,48 @@ public sealed partial class GameReader
     /// </summary>
     public IReadOnlyList<Monster> ReadMonsters() => ReadMonsterTable(PlayerPosition(), ReadHover()).Living;
 
+    /// <summary>
+    /// Every unit of the monster unit table, unfiltered (town folk, critters and traps too), with its class id as the
+    /// game holds it, its mode and where it is: for seeing what <see cref="ReadMonsters"/> leaves out.
+    /// </summary>
+    /// <summary>Diagnostics: the next-unit offset the scan follows.</summary>
+    public static int ScanNext { get; set; } = 0x150;
+
+    /// <summary>Diagnostics: every unit of the first tables, by table and bucket.</summary>
+    public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables)
+    {
+        var found = new List<(int, int, uint, int, uint)>();
+        for (var table = 0; table < tables; table++)
+        {
+            var heads = Process.ReadBytes(Module(unchecked(Offsets.UnitTable + (nuint)(table * UnitTableSize))), UnitTableSize);
+            for (var bucket = 0; bucket < UnitTableBuckets; bucket++)
+            {
+                var unit = (nuint)BinaryPrimitives.ReadUInt64LittleEndian(heads.AsSpan(bucket * 8));
+                for (var n = 0; unit != 0 && n < 64; n++)
+                {
+                    found.Add((table, bucket, Process.ReadUInt32(unit), (int)Process.ReadUInt32(unchecked(unit + 4)), Process.ReadUInt32(unchecked(unit + 8))));
+                    unit = Process.ReadPointer(unchecked(unit + (nuint)ScanNext));
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Every unit of the monster unit table, unfiltered.</summary>
+    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits()
+    {
+        var units = new List<(int, uint, Point)>();
+        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
+        {
+            var path = Process.ReadPointer(unchecked(unit + 0x38));
+            units.Add(((int)Process.ReadUInt32(unit + 0x04), Process.ReadUInt32(unchecked(unit + 0x0C)),
+                new Point(Process.ReadUInt16(unchecked(path + 0x02)), Process.ReadUInt16(unchecked(path + 0x06)))));
+        }
+
+        return units;
+    }
+
     /// <summary>The dead monsters of the monster unit table, nearest to the player first, with the same exclusions as <see cref="ReadMonsters"/>.</summary>
     public IReadOnlyList<Monster> ReadCorpses() => ReadMonsterTable(PlayerPosition(), ReadHover()).Dead;
 

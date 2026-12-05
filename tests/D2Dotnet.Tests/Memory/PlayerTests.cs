@@ -31,7 +31,8 @@ public sealed class PlayerTests
         var a = image.AddPlayer(new PlayerSpec { UnitId = 1, Name = "Loop" });
         image.Memory.WriteU64(a + 0x150, a);
 
-        Assert.Equal(GameReader.MaxListLength, image.Reader().ReadPlayers().Count);
+        // Each unit once: the loop is not followed round.
+        Assert.Single(image.Reader().ReadPlayers());
     }
 
     [Fact]

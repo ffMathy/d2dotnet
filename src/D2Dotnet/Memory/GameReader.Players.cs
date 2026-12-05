@@ -159,18 +159,33 @@ public sealed partial class GameReader
 
     /// <summary>
     /// The units of one unit type's table: <paramref name="tableOffset"/> (module-relative) holds 128 list heads; each
-    /// list is linked at <c>+0x150</c>.
+    /// unit links on at <c>+0x150</c> and at <c>+0x158</c>, and both links are followed (each unit once), keeping the
+    /// units of the head's type. (Following +0x150 alone missed whole buckets: in one game Lut Gholein's Fara,
+    /// Lysander, Drognan, Greiz, Elzix and Meshif were never read, though the townsfolk 95 subtiles off were, and
+    /// the bot walked between Fara's place and the town's centre for minutes.)
     /// </summary>
     internal IEnumerable<nuint> WalkUnitTable(nuint tableOffset)
     {
         var heads = Process.ReadBytes(Module(tableOffset), UnitTableSize);
+        var seen = new HashSet<nuint>();
+        var pending = new Stack<nuint>();
         for (var i = 0; i < UnitTableBuckets; i++)
         {
-            var unit = (nuint)BinaryPrimitives.ReadUInt64LittleEndian(heads.AsSpan(i * 8));
-            for (var n = 0; unit != 0 && n < MaxListLength; n++)
+            var head = (nuint)BinaryPrimitives.ReadUInt64LittleEndian(heads.AsSpan(i * 8));
+            if (head == 0)
+                continue;
+            var type = Process.ReadUInt32(head);
+            pending.Push(head);
+            while (pending.Count > 0 && seen.Count < MaxListLength)
             {
-                yield return unit;
-                unit = Process.ReadPointer(unchecked(unit + 0x150));
+                var unit = pending.Pop();
+                if (unit == 0 || !seen.Add(unit))
+                    continue;
+                // (A unit of another type among them is passed over, not the units after it.)
+                if (Process.ReadUInt32(unit) == type)
+                    yield return unit;
+                pending.Push(Process.ReadPointer(unchecked(unit + 0x158)));
+                pending.Push(Process.ReadPointer(unchecked(unit + 0x150)));
             }
         }
     }

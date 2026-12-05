@@ -2463,7 +2463,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     .ToList();
                 var home = homes[attempt % homes.Count];
                 Log($"{npc} is not in sight: walking to {home}.");
-                WalkTo(GridHere(), home, arriveWithin: 5, fight: false, until: () => reader.ReadMonsters().Any(m => m.Class == npc));
+                // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
+                // again, and the next attempt walked to the town's centre and back, round and round.
+                WalkTo(GridHere(), home, arriveWithin: 5, fight: false,
+                    until: () => reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Distance(Player().Position, seen.Position) <= 12);
                 continue;
             }
 

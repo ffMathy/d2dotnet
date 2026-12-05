@@ -146,7 +146,8 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 // (A read-only look, D2_STATS, sends no input: it may run beside a bot.)
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
 if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
-    && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1")
+    && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1"
+    && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -443,9 +444,22 @@ if (Environment.GetEnvironmentVariable("D2_MOVE") is { Length: > 0 } moveSpec)
 
 if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
 {
-    // The objects within 30 of the player (class, place, mode, selectable), and the walkable map round her (# wall).
+    // The monsters and objects within 30 of the player (class, place, mode, selectable), and the walkable map round her (# wall).
     var me = reader.ReadMainPlayer()!;
     Console.WriteLine($"{me.Area} at {me.Position}");
+    foreach (var m in reader.ReadMonsters().OrderBy(m => Bot.Distance(me.Position, m.Position)))
+        Console.WriteLine($"  monster {m.Class} ({(int)m.Class}) id {m.Id.Value} at {m.Position}, {Bot.Distance(me.Position, m.Position):F0} away, type {m.Type}, enemy {m.IsEnemy}");
+    if (Environment.GetEnvironmentVariable("D2_SCAN") is { Length: > 0 } scanTables)
+    {
+        if (Environment.GetEnvironmentVariable("D2_SCANNEXT") is { Length: > 0 } next)
+            GameReader.ScanNext = Convert.ToInt32(next, 16);
+        foreach (var g in reader.ScanUnitTables(int.Parse(scanTables)).GroupBy(u => (u.Table, u.Type)))
+            Console.WriteLine($"  table {g.Key.Table}: {g.Count()} units of type {g.Key.Type}, buckets {g.Min(u => u.Bucket)}-{g.Max(u => u.Bucket)}"
+                              + (g.Key.Type == 1 ? $": classes {string.Join(" ", g.Select(u => u.Class).Distinct().Order())}" : ""));
+    }
+
+    foreach (var (unitClass, mode, at) in reader.ReadMonsterUnits().OrderBy(u => Bot.Distance(me.Position, u.Position)))
+        Console.WriteLine($"  unit class {unitClass} ({(MonsterId)unitClass}) mode {mode} at {at}, {Bot.Distance(me.Position, at):F0} away");
     foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(me.Position, o.Position) <= 30).OrderBy(o => Bot.Distance(me.Position, o.Position)))
         Console.WriteLine($"  {o.Class} ({(int)o.Class}) at {o.Position}, {Bot.Distance(me.Position, o.Position):F0} away, mode {o.Mode}, selectable {o.IsSelectable}, door {o.IsDoor}");
     var grid = bot.GridHere();
@@ -483,7 +497,13 @@ if (Environment.GetEnvironmentVariable("D2_PATH") is { Length: > 0 } pathTo)
     var path = grid.FindPath(me.Position, to);
     if (path is not null && Environment.GetEnvironmentVariable("D2_BLOCKROW") is not null)
         Console.WriteLine(string.Join(" ", path.Where((_, i) => i % 15 == 0).Select(p => $"{p.X},{p.Y}")));
-    Console.WriteLine($"FindPath: {(path is null ? "none" : path.Count + " steps")} in {watch.ElapsedMilliseconds} ms");
+    Console.WriteLine($"FindPath: {(path is null ? "none" : path.Count + " steps")} in {watch.ElapsedMilliseconds} ms{(path is { Count: > 0 } ? $", ending at {path[^1]}" : "")}");
+    // The walkable map round the target (# blocked, . open, X the target), and the game's flags there.
+    for (var y = to.Y - 8; y <= to.Y + 8; y++)
+        Console.WriteLine(string.Concat(Enumerable.Range(to.X - 12, 25).Select(x => x == to.X && y == to.Y ? 'X' : grid.IsWalkable(new Point(x, y)) ? '.' : '#'))
+                          + "   " + string.Join(" ", Enumerable.Range(to.X - 3, 7).Select(x => grid.LiveFlags(new Point(x, y))?.ToString("X") ?? "-")));
+    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(o.Position, to) <= 12))
+        Console.WriteLine($"  object {o.Class} at {o.Position}");
     return 0;
 }
 
