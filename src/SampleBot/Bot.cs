@@ -84,6 +84,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (_act is null || _act.Act != act || _act.Seed != context.Seed || _act.Difficulty != context.Difficulty)
                 _act = maps.Generate(context.Seed, context.Difficulty, act);
                 Items.Difficulty = context.Difficulty;
+                Items.IsRunewordBase ??= item => Runewords.IsWorthyBase(item);
             return _act;
         }
     }
@@ -642,6 +643,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
 
     private HoverOverride? _hover;
+
+    private Runewords? _runewords;
+
+    /// <summary>The runewords her runes make, and the bases for them.</summary>
+    public Runewords Runewords => _runewords ??= new Runewords(this);
 
     /// <summary>
     /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by

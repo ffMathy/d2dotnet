@@ -146,7 +146,7 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 // (A read-only look, D2_STATS, sends no input: it may run beside a bot.)
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
 if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
-    && Environment.GetEnvironmentVariable("D2_GEAR") != "1")
+    && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -599,8 +599,17 @@ if (Environment.GetEnvironmentVariable("D2_GEAR") == "1")
         var gearPlayer = bot.Player();
         var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var gain = item.Location == ItemLocation.Equipped ? null : bot.Items.Gain(item, gearPlayer, worn);
-        Console.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{(item.IsIdentified ? "" : " (unidentified)")}, score {bot.Items.Score(item, gearPlayer.Class):F0}"
-                          + (gain is { } g ? $", the set {g:+0;-0} with it{(bot.Items.IsUpgrade(item, gearPlayer, worn) ? " (an upgrade)" : "")}" : ""));
+        var named = item.Quality switch
+        {
+            ItemQuality.Set => game.Data.SetItems.Find(item.FileIndex) is { } set ? $" \"{set.Name}\" ({set.Set})" : "",
+            ItemQuality.Unique => game.Data.UniqueItems.Find(item.FileIndex) is { } unique ? $" \"{unique.Name}\"" : "",
+            _ => "",
+        };
+        Console.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {bot.Items.Score(item, gearPlayer.Class):F0}"
+                          + (gain is { } g ? $", the set {g:+0;-0} with it{(bot.Items.IsUpgrade(item, gearPlayer, worn) ? " (an upgrade)" : "")}" : "")
+                          + (Environment.GetEnvironmentVariable("D2_GEARSTATS") == "1"
+                              ? $" | {string.Join(", ", item.Stats.Where(st => st.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity)).Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
+                              : ""));
     }
 
     var needs = bot.Items.NeedsOf(bot.Player().Class);
@@ -641,6 +650,39 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
             if (now is null || now.LifePercent == 0)
                 break;
         }
+    }
+
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_RUNEWORDS") == "1")
+{
+    // Read only: the runes owned, the runewords they make, and each one's best base among the game's normal items
+    // (with as many sockets as it has runes) for her or the mercenary, with what it would add.
+    var runewords = bot.Runewords;
+    var owned = runewords.OwnedRunes();
+    Console.WriteLine($"Runes: {string.Join(", ", owned.OrderByDescending(r => r.Value).Select(r => $"{r.Value} {r.Key}"))}.");
+    var gearPlayer = bot.Player();
+    var hireling = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+    Console.WriteLine(hireling is null
+        ? "No mercenary in sight."
+        : $"Mercenary {hireling.Class}, level {hireling.GetStat(StatId.Level)}, strength {hireling.GetStat(StatId.Strength)}, dexterity {hireling.GetStat(StatId.Dexterity)}; wears "
+          + string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).Select(i => $"{i.Quality} {i.Class} ({bot.Items.MercenarySlotOf(i, hireling.Class)}, score {bot.Items.MercenaryScore(i):F0})")));
+    foreach (var runeword in runewords.Makeable(owned))
+    {
+        var bases = game.Data.Items.Where(i => i.Type.Length > 0 && i.RequiredLevel <= gearPlayer.Level && i.Code == i.NormalCode)
+            .Select(i => new Item { Id = new UnitId(0xFFFF0000u + (uint)i.Id), Class = i.Id, Info = i, Quality = ItemQuality.Normal, IsIdentified = true,
+                Stats = new StatList([new Stat(StatId.NumSockets, runeword.Runes.Count), new Stat(StatId.Defense, i.MaxDefense)]) })
+            .Where(b => runewords.Fits(runeword, b)).ToList();
+        var plans = bases.Select(b => runewords.BestFor(b, owned)).OfType<Runewords.Plan>().OrderByDescending(p => p.Gain).ToList();
+        if (hireling is not null && bases.FirstOrDefault(b => bot.Items.MercenarySlotOf(b, hireling.Class) != Slot.None) is { } forHim)
+        {
+            var made = runewords.Made(runeword, forHim);
+            Console.WriteLine($"    for him in a {forHim.Class}: score {bot.Items.MercenaryScore(made):F0}, can wear {ItemRules.MercenaryCanWear(hireling, made)} (needs level {forHim.Info?.RequiredLevel}, strength {forHim.Info?.RequiredStrength}, dexterity {forHim.Info?.RequiredDexterity}), upgrade {bot.Items.IsMercenaryUpgrade(made, hireling, reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())}");
+        }
+        var stats = game.Data.StatsOf(runeword.Properties);
+        Console.WriteLine($"{runeword.Name} ({string.Join(" ", runeword.Runes)}) in {string.Join("/", runeword.Types)}: {string.Join(", ", stats.Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
+                          + Environment.NewLine + $"    {(plans.Count == 0 ? $"not worth making ({bases.Count} bases she or he could wear)" : $"best: {plans[0]}{(plans.Count > 1 ? $"; then {string.Join("; ", plans.Skip(1).Take(2))}" : "")}")}");
     }
 
     return 0;

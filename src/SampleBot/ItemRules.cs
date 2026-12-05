@@ -58,6 +58,15 @@ internal sealed class ItemRules(GameDatabase data)
     public bool IsForClass(Item item, CharacterClass characterClass) =>
         item.TypeCode is not { } type || data.ClassOf(type) is var only && (only.Length == 0 || ClassCodes.GetValueOrDefault(characterClass) == only);
 
+    /// <summary>
+    /// True for a base a runeword of the runes owned would make into a clear upgrade (set by the bot: see
+    /// <see cref="Runewords"/>): picked up and kept, never sold.
+    /// </summary>
+    public Func<Item, bool>? IsRunewordBase { get; set; }
+
+    private bool IsBase(Item item) =>
+        item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && IsRunewordBase?.Invoke(item) == true;
+
     /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
 
@@ -211,6 +220,9 @@ internal sealed class ItemRules(GameDatabase data)
         // (Keys always: locked chests hold the better loot.)
         if (IsSupply(item) || item.IsQuestItem || IsTreasure(item) || IsRune(item) || item.Class == ItemId.Key)
             return true;
+        // A base for a runeword her runes make (a 2-socket body armour for Stealth while she has Tal and Eth).
+        if (IsBase(item))
+            return true;
         // What the mercenary would wear instead of its own (a better polearm, helm or armour for an Act 2 guard), when it
         // is no use to the player.
         var forMercenary = mercenary is not null && IsMercenaryUpgrade(item, mercenary, mercenaryWears ?? []);
@@ -262,7 +274,11 @@ internal sealed class ItemRules(GameDatabase data)
         && (mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue) >= info.RequiredDexterity;
 
     /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
-    public double? MercenaryScore(Item item) => Score(item, CharacterClass.Barbarian);
+    public double? MercenaryScore(Item item) =>
+        Score(item, CharacterClass.Barbarian) is { } score
+            // An aura he carries (Insight's Meditation: mana back for her, fast): a lot, by its level.
+            ? score + item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15
+            : null;
 
     /// <summary>
     /// True when the mercenary can use and wear the item (identified) and it scores better than what it wears in that
@@ -320,7 +336,8 @@ internal sealed class ItemRules(GameDatabase data)
         item.Location == ItemLocation.Inventory && !IsKept(item) && !IsSupply(item) && item.Class != ItemId.Gold
         && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))
         && !IsUpgrade(item, player, equipped)
-        && !IsGoodCharm(item, player);
+        && !IsGoodCharm(item, player)
+        && !IsBase(item);
 
     /// <summary>True for a charm: its bonuses count while it is carried in the inventory.</summary>
     public bool IsCharm(Item item) => item.TypeCode is { } type && data.IsItemType(type, "char");

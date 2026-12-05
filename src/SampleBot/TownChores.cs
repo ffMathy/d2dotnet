@@ -81,6 +81,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             }
 
             bot.RecoverQuestItems();
+            bot.Runewords.LogMakeable();
             Identify();
             // Unique and set items in the stash that are of use now, taken out to be worn.
             StashPanel.TakeUpgrades(bot);
@@ -106,6 +107,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 WearUpgrades();
             // With gold to spare, the shops looked over now and then for something better to wear.
             if (InspectShops())
+            {
+                WearUpgrades();
+                GearMercenary();
+            }
+
+            // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
+            if (bot.Runewords.MakeAll())
             {
                 WearUpgrades();
                 GearMercenary();
@@ -603,6 +611,24 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                                        && !_refusedKinds.Contains((g.Class, mercenary.GetStat(StatId.Level) ?? 0))
                                        && (rules.MercenaryScore(g) ?? 0) >= HisWorn(rules.MercenarySlotOf(g, mercenary.Class)) + 5)
                         .GroupBy(g => rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => rules.MercenaryScore(g) ?? 0)!);
+                // A base for the best runeword her runes make, unless one as good is carried already.
+                var carriedPlan = Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0)
+                    .Select(i => bot.Runewords.BestFor(i)).OfType<Runewords.Plan>().Max(p => (double?)p.Gain) ?? 0;
+                var basePlan = goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && Runewords.Sockets(g) is > 0)
+                    .Select(g => bot.Runewords.BestFor(g)).OfType<Runewords.Plan>()
+                    .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
+                if (basePlan is not null)
+                {
+                    Runewords.RememberSockets(basePlan.Base);
+                    if (bot.Reader.ReadInventory().Gold >= Shop.RepairReserve * 2
+                        && Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
+                        && Shop.BuyThis(bot, ui, basePlan.Base))
+                    {
+                        bought = true;
+                        Bot.Log($"From {vendor}'s shop: a base for {basePlan}.");
+                    }
+                }
+
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {
                     if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve * 2

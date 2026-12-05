@@ -236,6 +236,8 @@ public sealed partial class GameReader
                     IsIdentified = (0x00000010 & flags) != 0,
                     IsBroken = (0x00000100 & flags) != 0,
                     IsRuneword = (0x04000000 & flags) != 0,
+                    // The set or unique row (item data +0x34; Sigon's Guard read 40, its row in setitems.txt).
+                    FileIndex = BinaryPrimitives.ReadInt32LittleEndian(unitData[0x34..]),
                     IsSocketed = (0x00000800 & flags) != 0,
                     IsHovered = hover is { } h && h.Is(UnitType.Item, id),
                     Stats = stats,

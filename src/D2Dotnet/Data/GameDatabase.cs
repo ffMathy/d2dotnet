@@ -39,6 +39,12 @@ public sealed class GameDatabase
     private readonly Lazy<GameTable<SkillId, SkillInfo>> _skills;
     private readonly Lazy<GameTable<string, SkillDescriptionInfo>> _skillDescriptions;
     private readonly Lazy<Localization> _localization;
+    private readonly Lazy<IReadOnlyDictionary<string, PropertyInfo>> _properties;
+    private readonly Lazy<IReadOnlyDictionary<string, StatId>> _statIds;
+    private readonly Lazy<IReadOnlyList<RunewordInfo>> _runewords;
+    private readonly Lazy<IReadOnlyDictionary<ItemId, GemInfo>> _gems;
+    private readonly Lazy<GameTable<int, SetItemInfo>> _setItems;
+    private readonly Lazy<GameTable<int, UniqueItemInfo>> _uniqueItems;
 
     /// <summary>A database over the game files of <paramref name="files"/>.</summary>
     /// <param name="files">The game files.</param>
@@ -59,6 +65,12 @@ public sealed class GameDatabase
         _skills = new(LoadSkills, Once);
         _skillDescriptions = new(LoadSkillDescriptions, Once);
         _localization = new(() => Localization.Create(Files, Language, this), Once);
+        _properties = new(LoadProperties, Once);
+        _statIds = new(LoadStatIds, Once);
+        _runewords = new(LoadRunewords, Once);
+        _gems = new(LoadGems, Once);
+        _setItems = new(LoadSetItems, Once);
+        _uniqueItems = new(LoadUniqueItems, Once);
     }
 
     /// <summary>The game files the tables are read from.</summary>
@@ -66,6 +78,86 @@ public sealed class GameDatabase
 
     /// <summary>The D2R language field of <see cref="Localization"/>.</summary>
     public string Language { get; }
+
+    /// <summary>properties.txt by code.</summary>
+    public IReadOnlyDictionary<string, PropertyInfo> Properties => _properties.Value;
+
+    /// <summary>itemstatcost.txt: each stat's name and id.</summary>
+    public IReadOnlyDictionary<string, StatId> StatIds => _statIds.Value;
+
+    /// <summary>runes.txt: the runewords.</summary>
+    public IReadOnlyList<RunewordInfo> Runewords => _runewords.Value;
+
+    /// <summary>gems.txt: what each gem and rune gives in a socket.</summary>
+    public IReadOnlyDictionary<ItemId, GemInfo> Gems => _gems.Value;
+
+    /// <summary>setitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
+    public GameTable<int, SetItemInfo> SetItems => _setItems.Value;
+
+    /// <summary>uniqueitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
+    public GameTable<int, UniqueItemInfo> UniqueItems => _uniqueItems.Value;
+
+    /// <summary>
+    /// The stats properties give, each at the point <paramref name="roll"/> of its range (0 its lowest, 1 its highest).
+    /// A skill named by its name is found by it; a property that sets no stat (a chance to cast, charges) gives none.
+    /// </summary>
+    public IReadOnlyList<Game.Stat> StatsOf(IEnumerable<ItemProperty> properties, double roll = 0.5)
+    {
+        var stats = new List<Game.Stat>();
+        foreach (var property in properties)
+        {
+            if (!Properties.TryGetValue(property.Code, out var info))
+                continue;
+            var value = (int)Math.Round(property.Min + (property.Max - property.Min) * roll);
+            var parameter = ParameterOf(property.Parameter);
+            foreach (var (function, statName, val) in info.Effects)
+            {
+                if (function == 7)
+                {
+                    // Enhanced damage: the item's own stat.
+                    stats.Add(new Game.Stat(StatId.EnhancedDamage, value));
+                    continue;
+                }
+
+                if (statName.Length == 0 || !StatIds.TryGetValue(statName, out var stat))
+                    continue;
+                switch (function)
+                {
+                    case 10 or 22:
+                        // A skill tab, a skill (a single skill, an aura, a skill of another class): the parameter is its layer.
+                        if (parameter is { } layer)
+                            stats.Add(new Game.Stat(stat, value, (ushort)layer));
+                        break;
+                    case 21:
+                        // A parameter from properties.txt's val column (the element of "+ to Fire Skills").
+                        stats.Add(new Game.Stat(stat, value, (ushort)(parameter ?? val)));
+                        break;
+                    case 17:
+                        // Per character level: the parameter is the value in eighths of a point.
+                        stats.Add(new Game.Stat(stat, parameter ?? value));
+                        break;
+                    case 11 or 12 or 19 or 24 or 36:
+                        // Chances to cast, random skills, charges: no lasting stat.
+                        break;
+                    default:
+                        stats.Add(new Game.Stat(stat, value));
+                        break;
+                }
+            }
+        }
+
+        return stats;
+    }
+
+    // A property's parameter: a number, or a skill's name.
+    private int? ParameterOf(string parameter)
+    {
+        if (parameter.Length == 0)
+            return null;
+        if (int.TryParse(parameter, out var number))
+            return number;
+        return Skills.FirstOrDefault(s => string.Equals(s.Name, parameter, StringComparison.OrdinalIgnoreCase)) is { } skill ? (int)skill.Id : null;
+    }
 
     /// <summary>levels.txt by <see cref="AreaId"/>.</summary>
     public GameTable<AreaId, LevelInfo> Levels => _levels.Value;
@@ -420,6 +512,118 @@ public sealed class GameDatabase
                 $"{t.Name}: row {row}, column '{t.Columns[column]}' has '{t.GetString(row, column)}', which is not a 16-bit skill id.");
         }
         return (SkillId)value;
+    }
+
+    private IReadOnlyDictionary<string, PropertyInfo> LoadProperties()
+    {
+        var t = GetRequiredTable("properties");
+        var code = t.GetRequiredColumnIndex("code");
+        var columns = Enumerable.Range(1, 7).Select(i => (Func: t.GetColumnIndex($"func{i}"), Stat: t.GetColumnIndex($"stat{i}"), Val: t.GetColumnIndex($"val{i}")))
+            .Where(c => c.Func >= 0).ToArray();
+        var properties = new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in GameRows(t, code))
+        {
+            var effects = columns.Where(c => !t.IsEmpty(r, c.Func))
+                .Select(c => (t.ParseInt32(r, c.Func), c.Stat < 0 ? "" : t.GetString(r, c.Stat), Optional(t, r, c.Val))).ToArray();
+            properties.TryAdd(t.GetString(r, code), new PropertyInfo(t.GetString(r, code), effects));
+        }
+
+        return properties;
+    }
+
+    private IReadOnlyDictionary<string, StatId> LoadStatIds()
+    {
+        var t = GetRequiredTable("itemstatcost");
+        int name = t.GetRequiredColumnIndex("Stat"), id = t.FindColumn("*ID", "ID");
+        var ids = new Dictionary<string, StatId>(StringComparer.OrdinalIgnoreCase);
+        var row = 0;
+        foreach (var r in GameRows(t, name))
+            ids.TryAdd(t.GetString(r, name), (StatId)(id >= 0 ? t.ParseInt32(r, id) : row++));
+        return ids;
+    }
+
+    // Properties from groups of columns named with a prefix and a number: "T1Code1", "T1Param1", "T1Min1", "T1Max1".
+    private static IReadOnlyList<ItemProperty> PropertiesOf(ExcelTable t, int row, Func<int, string> name, int count)
+    {
+        var properties = new List<ItemProperty>();
+        for (var i = 1; i <= count; i++)
+        {
+            int code = t.GetColumnIndex(name(i) + "Code"), param = t.GetColumnIndex(name(i) + "Param");
+            int min = t.GetColumnIndex(name(i) + "Min"), max = t.GetColumnIndex(name(i) + "Max");
+            if (code < 0 || t.IsEmpty(row, code))
+                continue;
+            properties.Add(new ItemProperty(t.GetString(row, code), param < 0 ? "" : t.GetString(row, param), Optional(t, row, min), Optional(t, row, max)));
+        }
+
+        return properties;
+    }
+
+    private IReadOnlyList<RunewordInfo> LoadRunewords()
+    {
+        var t = GetRequiredTable("runes");
+        int key = t.GetRequiredColumnIndex("Name"), name = t.FindColumn("*Rune Name", "Rune Name"), complete = t.GetColumnIndex("complete");
+        var types = Enumerable.Range(1, 6).Select(i => t.GetColumnIndex($"itype{i}")).Where(c => c >= 0).ToArray();
+        var excluded = Enumerable.Range(1, 3).Select(i => t.GetColumnIndex($"etype{i}")).Where(c => c >= 0).ToArray();
+        var runes = Enumerable.Range(1, 6).Select(i => t.GetColumnIndex($"Rune{i}")).Where(c => c >= 0).ToArray();
+        var byCode = _itemsByCode.Value;
+        return GameRows(t, key).Select(r => new RunewordInfo(
+            t.GetString(r, key),
+            name >= 0 ? t.GetString(r, name) : t.GetString(r, key),
+            Flag(t, r, complete),
+            types.Select(c => t.GetString(r, c)).Where(s => s.Length > 0).ToArray(),
+            excluded.Select(c => t.GetString(r, c)).Where(s => s.Length > 0).ToArray(),
+            runes.Select(c => t.GetString(r, c)).Where(s => s.Length > 0).Select(c => byCode.TryGetValue(c, out var item) ? item.Id : (ItemId)(-1)).ToArray(),
+            RunewordProperties(t, r).ToArray())).ToArray();
+    }
+
+    // runes.txt's T1Code1..T1Code7 (one prefix with the number after "Code").
+    private static IEnumerable<ItemProperty> RunewordProperties(ExcelTable t, int row)
+    {
+        for (var i = 1; i <= 7; i++)
+        {
+            int code = t.GetColumnIndex($"T1Code{i}"), param = t.GetColumnIndex($"T1Param{i}");
+            int min = t.GetColumnIndex($"T1Min{i}"), max = t.GetColumnIndex($"T1Max{i}");
+            if (code < 0 || t.IsEmpty(row, code))
+                continue;
+            yield return new ItemProperty(t.GetString(row, code), param < 0 ? "" : t.GetString(row, param), Optional(t, row, min), Optional(t, row, max));
+        }
+    }
+
+    private IReadOnlyDictionary<ItemId, GemInfo> LoadGems()
+    {
+        var t = GetRequiredTable("gems");
+        var code = t.GetRequiredColumnIndex("code");
+        var byCode = _itemsByCode.Value;
+        var gems = new Dictionary<ItemId, GemInfo>();
+        foreach (var r in GameRows(t, code))
+        {
+            if (!byCode.TryGetValue(t.GetString(r, code), out var item))
+                continue;
+            gems.TryAdd(item.Id, new GemInfo(item.Id,
+                PropertiesOf(t, r, i => $"weaponMod{i}", 3), PropertiesOf(t, r, i => $"helmMod{i}", 3), PropertiesOf(t, r, i => $"shieldMod{i}", 3)));
+        }
+
+        return gems;
+    }
+
+    private GameTable<int, SetItemInfo> LoadSetItems()
+    {
+        var t = GetRequiredTable("setitems");
+        int index = t.GetRequiredColumnIndex("index"), id = t.FindColumn("*ID", "ID"), set = t.GetColumnIndex("set"), item = t.GetColumnIndex("item");
+        var row = 0;
+        var records = GameRows(t, index).Select(r => new SetItemInfo(id >= 0 ? t.ParseInt32(r, id) : row++, t.GetString(r, index),
+            set < 0 ? "" : t.GetString(r, set), item < 0 ? "" : t.GetString(r, item))).ToArray();
+        return new GameTable<int, SetItemInfo>(records, s => s.Index);
+    }
+
+    private GameTable<int, UniqueItemInfo> LoadUniqueItems()
+    {
+        var t = GetRequiredTable("uniqueitems");
+        int index = t.GetRequiredColumnIndex("index"), id = t.FindColumn("*ID", "ID"), code = t.GetColumnIndex("code");
+        var row = 0;
+        var records = GameRows(t, index).Select(r => new UniqueItemInfo(id >= 0 ? t.ParseInt32(r, id) : row++, t.GetString(r, index),
+            code < 0 ? "" : t.GetString(r, code))).ToArray();
+        return new GameTable<int, UniqueItemInfo>(records, u => u.Index);
     }
 
     private GameTable<string, SkillDescriptionInfo> LoadSkillDescriptions()

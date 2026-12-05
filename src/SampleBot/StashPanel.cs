@@ -39,16 +39,24 @@ internal static class StashPanel
             : stashed.Where(i => bot.Items.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
                 .GroupBy(i => bot.Items.MercenarySlotOf(i, mercenary.Class)).Select(g => g.MaxBy(i => bot.Items.MercenaryScore(i) ?? 0)!);
         var wanted = forHer.Concat(forMercenary).DistinctBy(i => i.Id).ToList();
+        Take(bot, wanted, "of use now");
+    }
+
+    /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
+    public static bool Take(Bot bot, IReadOnlyList<Item> wanted, string why)
+    {
         if (wanted.Count == 0)
-            return;
+            return true;
         if (!Open(bot))
-            return;
+            return false;
+        var all = true;
         foreach (var item in wanted)
         {
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
             if (InventoryPanel.FreePlace(bot.Reader.ReadInventory().Items, width, height) is not { } place)
             {
                 Bot.Log($"No room to take the {item.Quality} {item.Class} from the stash.");
+                all = false;
                 continue;
             }
 
@@ -57,19 +65,24 @@ internal static class StashPanel
             {
                 bot.Failure($"Could not pick up the stashed {item.Quality} {item.Class}.");
                 bot.ClearCursor();
+                all = false;
                 continue;
             }
 
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
             if (Wait(() => bot.Reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Inventory), 2))
-                Bot.Log($"Took the {item.Quality} {item.Class} from the stash: of use now.");
+                Bot.Log($"Took the {item.Quality} {item.Class} from the stash: {why}.");
             else
+            {
                 bot.Failure($"Could not put the stashed {item.Quality} {item.Class} in the inventory.");
+                all = false;
+            }
         }
 
         bot.Proof("taken from the stash");
         bot.ClosePanels();
         bot.ClearCursor();
+        return all;
     }
 
     /// <summary>

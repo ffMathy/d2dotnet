@@ -279,3 +279,35 @@ public sealed record SkillInfo(SkillId Id, string Name, string CharacterClass, s
 /// <param name="ListRow">The <c>ListRow</c> column.</param>
 /// <param name="IconCel">The <c>IconCel</c> column.</param>
 public sealed record SkillDescriptionInfo(int Index, string Name, int Page, int Row, int Column, int ListRow, int IconCel);
+
+/// <summary>A property of an item, as the game data lists it (runes.txt, gems.txt...): a properties.txt code, its parameter and range.</summary>
+/// <param name="Code">The properties.txt code (<c>res-all</c>, <c>skill</c>, <c>cast2</c>...).</param>
+/// <param name="Parameter">The parameter (a skill's id or name, a skill tab...); empty for none.</param>
+/// <param name="Min">The lowest value it rolls.</param>
+/// <param name="Max">The highest value it rolls.</param>
+public sealed record ItemProperty(string Code, string Parameter, int Min, int Max);
+
+/// <summary>A properties.txt row: the stats a property code sets, with each one's function and value column.</summary>
+/// <param name="Code">The code.</param>
+/// <param name="Effects">Each stat it sets: the function (1 a plain value, 7 enhanced damage, 10 a skill tab, 17 per level, 21 a parameter from <c>val</c>, 22 a skill...), the itemstatcost.txt stat name (empty for functions with none) and the <c>val</c> column.</param>
+public sealed record PropertyInfo(string Code, IReadOnlyList<(int Function, string Stat, int Value)> Effects);
+
+/// <summary>A runeword (runes.txt).</summary>
+/// <param name="Key">The row's key (<c>Runeword37</c>).</param>
+/// <param name="Name">Its name (Leaf, Insight).</param>
+/// <param name="Enabled">True when it can be made (the <c>complete</c> column).</param>
+/// <param name="Types">The item types it goes in (itemtypes.txt codes; their sub-types too).</param>
+/// <param name="ExcludedTypes">The item types it does not go in.</param>
+/// <param name="Runes">Its runes, in the order they are socketed.</param>
+/// <param name="Properties">Its own properties (the runes' socket bonuses come on top: <see cref="GemInfo"/>).</param>
+public sealed record RunewordInfo(string Key, string Name, bool Enabled, IReadOnlyList<string> Types, IReadOnlyList<string> ExcludedTypes,
+    IReadOnlyList<ItemId> Runes, IReadOnlyList<ItemProperty> Properties);
+
+/// <summary>What a gem or rune gives in a socket (gems.txt): in a weapon, in a helm or body armour, in a shield.</summary>
+public sealed record GemInfo(ItemId Item, IReadOnlyList<ItemProperty> Weapon, IReadOnlyList<ItemProperty> Helm, IReadOnlyList<ItemProperty> Shield);
+
+/// <summary>A set item (setitems.txt) by its index, which the item's data holds.</summary>
+public sealed record SetItemInfo(int Index, string Name, string Set, string Code);
+
+/// <summary>A unique item (uniqueitems.txt) by its index, which the item's data holds.</summary>
+public sealed record UniqueItemInfo(int Index, string Name, string Code);

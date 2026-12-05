@@ -1,0 +1,209 @@
+using D2Dotnet;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+/// <summary>
+/// The runewords her runes can make, and what each would be worth: every runeword of the game data (runes.txt) whose
+/// runes she owns (carried, stashed, in the cube), made up as an item (its base, its own properties, and the runes'
+/// socket bonuses from gems.txt, at the middle of their ranges) and weighed like any gear: what her worn set, or the
+/// mercenary's, gains with it. A normal or superior item with as many empty sockets as a runeword has runes is a base
+/// for it: picked up, kept and bought when the runeword would be a clear upgrade, and the runes put in, in their order.
+/// </summary>
+internal sealed class Runewords(Bot bot)
+{
+    /// <summary>What a runeword must add (to her set, or the mercenary's score) to be made: about this much life's worth.</summary>
+    public const double WorthMaking = 8;
+
+    // Socket counts read at purchase or on the ground (a carried item's socket count does not always read).
+    private static readonly Dictionary<UnitId, int> KnownSockets = [];
+
+    private DateTime _loggedAt = DateTime.MinValue;
+
+    /// <summary>The runes she owns and can use: carried, stashed or in the cube (not those in sockets), by kind.</summary>
+    public Dictionary<ItemId, int> OwnedRunes(IReadOnlyList<Item>? items = null) =>
+        (items ?? bot.Reader.ReadInventory().Items)
+        .Where(i => ItemRules.IsRune(i) && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Cube)
+        .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
+
+    /// <summary>The enabled runewords whose runes she owns, every one as many times as the runes allow at least once.</summary>
+    public IReadOnlyList<RunewordInfo> Makeable(IReadOnlyDictionary<ItemId, int> owned) =>
+        bot.Data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0
+                                      && r.Runes.GroupBy(x => x).All(g => owned.GetValueOrDefault(g.Key) >= g.Count())).ToList();
+
+    /// <summary>How many sockets the item has (null when it does not read).</summary>
+    public static int? Sockets(Item item) =>
+        item.GetStat(StatId.NumSockets) is { } sockets ? sockets : KnownSockets.TryGetValue(item.Id, out var known) ? known : null;
+
+    /// <summary>Remembers an item's socket count (from a shop or the ground, where it reads) for when it is carried.</summary>
+    public static void RememberSockets(Item item)
+    {
+        if (item.GetStat(StatId.NumSockets) is { } sockets)
+            KnownSockets[item.Id] = sockets;
+    }
+
+    /// <summary>True when the item can take the runeword: a normal or superior item (not a runeword, not magic) of its types, with as many sockets as it has runes.</summary>
+    public bool Fits(RunewordInfo runeword, Item item) =>
+        item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && item.TypeCode is { } type
+        && Sockets(item) == runeword.Runes.Count
+        && runeword.Types.Any(t => bot.Data.IsItemType(type, t))
+        && !runeword.ExcludedTypes.Any(t => bot.Data.IsItemType(type, t));
+
+    /// <summary>
+    /// The item the runeword makes in the base: the base's own stats (defense, damage), the runeword's properties and
+    /// the runes' bonuses for its kind (weapon, shield, else helm and armour), each at the middle of its range.
+    /// </summary>
+    public Item Made(RunewordInfo runeword, Item @base)
+    {
+        var slot = bot.Items.SlotOf(@base);
+        var bonuses = runeword.Runes.SelectMany(r => bot.Data.Gems.TryGetValue(r, out var gem)
+            ? slot == Slot.Weapon ? gem.Weapon : slot == Slot.Shield ? gem.Shield : gem.Helm
+            : []);
+        var added = bot.Data.StatsOf(runeword.Properties.Concat(bonuses));
+        var stats = @base.Stats.Where(s => s.Id != StatId.NumSockets).Concat(added)
+            .GroupBy(s => (s.Id, s.Layer)).Select(g => new Stat(g.Key.Id, g.Sum(s => s.Value), g.Key.Layer)).ToList();
+        // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
+        if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FirstOrDefault(s => s.Id == StatId.Defense) is { } defense)
+            stats[stats.IndexOf(defense)] = defense with { Value = defense.Value * (100 + more.Value) / 100 };
+        return @base with { IsRuneword = true, IsIdentified = true, Stats = new StatList(stats) };
+    }
+
+    /// <summary>A runeword plan: the runeword, the base, what it adds, and for whom.</summary>
+    public sealed record Plan(RunewordInfo Runeword, Item Base, double Gain, bool ForMercenary)
+    {
+        public override string ToString() =>
+            $"{Runeword.Name} ({string.Join(" ", Runeword.Runes.Select(r => r.ToString().Replace("Rune", "")))}) in a {Base.Class}"
+            + $" for {(ForMercenary ? "the mercenary" : "her")}, {Gain:+0;-0}";
+    }
+
+    /// <summary>The best runeword for a base with the runes owned (for her, or the mercenary), or null when none is worth making.</summary>
+    public Plan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null)
+    {
+        owned ??= OwnedRunes();
+        var player = bot.Player();
+        var inventory = bot.Reader.ReadInventory();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+        var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        Plan? best = null;
+        foreach (var runeword in Makeable(owned).Where(r => Fits(r, @base)))
+        {
+            var made = Made(runeword, @base);
+            // (An upgrade as any item is: a shield is none while a two-handed staff is worn; Ancients' Pledge came first.)
+            if (bot.Items.IsUpgrade(made, player, equipped, margin: WorthMaking) && bot.Items.Gain(made, player, equipped) is { } gain
+                && gain > (best?.Gain ?? WorthMaking))
+                best = new Plan(runeword, @base, gain, ForMercenary: false);
+            if (mercenary is not null && bot.Items.IsMercenaryUpgrade(made, mercenary, wears))
+            {
+                var slot = bot.Items.MercenarySlotOf(made, mercenary.Class);
+                var his = wears.Where(w => bot.Items.MercenarySlotOf(w, mercenary.Class) == slot).Select(w => bot.Items.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
+                var mercenaryGain = (bot.Items.MercenaryScore(made) ?? 0) - his;
+                if (mercenaryGain > (best?.Gain ?? WorthMaking))
+                    best = new Plan(runeword, @base, mercenaryGain, ForMercenary: true);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>True when the item is a base worth keeping: a runeword the runes owned make in it would be a clear upgrade.</summary>
+    public bool IsWorthyBase(Item item) =>
+        item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && Sockets(item) is > 0 && BestFor(item) is not null;
+
+    /// <summary>
+    /// Logs the runewords the runes owned can make (at most every ten minutes): each with its runes and stats as made
+    /// up, so what the bot thinks of them shows.
+    /// </summary>
+    public void LogMakeable()
+    {
+        if (DateTime.UtcNow - _loggedAt < TimeSpan.FromMinutes(10))
+            return;
+        _loggedAt = DateTime.UtcNow;
+        var owned = OwnedRunes();
+        var makeable = Makeable(owned);
+        Bot.Log($"Runes owned: {string.Join(", ", owned.OrderByDescending(r => r.Value).Select(r => $"{r.Value} {r.Key.ToString().Replace("Rune", "")}"))}. "
+                + $"Runewords they make: {(makeable.Count == 0 ? "none" : string.Join("; ", makeable.Select(Describe)))}.");
+    }
+
+    private string Describe(RunewordInfo runeword) =>
+        $"{runeword.Name} ({string.Join(" ", runeword.Runes.Select(r => r.ToString().Replace("Rune", "")))}) in {string.Join("/", runeword.Types)}: "
+        + string.Join(", ", bot.Data.StatsOf(runeword.Properties).Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
+
+    /// <summary>
+    /// In town: every carried base whose best runeword is worth making gets it: the runes taken from the stash, put in
+    /// in order (a rune picked up and put on the base), then worn by the usual upgrade checks. True when one was made.
+    /// </summary>
+    public bool MakeAll()
+    {
+        var made = false;
+        for (var round = 0; round < 4; round++)
+        {
+            var carried = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            var plan = carried.Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Sockets(i) is > 0)
+                .Select(i => BestFor(i)).OfType<Plan>().MaxBy(p => p.Gain);
+            if (plan is null)
+                return made;
+            Bot.Log($"Runeword: making {plan}.");
+            if (!Make(plan))
+                return made;
+            made = true;
+        }
+
+        return made;
+    }
+
+    private bool Make(Plan plan)
+    {
+        // The runes into the inventory: those carried first, the rest from the stash.
+        var items = bot.Reader.ReadInventory().Items;
+        var carried = items.Where(i => i.Location == ItemLocation.Inventory && ItemRules.IsRune(i)).ToList();
+        var fromStash = new List<Item>();
+        foreach (var group in plan.Runeword.Runes.GroupBy(r => r))
+        {
+            var missing = group.Count() - carried.Count(i => i.Class == group.Key);
+            fromStash.AddRange(items.Where(i => i.Location == ItemLocation.Stash && i.Class == group.Key).Take(Math.Max(0, missing)));
+        }
+
+        if (fromStash.Count > 0 && !StashPanel.Take(bot, fromStash, $"for {plan.Runeword.Name}"))
+        {
+            bot.Failure($"Runeword: could not take the runes for {plan.Runeword.Name} from the stash.");
+            return false;
+        }
+
+        var ui = bot.Ui;
+        foreach (var rune in plan.Runeword.Runes)
+        {
+            var inventory = bot.Reader.ReadInventory().Items;
+            if (inventory.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == rune) is not { } stone
+                || inventory.FirstOrDefault(i => i.Id == plan.Base.Id && i.Location == ItemLocation.Inventory) is not { } @base)
+            {
+                bot.Failure($"Runeword: no {rune} or base to socket for {plan.Runeword.Name}.");
+                return false;
+            }
+
+            bot.ClosePanels();
+            InventoryPanel.Open(bot);
+            ui.ClickRightPanel(InventoryPanel.CentreOf(stone));
+            Thread.Sleep(400);
+            ui.ClickRightPanel(InventoryPanel.CentreOf(@base));
+            Thread.Sleep(600);
+            bot.ClearCursor();
+            if (bot.Reader.ReadInventory().Items.Any(i => i.Id == stone.Id && i.Location == ItemLocation.Socket))
+                Bot.Log($"Runeword: {rune} is in the {@base.Class}.");
+            else
+            {
+                bot.Failure($"Runeword: {rune} did not go into the {@base.Class}.");
+                bot.ClosePanels();
+                return false;
+            }
+        }
+
+        bot.ClosePanels();
+        var done = bot.Reader.ReadInventory().Items.Any(i => i.Id == plan.Base.Id && i.IsRuneword);
+        if (done)
+            Bot.Log($"Runeword: {plan.Runeword.Name} is made.");
+        else
+            bot.Failure($"Runeword: the {plan.Base.Class} is no runeword after the runes of {plan.Runeword.Name}.");
+        bot.Proof(done ? $"{plan.Runeword.Name} made" : $"{plan.Runeword.Name} not made");
+        return done;
+    }
+}

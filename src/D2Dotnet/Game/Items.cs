@@ -144,6 +144,12 @@ public sealed record Item
     /// </summary>
     public bool IsBroken { get; init; }
 
+    /// <summary>
+    /// For a set or unique item, its row index in setitems.txt or uniqueitems.txt (see
+    /// <see cref="Data.GameDatabase.SetItems"/>, <see cref="Data.GameDatabase.UniqueItems"/>); otherwise meaningless.
+    /// </summary>
+    public int FileIndex { get; init; }
+
     /// <summary>True for a runeword.</summary>
     public bool IsRuneword { get; init; }
 
