@@ -612,6 +612,26 @@ if (Environment.GetEnvironmentVariable("D2_GEAR") == "1")
                               : ""));
     }
 
+    {
+        // The set items she owns, set by set: what each set's pieces together would add with their bonuses.
+        var gearPlayer = bot.Player();
+        var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var owned = reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
+        foreach (var set in owned.Concat(worn).Where(i => i.Quality == ItemQuality.Set && game.Data.SetItems.Find(i.FileIndex) is not null)
+                     .GroupBy(i => game.Data.SetItems.Find(i.FileIndex)!.Set))
+        {
+            var pieces = set.ToList();
+            var bonuses = game.Data.StatsOf(game.Data.SetBonuses(pieces.Select(i => i.FileIndex)));
+            var wearable = pieces.Where(i => i.Location != ItemLocation.Equipped && bot.Items.CanWear(gearPlayer, i)).ToList();
+            Console.WriteLine($"Set {set.Key}: {string.Join(", ", pieces.Select(i => $"{game.Data.SetItems.Find(i.FileIndex)!.Name} ({i.Location}{(i.Location == ItemLocation.Equipped || bot.Items.CanWear(gearPlayer, i) ? "" : ", cannot wear")})"))}; "
+                              + $"bonuses together: {(bonuses.Count == 0 ? "none" : string.Join(", ", bonuses.Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}")))}"
+                              + (wearable.Count > 0 ? $"; wearing the wearable ones: the set {bot.Items.GainOf(wearable, gearPlayer, worn)?.ToString("+0;-0") ?? "cannot (a shield with a two-handed weapon)"}" : ""));
+        }
+
+        var group = bot.Items.SetGroup(gearPlayer, worn, owned);
+        Console.WriteLine(group.Count == 0 ? "No set group worth wearing together." : $"Set group worth wearing together: {string.Join(", ", group.Select(i => game.Data.SetItems.Find(i.FileIndex)?.Name))}, the set {bot.Items.GainOf(group, gearPlayer, worn):+0;-0}.");
+    }
+
     var needs = bot.Items.NeedsOf(bot.Player().Class);
     Console.WriteLine($"Needs: skills {string.Join(", ", needs.Skills.Select(k => $"{k.Key}={k.Value}"))}; tabs {string.Join(", ", needs.SkillTabs.Select(k => $"{k.Key}={k.Value}"))}.");
     return 0;

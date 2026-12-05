@@ -14,8 +14,53 @@ internal sealed class Runewords(Bot bot)
     /// <summary>What a runeword must add (to her set, or the mercenary's score) to be made: about this much life's worth.</summary>
     public const double WorthMaking = 8;
 
-    // Socket counts read at purchase or on the ground (a carried item's socket count does not always read).
-    private static readonly Dictionary<UnitId, int> KnownSockets = [];
+    // Socket counts read at purchase or on the ground (a carried item's socket count does not always read), by the
+    // item's fingerprint (its unit id changes with every game), kept in a file so a restart keeps its bases.
+    private static readonly string SocketsFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "known-sockets.txt");
+
+    private static readonly Dictionary<string, int> KnownSockets = LoadSockets();
+
+    /// <summary>
+    /// What tells an item apart across games: its kind, quality, ethereal flag and its stats (but the socket count, which
+    /// may not read, and durability, which wears).
+    /// </summary>
+    public static string Fingerprint(Item item) =>
+        $"{item.Class}|{item.Quality}|{(item.IsEthereal ? "eth" : "")}|"
+        + string.Join(",", item.Stats.Concat(item.BaseStats)
+            .Where(s => s.Id is not (StatId.NumSockets or StatId.Durability or StatId.MaxDurability or StatId.Quantity))
+            .Select(s => $"{(int)s.Id}.{s.Layer}={s.Value}").Distinct().Order(StringComparer.Ordinal));
+
+    private static Dictionary<string, int> LoadSockets()
+    {
+        var known = new Dictionary<string, int>();
+        try
+        {
+            foreach (var line in File.Exists(SocketsFile) ? File.ReadAllLines(SocketsFile) : [])
+            {
+                var at = line.LastIndexOf('=');
+                if (at > 0 && int.TryParse(line[(at + 1)..], out var sockets))
+                    known[line[..at]] = sockets;
+            }
+        }
+        catch (IOException)
+        {
+        }
+
+        return known;
+    }
+
+    private static void SaveSockets()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SocketsFile)!);
+            File.WriteAllLines(SocketsFile, KnownSockets.Select(k => $"{k.Key}={k.Value}"));
+        }
+        catch (IOException)
+        {
+        }
+    }
 
     private DateTime _loggedAt = DateTime.MinValue;
 
@@ -31,14 +76,29 @@ internal sealed class Runewords(Bot bot)
                                       && r.Runes.GroupBy(x => x).All(g => owned.GetValueOrDefault(g.Key) >= g.Count())).ToList();
 
     /// <summary>How many sockets the item has (null when it does not read).</summary>
-    public static int? Sockets(Item item) =>
-        item.GetStat(StatId.NumSockets) is { } sockets ? sockets : KnownSockets.TryGetValue(item.Id, out var known) ? known : null;
-
-    /// <summary>Remembers an item's socket count (from a shop or the ground, where it reads) for when it is carried.</summary>
-    public static void RememberSockets(Item item)
+    public static int? Sockets(Item item)
     {
         if (item.GetStat(StatId.NumSockets) is { } sockets)
-            KnownSockets[item.Id] = sockets;
+        {
+            // Read now: kept for when it does not (only normal and superior items: bases).
+            if (item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword)
+                RememberSockets(item);
+            return sockets;
+        }
+
+        return KnownSockets.TryGetValue(Fingerprint(item), out var known) ? known : null;
+    }
+
+    /// <summary>Remembers an item's socket count (from a shop or the ground, where it reads) for when it is carried, across restarts.</summary>
+    public static void RememberSockets(Item item)
+    {
+        if (item.GetStat(StatId.NumSockets) is not { } sockets)
+            return;
+        var key = Fingerprint(item);
+        if (KnownSockets.TryGetValue(key, out var known) && known == sockets)
+            return;
+        KnownSockets[key] = sockets;
+        SaveSockets();
     }
 
     /// <summary>True when the item can take the runeword: a normal or superior item (not a runeword, not magic) of its types, with as many sockets as it has runes.</summary>

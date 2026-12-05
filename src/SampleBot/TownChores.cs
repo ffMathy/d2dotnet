@@ -92,6 +92,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Repair();
             LeafQuest.Wear(bot);
             WearUpgrades();
+            // Set items that pay only together (Sigon's pieces with their set bonuses): worn as a group.
+            if (WearSetGroup())
+                WearUpgrades();
             GearMercenary();
             // Unique and set items of no use now: into the stash, never sold.
             StashPanel.StoreTreasures(bot);
@@ -845,7 +848,45 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             var upgrade = Carried().Where(i => rules.IsUpgrade(i, player, equipped)).MaxBy(i => rules.Gain(i, player, equipped));
             if (upgrade is null)
                 return;
+            if (!Wear(upgrade))
+                return;
+        }
+    }
 
+    /// <summary>
+    /// Set items worth wearing together (their bonuses), though no one of them is alone: taken from the stash and worn,
+    /// all of the group. True when the group is worn.
+    /// </summary>
+    public bool WearSetGroup()
+    {
+        var player = bot.Player();
+        var inventory = bot.Reader.ReadInventory();
+        var equipped = Equipped();
+        var owned = inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
+        var group = rules.SetGroup(player, equipped, owned);
+        if (group.Count == 0)
+            return false;
+        var gain = rules.GainOf(group, player, equipped) ?? 0;
+        Bot.Log($"Set items worth wearing together (the set {gain:+0;-0} with them, with their set bonuses): {string.Join(", ", group.Select(i => bot.Data.SetItems.Find(i.FileIndex)?.Name ?? i.Class.ToString()))}.");
+        var stashed = group.Where(i => i.Location == ItemLocation.Stash).ToList();
+        if (stashed.Count > 0 && !StashPanel.Take(bot, stashed, "to wear with the rest of its set"))
+            return false;
+        foreach (var piece in group)
+        {
+            if (Carried().FirstOrDefault(i => i.Id == piece.Id) is not { } carried || !Wear(carried))
+                return false;
+        }
+
+        bot.Proof("set items worn together");
+        return true;
+    }
+
+    /// <summary>Wears the carried item: picks it up, clicks its slot, and puts what comes off back where it was. True when worn.</summary>
+    private bool Wear(Item upgrade)
+    {
+        {
+            var player = bot.Player();
+            var equipped = Equipped();
             var slot = rules.SlotOf(upgrade);
             var replaced = rules.Replaces(upgrade, player, equipped);
             var rect = slot == Slot.Ring ? RingRects[RingIndex(replaced, equipped)] : SlotRects[slot];
@@ -854,7 +895,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))
             {
                 bot.Failure($"Could not pick up {upgrade.Class} to wear it.");
-                return;
+                return false;
             }
 
             ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
@@ -862,7 +903,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             {
                 bot.Failure($"Could not wear {upgrade.Class}; putting it back.");
                 ui.ClickRightPanel(CentreOf(upgrade));
-                return;
+                StowCursorItem();
+                return false;
             }
 
             // What came off is on the cursor: back into the inventory, where the upgrade was.
@@ -877,6 +919,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             {
                 Bot.Log($"Wearing {upgrade.Quality} {upgrade.Class}.");
             }
+
+            return true;
         }
     }
 

@@ -307,7 +307,27 @@ public sealed record RunewordInfo(string Key, string Name, bool Enabled, IReadOn
 public sealed record GemInfo(ItemId Item, IReadOnlyList<ItemProperty> Weapon, IReadOnlyList<ItemProperty> Helm, IReadOnlyList<ItemProperty> Shield);
 
 /// <summary>A set item (setitems.txt) by its index, which the item's data holds.</summary>
-public sealed record SetItemInfo(int Index, string Name, string Set, string Code);
+/// <param name="Index">Its row (the item's <see cref="Game.Item.FileIndex"/>).</param>
+/// <param name="Name">Its name (Sigon's Guard).</param>
+/// <param name="Set">Its set's name (Sigon's Complete Steel).</param>
+/// <param name="Code">Its base item's code.</param>
+public sealed record SetItemInfo(int Index, string Name, string Set, string Code)
+{
+    /// <summary>Its own properties (prop1 to prop9), which it has worn alone.</summary>
+    public IReadOnlyList<ItemProperty> Properties { get; init; } = [];
+
+    /// <summary>
+    /// Its bonuses with more of the set worn (aprop1 to aprop5): each with the number of the set's items worn it needs
+    /// (aprop1 two, aprop2 three...).
+    /// </summary>
+    public IReadOnlyList<(int Worn, ItemProperty Property)> Bonuses { get; init; } = [];
+}
+
+/// <summary>A set (sets.txt): its bonuses for some of its items worn, and for all of them.</summary>
+/// <param name="Name">Its name (the <c>index</c> column, which setitems.txt's <c>set</c> names).</param>
+/// <param name="Partial">Its bonuses for a number of its items worn (PCode2a: two...).</param>
+/// <param name="Full">Its bonuses with every item of it worn (FCode1 to FCode8).</param>
+public sealed record SetInfo(string Name, IReadOnlyList<(int Worn, ItemProperty Property)> Partial, IReadOnlyList<ItemProperty> Full);
 
 /// <summary>A unique item (uniqueitems.txt) by its index, which the item's data holds.</summary>
 public sealed record UniqueItemInfo(int Index, string Name, string Code);

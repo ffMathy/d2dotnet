@@ -45,6 +45,7 @@ public sealed class GameDatabase
     private readonly Lazy<IReadOnlyDictionary<ItemId, GemInfo>> _gems;
     private readonly Lazy<GameTable<int, SetItemInfo>> _setItems;
     private readonly Lazy<GameTable<int, UniqueItemInfo>> _uniqueItems;
+    private readonly Lazy<GameTable<string, SetInfo>> _sets;
 
     /// <summary>A database over the game files of <paramref name="files"/>.</summary>
     /// <param name="files">The game files.</param>
@@ -71,6 +72,7 @@ public sealed class GameDatabase
         _gems = new(LoadGems, Once);
         _setItems = new(LoadSetItems, Once);
         _uniqueItems = new(LoadUniqueItems, Once);
+        _sets = new(LoadSets, Once);
     }
 
     /// <summary>The game files the tables are read from.</summary>
@@ -93,6 +95,34 @@ public sealed class GameDatabase
 
     /// <summary>setitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
     public GameTable<int, SetItemInfo> SetItems => _setItems.Value;
+
+    /// <summary>sets.txt by name.</summary>
+    public GameTable<string, SetInfo> Sets => _sets.Value;
+
+    /// <summary>
+    /// The bonuses of set items worn together, beyond each one's own properties: each item's for the number of its set's
+    /// items worn, and each set's for that number (and its full bonus when all of its items are worn). Items of no set
+    /// give none; an item counts once.
+    /// </summary>
+    /// <param name="worn">The worn set items' <see cref="SetItemInfo.Index"/>es.</param>
+    public IReadOnlyList<ItemProperty> SetBonuses(IEnumerable<int> worn)
+    {
+        var bonuses = new List<ItemProperty>();
+        var items = worn.Distinct().Select(i => SetItems.Find(i)).OfType<SetItemInfo>().ToList();
+        foreach (var set in items.GroupBy(i => i.Set))
+        {
+            var count = set.Count();
+            foreach (var item in set)
+                bonuses.AddRange(item.Bonuses.Where(b => b.Worn <= count).Select(b => b.Property));
+            if (Sets.Find(set.Key) is not { } info)
+                continue;
+            bonuses.AddRange(info.Partial.Where(b => b.Worn <= count).Select(b => b.Property));
+            if (count >= SetItems.Count(i => i.Set == set.Key))
+                bonuses.AddRange(info.Full);
+        }
+
+        return bonuses;
+    }
 
     /// <summary>uniqueitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
     public GameTable<int, UniqueItemInfo> UniqueItems => _uniqueItems.Value;
@@ -612,8 +642,40 @@ public sealed class GameDatabase
         int index = t.GetRequiredColumnIndex("index"), id = t.FindColumn("*ID", "ID"), set = t.GetColumnIndex("set"), item = t.GetColumnIndex("item");
         var row = 0;
         var records = GameRows(t, index).Select(r => new SetItemInfo(id >= 0 ? t.ParseInt32(r, id) : row++, t.GetString(r, index),
-            set < 0 ? "" : t.GetString(r, set), item < 0 ? "" : t.GetString(r, item))).ToArray();
+            set < 0 ? "" : t.GetString(r, set), item < 0 ? "" : t.GetString(r, item))
+        {
+            Properties = Group(t, r, Enumerable.Range(1, 9).Select(i => ($"prop{i}", $"par{i}", $"min{i}", $"max{i}"))),
+            // aprop1 with two of the set worn, aprop2 with three...
+            Bonuses = Enumerable.Range(1, 5).SelectMany(n => new[] { "a", "b" }.SelectMany(x =>
+                Group(t, r, [($"aprop{n}{x}", $"apar{n}{x}", $"amin{n}{x}", $"amax{n}{x}")]).Select(p => (n + 1, p)))).ToArray(),
+        }).ToArray();
         return new GameTable<int, SetItemInfo>(records, s => s.Index);
+    }
+
+    private GameTable<string, SetInfo> LoadSets()
+    {
+        var t = GetRequiredTable("sets");
+        var name = t.GetRequiredColumnIndex("index");
+        var records = GameRows(t, name).Select(r => new SetInfo(t.GetString(r, name),
+            Enumerable.Range(2, 4).SelectMany(n => new[] { "a", "b" }.SelectMany(x =>
+                Group(t, r, [($"PCode{n}{x}", $"PParam{n}{x}", $"PMin{n}{x}", $"PMax{n}{x}")]).Select(p => (n, p)))).ToArray(),
+            Group(t, r, Enumerable.Range(1, 8).Select(i => ($"FCode{i}", $"FParam{i}", $"FMin{i}", $"FMax{i}"))))).ToArray();
+        return new GameTable<string, SetInfo>(records, s => s.Name, StringComparer.Ordinal);
+    }
+
+    // Properties from named column groups (code, parameter, min, max), the empty ones left out.
+    private static IReadOnlyList<ItemProperty> Group(ExcelTable t, int row, IEnumerable<(string Code, string Param, string Min, string Max)> columns)
+    {
+        var properties = new List<ItemProperty>();
+        foreach (var (codeName, paramName, minName, maxName) in columns)
+        {
+            int code = t.GetColumnIndex(codeName), param = t.GetColumnIndex(paramName), min = t.GetColumnIndex(minName), max = t.GetColumnIndex(maxName);
+            if (code < 0 || t.IsEmpty(row, code))
+                continue;
+            properties.Add(new ItemProperty(t.GetString(row, code), param < 0 ? "" : t.GetString(row, param), Optional(t, row, min), Optional(t, row, max)));
+        }
+
+        return properties;
     }
 
     private GameTable<int, UniqueItemInfo> LoadUniqueItems()

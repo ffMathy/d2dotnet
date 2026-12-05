@@ -158,14 +158,86 @@ internal sealed class ItemRules(GameDatabase data)
     {
         if (Score(item, player.Class) is null)
             return null;
-        var needs = Needs(player.Class);
-        var worn = equipped.Where(e => !IsBroken(e)).ToList();
-        var replaced = Replaces(item, player, equipped);
-        var alsoRemoved = SlotOf(item) == Slot.Weapon && item.Info?.IsTwoHanded == true
-            ? equipped.Where(e => SlotOf(e) == Slot.Shield).ToList()
-            : [];
-        return GearValue.Gain(item, worn, needs, replaced is { } r && !IsBroken(r) ? r : null, alsoRemoved)
-               + Extra(item) - (replaced is null ? 0 : Extra(replaced)) - alsoRemoved.Sum(Extra);
+        return GainOf([item], player, equipped);
+    }
+
+    /// <summary>
+    /// The value of a worn set: <see cref="GearValue"/> over the items and the bonuses of the set items worn together
+    /// (an item's own bonuses for the number of its set worn, the set's, and its full bonus), plus belts' rows and
+    /// runewords. (Sigon's Guard, Wrap and Gage together give more than each alone.)
+    /// </summary>
+    public double ValueOf(IReadOnlyCollection<Item> worn, CharacterClass characterClass)
+    {
+        var items = worn.Where(e => !IsBroken(e)).ToList();
+        var value = items.Sum(Extra);
+        if (SetBonus(items) is { } bonus)
+            items.Add(bonus);
+        return GearValue.Of(items, Needs(characterClass)) + value;
+    }
+
+    /// <summary>The bonuses of the set items among the items, as one made-up item (null for none).</summary>
+    public Item? SetBonus(IEnumerable<Item> items)
+    {
+        var properties = data.SetBonuses(items.Where(i => i.Quality == ItemQuality.Set && i.IsIdentified).Select(i => i.FileIndex));
+        return properties.Count == 0 ? null : new Item { Id = new UnitId(0xFFFF_FFFE), IsIdentified = true, Stats = new StatList(data.StatsOf(properties)) };
+    }
+
+    /// <summary>
+    /// What wearing the items together adds to what is worn (each in place of what is in its slot; a two-handed weapon
+    /// takes the shield off; a shield cannot go with a two-handed weapon: null). Set bonuses count.
+    /// </summary>
+    public double? GainOf(IReadOnlyList<Item> incoming, MainPlayer player, IReadOnlyList<Item> equipped)
+    {
+        var after = equipped.ToList();
+        foreach (var item in incoming)
+        {
+            var slot = SlotOf(item);
+            if (slot == Slot.None)
+                return null;
+            if (slot == Slot.Weapon && item.Info?.IsTwoHanded == true)
+                after.RemoveAll(e => SlotOf(e) == Slot.Shield);
+            if (slot == Slot.Shield && after.Any(e => SlotOf(e) == Slot.Weapon && e.Info?.IsTwoHanded == true))
+                return null;
+            if (Replaces(item, player, after) is { } replaced)
+                after.Remove(replaced);
+            after.Add(item);
+        }
+
+        return ValueOf(after, player.Class) - ValueOf(equipped, player.Class);
+    }
+
+    /// <summary>
+    /// Set items that are worth wearing together though not one by one (their bonuses together): the best group of
+    /// the set items she owns and can wear (carried or stashed), for each set with two or more of its items at hand,
+    /// whose gain together beats each one's alone by <paramref name="margin"/>. Empty for none.
+    /// </summary>
+    public IReadOnlyList<Item> SetGroup(MainPlayer player, IReadOnlyList<Item> equipped, IEnumerable<Item> owned, double margin = 8)
+    {
+        var candidates = owned.Where(i => i.Quality == ItemQuality.Set && i.IsIdentified && !equipped.Any(e => e.Id == i.Id)
+                                          && SlotOf(i) != Slot.None && CanWear(player, i) && data.SetItems.Find(i.FileIndex) is not null).ToList();
+        IReadOnlyList<Item> best = [];
+        var bestGain = 0.0;
+        foreach (var set in candidates.GroupBy(i => data.SetItems.Find(i.FileIndex)!.Set))
+        {
+            var worn = equipped.Count(e => e.Quality == ItemQuality.Set && data.SetItems.Find(e.FileIndex)?.Set == set.Key);
+            var pieces = set.DistinctBy(i => i.FileIndex).Take(8).ToList();
+            if (pieces.Count + worn < 2)
+                continue;
+            // Every group of the pieces (a set has at most six): one per slot, two rings at most.
+            for (var mask = 1; mask < 1 << pieces.Count; mask++)
+            {
+                var group = pieces.Where((_, i) => (mask & (1 << i)) != 0).ToList();
+                if (group.GroupBy(SlotOf).Any(g => g.Count() > (g.Key == Slot.Ring ? 2 : 1)))
+                    continue;
+                if (GainOf(group, player, equipped) is not { } gain)
+                    continue;
+                var alone = group.Max(i => GainOf([i], player, equipped) ?? double.MinValue);
+                if (gain > bestGain && gain > alone + margin && gain > margin)
+                    (best, bestGain) = (group, gain);
+            }
+        }
+
+        return best;
     }
 
     /// <summary>True when the item wears out and has no durability left (a broken item does nothing worn).</summary>
