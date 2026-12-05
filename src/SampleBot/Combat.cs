@@ -45,6 +45,50 @@ internal sealed class ClassCombat : ICombat
 
     private SkillId? _selected;
 
+    // Where each monster was seen lately (the last two seconds), for telling which stand still.
+    private readonly Dictionary<UnitId, List<(DateTime At, Point Position)>> _seen = [];
+
+    private void Observe(IEnumerable<Monster> monsters)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var monster in monsters)
+        {
+            if (!_seen.TryGetValue(monster.Id, out var track))
+                _seen[monster.Id] = track = [];
+            track.Add((now, monster.Position));
+            track.RemoveAll(t => now - t.At > TimeSpan.FromSeconds(2));
+        }
+
+        if (_seen.Count > 500)
+        {
+            foreach (var gone in _seen.Where(kv => kv.Value.Count == 0 || now - kv.Value[^1].At > TimeSpan.FromSeconds(5)).Select(kv => kv.Key).ToList())
+                _seen.Remove(gone);
+        }
+    }
+
+    // True when the monster has been seen for at least 0.4 s and has moved at most 2 subtiles in that time (standing,
+    // or fighting in place); unknown counts as moving.
+    private bool StandsStill(Monster monster) =>
+        _seen.TryGetValue(monster.Id, out var track)
+        && track.Where(t => DateTime.UtcNow - t.At >= TimeSpan.FromMilliseconds(400)).ToList() is { Count: > 0 } older
+        && older.All(t => Bot.Distance(t.Position, monster.Position) <= 2);
+
+    /// <summary>
+    /// Meteor only at a pack standing still: three or more monsters within 5 of the target (it included), none of them
+    /// moving much. (It falls a second after the cast, where they were: monsters on the move walk out of it, and one
+    /// alone is better hit by Fire Ball or Fire Bolt.)
+    /// </summary>
+    private bool MeteorFits(Bot bot, Monster? target)
+    {
+        if (target is null)
+            return false;
+        var pack = bot.Enemies(target.Position, 5).ToList();
+        if (pack.All(m => m.Id != target.Id))
+            pack.Add(target);
+        Observe(pack);
+        return pack.Count >= 3 && pack.All(StandsStill);
+    }
+
     /// <summary>The attack skills of the class, strongest first (none for a class without a table yet).</summary>
     public static IReadOnlyList<SkillId> AttackSkillsOf(CharacterClass characterClass) =>
         AttackSkills.TryGetValue(characterClass, out var table) ? table : [];
@@ -133,6 +177,7 @@ internal sealed class ClassCombat : ICombat
                 if (clearAtStart && bot.Enemies(me.Position, 3).Any())
                     return;
                 aim = now;
+                Observe([now]);
                 bot.Aim(me.Position, aim.Position, height);
             }
         }
@@ -156,6 +201,8 @@ internal sealed class ClassCombat : ICombat
                 .Where(s => bot.CanCast(player, s.Skill) && (player.RightSkill == s.Skill || KeyFor(bot, s.Skill) is not null))
                 .Where(s => target is null || !Elements.TryGetValue(s.Skill, out var element) || bot.Resistance(target, element) < 95)
                 .ToList();
+            if (usable.Any(s => s.Skill == SkillId.Meteor) && !MeteorFits(bot, target))
+                usable.RemoveAll(s => s.Skill == SkillId.Meteor);
             // The strongest skill (the table's order) once it has a few points: 4, or as many as the best has.
             int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
             // A pack round the target (three or more within 5): a skill that hits them all (Fire Ball's blast), with any
