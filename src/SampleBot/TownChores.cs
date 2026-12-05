@@ -583,8 +583,18 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (DateTime.UtcNow < _nextShopInspection || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
         _nextShopInspection = DateTime.UtcNow.AddMinutes(10);
-        if (inventory.Gold < InspectFromGold)
-            WithdrawGold();
+        // Only the visit's budget carried while the shops are looked over: what costs more cannot be bought. (With all
+        // of it carried, a magic Gothic Plate for the mercenary took 106,496 of 157,000, and he died the same hour.)
+        var carriedBefore = inventory.Gold;
+        var budget = ShopBudget(inventory.Gold + inventory.StashGold.Sum());
+        if (inventory.Gold != budget)
+        {
+            StashGold();
+            WithdrawGold(budget);
+        }
+
+        var budgetCarried = bot.Reader.ReadInventory().Gold;
+        Bot.Log($"Looking over the shops with {budgetCarried:N0} gold (of {inventory.Gold + inventory.StashGold.Sum():N0}).");
         var bought = false;
         foreach (var vendor in GearVendors())
         {
@@ -654,8 +664,21 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         if (bought)
             bot.Proof("bought from the shops");
+
+        // What was carried before back (for the potions), less what was spent.
+        var spent = Math.Max(0, budgetCarried - bot.Reader.ReadInventory().Gold);
+        if (bot.Reader.ReadInventory().Gold != Math.Max(0, carriedBefore - spent))
+        {
+            StashGold();
+            if (carriedBefore - spent > 0)
+                WithdrawGold(carriedBefore - spent);
+        }
+
         return bought;
     }
+
+    /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
+    public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
 
     /// <summary>What the worn set must gain from an item bought (about this much life's worth).</summary>
     public const double ShopGain = 8;
