@@ -754,7 +754,7 @@ internal sealed class QuestRunner(Bot bot)
             if (bot.Input.Hook?.Blocked() is { } blocked && blocked != _blockedLogged)
             {
                 _blockedLogged = blocked;
-                Bot.Log($"Input hook: the game asked {blocked.SetCursorPos} times to move the cursor, {blocked.ClipCursor} to clip it, {blocked.Foreground} to take the focus; all blocked.");
+                Bot.Log($"Input hook: the game asked {blocked.CursorMoves} times to move the cursor, {blocked.CursorClips} to clip it, {blocked.FocusGrabs} to take the focus; all blocked.");
             }
 
             try

@@ -173,17 +173,20 @@ internal sealed class InputHook : IDisposable
 
     public void Dispose()
     {
-        // A game that has closed has nothing left to release.
-        try { Release(); Guard(false); }
+        // The guard stays on: the game never moves the real pointer, between runs either. (Turned off on the way out, it
+        // let the game move the player's mouse in every restart: the ten seconds before the next run and its start, and
+        // the minutes of a rebuild.) A game that has closed has nothing left to release.
+        try { Release(); }
         catch (InvalidOperationException) { }
         CloseHandle(_process);
     }
 
-    // While on, the game's own SetCursorPos, ClipCursor and SetForegroundWindow do nothing.
+    // While on, the game's own SetCursorPos, ClipCursor and SetForegroundWindow do nothing. Turned on at install and
+    // never off.
     private void Guard(bool on) => Write(_process, _page + GuardOn, BitConverter.GetBytes(on ? 1 : 0));
 
     /// <summary>How often the game asked to move the real cursor, to clip it, and to take the focus (all blocked).</summary>
-    public (int SetCursorPos, int ClipCursor, int Foreground) Blocked()
+    public (int CursorMoves, int CursorClips, int FocusGrabs) Blocked()
     {
         var data = Read(_process, _page + SetCursorPosCalls, 12);
         return (BitConverter.ToInt32(data, 0), BitConverter.ToInt32(data, 4), BitConverter.ToInt32(data, 8));

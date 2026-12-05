@@ -416,7 +416,56 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     private void OpenInventory() => InventoryPanel.Open(bot);
 
-    private void ClosePanels() => bot.ClosePanels();
+    // Never closed with an item on the cursor (a Crown the mercenary would not wear stayed on it when its cell had
+    // been taken): it goes into the inventory first.
+    private void ClosePanels()
+    {
+        StowCursorItem();
+        bot.ClosePanels();
+    }
+
+    /// <summary>
+    /// Puts the item on the cursor (if any) into the inventory: into the first free place it fits, with the inventory
+    /// open; where none is free, dropped on the ground rather than left on the cursor. True when the cursor is empty.
+    /// </summary>
+    public bool StowCursorItem()
+    {
+        if (OnCursor() is not { } held)
+            return true;
+        OpenInventory();
+        int width = held.Info?.InventoryWidth ?? 1, height = held.Info?.InventoryHeight ?? 1;
+        if (FreeSpot(Carried(), width, height) is { } spot)
+        {
+            ui.ClickRightPanel((GridX + Cell * spot.X + Cell * width / 2, GridY + Cell * spot.Y + Cell * height / 2));
+            if (Wait(() => OnCursor() is null, 2))
+            {
+                Bot.Log($"Put {held.Quality} {held.Class} from the cursor into the inventory.");
+                return true;
+            }
+        }
+
+        // No room: on the ground beside her, not on the cursor.
+        bot.Failure($"No room for {held.Quality} {held.Class} on the cursor: dropping it.");
+        var me = bot.Player().Position;
+        bot.Aim(me, new Point(me.X + 2, me.Y), aimHeight: 0);
+        bot.Input.LeftClick();
+        return Wait(() => OnCursor() is null, 2);
+    }
+
+    // The top-left cell of the first free place of the size in the inventory, or null.
+    private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height)
+    {
+        for (var x = 0; x + width <= Columns; x++)
+        {
+            for (var y = 0; y + height <= Rows; y++)
+            {
+                if (FitsAt(carried, x, y, width, height))
+                    return (x, y);
+            }
+        }
+
+        return null;
+    }
 
     private Item? OnCursor() => bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
@@ -543,7 +592,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 // build's), clearly: 8 or more, about 8 life's worth. The best for each slot.
                 var forHer = goods.Where(g => rules.IsUpgrade(g, player, equipped, margin: ShopGain))
                     .GroupBy(g => rules.SlotOf(g)).Select(s => s.MaxBy(g => rules.Gain(g, player, equipped) ?? 0)!)
-                    .OrderByDescending(g => rules.Gain(g, player, equipped) ?? 0);
+                    .OrderByDescending(g => rules.Gain(g, player, equipped) ?? 0).ToList();
                 // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
                 // at each visit, 11,500 gold in 40 minutes.)
                 double HisWorn(Slot slot) => wears.Where(w => mercenary is not null && rules.MercenarySlotOf(w, mercenary.Class) == slot)
@@ -551,6 +600,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 var forMercenary = mercenary is null
                     ? []
                     : goods.Where(g => rules.IsMercenaryUpgrade(g, mercenary, wears)
+                                       && !_refusedKinds.Contains((g.Class, mercenary.GetStat(StatId.Level) ?? 0))
                                        && (rules.MercenaryScore(g) ?? 0) >= HisWorn(rules.MercenarySlotOf(g, mercenary.Class)) + 5)
                         .GroupBy(g => rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => rules.MercenaryScore(g) ?? 0)!);
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
@@ -561,7 +611,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                     if (Shop.BuyThis(bot, ui, item))
                     {
                         bought = true;
-                        Bot.Log($"From {vendor}'s shop: {item.Quality} {item.Class} (score {rules.Score(item, player.Class):F0}, the set {rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)}).");
+                        Bot.Log(forHer.Contains(item)
+                            ? $"From {vendor}'s shop: {item.Quality} {item.Class} for her (the set {rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)})."
+                            : $"From {vendor}'s shop: {item.Quality} {item.Class} for the mercenary (score {rules.MercenaryScore(item):F0}: {Describe(item)}).");
                     }
                 }
             }
@@ -815,6 +867,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
     /// it wore comes back to the cursor and goes where the item was (sold later).
     /// </summary>
+    // Items the mercenary would not wear (its affixes ask a higher level than the base item's), and the kinds of them at
+    // his level: not offered again, nor bought for him.
+    private static readonly HashSet<UnitId> _refusedByMercenary = [];
+    private static readonly HashSet<(ItemId, int)> _refusedKinds = [];
+
     public void GearMercenary()
     {
         for (var round = 0; round < 4; round++)
@@ -826,7 +883,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             var player = bot.Player();
             var equipped = Equipped();
             var upgrade = Carried()
-                .Where(i => rules.IsMercenaryUpgrade(i, mercenary, wears) && !rules.IsUpgrade(i, player, equipped))
+                .Where(i => rules.IsMercenaryUpgrade(i, mercenary, wears) && !rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id))
                 .MaxBy(i => rules.MercenaryScore(i) ?? 0);
             if (upgrade is null)
                 return;
@@ -847,9 +904,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
             if (!Wait(() => bot.Reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2))
             {
+                // (A magic item's affixes raise its level requirement past the base item's, which is all that is read:
+                // not offered to him again.)
                 bot.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
-                ui.ClickRightPanel(CentreOf(upgrade));
-                Wait(() => OnCursor() is null, 2);
+                _refusedByMercenary.Add(upgrade.Id);
+                _refusedKinds.Add((upgrade.Class, mercenary.GetStat(StatId.Level) ?? 0));
+                StowCursorItem();
                 ClosePanels();
                 return;
             }
