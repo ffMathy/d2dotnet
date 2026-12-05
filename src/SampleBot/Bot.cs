@@ -3736,6 +3736,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private DateTime _mercenaryFedAt = DateTime.MinValue;
     private (UnitId Id, int Life)? _mercenarySeen;
 
+    // His life as read when a potion was given (to see that it took), the units whose life read 50% or more (a reading
+    // that moves: a new one read 24% in town, never changing, and was given four rejuvenations), and a pause.
+    private (UnitId Id, int Life, DateTime At)? _mercenaryFed;
+    private readonly HashSet<UnitId> _mercenaryReadsLife = [];
+    private DateTime _mercenaryFeedingPausedUntil = DateTime.MinValue;
+
     /// <summary>
     /// The mercenary kept alive: below half his life, a healing potion from her belt (Shift and the belt key give it to
     /// him), a rejuvenation below a quarter; at most one every 2.5 s, and not her last two healing potions unless he is
@@ -3754,7 +3760,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         _mercenarySeen = mercenary is null ? _mercenarySeen is { } last && reader.ReadCorpses().Any(c => c.Id == last.Id) ? (last.Id, 0) : null : (mercenary.Id, life);
-        if (mercenary is null || life is 0 or >= 50 || DateTime.UtcNow - _mercenaryFedAt < TimeSpan.FromSeconds(2.5))
+        if (mercenary is not null && life >= 50)
+            _mercenaryReadsLife.Add(mercenary.Id);
+
+        // The last potion did not raise his life (as read): his reading is not to be trusted; none for two minutes.
+        if (_mercenaryFed is { } fed && DateTime.UtcNow - fed.At > TimeSpan.FromSeconds(1.5))
+        {
+            if (mercenary?.Id == fed.Id && life <= fed.Life)
+            {
+                _mercenaryFeedingPausedUntil = DateTime.UtcNow.AddMinutes(2);
+                Log($"The mercenary's life still reads {life}% after a potion: no more potions for him for two minutes.");
+            }
+
+            _mercenaryFed = null;
+        }
+
+        if (mercenary is null || life is 0 or >= 50 || player.Area.IsTown() || !_mercenaryReadsLife.Contains(mercenary.Id)
+            || DateTime.UtcNow < _mercenaryFeedingPausedUntil || DateTime.UtcNow - _mercenaryFedAt < TimeSpan.FromSeconds(2.5))
             return;
         var belt = reader.ReadInventory().Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
@@ -3765,6 +3787,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         input.ShiftPressKey(key);
         _mercenaryFedAt = DateTime.UtcNow;
+        _mercenaryFed = (mercenary.Id, life, DateTime.UtcNow);
         Log($"The mercenary's life is {life}%: gave him a {potion.Class} from belt column {potion.Position.X + 1}.");
     }
 
