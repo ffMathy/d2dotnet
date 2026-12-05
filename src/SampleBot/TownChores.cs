@@ -526,7 +526,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (inventory.Gold < InspectFromGold)
             WithdrawGold();
         var bought = false;
-        foreach (var vendor in new[] { Smith(), Shop.PotionVendor(bot.Town) }.Distinct())
+        foreach (var vendor in GearVendors())
         {
             var open = vendor == Shop.PotionVendor(bot.Town) ? Shop.OpenPotionShop(bot, ui, vendor) : Shop.OpenTrade(bot, vendor);
             if (!open)
@@ -539,9 +539,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 var equipped = Equipped();
                 var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
                 var wears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-                double Worn(Slot slot) => equipped.Where(e => rules.SlotOf(e) == slot).Select(e => rules.Score(e, player.Class) ?? 0).DefaultIfEmpty(0).Min();
-                var forHer = goods.Where(g => rules.IsUpgrade(g, player, equipped) && (rules.Score(g, player.Class) ?? 0) >= Worn(rules.SlotOf(g)) + 5)
-                    .GroupBy(g => rules.SlotOf(g)).Select(s => s.MaxBy(g => rules.Score(g, player.Class) ?? 0)!);
+                // What the worn set gains with it (resistances counted up to the cap over the whole set, skills only the
+                // build's), clearly: 8 or more, about 8 life's worth. The best for each slot.
+                var forHer = goods.Where(g => rules.IsUpgrade(g, player, equipped, margin: ShopGain))
+                    .GroupBy(g => rules.SlotOf(g)).Select(s => s.MaxBy(g => rules.Gain(g, player, equipped) ?? 0)!)
+                    .OrderByDescending(g => rules.Gain(g, player, equipped) ?? 0);
                 // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
                 // at each visit, 11,500 gold in 40 minutes.)
                 double HisWorn(Slot slot) => wears.Where(w => mercenary is not null && rules.MercenarySlotOf(w, mercenary.Class) == slot)
@@ -559,7 +561,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                     if (Shop.BuyThis(bot, ui, item))
                     {
                         bought = true;
-                        Bot.Log($"From {vendor}'s shop: {item.Quality} {item.Class} (score {rules.Score(item, player.Class):F0}), better than what is worn.");
+                        Bot.Log($"From {vendor}'s shop: {item.Quality} {item.Class} (score {rules.Score(item, player.Class):F0}, the set {rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)}).");
                     }
                 }
             }
@@ -573,6 +575,23 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             bot.Proof("bought from the shops");
         return bought;
     }
+
+    /// <summary>What the worn set must gain from an item bought (about this much life's worth).</summary>
+    public const double ShopGain = 8;
+
+    // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
+    // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
+    private IEnumerable<MonsterId> GearVendors() => bot.Town switch
+    {
+        AreaId.LutGholein => [MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix],
+        AreaId.KurastDocks => [MonsterId.Hratli, MonsterId.Ormus, MonsterId.Asheara],
+        _ => new[] { Smith(), Shop.PotionVendor(bot.Town) }.Distinct(),
+    };
+
+    // An item's stats in a line, for the log.
+    private static string Describe(Item item) =>
+        string.Join(", ", item.Stats.Where(s => s.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity))
+            .Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
 
     private MonsterId Smith() => bot.Town switch
     {
@@ -745,7 +764,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         {
             var player = bot.Player();
             var equipped = Equipped();
-            var upgrade = Carried().Where(i => rules.IsUpgrade(i, player, equipped)).MaxBy(i => rules.Score(i, player.Class));
+            var upgrade = Carried().Where(i => rules.IsUpgrade(i, player, equipped)).MaxBy(i => rules.Gain(i, player, equipped));
             if (upgrade is null)
                 return;
 

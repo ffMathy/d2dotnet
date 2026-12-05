@@ -58,9 +58,64 @@ internal sealed class ItemRules(GameDatabase data)
     public bool IsForClass(Item item, CharacterClass characterClass) =>
         item.TypeCode is not { } type || data.ClassOf(type) is var only && (only.Length == 0 || ClassCodes.GetValueOrDefault(characterClass) == only);
 
+    /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
+    public Difficulty Difficulty { get; set; } = Difficulty.Normal;
+
     /// <summary>
-    /// How good the item is for the class, from its stats (null while it is not identified, when its magic is unknown).
-    /// Casters weigh skills, cast rate, life, mana and resistances; the others damage and defense more.
+    /// What the class wants from gear: the skills of its build (a level of its main attacks worth most), its spell
+    /// element and skill pages, whether it casts. (The old weighing counted a +3 to any one skill, Ice Bolt too, and
+    /// resistances past the cap as much as below it: three lightning rings looked better than a fire one.)
+    /// </summary>
+    public GearNeeds NeedsOf(CharacterClass characterClass)
+    {
+        var caster = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+        var skills = new Dictionary<SkillId, double>();
+        if (CharacterBuild.ByClass.TryGetValue(characterClass, out var build))
+        {
+            var attacks = ClassCombat.AttackSkillsOf(characterClass);
+            foreach (var (skill, level) in build.Skills)
+            {
+                // Its main attacks (maxed, cast all the time) most; a mastery or a maxed skill less; a one-point utility little.
+                var weight = attacks.Contains(skill) && level >= 20 ? 12 : level >= 20 ? 6 : attacks.Contains(skill) ? 3 : 1;
+                skills[skill] = Math.Max(skills.GetValueOrDefault(skill), weight);
+            }
+        }
+
+        // The skill pages of the build's maxed skills (skilldesc.txt SkillPage), as the game numbers them: class × 3 + page − 1.
+        var tabs = new Dictionary<int, double>();
+        foreach (var (skill, weight) in skills.Where(s => s.Value >= 6))
+        {
+            if (data.Skills.Find(skill) is { } info && data.SkillDescriptions.Find(info.Description) is { Page: > 0 } description)
+            {
+                var tab = (int)characterClass * 3 + description.Page - 1;
+                tabs[tab] = tabs.GetValueOrDefault(tab) + weight;
+            }
+        }
+
+        return new GearNeeds
+        {
+            Class = characterClass,
+            Caster = caster,
+            Skills = skills,
+            SkillTabs = tabs,
+            SpellElement = characterClass == CharacterClass.Sorceress ? Element.Fire : null,
+            // (Her fire page: +3 to Fire Skills on Leaf counted for Teleport and Charged Bolt too.)
+            ElementSkills = characterClass == CharacterClass.Sorceress ? tabs.GetValueOrDefault((int)characterClass * 3) : 0,
+            Difficulty = Difficulty,
+            LifePerVitality = characterClass is CharacterClass.Barbarian or CharacterClass.Paladin or CharacterClass.Druid ? 3 : 2,
+            ManaPerEnergy = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Druid ? 2 : 1.5,
+        };
+    }
+
+    private readonly Dictionary<(CharacterClass, Difficulty), GearNeeds> _needs = [];
+
+    private GearNeeds Needs(CharacterClass characterClass) =>
+        _needs.TryGetValue((characterClass, Difficulty), out var needs) ? needs : _needs[(characterClass, Difficulty)] = NeedsOf(characterClass);
+
+    /// <summary>
+    /// How good the item is for the class on its own (null while it is not identified, when its magic is unknown):
+    /// <see cref="GearValue"/>, with a belt's potion rows and a runeword on top. Comparing with what is worn goes
+    /// through <see cref="Gain"/>, which counts resistances over the whole set.
     /// </summary>
     public double? Score(Item item, CharacterClass characterClass)
     {
@@ -69,41 +124,39 @@ internal sealed class ItemRules(GameDatabase data)
         // Broken (no durability left: the stat is gone): worth nothing worn, so anything for the slot replaces it.
         if (IsBroken(item))
             return 0;
-        var caster = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
-        double Stat(StatId id) => item.GetStat(id) ?? 0;
-        // Life and mana bonuses on items are kept in 1/256 points.
-        double Points(StatId id) => Math.Abs(Stat(id)) >= 256 ? Stat(id) / 256 : Stat(id);
+        return GearValue.Alone(item, Needs(characterClass)) + Extra(item);
+    }
 
-        var score = 0.0;
-        score += Stat(StatId.AllSkills) * 40;
-        score += item.Stats.Where(s => s.Id == StatId.AddClassSkills && s.Layer == (ushort)characterClass).Sum(s => s.Value) * 40;
-        score += item.Stats.Where(s => s.Id == StatId.AddSkillTab).Sum(s => s.Value) * 15;
-        score += item.Stats.Where(s => s.Id == StatId.SingleSkill).Sum(s => s.Value) * 6;
-        score += Stat(StatId.FasterCastRate) * (caster ? 1.5 : 0.2);
-        score += Points(StatId.MaxLife) * 1.0 + Points(StatId.MaxMana) * (caster ? 0.8 : 0.3);
-        score += (Stat(StatId.FireResist) + Stat(StatId.ColdResist) + Stat(StatId.LightningResist)) * 0.8 + Stat(StatId.PoisonResist) * 0.4;
-        score += (Stat(StatId.Strength) + Stat(StatId.Dexterity) + Stat(StatId.Vitality)) * 1.5 + Stat(StatId.Energy) * (caster ? 1.0 : 0.3);
-        score += Stat(StatId.FasterRunWalk) * 0.5 + Stat(StatId.FasterHitRecovery) * 0.4 + Stat(StatId.MagicFind) * 0.3;
-        score += (Stat(StatId.LifeSteal) + Stat(StatId.ManaSteal)) * (caster ? 0.2 : 2);
-        score += Stat(StatId.Defense) * (caster ? 0.15 : 0.3) + Stat(StatId.EnhancedDefense) * 0.05;
-
-        // A runeword was made to be worn (not all its stats are read: Leaf, made, was not taken for an upgrade).
+    // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read).
+    private double Extra(Item item)
+    {
+        var extra = 0.0;
+        // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only.)
         if (item.IsRuneword)
-            score += 100;
-
+            extra += 20;
         // A belt's rows hold potions: worth more than its defense (a Sash 2, a Belt 3, a Plated Belt 4).
         if (SlotOf(item) == Slot.Belt)
-            score += new Belt { Equipped = item.Class }.Rows * 10;
+            extra += new Belt { Equipped = item.Class }.Rows * 10;
+        return extra;
+    }
 
-        if (item.Info is { } info)
-        {
-            var damage = info.IsTwoHanded ? (info.TwoHandedMinDamage + info.TwoHandedMaxDamage) / 2.0 : (info.MinDamage + info.MaxDamage) / 2.0;
-            damage *= 1 + Stat(StatId.EnhancedDamage) / 100;
-            score += damage * (caster ? 0.2 : 2);
-            score += (info.MinDefense + info.MaxDefense) / 2.0 * (caster ? 0.1 : 0.25);
-        }
-
-        return score;
+    /// <summary>
+    /// What wearing the item adds to what is worn (negative: worse): the set's value with it, in place of what it
+    /// replaces (the worse ring; a two-handed weapon takes the shield off too), minus the set's value now. Null while
+    /// the item is not identified.
+    /// </summary>
+    public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped)
+    {
+        if (Score(item, player.Class) is null)
+            return null;
+        var needs = Needs(player.Class);
+        var worn = equipped.Where(e => !IsBroken(e)).ToList();
+        var replaced = Replaces(item, player, equipped);
+        var alsoRemoved = SlotOf(item) == Slot.Weapon && item.Info?.IsTwoHanded == true
+            ? equipped.Where(e => SlotOf(e) == Slot.Shield).ToList()
+            : [];
+        return GearValue.Gain(item, worn, needs, replaced is { } r && !IsBroken(r) ? r : null, alsoRemoved)
+               + Extra(item) - (replaced is null ? 0 : Extra(replaced)) - alsoRemoved.Sum(Extra);
     }
 
     /// <summary>True when the item wears out and has no durability left (a broken item does nothing worn).</summary>
@@ -224,29 +277,39 @@ internal sealed class ItemRules(GameDatabase data)
         return worn.Count == 0 || score > worn.Max() + 1;
     }
 
-    /// <summary>True when the item (identified) can be worn and scores better than what is worn in its slot (the worse ring for a ring).</summary>
-    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped)
+    /// <summary>
+    /// True when the item (identified) can be worn and the worn set is clearly better with it (<see cref="Gain"/> above
+    /// <paramref name="margin"/>; an empty slot gains from anything wearable).
+    /// </summary>
+    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1)
     {
         var slot = SlotOf(item);
-        if (slot == Slot.None || !CanWear(player, item) || Score(item, player.Class) is not { } score)
+        if (slot == Slot.None || !CanWear(player, item) || Gain(item, player, equipped) is not { } gain)
             return false;
         if (slot == Slot.Shield && equipped.Any(e => SlotOf(e) == Slot.Weapon && e.Info?.IsTwoHanded == true))
             return false;
-        var worn = equipped.Where(e => SlotOf(e) == slot).Select(e => Score(e, player.Class) ?? 0).ToList();
+        var worn = equipped.Where(e => SlotOf(e) == slot).ToList();
         // Anything wearable beats an empty slot (a belt adds potion rows even with no magic on it).
         if (worn.Count == 0 || (slot == Slot.Ring && worn.Count < 2))
             return true;
-        return score > worn.Min() + 1;
+        return gain > margin;
     }
 
-    /// <summary>The worn item an upgrade replaces: the one in its slot (the worse ring), or null for an empty slot.</summary>
+    /// <summary>
+    /// The worn item an upgrade replaces: the one in its slot (of two rings, the one whose loss costs the set least), or
+    /// null for an empty slot.
+    /// </summary>
     public Item? Replaces(Item upgrade, MainPlayer player, IReadOnlyList<Item> equipped)
     {
         var slot = SlotOf(upgrade);
         var worn = equipped.Where(e => SlotOf(e) == slot).ToList();
-        if (slot == Slot.Ring && worn.Count < 2)
+        if (worn.Count == 0 || (slot == Slot.Ring && worn.Count < 2))
             return null;
-        return worn.MinBy(e => Score(e, player.Class) ?? 0);
+        if (worn.Count == 1)
+            return worn[0];
+        var needs = Needs(player.Class);
+        var rest = equipped.Where(e => !IsBroken(e)).ToList();
+        return worn.MaxBy(e => IsBroken(e) ? double.MaxValue : GearValue.Gain(upgrade, rest, needs, e));
     }
 
     /// <summary>

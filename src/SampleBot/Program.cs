@@ -145,7 +145,8 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 // Two bots at once would fight over the cursor and the keys: one at a time.
 // (A read-only look, D2_STATS, sends no input: it may run beside a bot.)
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
-if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1")
+if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
+    && Environment.GetEnvironmentVariable("D2_GEAR") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -591,7 +592,16 @@ if (Environment.GetEnvironmentVariable("D2_GEAR") == "1")
 {
     // Read only (safe beside a running bot): every item the player wears, carries or stashes, with its quality and score.
     foreach (var item in reader.ReadInventory().Items.OrderBy(i => i.Location))
-        Console.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{(item.IsIdentified ? "" : " (unidentified)")}, score {bot.Items.Score(item, bot.Player().Class)}");
+    {
+        var gearPlayer = bot.Player();
+        var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var gain = item.Location == ItemLocation.Equipped ? null : bot.Items.Gain(item, gearPlayer, worn);
+        Console.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{(item.IsIdentified ? "" : " (unidentified)")}, score {bot.Items.Score(item, gearPlayer.Class):F0}"
+                          + (gain is { } g ? $", the set {g:+0;-0} with it{(bot.Items.IsUpgrade(item, gearPlayer, worn) ? " (an upgrade)" : "")}" : ""));
+    }
+
+    var needs = bot.Items.NeedsOf(bot.Player().Class);
+    Console.WriteLine($"Needs: skills {string.Join(", ", needs.Skills.Select(k => $"{k.Key}={k.Value}"))}; tabs {string.Join(", ", needs.SkillTabs.Select(k => $"{k.Key}={k.Value}"))}.");
     return 0;
 }
 

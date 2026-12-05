@@ -83,6 +83,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var act = data.Levels.Find(context.Area)?.Act ?? throw new BotStopped($"{context.Area} is in no act.");
             if (_act is null || _act.Act != act || _act.Seed != context.Seed || _act.Difficulty != context.Difficulty)
                 _act = maps.Generate(context.Seed, context.Difficulty, act);
+                Items.Difficulty = context.Difficulty;
             return _act;
         }
     }
