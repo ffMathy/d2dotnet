@@ -1141,6 +1141,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (DateTime.UtcNow - _besideSince < TimeSpan.FromSeconds(2))
             return;
         var kind = KindFor(player.Class);
+        // No Act 2 aura on her at all (stunned, or his aura not reached her yet: "states Stunned, Warmth, FireMastery,
+        // Alignment" judged one wrong and he was swapped, his gear lost): not judged now.
+        if (bot.Act.Difficulty != Difficulty.Nightmare
+            && !player.HasState(StateId.Defiance) && !player.HasState(StateId.Prayer) && !player.HasState(StateId.BlessedAim))
+            return;
         _rightKind = IsKind(bot, player, kind);
         Bot.Log(_rightKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
@@ -1160,7 +1165,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var total = inventory.Gold + inventory.StashGold.Sum();
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
-        var swap = Hired() && _rightKind == false && _nextEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
+        // Never one who wears gear: a new one comes bare, and his armour, helm and polearm were bought again each time
+        // (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day). His aura matters far less.
+        var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
+        var swap = Hired() && _rightKind == false && !geared && _nextEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
         if (!Hired() && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
