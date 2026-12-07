@@ -1149,7 +1149,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         _rightKind = IsKind(bot, player, kind);
         Bot.Log(_rightKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
-            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): the next town visit swaps him.");
+            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit only if he wears nothing.");
     }
 
     /// <summary>

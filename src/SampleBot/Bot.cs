@@ -2178,6 +2178,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     break;
                 }
 
+                // Never round the wall into a crowd: where the walk leads (8 steps on) with three or more monsters
+                // within 8 of it, the target is given up and the fight comes to her (round a wall in the River of Flame
+                // she walked into a pack of World Killers, poisoned and stunned to 55%).
+                var ahead = path[Math.Min(8, path.Count - 1)];
+                var crowd = Enemies(ahead, 8).Count(m => m.Id != id);
+                if (crowd >= 2 || Enemies(ahead, 4).Any(m => m.Id != id))
+                {
+                    Log($"Round the wall to {name}: {crowd + 1} monsters where the way leads ({ahead}); not walking into them.");
+                    outcome = "no shot";
+                    break;
+                }
+
                 Step = $"fighting {name} {id.Value} (round the wall)";
                 if (!MoveTo(path[Math.Min(4, path.Count - 1)]) && CanCast(Player(), SkillId.Teleport)
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
