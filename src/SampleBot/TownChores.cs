@@ -1185,7 +1185,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else Hire
         // (which opens the list: none dead).
-        if (!swap && Hireling(bot.Town) is { } here)
+        // (In Act 4, Tyrael: no hireling there, and a dead one was replaced at Greiz instead, his gear lost.)
+        if (!swap && (Hireling(bot.Town) ?? (bot.Town == AreaId.PandemoniumFortress ? MonsterId.Tyrael2 : null)) is { } here)
         {
             var before = bot.Reader.ReadInventory().Gold;
             Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
@@ -1201,7 +1202,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
             var noneDead = ListOpen();
             bot.CloseDialog();
-            if (!noneDead)
+            // Tyrael hires none: no list to tell "none dead" by, so on to Greiz (his first option Resurrect when one is).
+            if (here == MonsterId.Tyrael2)
+                bot.Proof("Tyrael did not resurrect the mercenary");
+            else if (!noneDead)
             {
                 bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
                 // (Farmed to the last resurrection's price and some: it costs far more than the usual 5,000.)
