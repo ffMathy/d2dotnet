@@ -435,4 +435,26 @@ public sealed class TeleportPathTests
 
         Assert.Equal([new Point(0, 0), new Point(1, 0), new Point(2, 0), new Point(3, 0), new Point(4, 0), new Point(4, 1), new Point(4, 2), new Point(4, 3)], points);
     }
+
+    [Fact]
+    public void FindPath_GoesStraightAtTheTargetOverOpenGround()
+    {
+        var grid = Walled();
+        // 20 across and 6 down: the straight line, not 6 diagonal steps and then 14 straight ones.
+        var path = grid.FindPath(new Point(0, 0), new Point(17, 6))!;
+
+        Assert.Equal(18, path.Count);
+        Assert.All(path.Select((p, n) => (p, n)), t => Assert.True(Math.Abs(t.p.Y - t.n * 6 / 17.0) <= 1, $"{t.p} strays from the line"));
+    }
+
+    [Fact]
+    public void FindPath_Straightened_StillGoesRoundTheWall()
+    {
+        var grid = Walled();
+        var path = grid.FindPath(new Point(10, 2), new Point(30, 2))!;
+
+        Assert.All(path, p => Assert.True(grid.IsWalkable(p)));
+        Assert.Contains(path, p => p.Y == 14);
+        Assert.All(path.Zip(path.Skip(1)), s => Assert.True(Math.Max(Math.Abs(s.First.X - s.Second.X), Math.Abs(s.First.Y - s.Second.Y)) == 1));
+    }
 }

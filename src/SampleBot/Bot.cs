@@ -954,6 +954,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             while (Distance(Player().Position, target) > arriveWithin && until?.Invoke() != true)
             {
+                if (_passed is { Count: < 20000 })
+                    _passed.Add(Player().Position);
                 Step = $"walking to {target} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (reader.ReadMenus().IsAnyPanelOpen)
@@ -1624,6 +1626,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // ---- Exploring ----
 
+    // Where she stood on her way while exploring a level (each step of a walk), for the rooms passed through; null otherwise.
+    private List<Point>? _passed;
+
+    // How near the middle of a room she has to come for it to count as looked at (its monsters read from the game).
+    private const int RoomSeenWithin = 35;
+
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
     public void ExploreLevel(Func<bool>? until = null)
     {
@@ -1638,6 +1646,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             .Where(p => grid.FindPath(Player().Position, p) is not null)
             .ToList();
         var visited = new HashSet<int>();
+        _passed = [];
         var quietRooms = 0;
         DateTime? roomDone = null;
         while (visited.Count < rooms.Count && until?.Invoke() != true)
@@ -1652,6 +1661,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (roomDone is { } done && (DateTime.UtcNow - done).TotalMilliseconds > 100)
                 Log($"Slow: {(DateTime.UtcNow - done).TotalMilliseconds:F0} ms between two rooms.");
             var here = Player().Position;
+            // A room is not for walking into: it is a place monsters may be, and the game holds the monsters of the rooms
+            // round her (read up to 70 off). Every room she passed within 35 of the middle of (on the way to another, or
+            // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
+            // below). Walking to the middle of each one made a zigzag of the whole level.
+            _passed.Add(here);
+            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => Distance(p, rooms[i]) <= RoomSeenWithin)).ToList();
+            visited.UnionWith(passedBy);
+            _passed.Clear();
+            if (visited.Count >= rooms.Count)
+                break;
             // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
@@ -1684,13 +1703,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             here = Player().Position;
             for (var i = 0; i < rooms.Count; i++)
             {
-                if (Distance(here, rooms[i]) <= 20)
+                if (Distance(here, rooms[i]) <= RoomSeenWithin)
                     visited.Add(i);
             }
 
             visited.Add(next);
         }
 
+        _passed = null;
         if (until?.Invoke() != true)
             FightNearby(range: 30);
     }

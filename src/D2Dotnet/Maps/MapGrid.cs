@@ -336,7 +336,7 @@ public sealed class MapGrid
         while (open.TryDequeue(out var current, out _))
         {
             if (current == goal)
-                return Unwind(parent, Index(start), Index(goal));
+                return extraCost is null ? Straighten(Unwind(parent, Index(start), Index(goal))) : Unwind(parent, Index(start), Index(goal));
 
             var currentCost = cost[Index(current)];
             foreach (var (dx, dy, stepCost) in Steps)
@@ -515,6 +515,62 @@ public sealed class MapGrid
             parent[b] = a;
             open.Enqueue(b, c + Estimate(b));
         }
+    }
+
+    /// <summary>
+    /// The path with its zigzags pulled straight: from each point, a straight line to the furthest point within
+    /// <see cref="StraightenAhead"/> steps on that is clear to walk (every subtile on it walkable, no corner cut), drawn
+    /// out a subtile a step. A grid search makes a diagonal then a straight run (or the other way about, at random among
+    /// equal ways) where she would walk straight at the target. The ends stay where they were.
+    /// </summary>
+    public IReadOnlyList<Point> Straighten(IReadOnlyList<Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (path.Count < 3)
+            return path;
+        var result = new List<Point> { path[0] };
+        var i = 0;
+        while (i < path.Count - 1)
+        {
+            var j = i + 1;
+            for (var k = Math.Min(path.Count - 1, i + StraightenAhead); k > i + 1; k--)
+            {
+                if (IsWalkClear(path[i], path[k]))
+                {
+                    j = k;
+                    break;
+                }
+            }
+
+            if (j == i + 1)
+                result.Add(path[j]);
+            else
+                result.AddRange(Trace(path[i], [path[j]]).Skip(1));
+            i = j;
+        }
+
+        return result;
+    }
+
+    // How far ahead (in steps) a straightened line may reach.
+    private const int StraightenAhead = 60;
+
+    /// <summary>True when every subtile of the straight line from <paramref name="from"/> to <paramref name="to"/> is walkable, no diagonal step cutting a corner.</summary>
+    public bool IsWalkClear(Point from, Point to)
+    {
+        var steps = Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+        var last = from;
+        for (var n = 1; n <= steps; n++)
+        {
+            var p = new Point(from.X + (int)Math.Round((to.X - from.X) * n / (double)steps), from.Y + (int)Math.Round((to.Y - from.Y) * n / (double)steps));
+            if (!IsWalkable(p))
+                return false;
+            if (p.X != last.X && p.Y != last.Y && (!IsWalkable(new Point(p.X, last.Y)) || !IsWalkable(new Point(last.X, p.Y))))
+                return false;
+            last = p;
+        }
+
+        return true;
     }
 
     // How many landings a teleport path search looks from before giving up.
