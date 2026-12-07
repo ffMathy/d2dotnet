@@ -26,6 +26,12 @@ internal static class Overlay
     /// </summary>
     public static Func<IReadOnlyList<(int X, int Y)>?>? Route { get; set; }
 
+    /// <summary>
+    /// The teleport path she follows now, as points in the overlay's pixels: where she stands, then each landing; null or
+    /// empty when there is none. Drawn as violet lines from landing to landing.
+    /// </summary>
+    public static Func<IReadOnlyList<(int X, int Y)>?>? Teleports { get; set; }
+
     /// <summary>Where she stands, in the overlay's pixels (for the halo round her).</summary>
     public static Func<(int X, int Y)?>? Me { get; set; }
 
@@ -253,13 +259,14 @@ internal static class Overlay
             var status = StatusLines();
             _statusCount = status.Length;
             var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(status).Concat(RecentLog()).ToArray();
-            IReadOnlyList<(int X, int Y)> route = [], enemies = [];
+            IReadOnlyList<(int X, int Y)> route = [], enemies = [], teleports = [];
             (int Life, int Mana)? vitals = null;
             (int X, int Y)? me = null;
             (string Act, bool[] Done)? quests = null;
             try
             {
                 route = Overlay.Route?.Invoke() ?? [];
+                teleports = Overlay.Teleports?.Invoke() ?? [];
                 vitals = Overlay.Vitals?.Invoke();
                 me = Overlay.Me?.Invoke();
                 enemies = Overlay.Enemies?.Invoke() ?? [];
@@ -272,10 +279,10 @@ internal static class Overlay
 
             var events = RecentEvents();
             var signature = $"{quests?.Act}{string.Concat(quests?.Done.Select(d => d ? '1' : '0') ?? [])}{events.LastOrDefault().At.Ticks}{events.Length}{(int)(DateTime.UtcNow - events.FirstOrDefault().At).TotalSeconds}";
-            if (moved || !lines.SequenceEqual(_lines) || !route.SequenceEqual(_route) || vitals != _vitals || me != _me
+            if (moved || !lines.SequenceEqual(_lines) || !route.SequenceEqual(_route) || !teleports.SequenceEqual(_teleports) || vitals != _vitals || me != _me
                 || !enemies.SequenceEqual(_enemies) || signature != _signature)
             {
-                (_lines, _route, _vitals, _me, _enemies, _quests, _events, _signature) = (lines, route, vitals, me, enemies, quests, events, signature);
+                (_lines, _route, _teleports, _vitals, _me, _enemies, _quests, _events, _signature) = (lines, route, teleports, vitals, me, enemies, quests, events, signature);
                 Render();
             }
         }
@@ -309,7 +316,7 @@ internal static class Overlay
         }
 
         private bool _topmost;
-        private IReadOnlyList<(int X, int Y)> _route = [], _enemies = [];
+        private IReadOnlyList<(int X, int Y)> _route = [], _enemies = [], _teleports = [];
         private (int X, int Y)? _me;
         private (string Act, bool[] Done)? _quests;
         private (DateTime At, string Text, Color Color)[] _events = [];
@@ -437,6 +444,7 @@ internal static class Overlay
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             var gold = Color.FromArgb(224, 184, 90);
             DrawRoute(g);
+            DrawTeleports(g);
             DrawEnemies(g);
             DrawHalo(g);
             var top = DrawStrip(g, gold);
@@ -611,6 +619,26 @@ internal static class Overlay
             using var cross = new Pen(Color.FromArgb(235, 240, 200, 80), 3f);
             g.DrawLine(cross, ex - 8, ey - 8, ex + 8, ey + 8);
             g.DrawLine(cross, ex - 8, ey + 8, ex + 8, ey - 8);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
+        }
+
+        // The teleport path: violet lines from her through each landing, a diamond at each, the last one larger.
+        private void DrawTeleports(Graphics g)
+        {
+            if (_teleports.Count < 2)
+                return;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var line = new Pen(Color.FromArgb(200, 170, 120, 255), 2f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
+            using var mark = new Pen(Color.FromArgb(235, 200, 160, 255), 2.5f);
+            for (var i = 1; i < _teleports.Count; i++)
+            {
+                var (ax, ay) = _teleports[i - 1];
+                var (bx, by) = _teleports[i];
+                g.DrawLine(line, ax, ay, bx, by);
+                var r = i == _teleports.Count - 1 ? 9 : 6;
+                g.DrawPolygon(mark, [new System.Drawing.Point(bx, by - r), new System.Drawing.Point(bx + r, by), new System.Drawing.Point(bx, by + r), new System.Drawing.Point(bx - r, by)]);
+            }
+
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
         }
 

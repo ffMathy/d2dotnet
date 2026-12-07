@@ -383,3 +383,56 @@ public sealed class CostlyPathTests
         Assert.Equal(grid.FindPath(from, to), grid.FindPath(from, to, null));
     }
 }
+
+/// <summary>Paths by teleport: over walls, a hop at a time.</summary>
+public sealed class TeleportPathTests
+{
+    // 40 by 15 subtiles: a wall down the middle (x 19 to 21) from the top to row 13, the way round it along row 14.
+    private static MapGrid Walled()
+    {
+        var cells = new ushort[40 * 15];
+        for (var y = 0; y < 14; y++)
+            for (var x = 19; x <= 21; x++)
+                cells[y * 40 + x] = CollisionMap.BlockPlayer;
+        return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 8, 3), Collision = new CollisionMap(40, 15, cells) });
+    }
+
+    [Fact]
+    public void FindTeleportPath_GoesOverAWallThatTheWalkGoesRound()
+    {
+        var grid = Walled();
+        var walk = grid.FindPath(new Point(10, 2), new Point(30, 2))!;
+        var hops = grid.FindTeleportPath(new Point(10, 2), new Point(30, 2), maxHop: 25)!;
+
+        Assert.True(walk.Count > 24); // straight across would be 21
+        Assert.Equal([new Point(30, 2)], hops);
+    }
+
+    [Fact]
+    public void FindTeleportPath_TakesTheFewestHopsItsReachAllows()
+    {
+        var grid = Walled();
+        // Hops of up to 12 along x only (on a row of landings): 30 subtiles across, over the wall, is three of them.
+        var hops = grid.FindTeleportPath(new Point(5, 6), new Point(35, 6), maxHop: 30, canHop: (dx, dy) => Math.Abs(dx) <= 12 && dy == 0)!;
+
+        Assert.Equal(3, hops.Count);
+        Assert.Equal(new Point(35, 6), hops[^1]);
+        Assert.All(hops, h => Assert.True(grid.IsWalkable(h)));
+    }
+
+    [Fact]
+    public void FindTeleportPath_IsNullWhenNoHopCanBeCast()
+    {
+        var grid = Walled();
+
+        Assert.Null(grid.FindTeleportPath(new Point(5, 7), new Point(35, 7), maxHop: 30, canHop: (_, _) => false));
+    }
+
+    [Fact]
+    public void Trace_DrawsEverySubtileOnTheWay()
+    {
+        var points = MapGrid.Trace(new Point(0, 0), [new Point(4, 0), new Point(4, 3)]);
+
+        Assert.Equal([new Point(0, 0), new Point(1, 0), new Point(2, 0), new Point(3, 0), new Point(4, 0), new Point(4, 1), new Point(4, 2), new Point(4, 3)], points);
+    }
+}

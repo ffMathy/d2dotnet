@@ -1066,6 +1066,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
                 Step = $"walking to {target} (teleporting)";
+                // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that
+                // fails leaves that landing out, and the hop along the walking path is tried.
+                if (TeleportTravel(Player()) && path.Count > 8 && NextTeleport(grid, target) is { } landing)
+                {
+                    if (TimedTeleport(landing, ref teleportMs, raw: true))
+                    {
+                        failures = 0;
+                        hops++;
+                        hopsSince ??= DateTime.UtcNow;
+                        continue;
+                    }
+
+                    _badLandings.Add((Player().Area, landing));
+                    _teleportPath = null;
+                    Log($"The teleport to {landing} did not move her: that landing is left out of the teleport path.");
+                }
+
                 if (TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
                     && (TimedTeleport(hop, ref teleportMs) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
@@ -1524,7 +1541,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
     /// did not move.
     /// </summary>
-    public bool TeleportTo(Point point, bool quick = false)
+    public bool TeleportTo(Point point, bool quick = false, bool raw = false)
     {
         var player = Player();
         if (!CanCast(player, SkillId.Teleport))
@@ -1560,7 +1577,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         var start = player.Position;
-        Aim(start, point, aimHeight: 0);
+        // (Raw: the cursor where the point is, on screen or not: what the game makes of one off screen, measured.)
+        if (raw)
+            input.AimAt(window.ToScreen(start, point));
+        else
+            Aim(start, point, aimHeight: 0);
         _lastCastStart = DateTime.UtcNow;
         input.RightClick();
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
@@ -3506,7 +3527,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         _arrivedAt = null;
     }
 
-    private bool TimedTeleport(Point to, ref double ms)
+    private bool TimedTeleport(Point to, ref double ms, bool raw = false)
     {
         NoteFirstMove(Player().Area, "teleporting");
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
@@ -3517,7 +3538,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var start = DateTime.UtcNow;
         if (_lastHopEnd is { } end && start - end < TimeSpan.FromSeconds(10))
             _hopGapMs += (start - end).TotalMilliseconds;
-        var moved = TeleportTo(to, quick: true);
+        var moved = TeleportTo(to, quick: true, raw: raw);
         var took = (DateTime.UtcNow - start).TotalMilliseconds;
         if (moved)
         {
@@ -3598,6 +3619,90 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
     private const int TeleportHop = 18;
+
+    // How far one Teleport reaches, measured (D2_TELERANGE, the Lost City): the cursor may be past the window's edges (she
+    // landed 45 to 52 off, aimed so), but at 54 nothing; across the screen it stops at about 39 (dx - dy, 772 reference
+    // pixels: further, she lands short); with the cursor over the bottom panel (from 82% of the window's height to its
+    // bottom), she does not move. Kept within: 40 off, 34 across, and the panel's band with a margin.
+    private const float TeleportReach = 40;
+    private const int TeleportAcross = 34;
+
+    private bool CanTeleportBy(int dx, int dy, double halfWidth)
+    {
+        var across = Math.Abs(dx - dy);
+        if (across > TeleportAcross)
+            return false;
+        // In reference pixels (720 high) from her: a subtile is 19.8 across and 9.9 down.
+        var down = (dx + dy) * 9.9;
+        return !(down is >= 205 and <= 385 && across * 19.8 <= halfWidth + 30);
+    }
+
+    /// <summary>
+    /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
+    /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
+    /// </summary>
+    private Point? NextTeleport(MapGrid grid, Point target)
+    {
+        var me = Player();
+        var at = me.Position;
+        var next = -1;
+        if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)
+        {
+            if (Distance(at, _teleportFrom) <= 4)
+                next = 0;
+            else
+                for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
+                    if (Distance(at, plan[i]) <= 4)
+                        next = i + 1;
+        }
+
+        if (next < 0)
+        {
+            // (No way by teleport there: not looked for again for 10 s.)
+            if (_noTeleportPath is { } none && none.Target == target && none.Area == me.Area && DateTime.UtcNow - none.At < TimeSpan.FromSeconds(10))
+                return null;
+            var (_, _, width, height) = window.ClientArea();
+            var halfWidth = 360.0 * width / Math.Max(1, height);
+            var area = me.Area;
+            IReadOnlyList<Point>? found;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            using (new Timed($"finding the teleport path to {target}"))
+                found = grid.FindTeleportPath(at, target, TeleportReach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)));
+            if (found is null)
+            {
+                _noTeleportPath = (target, area, DateTime.UtcNow);
+                Log($"No teleport path from {at} to {target} (looked for {watch.ElapsedMilliseconds} ms): walking.");
+                return null;
+            }
+
+            (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
+            var walk = _walkPath?.Count ?? 0;
+            Log($"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
+                + $"{Distance(at, target):F0} off as the crow flies, the walk {walk} steps; found in {watch.ElapsedMilliseconds} ms.");
+            next = 0;
+        }
+
+        var landings = _teleportPath!;
+        if (next >= landings.Count)
+            return null;
+        (TeleportRoute, TeleportRouteAt) = ([at, .. landings.Skip(next)], DateTime.UtcNow);
+        // What lies ahead is the teleport path now (monsters coming at her along it).
+        _walkPath = MapGrid.Trace(at, landings.Skip(next).ToList());
+        // The last hop a short one: walked.
+        return next == landings.Count - 1 && Distance(at, landings[next]) < 8 ? null : landings[next];
+    }
+
+    private IReadOnlyList<Point>? _teleportPath;
+    private Point _teleportTarget, _teleportFrom;
+    private AreaId _teleportArea;
+    private (Point Target, AreaId Area, DateTime At)? _noTeleportPath;
+    private readonly HashSet<(AreaId, Point)> _badLandings = [];
+
+    /// <summary>The teleport path she follows now (where she stands first, then each landing), for the overlay.</summary>
+    public IReadOnlyList<Point> TeleportRoute { get; private set; } = [];
+
+    /// <summary>When <see cref="TeleportRoute"/> was set.</summary>
+    public DateTime TeleportRouteAt { get; private set; }
 
     // Teleporting along the way: a caster with Teleport and 75% of her mana or more, not fleeing, not in a town (where
     // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,

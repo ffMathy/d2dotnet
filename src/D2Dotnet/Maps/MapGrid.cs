@@ -418,6 +418,128 @@ public sealed class MapGrid
     }
 
     // Octile distance: exact for eight-way steps on an empty grid, so A* stays optimal.
+    /// <summary>
+    /// The fewest teleports from <paramref name="from"/> to <paramref name="to"/> (each end moved to the nearest walkable
+    /// subtile): the landings in order, the goal last, the start left out. A teleport goes over walls, water and the void,
+    /// so the way is not the walking path: it lands on walkable subtiles with open ground all round them (on a lattice
+    /// <paramref name="spacing"/> apart, and the goal), each at most <paramref name="maxHop"/> from the last and one
+    /// <paramref name="canHop"/> allows (by its offset: what the cursor can reach). Of the ways with the fewest hops, the
+    /// shortest. Null when the goal cannot be reached that way.
+    /// </summary>
+    /// <param name="from">Where she stands.</param>
+    /// <param name="to">Where she is going.</param>
+    /// <param name="maxHop">The longest hop, in subtiles.</param>
+    /// <param name="canHop">Whether a hop by this offset (x, y) can be cast; every one up to <paramref name="maxHop"/> when null.</param>
+    /// <param name="canLand">Whether a landing may be used (one that failed left out); every one when null.</param>
+    /// <param name="spacing">How far apart the landings looked at are.</param>
+    public IReadOnlyList<Point>? FindTeleportPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop = null,
+        Func<Point, bool>? canLand = null, int spacing = 3)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxHop, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(spacing, 1);
+        if (NearestWalkable(from) is not { } start || NearestWalkable(to) is not { } goal)
+            return null;
+
+        // A hop costs 1, and a little for its length (of two ways with as many hops, the shorter); the heuristic, the hops
+        // left at the longest hop, never overestimates.
+        const float PerSubtile = 0.001f;
+        var reach = (int)maxHop;
+        var landable = new Dictionary<Point, bool>();
+        var cost = new Dictionary<Point, float> { [start] = 0 };
+        var parent = new Dictionary<Point, Point>();
+        var closed = new HashSet<Point>();
+        var open = new PriorityQueue<Point, float>();
+        open.Enqueue(start, Estimate(start));
+        while (open.TryDequeue(out var current, out _))
+        {
+            if (current == goal)
+            {
+                var landings = new List<Point>();
+                for (var p = goal; p != start; p = parent[p])
+                    landings.Add(p);
+                landings.Reverse();
+                return landings;
+            }
+
+            if (!closed.Add(current))
+                continue;
+            // (A goal it cannot reach would have it search the whole level: a few thousand landings are enough.)
+            if (closed.Count > MaxTeleportLandings)
+                return null;
+            var here = cost[current];
+            if (Hop(current, goal))
+                Relax(current, goal, here);
+            // The lattice points within reach (in world subtiles, aligned so neighbouring searches share them).
+            var x0 = FloorTo(current.X - reach);
+            var y0 = FloorTo(current.Y - reach);
+            for (var y = y0; y <= current.Y + reach; y += spacing)
+            {
+                for (var x = x0; x <= current.X + reach; x += spacing)
+                {
+                    var next = new Point(x, y);
+                    if (next == current || closed.Contains(next) || !Hop(current, next) || !Landable(next))
+                        continue;
+                    Relax(current, next, here);
+                }
+            }
+        }
+
+        return null;
+
+        int FloorTo(int v) => (int)Math.Floor(v / (double)spacing) * spacing;
+
+        float Length(Point a, Point b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (float)(a.Y - b.Y) * (a.Y - b.Y));
+
+        float Estimate(Point p) => MathF.Ceiling(Length(p, goal) / maxHop) + PerSubtile * Length(p, goal);
+
+        bool Hop(Point a, Point b) => Length(a, b) <= maxHop && (canHop?.Invoke(b.X - a.X, b.Y - a.Y) ?? true);
+
+        bool Landable(Point p)
+        {
+            if (landable.TryGetValue(p, out var known))
+                return known;
+            var ok = canLand?.Invoke(p) ?? true;
+            for (var dy = -1; ok && dy <= 1; dy++)
+                for (var dx = -1; ok && dx <= 1; dx++)
+                    ok = IsWalkable(new Point(p.X + dx, p.Y + dy));
+            landable[p] = ok;
+            return ok;
+        }
+
+        void Relax(Point a, Point b, float atA)
+        {
+            var c = atA + 1 + PerSubtile * Length(a, b);
+            if (cost.TryGetValue(b, out var known) && known <= c)
+                return;
+            cost[b] = c;
+            parent[b] = a;
+            open.Enqueue(b, c + Estimate(b));
+        }
+    }
+
+    // How many landings a teleport path search looks from before giving up.
+    private const int MaxTeleportLandings = 4000;
+
+    /// <summary>
+    /// Every subtile on the straight lines from <paramref name="from"/> through <paramref name="landings"/> in turn: a
+    /// teleport path drawn out as a walk would be (one point a subtile), for what reads a path ahead.
+    /// </summary>
+    public static IReadOnlyList<Point> Trace(Point from, IReadOnlyList<Point> landings)
+    {
+        ArgumentNullException.ThrowIfNull(landings);
+        var points = new List<Point> { from };
+        var last = from;
+        foreach (var landing in landings)
+        {
+            var steps = Math.Max(Math.Abs(landing.X - last.X), Math.Abs(landing.Y - last.Y));
+            for (var i = 1; i <= steps; i++)
+                points.Add(new Point(last.X + (int)Math.Round((landing.X - last.X) * i / (double)steps), last.Y + (int)Math.Round((landing.Y - last.Y) * i / (double)steps)));
+            last = landing;
+        }
+
+        return points;
+    }
+
     private static float Heuristic(Point a, Point b)
     {
         int dx = Math.Abs(a.X - b.X), dy = Math.Abs(a.Y - b.Y);

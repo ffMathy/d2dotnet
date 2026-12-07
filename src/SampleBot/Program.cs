@@ -148,7 +148,7 @@ using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
 if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
     && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1"
     && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1"
-    && Environment.GetEnvironmentVariable("D2_FLAGS") != "1")
+    && Environment.GetEnvironmentVariable("D2_FLAGS") != "1" && Environment.GetEnvironmentVariable("D2_TELERANGE") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -334,6 +334,14 @@ Overlay.Route = () =>
     var (x, y, _, _) = window.ClientArea();
     return path.Skip(near).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
 };
+// The teleport path followed now (set in the last 3 s): where she stands, then each landing, in the client's pixels.
+Overlay.Teleports = () =>
+{
+    if (DateTime.UtcNow - bot.TeleportRouteAt > TimeSpan.FromSeconds(3) || bot.TeleportRoute.Count < 2 || reader.ReadMainPlayer() is not { } me)
+        return null;
+    var (x, y, _, _) = window.ClientArea();
+    return new[] { me.Position }.Concat(bot.TeleportRoute.Skip(1)).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
+};
 Overlay.Start(window.Handle, game.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf"),
     game.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf"));
 if (trail)
@@ -449,6 +457,39 @@ if (Environment.GetEnvironmentVariable("D2_MOVE") is { Length: > 0 } moveSpec)
     }
 
     bot.Screenshot("D2_MOVE");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_TELERANGE") == "1")
+{
+    // How far one Teleport reaches in each direction on screen: casts aimed at points further and further out (on
+    // screen and past its edges), each followed by one the opposite way, printing where she lands.
+    var directions = new (string Name, double X, double Y)[]
+        { ("up", 0, -1), ("down", 0, 1), ("left", -1, 0), ("right", 1, 0), ("up-left", -0.7071, -0.7071), ("down-right", 0.7071, 0.7071), ("up-right", 0.7071, -0.7071), ("down-left", -0.7071, 0.7071) };
+    foreach (var pixels in (Environment.GetEnvironmentVariable("D2_TELEPX") ?? "250,330,420,520,650").Split(',').Select(int.Parse))
+        foreach (var (name, sx, sy) in directions.Where(d => Environment.GetEnvironmentVariable("D2_TELEDIR") is not { Length: > 0 } only || only.Split(',').Contains(d.Name)))
+        {
+            var me = reader.ReadMainPlayer()!;
+            while (!bot.CanCast(me, SkillId.Teleport) || (me.ManaPercent ?? 0) < 12)
+            {
+                Thread.Sleep(500);
+                me = reader.ReadMainPlayer()!;
+            }
+            // Reference pixels (720 high) to subtiles: across is (dx - dy) * 19.8, down (dx + dy) * 9.9.
+            var (a, b) = (sx * pixels / 19.8, sy * pixels / 9.9);
+            var target = new Point(me.Position.X + (int)Math.Round((a + b) / 2), me.Position.Y + (int)Math.Round((b - a) / 2));
+            var walkableThere = bot.GridHere().IsWalkable(target);
+            var moved = bot.TeleportTo(target, quick: true, raw: true);
+            Thread.Sleep(300);
+            var at = reader.ReadMainPlayer()!.Position;
+            Console.WriteLine($"{pixels}px {name}: aimed {Math.Sqrt((target.X - me.Position.X) * (target.X - me.Position.X) + (target.Y - me.Position.Y) * (target.Y - me.Position.Y)):F1} at {target} "
+                + $"(walkable {walkableThere}, screen {window.ToScreen(me.Position, target)}, clickable {window.IsClickable(window.ToScreen(me.Position, target))}), moved {moved}, "
+                + $"landed {Math.Sqrt((at.X - me.Position.X) * (at.X - me.Position.X) + (at.Y - me.Position.Y) * (at.Y - me.Position.Y)):F1} off, {Math.Sqrt((at.X - target.X) * (at.X - target.X) + (at.Y - target.Y) * (at.Y - target.Y)):F1} from the aim");
+            if (moved)
+                bot.TeleportTo(me.Position, quick: true);
+        }
+
+    Console.WriteLine($"window {window.ClientArea()}");
     return 0;
 }
 
