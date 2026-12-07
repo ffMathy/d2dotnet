@@ -200,6 +200,15 @@ if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 }
 
 // At the character selection (a run stopped between Save and Exit and Play): into a game first.
+// Only an offline character of this computer (its .d2s saved here): the Online tab after a fresh Battle.net sign-in
+// had the bot start a game with an online character, the memory flag reading offline.
+if (reader.ReadMapContext() is null && reader.IsInCharacterSelection()
+    && !SavedCharacters.IsOffline(reader.ReadSelectedCharacterName()))
+{
+    Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadSelectedCharacterName()}\" is not an offline character of this computer: not starting a game. Choose the Offline tab and an offline character.");
+    return 1;
+}
+
 if (reader.ReadMapContext() is null && reader.IsInCharacterSelection() && !reader.IsOnline())
 {
     var startWindow = GameWindow.Of(process.ProcessId);
@@ -232,9 +241,9 @@ if (reader.ReadMapContext() is not { } context)
     return 1;
 }
 
-if (reader.IsOnline())
+if (reader.IsOnline() || !SavedCharacters.IsOffline(reader.ReadMainPlayer()?.Name))
 {
-    Console.WriteLine("This bot is for offline games only.");
+    Console.WriteLine($"This bot is for offline games only (\"{reader.ReadMainPlayer()?.Name}\" has no offline save here).");
     return 1;
 }
 
