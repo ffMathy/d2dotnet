@@ -127,26 +127,11 @@ internal sealed class ClassCombat : ICombat
         var height = bot.AimHeightFor(target);
         if (watch.ElapsedMilliseconds > 150)
             Bot.Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class}.");
+        MeteorOnHerself(bot, player);
         bot.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
-            if (player.RightSkill != chosen && KeyFor(bot, chosen) is { } key)
-            {
-                // Pressed until the right skill is it (polled every 15 ms, at most 150 ms), not a fixed 80 ms wait.
-                var switchBy = DateTime.UtcNow.AddMilliseconds(150);
-                bot.Input.PressKey(key);
-                while (DateTime.UtcNow < switchBy && bot.Player().RightSkill != chosen)
-                {
-                    Thread.Sleep(15);
-                    if (bot.Player().RightSkill != chosen && DateTime.UtcNow.AddMilliseconds(75) > switchBy)
-                        bot.Input.PressKey(key);
-                }
-
-                // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
-                if (bot.Player().RightSkill != chosen)
-                    bot.SkillKeyFailed(chosen);
-            }
-
+            Select(bot, player, chosen);
             _selected = chosen;
             // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
             // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes
@@ -184,6 +169,49 @@ internal sealed class ClassCombat : ICombat
 
         bot.Input.LeftClick();
         Thread.Sleep(250);
+    }
+
+    // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms).
+    private static void Select(Bot bot, MainPlayer player, SkillId chosen)
+    {
+        if (player.RightSkill == chosen || KeyFor(bot, chosen) is not { } key)
+            return;
+        var switchBy = DateTime.UtcNow.AddMilliseconds(150);
+        bot.Input.PressKey(key);
+        while (DateTime.UtcNow < switchBy && bot.Player().RightSkill != chosen)
+        {
+            Thread.Sleep(15);
+            if (bot.Player().RightSkill != chosen && DateTime.UtcNow.AddMilliseconds(75) > switchBy)
+                bot.Input.PressKey(key);
+        }
+
+        // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
+        if (bot.Player().RightSkill != chosen)
+            bot.SkillKeyFailed(chosen);
+    }
+
+    private DateTime _lastSelfMeteor = DateTime.MinValue;
+
+    /// <summary>
+    /// Monsters at arm's length (within 3, one not resisting fire almost fully): a Meteor at her own feet, at most one
+    /// every 3 s. Her own Meteor does not hurt her, and those hitting her stand where it lands a second later.
+    /// </summary>
+    private void MeteorOnHerself(Bot bot, MainPlayer player)
+    {
+        if (DateTime.UtcNow - _lastSelfMeteor < TimeSpan.FromSeconds(3)
+            || !bot.CanCast(player, SkillId.Meteor)
+            || (player.RightSkill != SkillId.Meteor && KeyFor(bot, SkillId.Meteor) is null)
+            || bot.Enemies(player.Position, 3).Where(m => bot.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: > 0 } close)
+            return;
+        _lastSelfMeteor = DateTime.UtcNow;
+        Select(bot, player, SkillId.Meteor);
+        bot.Aim(player.Position, player.Position, 0);
+        bot.Input.RightClickStandingStill();
+        Bot.Log($"Meteor at her own feet: {string.Join(", ", close.Select(m => m.Class))} at arm's length.");
+        // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
+        var castBy = DateTime.UtcNow.AddMilliseconds(400);
+        while (DateTime.UtcNow < castBy && bot.Player().IsIdle)
+            Thread.Sleep(15);
     }
 
     // How often a burst clicks to cast.

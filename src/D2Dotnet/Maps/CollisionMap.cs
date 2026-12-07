@@ -38,10 +38,17 @@ public sealed class CollisionMap
     public const ushort BlockWalking = BlockPlayer | Object;
 
     /// <summary>
-    /// What stops a missile in flight: <see cref="BlockPlayer"/> and <see cref="MissileBarrier"/> (the engine's
-    /// <c>SKILL_CheckMissileCollisionAtTarget</c> tests a missile's cell with this mask, as libd2 documents it).
+    /// What stops a missile in flight in the running game's collision: <see cref="MissileBarrier"/>. Walls hold it
+    /// (0x0007, 0x0005); lava, water and the void round a walkway block only walking (0x0001: 7,272 such cells in the
+    /// Chaos Sanctuary's loaded rooms), and a Fire Ball flies over them.
     /// </summary>
-    public const ushort MissileFlight = BlockPlayer | MissileBarrier;
+    public const ushort MissileFlight = MissileBarrier;
+
+    /// <summary>
+    /// What a missile is taken to be stopped by in a generated map, where the game's own flags are not known: walls and
+    /// anything not walkable (<see cref="BlockPlayer"/> and <see cref="MissileBarrier"/>), the cautious reading.
+    /// </summary>
+    public const ushort MissileFlightGenerated = BlockPlayer | MissileBarrier;
 
     private readonly ushort[] _cells;
 

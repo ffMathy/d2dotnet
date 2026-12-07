@@ -184,6 +184,33 @@ public sealed class MapGridTests
     }
 
     [Fact]
+    public void IsLineClear_OverTheGamesOwnRooms_FliesOverLavaButNotThroughWalls()
+    {
+        var grid = new MapGrid(Level(AreaId.ChaosSanctuary, 0, 0,
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            "....."));
+        // The running game's room: row 1 lava (0x0001, walking only), row 3 a wall (0x0007), at column 2.
+        var cells = new ushort[25];
+        cells[1 * 5 + 2] = 0x0001;
+        cells[3 * 5 + 2] = 0x0007;
+        grid.Overlay(new Rect(0, 0, 5, 5), cells);
+
+        Assert.False(grid.IsWalkable(new Point(2, 1)));
+        Assert.True(grid.IsLineClear(new Point(2, 0), new Point(2, 2)));  // over the lava
+        Assert.False(grid.IsLineClear(new Point(2, 2), new Point(2, 4))); // into the wall
+
+        // Without the game's room, the generated map's lava is taken to stop it.
+        var generated = new MapGrid(Level(AreaId.ChaosSanctuary, 0, 0,
+            ".....",
+            "..#..",
+            "....."));
+        Assert.False(generated.IsLineClear(new Point(2, 0), new Point(2, 2)));
+    }
+
+    [Fact]
     public void IsLineClear_WithAWidth_CatchesTheCornerAThinLineSlipsPast()
     {
         var grid = new MapGrid(Level(AreaId.ColdPlains, 0, 0,

@@ -147,7 +147,8 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
 if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
     && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1"
-    && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1")
+    && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1"
+    && Environment.GetEnvironmentVariable("D2_FLAGS") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -1329,6 +1330,25 @@ if (Environment.GetEnvironmentVariable("D2_GOTO") is { Length: > 0 } gotoSpec)
     bot.TravelTo(Enum.Parse<AreaId>(parts[0]));
     bot.WalkTo(bot.GridHere(), new Point(c[0], c[1]), arriveWithin: 3, fight: true);
     Console.WriteLine($"At {reader.ReadMainPlayer()!.Position} in {reader.ReadMainPlayer()!.Area}.");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_FLAGS") == "1")
+{
+    // The game's raw collision words in the loaded rooms of her area: how many cells hold each, and one example of
+    // each (lava and water against walls: which flags stop missiles).
+    var me = reader.ReadMainPlayer()!;
+    Console.WriteLine($"{me.Area} at {me.Position}");
+    var counts = new Dictionary<ushort, (int Count, Point At)>();
+    foreach (var room in reader.ReadRoomCollisions().Where(r => r.Area == me.Area))
+        for (var y = room.Bounds.Y; y < room.Bounds.Bottom; y++)
+            for (var x = room.Bounds.X; x < room.Bounds.Right; x++)
+            {
+                var p = new Point(x, y);
+                counts[room[p]] = counts.TryGetValue(room[p], out var c) ? (c.Count + 1, c.At) : (1, p);
+            }
+    foreach (var (flags, (count, at)) in counts.OrderByDescending(kv => kv.Value.Count))
+        Console.WriteLine($"  {flags:X4}: {count} cells, e.g. {at}");
     return 0;
 }
 

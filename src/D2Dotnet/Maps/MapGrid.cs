@@ -267,6 +267,12 @@ public sealed class MapGrid
     {
         if (LevelAt(world) is not { } level)
             return true;
+        // The game's own flags where a room of it lies there; else the generated map's, where the missile mask is
+        // widened to all that blocks walking (the generated map's barrier flags are not trusted).
+        if (LiveFlags(world) is { } live)
+            return (live & flags) != 0;
+        if (flags == CollisionMap.MissileFlight)
+            flags = CollisionMap.MissileFlightGenerated;
         var local = level.ToLocal(world);
         return (level.Collision![local.X, local.Y] & flags) != 0;
     }
