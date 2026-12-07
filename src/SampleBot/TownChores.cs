@@ -1163,19 +1163,22 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var inventory = bot.Reader.ReadInventory();
         var kind = KindFor(bot.Player().Class);
         var total = inventory.Gold + inventory.StashGold.Sum();
+        // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
+        // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
+        var hired = HiredSettled();
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
         // Never one who wears gear: a new one comes bare, and his armour, helm and polearm were bought again each time
         // (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day). His aura matters far less.
         var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
-        var swap = Hired() && _rightKind == false && !geared && _nextEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
-        if (!Hired() && total < 3_000)
+        var swap = hired && _rightKind == false && !geared && _nextEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
+        if (!hired && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
             GoldFarmQuest.Request("a mercenary", Math.Max(12_000, _resurrectionCost + 1_000));
             return;
         }
-        if ((Hired() && !swap) || DateTime.UtcNow < _noHireUntil)
+        if ((hired && !swap) || DateTime.UtcNow < _noHireUntil)
             return;
         if (swap)
             Bot.Log($"The mercenary is not {kind}: Greiz's entry {_nextEntry + 1} instead.");
@@ -1183,54 +1186,59 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
         WithdrawGold();
 
-        // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else Hire
-        // (which opens the list: none dead).
-        // (In Act 4, Tyrael: no hireling there, and a dead one was replaced at Greiz instead, his gear lost.)
-        if (!swap && (Hireling(bot.Town) ?? (bot.Town == AreaId.PandemoniumFortress ? MonsterId.Tyrael2 : null)) is { } here)
-        {
-            var before = bot.Reader.ReadInventory().Gold;
-            Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
-            if (Hired())
-            {
-                _resurrectionCost = Math.Max(_resurrectionCost, before - bot.Reader.ReadInventory().Gold);
-                (_rightKind, _besideSince) = (null, DateTime.MaxValue);
-                Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {before - bot.Reader.ReadInventory().Gold} gold.");
-                bot.Proof("resurrected the mercenary");
-                bot.CloseDialog();
-                return;
-            }
-
-            var noneDead = ListOpen();
-            bot.CloseDialog();
-            // Tyrael hires none: no list to tell "none dead" by, so on to Greiz (his first option Resurrect when one is).
-            if (here == MonsterId.Tyrael2)
-                bot.Proof("Tyrael did not resurrect the mercenary");
-            else if (!noneDead)
-            {
-                bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
-                // (Farmed to the last resurrection's price and some: it costs far more than the usual 5,000.)
-                GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, _resurrectionCost + 1_000));
-                _noHireUntil = DateTime.UtcNow.AddMinutes(10);
-                return;
-            }
-        }
-
-        // A new one, of the class's kind, from Greiz.
         var home = bot.Town;
-        if (home != AreaId.LutGholein)
-        {
-            if (!bot.HasBeenInAct(ActId.Act2))
-            {
-                HireFirst(Hireling(home));
-                return;
-            }
-
-            Bot.Log($"No mercenary: to Lut Gholein for an {kind} one.");
-            bot.TravelTo(AreaId.LutGholein);
-        }
-
+        if (Hireling(home) is null && !bot.HasBeenInAct(ActId.Act2))
+            return;
         try
         {
+            // A town with no hireling (Act 4's: Tyrael resurrects none, his menu is Talk and Cancel): Lut Gholein's
+            // Greiz, for the resurrection first (a dead one was replaced there at once, his gear lost).
+            if (Hireling(home) is null || (swap && home != AreaId.LutGholein))
+            {
+                Bot.Log(swap ? $"To Lut Gholein for another {kind} one." : "No mercenary: to Lut Gholein, to bring him back or hire one.");
+                bot.TravelTo(AreaId.LutGholein);
+            }
+
+            // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
+            // Hire (which opens the list: none dead).
+            if (!swap && Hireling(bot.Town) is { } here)
+            {
+                var before = bot.Reader.ReadInventory().Gold;
+                Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
+                if (Hired())
+                {
+                    var paid = before - bot.Reader.ReadInventory().Gold;
+                    _resurrectionCost = Math.Max(_resurrectionCost, paid);
+                    (_rightKind, _besideSince) = (null, DateTime.MaxValue);
+                    Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
+                    bot.Proof("resurrected the mercenary");
+                    return;
+                }
+
+                var noneDead = ListOpen();
+                bot.CloseDialog();
+                if (!noneDead)
+                {
+                    bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
+                    // (Farmed to the last resurrection's price and some: it costs far more than the usual 5,000.)
+                    GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, _resurrectionCost + 1_000));
+                    _noHireUntil = DateTime.UtcNow.AddMinutes(10);
+                    return;
+                }
+            }
+
+            // A new one: before Act 2, the first of the town's list (Kashya's rogues); else of the class's kind, from Greiz.
+            if (bot.Town != AreaId.LutGholein)
+            {
+                if (!bot.HasBeenInAct(ActId.Act2))
+                {
+                    HireFirst(Hireling(bot.Town));
+                    return;
+                }
+
+                bot.TravelTo(AreaId.LutGholein);
+            }
+
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
             var entry = swap ? _nextEntry : 0;
             if (Shop.ChooseOptionByKeys(bot, MonsterId.Greiz, ListOpen, settle: 2, option: 1))
@@ -1256,8 +1264,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             {
                 bot.Failure($"Could not hire a mercenary at Greiz (gold {bot.Reader.ReadInventory().Gold}).");
                 _noHireUntil = DateTime.UtcNow.AddMinutes(20);
-                // (His first option is Resurrect while one lies dead, which Act 4's town has no one for: at 3,060 gold
-                // she could pay for neither, and fought Act 4 alone for hours.) Gold farmed for it.
                 GoldFarmQuest.Request("a mercenary", Math.Max(12_000, _resurrectionCost + 1_000));
             }
         }
@@ -1269,6 +1275,19 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
     }
 
+    // Hired, looked at for up to 5 s (true as soon as he is seen).
+    private bool HiredSettled()
+    {
+        var until = DateTime.UtcNow.AddSeconds(5);
+        while (!Hired())
+        {
+            if (DateTime.UtcNow >= until)
+                return false;
+            Thread.Sleep(250);
+        }
+
+        return true;
+    }
 
     // What resurrecting the mercenary cost last (11,000 at level 31 in Normal).
     private static int _resurrectionCost;
