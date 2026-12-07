@@ -25,7 +25,8 @@ one change in the game:
 
 | Address | d2go | Now | Found by |
 | --- | --- | --- | --- |
-| Selected character name | `0x2A01A50` | `0x1E15848` | selecting another character |
+| Selected character name (the last played) | `0x2A01A50` | `0x1E15848` | selecting another character |
+| Character selected on the character screen now | — | `0x1D67395` | "Testing, a zero, ace" after selecting Testing over McDruidFace |
 | Waypoints | `0x2140E20` | `0x1D705F0` | the Act I list with the character's waypoints |
 | Key bindings | `0x1DFA914` | `0x19E95F4` | rebinding the character screen key |
 | Skill key bindings | `0x21E29B0` | `0x1E12330` | putting two skills on F1 and F2 |

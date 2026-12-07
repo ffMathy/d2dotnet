@@ -21,6 +21,7 @@ public sealed partial class GameReader
     // character name were found again in a running game (see docs/memory.md). The others are d2go's, unchecked.
     internal const nuint QuestsAddress = 0x1EDAF78; // d2go 0x22E2978
     internal const nuint SelectedCharacterNameAddress = 0x1E15848; // d2go 0x2A01A50
+    internal const nuint CharacterSelectionNameAddress = 0x1D67395; // found 2026-12-07: "Testing, a zero, ace" over "McDruidFace"
     internal const nuint LegacyGraphicsAddress = 0x21E2308;
     internal const nuint IsOnlineAddress = 0x2140ED0;
     internal const nuint LastGameAddress = 0x29DBD10;
@@ -158,8 +159,17 @@ public sealed partial class GameReader
         };
     }
 
-    /// <summary>The name of the character selected in the character selection screen.</summary>
+    /// <summary>
+    /// The name of the character last played (d2go's "selected character"): it stays the last game's character while
+    /// another is selected on the character screen; see <see cref="ReadCharacterSelectionName"/> for that one.
+    /// </summary>
     public string ReadSelectedCharacterName() => Process.ReadString(Module(SelectedCharacterNameAddress));
+
+    /// <summary>
+    /// The name of the character selected on the character screen now (written over the last one: after "McDruidFace",
+    /// selecting "Testing" left "Testing, a zero, ace"). Found in one build; check a name read from it before acting on it.
+    /// </summary>
+    public string ReadCharacterSelectionName() => Process.ReadString(Module(CharacterSelectionNameAddress));
 
     /// <summary>True when legacy graphics are on.</summary>
     public bool IsLegacyGraphics() => Process.ReadUInt64(Module(LegacyGraphicsAddress)) == 1;
