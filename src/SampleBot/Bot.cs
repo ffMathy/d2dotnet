@@ -976,6 +976,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     _hitWhileWalking = false;
                     using (new Timed("looking for a fight on the way"))
                     {
+                        // Monsters coming at her from where she is going: fought first and at once, whatever their
+                        // level, and from further (25), before they reach her (walked or teleported past, they met her
+                        // head on: a pack of World Killers in the River of Flame).
+                        var oncoming = Oncoming(me.Position, target, lastPath).Where(m => !IsImmune(me, m) && !GivenUp(m.Id) && !Hopeless(me, m)).Select(m => m.Id).ToHashSet();
+                        if (oncoming.Count > 0)
+                        {
+                            Log($"{oncoming.Count} coming at her along the way ahead: fighting them first.");
+                            FightNearby(OncomingRange, m => oncoming.Contains(m.Id));
+                            me = Player();
+                        }
+
                         if (!_travelling || hemmed)
                             FightNearby(_travelling && me.LifePercent >= 75 ? 8 : FightRange);
                         else if (!TeleportTravel(me))
@@ -1026,6 +1037,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.FindPath(at, target);
                     (lastPath, lastPathAt) = (found, DateTime.UtcNow);
                 }
+                (_walkTarget, _walkPath) = (target, found);
                 var path = found ?? throw new Stuck($"No path from {Player().Position} to {target}.");
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
@@ -3514,13 +3526,61 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private double _hopGapMs, _failedHopMs;
     private int _failedHops;
 
-    // A monster she would fight now in range with a clear line (what ends a walk step early).
+    // A monster she would fight now in range with a clear line (what ends a walk step early); or one coming at her
+    // along the way ahead, from further.
     private bool MonsterToFight()
     {
         var me = Player();
         var grid = _grid;
         return Enemies(me.Position, FightRange).Any(m => !IsImmune(me, m) && (!_travelling || GivesExperience(me, m))
-            && (grid is null || grid.IsLineClear(me.Position, m.Position, MissileHalfWidth)));
+            && (grid is null || grid.IsLineClear(me.Position, m.Position, MissileHalfWidth)))
+            || Oncoming(me.Position, _walkTarget, _walkPath).Any(m => !IsImmune(me, m) && !GivenUp(m.Id) && !Hopeless(me, m));
+    }
+
+    // How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).
+    private const int OncomingRange = 25;
+
+    private Point _walkTarget;
+    private IReadOnlyList<Point>? _walkPath;
+
+    // Where each monster near her was seen last, for telling which come at her.
+    private readonly Dictionary<UnitId, (Point At, DateTime When)> _lastSeenAt = [];
+
+    /// <summary>
+    /// The monsters within <see cref="OncomingRange"/> ahead of her on the way to <paramref name="target"/> (within 45°
+    /// of where the path leads 10 steps on, or within 5 of the path's next 40 points) that are coming at her (moved a
+    /// subtile or more towards her since last seen, in the last 3 s), or ahead and already within 12.
+    /// </summary>
+    private List<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path)
+    {
+        var now = DateTime.UtcNow;
+        var ahead = path is { Count: > 0 } ? path[Math.Min(10, path.Count - 1)] : target;
+        double ax = ahead.X - me.X, ay = ahead.Y - me.Y;
+        var aheadLength = Math.Sqrt(ax * ax + ay * ay);
+        var next = path?.Take(40).ToList() ?? [];
+        var found = new List<Monster>();
+        foreach (var m in Enemies(me, OncomingRange))
+        {
+            double mx = m.Position.X - me.X, my = m.Position.Y - me.Y;
+            var distance = Math.Sqrt(mx * mx + my * my);
+            var inFront = (aheadLength >= 1 && distance >= 1 && (mx * ax + my * ay) / (distance * aheadLength) >= Math.Cos(Math.PI / 4))
+                          || next.Any(p => Distance(p, m.Position) <= 5);
+            var coming = _lastSeenAt.TryGetValue(m.Id, out var was) && now - was.When < TimeSpan.FromSeconds(3)
+                         && Distance(was.At, m.Position) >= 1
+                         && (m.Position.X - was.At.X) * -mx + (m.Position.Y - was.At.Y) * -my > 0;
+            if (!_lastSeenAt.TryGetValue(m.Id, out var last) || now - last.When > TimeSpan.FromSeconds(0.4))
+                _lastSeenAt[m.Id] = (m.Position, now);
+            if (inFront && (coming || distance <= 12))
+                found.Add(m);
+        }
+
+        if (_lastSeenAt.Count > 300)
+        {
+            foreach (var old in _lastSeenAt.Where(kv => now - kv.Value.When > TimeSpan.FromSeconds(10)).Select(kv => kv.Key).ToList())
+                _lastSeenAt.Remove(old);
+        }
+
+        return found;
     }
 
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
