@@ -1984,15 +1984,54 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool StepOutOfFire(MainPlayer player)
     {
         var fire = GroundFire();
-        if (!fire.Any(f => Distance(f, player.Position) <= 2))
+        if (!fire.Any(f => Distance(f, player.Position) <= 3))
             return false;
         var grid = GridHere();
-        if (grid.FindPathTo(player.Position, p => fire.All(f => Distance(p, f) >= 4), maxLength: 20) is not { Count: > 1 } way)
+        if (grid.FindPathTo(player.Position, p => fire.All(f => Distance(p, f) >= 5), maxLength: 24) is not { Count: > 1 } way)
             return false;
-        Log($"Standing in fire at {player.Position}: stepping out to {way[^1]}.");
+        Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
         Step = "out of the fire";
-        if (!MoveTo(way[^1]) && CanCast(Player(), SkillId.Teleport))
-            TeleportTo(way[^1], quick: true);
+        // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
+        if (!(CanCast(player, SkillId.Teleport) && TeleportTo(way[^1], quick: true)))
+            MoveTo(way[^1]);
+        return true;
+    }
+
+    private DateTime _lastLightningDodge = DateTime.MinValue;
+
+    /// <summary>
+    /// Enemy lightning within 6 of her (Diablo's red lightning, a Storm Caster's bolts, a lightning enchanted
+    /// monster's charged bolts): out of its way at once, to a spot 7 or more from every bolt and, with a boss
+    /// <paramref name="from"/>, off the line from it to her (a beam goes on along it); by Teleport when she can. At
+    /// most once every 0.6 s. True when she moved.
+    /// </summary>
+    public bool DodgeLightning(MainPlayer player, Monster? from = null)
+    {
+        if (DateTime.UtcNow - _lastLightningDodge < TimeSpan.FromMilliseconds(600))
+            return false;
+        var bolts = new List<Missile>();
+        foreach (var missile in reader.ReadMissiles())
+        {
+            if (Distance(missile.Position, player.Position) > 6)
+                break; // (nearest first)
+            if (missile.IsLightning)
+                bolts.Add(missile);
+        }
+
+        if (bolts.Count == 0)
+            return false;
+        var grid = GridHere();
+        var fire = GroundFire();
+        var way = grid.FindPathTo(player.Position, p => bolts.All(b => Distance(p, b.Position) >= 7) && Distance(p, player.Position) >= 5
+                && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && Distance(p, from.Position) >= 12),
+            maxLength: 30);
+        if (way is not { Count: > 1 })
+            return false;
+        _lastLightningDodge = DateTime.UtcNow;
+        Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {Distance(bolts[0].Position, player.Position):F0} off): out of its way to {way[^1]}.");
+        Step = "out of the lightning";
+        if (!(CanCast(player, SkillId.Teleport) && TeleportTo(way[^1], quick: true)))
+            MoveTo(way[^1]);
         return true;
     }
 
@@ -2023,6 +2062,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var movesWithoutAttack = 0;
         var shockSteps = 0;
         var fireSteps = 0;
+        var lightningDodges = 0;
         var kites = 0;
         var drainerKites = 0;
         var lastKite = DateTime.MinValue;
@@ -2083,7 +2123,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             TownChores.CheckMercenaryKind(this);
             // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
-            if (fireSteps < 8 && StepOutOfFire(player))
+            // Lightning coming at her: out of its way first (it hits very hard: Diablo's beam, Storm Casters).
+            if (lightningDodges < 40 && DodgeLightning(player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null))
+            {
+                lightningDodges++;
+                continue;
+            }
+
+            if (fireSteps < 30 && StepOutOfFire(player))
             {
                 fireSteps++;
                 continue;

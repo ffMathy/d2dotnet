@@ -21,6 +21,15 @@ public sealed record Missile
     /// ground; to be stepped out of.
     /// </summary>
     public bool IsGroundFire { get; init; }
+
+    /// <summary>The missiles.txt <c>EType</c> (<c>fire</c>, <c>ltng</c>...), empty when none or unknown.</summary>
+    public string Element { get; init; } = "";
+
+    /// <summary>The missiles.txt <c>Vel</c>: 0 for one that stays where it is made.</summary>
+    public int Velocity { get; init; }
+
+    /// <summary>True for lightning (a bolt, a beam, a nova's sparks).</summary>
+    public bool IsLightning => Element.Equals("ltng", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>What missiles.txt says of a missile class.</summary>

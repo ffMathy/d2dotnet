@@ -119,6 +119,8 @@ public sealed partial class GameReader
                     Name = info?.Name,
                     Position = position,
                     IsGroundFire = info?.IsGroundFire ?? false,
+                    Element = info?.Element ?? "",
+                    Velocity = info?.Velocity ?? 0,
                 });
             }
         }
