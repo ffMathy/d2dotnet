@@ -49,6 +49,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                     WithdrawForPotions();
                     Shop.BuyPotions(bot, ui);
                     InventoryPanel.RefillBelt(bot, ui);
+                    // The gold taken out for them back in the stash (the whole stash, 334,381, went back to the
+                    // Chaos Sanctuary with her: a death there costs a share of what is carried).
+                    StashGold();
                 }
             }
             finally
