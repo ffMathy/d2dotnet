@@ -108,16 +108,37 @@ internal sealed class TerrorsEndQuest : IQuest
 
         bot.Proof("the seals open");
         bool DiabloNear() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Diablo);
-        bot.WalkTo(bot.GridHere(), star, arriveWithin: 10, fight: true, until: DiabloNear);
-        var waitUntil = DateTime.UtcNow.AddSeconds(30);
-        while (!DiabloNear() && DateTime.UtcNow < waitUntil)
+        bool WaitForDiablo()
         {
-            bot.FightNearby(30);
-            Thread.Sleep(500);
+            bot.WalkTo(bot.GridHere(), star, arriveWithin: 10, fight: true, until: DiabloNear);
+            var waitUntil = DateTime.UtcNow.AddSeconds(20);
+            while (!DiabloNear() && DateTime.UtcNow < waitUntil)
+            {
+                bot.FightNearby(30);
+                Thread.Sleep(500);
+            }
+
+            return DiabloNear();
         }
 
-        if (!DiabloNear())
-            throw new Stuck("Diablo did not come (a seal boss still alive?).");
+        // Diablo comes only once the three seal bosses are dead. One not met at its seal (Lord De Seis comes out
+        // later and further off than the others: three tries in a row waited for Diablo in vain, De Seis alive) is
+        // hunted round the seals, and Diablo waited for again.
+        for (var hunt = 0; !WaitForDiablo(); hunt++)
+        {
+            if (hunt >= 2)
+                throw new Stuck("Diablo did not come (a seal boss still alive?).");
+            Bot.Log("Diablo did not come: hunting the seal bosses still alive round the seals.");
+            var spots = Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
+            while (spots.Count > 0)
+            {
+                var here = bot.Player().Position;
+                var spot = spots.MinBy(p => Bot.Distance(here, p));
+                spots.Remove(spot);
+                bot.WalkTo(bot.GridHere(), spot, arriveWithin: 8, fight: true, until: () => SealBossInSight(bot) is not null);
+                FightSealBosses(bot);
+            }
+        }
         if (Boss.Fight(bot, m => m.IsEnemy && m.Class == MonsterId.Diablo, "Diablo"))
         {
             Bot.Log("Diablo killed.");
@@ -129,16 +150,35 @@ internal sealed class TerrorsEndQuest : IQuest
         Bot.Log(IsDone(bot) ? "Terror's End: the goal is met." : "Terror's End: the quest log has not moved on.");
     }
 
-    // The boss a seal calls (with its minions) fought until none is in sight.
+    // The seal bosses (superuniques.txt): the Infector of Souls, Lord De Seis and the Grand Vizier of Chaos.
+    private static readonly int[] SealBosses = [36, 37, 38];
+
+    // The nearest seal boss alive within 60.
+    private static Monster? SealBossInSight(Bot bot)
+    {
+        var here = bot.Player().Position;
+        return bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && Bot.Distance(here, m.Position) <= 60
+                                                    && (m.SuperUniqueId is { } id ? SealBosses.Contains(id) : m.Type == MonsterType.SuperUnique))
+            .MinBy(m => Bot.Distance(here, m.Position));
+    }
+
+    // The boss a seal calls (with its minions) fought until none is in sight. It comes a moment after the seal opens,
+    // sometimes well off it: watched for up to 5 s, within 60 (one second within 45 missed Lord De Seis).
     private static void FightSealBosses(Bot bot)
     {
+        var watchUntil = DateTime.UtcNow.AddSeconds(5);
         for (var round = 0; round < 6; round++)
         {
-            var here = bot.Player().Position;
-            if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.Type == MonsterType.SuperUnique && m.LifePercent > 0
-                                                     && Bot.Distance(here, m.Position) <= 45)
-                    .MinBy(m => Bot.Distance(here, m.Position)) is not { } boss)
+            Monster? boss;
+            while ((boss = SealBossInSight(bot)) is null && round == 0 && DateTime.UtcNow < watchUntil)
+            {
+                bot.FightNearby(20);
+                Thread.Sleep(250);
+            }
+
+            if (boss is null)
                 return;
+            Bot.Log($"Seal boss {boss.Class} (superunique {boss.SuperUniqueId}) {Bot.Distance(bot.Player().Position, boss.Position):F0} away: fighting it.");
             Boss.Fight(bot, m => m.Id == boss.Id, boss.Class.ToString());
             bot.FightNearby(30);
             bot.PickUpNearby(30);
