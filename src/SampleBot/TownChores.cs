@@ -1384,7 +1384,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         toSell.AddRange(looseScrolls);
         // Clutter: gems beyond two (two are for the cube's rejuvenations), the best kept; thawing potions and antidotes
         // beyond what the bosses ahead call for (four thawing potions carried on long after Duriel was dead).
-        var clutter = Carried().Where(i => i.IsChippedGem || i.IsStandardGem).OrderByDescending(i => i.IsStandardGem).Skip(2)
+        // (Not with the stash's gems tab: there they stack, put there at the next full town visit; a quick selling
+        // visit sold a Chipped Ruby.)
+        var clutter = Carried().Where(i => StashPanel.Slots.Count == 0 && (i.IsChippedGem || i.IsStandardGem)).OrderByDescending(i => i.IsStandardGem).Skip(2)
             .Concat(Carried().Where(i => i.IsThawingPotion).Skip(Shop.Thawings(bot)))
             .Concat(Carried().Where(i => i.IsAntidotePotion).Skip(Shop.Antidotes(bot)))
             // One stack of keys is plenty (three stacks, 34 keys, took three cells).
