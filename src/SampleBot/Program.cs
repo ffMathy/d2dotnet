@@ -149,7 +149,8 @@ using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
 if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
     && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1"
     && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1"
-    && Environment.GetEnvironmentVariable("D2_FLAGS") != "1" && Environment.GetEnvironmentVariable("D2_TELERANGE") != "1")
+    && Environment.GetEnvironmentVariable("D2_FLAGS") != "1" && Environment.GetEnvironmentVariable("D2_TELERANGE") != "1"
+    && Environment.GetEnvironmentVariable("D2_SOCKETS") != "1")
 {
     Console.Error.WriteLine("Another SampleBot is running; stop it first.");
     return 1;
@@ -1623,6 +1624,16 @@ if (Environment.GetEnvironmentVariable("D2_STASHTABS") == "1")
         Dump("put in the inventory");
     }
     Thread.Sleep(3000);
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_SOCKETS") == "1")
+{
+    // Read only: the socket count of every normal or superior weapon and armour near her (carried, stashed, on the
+    // ground): the NumSockets stat as read, what the bot takes it for, and the fingerprint it is remembered by.
+    foreach (var i in reader.ReadInventory().Items.Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && i.TypeCode is not null
+                 && i.Info?.InventoryHeight >= 2 && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Ground or ItemLocation.Mercenary or ItemLocation.Equipped))
+        Console.WriteLine($"{i.Location} {i.Quality} {i.Class} {i.Id.Value}: NumSockets read {i.GetStat(StatId.NumSockets)?.ToString() ?? "none"}, taken as {Runewords.Sockets(i)}, socketed flag {i.IsSocketed}; {Runewords.Fingerprint(i)}");
     return 0;
 }
 

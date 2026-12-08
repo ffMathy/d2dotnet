@@ -89,6 +89,12 @@ internal sealed class Runewords(Bot bot)
             return sockets;
         }
 
+        // No sockets at all when the item is not flagged socketed (item data flag 0x800): the remembered count is only
+        // for a socketed item whose count does not read. (A normal item's fingerprint is its base damage alone, the
+        // same for every one of its kind: a socketless Spetum and Poleaxe were taken for the 3-socket ones seen
+        // before, Malice was tried in them every town visit, and the rune click picked the base up instead.)
+        if (!item.IsSocketed)
+            return 0;
         return KnownSockets.TryGetValue(Fingerprint(item), out var known) ? known : null;
     }
 
