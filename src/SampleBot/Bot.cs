@@ -3293,6 +3293,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
         // game gives the boss all his life back.)
         var leaveBelow = HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelowLife;
+        // A rejuvenation before any way out: it heals at once (she left the game at 24% before Diablo, one in her pack).
+        bool Rejuvenate(string why)
+        {
+            if (DateTime.UtcNow - _lastRejuvenation <= TimeSpan.FromSeconds(3) || !DrinkRejuvenation())
+                return false;
+            Log($"Life {life}%, mana {mana}%: a rejuvenation potion ({why}).");
+            (_lastRejuvenation, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
+            _lifeSeen.Clear();
+            return true;
+        }
+
+        if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any()
+            && Rejuvenate("instead of leaving the game on the way to town"))
+            return;
         if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
         // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
@@ -3301,6 +3315,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var nearBosses = !_retreating && life < 70 && CanHitAndRun(player)
             ? Enemies(player.Position, 30).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList()
             : [];
+        if ((nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0)) && life < 50
+            && Rejuvenate("a boss near, instead of the way to town"))
+            return;
         if (nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0))
             throw new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
@@ -3310,6 +3327,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
+            if (life < LeaveBelowLife && Rejuvenate($"{about.Count} monsters about, instead of leaving"))
+                return;
             if (life < LeaveBelowLife)
             {
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
@@ -3447,6 +3466,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         }
 
+        // No mana potion left at all: a caster at under 15% cannot fight, so a rejuvenation (it fills mana too).
+        if (potion is null && need == PotionType.Mana && mana < 15 && Rejuvenate("no mana potion left"))
+            return;
         if (potion is null)
         {
             // In town there is nothing to flee: the healer is the way out.
