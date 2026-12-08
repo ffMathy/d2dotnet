@@ -180,6 +180,9 @@ var hook = installed!;
 // Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
 // bot's waits do not stretch.
 Native.timeBeginPeriod(1);
+// No sleep while she plays (the computer slept from 22:14 to 09:53 with her mid-walk): Windows is told the system is
+// needed until the bot exits. The display may still turn off; the game keeps running.
+Native.SetThreadExecutionState(Native.EsContinuous | Native.EsSystemRequired);
 
 // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
 if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())

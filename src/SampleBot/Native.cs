@@ -31,6 +31,15 @@ internal static partial class Native
     [LibraryImport("winmm.dll")]
     public static partial uint timeBeginPeriod(uint milliseconds);
 
+    /// <summary>
+    /// Tells Windows what this process needs kept on (<see cref="EsContinuous"/> with <see cref="EsSystemRequired"/>: no
+    /// sleep while it runs; the screen may still turn off). Ends with the process.
+    /// </summary>
+    [LibraryImport("kernel32.dll")]
+    public static partial uint SetThreadExecutionState(uint flags);
+
+    public const uint EsContinuous = 0x80000000, EsSystemRequired = 0x00000001;
+
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
 

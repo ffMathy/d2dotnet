@@ -2098,7 +2098,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         continue;
                     }
 
-                    if (curseHops < 8 && CanCast(player, SkillId.Teleport) && player.ManaPercent >= 15
+                    if (curseHops < 8 && CanCast(player, SkillId.Teleport)
                         && Enemies(player.Position, 40).ToList() is var curseRing
                         && grid.FindPathTo(player.Position, p => curseRing.All(m => Distance(p, m.Position) >= 16) && !InFire(p, GroundFire()), maxLength: 35) is { Count: > 1 } safe)
                     {
@@ -2286,7 +2286,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
             // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
             // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
-            var canHop = CanCast(player, SkillId.Teleport) && player.ManaPercent >= 25 && player.Area != Town;
+            var canHop = CanCast(player, SkillId.Teleport) && player.Area != Town;
             var kiteLimit = strongest.Type switch
             {
                 MonsterType.Unique or MonsterType.SuperUnique => 40,
@@ -3336,10 +3336,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // A mana potion fills over a few seconds too: not another in the first 3. (Not its ManaPotion state: that stays
         // on long after, and with it no mana potion was drunk at 1% before the High Council.)
         var manaWorks = DateTime.UtcNow - _lastMana < TimeSpan.FromSeconds(3);
+        // Mana potions only with monsters within 25 (for the spells of a fight): mana spent teleporting comes back on
+        // its own, and a potion is not drunk just to teleport on.
+        var fighting = Enemies(player.Position, 25).Any();
         PotionType? need = life < (actBoss ? 50 : 30) && (healingWorks || noHealing || life < 30) ? PotionType.Rejuvenation
-            : caster && mana < 15 && life >= 50 && !manaWorks ? PotionType.Mana
+            : caster && mana < 15 && life >= 50 && !manaWorks && fighting ? PotionType.Mana
             : life < 70 && !healingWorks ? PotionType.Healing
-            : mana < 30 && !manaWorks ? PotionType.Mana
+            : mana < 30 && !manaWorks && fighting ? PotionType.Mana
             : null;
         if (need is null)
             return;
@@ -3724,12 +3727,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>When <see cref="TeleportRoute"/> was set.</summary>
     public DateTime TeleportRouteAt { get; private set; }
 
-    // Teleporting along the way: a caster with Teleport and 75% of her mana or more, not fleeing, not in a town (where
+    // Teleporting along the way: a caster with Teleport and the mana for a cast, not fleeing, not in a town (where
     // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
     // or exploring and levelling with no monster within 20 (walking there, she teleported too rarely).
     private bool TeleportTravel(MainPlayer me) =>
-        // (Travel by teleport only down to 75% mana: the rest is kept for the spells of the next fight.)
-        !_retreating && !Healers.ContainsKey(me.Area) && (me.ManaPercent ?? 0) >= 75 && CanCast(me, SkillId.Teleport)
+        // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
+        // drunk for teleporting.)
+        !_retreating && !Healers.ContainsKey(me.Area) && CanCast(me, SkillId.Teleport)
         && (_travelling || (!NoPotions && !Enemies(me.Position, 20).Any(m => !IsImmune(me, m))));
 
     /// <summary>
