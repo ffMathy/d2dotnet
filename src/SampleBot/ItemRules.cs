@@ -268,7 +268,7 @@ internal sealed class ItemRules(GameDatabase data)
     /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
-        || item.IsAntidotePotion || item.IsThawingPotion || item.IsChippedGem || item.IsStandardGem || IsTreasure(item) || IsRune(item)
+        || item.IsAntidotePotion || item.IsThawingPotion || RuneUpgrades.IsGem(item.Class) || IsTreasure(item) || IsRune(item)
         // (A Leaf base: the one bought was sold for 589 at the next town visit, and another bought. A runeword: Leaf,
         // made, was sold nine seconds later for 5,000 at Charsi, and the Countess runs began again.)
         || LeafQuest.IsBase(item) || item.IsRuneword;
