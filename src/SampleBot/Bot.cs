@@ -3304,8 +3304,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return true;
         }
 
-        if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any()
-            && Rejuvenate("instead of leaving the game on the way to town"))
+        // Falling fast: 20 or more in the last 2 seconds (Infector of Souls took her from 51% to dead in 2 seconds while
+        // she opened a portal beside him, a healing potion drunk at 35%).
+        var fallingFast = _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20;
+        if ((_retreating && (life < leaveBelow || fallingFast && life < 60)) && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any()
+            && Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town"))
             return;
         if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
@@ -3315,7 +3318,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var nearBosses = !_retreating && life < 70 && CanHitAndRun(player)
             ? Enemies(player.Position, 30).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList()
             : [];
-        if ((nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0)) && life < 50
+        if ((nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0)) && (life < 50 || fallingFast)
             && Rejuvenate("a boss near, instead of the way to town"))
             return;
         if (nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0))
