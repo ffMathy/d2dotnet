@@ -75,7 +75,7 @@ internal sealed class ClassCombat : ICombat
 
     /// <summary>
     /// Meteor only at a pack standing still: three or more monsters within 5 of the target (it included), none of them
-    /// moving much. (It falls a second after the cast, where they were: monsters on the move walk out of it, and one
+    /// moving much, or at a boss standing still. (It falls a second after the cast, where they were: monsters on the move walk out of it, and one
     /// alone is better hit by Fire Ball or Fire Bolt.)
     /// </summary>
     private bool MeteorFits(Bot bot, Monster? target)
@@ -86,6 +86,9 @@ internal sealed class ClassCombat : ICombat
         if (pack.All(m => m.Id != target.Id))
             pack.Add(target);
         Observe(pack);
+        // A boss standing still (Diablo casting, Mephisto in place) is a pack of its own: its life is worth the delay.
+        if (target.Type is MonsterType.Unique or MonsterType.SuperUnique && StandsStill(target))
+            return true;
         return pack.Count >= 3 && pack.All(StandsStill);
     }
 

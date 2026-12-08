@@ -110,6 +110,8 @@ internal sealed class TerrorsEndQuest : IQuest
         bool DiabloNear() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Diablo);
         bool WaitForDiablo()
         {
+            // Mana up before he comes (she met him at 2%, after the teleports round the seals: one cast, then running).
+            bot.TopUpMana(70);
             bot.WalkTo(bot.GridHere(), star, arriveWithin: 10, fight: true, until: DiabloNear);
             var waitUntil = DateTime.UtcNow.AddSeconds(20);
             while (!DiabloNear() && DateTime.UtcNow < waitUntil)

@@ -999,7 +999,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         PickUpNearby();
                     // (Travelling by teleport: no detours to chests and shrines, no belt refills between the hops;
                     // levelling still takes them.)
-                    if (!_travelling || !TeleportTravel(Player()))
+                    if (_travelling && TeleportTravel(Player()))
+                    {
+                        Step = $"walking to {target} (shrines)";
+                        using (new Timed("shrines on the way"))
+                            UseNearbyObjects(shrinesOnly: true);
+                    }
+                    else
                     {
                         Step = $"walking to {target} (chests and shrines)";
                         using (new Timed("chests and shrines on the way"))
@@ -1957,6 +1963,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return fire;
     }
 
+    // How far a spot is from the ray that starts at a and goes through b (a beam cast from a at b): its distance to
+    // the line for a spot ahead of a, else its distance to a.
+    private static double FromRay(Point a, Point b, Point p)
+    {
+        double dx = b.X - a.X, dy = b.Y - a.Y, px = p.X - a.X, py = p.Y - a.Y;
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        if (length < 0.001 || px * dx + py * dy <= 0)
+            return Math.Sqrt(px * px + py * py);
+        return Math.Abs(px * dy - py * dx) / length;
+    }
+
     // True when a spot is within 3 of fire on the ground.
     private static bool InFire(Point p, IReadOnlyList<Point> fire) => fire.Any(f => Distance(p, f) < 3);
 
@@ -2010,6 +2027,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var drainerKites = 0;
         var lastKite = DateTime.MinValue;
         var bossKites = 0;
+        var beamDodges = 0;
+        var lastBeamDodge = DateTime.MinValue;
         var lastLife = int.MaxValue;
         var startMana = Player().GetStat(StatId.Mana) ?? 0;
         int? startLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
@@ -2146,6 +2165,28 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (!teleported)
                     Step = $"fighting {name} {id.Value} (away from the boss)";
                     MoveTo(escape[^1]);
+                continue;
+            }
+
+            // Diablo's Red Lightning Hose: a beam along the line from him to her that takes most of her life in two
+            // seconds (76% to 24% in four, standing in it). When her life falls fast near him, a teleport sideways, off
+            // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
+            if (monster.Class == MonsterId.Diablo && beamDodges < 30 && DateTime.UtcNow - lastBeamDodge > TimeSpan.FromSeconds(1)
+                && Distance(player.Position, monster.Position) <= 40 && CanCast(player, SkillId.Teleport)
+                && _lifeSeen.Where(l => DateTime.UtcNow - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
+                    .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
+                && grid.FindPathTo(player.Position, p => FromRay(monster.Position, player.Position, p) >= 6
+                    && Distance(p, monster.Position) is >= 14 and <= 24 && Distance(p, player.Position) <= 22
+                    && !InFire(p, GroundFire()) && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
+            {
+                beamDodges++;
+                lastBeamDodge = DateTime.UtcNow;
+                var lost = _lifeSeen.Max(l => l.Life) - (player.LifePercent ?? 100);
+                Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
+                Step = $"fighting {name} {id.Value} (out of his lightning)";
+                if (beamDodges == 1)
+                    Proof("out of Diablo's lightning");
+                TeleportTo(aside[^1], quick: true);
                 continue;
             }
 
@@ -3137,26 +3178,34 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private readonly HashSet<UnitId> _usedObjects = [];
 
     /// <summary>
-    /// Opens the chests within 12 subtiles and uses the shrines that help now, when no monster is within 15: experience,
-    /// skill, armor and combat always; health, mana and refill when life or mana is low; never the harmful ones (fire,
-    /// monster, exploding, poison) or the exchange and portal ones. What a chest drops is picked up after.
+    /// Opens the chests within <see cref="ObjectReach"/> when no monster is within 15, and uses the shrines within
+    /// <see cref="ShrineReach"/> that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
+    /// shrines alone: travelling by teleport still takes them). A shrine's blessing (experience, skill, armor, combat,
+    /// resistances, mana regeneration) only when none is on her (a new one replaces the old), but an experience shrine
+    /// replaces any other; health, mana and refill when life or mana is low; never the harmful ones (fire, monster,
+    /// exploding, poison) or the exchange and portal ones. What a chest drops is picked up after.
     /// </summary>
-    public void UseNearbyObjects()
+    public void UseNearbyObjects(bool shrinesOnly = false)
     {
         var player = Player();
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying.)
-        if (_usingObject || _retreating || Healers.ContainsKey(player.Area) || Enemies(player.Position, 15).Any())
+        if (_usingObject || _retreating || Healers.ContainsKey(player.Area) || Enemies(player.Position, 8).Any())
             return;
+        var chests = !shrinesOnly && !Enemies(player.Position, 15).Any();
         var life = player.LifePercent ?? 100;
         var mana = player.ManaPercent ?? 100;
+        var blessings = player.States.Where(s => s is >= StateId.ShrineArmor and <= StateId.ShrineExperience).ToList();
         bool Helps(ShrineType shrine) => shrine switch
         {
-            ShrineType.ExperienceShrine or ShrineType.SkillShrine or ShrineType.ArmorShrine or ShrineType.CombatShrine
+            ShrineType.ExperienceShrine => !blessings.Contains(StateId.ShrineExperience),
+            ShrineType.SkillShrine or ShrineType.ArmorShrine or ShrineType.CombatShrine
                 or ShrineType.ResistFireShrine or ShrineType.ResistColdShrine or ShrineType.ResistLightningShrine
-                or ShrineType.ResistPoisonShrine or ShrineType.GemShrine => true,
+                or ShrineType.ResistPoisonShrine => blessings.Count == 0,
+            ShrineType.ManaRegenShrine => blessings.Count == 0 || (mana < 75 && !blessings.Contains(StateId.ShrineExperience)),
+            ShrineType.GemShrine => true,
             ShrineType.HealthShrine => life < 75,
-            ShrineType.ManaShrine or ShrineType.ManaRegenShrine => mana < 75,
+            ShrineType.ManaShrine => mana < 75,
             ShrineType.RefillShrine => life < 75 || mana < 75,
             _ => false,
         };
@@ -3164,10 +3213,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
         var hasKey = KeysCarried() > 0;
         var target = reader.ReadObjects()
-            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && Distance(player.Position, o.Position) <= ObjectReach
-                        && (o.IsChest || o.IsSuperChest || (o.Shrine is { } shrine && Helps(shrine)))
-                        && (hasKey || (o.InteractType & InteractType.Locked) == 0))
-            .MinBy(o => Distance(player.Position, o.Position));
+            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id)
+                        && (o.Shrine is { } shrine
+                            ? Distance(player.Position, o.Position) <= ShrineReach && Helps(shrine)
+                            : chests && (o.IsChest || o.IsSuperChest) && Distance(player.Position, o.Position) <= ObjectReach
+                              && (hasKey || (o.InteractType & InteractType.Locked) == 0)))
+            // An experience shrine before anything else.
+            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => Distance(player.Position, o.Position))
+            .FirstOrDefault();
         if (target is null)
             return;
         _usedObjects.Add(target.Id);
@@ -3794,6 +3847,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
     public int ObjectReach { get; set; } = 12;
+
+    /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
+    public int ShrineReach { get; set; } = 30;
 
     /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
     public int PickupReach { get; set; } = 15;
