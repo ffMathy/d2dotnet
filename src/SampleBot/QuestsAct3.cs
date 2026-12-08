@@ -617,13 +617,15 @@ internal static class HoradricCube
     private const int GridX = 431, GridY = 534, Cell = 98, ButtonX = 520, ButtonY = 969, Columns = 3, Rows = 4;
 
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
-    public static void Transmute(Bot bot, IReadOnlyList<ItemId> inputs, ItemId output)
+    public static void Transmute(Bot bot, IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true)
     {
         var ui = bot.Ui;
         bot.ClosePanels();
         var outputInfo = bot.Data.Items.Find(output);
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
-        bot.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
+        // (Not for one rune out of three: the inputs leave the room it takes.)
+        if (makeRoom)
+            bot.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
         InventoryPanel.Open(bot);
         var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
         ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);

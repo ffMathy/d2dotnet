@@ -99,6 +99,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             if (WearSetGroup())
                 WearUpgrades();
             GearMercenary();
+            // Surplus low runes, three into the next in the cube (they filled the stash), then the rest stashed.
+            RuneUpgrades.Run(bot);
             // Unique and set items of no use now: into the stash, never sold.
             StashPanel.StoreTreasures(bot);
             FreeBeltForHealing();
