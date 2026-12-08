@@ -997,8 +997,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     Step = $"walking to {target} (picking up)";
                     using (new Timed("picking up on the way"))
                         PickUpNearby();
-                    // (Hopping by teleport: no detours to chests and shrines, no belt refills between the hops.)
-                    if (!TeleportTravel(Player()))
+                    // (Travelling by teleport: no detours to chests and shrines, no belt refills between the hops;
+                    // levelling still takes them.)
+                    if (!_travelling || !TeleportTravel(Player()))
                     {
                         Step = $"walking to {target} (chests and shrines)";
                         using (new Timed("chests and shrines on the way"))
@@ -1100,7 +1101,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 using (new Timed("a door on the way"))
                     OpenDoorInWay(path);
                 Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
-                if (FollowPath(path, StepLength, fight && !TeleportTravel(Player()) ? MonsterToFight : null))
+                if (FollowPath(path, StepLength, fight && (!_travelling || !TeleportTravel(Player())) ? MonsterToFight : null))
                 {
                     failures = 0;
                 }
@@ -3729,12 +3730,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // Teleporting along the way: a caster with Teleport and the mana for a cast, not fleeing, not in a town (where
     // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
-    // or exploring and levelling with no monster within 20 (walking there, she teleported too rarely).
+    // exploring and levelling alike. (Levelling teleported only with no monster within 20, and walked most of each
+    // trip; what is within reach of a fight is fought before every hop all the same, and what a landing shows is
+    // gone after next.)
     private bool TeleportTravel(MainPlayer me) =>
         // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
         // drunk for teleporting.)
-        !_retreating && !Healers.ContainsKey(me.Area) && CanCast(me, SkillId.Teleport)
-        && (_travelling || (!NoPotions && !Enemies(me.Position, 20).Any(m => !IsImmune(me, m))));
+        !_retreating && !Healers.ContainsKey(me.Area) && CanCast(me, SkillId.Teleport);
 
     /// <summary>
     /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
