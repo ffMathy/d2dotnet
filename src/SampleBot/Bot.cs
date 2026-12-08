@@ -2454,14 +2454,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%.");
     }
 
-    /// <summary>
-    /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
-    /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast.
-    /// </summary>
     /// <summary>The skill's mana cost at her level of it (0 when unknown).</summary>
     public double ManaCostOf(MainPlayer player, SkillId skill) =>
         player.Skills.TryGetValue(skill, out var points) && data.Skills.Find(skill) is { } info ? info.ManaCost(Math.Max(1, (int)points.Level)) : 0;
 
+    /// <summary>
+    /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
+    /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast. Teleport also
+    /// leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met Diablo at 2%.
+    /// </summary>
     public bool CanCast(MainPlayer player, SkillId skill)
     {
         if (skill is SkillId.AttackSkill or SkillId.None)
@@ -2469,7 +2470,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (!player.Skills.TryGetValue(skill, out var points))
             return false;
         var mana = player.GetStat(StatId.Mana) ?? 0;
-        return data.Skills.Find(skill) is not { } info || mana >= info.ManaCost(Math.Max(1, (int)points.Level));
+        var reserve = skill == SkillId.Teleport ? ManaCostOf(player, SkillId.FireBall) + ManaCostOf(player, SkillId.Meteor) : 0;
+        return data.Skills.Find(skill) is not { } info || mana >= info.ManaCost(Math.Max(1, (int)points.Level)) + reserve;
     }
 
     // ---- Objects and NPCs ----
@@ -3020,15 +3022,20 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var beltRoom = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
             var carried = inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsPotion);
             // A potion picked up goes into the belt by itself: into a column of its kind with room, else into an empty
-            // column. A mana potion is left lying when it would take a third column (the healing potions' room: a belt
-            // all mana left nothing to heal with at the Countess).
+            // column. One is left lying when it would take a column beyond its kind's in the layout (Shop.BeltLayout):
+            // a belt all mana left nothing to heal with at the Countess, and a belt all healing left the mana potions
+            // in the inventory, none bought, the Chaos Sanctuary fought at 0 to 10% mana.
+            var kind = PotionType.Healing;
             if (item.IsManaPotion)
+                kind = PotionType.Mana;
+            if (!item.IsRejuvenationPotion)
             {
                 var belt = inventory.Belt;
-                var manaColumns = belt.Items.Where(i => i.IsManaPotion).Select(i => i.Position.X % 4).Distinct().ToList();
-                var roomInMana = manaColumns.Any(c => belt.Items.Count(i => i.Position.X % 4 == c) < belt.Rows);
-                var emptyColumn = Enumerable.Range(0, 4).Any(c => !belt.Items.Any(i => i.Position.X % 4 == c));
-                if (!roomInMana && manaColumns.Count >= 2 && emptyColumn)
+                var columns = Enumerable.Range(0, 4).Select(c => belt.Items.Where(i => i.Position.X % 4 == c).ToList()).ToList();
+                var ofKind = columns.Where(column => column.Count > 0 && Shop.FitsColumn(column[0], kind)).ToList();
+                var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
+                var emptyColumn = columns.Any(column => column.Count == 0);
+                if (!roomInKind && emptyColumn && ofKind.Count >= Shop.BeltLayout(this).Count(t => t == kind))
                     return false;
             }
 
