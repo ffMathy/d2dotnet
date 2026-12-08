@@ -1561,10 +1561,16 @@ internal static class InventoryPanel
                                               && column.Count > 0 && column.Count < inventory.Belt.Rows && Shop.FitsColumn(column[0], type)));
         if (columnsFree == 0 && waiting)
         {
+            // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
+            // held healing potions picked up, and her mana potions stayed in the inventory, none bought, the inventory
+            // counted; she fought Diablo's seals at 0 to 10% mana.)
+            var surplus = layout.Distinct().Select(type => Shop.Surplus(bot, inventory.Belt, type)).OfType<Item>().Select(i => i.Position.X % 4).ToHashSet();
+            if (surplus.Count > 0)
+                Bot.Log($"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
             foreach (var column in inventory.Belt.Items.GroupBy(i => i.Position.X % 4)
-                         .Where(g => !layout.Any(type => g.All(i => Shop.FitsColumn(i, type)))))
+                         .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => Shop.FitsColumn(i, type)))))
             {
-                Bot.Log($"Drinking the {column.First().Class} in belt column {column.Key + 1} (no column of the layout is for it): room for the potions waiting.");
+                Bot.Log($"Drinking the {column.First().Class} in belt column {column.Key + 1} (more of its kind than the layout plans, or none planned): room for the potions waiting.");
                 foreach (var _ in column)
                 {
                     bot.Press(bot.Keys.UseBelt[column.Key]);

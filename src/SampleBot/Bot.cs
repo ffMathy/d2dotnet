@@ -3428,6 +3428,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // below 45%, mana below 15%, or a rejuvenation's place taken by healing.
         var urgent = need == PotionType.Rejuvenation || (need == PotionType.Healing && life < 45) || (need == PotionType.Mana && mana < 15);
         var potion = belt.FindPotion(need.Value, urgent) ?? (healingInstead ? belt.FindPotion(PotionType.Healing, largest: true) : null);
+        // A healing potion from a column the layout plans for another kind first (the mana columns filled with picked-up
+        // healing potions): that column empties, and its own kind goes back in at the next refill.
+        if ((need == PotionType.Healing || healingInstead && potion?.IsHealingPotion != false) && Shop.Surplus(this, belt, PotionType.Healing) is { } surplus)
+            potion = surplus;
         // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
         if (potion is null && (InventoryPanel.Drink(this, Ui, need.Value) || (healingInstead && InventoryPanel.Drink(this, Ui, PotionType.Healing))))
         {
@@ -4054,7 +4058,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var healing = belt.Items.Count(i => i.IsHealingPotion);
         var potion = life < 25
             ? belt.FindPotion(PotionType.Rejuvenation) ?? belt.FindPotion(PotionType.Healing)
-            : healing > 2 ? belt.FindPotion(PotionType.Healing) : null;
+            : healing > 2 ? Shop.Surplus(this, belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null;
         if (potion is null || KeyOf(Keys.UseBelt[potion.Position.X]) is not { } key)
             return;
         input.ShiftPressKey(key);

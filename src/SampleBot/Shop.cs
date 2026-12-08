@@ -543,6 +543,21 @@ internal static class Shop
                 : [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
     }
 
+    /// <summary>
+    /// The bottom potion of a column holding <paramref name="type"/> beyond what the layout plans for it (healing potions
+    /// picked up fill any empty column, the mana columns too, and the mana potions then stay in the inventory: none were
+    /// bought, the inventory counted), the column with the fewest first; null when the kind has no more columns than
+    /// planned. Drunk before the others, so the column empties for its own kind.
+    /// </summary>
+    public static Item? Surplus(Bot bot, Belt belt, PotionType type)
+    {
+        var columns = Enumerable.Range(0, 4)
+            .Select(c => belt.Items.Where(i => i.Position.X % 4 == c).OrderBy(i => i.Position.X).ToList())
+            .Where(column => column.Count > 0 && FitsColumn(column[0], type) && column[0].Position.X < 4)
+            .ToList();
+        return columns.Count > BeltLayout(bot).Count(t => t == type) ? columns.MinBy(column => column.Count)![0] : null;
+    }
+
     /// <summary>True when the potion goes in a column of <paramref name="type"/> (rejuvenations count as healing).</summary>
     public static bool FitsColumn(Item potion, PotionType type) =>
         potion.IsPotionOf(type) || (type == PotionType.Healing && potion.IsRejuvenationPotion);
