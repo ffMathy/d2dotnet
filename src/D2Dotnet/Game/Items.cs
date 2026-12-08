@@ -79,6 +79,13 @@ public enum ItemLocation
     /// </summary>
     Mercenary,
 
+    /// <summary>
+    /// In the stash's gems, materials or runes tab (Reign of the Warlock), where each kind stacks in its own slot: the
+    /// stack is listed once per item it holds, every copy with the stack's unit id (a click on the slot takes one out,
+    /// as a new unit).
+    /// </summary>
+    StackedStash,
+
     /// <summary>In the main player's Horadric Cube (inventory page 3; its <see cref="Item.Position"/> is the cell in its 3 by 4 grid).</summary>
     Cube,
 }

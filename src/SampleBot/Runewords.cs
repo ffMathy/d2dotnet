@@ -11,6 +11,9 @@ using D2Dotnet.Game;
 /// </summary>
 internal sealed class Runewords(Bot bot)
 {
+    // Bases a rune did not go into (a Poleaxe for Malice: the click picked the Poleaxe up instead, every town visit).
+    private readonly HashSet<UnitId> _refused = [];
+
     /// <summary>What a runeword must add (to her set, or the mercenary's score) to be made: about this much life's worth.</summary>
     public const double WorthMaking = 8;
 
@@ -67,7 +70,7 @@ internal sealed class Runewords(Bot bot)
     /// <summary>The runes she owns and can use: carried, stashed or in the cube (not those in sockets), by kind.</summary>
     public Dictionary<ItemId, int> OwnedRunes(IReadOnlyList<Item>? items = null) =>
         (items ?? bot.Reader.ReadInventory().Items)
-        .Where(i => ItemRules.IsRune(i) && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Cube)
+        .Where(i => ItemRules.IsRune(i) && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash or ItemLocation.Cube)
         .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
 
     /// <summary>The enabled runewords whose runes she owns, every one as many times as the runes allow at least once.</summary>
@@ -138,6 +141,9 @@ internal sealed class Runewords(Bot bot)
     /// <summary>The best runeword for a base with the runes owned (for her, or the mercenary), or null when none is worth making.</summary>
     public Plan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null)
     {
+        // (A base that took no rune: left alone, else it is picked up, tried and dropped every town visit.)
+        if (_refused.Contains(@base.Id))
+            return null;
         owned ??= OwnedRunes();
         var player = bot.Player();
         var inventory = bot.Reader.ReadInventory();
@@ -220,7 +226,7 @@ internal sealed class Runewords(Bot bot)
         foreach (var group in plan.Runeword.Runes.GroupBy(r => r))
         {
             var missing = group.Count() - carried.Count(i => i.Class == group.Key);
-            fromStash.AddRange(items.Where(i => i.Location == ItemLocation.Stash && i.Class == group.Key).Take(Math.Max(0, missing)));
+            fromStash.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == group.Key).Take(Math.Max(0, missing)));
         }
 
         if (fromStash.Count > 0 && !StashPanel.Take(bot, fromStash, $"for {plan.Runeword.Name}"))
@@ -251,7 +257,8 @@ internal sealed class Runewords(Bot bot)
                 Bot.Log($"Runeword: {rune} is in the {@base.Class}.");
             else
             {
-                bot.Failure($"Runeword: {rune} did not go into the {@base.Class}.");
+                bot.Failure($"Runeword: {rune} did not go into the {@base.Class}: that base is left alone from now on.");
+                _refused.Add(plan.Base.Id);
                 bot.ClosePanels();
                 return false;
             }

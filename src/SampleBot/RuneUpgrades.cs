@@ -81,7 +81,7 @@ internal static class RuneUpgrades
         while (made < MaxTransmutes)
         {
             var items = bot.Reader.ReadInventory().Items;
-            var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash)
+            var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
             var recipe = Next(owned, skipped);
             if (recipe is null)
@@ -92,7 +92,7 @@ internal static class RuneUpgrades
             foreach (var kind in recipe.Inputs.GroupBy(i => i))
             {
                 var carried = items.Count(i => i.Location == ItemLocation.Inventory && i.Class == kind.Key);
-                missing.AddRange(items.Where(i => i.Location == ItemLocation.Stash && i.Class == kind.Key).Take(Math.Max(0, kind.Count() - carried)));
+                missing.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == kind.Key).Take(Math.Max(0, kind.Count() - carried)));
             }
 
             if (missing.Count > 0)

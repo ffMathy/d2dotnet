@@ -10,8 +10,67 @@ using D2Dotnet.Game;
 internal static class StashPanel
 {
     private const int GridX = 89, GridY = 219, Cell = 98, Columns = 10, Rows = 10;
-    private const int TabX = 82, TabY = 146, TabWidth = 195, TabHeight = 72;
+    internal const int TabX = 82, TabY = 146, TabWidth = 195, TabHeight = 72;
     private static bool _summarized;
+
+    /// <summary>The stash's tabs, left to right (bankexpansionlayouthd.json's BankTabs).</summary>
+    public const int PersonalTab = 0, SharedTab = 1, GemsTab = 2, MaterialsTab = 3, RunesTab = 4;
+
+    /// <summary>
+    /// The slots of the gems, materials and runes tabs (Reign of the Warlock): each item code's slot, a rectangle in
+    /// the left panel's reference pixels (bankexpansionlayouthd.json's AdvancedStashSlotWidget). A gem or rune put
+    /// anywhere on its tab goes to its slot, where the kind stacks; one is taken back by a click on the slot.
+    /// </summary>
+    public static IReadOnlyDictionary<string, (int X, int Y, int Width, int Height)> Slots { get; private set; } =
+        new Dictionary<string, (int, int, int, int)>();
+
+    /// <summary>Reads the slots from the stash's layout file (the HD one, not the controller one).</summary>
+    public static void LoadSlots(byte[]? layout)
+    {
+        if (layout is null)
+            return;
+        var slots = new Dictionary<string, (int, int, int, int)>();
+        using var document = System.Text.Json.JsonDocument.Parse(layout, new System.Text.Json.JsonDocumentOptions
+        {
+            AllowTrailingCommas = true,
+            CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+        });
+        void Walk(System.Text.Json.JsonElement element)
+        {
+            if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                if (element.TryGetProperty("type", out var type) && type.GetString() == "AdvancedStashSlotWidget"
+                    && element.TryGetProperty("fields", out var fields) && fields.TryGetProperty("itemCode", out var code)
+                    && fields.TryGetProperty("rect", out var rect))
+                    slots.TryAdd(code.GetString()!, (rect.GetProperty("x").GetInt32(), rect.GetProperty("y").GetInt32(),
+                        rect.GetProperty("width").GetInt32(), rect.GetProperty("height").GetInt32()));
+                foreach (var property in element.EnumerateObject())
+                    Walk(property.Value);
+            }
+            else if (element.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var child in element.EnumerateArray())
+                    Walk(child);
+            }
+        }
+
+        Walk(document.RootElement);
+        Slots = slots;
+    }
+
+    /// <summary>The centre of the item's slot in the gems, materials or runes tab, if it has one.</summary>
+    public static (int X, int Y)? SlotCentre(Item item) =>
+        item.Info?.Code is { } code && Slots.TryGetValue(code.Trim(), out var r) ? (r.X + r.Width / 2, r.Y + r.Height / 2) : null;
+
+    /// <summary>The tab the item stacks in (gems and runes), if any.</summary>
+    public static int? StackTab(Item item) => ItemRules.IsRune(item) ? RunesTab : RuneUpgrades.IsGem(item.Class) ? GemsTab : null;
+
+    /// <summary>Clicks a stash tab (the stash open).</summary>
+    public static void ShowTab(Bot bot, int tab)
+    {
+        bot.Ui.ClickLeftPanel((TabX + TabWidth / 2 + tab * TabWidth, TabY + TabHeight / 2));
+        Thread.Sleep(400);
+    }
 
     /// <summary>
     /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for
@@ -50,6 +109,7 @@ internal static class StashPanel
         if (!Open(bot))
             return false;
         var all = true;
+        int? shown = PersonalTab;
         foreach (var item in wanted)
         {
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
@@ -60,8 +120,31 @@ internal static class StashPanel
                 continue;
             }
 
-            bot.Ui.ClickLeftPanel(CentreOf(item));
-            if (!Wait(() => OnCursor(bot)?.Id == item.Id, 2))
+            // A gem or rune of a stack: its tab shown, a click on its slot gives one (a new unit) onto the cursor.
+            var stacked = item.Location == ItemLocation.StackedStash;
+            var tab = stacked ? StackTab(item) ?? MaterialsTab : PersonalTab;
+            if (shown != tab)
+            {
+                ShowTab(bot, tab);
+                shown = tab;
+            }
+
+            var carriedBefore = bot.Reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && i.Class == item.Class);
+            if (stacked)
+            {
+                if (SlotCentre(item) is not { } slot)
+                {
+                    bot.Failure($"No slot known for the stacked {item.Class}.");
+                    all = false;
+                    continue;
+                }
+
+                bot.Ui.ClickLeftPanel(slot);
+            }
+            else
+                bot.Ui.ClickLeftPanel(CentreOf(item));
+
+            if (!Wait(() => OnCursor(bot) is { } held && (stacked ? held.Class == item.Class : held.Id == item.Id), 2))
             {
                 bot.Failure($"Could not pick up the stashed {item.Quality} {item.Class}.");
                 bot.ClearCursor();
@@ -70,8 +153,8 @@ internal static class StashPanel
             }
 
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
-            if (Wait(() => bot.Reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Inventory), 2))
-                Bot.Log($"Took the {item.Quality} {item.Class} from the stash: {why}.");
+            if (Wait(() => bot.Reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && i.Class == item.Class) > carriedBefore, 2))
+                Bot.Log($"Took the {item.Quality} {item.Class} from the stash{(stacked ? "'s stacks" : "")}: {why}.");
             else
             {
                 bot.Failure($"Could not put the stashed {item.Quality} {item.Class} in the inventory.");
@@ -103,12 +186,26 @@ internal static class StashPanel
         // Runes but one Tir and one Ral (Leaf's): stashed, not carried (eleven runes filled the inventory, and the
         // free block for a big find was made by dropping them).
         var runes = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && ItemRules.IsRune(i)).ToList();
-        idle.AddRange(runes.Where(r => r.Class is not (ItemId.TirRune or ItemId.RalRune)));
-        idle.AddRange(runes.Where(r => r.Class is ItemId.TirRune or ItemId.RalRune).GroupBy(r => r.Class).SelectMany(g => g.Skip(1)));
-        if (idle.Count == 0)
+        var stack = runes.Where(r => r.Class is not (ItemId.TirRune or ItemId.RalRune)).ToList();
+        stack.AddRange(runes.Where(r => r.Class is ItemId.TirRune or ItemId.RalRune).GroupBy(r => r.Class).SelectMany(g => g.Skip(1)));
+        // Gems but two chipped or standard ones (the cube's rejuvenations take one): stashed too.
+        var gems = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RuneUpgrades.IsGem(i.Class)).ToList();
+        var forRejuvenations = gems.Where(g => g.IsChippedGem || g.IsStandardGem).Take(2).ToList();
+        stack.AddRange(gems.Where(g => !forRejuvenations.Contains(g)));
+        // Runes and gems left in the personal tab (stashed before the gems and runes tabs were used): moved to them.
+        var loose = Slots.Count > 0
+            ? inventory.Items.Where(i => i.Location == ItemLocation.Stash && StackTab(i) is not null && SlotCentre(i) is not null).ToList()
+            : [];
+        if (Slots.Count == 0)
+            idle.AddRange(stack);
+        if (idle.Count == 0 && (Slots.Count == 0 || stack.Count + loose.Count == 0))
             return;
         if (!Open(bot))
             return;
+        if (Slots.Count > 0)
+            StoreStacked(bot, stack, loose);
+        if (idle.Count > 0)
+            ShowTab(bot, PersonalTab);
         foreach (var item in idle)
         {
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
@@ -143,8 +240,54 @@ internal static class StashPanel
         bot.ClearCursor();
     }
 
+    /// <summary>
+    /// Puts carried runes and gems, and those lying loose in the personal tab, on the gems and runes tabs, where each
+    /// kind stacks in its slot (the stash open).
+    /// </summary>
+    private static void StoreStacked(Bot bot, IReadOnlyList<Item> carried, IReadOnlyList<Item> loose)
+    {
+        var moved = 0;
+        foreach (var item in loose.Concat(carried))
+        {
+            var fromStash = item.Location == ItemLocation.Stash;
+            var before = bot.Reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class);
+            if (fromStash)
+            {
+                ShowTab(bot, PersonalTab);
+                bot.Ui.ClickLeftPanel(CentreOf(item));
+            }
+            else
+                bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item));
+
+            if (!Wait(() => OnCursor(bot)?.Id == item.Id, 2))
+            {
+                bot.Failure($"Could not pick up the {item.Class} to put it on its stash tab.");
+                bot.ClearCursor();
+                continue;
+            }
+
+            ShowTab(bot, StackTab(item)!.Value);
+            bot.Ui.ClickLeftPanel(SlotCentre(item)!.Value);
+            if (Wait(() => bot.Reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class) > before, 2))
+                moved++;
+            else
+            {
+                bot.Failure($"The {item.Class} did not go on its stash tab; putting it back.");
+                if (fromStash)
+                    ShowTab(bot, PersonalTab);
+                bot.ClearCursor();
+            }
+        }
+
+        if (moved > 0)
+        {
+            Bot.Log($"Put {moved} runes and gems on the stash's gems and runes tabs ({loose.Count} of them from the personal tab).");
+            bot.Proof("runes and gems stacked");
+        }
+    }
+
     // The stash opened on its personal tab, the inventory beside it.
-    private static bool Open(Bot bot)
+    internal static bool Open(Bot bot)
     {
         bot.ClosePanels();
         if (!bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))

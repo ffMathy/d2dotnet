@@ -32,6 +32,7 @@ var questLog = args.Contains("--quest-log");
 args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log"))];
 var installPath = args.Length > 0 ? args[0] : @"C:\Program Files (x86)\Diablo II Resurrected";
 using var game = GameInstall.Open(installPath);
+StashPanel.LoadSlots(game.Files.ReadFile("data/global/ui/layouts/bankexpansionlayouthd.json"));
 
 if (Environment.GetEnvironmentVariable("D2_LAYOUT") is { Length: > 0 } layoutName)
 {
@@ -1575,6 +1576,53 @@ if (Environment.GetEnvironmentVariable("D2_INV") == "1")
     InventoryPanel.Open(bot);
     bot.Screenshot("inventory");
     InventoryPanel.Close(bot);
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_STASHTABS") == "1")
+{
+    // The gems and runes tabs (Reign of the Warlock): every carried rune and gem put on its tab, the stacks read, then
+    // one Eth (or whatever rune is stacked) taken back out by a click on its slot.
+    if (!reader.ReadMainPlayer()!.Area.IsTown())
+        bot.TravelTo(bot.Town);
+    void Dump(string when)
+    {
+        Console.WriteLine($"-- {when}");
+        var all = reader.ReadInventory().Items;
+        foreach (var g in all.Where(i => i.Location == ItemLocation.SharedStash && i.Page >= 4).GroupBy(i => (i.Page, i.Class)))
+            Console.WriteLine($"  tab unit {g.Key.Page}: {g.Count()} {g.Key.Class} (ids {string.Join(" ", g.Select(i => i.Id.Value))}) quantity {g.First().GetStat(StatId.Quantity)}");
+        Console.WriteLine($"  cursor: {string.Join(", ", all.Where(i => i.Location == ItemLocation.Cursor).Select(i => $"{i.Class} {i.Id.Value}"))}");
+        Console.WriteLine($"  carried runes and gems: {string.Join(", ", all.Where(i => i.Location == ItemLocation.Inventory && StashPanel.StackTab(i) is not null).Select(i => i.Class))}");
+    }
+    // The raw bytes of each stacked unit, to find the count (an Emerald stack of 2 against the others' 1).
+    foreach (var i in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.SharedStash && i.Page >= 4))
+        if (reader.ReadItemBytes(i.Id) is { } raw)
+        {
+            Console.WriteLine($"== {i.Class} {i.Id.Value}");
+            Console.WriteLine($"  unit  {Convert.ToHexString(raw.Unit)}");
+            Console.WriteLine($"  data  {Convert.ToHexString(raw.Data)}");
+            Console.WriteLine($"  stats {Convert.ToHexString(raw.StatsEx)}");
+        }
+    if (!StashPanel.Open(bot))
+        return 1;
+    var emerald = reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.SharedStash && i.Class == ItemId.Emerald);
+    if (emerald is not null)
+    {
+        StashPanel.ShowTab(bot, StashPanel.GemsTab);
+        bot.Screenshot("gems tab");
+        Console.WriteLine("Taking one Emerald out.");
+        bot.Ui.ClickLeftPanel(StashPanel.SlotCentre(emerald)!.Value);
+        Thread.Sleep(600);
+        Dump("clicked its slot");
+        bot.Screenshot("gem taken");
+        if (InventoryPanel.FreePlace(reader.ReadInventory().Items, 1, 1) is { } place)
+        {
+            bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, 1, 1));
+            Thread.Sleep(600);
+        }
+        Dump("put in the inventory");
+    }
+    Thread.Sleep(3000);
     return 0;
 }
 

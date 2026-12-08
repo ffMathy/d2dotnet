@@ -116,13 +116,19 @@ public sealed partial class GameReader
     {
         var main = players.FirstOrDefault(p => p.IsMainPlayer);
 
-        // The shared stash tabs are player units with the SharedStash state, in the order of the value at +0xD8.
-        var stashes = players.Where(p => p.HasState(StateId.SharedStash))
+        // The shared stash tabs are player units with the SharedStash state, in the order of the value at +0xD8: the
+        // three shared tabs, then (Reign of the Warlock) the gems, materials and runes tabs, whose items read owner
+        // 0xFFFFFFFF and are tied to their tab by the tab unit's inventory list.
+        var allStashes = players.Where(p => p.HasState(StateId.SharedStash))
             .Select(p => (Order: Process.ReadUInt64(unchecked(p.Address + 0xD8)), Unit: p))
             .OrderBy(s => s.Order)
             .Select(s => s.Unit)
-            .Take(3)
             .ToArray();
+        var stashes = allStashes.Take(3).ToArray();
+        var tabOf = new Dictionary<uint, byte>();
+        for (var t = 0; t < allStashes.Length; t++)
+            foreach (var listed in WalkInventoryList(allStashes[t].Address))
+                tabOf.TryAdd(Process.ReadUInt32(unchecked(listed + 0x08)), (byte)(t + 1));
 
         var stashGold = new int[4];
         stashGold[0] = main?.BaseStats.GetValue(StatId.StashGold) ?? 0;
@@ -159,7 +165,7 @@ public sealed partial class GameReader
                 // 0 in inventory, 1 equipped, 2 in belt, 3 on ground, 4 cursor, 5 dropping, 6 socketed
                 var where = BinaryPrimitives.ReadUInt32LittleEndian(data[0x0C..]);
 
-                var unitData = Process.ReadBytes((nuint)BinaryPrimitives.ReadUInt64LittleEndian(data[0x10..]), 144).AsSpan();
+                var unitData = Process.ReadBytes((nuint)BinaryPrimitives.ReadUInt64LittleEndian(data[0x10..]), 0xA0).AsSpan();
                 var flags = BinaryPrimitives.ReadUInt32LittleEndian(unitData[0x18..]);
                 var page = unitData[0x55];
                 var quality = (ItemQuality)BinaryPrimitives.ReadUInt32LittleEndian(unitData[0x00..]);
@@ -172,7 +178,10 @@ public sealed partial class GameReader
                 switch (where)
                 {
                     case 0:
-                        if (InStash(owner, 0, SharedStashOwner1))
+                        // (The gems, materials and runes tabs: the units after the three shared tabs.)
+                        if (owner == VendorOwner && tabOf.TryGetValue(id.Value, out var tab))
+                            (location, page) = tab > 3 ? (ItemLocation.StackedStash, (byte)0) : (ItemLocation.SharedStash, tab);
+                        else if (InStash(owner, 0, SharedStashOwner1))
                             (location, page) = (ItemLocation.SharedStash, 1);
                         else if (InStash(owner, 1, SharedStashOwner2))
                             (location, page) = (ItemLocation.SharedStash, 2);
@@ -243,7 +252,16 @@ public sealed partial class GameReader
                     Stats = stats,
                     BaseStats = baseStats,
                 };
-                (known == ItemLocation.Belt ? belt : items).Add(item);
+                if (known == ItemLocation.StackedStash)
+                {
+                    // A stack in the gems, materials or runes tab (Reign of the Warlock): one unit, its count at item
+                    // data +0x9C (an Emerald stack of 2 read 2, the single ones 1), listed once per item it holds.
+                    var count = Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(unitData[0x9C..]), 1, 999);
+                    for (var n = 0; n < count; n++)
+                        items.Add(item);
+                }
+                else
+                    (known == ItemLocation.Belt ? belt : items).Add(item);
             }
         }
 
@@ -254,6 +272,27 @@ public sealed partial class GameReader
             Gold = main?.BaseStats.GetValue(StatId.Gold) ?? 0,
             StashGold = stashGold,
         };
+    }
+
+    /// <summary>
+    /// For finding fields: the raw bytes of an item unit (0x100), its unit data (0x100) and its stat block (0x100), by
+    /// its unit id, from the item table and the main player's and stash units' inventory lists.
+    /// </summary>
+    public (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytes(UnitId id)
+    {
+        var players = ReadPlayers(null);
+        var units = WalkUnitTable(unchecked(Offsets.UnitTable + ItemTable)).ToList();
+        foreach (var p in players)
+            units.AddRange(WalkInventoryList(p.Address));
+        foreach (var unit in units.Distinct())
+        {
+            if (Process.ReadUInt32(unit) != (uint)UnitType.Item || Process.ReadUInt32(unchecked(unit + 0x08)) != id.Value)
+                continue;
+            return (Process.ReadBytes(unit, 0x100), Process.ReadBytes(Process.ReadPointer(unchecked(unit + 0x10)), 0x100),
+                Process.ReadBytes(Process.ReadPointer(unchecked(unit + 0x88)), 0x100));
+        }
+
+        return null;
     }
 
     /// <summary>

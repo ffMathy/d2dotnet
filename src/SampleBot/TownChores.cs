@@ -499,6 +499,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
 
         Thread.Sleep(400);
+        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
+        StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         OpenInventory();
         var gold = bot.Reader.ReadInventory().Gold;
         ui.ClickRightPanel(GoldButton);
@@ -721,6 +723,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (bot.Reader.ReadInventory().StashGold.Sum() <= 0 || !bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
             return;
         Thread.Sleep(400);
+        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
+        StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         var gold = bot.Reader.ReadInventory().Gold;
         ui.ClickLeftPanel(WithdrawButton);
         Thread.Sleep(500);
@@ -756,6 +760,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
 
         Thread.Sleep(400);
+        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
+        StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         var gold = inventory.Gold;
         ui.ClickLeftPanel(WithdrawButton);
         Thread.Sleep(500);
