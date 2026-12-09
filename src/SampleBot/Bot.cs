@@ -4300,6 +4300,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             lastPosition = position;
             if (moved || DateTime.UtcNow - _lastLog < TimeSpan.FromSeconds(seconds))
                 return;
+            // (Nor is a new game's loading screen, or the menus before it: the game takes over a minute to make one.)
+            if (position is null || reader.ReadMenus().LoadingScreen)
+            {
+                _lastLog = DateTime.UtcNow;
+                return;
+            }
+
             Failure($"Watchdog: nothing logged and no move for {seconds} s; the step is: {Step}.");
         }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
     }
