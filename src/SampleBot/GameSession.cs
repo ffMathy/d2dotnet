@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Game;
 
 /// <summary>
 /// Leaving the game and starting a new one with the same character (a new game brings the monsters back; a
@@ -68,6 +69,65 @@ internal static class GameSession
         return true;
     }
 
+    /// <summary>
+    /// A test of <see cref="SelectOfflineCharacter"/> (--test-character-selection): Save and Exit, then the Online tab
+    /// and its first character, as when someone played online in between. True when an online character is selected.
+    /// </summary>
+    public static bool LeaveForOnlineSelection(Bot bot)
+    {
+        SaveAndExit(bot);
+        ClickFromRight(bot, x: -566, y: 104);
+        Thread.Sleep(1500);
+        ClickFromRight(bot, x: -418, y: 232);
+        Thread.Sleep(1000);
+        var selected = bot.Reader.ReadCharacterSelectionName();
+        Bot.Log($"Test: the Online tab, its first character selected: \"{selected}\" (online flag {bot.Reader.IsOnline()}).");
+        return !SavedCharacters.IsOffline(selected);
+    }
+
+    /// <summary>
+    /// At the character selection, selects the offline character <paramref name="name"/> (any offline character of
+    /// this computer when null): the Offline tab, then the characters of its list one by one until the selection is
+    /// the one wanted. True when it is selected.
+    /// </summary>
+    /// <remarks>
+    /// characterselectpanelhd.json: the panel is anchored at the window's right edge, its background 801 to the left.
+    /// The tabs (Online, Offline; 332 by 71, overlapping by 1) start at x 145 - 75 and y 29 + 40 of the background, so
+    /// the Offline tab's centre is 234 left of the right edge and 104 down. The list starts at x 77, y 140 of the
+    /// background, items 612 by 184: item i's centre is 418 left of the right edge and 232 + 184 i down. A click
+    /// selects an item (a double click would start the game).
+    /// </remarks>
+    public static bool SelectOfflineCharacter(Bot bot, string? name)
+    {
+        bool Wanted() => bot.Reader.ReadCharacterSelectionName() is var selected
+                         && (name is null ? SavedCharacters.IsOffline(selected) : selected == name);
+
+        if (!bot.Reader.IsInCharacterSelection())
+            return false;
+        if (Wanted())
+            return true;
+
+        Bot.Log($"The character selection shows \"{bot.Reader.ReadCharacterSelectionName()}\": choosing the Offline tab and {(name is null ? "an offline character" : $"\"{name}\"")}.");
+        foreach (var y in new[] { 104, 90, 118 })
+        {
+            ClickFromRight(bot, x: -234, y);
+            Thread.Sleep(700);
+            for (var item = 0; item < 8; item++)
+            {
+                ClickFromRight(bot, x: -418, y: 232 + 184 * item);
+                if (WaitUntil(Wanted, seconds: 1))
+                {
+                    Bot.Log($"Selected \"{bot.Reader.ReadCharacterSelectionName()}\" in the Offline tab (item {item + 1} of its list).");
+                    Thread.Sleep(500);
+                    return true;
+                }
+            }
+        }
+
+        Bot.Log($"Could not select {(name is null ? "an offline character" : $"\"{name}\"")}: \"{bot.Reader.ReadCharacterSelectionName()}\" is selected.");
+        return false;
+    }
+
     private static void SaveAndExit(Bot bot)
     {
         // Up to three tries: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
@@ -133,6 +193,15 @@ internal static class GameSession
         var (left, top, width, height) = bot.Window.ClientArea();
         var s = height / ReferenceHeight;
         bot.Input.AimAt(((int)Math.Round(left + width / 2.0 + x * s), (int)Math.Round(top + height * anchorY + y * s)));
+        bot.Input.LeftClick();
+    }
+
+    // A click x from the window's right edge and y from its top (reference pixels).
+    private static void ClickFromRight(Bot bot, int x, int y)
+    {
+        var (left, top, width, height) = bot.Window.ClientArea();
+        var s = height / ReferenceHeight;
+        bot.Input.AimAt(((int)Math.Round(left + width + x * s), (int)Math.Round(top + y * s)));
         bot.Input.LeftClick();
     }
 

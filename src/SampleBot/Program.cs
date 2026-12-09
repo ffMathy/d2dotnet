@@ -24,12 +24,13 @@ var checkInput = args.Contains("--check-input");
 var spendPoints = args.Contains("--spend-points");
 var probeTrade = args.Contains("--probe-trade");
 var newGame = args.Contains("--new-game");
+var testCharacterSelection = args.Contains("--test-character-selection");
 var screenshot = args.Contains("--screenshot");
 var town = args.Contains("--town");
 var walls = args.Contains("--walls");
 var trail = args.Contains("--trail");
 var questLog = args.Contains("--quest-log");
-args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log"))];
+args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log" or "--test-character-selection"))];
 var installPath = args.Length > 0 ? args[0] : @"C:\Program Files (x86)\Diablo II Resurrected";
 using var game = GameInstall.Open(installPath);
 StashPanel.LoadSlots(game.Files.ReadFile("data/global/ui/layouts/bankexpansionlayouthd.json"));
@@ -186,6 +187,29 @@ Native.timeBeginPeriod(1);
 // needed until the bot exits. The display may still turn off; the game keeps running.
 Native.SetThreadExecutionState(Native.EsContinuous | Native.EsSystemRequired);
 
+// Pictures of the character selection (the trail starts only in a game), for checking the steps below.
+void StartShot(string moment)
+{
+    var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "screenshots",
+        $"{DateTime.Now:yyyyMMdd-HHmmss}-{moment}.jpg");
+    try
+    {
+        D2Dotnet.Screen.GameScreen.Capture(process.ProcessId).SaveJpeg(path, quality: 80);
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Screenshot: {path}");
+    }
+    catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+    {
+    }
+}
+
+if (testCharacterSelection && !planOnly && reader.IsInGame())
+{
+    var testWindow = GameWindow.Of(process.ProcessId);
+    var tester = new Bot(reader, game.Data, game.Maps, testWindow, new BackgroundInput(testWindow, hook));
+    var online = GameSession.LeaveForOnlineSelection(tester);
+    StartShot(online ? "online-character-selected" : "online-character-not-selected");
+}
+
 // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
 if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
 {
@@ -205,20 +229,27 @@ if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
     }
 }
 
-// At the character selection (a run stopped between Save and Exit and Play): into a game first.
-// Only an offline character of this computer (its .d2s saved here): the Online tab after a fresh Battle.net sign-in
-// had the bot start a game with an online character, the memory flag reading offline.
-if (reader.ReadMapContext() is null && reader.IsInCharacterSelection()
-    && !SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
-{
-    Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadCharacterSelectionName()}\" is not an offline character of this computer: not starting a game. Choose the Offline tab and an offline character.");
-    return 1;
-}
-
-if (reader.ReadMapContext() is null && reader.IsInCharacterSelection() && !reader.IsOnline())
+// At the character selection (a run stopped between Save and Exit and Play, or the game just started): into a game
+// first, with an offline character of this computer only (its .d2s saved here): the Online tab after a fresh
+// Battle.net sign-in had the bot start a game with an online character, the memory flag reading offline. Another
+// selection (an online character) is changed to the offline character played last; failing that, nothing starts.
+if (!planOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
 {
     var startWindow = GameWindow.Of(process.ProcessId);
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, new BackgroundInput(startWindow, hook));
+    if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
+    {
+        if (!GameSession.SelectOfflineCharacter(starter, SavedCharacters.LastPlayed())
+            && !GameSession.SelectOfflineCharacter(starter, null))
+        {
+            StartShot("no-offline-character-selected");
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadCharacterSelectionName()}\" is not an offline character of this computer, and no offline one could be selected: not starting a game. Choose the Offline tab and an offline character.");
+            return 1;
+        }
+
+        StartShot("offline-character-selected");
+    }
+
     try
     {
         GameSession.EnterFromCharacterSelection(starter);

@@ -17,4 +17,18 @@ public static class SavedCharacters
         !string.IsNullOrWhiteSpace(name)
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
         && File.Exists(Path.Combine(Folder, name + ".d2s"));
+
+    /// <summary>
+    /// The offline character played last: the one whose .d2s the game wrote most recently (it saves while a game runs).
+    /// Null when there is none.
+    /// </summary>
+    public static string? LastPlayed()
+    {
+        if (!Directory.Exists(Folder))
+            return null;
+        return new DirectoryInfo(Folder).EnumerateFiles("*.d2s")
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .Select(f => Path.GetFileNameWithoutExtension(f.Name))
+            .FirstOrDefault();
+    }
 }
