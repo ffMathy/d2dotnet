@@ -224,11 +224,14 @@ internal sealed class EveOfDestructionQuest : IQuest
             while (!PortalOpen() && DateTime.UtcNow < until)
             {
                 throne ??= bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
-                if (throne is { } at && Bot.Distance(bot.Player().Position, at) > 25)
-                    bot.WalkTo(bot.GridHere(), at, arriveWithin: 22, fight: true, until: PortalOpen);
+                // Waited for off to the side of the throne (26 east, 15 south of it), out of where the waves come out:
+                // 11 in front of it, the fourth wave came out on top of her and killed her.
+                if (throne is { } at && new Point(at.X + 26, at.Y + 15) is var aside && Bot.Distance(bot.Player().Position, aside) > 4)
+                    bot.WalkTo(bot.GridHere(), aside, arriveWithin: 3, fight: true, until: PortalOpen);
                 bot.FightNearby(40, m => m.Class != MonsterId.BaalThrone);
-                bot.PickUpNearby(25);
-                Thread.Sleep(500);
+                if (!bot.Enemies(bot.Player().Position, 30).Any())
+                    bot.PickUpNearby(25);
+                Thread.Sleep(200);
             }
 
             if (!PortalOpen())
