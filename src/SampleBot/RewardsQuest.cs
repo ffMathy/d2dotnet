@@ -63,7 +63,9 @@ internal sealed class RewardsQuest(ActId act) : IQuest
                 QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", i => i.Quality is ItemQuality.Normal or ItemQuality.Superior),
                 // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
                 // gets one or two.)
-                QuestId.Act5SiegeOnHarrogath => Anvil(bot, quest, "Larzuk's sockets", i => !i.IsSocketed),
+                // (Weapons and armour only: an amulet was handed over, and refused.)
+                QuestId.Act5SiegeOnHarrogath => Anvil(bot, quest, "Larzuk's sockets",
+                    i => !i.IsSocketed && bot.Items.SlotOf(i) is Slot.Head or Slot.Torso or Slot.Weapon or Slot.Shield),
                 QuestId.Act5BetrayalOfHarrogath => Anvil(bot, quest, "Anya's personalizing",
                     i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique),
                 _ => Talk(bot, quest),
