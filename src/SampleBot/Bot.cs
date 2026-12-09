@@ -867,6 +867,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             }
 
             Log($"Entering {destination} (the warp at {warp.Position}).");
+            if (attempt > 0)
+                Log($"Warps about: {string.Join(", ", warps.Select(w => $"{w.Class} {w.Id} at {w.Position}"))}; objects by it: "
+                    + string.Join(", ", reader.ReadObjects().Where(o => Distance(o.Position, warp.Position) <= 12)
+                        .Select(o => $"{o.Class} at {o.Position}{(o.IsSelectable ? "" : " (not selectable)")}")) + ".");
             var box = data.Warps.Find(warp.Class)?.Selection;
             // (After a click that took her nowhere: the warp found on the screen, see ClickTargets.Click.)
             if (Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, warp.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -40),
