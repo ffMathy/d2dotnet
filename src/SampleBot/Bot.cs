@@ -2710,6 +2710,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         WaitWhileLoading();
+        ClearOfPortalArrival();
         return true;
     }
 
@@ -2926,7 +2927,43 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (!UseObject(ObjectId.TownPortal, until: () => reader.ReadMainPlayer() is { } p && p.Area == area))
             return false;
         WaitWhileLoading();
+        ClearOfPortalArrival();
         return Player().Area == area;
+    }
+
+    /// <summary>
+    /// Just through a town portal into danger (the portal she left beside a boss, the boss waiting on it): away at
+    /// once, before anything else. A boss within 15 or 4 monsters within 8: a teleport 18 or more from them, out of
+    /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, she
+    /// stood in his lightning at 8% the next second and died.)
+    /// </summary>
+    private void ClearOfPortalArrival()
+    {
+        var player = Player();
+        var bosses = Enemies(player.Position, 15).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
+        var pack = Enemies(player.Position, 8).ToList();
+        if (bosses.Count == 0 && pack.Count < 4)
+            return;
+        var threats = Enemies(player.Position, 30).ToList();
+        var grid = GridHere();
+        var fire = GroundFire();
+        var keep = bosses.Count > 0 ? 18 : 12;
+        bool Safe(Point p) => threats.All(m => Distance(p, m.Position) >= (bosses.Any(b => b.Id == m.Id) ? keep : 8)) && !InFire(p, fire);
+        var to = grid.FindPathTo(player.Position, p => Safe(p) && Distance(p, player.Position) <= 24
+                     && grid.IsLineClear(p, (bosses.FirstOrDefault() ?? pack[0]).Position, MissileHalfWidth), maxLength: 40)
+                 ?? grid.FindPathTo(player.Position, Safe, maxLength: 40);
+        if (to is not { Count: > 1 })
+        {
+            Log($"Out of the portal beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
+            return;
+        }
+
+        Step = "away from the portal";
+        var teleported = CanCast(player, SkillId.Teleport) && TeleportTo(to[^1], quick: true);
+        if (!teleported)
+            MoveTo(to[Math.Min(to.Count - 1, 12)]);
+        Log($"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({Distance(player.Position, bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
+        Proof("away from the portal");
     }
 
     // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills), with no
