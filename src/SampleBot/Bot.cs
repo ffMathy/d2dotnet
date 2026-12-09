@@ -838,7 +838,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
             // takes her down (the warp tile under it takes no click: measured at the Lost City's trap door).
-            if (reader.ReadObjects().Where(o => o.OpensWarp && Distance(o.Position, warp.Position) <= 6)
+            // (After a click on the warp that took her nowhere: a door on it clicked instead, the Worldstone Keep's,
+            // opened, standing on its entrance.)
+            if (reader.ReadObjects().Where(o => (o.OpensWarp || attempt > 0 && o.IsDoor && Distance(o.Position, warp.Position) <= 3)
+                        && Distance(o.Position, warp.Position) <= 6)
                     .MinBy(o => Distance(o.Position, warp.Position)) is { } cover)
             {
                 if (cover.IsSelectable)
