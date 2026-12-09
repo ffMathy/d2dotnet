@@ -41,7 +41,15 @@ internal sealed class ClickTargets(Bot bot)
             return true;
         }
 
-        bool Under((int X, int Y) at) => bot.Input.Peek(at, bot.Reader.ReadHover) is { } hover && hover.Type == type && hover.Id == id;
+        // (On the screen, a warp tile of any id: the Worldstone Keep's entrance was never under the cursor by its own
+        // id, the game's own tile there has another.)
+        bool Under((int X, int Y) at) => bot.Input.Peek(at, bot.Reader.ReadHover) is { } hover && hover.Type == type
+            && (hover.Id == id || onScreen && type == UnitType.Tile && Logged(hover.Id));
+        bool Logged(UnitId other)
+        {
+            Bot.Log($"Under the cursor for the {key}: a tile {other}, not {id}.");
+            return true;
+        }
 
         var point = Learned.TryGetValue(key, out var learned) ? learned : dataPoint ?? fallback;
         var screen = bot.Window.ToScreen(bot.Player().Position, position, point);
