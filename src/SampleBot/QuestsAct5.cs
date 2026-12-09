@@ -199,3 +199,51 @@ internal sealed class EveOfDestructionQuest : IQuest
         Bot.Log(IsDone(bot) ? $"{Id}: the goal is met." : $"{Id}: the quest log has not moved on.");
     }
 }
+
+/// <summary>
+/// Rescue on Mount Arreat: the fifteen barbarians caged in the Frigid Highlands freed. Each cage (the level places them)
+/// is gone to, its guards fought, and it is opened; then Qual-Kehk is told. (Exploring the level killed the guards but
+/// opened no cage.)
+/// </summary>
+internal sealed class RescueOnMountArreatQuest : IQuest
+{
+    public QuestId Id => QuestId.Act5RescueOnMountArreat;
+
+    public int MinimumLevel => 1;
+
+    public bool IsDone(Bot bot) => Act3.GoalMet(bot, Id);
+
+    public MonsterId[] RewardGivers => [MonsterId.QualKehk];
+
+    public void Run(Bot bot)
+    {
+        bot.TravelTo(AreaId.FrigidHighlands);
+        var level = bot.Act[AreaId.FrigidHighlands];
+        var cages = level.Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)ObjectId.CagedWussie)
+            .Select(p => level.ToWorld(p.Position)).ToList();
+        Bot.Log($"Rescue on Mount Arreat: {cages.Count} cages in the Frigid Highlands.");
+        var opened = 0;
+        while (cages.Count > 0 && !IsDone(bot))
+        {
+            var here = bot.Player().Position;
+            var cage = cages.MinBy(c => Bot.Distance(here, c));
+            cages.Remove(cage);
+            Bot.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
+            bot.GoTo(cage, arriveWithin: 8);
+            // Its guards first: a cage opened among them is a fight with her back to the bars.
+            bot.FightNearby(20);
+            var near = bot.Reader.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && Bot.Distance(o.Position, cage) <= 12).ToList();
+            foreach (var each in near)
+            {
+                bot.UseObject(ObjectId.CagedWussie, until: () => !bot.Reader.ReadObjects().Any(o => o.Id == each.Id && o.IsSelectable), only: each.Id);
+                opened++;
+            }
+            bot.Proof($"cage {opened} opened");
+        }
+
+        Bot.Log($"Rescue on Mount Arreat: {opened} cages opened; to Qual-Kehk.");
+        bot.TravelTo(bot.Town, fight: true);
+        bot.TalkTo(MonsterId.QualKehk, speech: 5);
+        bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
+    }
+}

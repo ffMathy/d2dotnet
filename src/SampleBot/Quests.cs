@@ -394,7 +394,7 @@ internal sealed class QuestRunner(Bot bot)
         // Shenk the Overseer is "Siege Boss" in superuniques.txt (by "Shenk the Overseer" the name matched none, and Dac Farren,
         // the level's other super unique, was taken for him).
         new ClearAreaQuest(QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Siege Boss"),
-        new ClearAreaQuest(QuestId.Act5RescueOnMountArreat, AreaId.FrigidHighlands, minimumLevel: 1, MonsterId.QualKehk),
+        new RescueOnMountArreatQuest(),
         new PrisonOfIceQuest(),
         new BetrayalOfHarrogathQuest(),
         new RiteOfPassageQuest(),
