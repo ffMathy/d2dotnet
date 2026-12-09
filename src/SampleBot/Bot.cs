@@ -3548,13 +3548,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
         {
             // Life still good: through a town portal (the level's progress kept, the portal back to it); else out.
-            if (Enemies(player.Position, 10).Any())
+            if (Enemies(player.Position, 20).Any())
                 throw life >= 60 && TownPortals() > 0
                     ? new NeedTown($"Mana is at {mana}% with monsters near, and no mana potion is left: to town for more.")
                     : new LowLife($"Mana is at {mana}% with monsters near, and the belt has no mana potion left.");
+            // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
+            // in this wait 24 s among them, 55% to dead, no potion drunk.
             var deadline = DateTime.UtcNow.AddSeconds(25);
-            while (DateTime.UtcNow < deadline && (Player().ManaPercent ?? 100) < 50 && !Enemies(Player().Position, 10).Any())
-                Thread.Sleep(500);
+            Log($"Mana is at {mana}% and no mana potion is left: waiting for it to come back.");
+            while (DateTime.UtcNow < deadline && Player() is var now && (now.ManaPercent ?? 100) < 50
+                   && (now.LifePercent ?? 100) >= life && !Enemies(now.Position, 20).Any())
+                Thread.Sleep(250);
             _lastPotion = DateTime.UtcNow;
             return;
         }
