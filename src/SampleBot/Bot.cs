@@ -17,6 +17,16 @@ using D2Dotnet.Screen;
 /// </remarks>
 internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input)
 {
+    /// <summary>When she was last seen flinching from a hit (mode 4, get hit): a hit-locked caster casts nothing.</summary>
+    public DateTime LastFlinch = DateTime.MinValue;
+
+    private bool FlinchedLately(MainPlayer player)
+    {
+        if (player.Mode == 4)
+            LastFlinch = DateTime.UtcNow;
+        return DateTime.UtcNow - LastFlinch < TimeSpan.FromSeconds(2);
+    }
+
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
 
@@ -1553,6 +1563,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool TeleportTo(Point point, bool quick = false, bool raw = false)
     {
         var player = Player();
+        // No skill works in a town: in Kurast Docks two casts that could not move her cost 10 s.
+        if (player.Area.IsTown())
+            return false;
         if (!CanCast(player, SkillId.Teleport))
         {
             Log($"No Teleport: not the mana for it ({player.GetStat(StatId.Mana)}).");
@@ -2376,18 +2389,21 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
             // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
             var canHop = CanCast(player, SkillId.Teleport) && player.Area != Town;
+            // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
+            // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
+            var bossAbout = Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
             var kiteLimit = strongest.Type switch
             {
                 MonsterType.Unique or MonsterType.SuperUnique => 40,
                 MonsterType.Champion => 10,
-                _ => canHop ? 6 : 3,
+                _ => canHop ? bossAbout ? 20 : 6 : 3,
             };
             // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while her life
             // is under 70%. One ordinary monster beside her at good health is killed where she stands (the Meteor at her
             // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
             var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count >= 2
-                         || (atArm.Count == 1 && player.LifePercent < 70);
-            var rested = bossNear.Count > 0 || DateTime.UtcNow - lastKite >= TimeSpan.FromSeconds(1.5);
+                         || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && FlinchedLately(player)));
+            var rested = bossNear.Count > 0 || DateTime.UtcNow - lastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
             if ((kites < kiteLimit && danger && rested || drainerKites < 8 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
                 && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))

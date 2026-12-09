@@ -154,6 +154,8 @@ internal sealed class ClassCombat : ICombat
                 bot.Input.RightClickStandingStill();
                 Thread.Sleep(CastClickMs);
                 var me = bot.Player();
+                if (me.Mode == 4)
+                    bot.LastFlinch = DateTime.UtcNow;
                 // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
                 // at most 600 ms later. (Ended on the deadline with her already standing, the checks before the next
                 // burst left her idle about 250 ms, some 2,000 times a night.)
@@ -203,6 +205,9 @@ internal sealed class ClassCombat : ICombat
     {
         if (DateTime.UtcNow - _lastSelfMeteor < TimeSpan.FromSeconds(3)
             || !bot.CanCast(player, SkillId.Meteor)
+            // Not with a boss about: the fight steps away from those beside her instead (a Meteor's long cast beside a
+            // Doom Knight, Infector of Souls on his way, was her last).
+            || bot.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
             || (player.RightSkill != SkillId.Meteor && KeyFor(bot, SkillId.Meteor) is null)
             || bot.Enemies(player.Position, 3).Where(m => bot.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: > 0 } close)
             return;
