@@ -56,7 +56,17 @@ internal sealed class RewardsQuest(ActId act) : IQuest
         bot.TravelTo(town);
         foreach (var quest in pending)
         {
-            var collected = quest == QuestId.Act1ToolsOfTheTrade ? Imbue(bot) : Talk(bot, quest);
+            // The rewards given on the anvil (an item handed over): Charsi's imbue, Larzuk's sockets, Anya's name on an
+            // item; talking to Larzuk and Anya left them waiting.
+            var collected = quest switch
+            {
+                QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", i => i.Quality is ItemQuality.Normal or ItemQuality.Superior),
+                QuestId.Act5SiegeOnHarrogath => Anvil(bot, quest, "Larzuk's sockets",
+                    i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed),
+                QuestId.Act5BetrayalOfHarrogath => Anvil(bot, quest, "Anya's personalizing",
+                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique),
+                _ => Talk(bot, quest),
+            };
             if (!collected)
             {
                 _failed.Add(quest);
@@ -78,13 +88,14 @@ internal sealed class RewardsQuest(ActId act) : IQuest
         return !Waiting(bot, quest);
     }
 
-    // Charsi's imbue: a normal (or superior) item she can wear onto the anvil, accepted; it comes back rare. Her worn
-    // normal armour or weapon is taken off for it when she carries none.
-    private static bool Imbue(Bot bot)
+    // An item she can wear that the giver takes onto the anvil, accepted: Charsi's imbue (a normal or superior one comes
+    // back rare), Larzuk's sockets (one without sockets gets them), Anya's personalizing (a rare, set or unique one gets
+    // her name). Her worn armour or weapon of the kind is taken off for it when she carries none.
+    private static bool Anvil(Bot bot, QuestId quest, string what, Func<Item, bool> fits)
     {
         var player = bot.Player();
-        bool Imbuable(Item i) => i.Quality is ItemQuality.Normal or ItemQuality.Superior && bot.Items.SlotOf(i) != Slot.None
-                                 && bot.Items.CanWear(player, i) && !i.IsQuestItem;
+        var giver = Givers[quest];
+        bool Imbuable(Item i) => fits(i) && bot.Items.SlotOf(i) != Slot.None && bot.Items.CanWear(player, i) && !i.IsQuestItem;
         var inventory = bot.Reader.ReadInventory();
         var item = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && Imbuable(i)).MaxBy(i => bot.Items.Score(i, player.Class) ?? 0);
         if (item is null && inventory.Items.Where(i => i.Location == ItemLocation.Equipped && Imbuable(i))
@@ -95,7 +106,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             int width = worn.Info?.InventoryWidth ?? 2, height = worn.Info?.InventoryHeight ?? 3;
             if (InventoryPanel.FreePlace(inventory.Items, width, height) is not { } place)
             {
-                Bot.Log($"No room to take off the {worn.Class} for Charsi's imbue.");
+                Bot.Log($"No room to take off the {worn.Class} for {what}.");
                 return false;
             }
 
@@ -108,18 +119,20 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             Thread.Sleep(500);
             bot.ClosePanels();
             item = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == worn.Id && i.Location == ItemLocation.Inventory);
-            Bot.Log(item is null ? $"Could not take off the {worn.Class} for the imbue." : $"Took off the {worn.Quality} {worn.Class} for Charsi's imbue.");
+            Bot.Log(item is null ? $"Could not take off the {worn.Class} for {what}." : $"Took off the {worn.Quality} {worn.Class} for {what}.");
         }
 
         if (item is null)
         {
-            Bot.Log("No normal item she can wear for Charsi's imbue.");
+            Bot.Log($"No item she can wear for {what}.");
             return false;
         }
 
-        if (!Shop.ChooseOption(bot, MonsterId.Charsi, () => bot.Reader.ReadMenus().Anvil, settle: 2, option: 2))
+        // (Each giver's third row: Charsi's Imbue, Larzuk's Sockets, Anya's Personalize.)
+        if (!Shop.ChooseOption(bot, giver, () => bot.Reader.ReadMenus().Anvil, settle: 2, option: 2))
         {
-            Bot.Log("Could not open Charsi's imbue.");
+            bot.Proof($"no anvil for {what}");
+            Bot.Log($"Could not open {what}.");
             return false;
         }
 
@@ -129,18 +142,24 @@ internal sealed class RewardsQuest(ActId act) : IQuest
         Thread.Sleep(400);
         bot.Ui.ClickLeftPanel(DropRegion);
         Thread.Sleep(400);
-        bot.Proof($"imbuing the {item.Class}");
+        bot.Proof($"{what}: the {item.Class}");
         bot.Ui.ClickLeftPanel(AcceptButton);
         var deadline = DateTime.UtcNow.AddSeconds(4);
-        while (DateTime.UtcNow < deadline && Waiting(bot, QuestId.Act1ToolsOfTheTrade))
+        while (DateTime.UtcNow < deadline && Waiting(bot, quest))
             Thread.Sleep(200);
         Thread.Sleep(500);
         bot.ClosePanels();
         bot.ClearCursor();
+        if (quest != QuestId.Act1ToolsOfTheTrade)
+        {
+            Bot.Log(Waiting(bot, quest) ? $"{what}: the {item.Class} handed over, the reward still waiting." : $"{what}: the {item.Class} is done.");
+            return !Waiting(bot, quest);
+        }
+
         // The imbued item comes back as a new unit (a new id), rare; the quest log may still say the reward waits a while.
         var rare = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Class == item.Class && i.Quality == ItemQuality.Rare
             && i.Location is ItemLocation.Inventory or ItemLocation.Equipped or ItemLocation.Cursor);
         Bot.Log(rare is not null ? $"Imbued: the {item.Class} came back rare." : $"Imbued: no rare {item.Class} came back.");
-        return rare is not null || !Waiting(bot, QuestId.Act1ToolsOfTheTrade);
+        return rare is not null || !Waiting(bot, quest);
     }
 }
