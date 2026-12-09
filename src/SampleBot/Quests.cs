@@ -67,6 +67,23 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
                 bot.GoTo(lair, arriveWithin: 20, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
             }
 
+            // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of
+            // all its rooms): straight there too. Presets name one as monstats.txt's row count plus its row.
+            if (superUnique is not null && known
+                && bot.Data.SuperUniques.FirstOrDefault(s => string.Equals(s.Code.Replace(" ", ""), superUnique.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)) is { } su
+                && bot.Act[bot.Player().Area] is { } here
+                && here.Presets.FirstOrDefault(p => p.Kind == D2Dotnet.Maps.PresetKind.Npc && p.ClassId == bot.Data.Monsters.Count + su.Index) is { } spot
+                && spot != default)
+            {
+                var at = here.ToWorld(spot.Position);
+                Bot.Log($"{name} is placed at {at}: going there.");
+                bot.GoTo(at, arriveWithin: 20, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
+            }
+            else if (superUnique is not null)
+            {
+                Bot.Log($"{name}: no preset places it (super unique presets here: {string.Join(", ", bot.Act[bot.Player().Area].Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Npc && p.ClassId >= bot.Data.Monsters.Count).Select(p => p.ClassId - bot.Data.Monsters.Count))}).");
+            }
+
             bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsBoss));
             Boss.Fight(bot, IsBoss, name);
         }

@@ -289,6 +289,7 @@ IGameInput input = new BackgroundInput(window, hook);
 var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();
+bot.StartHangProbe();
 bot.StartIdleLog();
 // (What missiles.txt gave: the ground fire she keeps out of.)
 Bot.Log($"missiles.txt: {bot.Data.Missiles.Count} classes; ground fire: {string.Join(", ", bot.Data.Missiles.Values.Where(m => m.IsGroundFire).Select(m => m.Name))}.");

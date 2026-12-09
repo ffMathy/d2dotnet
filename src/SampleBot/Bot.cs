@@ -1517,10 +1517,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _hitWhileWalking = true;
             // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
             // walked to its end first (a second or two before the first cast).
+            Where = "walking: looking for a fight";
             if (interrupt is not null && Distance(player.Position, start) >= 2 && interrupt())
                 return true;
 
+            Where = "walking: potions";
             DrinkIfNeeded(player);
+            Where = "walking: the next move";
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.
             for (var i = at + 1; i <= Math.Min(last, at + 8); i++)
@@ -3370,8 +3373,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     public void DrinkIfNeeded(MainPlayer player)
     {
+        var outer = Where;
+        Where = $"{outer} / repair";
         GoRepairWhenBroken(player);
+        Where = $"{outer} / the mercenary";
         TendMercenary(player);
+        Where = $"{outer} / her potions";
         // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead.
         if (NoPotions && reader.ReadInventory().Belt is var farmBelt
             && farmBelt.FindPotion(PotionType.Healing) is null && farmBelt.FindPotion(PotionType.Rejuvenation) is null)
@@ -4275,6 +4282,44 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private Timer? _watchdog;
+
+    /// <summary>Where in the walk or the potion checks the bot is (for the hang probe: the step alone did not say).</summary>
+    public static string Where { get; set; } = "";
+
+    /// <summary>
+    /// Logs where the bot is when no input went out for 5 s with monsters within 12, out of town: she stood 24 s among
+    /// Death Maulers in the Bloody Foothills, 55% to dead, no potion drunk and nothing logged.
+    /// </summary>
+    public void StartHangProbe()
+    {
+        var thread = new Thread(() =>
+        {
+            var (count, since, logged) = (InputCount, DateTime.UtcNow, false);
+            while (true)
+            {
+                Thread.Sleep(500);
+                try
+                {
+                    if (InputCount != count)
+                    {
+                        (count, since, logged) = (InputCount, DateTime.UtcNow, false);
+                        continue;
+                    }
+                    if (logged || DateTime.UtcNow - since < TimeSpan.FromSeconds(5) || reader.ReadMainPlayer() is not { } me
+                        || me.Area.IsTown() || !Enemies(me.Position, 12).Any())
+                        continue;
+                    logged = true;
+                    Log($"Hang probe: no input for {(DateTime.UtcNow - since).TotalSeconds:F0} s with {Enemies(me.Position, 12).Count()} monsters within 12 (life {me.LifePercent}%); where: {Where}; the step: {Step}.");
+                    Screenshot("hang probe");
+                }
+                catch (Exception e)
+                {
+                    Log($"Hang probe: {e.Message}");
+                }
+            }
+        }) { IsBackground = true, Name = "hang probe" };
+        thread.Start();
+    }
 
     /// <summary>
     /// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
