@@ -266,7 +266,13 @@ internal static class Shop
         // (Antidotes missing count too, with the gold for them.)
         var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes(bot) && inventory.Gold >= 500;
         var thawingMissing = Carried(bot).Count(i => i.IsThawingPotion) < Thawings(bot) && inventory.Gold >= 500;
-        if ((room + spare <= 0 && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot) && bot.KeysCarried() >= MinKeys)
+        // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the
+        // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
+        // in Act 5.)
+        var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+        var manaMissing = caster && !bot.NoPotions && inventory.Gold >= 500
+            && inventory.Belt.Items.Count(i => i.IsManaPotion) + Carried(bot).Count(i => i.IsManaPotion) < SpareMana;
+        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot) && bot.KeysCarried() >= MinKeys)
             || inventory.Gold < 50 || bot.Player().Area != bot.Town)
             return;
         var vendor = PotionVendor(bot.Town);
@@ -324,7 +330,6 @@ internal static class Shop
 
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
-            var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
             // The belt's columns as BeltLayout plans them: what each kind lacks (in the belt and carried for it).
             var layout = BeltLayout(bot);
             var belt = bot.Reader.ReadInventory().Belt;
