@@ -62,11 +62,18 @@ internal sealed class ClickTargets(Bot bot)
         // Not there: search round the spot once (up to 150 of the original pixels up, 40 either side), and keep what
         // the game took for this kind.
         var me = bot.Player().Position;
-        foreach (var candidate in Candidates(fallback))
+        var seen = new HashSet<string>();
+        foreach (var candidate in Candidates(fallback, wide: onScreen))
         {
             var at = bot.Window.ToScreen(me, position, candidate);
-            if (!bot.Window.IsClickable(at) || !Under(at))
+            if (!bot.Window.IsClickable(at))
                 continue;
+            if (!Under(at))
+            {
+                if (onScreen && bot.Input.Peek(at, bot.Reader.ReadHover) is { } h)
+                    seen.Add($"{h.Type} {h.Id}");
+                continue;
+            }
             if (!Learned.TryGetValue(key, out var old) || old != candidate)
             {
                 Learned[key] = candidate;
@@ -78,6 +85,8 @@ internal sealed class ClickTargets(Bot bot)
             return true;
         }
 
+        if (onScreen)
+            Bot.Log($"Searching the screen for the {key} ({id}): under the cursor only {(seen.Count == 0 ? "nothing" : string.Join(", ", seen))}.");
         return false;
     }
 
@@ -125,12 +134,14 @@ internal sealed class ClickTargets(Bot bot)
     }
 
     // The search's points: from the starting point outwards, up the unit (most are clicked on their middle).
-    private static IEnumerable<(int X, int Y)> Candidates((int X, int Y) start)
+    // (Wide: up to 300 up and 120 either side, every 20, for a warp the hooked click could not take.)
+    private static IEnumerable<(int X, int Y)> Candidates((int X, int Y) start, bool wide = false)
     {
         var points = new List<(int X, int Y)>();
-        for (var dy = 0; dy >= -150; dy -= 10)
+        var (up, side, step) = wide ? (300, 120, 20) : (150, 40, 10);
+        for (var dy = 0; dy >= -up; dy -= step)
         {
-            for (var dx = -40; dx <= 40; dx += 10)
+            for (var dx = -side; dx <= side; dx += step)
                 points.Add((dx, dy));
         }
 
