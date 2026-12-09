@@ -61,8 +61,9 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             var collected = quest switch
             {
                 QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", i => i.Quality is ItemQuality.Normal or ItemQuality.Superior),
-                QuestId.Act5SiegeOnHarrogath => Anvil(bot, quest, "Larzuk's sockets",
-                    i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed),
+                // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
+                // gets one or two.)
+                QuestId.Act5SiegeOnHarrogath => Anvil(bot, quest, "Larzuk's sockets", i => !i.IsSocketed),
                 QuestId.Act5BetrayalOfHarrogath => Anvil(bot, quest, "Anya's personalizing",
                     i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique),
                 _ => Talk(bot, quest),
@@ -143,10 +144,18 @@ internal sealed class RewardsQuest(ActId act) : IQuest
         bot.Ui.ClickLeftPanel(DropRegion);
         Thread.Sleep(400);
         bot.Proof($"{what}: the {item.Class}");
-        bot.Ui.ClickLeftPanel(AcceptButton);
-        var deadline = DateTime.UtcNow.AddSeconds(4);
-        while (DateTime.UtcNow < deadline && Waiting(bot, quest))
-            Thread.Sleep(200);
+        // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (her panel is shorter: the click at
+        // Charsi's fell below it, the boots stayed on the anvil). Charsi's first (on Anya's panel it is empty ground),
+        // then the higher one while the reward still waits.
+        foreach (var button in new[] { AcceptButton, (AcceptButton.X, 1073) })
+        {
+            bot.Ui.ClickLeftPanel(button);
+            var deadline = DateTime.UtcNow.AddSeconds(4);
+            while (DateTime.UtcNow < deadline && Waiting(bot, quest))
+                Thread.Sleep(200);
+            if (!Waiting(bot, quest) || quest == QuestId.Act1ToolsOfTheTrade)
+                break;
+        }
         Thread.Sleep(500);
         bot.ClosePanels();
         bot.ClearCursor();
