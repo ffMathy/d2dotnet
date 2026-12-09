@@ -50,7 +50,11 @@ internal sealed class PrisonOfIceQuest : IQuest
     private static void GoToAnya(Bot bot)
     {
         bot.TravelTo(AreaId.FrozenRiver);
-        var anya = bot.PresetPosition(ObjectId.FrozenAnya) ?? throw new Stuck("The Frozen River places no Anya.");
+        // The map places her as Drehya's wilderness start (object 460), not as Frozen Anya (558): by any of them.
+        var anya = bot.PresetPosition(ObjectId.FrozenAnya) ?? bot.PresetPosition(ObjectId.DrehyaWildernessStartPosition)
+            ?? bot.PresetMonster(MonsterId.Drehya2) ?? bot.PresetMonster(MonsterId.Drehya)
+            ?? throw new Stuck("The Frozen River places no Anya.");
+        Bot.Log($"Prison of Ice: Anya is placed at {anya}.");
         bot.WalkTo(bot.GridHere(), anya, arriveWithin: 6, fight: true);
         bot.FightNearby(25);
     }
