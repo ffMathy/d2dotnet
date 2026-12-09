@@ -1836,7 +1836,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 .ThenBy(m => Distance(player.Position, m.Position))
                 .FirstOrDefault();
             if (target is null)
+            {
+                Step = outer; // (else each call nests one more "(looking for a fight)")
                 return;
+            }
+
             // (A search limited to the fight distance: a full one across a big level, for a monster on the far side of
             // a wall, takes seconds each.)
             if (!grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
