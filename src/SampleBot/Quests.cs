@@ -270,7 +270,32 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
         // Space every 3 seconds while no menu is open (Space only closes panels in the game; Escape would open its menu).
         bool Arrived() => bot.Reader.ReadMainPlayer()?.Area == nextTown || bot.Reader.ReadMenus().LoadingScreen
                           || bot.WaitThroughCinematic(nextTown, seconds: 3);
-        if (!Shop.ChooseOption(bot, guide, Arrived, settle: 3))
+        // Diablo dead, Tyrael opens a red portal beside him to Harrogath, and his menu offers no way east: through the
+        // portal (3.5 minutes of menu tries got nowhere). Any portal but a town portal near the guide.
+        if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == guide) is { } npc
+            && bot.Reader.ReadObjects().FirstOrDefault(o => o.Class != ObjectId.TownPortal && o.Class.ToString().Contains("Portal")
+                && Bot.Distance(o.Position, npc.Position) < 15) is { } portal)
+        {
+            Bot.Log($"{guide}'s {portal.Class} ({(int)portal.Class}) at {portal.Position}: through it to {nextTown}.");
+            // Walking onto it takes her through; the walk stops the moment the area changes (inside UseObject's walk the
+            // closing cinematic played out all 7.5 minutes, the area already Harrogath, nothing skipping it).
+            bool Through() => bot.Reader.ReadMainPlayer()?.Area == nextTown || bot.Reader.ReadMenus().LoadingScreen;
+            bot.WalkTo(bot.GridHere(), portal.Position, arriveWithin: 2, fight: false, until: Through);
+            if (!Through())
+                bot.UseObject(portal.Class, until: Through, only: portal.Id);
+            if (Through())
+            {
+                // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the
+                // game Space only closes panels).
+                for (var i = 0; i < 7; i++)
+                {
+                    Thread.Sleep(2000);
+                    if (!bot.Reader.ReadMenus().LoadingScreen)
+                        bot.Input.PressKey(0x20);
+                }
+            }
+        }
+        if (bot.Reader.ReadMainPlayer()?.Area != nextTown && !Arrived() && !Shop.ChooseOption(bot, guide, Arrived, settle: 3))
             throw new Stuck($"Could not pick {guide}'s way to {nextTown}.");
         bot.WaitThroughCinematic(nextTown);
         bot.WaitForArea(nextTown, seconds: 20);
