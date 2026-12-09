@@ -56,6 +56,8 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
                 && string.Equals(info.Code.Replace(" ", ""), superUnique!.Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
             var known = superUnique is not null && bot.Data.SuperUniques.Any(s => string.Equals(s.Code.Replace(" ", ""),
                 superUnique.Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
+            if (superUnique is not null && !known)
+                Bot.Log($"Warning: no super unique named {superUnique} in superuniques.txt: any super unique counts as the boss.");
             bool IsBoss(Monster m) => m.IsEnemy && (boss is { } target ? m.Class == target
                 : m.Type == MonsterType.SuperUnique && (!known || Named(m)));
             // Where the level places the boss (Izual): straight there, by teleport past the packs, not room by room.
@@ -372,7 +374,9 @@ internal sealed class QuestRunner(Bot bot)
         // Act 5, every quest: Shenk in the Bloody Foothills (Larzuk's socket), the barbarians freed in the Frigid
         // Highlands (Qual-Kehk's runes), Anya thawed (Malah's Scroll of Resistance), Nihlathak (Anya's personalizing),
         // the Ancients on Arreat Summit, and Baal.
-        new ClearAreaQuest(QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Shenk the Overseer"),
+        // Shenk the Overseer is "Siege Boss" in superuniques.txt (by "Shenk the Overseer" the name matched none, and Dac Farren,
+        // the level's other super unique, was taken for him).
+        new ClearAreaQuest(QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Siege Boss"),
         new ClearAreaQuest(QuestId.Act5RescueOnMountArreat, AreaId.FrigidHighlands, minimumLevel: 1, MonsterId.QualKehk),
         new PrisonOfIceQuest(),
         new BetrayalOfHarrogathQuest(),
