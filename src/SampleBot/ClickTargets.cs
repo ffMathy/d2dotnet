@@ -26,11 +26,16 @@ internal sealed class ClickTargets(Bot bot)
     /// <param name="position">Where it is (world subtiles).</param>
     /// <param name="dataPoint">The kind's point from the game data, or null when it has none.</param>
     /// <param name="fallback">Where to start the search, in original pixels from the spot.</param>
-    public bool Click(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback)
+    /// <param name="onScreen">
+    /// Found on the screen even with the hooks (the hovered unit written over took no effect on the Worldstone Keep's
+    /// entrance: three clicks, still on Arreat Summit).
+    /// </param>
+    public bool Click(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback,
+        bool onScreen = false)
     {
         // With the hooks in the game: no point needed at all. The unit is made the game's hovered unit (written into
         // its memory over and over while the click goes) and the game acts on it wherever the cursor is.
-        if (bot.Input.Hook is not null)
+        if (bot.Input.Hook is not null && !onScreen)
         {
             Interact(type, id, position);
             return true;
