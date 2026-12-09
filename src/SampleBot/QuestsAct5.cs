@@ -195,7 +195,23 @@ internal sealed class EveOfDestructionQuest : IQuest
         {
             Bot.Log("Eve of Destruction: to Baal's throne.");
             bot.TravelTo(AreaId.ThroneOfDestruction);
-            bool PortalOpen() => bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.BaalsPortal);
+            // (The portal object is there from the start, before the waves: open once Baal has left his throne, seen
+            // from close by. Taken for open at once, she went for the portal with the first wave not yet out.)
+            Point? throneSeen = null;
+            bool PortalOpen()
+            {
+                if (!bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.BaalsPortal))
+                    return false;
+                var baal = bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone);
+                if (baal is not null)
+                {
+                    throneSeen = baal.Position;
+                    return false;
+                }
+
+                return throneSeen is { } seen && Bot.Distance(bot.Player().Position, seen) <= 30;
+            }
+
             // (Baal on his throne is out of sight from the level's entrance: where the map places him, else there was
             // only standing at the entrance, fighting nothing.)
             Point? throne = bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position
