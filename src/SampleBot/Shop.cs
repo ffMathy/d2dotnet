@@ -270,8 +270,7 @@ internal static class Shop
         // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
         // in Act 5.)
         var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
-        var manaMissing = caster && !bot.NoPotions && inventory.Gold >= 500
-            && inventory.Belt.Items.Count(i => i.IsManaPotion) + Carried(bot).Count(i => i.IsManaPotion) < SpareMana;
+        var manaMissing = ManaMissing(bot);
         if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot) && bot.KeysCarried() >= MinKeys)
             || inventory.Gold < 50 || bot.Player().Area != bot.Town)
             return;
@@ -434,8 +433,17 @@ internal static class Shop
     /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
     public const int SpareHealing = 6;
 
-    /// <summary>How many mana potions a caster carries in the inventory besides the belt.</summary>
-    public const int SpareMana = 5;
+    /// <summary>
+    /// How many mana potions a caster carries in the inventory besides the belt. (5 were drunk before the last of the
+    /// three Ancients, who are whole again once she leaves for more.)
+    /// </summary>
+    public const int SpareMana = 8;
+
+    /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
+    public static bool ManaMissing(Bot bot) =>
+        bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock && !bot.NoPotions
+        && bot.Reader.ReadInventory().Gold >= 500
+        && bot.Reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried(bot).Count(i => i.IsManaPotion) < SpareMana;
 
     /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
     public const int MinKeys = 6;

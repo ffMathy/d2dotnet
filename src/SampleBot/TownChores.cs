@@ -45,7 +45,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 InventoryPanel.RefillBelt(bot, ui);
                 var belt = bot.Reader.ReadInventory().Belt;
                 // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
-                if (belt.Items.Count < belt.Rows * 4 / 2 || !belt.Items.Any(i => i.IsManaPotion))
+                if (belt.Items.Count < belt.Rows * 4 / 2 || Shop.ManaMissing(bot))
                 {
                     WithdrawForPotions();
                     Shop.BuyPotions(bot, ui);

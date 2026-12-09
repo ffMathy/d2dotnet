@@ -136,7 +136,9 @@ internal sealed class RiteOfPassageQuest : IQuest
         bot.TravelTo(AreaId.ArreatSummit);
         var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new Stuck("Arreat Summit places no altar.");
         bot.WalkTo(bot.GridHere(), altar, arriveWithin: 6, fight: true);
-        bool Awake() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && Ancients.Contains(m.Class));
+        // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight
+        // loop finding none to fight.)
+        bool Awake() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && Ancients.Contains(m.Class) && m.LifePercent > 0);
         if (!Awake())
         {
             bot.UseObject(ObjectId.AncientsAltar);
