@@ -4305,13 +4305,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var thread = new Thread(() =>
         {
             var (count, since, logged) = (InputCount, DateTime.UtcNow, false);
+            AreaId? lastArea = null;
             while (true)
             {
                 Thread.Sleep(500);
                 try
                 {
-                    if (InputCount != count)
+                    // (A loading screen or a new area is no hang: it waited 8 s through a portal's load.)
+                    var area = reader.ReadMainPlayer()?.Area;
+                    if (InputCount != count || area != lastArea || reader.ReadMenus().LoadingScreen)
                     {
+                        lastArea = area;
                         (count, since, logged) = (InputCount, DateTime.UtcNow, false);
                         continue;
                     }
