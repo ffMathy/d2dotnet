@@ -1547,6 +1547,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     + $"the game's flags on the way: {StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
                 if (panel)
                     ClosePanels();
+                else
+                    // A panel the flags do not show (the mercenary's: open over the left half in Harrogath, the walk
+                    // stalled under it three times and the game was left): Space closes every panel, and does nothing
+                    // with none open.
+                    input.PressKey(0x20);
                 return false;
             }
 
