@@ -152,13 +152,23 @@ internal sealed class RiteOfPassageQuest : IQuest
         }
 
         bot.Proof("the Ancients");
-        for (var round = 0; round < 10 && !IsDone(bot); round++)
+        // Rounds until none is left: right after the altar they are not fightable for a moment (each first try ended
+        // in 2 s, the next one fought), so up to 20 s with none to fight before giving up.
+        var idleSince = DateTime.UtcNow;
+        for (var round = 0; round < 30 && !IsDone(bot) && DateTime.UtcNow - idleSince < TimeSpan.FromSeconds(20); round++)
         {
             var here = bot.Player().Position;
+            var started = DateTime.UtcNow;
             if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && Ancients.Contains(m.Class) && m.LifePercent > 0)
-                    .MinBy(m => Bot.Distance(here, m.Position)) is not { } ancient)
-                break;
-            Boss.Fight(bot, m => m.Id == ancient.Id, ancient.Class.ToString());
+                    .MinBy(m => Bot.Distance(here, m.Position)) is { } ancient)
+                Boss.Fight(bot, m => m.Id == ancient.Id, ancient.Class.ToString());
+            if (DateTime.UtcNow - started > TimeSpan.FromSeconds(3))
+                idleSince = DateTime.UtcNow;
+            else
+            {
+                bot.CloseDialog();
+                Thread.Sleep(500);
+            }
         }
 
         Thread.Sleep(2000);
