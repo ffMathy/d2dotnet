@@ -77,6 +77,20 @@ internal sealed class BetrayalOfHarrogathQuest : IQuest
     public void Run(Bot bot)
     {
         Bot.Log("Betrayal of Harrogath: to Nihlathak in the Halls of Vaught.");
+        var here = bot.Reader.ReadMainPlayer()?.Area;
+        if (here is not (AreaId.NihlathaksTemple or AreaId.HallsOfAnguish or AreaId.HallsOfPain or AreaId.HallsOfVaught))
+        {
+            // No way on foot from Harrogath: the red portal to his temple, which Anya opens by her once she is told
+            // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").
+            bot.TravelTo(bot.Town, fight: true);
+            bot.TalkTo(MonsterId.Drehya, speech: 6);
+            if (!bot.Reader.ReadObjects().Any(o => o.IsRedPortal))
+                throw new Stuck("Anya opened no red portal to Nihlathak's Temple.");
+            Bot.Log("Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.");
+            if (!bot.UseObject(ObjectId.PermanentTownPortal, until: () => bot.Reader.ReadMainPlayer()?.Area == AreaId.NihlathaksTemple))
+                throw new Stuck("The red portal did not take her to Nihlathak's Temple.");
+        }
+
         bot.TravelTo(AreaId.HallsOfVaught);
         if (bot.PresetPosition(ObjectId.NihlathakWildernessStartPositionName) is { } spot)
             bot.WalkTo(bot.GridHere(), spot, arriveWithin: 20, fight: true,
