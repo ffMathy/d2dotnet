@@ -258,7 +258,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     public IEnumerable<Monster> Enemies(Point from, int range) =>
-        reader.ReadMonsters().Where(m => m.IsEnemy && Distance(from, m.Position) <= range).OrderBy(m => Distance(from, m.Position));
+        // (Not the barbarians freed from their cages in the Frigid Highlands, POW: she stepped back from one as from a monster.)
+        reader.ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && Distance(from, m.Position) <= range).OrderBy(m => Distance(from, m.Position));
 
     // ---- Travel ----
 
