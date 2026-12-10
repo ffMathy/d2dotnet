@@ -3985,6 +3985,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     private DateTime _nextBrokenCheck = DateTime.MinValue;
+    private readonly HashSet<UnitId> _brokenSentToTown = [];
 
     // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
     private void GoRepairWhenBroken(MainPlayer player)
@@ -3993,6 +3994,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         _nextBrokenCheck = DateTime.UtcNow.AddSeconds(10);
         if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken)
+            return;
+        // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
+        // five times; the town visit wears another instead, or she goes on without it.)
+        if (!_brokenSentToTown.Add(broken.Id))
             return;
         _nextBrokenCheck = DateTime.UtcNow.AddMinutes(2);
         throw new NeedTown($"Her {broken.Class} is broken: to town to repair it.");

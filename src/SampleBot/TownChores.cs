@@ -45,7 +45,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
                 // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
                 if (Equipped().Any(i => i.IsBroken))
+                {
                     Repair();
+                    // Still broken (the smith would not: ethereal, or "Repair all: 0" for her chain boots at Larzuk): any
+                    // other for the slot worn instead, a broken item scoring nothing.
+                    if (Equipped().Any(i => i.IsBroken))
+                        WearUpgrades();
+                }
                 InventoryPanel.RefillBelt(bot, ui);
                 var belt = bot.Reader.ReadInventory().Belt;
                 // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
@@ -1081,7 +1087,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
 
         Thread.Sleep(400);
-        Bot.Log("Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}")));
+        Bot.Log("Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}"
+            + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
         ui.ClickLeftPanel(RepairButton);
         Thread.Sleep(300);
         bot.Proof("after the repair click");
