@@ -43,7 +43,7 @@ public sealed partial class GameReader
     /// The living monsters, NPCs, mercenaries and summons of the monster unit table, nearest to the player first.
     /// Critters, town folk, traps and similar units are left out unless they give experience.
     /// </summary>
-    public IReadOnlyList<Monster> ReadMonsters() => Observed("Monsters", ReadMonsterTable(PlayerPosition(), ReadHover()).Living);
+    public IReadOnlyList<Monster> ReadMonsters() => Source is { } source ? source.Read<IReadOnlyList<Monster>>("Monsters") : Observed("Monsters", ReadMonsterTable(PlayerPosition(), ReadHover()).Living);
 
     /// <summary>
     /// Every unit of the monster unit table, unfiltered (town folk, critters and traps too), with its class id as the
@@ -54,7 +54,9 @@ public sealed partial class GameReader
 
     /// <summary>Diagnostics: every unit of the first tables, by table and bucket.</summary>
     public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables) =>
-        Observed("UnitTables", ScanUnitTablesCore(tables));
+        Source is { } source
+            ? source.Read<IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)>>("UnitTables")
+            : Observed("UnitTables", ScanUnitTablesCore(tables));
 
     private IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTablesCore(int tables)
     {
@@ -77,7 +79,8 @@ public sealed partial class GameReader
     }
 
     /// <summary>Every unit of the monster unit table, unfiltered.</summary>
-    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits() => Observed("MonsterUnits", ReadMonsterUnitsCore());
+    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits() =>
+        Source is { } source ? source.Read<IReadOnlyList<(int Class, uint Mode, Point Position)>>("MonsterUnits") : Observed("MonsterUnits", ReadMonsterUnitsCore());
 
     private IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnitsCore()
     {
@@ -93,10 +96,10 @@ public sealed partial class GameReader
     }
 
     /// <summary>The dead monsters of the monster unit table, nearest to the player first, with the same exclusions as <see cref="ReadMonsters"/>.</summary>
-    public IReadOnlyList<Monster> ReadCorpses() => Observed("Corpses", ReadMonsterTable(PlayerPosition(), ReadHover()).Dead);
+    public IReadOnlyList<Monster> ReadCorpses() => Source is { } source ? source.Read<IReadOnlyList<Monster>>("Corpses") : Observed("Corpses", ReadMonsterTable(PlayerPosition(), ReadHover()).Dead);
 
     /// <summary>The objects (unit type 2) of the object unit table, nearest to the player first.</summary>
-    public IReadOnlyList<GameObject> ReadObjects() => Observed("Objects", ReadObjects(PlayerPosition(), ReadHover()));
+    public IReadOnlyList<GameObject> ReadObjects() => Source is { } source ? source.Read<IReadOnlyList<GameObject>>("Objects") : Observed("Objects", ReadObjects(PlayerPosition(), ReadHover()));
 
     /// <summary>
     /// The missiles in the game (bolts in flight, fire on the ground), nearest the player first; each named from
@@ -104,6 +107,8 @@ public sealed partial class GameReader
     /// </summary>
     public IReadOnlyList<Missile> ReadMissiles()
     {
+        if (Source is { } source)
+            return source.Read<IReadOnlyList<Missile>>("Missiles");
         var missiles = new List<Missile>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MissileTable)))
         {
@@ -139,6 +144,8 @@ public sealed partial class GameReader
     /// </summary>
     public IReadOnlyList<LevelWarp> ReadWarps()
     {
+        if (Source is { } source)
+            return source.Read<IReadOnlyList<LevelWarp>>("Warps");
         var origin = PlayerPosition();
         var warps = new List<LevelWarp>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + TileTable)))

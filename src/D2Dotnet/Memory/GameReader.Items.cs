@@ -22,6 +22,8 @@ public sealed partial class GameReader
     /// </summary>
     public Inventory ReadInventory()
     {
+        if (Source is { } source)
+            return source.Read<Inventory>("Inventory");
         var hover = ReadHover();
         return Observed("Inventory", ReadInventory(ReadPlayers(hover), hover));
     }
@@ -32,7 +34,9 @@ public sealed partial class GameReader
     /// dropping, 6 socketed), owner, page, flags and position.
     /// </summary>
     public IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)> ReadItemUnits(int tables = 1) =>
-        Observed("ItemUnits", ReadItemUnitsCore(tables));
+        Source is { } source
+            ? source.Read<IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)>>("ItemUnits")
+            : Observed("ItemUnits", ReadItemUnitsCore(tables));
 
     private IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)> ReadItemUnitsCore(int tables)
     {
@@ -281,7 +285,8 @@ public sealed partial class GameReader
     /// For finding fields: the raw bytes of an item unit (0x100), its unit data (0x100) and its stat block (0x100), by
     /// its unit id, from the item table and the main player's and stash units' inventory lists.
     /// </summary>
-    public (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytes(UnitId id) => Observed("ItemBytes", ReadItemBytesCore(id));
+    public (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytes(UnitId id) =>
+        Source is { } source ? source.Read<(byte[] Unit, byte[] Data, byte[] StatsEx)?>("ItemBytes") : Observed("ItemBytes", ReadItemBytesCore(id));
 
     private (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytesCore(UnitId id)
     {

@@ -69,6 +69,12 @@ public sealed partial class GameReader
     /// </summary>
     public IGameReadObserver? Observer { get; set; }
 
+    /// <summary>
+    /// Where the public reads come from instead of the process, or null (the game's memory): a recording replayed, for
+    /// tests of code that reads through a reader (see <see cref="IGameReadSource"/>).
+    /// </summary>
+    public IGameReadSource? Source { get; set; }
+
     // Hands a part read to the observer, if any, and returns it.
     private T Observed<T>(string read, T value)
     {
@@ -90,6 +96,8 @@ public sealed partial class GameReader
     /// <summary>Reads the whole game state.</summary>
     public GameSnapshot ReadSnapshot()
     {
+        if (Source is { } source)
+            return source.Read<GameSnapshot>("Snapshot");
         var hover = ReadHover();
         var players = ReadPlayers(hover);
         var mainUnit = players.FirstOrDefault(p => p.IsMainPlayer);
@@ -132,13 +140,15 @@ public sealed partial class GameReader
     /// True when the main player has a unit id, a position and an area: a quicker check than <see cref="IsInGame"/> that
     /// the player is in the world.
     /// </summary>
-    public bool IsPlayerInWorld() => Observed("PlayerInWorld",
+    public bool IsPlayerInWorld() => Source is { } source ? source.Read<bool>("PlayerInWorld") : Observed("PlayerInWorld",
         ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is { } p
         && p.Id.Value > 0 && p.Position.X > 0 && p.Position.Y > 0 && p.Area > 0);
 
     /// <summary>The unit under the mouse cursor, or null.</summary>
     public HoveredUnit? ReadHover()
     {
+        if (Source is { } source)
+            return source.Read<HoveredUnit?>("Hover");
         Span<byte> hover = stackalloc byte[12];
         Process.TryRead(Module(Offsets.Hover), hover);
         if (BitConverter.ToUInt16(hover) == 0)
@@ -149,6 +159,8 @@ public sealed partial class GameReader
     /// <summary>The open panels.</summary>
     public OpenMenus ReadMenus()
     {
+        if (Source is { } source)
+            return source.Read<OpenMenus>("Menus");
         // The panel flags start 0x14 bytes before the UI offset since Reign of the Warlock (d2go: 0xA before, the automap
         // flag at the offset itself); the panels kept their order. Observed in a running game: the inventory, automap and
         // waypoint panels set bytes 0x01, 0x0A and 0x13, the quest log 0x0E, and the loading screen 0x168 (d2go 0x16C).
@@ -176,21 +188,21 @@ public sealed partial class GameReader
     /// The name of the character last played (d2go's "selected character"): it stays the last game's character while
     /// another is selected on the character screen; see <see cref="ReadCharacterSelectionName"/> for that one.
     /// </summary>
-    public string ReadSelectedCharacterName() => Observed("SelectedCharacterName", Process.ReadString(Module(SelectedCharacterNameAddress)));
+    public string ReadSelectedCharacterName() => Source is { } source ? source.Read<string>("SelectedCharacterName") : Observed("SelectedCharacterName", Process.ReadString(Module(SelectedCharacterNameAddress)));
 
     /// <summary>
     /// The name of the character selected on the character screen now (written over the last one: after "McDruidFace",
     /// selecting "Testing" left "Testing, a zero, ace"). Found in one build; check a name read from it before acting on it.
     /// </summary>
-    public string ReadCharacterSelectionName() => Observed("CharacterSelectionName", Process.ReadString(Module(CharacterSelectionNameAddress)));
+    public string ReadCharacterSelectionName() => Source is { } source ? source.Read<string>("CharacterSelectionName") : Observed("CharacterSelectionName", Process.ReadString(Module(CharacterSelectionNameAddress)));
 
     /// <summary>True when legacy graphics are on.</summary>
-    public bool IsLegacyGraphics() => Observed("LegacyGraphics", ReadLegacyGraphics());
+    public bool IsLegacyGraphics() => Source is { } source ? source.Read<bool>("LegacyGraphics") : Observed("LegacyGraphics", ReadLegacyGraphics());
 
     private bool ReadLegacyGraphics() => Process.ReadUInt64(Module(LegacyGraphicsAddress)) == 1;
 
     /// <summary>True when the Online tab of the character selection screen is selected.</summary>
-    public bool IsOnline() => Observed("IsOnline", ReadIsOnline());
+    public bool IsOnline() => Source is { } source ? source.Read<bool>("IsOnline") : Observed("IsOnline", ReadIsOnline());
 
     private bool ReadIsOnline() => Process.ReadByte(Module(IsOnlineAddress)) == 1;
 
@@ -198,12 +210,12 @@ public sealed partial class GameReader
     /// True in a game: the player unit table holds the main player. (d2go read a flag at a fixed address, which Reign of
     /// the Warlock moved; the unit table is empty outside a game.)
     /// </summary>
-    public bool IsInGame() => Observed("IsInGame", ReadIsInGame());
+    public bool IsInGame() => Source is { } source ? source.Read<bool>("IsInGame") : Observed("IsInGame", ReadIsInGame());
 
     private bool ReadIsInGame() => ReadPlayers(null).Any(p => p.IsMainPlayer); // d2go: the byte at 0x22D5D78
 
     /// <summary>The last game's name and password (marked outdated upstream), and the frame rate.</summary>
-    public OnlineGameInfo ReadOnlineGame() => Observed("OnlineGame", ReadOnlineGameCore());
+    public OnlineGameInfo ReadOnlineGame() => Source is { } source ? source.Read<OnlineGameInfo>("OnlineGame") : Observed("OnlineGame", ReadOnlineGameCore());
 
     private OnlineGameInfo ReadOnlineGameCore() => new(
         Process.ReadString(Module(LastGameAddress + 0x8)),

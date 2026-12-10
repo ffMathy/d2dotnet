@@ -14,11 +14,11 @@ public sealed partial class GameReader
     /// Every player unit: players, the player's corpse and the shared stash units (the 128 lists of the player unit
     /// table, each linked at <c>+0x150</c>).
     /// </summary>
-    public IReadOnlyList<PlayerUnit> ReadPlayers() => Observed("Players", ReadPlayers(ReadHover()));
+    public IReadOnlyList<PlayerUnit> ReadPlayers() => Source is { } source ? source.Read<IReadOnlyList<PlayerUnit>>("Players") : Observed("Players", ReadPlayers(ReadHover()));
 
     /// <summary>The player this game client controls, or null when not in a game.</summary>
     public MainPlayer? ReadMainPlayer() =>
-        Observed("MainPlayer", ReadPlayers(ReadHover()).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMainPlayer(unit) : null);
+        Source is { } source ? source.Read<MainPlayer?>("MainPlayer") : Observed("MainPlayer", ReadPlayers(ReadHover()).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMainPlayer(unit) : null);
 
     internal IReadOnlyList<PlayerUnit> ReadPlayers(HoveredUnit? hover)
     {

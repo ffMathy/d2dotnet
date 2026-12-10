@@ -52,7 +52,7 @@ public sealed partial class GameReader
     /// neighbours), as the game holds it: what is really in the way there, whatever the generated map says. Empty when
     /// not in a game.
     /// </summary>
-    public IReadOnlyList<RoomCollision> ReadRoomCollisions() => Observed("RoomCollisions", ReadRoomCollisionsCore());
+    public IReadOnlyList<RoomCollision> ReadRoomCollisions() => Source is { } source ? source.Read<IReadOnlyList<RoomCollision>>("RoomCollisions") : Observed("RoomCollisions", ReadRoomCollisionsCore());
 
     private IReadOnlyList<RoomCollision> ReadRoomCollisionsCore()
     {
@@ -110,7 +110,7 @@ public sealed partial class GameReader
     /// the lvlprest.txt row and the file the game built it from (what a generated map can be checked against). Empty
     /// when not in a game.
     /// </summary>
-    public IReadOnlyList<LevelRoom> ReadLevelRooms() => Observed("LevelRooms", ReadLevelRoomsCore());
+    public IReadOnlyList<LevelRoom> ReadLevelRooms() => Source is { } source ? source.Read<IReadOnlyList<LevelRoom>>("LevelRooms") : Observed("LevelRooms", ReadLevelRoomsCore());
 
     private IReadOnlyList<LevelRoom> ReadLevelRoomsCore()
     {

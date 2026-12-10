@@ -53,7 +53,7 @@ public sealed partial class GameReader
     /// The game does not update a member's area and position while they are in town, so a member that is also a player
     /// unit of the game, with the same name, takes them from that unit.
     /// </remarks>
-    public IReadOnlyList<PartyMember> ReadParty() => Observed("Party", ReadParty(ReadPlayers(null)));
+    public IReadOnlyList<PartyMember> ReadParty() => Source is { } source ? source.Read<IReadOnlyList<PartyMember>>("Party") : Observed("Party", ReadParty(ReadPlayers(null)));
 
     internal IReadOnlyList<PartyMember> ReadParty(IReadOnlyList<PlayerUnit> players)
     {
@@ -92,6 +92,8 @@ public sealed partial class GameReader
     /// </remarks>
     public IReadOnlyDictionary<QuestId, QuestStatus> ReadQuests()
     {
+        if (Source is { } source)
+            return source.Read<IReadOnlyDictionary<QuestId, QuestStatus>>("Quests");
         var buffer = Process.ReadPointer(Process.ReadPointer(Module(QuestsAddress)));
         return Observed("Quests", ParseQuests(Process.ReadBytes(buffer, 84).AsSpan(2)));
     }
@@ -106,7 +108,7 @@ public sealed partial class GameReader
     }
 
     /// <summary>The terrorized areas: the non-zero entries of the eight area ids at the online or offline terror zone address.</summary>
-    public IReadOnlyList<AreaId> ReadTerrorZones() => Observed("TerrorZones", ReadTerrorZones(ReadIsOnline()));
+    public IReadOnlyList<AreaId> ReadTerrorZones() => Source is { } source ? source.Read<IReadOnlyList<AreaId>>("TerrorZones") : Observed("TerrorZones", ReadTerrorZones(ReadIsOnline()));
 
     internal IReadOnlyList<AreaId> ReadTerrorZones(bool online)
     {
@@ -132,6 +134,8 @@ public sealed partial class GameReader
 
     public KeyBindings ReadKeyBindings()
     {
+        if (Source is { } source)
+            return source.Read<KeyBindings>("KeyBindings");
         var blob = Process.ReadBytes(Module(KeyBindingsAddress), 0x500);
         var skillBlob = Process.ReadBytes(Module(SkillKeyBindingsAddress), 0x500);
 
@@ -204,6 +208,8 @@ public sealed partial class GameReader
     /// </summary>
     public IReadOnlyDictionary<string, Widget> ReadWidgets()
     {
+        if (Source is { } source)
+            return source.Read<IReadOnlyDictionary<string, Widget>>("Widgets");
         var widgets = new Dictionary<string, Widget>(StringComparer.Ordinal);
         var panelManager = Process.ReadPointer(Module(Offsets.PanelManager));
         if (ReadWidgetContainer(panelManager, full: true) is not { } container || container.ChildCount > MaxListLength)
