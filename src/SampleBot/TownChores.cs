@@ -57,12 +57,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
                 if (belt.Items.Count < belt.Rows * 4 / 2 || Shop.ManaMissing(bot))
                 {
-                    WithdrawForPotions();
+                    // (Paid from the stash's gold too: no trip to the stash for it.)
                     Shop.BuyPotions(bot, ui);
                     InventoryPanel.RefillBelt(bot, ui);
-                    // The gold taken out for them back in the stash (the whole stash, 334,381, went back to the
-                    // Chaos Sanctuary with her: a death there costs a share of what is carried).
-                    StashGold();
                 }
             }
             finally
@@ -123,8 +120,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 StashPanel.StoreTreasures(bot);
             using (Bot.Because("belt rows wanted for healing potions"))
                 FreeBeltForHealing();
-            using (Bot.Because("gold out of the stash to pay for potions"))
-                WithdrawForPotions();
             using (Bot.Because("worn items lose durability: repairs before gold goes elsewhere"))
                 Repair();
             using (Bot.Because("a mercenary wanted at her side: hired again if he is gone"))

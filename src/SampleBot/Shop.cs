@@ -4,6 +4,12 @@ using D2Dotnet.Game;
 /// <summary>Buying from the act's vendors.</summary>
 internal static class Shop
 {
+    /// <summary>
+    /// The gold she can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
+    /// once what she carries runs out: no trip to the stash for it).
+    /// </summary>
+    public static int Purse(Bot bot) => bot.Reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
+
     // How far above each NPC's feet their dialog's Trade is (pixels at a height of 720), found by clicking upwards
     // from 130 until the shop opens; measured for Akara: 166 (Cancel or Akara below 130, Talk at 142 to 154).
     private static readonly Dictionary<MonsterId, int> TradeHeights = LoadHeights();
@@ -168,17 +174,17 @@ internal static class Shop
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
     public static bool BuyThis(Bot bot, GameUi ui, Item goods)
     {
-        var gold = bot.Reader.ReadInventory().Gold;
+        var gold = Purse(bot);
         ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
         Thread.Sleep(250);
         int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
         ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
         var deadline = DateTime.UtcNow.AddSeconds(1.5);
-        while (DateTime.UtcNow < deadline && bot.Reader.ReadInventory().Gold == gold)
+        while (DateTime.UtcNow < deadline && Purse(bot) == gold)
             Thread.Sleep(100);
-        var bought = bot.Reader.ReadInventory().Gold < gold;
+        var bought = Purse(bot) < gold;
         if (bought)
-            Bot.Log($"Bought {goods.Quality} {goods.Class} for {gold - bot.Reader.ReadInventory().Gold} gold.");
+            Bot.Log($"Bought {goods.Quality} {goods.Class} for {gold - Purse(bot)} gold.");
         return bought;
     }
 
@@ -193,20 +199,20 @@ internal static class Shop
         {
             // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
             // broken shield).
-            if (bot.Reader.ReadInventory().Gold < RepairReserve && !IsScroll(item))
+            if (Purse(bot) < RepairReserve && !IsScroll(item))
                 break;
             if (bot.Reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
-            var gold = bot.Reader.ReadInventory().Gold;
+            var gold = Purse(bot);
             ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
             Thread.Sleep(250);
             var width = goods.Info?.InventoryWidth ?? 1;
             var height = goods.Info?.InventoryHeight ?? 1;
             ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
             var deadline = DateTime.UtcNow.AddSeconds(1.5);
-            while (DateTime.UtcNow < deadline && bot.Reader.ReadInventory().Gold == gold)
+            while (DateTime.UtcNow < deadline && Purse(bot) == gold)
                 Thread.Sleep(100);
-            if (bot.Reader.ReadInventory().Gold == gold)
+            if (Purse(bot) == gold)
                 break; // not enough gold, or the click missed
             bought++;
         }
@@ -271,15 +277,15 @@ internal static class Shop
         var (room, spare) = PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
         // (Antidotes missing count too, with the gold for them.)
-        var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes(bot) && inventory.Gold >= 500;
-        var thawingMissing = Carried(bot).Count(i => i.IsThawingPotion) < Thawings(bot) && inventory.Gold >= 500;
+        var antidotesMissing = Carried(bot).Count(i => i.IsAntidotePotion) < Antidotes(bot) && Purse(bot) >= 500;
+        var thawingMissing = Carried(bot).Count(i => i.IsThawingPotion) < Thawings(bot) && Purse(bot) >= 500;
         // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the
         // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
         // in Act 5.)
         var caster = bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
         var manaMissing = ManaMissing(bot);
         if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !WantsCubeRejuvenation(bot) && bot.KeysCarried() >= MinKeys)
-            || inventory.Gold < 50 || bot.Player().Area != bot.Town)
+            || Purse(bot) < 50 || bot.Player().Area != bot.Town)
             return;
         var vendor = PotionVendor(bot.Town);
         if (!OpenTrade(bot, vendor))
@@ -326,7 +332,7 @@ internal static class Shop
                         + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
             // The best kind while there is gold for it; below 20,000 the kind below it (greater potions at every visit
             // took 80,000 gold in a few hours).
-            var wealthy = bot.Reader.ReadInventory().Gold + bot.Reader.ReadInventory().StashGold.Sum() >= 20_000;
+            var wealthy = Purse(bot) >= 20_000;
             ItemId Kind(PotionType type, ItemId none)
             {
                 var kinds = goods.Where(g => g.IsPotionOf(type)).Select(g => g.Class).Distinct().Order().ToList();
@@ -362,12 +368,12 @@ internal static class Shop
             BuyKeys(bot, ui);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
             // More while a poisoning boss is ahead (Andariel, Radament: his blows and his skeletons' poison).
-            if (goods.Any(g => g.Class == ItemId.AntidotePotion) && bot.Reader.ReadInventory().Gold >= 500
+            if (goods.Any(g => g.Class == ItemId.AntidotePotion) && Purse(bot) >= 500
                 && Carried(bot).Count(i => i.IsAntidotePotion) is var antidotes && antidotes < Antidotes(bot)
                 && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Antidotes(bot) - antidotes)
                 Buy(bot, ui, ItemId.AntidotePotion, Antidotes(bot) - antidotes);
             // Thawing potions while Duriel is ahead: his Holy Freeze and cold blows, half of it resisted for a while.
-            if (goods.Any(g => g.Class == ItemId.ThawingPotion) && bot.Reader.ReadInventory().Gold >= 500
+            if (goods.Any(g => g.Class == ItemId.ThawingPotion) && Purse(bot) >= 500
                 && Carried(bot).Count(i => i.IsThawingPotion) is var thawings && thawings < Thawings(bot)
                 && TownChores.FreeCellsOf(Carried(bot)) >= 4 + Thawings(bot) - thawings)
                 Buy(bot, ui, ItemId.ThawingPotion, Thawings(bot) - thawings);
@@ -408,7 +414,7 @@ internal static class Shop
         var idTome = Carried(bot).FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify);
         var wanted = !bot.HasItem(ItemId.TomeOfTownPortal) || !bot.HasItem(ItemId.TomeOfIdentify) || bot.TownPortals() < 8
             || (idTome?.GetStat(StatId.Quantity) ?? 0) < 5;
-        if (!wanted || bot.Reader.ReadInventory().Gold < 50 || !OpenTrade(bot, vendor))
+        if (!wanted || Purse(bot) < 50 || !OpenTrade(bot, vendor))
             return;
         try
         {
@@ -463,7 +469,7 @@ internal static class Shop
         bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock && !bot.NoPotions
         // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
         // five times in 18 minutes of Baal's waves.)
-        && bot.Reader.ReadInventory() is var inventory && inventory.Gold + inventory.StashGold.Sum() >= 500
+        && bot.Reader.ReadInventory() is var inventory && Purse(bot) >= 500
         && bot.Reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried(bot).Count(i => i.IsManaPotion) < SpareMana;
 
     /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
@@ -482,7 +488,7 @@ internal static class Shop
     public static void BuyKeysAtKeyVendor(Bot bot, GameUi ui)
     {
         var vendor = KeyVendor(bot.Town);
-        if (bot.KeysCarried() >= MinKeys || vendor == PotionVendor(bot.Town) || bot.Reader.ReadInventory().Gold < 500)
+        if (bot.KeysCarried() >= MinKeys || vendor == PotionVendor(bot.Town) || Purse(bot) < 500)
             return;
         if (!OpenTrade(bot, vendor))
         {
