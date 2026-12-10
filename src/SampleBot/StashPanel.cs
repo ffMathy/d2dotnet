@@ -212,8 +212,23 @@ internal static class StashPanel
             var stashed = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
             if (FreePlace(stashed, width, height) is not { } place)
             {
-                bot.Failure($"The stash has no room for the {item.Quality} {item.Class}: carried on.");
-                continue;
+                // The stash full: a worse stashed treasure (worth less to her and to the mercenary) taken out to be sold,
+                // so the better one goes in its place.
+                if (!SwapOutWorse(bot, item, stashed, width, height, player))
+                {
+                    bot.Failure($"The stash has no room for the {item.Quality} {item.Class}, and nothing stashed is worth less: carried on.");
+                    continue;
+                }
+
+                ShowTab(bot, PersonalTab);
+                stashed = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
+                if (FreePlace(stashed, width, height) is not { } freed)
+                {
+                    bot.Failure($"Swapped out, but still no room for the {item.Quality} {item.Class}: carried on.");
+                    continue;
+                }
+
+                place = freed;
             }
 
             var now = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
@@ -361,5 +376,33 @@ internal static class StashPanel
         }
 
         return condition();
+    }
+
+    /// <summary>The stashed treasures taken out to be sold (a better one took their place): sold at the next sale.</summary>
+    public static readonly HashSet<UnitId> ToSell = [];
+
+    // What a treasure is worth: the more of what it is worth to her and to a mercenary.
+    private static double Worth(Bot bot, Item item, MainPlayer player) =>
+        Math.Max(bot.Items.Score(item, player.Class) ?? 0, bot.Items.MercenaryScore(item) ?? 0);
+
+    /// <summary>
+    /// With the stash full: the stashed treasure worth least (less than the new one), whose place makes room for the
+    /// new one, taken into the inventory and marked to be sold. True when one was.
+    /// </summary>
+    private static bool SwapOutWorse(Bot bot, Item better, IReadOnlyList<Item> stashed, int width, int height, MainPlayer player)
+    {
+        var worth = Worth(bot, better, player);
+        var worse = stashed
+            .Where(i => ItemRules.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(bot, i, player) < worth
+                        && FreePlace(stashed.Where(s => s.Id != i.Id).ToList(), width, height) is not null)
+            .MinBy(i => Worth(bot, i, player));
+        if (worse is null)
+            return false;
+        Bot.Log($"The stash is full: the {worse.Quality} {worse.Class} (worth {Worth(bot, worse, player):F0}) makes way for the {better.Quality} {better.Class} (worth {worth:F0}), and is sold.");
+        if (!Take(bot, [worse], "to be sold, a better one stashed in its place"))
+            return false;
+        ToSell.Add(worse.Id);
+        Open(bot);
+        return true;
     }
 }

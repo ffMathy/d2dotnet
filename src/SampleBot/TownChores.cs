@@ -1412,7 +1412,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             .Concat(Carried().Where(i => i.Class == ItemId.Key).OrderByDescending(i => i.GetStat(StatId.Quantity) ?? 1).Skip(1))
             .ToList();
         toSell.AddRange(clutter.Where(c => toSell.All(t => t.Id != c.Id)));
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && looseScrolls.Count == 0 && clutter.Count == 0))
+        // Stashed treasures a better one replaced (taken out of the full stash): sold, whatever the rules say of them.
+        var swapped = Carried().Where(i => StashPanel.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
+        toSell.AddRange(swapped);
+        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0))
             return;
 
         var vendor = bot.Town switch
