@@ -427,7 +427,9 @@ internal static class Shop
         var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
         var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         // Spares only while LootRoom cells stay free (loot to sell, to wear, to give the mercenary).
-        var free = TownChores.FreeCellsOf(carried) - LootRoom;
+        // (Half the loot room, as for mana, and before it: with the loot room whole, the mana spares took the cells and
+        // she went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
+        var free = TownChores.FreeCellsOf(carried) - LootRoom / 2;
         var spare = Math.Max(0, Math.Min(SpareHealing - carried.Count(i => i.IsHealingPotion), free));
         return (Math.Max(0, room), spare);
     }
