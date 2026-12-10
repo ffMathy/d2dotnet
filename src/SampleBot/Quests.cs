@@ -153,7 +153,7 @@ internal sealed class SearchForCainQuest : IQuest
         FreeCain(bot);
     }
 
-    private static void FetchTheScroll(Bot bot)
+    private static void FetchTheScroll(Bot bot, bool retried = false)
     {
         Bot.Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
         bot.TravelTo(AreaId.DarkWood);
@@ -161,7 +161,16 @@ internal sealed class SearchForCainQuest : IQuest
         bot.WalkTo(bot.GridHere(), tree, arriveWithin: 8, fight: true);
         bot.FightNearby(Bot.FightRange);
         if (!bot.UseObject(ObjectId.InifussTree, until: () => bot.Reader.ReadInventory().Items.Any(i => i.Class == ItemId.ScrollOfInifuss)))
-            throw new BotStopped("Could not use the Tree of Inifuss.");
+        {
+            // The tree gives its scroll once a game (in Nightmare the scroll was gone after a try at the stones, and the
+            // tree gave nothing more in that game): a new game, and the tree again.
+            if (retried)
+                throw new BotStopped("Could not use the Tree of Inifuss, in a new game too.");
+            Bot.Log("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.");
+            GameSession.NewGame(bot);
+            FetchTheScroll(bot, retried: true);
+            return;
+        }
         Thread.Sleep(500);
         bot.PickUpNearby();
         if (!bot.HasItem(ItemId.ScrollOfInifuss))
@@ -199,9 +208,13 @@ internal sealed class SearchForCainQuest : IQuest
         // Touch every stone, in rounds, until the red portal stands among them.
         for (var round = 0; round < 3 && !bot.Reader.ReadObjects().Any(o => o.IsRedPortal); round++)
         {
-            foreach (var stone in Stones)
+            // (Only the stones not lit yet: in Nightmare three stayed dark through three rounds of every stone, a lit
+            // one touched again perhaps going dark.)
+            var modes = Stones.ToDictionary(c => c, c => bot.Reader.ReadObjects().FirstOrDefault(o => o.Class == c)?.Mode);
+            Bot.Log($"Cairn Stones, round {round + 1}: {string.Join(", ", modes.Select(m => $"{m.Key} {m.Value?.ToString() ?? "unseen"}"))}.");
+            foreach (var stone in Stones.Where(c => modes[c] is null or 0))
             {
-                bot.UseObject(stone);
+                bot.UseObject(stone, until: () => bot.Reader.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 });
                 Thread.Sleep(300);
             }
 
@@ -209,7 +222,11 @@ internal sealed class SearchForCainQuest : IQuest
         }
 
         if (!bot.Reader.ReadObjects().Any(o => o.IsRedPortal))
+        {
+            Bot.Log($"Cairn Stones at the end: {string.Join(", ", Stones.Select(c => $"{c} {bot.Reader.ReadObjects().FirstOrDefault(o => o.Class == c)?.Mode.ToString() ?? "unseen"}"))}; "
+                + $"the scroll {(bot.HasItem(ItemId.ScrollOfInifuss) ? "carried" : "not carried")}, the key {(bot.HasItem(ItemId.KeyToTheCairnStones) ? "carried" : "not carried")}.");
             throw new BotStopped("Touched the Cairn Stones, but no portal opened.");
+        }
         MarkStonesOpened(bot);
         Bot.Log("Entering the portal to Tristram.");
         bot.UseObject(ObjectId.PermanentTownPortal, until: () => bot.Reader.ReadMainPlayer()?.Area == AreaId.Tristram);
