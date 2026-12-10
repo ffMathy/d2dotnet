@@ -1111,6 +1111,15 @@ internal static class Boss
 
                 if (found.LifePercent == 0)
                     break;
+                // Immune to every skill she has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
+                // staff among her pack until she died): left for another game, whose roll of her modifiers may differ.
+                if (bot.IsImmune(bot.Player(), found))
+                {
+                    Bot.Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
+                    bot.Proof($"{name} immune");
+                    return false;
+                }
+
                 bot.Fight(found.Id, seconds: 120);
             }
             else if (lastSeen is { } spot)
