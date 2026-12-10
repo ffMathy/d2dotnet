@@ -209,6 +209,92 @@ internal sealed class Runewords(Bot bot)
         return _wanted;
     }
 
+    /// <summary>
+    /// The chance that one Countess run drops the rune, at the difficulty: her "Countess Rune" treasure class (three
+    /// picks of "Runes 4", "Runes 8" or "Runes 12": up to Ral, Io or Ist), each "Runes n" a choice of its two runes or
+    /// the class below, weighed as treasureclassex.txt has it. Most of them come from the bottom: in Nightmare an Io is
+    /// one pick in about 40, an El one in 5.
+    /// </summary>
+    public double CountessChance(ItemId rune, Difficulty difficulty)
+    {
+        if (!_countess.TryGetValue(difficulty, out var chances))
+        {
+            var rows = bot.Data.GetRequiredTable("treasureclassex").Rows
+                .ToDictionary(r => r["Treasure Class"], r => r, StringComparer.OrdinalIgnoreCase);
+            var top = difficulty switch { Difficulty.Normal => "Countess Rune", Difficulty.Nightmare => "Countess Rune (N)", _ => "Countess Rune (H)" };
+            chances = [];
+            var found = rows.TryGetValue(top, out var countess);
+            var picks = found && int.TryParse(countess["Picks"], out var p) ? p : 3;
+            void Spread(string name, double chance, int depth)
+            {
+                if (depth > 20 || !rows.TryGetValue(name, out var row))
+                {
+                    // An item code (r01...r33): a rune.
+                    if (bot.Data.Items.FirstOrDefault(i => i.Code == name) is { } item)
+                        chances[item.Id] = chances.GetValueOrDefault(item.Id) + chance;
+                    return;
+                }
+
+                var entries = Enumerable.Range(1, 10).Select(n => (Item: row[$"Item{n}"], Weight: int.TryParse(row[$"Prob{n}"], out var w) ? w : 0))
+                    .Where(e => e.Item.Length > 0 && e.Weight > 0).ToList();
+                var total = (double)entries.Sum(e => e.Weight);
+                foreach (var (entry, weight) in entries)
+                    Spread(entry, chance * weight / total, depth + 1);
+            }
+
+            if (found)
+                foreach (var (entry, weight) in Enumerable.Range(1, 10).Select(n => (countess[$"Item{n}"], int.TryParse(countess[$"Prob{n}"], out var w) ? w : 0))
+                             .Where(e => e.Item1.Length > 0 && e.Item2 > 0))
+                    Spread(entry, 1, 0);
+            // A pick of each of the picks: the chance of at least one in a run.
+            chances = chances.ToDictionary(c => c.Key, c => 1 - Math.Pow(1 - c.Value, picks));
+            _countess[difficulty] = chances;
+        }
+
+        return chances.GetValueOrDefault(rune);
+    }
+
+    private readonly Dictionary<Difficulty, Dictionary<ItemId, double>> _countess = [];
+
+    /// <summary>A runeword the Countess can finish: the plan as if made, the runes it still needs, and about how many runs they take.</summary>
+    public sealed record CountessPlan(Plan Plan, IReadOnlyList<ItemId> Missing, double Runs);
+
+    /// <summary>
+    /// The most worth farming of the runewords her runes do not make yet but the Countess's easily would: every rune
+    /// missing one she drops often at this difficulty (about <paramref name="maxRuns"/> runs or fewer for them all, one
+    /// over the chance per run each), the runeword in its best base kind clearly better (<paramref name="minGain"/>) than
+    /// what she or the mercenary wears. Null when there is none.
+    /// </summary>
+    public CountessPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30)
+    {
+        var owned = OwnedRunes();
+        var level = bot.Player().Level;
+        CountessPlan? best = null;
+        foreach (var runeword in bot.Data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))
+        {
+            var missing = runeword.Runes.GroupBy(r => r).SelectMany(g => Enumerable.Repeat(g.Key, Math.Max(0, g.Count() - owned.GetValueOrDefault(g.Key)))).ToList();
+            if (missing.Count == 0)
+                continue;
+            var runs = missing.Sum(r => CountessChance(r, difficulty) is var c and > 0 ? 1 / c : double.PositiveInfinity);
+            if (runs > maxRuns)
+                continue;
+            var withThem = new Dictionary<ItemId, int>(owned);
+            foreach (var r in missing)
+                withThem[r] = withThem.GetValueOrDefault(r) + 1;
+            var plan = bot.Data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets >= runeword.Runes.Count && i.RequiredLevel <= level && !i.IsQuest)
+                .Select(i => new Item
+                {
+                    Id = new UnitId(0xFFFF0000u + (uint)i.Id), Class = i.Id, Info = i, Quality = ItemQuality.Normal, IsIdentified = true,
+                    Stats = new StatList([new Stat(StatId.NumSockets, runeword.Runes.Count), new Stat(StatId.Defense, i.MaxDefense)]),
+                })
+                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem)).OfType<Plan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
+            if (plan is not null && plan.Gain >= minGain && plan.Gain > (best?.Plan.Gain ?? 0))
+                best = new CountessPlan(plan, missing, runs);
+        }
+
+        return best;
+    }
+
     private IReadOnlyList<Plan> _wanted = [];
     private string _wantedKey = "";
     private DateTime _wantedAt = DateTime.MinValue;

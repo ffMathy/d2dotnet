@@ -858,6 +858,9 @@ if (Environment.GetEnvironmentVariable("D2_RUNEWORDS") == "1")
     Console.WriteLine($"Runes: {string.Join(", ", owned.OrderByDescending(r => r.Value).Select(r => $"{r.Value} {r.Key}"))}.");
     var gearPlayer = bot.Player();
     Console.WriteLine($"Wanted (best base kind per runeword, real socket limits): {string.Join("; ", runewords.Wanted())}.");
+    var difficulty = bot.Act.Difficulty;
+    Console.WriteLine($"Countess rune chances per run ({difficulty}): {string.Join(", ", game.Data.Items.Where(i => i.Code.Length == 3 && i.Code[0] == 'r' && char.IsDigit(i.Code[1])).Select(i => (i.Id, Chance: runewords.CountessChance(i.Id, difficulty))).Where(c => c.Chance > 0).Select(c => $"{c.Id.ToString().Replace("Rune", "")} {c.Chance:P1}"))}.");
+    Console.WriteLine($"Countess target: {runewords.CountessTarget(difficulty, 30)?.ToString() ?? "none"}.");
     var hireling = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
     Console.WriteLine(hireling is null
         ? "No mercenary in sight."

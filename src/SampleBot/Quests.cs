@@ -368,6 +368,8 @@ internal sealed class QuestRunner(Bot bot)
         new GoldFarmQuest(),
         new ClearAreaQuest(QuestId.Act1DenOfEvil, AreaId.DenOfEvil, minimumLevel: 3, MonsterId.Akara),
         new RespecQuest(),
+        // Countess runs (three at a time) for a runeword worth having whose missing runes she drops often.
+        new CountessRunesQuest(),
         // A Sorceress's Leaf staff (Tir and Ral in a 2-socket staff) from level 19.
         new ClearAreaQuest(QuestId.Act1SistersBurialGrounds, AreaId.BurialGrounds, minimumLevel: 7, MonsterId.Kashya, MonsterId.BloodRaven),
         new SearchForCainQuest(),
