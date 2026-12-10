@@ -3557,14 +3557,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
-            if (life < LeaveBelow && Rejuvenate($"{about.Count} monsters about, instead of leaving"))
+            // Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster
+            // close: 20 more (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's Catacombs).
+            var cursedClose = player.States.Any(DangerousCurses.Contains) && about.Any(m => Distance(player.Position, m.Position) <= 10);
+            var leaveAt = LeaveBelow + (cursedClose ? 20 : 0);
+            if (life < leaveAt && Rejuvenate($"{about.Count} monsters about, instead of leaving"))
                 return;
-            if (life < LeaveBelow)
+            if (life < leaveAt)
             {
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
                 if (CanHitAndRun(player))
                     throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
-                throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
+                throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             }
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
             if (life < 50 && _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20)
