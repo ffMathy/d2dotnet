@@ -64,6 +64,11 @@ internal static class CorpseGuard
     /// </summary>
     public static void Recover(Bot bot)
     {
+        // A game still loading first (started during a new game's load, the old game's corpse still read: "could
+        // not be picked up", and the bot stopped).
+        var loading = DateTime.UtcNow.AddSeconds(120);
+        while (bot.Reader.ReadMenus().LoadingScreen && DateTime.UtcNow < loading)
+            Thread.Sleep(250);
         if (bot.Reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Bot.Log("Dead at the start: back to life first.");
