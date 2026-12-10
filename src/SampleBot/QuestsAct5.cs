@@ -211,7 +211,10 @@ internal sealed class EveOfDestructionQuest : IQuest
                     return false;
                 }
 
-                return throneSeen is { } seen && Bot.Distance(bot.Player().Position, seen) <= 30;
+                // (Or, never seen, where the map puts the throne, from within 20: there he is always in sight. After a
+                // restart with his waves beaten she cleared the empty room beside it, the portal taken for shut.)
+                return throneSeen is { } seen && Bot.Distance(bot.Player().Position, seen) <= 30
+                       || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && Bot.Distance(bot.Player().Position, preset) <= 20;
             }
 
             // (Baal on his throne is out of sight from the level's entrance: where the map places him, else there was
