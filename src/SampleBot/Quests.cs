@@ -511,9 +511,18 @@ internal sealed class QuestRunner(Bot bot)
             // Not Baal's throne while his quest is open: levelling there is his waves, the fight it levels for (back
             // through the portal into wave 4 twice, driven out at 53% each time).
             .Where(a => a != AreaId.ThroneOfDestruction || Quests.OfType<EveOfDestructionQuest>().All(q => q.IsDone(bot)))
+            .Where(PalaceOpen)
             .ToList();
         return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
     }
+
+    // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
+    // levelling before that, she walked into the guards for a minute at a time, again and again (Nightmare, level 49).
+    private static readonly HashSet<AreaId> Palace = [AreaId.HaremLevel1, AreaId.HaremLevel2, AreaId.PalaceCellarLevel1, AreaId.PalaceCellarLevel2, AreaId.PalaceCellarLevel3];
+
+    private bool PalaceOpen(AreaId area) =>
+        !Palace.Contains(area) || bot.HasWaypoint(bot.Player(), AreaId.PalaceCellarLevel1)
+        || Quests.Any(q => q.Id == QuestId.Act2TaintedSun && q.IsDone(bot));
 
     // Areas left out of levelling: a portal leads to Tristram; Andariel's lair and the Den of Evil are quest places.
     private static readonly HashSet<AreaId> NotForLevelling = [AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DenOfEvil];
@@ -529,7 +538,7 @@ internal sealed class QuestRunner(Bot bot)
         var here = bot.Act.Levels
             .Select(l => (l.Id, Monsters: bot.Data.Levels.Find(l.Id)?.MonsterLevelIn(difficulty) ?? 0))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1 && !NotForLevelling.Contains(l.Id)
-                        && l.Id != bot.Town && bot.Act.FindRoute(bot.Town, l.Id) is not null)
+                        && l.Id != bot.Town && bot.Act.FindRoute(bot.Town, l.Id) is not null && PalaceOpen(l.Id))
             .OrderBy(l => l.Monsters)
             .TakeLast(4)
             .ToList();

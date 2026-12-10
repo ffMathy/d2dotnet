@@ -327,7 +327,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             return;
         Bot.Log($"No free {ReserveWidth}x{ReserveHeight} block for a big item: making room.");
         bot.ClosePanels();
-        bot.MakeRoomFor(ReserveWidth, ReserveHeight);
+        // (Not the potions just bought: two greater mana potions were bought and dropped again at once, and she ran
+        // dry in the desert.)
+        bot.MakeRoomFor(ReserveWidth, ReserveHeight, keepPotions: true);
         if (!HasReserve(Carried()))
             Bot.Log($"Still no free {ReserveWidth}x{ReserveHeight} block (only kept items left).");
     }

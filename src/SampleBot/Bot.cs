@@ -1435,7 +1435,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// with <paramref name="dropKept"/> kept items (runes, gems, keys) go too, dearly; without it (the free block kept
     /// for a big find) never (Tir, Ral, the Leaf staff itself and five Tal runes were dropped for that block).
     /// </summary>
-    public void MakeRoomFor(int width, int height, bool dropKept = false)
+    public void MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false)
     {
         for (var dropped = 0; dropped < 8; dropped++)
         {
@@ -1458,6 +1458,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 : Items.IsGoodCharm(i, player) ? 25
                 : ItemRules.IsKept(i) ? 30
                 : Items.IsToSell(i, player, equipped) ? 1
+                : keepPotions && i.IsPotion ? null
                 : i.IsRejuvenationPotion ? 20
                 : i.IsPotion ? 3 : 2;
             bool Covers(Item i, int x, int y) =>
