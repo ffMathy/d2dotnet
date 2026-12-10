@@ -641,10 +641,16 @@ internal static class Overlay
                 .Where(p => !p.StartsWith("input at") && !p.StartsWith("moving to") && !p.Contains("steps left")
                             && !System.Text.RegularExpressions.Regex.IsMatch(p, @"^[\d\s,.-]*$")).ToList();
             var head = System.Text.RegularExpressions.Regex.Replace(step, @"\s*\(.*$", "");
-            head = System.Text.RegularExpressions.Regex.Replace(head, @" to Point \{[^}]*\}", "");
-            head = System.Text.RegularExpressions.Regex.Replace(head, @"\s\d+$", "");
-            var text = parts.Count > 0 ? parts[^1] : head;
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"Point \{[^}]*\}", "a spot");
+            // What she does and what for together ("Walking to Akara: finding the path"), in a player's words: no
+            // coordinates, no unit ids, names spaced out ("RogueEncampment" -> "Rogue Encampment", "Meshif2" -> "Meshif").
+            var text = parts.Count > 0 && head.Length > 0 && !parts[^1].StartsWith(head, StringComparison.OrdinalIgnoreCase)
+                ? $"{head}: {parts[^1]}"
+                : parts.Count > 0 ? parts[^1] : head;
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s*at Point \{[^}]*\}", "");
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"(to )?Point \{[^}]*\}", "a spot");
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s\d{4,}", "");
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])\d", "");
+            text = Pretty(text);
             return text.Length == 0 ? "" : char.ToUpperInvariant(text[0]) + text[1..];
         }
 

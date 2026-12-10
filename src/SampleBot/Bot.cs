@@ -961,7 +961,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 && (grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) is >= 5 and <= 7, maxLength: 300)
                     ?? grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
-                Step = $"walking to the warp to {destination} at {warp.Position}";
+                Step = $"walking to the way into {destination}";
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {destination}");
                 if (Player().Area != start)
                 {
@@ -1172,15 +1172,30 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && Distance(i.Position, at) <= 3)
                     .MinBy(i => Distance(i.Position, at)) is { } item)
                 return item.Class == ItemId.Gold ? "gold on the ground" : $"a {item.Quality} {item.Class} on the ground";
-            if (reader.ReadWarps().Any(w => Distance(w.Position, at) <= 5))
-                return "a way out of the level";
+            // The map: a way to another level, an NPC's or object's place, near the spot or else the nearest named one.
+            var me = reader.ReadMainPlayer();
+            if (me is not null && Act.Levels.FirstOrDefault(l => l.Id == me.Area) is { } level)
+            {
+                var named = level.Exits.Select(e => (Name: $"the way to {e.Destination}", e.Position))
+                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Npc && Enum.IsDefined((MonsterId)p.ClassId))
+                        .Select(p => (Name: ((MonsterId)p.ClassId).ToString(), p.Position)))
+                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object && Enum.IsDefined((ObjectId)p.ClassId))
+                        .Select(p => (Name: $"the {(ObjectId)p.ClassId}", p.Position)))
+                    .MinBy(n => Distance(n.Position, at));
+                if (named.Name is { } name)
+                    return Distance(named.Position, at) <= 8 ? name
+                        : Distance(named.Position, at) <= 30 ? $"a spot near {name}"
+                        : $"on through {me.Area}";
+            }
+
+            if (me is not null)
+                return $"on through {me.Area}";
         }
         catch (Exception e) when (e is not BotStopped)
         {
         }
 
-        var me = reader.ReadMainPlayer();
-        return $"{at.X},{at.Y} in {me?.Area}{(me is null ? "" : $", {Distance(me.Position, at):F0} away")}";
+        return "a spot ahead";
     }
 
     /// <summary>Walks along a path to <paramref name="target"/>, a few subtiles at a time, fighting on the way when asked.</summary>
@@ -3082,7 +3097,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
                 WalkTo(GridHere(), home, arriveWithin: 5, fight: false,
-                    until: () => reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Distance(Player().Position, seen.Position) <= 12);
+                    until: () => reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Distance(Player().Position, seen.Position) <= 12, what: npc.ToString());
                 continue;
             }
 
@@ -3098,9 +3113,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     Distance(p, who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || Distance(p, here) >= 3), maxLength: 250);
                 if (way is { Count: > 0 })
-                    WalkTo(grid, way[^1], arriveWithin: 1, fight: false);
+                    WalkTo(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString());
                 else
-                    WalkTo(grid, who.Position, arriveWithin: 4, fight: false);
+                    WalkTo(grid, who.Position, arriveWithin: 4, fight: false, what: npc.ToString());
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
