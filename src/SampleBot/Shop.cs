@@ -442,7 +442,9 @@ internal static class Shop
     /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
     public static bool ManaMissing(Bot bot) =>
         bot.Player().Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock && !bot.NoPotions
-        && bot.Reader.ReadInventory().Gold >= 500
+        // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
+        // five times in 18 minutes of Baal's waves.)
+        && bot.Reader.ReadInventory() is var inventory && inventory.Gold + inventory.StashGold.Sum() >= 500
         && bot.Reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried(bot).Count(i => i.IsManaPotion) < SpareMana;
 
     /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
