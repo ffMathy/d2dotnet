@@ -791,8 +791,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private void CrossSeam(RouteStep step, bool fight)
     {
         var grid = new MapGrid(step.From, step.To);
-        var path = grid.FindPathTo(Player().Position, p => grid.LevelAt(p) == step.To && DistanceToOtherLevel(grid, step.To, p) >= 6)
-            ?? throw new BotStopped($"No way from {Player().Position} into {step.To.Id}.");
+        // (Read again for a few seconds before giving up: just through the seam from the docks, her position was still
+        // at its edge, no path found from it, and the bot stopped. Then stuck, not stopped: a new game finds the way.)
+        IReadOnlyList<Point>? path = null;
+        for (var tries = 0; tries < 8 && path is null; tries++)
+        {
+            if (tries > 0)
+                Thread.Sleep(300);
+            path = grid.FindPathTo(Player().Position, p => grid.LevelAt(p) == step.To && DistanceToOtherLevel(grid, step.To, p) >= 6);
+        }
+
+        if (path is null)
+            throw new Stuck($"No way from {Player().Position} into {step.To.Id}.");
         var inside = path[^1];
         var from = Player().Area;
         WalkTo(grid, inside, arriveWithin: 4, fight, until: () => Player().Area == step.To.Id);
