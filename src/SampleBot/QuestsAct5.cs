@@ -427,17 +427,21 @@ internal static class TheEnd
             // (Out of the game while the click was still being checked: what the portal does.)
         }
 
-        // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu).
+        // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu). The portal leads to
+        // Harrogath (measured: in town 4 s after the click), or to the character selection.
         var deadline = DateTime.UtcNow.AddMinutes(6);
-        while (DateTime.UtcNow < deadline && !bot.Reader.IsInCharacterSelection())
+        while (DateTime.UtcNow < deadline && !bot.Reader.IsInCharacterSelection()
+               && !(bot.Reader.IsInGame() && bot.Reader.ReadMainPlayer() is { Area: AreaId.Harrogath }))
         {
             Thread.Sleep(3000);
             if (!bot.Reader.IsInGame())
                 bot.Input.PressKey(0x1B);
         }
 
-        var out_ = bot.Reader.IsInCharacterSelection();
-        Bot.Log(out_ ? "The end cinematic is over: at the character selection." : "The end: not at the character selection after 6 minutes.");
-        return out_;
+        var selection = bot.Reader.IsInCharacterSelection();
+        Bot.Log(selection ? "The end: at the character selection."
+            : bot.Reader.IsInGame() ? $"The end: through the red portal, in {bot.Reader.ReadMainPlayer()?.Area}."
+            : "The end: neither in a game nor at the character selection after 6 minutes.");
+        return selection;
     }
 }
