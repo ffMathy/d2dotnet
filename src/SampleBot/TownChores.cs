@@ -1391,8 +1391,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var equipped = Equipped();
         var toSell = Carried().Where(i => rules.IsToSell(i, player, equipped)).ToList();
         // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
-        foreach (var kept in Carried().Where(i => !ItemRules.IsSupply(i) && !rules.IsToSell(i, player, equipped) && !ItemRules.IsKept(i) && _whyLogged.Add(i.Id)))
-            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {rules.IsGoodCharm(kept, player)}.");
+        foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && bot.Items.SlotOf(i) != Slot.None && !i.IsQuestItem && _whyLogged.Add(i.Id)))
+            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {rules.IsGoodCharm(kept, player)}, kept {ItemRules.IsKept(kept)}, supply {ItemRules.IsSupply(kept)}, to sell {rules.IsToSell(kept, player, equipped)}, location {kept.Location}, quest item {kept.IsQuestItem}.");
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
         // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):
@@ -1417,13 +1417,23 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             .Concat(Carried().Where(i => i.Class == ItemId.Key).OrderByDescending(i => i.GetStat(StatId.Quantity) ?? 1).Skip(1))
             .ToList();
         toSell.AddRange(clutter.Where(c => toSell.All(t => t.Id != c.Id)));
+        // A runeword neither she nor the mercenary can wear (a Plate Mail of two runes, 65 strength wanted, hers 35: kept
+        // as a runeword for hours, six cells, and her armour could not come off for Charsi's imbue): sold.
+        var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+        var mercenaryWears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var useless = Carried().Where(i => i.IsRuneword && bot.Items.SlotOf(i) != Slot.None && !rules.CanWear(player, i)
+                                           && (mercenary is null || !rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
+                                           && toSell.All(t => t.Id != i.Id)).ToList();
+        foreach (var item in useless)
+            Bot.Log($"The runeword {item.Class} is of no use to her (she cannot wear it) or the mercenary: sold.");
+        toSell.AddRange(useless);
         // Stashed treasures a better one replaced (taken out of the full stash): sold, whatever the rules say of them.
         var swapped = Carried().Where(i => StashPanel.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
         toSell.AddRange(swapped);
         // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
         // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the
         // block was free at the selling, and the potions bought after it filled it.)
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0))
+        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0 && useless.Count == 0))
             return;
 
         var vendor = bot.Town switch
