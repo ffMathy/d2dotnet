@@ -60,7 +60,9 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             // item; talking to Larzuk and Anya left them waiting.
             var collected = quest switch
             {
-                QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", i => i.Quality is ItemQuality.Normal or ItemQuality.Superior),
+                // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
+                // came back as it was, the reward still waiting, at every restart.)
+                QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed && i.GetStat(StatId.NumSockets) is null or 0),
                 // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
                 // gets one or two.)
                 // (Weapons and armour only: an amulet was handed over, and refused.)
