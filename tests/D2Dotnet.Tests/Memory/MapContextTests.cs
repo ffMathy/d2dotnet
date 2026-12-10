@@ -16,7 +16,7 @@ public sealed class MapContextTests
         var actMisc = image.Memory.Alloc(0x900);
         image.Memory.WriteU64(unit + 0x20, act);
         image.Memory.WriteU64(act + 0x70, actMisc);
-        image.Memory.WriteU16(actMisc + 0x828, difficulty);
+        image.Memory.WriteU16(actMisc + 0x830, difficulty);
         image.Memory.WriteU32(actMisc + 0x838, initHash);
         image.Memory.WriteU32(actMisc + 0x860, endHash);
     }
@@ -113,7 +113,7 @@ public sealed class MapContextTests
     {
         Assert.Equal((nuint)0x20, GameReader.UnitActOffset);
         Assert.Equal((nuint)0x70, GameReader.ActMiscOffset);
-        Assert.Equal((nuint)0x828, GameReader.DifficultyOffset);
+        Assert.Equal((nuint)0x830, GameReader.DifficultyOffset);
         Assert.Equal((nuint)0x838, GameReader.InitSeedHashOffset);
         Assert.Equal((nuint)0x860, GameReader.EndSeedHashOffset);
     }

@@ -13,7 +13,9 @@ public sealed partial class GameReader
     // +0x838/+0x860 is the map id the character's save file holds.
     internal const nuint UnitActOffset = 0x20;
     internal const nuint ActMiscOffset = 0x70;
-    internal const nuint DifficultyOffset = 0x828;
+    // (The difficulty did not move with the seeds: +0x828 read 0 in a Nightmare game, +0x830 read 1. Normal reads 0 at
+    // both, so +0x828 went unnoticed until Nightmare.)
+    internal const nuint DifficultyOffset = 0x830;
     internal const nuint InitSeedHashOffset = 0x838;
     internal const nuint EndSeedHashOffset = 0x860;
 
@@ -48,5 +50,15 @@ public sealed partial class GameReader
             return null;
 
         return new MapContext(seed, (Difficulty)difficulty, player.Area);
+    }
+
+    /// <summary>The main player's act misc bytes from <paramref name="from"/> (a probe for its fields); empty when unknown.</summary>
+    public byte[] ReadActMiscBytes(int from, int length)
+    {
+        if (ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is not { } unit)
+            return [];
+        var act = Process.ReadPointer(unchecked(unit.Address + UnitActOffset));
+        var actMisc = act == 0 ? 0 : Process.ReadPointer(unchecked(act + ActMiscOffset));
+        return actMisc == 0 ? [] : Process.ReadBytes(unchecked(actMisc + (nuint)from), length);
     }
 }
