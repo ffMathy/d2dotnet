@@ -286,7 +286,8 @@ internal sealed class EveOfDestructionQuest : IQuest
                 }
                 else if (DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(8)
                          && bot.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone)
-                             .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is { } untouched)
+                             .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
+                             .ThenBy(m => Bot.Distance(bot.Player().Position, m.Position)).FirstOrDefault() is { } untouched)
                 {
                     Bot.Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position}; up to it.");
                     bot.WalkTo(bot.GridHere(), untouched.Position, arriveWithin: 6, fight: true, until: PortalOpen);
