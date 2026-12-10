@@ -473,6 +473,9 @@ internal sealed class QuestRunner(Bot bot)
         var guided = LevellingGuide.Areas(bot.Act.Difficulty, bot.Act.Act, characterLevel)
             .Where(a => bot.Act.FindRoute(bot.Town, a) is not null
                         || bot.Act.Levels.Any(l => bot.HasWaypoint(player, l.Id) && bot.Act.FindRoute(l.Id, a) is not null))
+            // Not Baal's throne while his quest is open: levelling there is his waves, the fight it levels for (back
+            // through the portal into wave 4 twice, driven out at 53% each time).
+            .Where(a => a != AreaId.ThroneOfDestruction || Quests.OfType<EveOfDestructionQuest>().All(q => q.IsDone(bot)))
             .ToList();
         return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
     }
