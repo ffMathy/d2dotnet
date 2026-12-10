@@ -144,12 +144,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 GearMercenary();
             }
 
-            // A base wanted for a runeword her runes make and none here: the other towns' shops looked over too.
-            if (HuntBases())
-            {
-                WearUpgrades();
-                GearMercenary();
-            }
 
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
             if (bot.Runewords.MakeAll())
@@ -630,7 +624,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         return bought;
     }
 
-    private static DateTime _nextShopInspection = DateTime.MinValue;
+    private static uint? _shopsLookedOverIn;
 
     /// <summary>
     /// With 10,000 gold or more (at most every ten minutes): the smith's and the potion seller's goods (staves, wands
@@ -644,9 +638,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     {
         var inventory = bot.Reader.ReadInventory();
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
-        if ((!now && DateTime.UtcNow < _nextShopInspection) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+        // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
+        // takes a minute or more.
+        if ((!now && _shopsLookedOverIn == bot.Act.Seed) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
-        _nextShopInspection = DateTime.UtcNow.AddMinutes(10);
+        _shopsLookedOverIn = bot.Act.Seed;
         // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
         // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
         // mercenary took 106,496 of 157,000, and he died the same hour.)
