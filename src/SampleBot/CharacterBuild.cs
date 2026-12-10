@@ -9,7 +9,8 @@ using D2Dotnet.Game;
 internal sealed record CharacterBuild(
     IReadOnlyList<(StatId Stat, int UpTo)> Stats,
     StatId RestOfTheStats,
-    IReadOnlyList<(SkillId Skill, int Level)> Skills)
+    IReadOnlyList<(SkillId Skill, int Level)> Skills,
+    int? StrengthGoal = null)
 {
     /// <summary>The builds per class; the other classes come when they are played.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } = new Dictionary<CharacterClass, CharacterBuild>
@@ -25,6 +26,7 @@ internal sealed record CharacterBuild(
         [CharacterClass.Sorceress] = new(
             Stats: [(StatId.Strength, 35)],
             RestOfTheStats: StatId.Vitality,
+            StrengthGoal: 156,
             Skills:
             [
                 (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
@@ -71,6 +73,12 @@ internal sealed record CharacterBuild(
             if ((player.BaseStats.GetValue(stat) ?? 0) < target)
                 return stat;
         }
+
+        // Towards the Strength the guides set for her (156 in all, gear counted: a Spirit Monarch's, the most any of her
+        // gear asks; Icy Veins' Sorceress pages), one point there for each in the rest (Vitality) while below it.
+        if (StrengthGoal is { } goal && (player.GetStat(StatId.Strength) ?? 0) < goal
+            && (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= (player.BaseStats.GetValue(RestOfTheStats) ?? 0))
+            return StatId.Strength;
 
         return RestOfTheStats;
     }
