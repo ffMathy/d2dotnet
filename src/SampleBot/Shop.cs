@@ -44,7 +44,14 @@ internal static class Shop
     }
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public static bool OpenTrade(Bot bot, MonsterId npc) => ChooseOption(bot, npc, () => IsOpen(bot), settle: 1.5);
+    public static bool OpenTrade(Bot bot, MonsterId npc) => ChooseOption(bot, npc, () => IsOpen(bot), settle: 1.5, option: TradeOption(npc));
+
+    /// <summary>
+    /// The row of Trade in the NPC's menu: the second (under Talk), but the third for Asheara, who hires out her
+    /// mercenaries first (Talk, Hire, Trade: the second row opened her list of mercenaries, and her shop was tried
+    /// for 45 s at every visit to Kurast, never opened).
+    /// </summary>
+    public static int TradeOption(MonsterId npc) => npc == MonsterId.Asheara ? 2 : 1;
 
     /// <summary>
     /// Picks an option of the NPC's dialog menu (the trade, Warriv's "Go East"): the menu floats above the NPC, so its

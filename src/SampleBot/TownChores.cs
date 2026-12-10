@@ -119,6 +119,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Repair();
             HireMercenary();
             InventoryPanel.RefillBelt(bot, ui);
+            // Key stacks put together before selling, so a small one picked up is not taken for a spare stack.
+            MergeKeys();
             Sell();
             bot.CloseDialog();
             // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
@@ -1414,8 +1416,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var clutter = Carried().Where(i => StashPanel.Slots.Count == 0 && (i.IsChippedGem || i.IsStandardGem)).OrderByDescending(i => i.IsStandardGem).Skip(2)
             .Concat(Carried().Where(i => i.IsThawingPotion).Skip(Shop.Thawings(bot)))
             .Concat(Carried().Where(i => i.IsAntidotePotion).Skip(Shop.Antidotes(bot)))
-            // One stack of keys is plenty (three stacks, 34 keys, took three cells).
-            .Concat(Carried().Where(i => i.Class == ItemId.Key).OrderByDescending(i => i.GetStat(StatId.Quantity) ?? 1).Skip(1))
+            // Keys beyond a full stack's worth (three stacks, 34 keys, took three cells). Kept until twelve are, not the
+            // first stack only: two single keys picked up, unmerged, one was sold, and with it the next locked chest.
+            .Concat(Carried().Where(i => i.Class == ItemId.Key).OrderByDescending(i => i.GetStat(StatId.Quantity) ?? 1)
+                .Select((key, index) => (key, before: Carried().Where(k => k.Class == ItemId.Key).OrderByDescending(k => k.GetStat(StatId.Quantity) ?? 1)
+                    .Take(index).Sum(k => k.GetStat(StatId.Quantity) ?? 1)))
+                .Where(k => k.before >= 12).Select(k => k.key))
             .ToList();
         toSell.AddRange(clutter.Where(c => toSell.All(t => t.Id != c.Id)));
         // A runeword neither she nor the mercenary can wear (a Plate Mail of two runes, 65 strength wanted, hers 35: kept
