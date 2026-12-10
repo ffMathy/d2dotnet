@@ -72,6 +72,64 @@ if (Environment.GetEnvironmentVariable("D2_ROWS") is { Length: > 0 } rowsSpec)
     return 0;
 }
 
+if (Environment.GetEnvironmentVariable("D2_ACTMAP") is { Length: > 0 } actMapSpec)
+{
+    // "Act3:3C4CF825:Nightmare": every generated level of the act, its bounds and exits (where the map joins levels).
+    var parts = actMapSpec.Split(':');
+    var generated = game.Maps.Generate(Convert.ToUInt32(parts[1], 16), Enum.Parse<Difficulty>(parts[2]), Enum.Parse<ActId>(parts[0]));
+    foreach (var level in generated.Levels)
+        Console.WriteLine($"{level.Id}: {level.Bounds}; exits {string.Join(", ", level.Exits.Select(e => $"{e.Kind} to {e.Destination} at {level.ToWorld(e.Position)}"))}");
+    return 0;
+}
+
+if (Environment.GetEnvironmentVariable("D2_LEVELMAP") is { Length: > 0 } levelMapSpec)
+{
+    // "Act3:3C4CF825:Nightmare:GreatMarsh:x1,y1:x2,y2": a path search between two world points on the generated level,
+    // and the level drawn a tile to a character (. some subtile walkable, # none, A and B the points).
+    var parts = levelMapSpec.Split(':');
+    var generated = game.Maps.Generate(Convert.ToUInt32(parts[1], 16), Enum.Parse<Difficulty>(parts[2]), Enum.Parse<ActId>(parts[0]));
+    var lvl = generated[Enum.Parse<AreaId>(parts[3])];
+    Point Pt(string t) => new(int.Parse(t.Split(',')[0]), int.Parse(t.Split(',')[1]));
+    var (a, b) = (Pt(parts[4]), Pt(parts[5]));
+    var g = new MapGrid(lvl);
+    var found = g.FindPath(a, b);
+    // What each point reaches on foot (subtile steps, diagonals only past two open sides, as FindPath walks).
+    HashSet<Point> Reach(Point start)
+    {
+        var seen = new HashSet<Point> { start };
+        var queue = new Queue<Point>([start]);
+        while (queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+            for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    var n = new Point(c.X + dx, c.Y + dy);
+                    if ((dx, dy) == (0, 0) || !g.IsWalkable(n) || (dx != 0 && dy != 0 && (!g.IsWalkable(new Point(c.X + dx, c.Y)) || !g.IsWalkable(new Point(c.X, c.Y + dy)))))
+                        continue;
+                    if (seen.Add(n))
+                        queue.Enqueue(n);
+                }
+        }
+        return seen;
+    }
+    var (fromA, fromB) = (Reach(a), Reach(b));
+    Console.WriteLine($"{lvl.Id} {lvl.Bounds} origin {lvl.Origin}: A {a} walkable {g.IsWalkable(a)}, B {b} walkable {g.IsWalkable(b)}; path {(found is null ? "none" : found.Count + " steps")}");
+    for (var ty = lvl.Bounds.Top; ty < lvl.Bounds.Bottom; ty++)
+    {
+        var row = new System.Text.StringBuilder();
+        for (var tx = lvl.Bounds.Left; tx < lvl.Bounds.Right; tx++)
+        {
+            var cells = Enumerable.Range(0, 25).Select(i => new Point(tx * 5 + i % 5, ty * 5 + i / 5)).ToList();
+            var open = cells.Any(g.IsWalkable);
+            row.Append(a.X / 5 == tx && a.Y / 5 == ty ? 'A' : b.X / 5 == tx && b.Y / 5 == ty ? 'B'
+                : cells.Any(fromA.Contains) ? 'a' : cells.Any(fromB.Contains) ? 'b' : open ? '.' : '#');
+        }
+        Console.WriteLine($"{ty * 5,5} {row}");
+    }
+    return 0;
+}
+
 if (Environment.GetEnvironmentVariable("D2_ROOMS") is { Length: > 0 } roomsArea)
 {
     // The generated rooms of an area (seed 0x3CF40E7A unless D2_SEED): bounds, type, preset type, picked file.

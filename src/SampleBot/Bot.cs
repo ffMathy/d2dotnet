@@ -386,7 +386,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 continue;
             if (TakeWaypointTowards(area))
                 continue;
-            if (Act.FindRoute(here, area, _failedSeams.Where(f => f.Seed == Act.Seed).Select(f => (f.From, f.To)).ToHashSet()) is not { } route)
+            // Only over seams a walk crosses: the map joins the Spider Forest and the Flayer Jungle, but no walkable way
+            // leads from one into the other, and each run began with that walk, a portal home and the way round.
+            var route = Act.FindRoute(here, area, _failedSeams.Where(f => f.Seed == Act.Seed).Select(f => (f.From, f.To)).ToHashSet());
+            while (route?.FirstOrDefault(s => s.Exits[0].Kind != ExitKind.Warp && !SeamWalkable(s)) is { } closed)
+            {
+                Log($"The map joins {closed.From.Id} and {closed.To.Id}, but no walkable way leads from one into the other: round it.");
+                _failedSeams.Add((Act.Seed, closed.From.Id, closed.To.Id));
+                route = Act.FindRoute(here, area, _failedSeams.Where(f => f.Seed == Act.Seed).Select(f => (f.From, f.To)).ToHashSet());
+            }
+
+            if (route is null)
             {
                 // Tristram and other levels a portal leads to have no exits: take the red portal back.
                 if (reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is { } portal)
@@ -790,6 +800,75 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // Ways into a level that would not take her (by level and map spot), for the rest of the run.
     private readonly HashSet<(AreaId, Point)> _failedWarps = [];
 
+    // Seams found walkable or not, by act seed, from and to.
+    private readonly Dictionary<(uint Seed, AreaId From, AreaId To), bool> _walkableSeams = [];
+
+    /// <summary>True when a walk leads from the main part of the step's level into the main part of the next.</summary>
+    private bool SeamWalkable(RouteStep step)
+    {
+        var key = (Act.Seed, step.From.Id, step.To.Id);
+        if (_walkableSeams.TryGetValue(key, out var known))
+            return known;
+        var (from, to) = (MainRegion(step.From), MainRegion(step.To));
+        var grid = new MapGrid(step.From, step.To);
+        var walkable = from.Count == 0 || to.Count == 0
+                       || grid.FindPathTo(from.First(), p => to.Contains(p)) is not null;
+        return _walkableSeams[key] = walkable;
+    }
+
+    // The largest walkable part of each level (world subtiles), by act seed and level.
+    private readonly Dictionary<(uint Seed, Difficulty Difficulty, AreaId Area), HashSet<Point>> _mainRegions = [];
+
+    /// <summary>
+    /// The level's largest walkable part, its subtiles reached from one another on foot (steps as the path search takes
+    /// them): small pockets walled off from the rest are left out.
+    /// </summary>
+    private HashSet<Point> MainRegion(MapLevel level)
+    {
+        var key = (Act.Seed, Act.Difficulty, level.Id);
+        if (_mainRegions.TryGetValue(key, out var known))
+            return known;
+        var grid = new MapGrid(level);
+        var seen = new HashSet<Point>();
+        HashSet<Point> best = [];
+        int left = level.Bounds.Left * 5, top = level.Bounds.Top * 5, right = level.Bounds.Right * 5, bottom = level.Bounds.Bottom * 5;
+        for (var y = top; y < bottom; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                var start = new Point(x, y);
+                if (!grid.IsWalkable(start) || !seen.Add(start))
+                    continue;
+                var part = new HashSet<Point> { start };
+                var queue = new Queue<Point>([start]);
+                while (queue.Count > 0)
+                {
+                    var c = queue.Dequeue();
+                    for (var dy = -1; dy <= 1; dy++)
+                    {
+                        for (var dx = -1; dx <= 1; dx++)
+                        {
+                            var n = new Point(c.X + dx, c.Y + dy);
+                            if ((dx, dy) == (0, 0) || n.X < left || n.Y < top || n.X >= right || n.Y >= bottom || !grid.IsWalkable(n)
+                                || (dx != 0 && dy != 0 && (!grid.IsWalkable(new Point(c.X + dx, c.Y)) || !grid.IsWalkable(new Point(c.X, c.Y + dy)))))
+                                continue;
+                            if (seen.Add(n))
+                            {
+                                part.Add(n);
+                                queue.Enqueue(n);
+                            }
+                        }
+                    }
+                }
+
+                if (part.Count > best.Count)
+                    best = part;
+            }
+        }
+
+        return _mainRegions[key] = best;
+    }
+
     // Seams (by act seed, from and to) that found no way through on foot.
     private readonly HashSet<(uint Seed, AreaId From, AreaId To)> _failedSeams = [];
 
@@ -799,15 +878,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private void CrossSeam(RouteStep step, bool fight)
     {
         var grid = new MapGrid(step.From, step.To);
-        // (Read again for a few seconds before giving up: just through the seam from the docks, her position was still
-        // at its edge, no path found from it, and the bot stopped. Then stuck, not stopped: a new game finds the way.)
-        IReadOnlyList<Point>? path = null;
-        for (var tries = 0; tries < 8 && path is null; tries++)
-        {
-            if (tries > 0)
-                Thread.Sleep(300);
-            path = grid.FindPathTo(Player().Position, p => grid.LevelAt(p) == step.To && DistanceToOtherLevel(grid, step.To, p) >= 6);
-        }
+        // Into the level's main walkable part, not the nearest spot past the border: the Great Marsh's nearest is a
+        // pocket walled off from the rest (the game's collision the same as the map's), and every walk on from it found
+        // no path; three new games in a row on the same seed. The nearest spot only when no way leads into the main part.
+        var main = MainRegion(step.To);
+        var path = grid.FindPathTo(Player().Position, p => grid.LevelAt(p) == step.To && DistanceToOtherLevel(grid, step.To, p) >= 6 && main.Contains(p))
+                   ?? grid.FindPathTo(Player().Position, p => grid.LevelAt(p) == step.To && DistanceToOtherLevel(grid, step.To, p) >= 6);
+        // No way into the level from here at all (the Spider Forest into the Flayer Jungle): stuck, not a stop, so the
+        // route goes round by another level.
 
         if (path is null)
             throw new Stuck($"No way from {Player().Position} into {step.To.Id}.");
