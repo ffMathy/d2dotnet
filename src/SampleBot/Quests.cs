@@ -139,7 +139,24 @@ internal sealed class SearchForCainQuest : IQuest
         {
             // Once the stones opened, the key is gone and the stones open again without it (in any later game).
             if (!bot.HasItem(ItemId.ScrollOfInifuss) && !bot.HasItem(ItemId.KeyToTheCairnStones) && !StonesOpened(bot))
+            {
+                // Neither the scroll nor its key, the stones perhaps opened before unnoticed (in Nightmare the key was
+                // gone after a try the bot took for failed, and the tree gave nothing in any later game): the stones
+                // first, the tree only when they stay shut.
+                try
+                {
+                    Bot.Log("Neither the scroll nor the key: trying the Cairn Stones without them first.");
+                    OpenThePortal(bot);
+                    FreeCain(bot);
+                    return;
+                }
+                catch (BotStopped shut)
+                {
+                    Bot.Log($"{shut.Message} The scroll, then.");
+                }
+
                 FetchTheScroll(bot);
+            }
             if (bot.HasItem(ItemId.ScrollOfInifuss))
             {
                 Bot.Log("Taking the Scroll of Inifuss to Akara.");
