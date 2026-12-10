@@ -85,6 +85,16 @@ internal static class CorpseGuard
             GameSession.NewGame(bot); // (it picks up the corpse it finds in town)
         else
             bot.PickUpCorpse();
+        // Not taken in this game (the click on it was taken for an attack, "Not in town", seven tries, two runs in a
+        // row): a new game puts it down again, up to twice.
+        for (var game = 0; game < 2 && bot.Reader.ReadPlayers().Any(p => p.IsCorpse); game++)
+        {
+            Bot.Log($"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
+            GameSession.NewGame(bot);
+            if (bot.Reader.ReadPlayers().Any(p => p.IsCorpse))
+                bot.PickUpCorpse();
+        }
+
         if (bot.Reader.ReadPlayers().Any(p => p.IsCorpse))
             throw new BotStopped("Her corpse lies in town and could not be picked up: stopping rather than playing on without her gear.");
         if (Pending)

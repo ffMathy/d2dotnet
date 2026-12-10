@@ -225,7 +225,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public void PickUpCorpse()
     {
         var grid = GridHere();
-        for (var attempt = 0; attempt < 5; attempt++)
+        for (var attempt = 0; attempt < 7; attempt++)
         {
             if (reader.ReadPlayers().FirstOrDefault(p => p.IsCorpse) is not { } corpse)
             {
@@ -238,13 +238,38 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 return;
             }
 
+            // A click on the corpse uses the left skill on it: Attack, else she throws or casts ("Not in town").
+            if (attempt == 0 && Player().LeftSkill is not SkillId.AttackSkill)
+                SkillBinder.MakeLeftAttack(this);
+
             // A few steps from it, not on it: a new game puts the character on the corpse, and the cursor then finds
             // the character instead (another side each try).
             var here = Player().Position;
             if (Distance(here, corpse.Position) is < 3 or > 5
                 && grid.FindPathTo(here, p => Distance(p, corpse.Position) is >= 3 and <= 5 && (attempt == 0 || Distance(p, here) >= 2), maxLength: 200) is { Count: > 1 } way)
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
-            if (Clicks.Click("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15)))
+            // Still on it (no path found off it: 1.4 away for seven tries, the bot stopped twice): a plain step off, to a
+            // walkable spot 4 to 6 away, another side each try.
+            if (Distance(Player().Position, corpse.Position) < 3)
+            {
+                var off = new[] { (5, 0), (0, 5), (-5, 0), (0, -5), (4, 4), (-4, -4), (4, -4), (-4, 4) }
+                    .Skip(attempt).Concat(new[] { (5, 0), (0, 5), (-5, 0), (0, -5) })
+                    .Select(d => new Point(corpse.Position.X + d.Item1, corpse.Position.Y + d.Item2))
+                    .FirstOrDefault(grid.IsWalkable);
+                if (off != default)
+                {
+                    Log($"Standing on her corpse: stepping off to {off}.");
+                    MoveTo(off);
+                    Thread.Sleep(600);
+                }
+            }
+
+            // (From the third try, found on the screen: the hooked click left it lying under her five times over, two
+            // runs in a row, and the bot stopped.)
+            Log($"Corpse: try {attempt + 1}, {Distance(Player().Position, corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {Player().LeftSkill}, right {Player().RightSkill}.");
+            if (attempt == 0)
+                Log($"Corpse: players {string.Join("; ", reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
+            if (Clicks.Click("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15), onScreen: attempt == 4))
                 Thread.Sleep(1000);
         }
 

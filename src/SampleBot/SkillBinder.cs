@@ -100,13 +100,13 @@ internal static class SkillBinder
     /// The screen centres of the icons that appeared between the two pictures: blocks of the right half above the HUD
     /// that changed, grouped into icon-sized squares.
     /// </summary>
-    internal static List<(int X, int Y)> FindIcons(Screenshot before, Screenshot after, (int X, int Y, int Width, int Height) client)
+    internal static List<(int X, int Y)> FindIcons(Screenshot before, Screenshot after, (int X, int Y, int Width, int Height) client, bool leftHalf = false)
     {
         var icon = IconShare * after.Height;
         var block = Math.Max(2, (int)(icon / 6));
         int columns = after.Width / block, rows = after.Height / block;
         var changed = new bool[columns, rows];
-        for (var bx = columns / 2; bx < columns; bx++)
+        for (var bx = leftHalf ? 0 : columns / 2; bx < (leftHalf ? columns / 2 : columns); bx++)
         {
             for (var by = 0; by < rows * 92 / 100; by++)
             {
@@ -170,5 +170,59 @@ internal static class SkillBinder
         }
 
         return centres;
+    }
+
+    /// <summary>
+    /// Makes the plain attack the left skill when it is not (it was Throw, and in town a click on her corpse threw instead
+    /// of picking it up: "Not in town", and the bot stopped): the left skill's selection opened, its icons found in a
+    /// picture of it, and each clicked in turn until the left skill reads Attack. True when it does.
+    /// </summary>
+    public static bool MakeLeftAttack(Bot bot)
+    {
+        if (bot.Player().LeftSkill is SkillId.AttackSkill)
+            return true;
+        var was = bot.Player().LeftSkill;
+        var client = bot.Window.ClientArea();
+        var button = (client.X + client.Width / 2 - (int)(RightButtonX * client.Height), client.Y + (int)(RightButtonY * client.Height));
+        bool OpenLeft()
+        {
+            bot.Input.AimAt(button);
+            bot.Input.LeftClick();
+            var deadline = DateTime.UtcNow.AddSeconds(2);
+            while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().SkillSelect)
+                Thread.Sleep(100);
+            Thread.Sleep(300);
+            return bot.Reader.ReadMenus().SkillSelect;
+        }
+
+        bot.ClosePanels();
+        var before = GameScreen.Capture(bot.Window.Handle);
+        if (!OpenLeft())
+        {
+            Bot.Log($"The left skill is {was}: its selection did not open.");
+            return false;
+        }
+
+        var icons = FindIcons(before, GameScreen.Capture(bot.Window.Handle), client, leftHalf: true)
+            .OrderBy(i => Math.Abs(i.X - button.Item1) + Math.Abs(i.Y - button.Item2)).ToList();
+        Bot.Log($"The left skill is {was}: {icons.Count} icons in its selection, tried in turn for Attack.");
+        for (var i = 0; i < icons.Count && i < 24; i++)
+        {
+            if (i > 0 && !bot.Reader.ReadMenus().SkillSelect && !OpenLeft())
+                break;
+            bot.Input.AimAt(icons[i]);
+            bot.Input.LeftClick();
+            Thread.Sleep(400);
+            if (bot.Player().LeftSkill is SkillId.AttackSkill)
+            {
+                bot.ClosePanels();
+                Bot.Log($"The left skill is Attack again (the icon at {icons[i]}).");
+                return true;
+            }
+        }
+
+        bot.ClosePanels();
+        Bot.Log($"Could not make Attack the left skill: it is {bot.Player().LeftSkill}.");
+        return false;
     }
 }
