@@ -221,6 +221,7 @@ internal sealed class EveOfDestructionQuest : IQuest
                 bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone));
             // The waves come out before the throne: fought there until Baal has gone through his portal.
             var until = DateTime.UtcNow.AddMinutes(12);
+            var lastFight = DateTime.UtcNow;
             while (!PortalOpen() && DateTime.UtcNow < until)
             {
                 throne ??= bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
@@ -234,7 +235,23 @@ internal sealed class EveOfDestructionQuest : IQuest
                     bot.WalkTo(grid, aside, arriveWithin: 6, fight: true, until: PortalOpen);
                 bot.FightNearby(40, m => m.Class != MonsterId.BaalThrone);
                 if (!bot.Enemies(bot.Player().Position, 30).Any())
+                {
                     bot.PickUpNearby(25);
+                    // Quiet for a while: the waves wait for the throne room's own monsters to die, some out of reach
+                    // of the spot beside it (she stood there 80 s with no wave): the room before the throne cleared.
+                    if (DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(8) && throne is { } room)
+                    {
+                        Bot.Log("Eve of Destruction: no wave yet; clearing the throne room.");
+                        bot.WalkTo(bot.GridHere(), new Point(room.X, room.Y + 18), arriveWithin: 6, fight: true, until: PortalOpen);
+                        bot.FightNearby(45, m => m.Class != MonsterId.BaalThrone);
+                        lastFight = DateTime.UtcNow;
+                    }
+                }
+                else
+                {
+                    lastFight = DateTime.UtcNow;
+                }
+
                 Thread.Sleep(200);
             }
 
