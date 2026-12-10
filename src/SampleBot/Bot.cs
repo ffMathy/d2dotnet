@@ -2739,7 +2739,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     Thread.Sleep(150);
                 if (reader.ReadMenus().NpcInteract)
                     return true;
+                // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
+                Log($"{npc}: clicked, but no dialog in 4 s; menus {reader.ReadMenus()}, now {Distance(Player().Position, (reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
+                Proof($"{npc}-no-dialog");
             }
+            else
+                Log($"{npc}: the click did not land on them (at {npcNow.Position}).");
         }
 
         Failure($"Could not open {npc}'s dialog.");
