@@ -144,6 +144,15 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 GearMercenary();
             }
 
+            // A base wanted for a runeword whose runes she has all of, and none here: every reached town's shops looked over
+            // for it (every act's), now and then.
+            using (Bot.Because("a runeword whose runes she has wants a base: every town's shops looked over"))
+                if (HuntBases())
+                {
+                    WearUpgrades();
+                    GearMercenary();
+                }
+
 
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
             if (bot.Runewords.MakeAll())
