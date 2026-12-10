@@ -761,7 +761,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var (room, spare) = Shop.PotionsWanted(bot);
         var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
         // What it may cost: potions about 100 each, a tome 500, repairs a few thousand.
-        var needed = (room + spare) * 100 + (tomes ? 500 : 0) + (LowestDurability() < 0.5 ? 3000 : 0);
+        // (Mana potions missing count too, and the shop keeps the repair reserve unspent: with 1,595 carried, none was
+        // taken out and none bought, Shop.Buy stopping under the reserve; out of mana again at Baal's waves.)
+        var mana = Shop.ManaMissing(bot) ? Shop.SpareMana * 300 : 0;
+        var needed = (room + spare) * 100 + mana + (tomes ? 500 : 0) + (LowestDurability() < 0.5 ? 3000 : 0);
+        if (needed > 0)
+            needed += Shop.RepairReserve;
         if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
             return;
         if (!bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
