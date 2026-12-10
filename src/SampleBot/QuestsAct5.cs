@@ -183,6 +183,8 @@ internal sealed class RiteOfPassageQuest : IQuest
 /// </summary>
 internal sealed class EveOfDestructionQuest : IQuest
 {
+    private static DateTime _wavesBegunAt = DateTime.MinValue;
+
     public QuestId Id => QuestId.Act5EveOfDestruction;
 
     public int MinimumLevel => 1;
@@ -222,6 +224,8 @@ internal sealed class EveOfDestructionQuest : IQuest
             // The waves come out before the throne: fought there until Baal has gone through his portal.
             var until = DateTime.UtcNow.AddMinutes(12);
             var lastFight = DateTime.UtcNow;
+            // (Kept over a trip to town and back, within a quarter of an hour: the same game's waves.)
+            var wavesBegun = DateTime.UtcNow - _wavesBegunAt < TimeSpan.FromMinutes(15);
             while (!PortalOpen() && DateTime.UtcNow < until)
             {
                 throne ??= bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
@@ -233,13 +237,20 @@ internal sealed class EveOfDestructionQuest : IQuest
                 if (throne is { } at && grid.NearestWalkable(new Point(at.X + 26, at.Y + 15), 10) is { } aside
                     && Bot.Distance(bot.Player().Position, aside) > 8)
                     bot.WalkTo(grid, aside, arriveWithin: 6, fight: true, until: PortalOpen);
+                // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
+                if (bot.Enemies(bot.Player().Position, 60).Any(m => m.Type == MonsterType.SuperUnique))
+                {
+                    wavesBegun = true;
+                    _wavesBegunAt = DateTime.UtcNow;
+                }
                 bot.FightNearby(40, m => m.Class != MonsterId.BaalThrone);
                 if (!bot.Enemies(bot.Player().Position, 30).Any())
                 {
                     bot.PickUpNearby(25);
                     // Quiet for a while: the waves wait for the throne room's own monsters to die, some out of reach
                     // of the spot beside it (she stood there 80 s with no wave): the room before the throne cleared.
-                    if (DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(8) && throne is { } room)
+                    // (Only before the first wave: between waves, before the throne is where the next one comes out.)
+                    if (!wavesBegun && DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(8) && throne is { } room)
                     {
                         Bot.Log("Eve of Destruction: no wave yet; clearing the throne room.");
                         bot.WalkTo(bot.GridHere(), new Point(room.X, room.Y + 18), arriveWithin: 6, fight: true, until: PortalOpen);
