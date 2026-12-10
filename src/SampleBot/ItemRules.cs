@@ -289,9 +289,16 @@ internal sealed class ItemRules(GameDatabase data)
     /// True when the item on the ground is worth picking up: supplies; magic, rare, set and unique items while gold is
     /// below <see cref="SellingBelowGold"/> (to sell, or to wear); and a plain item only when it would be worn.
     /// </summary>
+    /// <summary>The gold (carried and stashed) from which gold on the ground is left lying.</summary>
+    public const int GoldEnough = 100_000;
+
     public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold,
         Monster? mercenary = null, IReadOnlyList<Item>? mercenaryWears = null)
     {
+        // Gold only while she has less than 100,000 in all (each pile picked up is a detour; past that it buys nothing she
+        // lacks).
+        if (item.Class == ItemId.Gold)
+            return totalGold < GoldEnough;
         // (Keys always: locked chests hold the better loot.)
         if (IsSupply(item) || item.IsQuestItem || IsTreasure(item) || IsRune(item) || item.Class == ItemId.Key)
             return true;
