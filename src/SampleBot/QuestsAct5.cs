@@ -235,8 +235,9 @@ internal sealed class EveOfDestructionQuest : IQuest
                 // near it is near enough.)
                 var grid = bot.GridHere();
                 if (throne is { } at && grid.NearestWalkable(new Point(at.X + 26, at.Y + 15), 10) is { } aside
-                    && Bot.Distance(bot.Player().Position, aside) > 8)
-                    bot.WalkTo(grid, aside, arriveWithin: 6, fight: true, until: PortalOpen);
+                    && Bot.Distance(bot.Player().Position, aside) > 12)
+                    // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
+                    bot.WalkTo(grid, aside, arriveWithin: 10, fight: true, until: PortalOpen);
                 // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
                 // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
                 if (bot.Reader.ReadMonsters().Any(m => m.Type == MonsterType.SuperUnique && Bot.Distance(bot.Player().Position, m.Position) <= 60))
