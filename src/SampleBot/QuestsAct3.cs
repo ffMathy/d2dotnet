@@ -367,6 +367,17 @@ internal sealed class GidbinnQuest : IQuest
 
         if (!bot.HasItem(ItemId.TheGidbinn))
         {
+            // Ormus starts the quest: until then the altar burns and calls Flayers, but gives no Gidbinn (Nightmare: three
+            // tries at the altar, the quest's status None; Normal: the first try failed alike, Ormus talked to, the next
+            // gave it and the status became QuestInitiated).
+            if (bot.Reader.ReadQuests().GetValueOrDefault(Id) == QuestStatus.None)
+            {
+                Bot.Log("The Blade of the Old Religion is not started: Ormus first.");
+                bot.TravelTo(bot.Town);
+                bot.TalkTo(MonsterId.Ormus, speech: 6);
+                Bot.Log($"The Blade of the Old Religion after Ormus: {bot.Reader.ReadQuests().GetValueOrDefault(Id)}.");
+            }
+
             bot.QuestItems.Add(ItemId.TheGidbinn);
             Bot.Log("The Blade of the Old Religion: the Gidbinn in the Flayer Jungle.");
             Act3.FetchFrom(bot, AreaId.FlayerJungle, ObjectId.GidbinnAltar, ItemId.TheGidbinn, ObjectId.GidbinnAltarDecoy);
