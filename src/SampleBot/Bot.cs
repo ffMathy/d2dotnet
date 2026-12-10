@@ -875,8 +875,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     + string.Join(", ", reader.ReadObjects().Where(o => Distance(o.Position, warp.Position) <= 12)
                         .Select(o => $"{o.Class} at {o.Position}{(o.IsSelectable ? "" : " (not selectable)")}")) + ".");
             var box = data.Warps.Find(warp.Class)?.Selection;
+            // A town portal standing on the warp (hers, cast there when she was driven out: the Worldstone Keep's way down
+            // was never under the cursor for a minute, the portal drawn over it): the warp aimed at on its far side.
+            var aimAt = warp.Position;
+            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(o.Position, warp.Position) <= 3)
+                    .MinBy(o => Distance(o.Position, warp.Position)) is { } portal)
+            {
+                aimAt = new Point(warp.Position.X + 2 * Math.Sign(warp.Position.X - portal.Position.X),
+                    warp.Position.Y + 2 * Math.Sign(warp.Position.Y - portal.Position.Y));
+                Log($"A town portal at {portal.Position} stands on the warp to {destination}: aiming at {aimAt}, past it.");
+            }
+
             // (After a click that took her nowhere: the warp found on the screen, see ClickTargets.Click.)
-            if (Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, warp.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -40),
+            if (Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, aimAt, aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40),
                     onScreen: attempt > 0))
             {
                 WaitWhileIn(start, seconds: 8);
