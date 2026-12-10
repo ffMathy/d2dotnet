@@ -31,7 +31,10 @@ public sealed partial class GameReader
     /// <see cref="ReadInventory()"/>: its class, id, where (0 stored, 1 equipped, 2 belt, 3 ground, 4 cursor, 5
     /// dropping, 6 socketed), owner, page, flags and position.
     /// </summary>
-    public IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)> ReadItemUnits(int tables = 1)
+    public IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)> ReadItemUnits(int tables = 1) =>
+        Observed("ItemUnits", ReadItemUnitsCore(tables));
+
+    private IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)> ReadItemUnitsCore(int tables)
     {
         var units = new List<(ItemId, UnitId, uint, uint, byte, uint, Point)>();
         var all = Enumerable.Range(0, tables).SelectMany(t => WalkUnitTable(unchecked(Offsets.UnitTable + ItemTable + (nuint)(t * UnitTableSize))));
@@ -278,7 +281,9 @@ public sealed partial class GameReader
     /// For finding fields: the raw bytes of an item unit (0x100), its unit data (0x100) and its stat block (0x100), by
     /// its unit id, from the item table and the main player's and stash units' inventory lists.
     /// </summary>
-    public (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytes(UnitId id)
+    public (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytes(UnitId id) => Observed("ItemBytes", ReadItemBytesCore(id));
+
+    private (byte[] Unit, byte[] Data, byte[] StatsEx)? ReadItemBytesCore(UnitId id)
     {
         var players = ReadPlayers(null);
         var units = WalkUnitTable(unchecked(Offsets.UnitTable + ItemTable)).ToList();

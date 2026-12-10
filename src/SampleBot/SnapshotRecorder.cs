@@ -271,6 +271,21 @@ internal static class SnapshotRecording
         ["Quests"] = RecordingJson.Default.IReadOnlyDictionaryQuestIdQuestStatus,
         ["KeyBindings"] = RecordingJson.Default.KeyBindings,
         ["Map"] = RecordingJson.Default.NullableMapContext,
+        ["IsInGame"] = RecordingJson.Default.Boolean,
+        ["PlayerInWorld"] = RecordingJson.Default.Boolean,
+        ["IsOnline"] = RecordingJson.Default.Boolean,
+        ["LegacyGraphics"] = RecordingJson.Default.Boolean,
+        ["SelectedCharacterName"] = RecordingJson.Default.String,
+        ["CharacterSelectionName"] = RecordingJson.Default.String,
+        ["OnlineGame"] = RecordingJson.Default.OnlineGameInfo,
+        ["TerrorZones"] = RecordingJson.Default.IReadOnlyListAreaId,
+        ["RoomCollisions"] = RecordingJson.Default.IReadOnlyListRoomCollision,
+        ["LevelRooms"] = RecordingJson.Default.IReadOnlyListLevelRoom,
+        ["ItemUnits"] = RecordingJson.Default.IReadOnlyListValueTupleItemIdUnitIdUInt32UInt32ByteUInt32Point,
+        ["MonsterUnits"] = RecordingJson.Default.IReadOnlyListValueTupleInt32UInt32Point,
+        ["UnitTables"] = RecordingJson.Default.IReadOnlyListValueTupleInt32Int32UInt32Int32UInt32,
+        ["ItemBytes"] = RecordingJson.Default.NullableValueTupleByteArrayByteArrayByteArray,
+        ["ActMiscBytes"] = RecordingJson.Default.ByteArray,
     };
 
     /// <summary>
@@ -334,9 +349,11 @@ internal static class SnapshotRecording
 
 /// <summary>
 /// The JSON of the recordings, generated at build time (no reflection). Properties computed from others are not
-/// written (they are computed again when read back).
+/// written (they are computed again when read back). Fields are included for the tuples of the diagnostic reads (as
+/// Item1, Item2...); a room's collision words are written as the base64 of their bytes.
 /// </summary>
-[JsonSourceGenerationOptions(IgnoreReadOnlyProperties = true, Converters = [typeof(StatListConverter), typeof(NuintConverter)])]
+[JsonSourceGenerationOptions(IgnoreReadOnlyProperties = true, IncludeFields = true,
+    Converters = [typeof(StatListConverter), typeof(NuintConverter), typeof(WordsConverter)])]
 [JsonSerializable(typeof(GameSnapshot))]
 [JsonSerializable(typeof(MainPlayer))]
 [JsonSerializable(typeof(IReadOnlyList<PlayerUnit>))]
@@ -352,6 +369,17 @@ internal static class SnapshotRecording
 [JsonSerializable(typeof(IReadOnlyDictionary<QuestId, QuestStatus>))]
 [JsonSerializable(typeof(KeyBindings))]
 [JsonSerializable(typeof(MapContext?))]
+[JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(OnlineGameInfo))]
+[JsonSerializable(typeof(IReadOnlyList<AreaId>))]
+[JsonSerializable(typeof(IReadOnlyList<RoomCollision>))]
+[JsonSerializable(typeof(IReadOnlyList<LevelRoom>))]
+[JsonSerializable(typeof(IReadOnlyList<(ItemId Class, UnitId Id, uint Where, uint Owner, byte Page, uint Flags, Point Position)>))]
+[JsonSerializable(typeof(IReadOnlyList<(int Class, uint Mode, Point Position)>))]
+[JsonSerializable(typeof(IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)>))]
+[JsonSerializable(typeof((byte[] Unit, byte[] Data, byte[] StatsEx)?))]
+[JsonSerializable(typeof(byte[]))]
 internal sealed partial class RecordingJson : JsonSerializerContext;
 
 /// <summary>A <see cref="StatList"/> as an array of <c>[stat, value]</c>, or <c>[stat, value, layer]</c> for a layer other than 0.</summary>
@@ -401,6 +429,21 @@ internal sealed class StatListConverter : JsonConverter<StatList>
 
         writer.WriteEndArray();
     }
+}
+
+/// <summary>16-bit words (a room's collision flags) as the base64 of their bytes: a fifth of the size of a number array.</summary>
+internal sealed class WordsConverter : JsonConverter<ushort[]>
+{
+    public override ushort[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var bytes = reader.GetBytesFromBase64();
+        var words = new ushort[bytes.Length / 2];
+        Buffer.BlockCopy(bytes, 0, words, 0, words.Length * 2);
+        return words;
+    }
+
+    public override void Write(Utf8JsonWriter writer, ushort[] value, JsonSerializerOptions options) =>
+        writer.WriteBase64StringValue(System.Runtime.InteropServices.MemoryMarshal.AsBytes(value.AsSpan()));
 }
 
 /// <summary>An address (a player unit's) as a number.</summary>

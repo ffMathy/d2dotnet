@@ -1302,13 +1302,18 @@ flowchart TB
    `ReadMonsters`... about 400 sites, the overlay's thread too). So the recorder sees every part as it is read: the
    library's `GameReader` got an `Observer` (`IGameReadObserver.Observed(read, value)`, a null check when none is set)
    called by each public read (`ReadSnapshot` included, and the missiles and level warps, which are no part of a
-   snapshot). `SnapshotRecorder` (SampleBot) is that observer: the reading thread only hands the value to a bounded
+   snapshot). A review found the first cut had left out the reads outside the snapshot's parts, two of which the bot
+   decides on: `IsInGame` (the game-session flow) and `ReadRoomCollisions` (the live collision laid over the walk grid
+   twice a second). They and the rest (`IsPlayerInWorld`, `IsOnline`, `IsLegacyGraphics`, the character names,
+   `ReadOnlineGame`, `ReadTerrorZones`, `ReadLevelRooms` and the diagnostic reads) are observed now too; a room's
+   collision words are written as base64, and `FakeGameState` puts each into the snapshot or keeps it
+   (`RoomCollisions`, `LevelRooms`, `Last` by name). Inside `ReadSnapshot` these are read unobserved and seen in
+   the snapshot. `SnapshotRecorder` (SampleBot) is that observer: the reading thread only hands the value to a bounded
    `Channel` (a full one drops and counts, never waits); its own background thread serializes with the
    source-generated `RecordingJson` (computed properties left out, a `StatList` as `[stat, value(, layer)]`) and
    writes a line per part, a part read again unchanged written once. The inputs go through `RecordedGameInput`, a
    decorator of `IGameInput`, and `ClickTargets.Interact` notes the unit it makes the hovered one ("Target"). Files are
-   `%LOCALAPPDATA%\D2Dotnet
-ecordings\<yyyyMMdd-HHmmss>.jsonl`, kept two days within 1 GB like the trails.
+   `%LOCALAPPDATA%\D2Dotnet\recordings\<yyyyMMdd-HHmmss>.jsonl`, kept two days within 1 GB like the trails.
    `SnapshotRecording.Read` reads them back (a last line cut short by a stop is left out), and the test project's
    `FakeGameState` replays them: each part read put into the snapshot of that moment (`Moments` for stage 3), the
    inputs kept in order. `SnapshotRecorderTests` round-trip every part; a live recording is replayed by the same test

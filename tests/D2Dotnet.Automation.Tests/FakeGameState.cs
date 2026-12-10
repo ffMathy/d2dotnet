@@ -1,6 +1,7 @@
 using D2Dotnet;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
+using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Tests;
 
@@ -19,6 +20,18 @@ internal sealed class FakeGameState
 
     /// <summary>The level warps as last read (they are not part of a <see cref="GameSnapshot"/>).</summary>
     public IReadOnlyList<LevelWarp> Warps { get; private set; } = [];
+
+    /// <summary>The collision of the rooms loaded round her as last read (the live overlay of the walk grid).</summary>
+    public IReadOnlyList<RoomCollision> RoomCollisions { get; private set; } = [];
+
+    /// <summary>The rooms of her level as last read.</summary>
+    public IReadOnlyList<LevelRoom> LevelRooms { get; private set; } = [];
+
+    /// <summary>
+    /// Every part as last read, by its name (see <see cref="IGameReadObserver.Observed"/>): the reads that are not part
+    /// of a <see cref="GameSnapshot"/> (the character selection's name, the diagnostic reads...) among them.
+    /// </summary>
+    public Dictionary<string, object?> Last { get; } = new(StringComparer.Ordinal);
 
     /// <summary>When the last entry applied was written, in seconds from the recording's start.</summary>
     public double Seconds { get; private set; }
@@ -76,6 +89,7 @@ internal sealed class FakeGameState
 
     private void Apply(string read, object? value)
     {
+        Last[read] = value;
         var s = Snapshot;
         switch (read)
         {
@@ -134,6 +148,30 @@ internal sealed class FakeGameState
             case "Warps":
                 Warps = (IReadOnlyList<LevelWarp>)value!;
                 break;
+            case "IsInGame":
+                Snapshot = s with { IsInGame = (bool)value! };
+                break;
+            case "IsOnline":
+                Snapshot = s with { IsOnline = (bool)value! };
+                break;
+            case "LegacyGraphics":
+                Snapshot = s with { LegacyGraphics = (bool)value! };
+                break;
+            case "OnlineGame":
+                Snapshot = s with { Game = (OnlineGameInfo)value! };
+                break;
+            case "TerrorZones":
+                Snapshot = s with { TerrorZones = (IReadOnlyList<AreaId>)value! };
+                break;
+            case "RoomCollisions":
+                RoomCollisions = (IReadOnlyList<RoomCollision>)value!;
+                break;
+            case "LevelRooms":
+                LevelRooms = (IReadOnlyList<LevelRoom>)value!;
+                break;
+            case "PlayerInWorld" or "SelectedCharacterName" or "CharacterSelectionName" or "ItemUnits" or "MonsterUnits"
+                or "UnitTables" or "ItemBytes" or "ActMiscBytes":
+                break; // kept in Last only
             default:
                 throw new InvalidDataException($"A read of {read}, which the replay does not know.");
         }

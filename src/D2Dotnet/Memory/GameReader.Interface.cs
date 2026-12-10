@@ -106,7 +106,7 @@ public sealed partial class GameReader
     }
 
     /// <summary>The terrorized areas: the non-zero entries of the eight area ids at the online or offline terror zone address.</summary>
-    public IReadOnlyList<AreaId> ReadTerrorZones() => ReadTerrorZones(IsOnline());
+    public IReadOnlyList<AreaId> ReadTerrorZones() => Observed("TerrorZones", ReadTerrorZones(ReadIsOnline()));
 
     internal IReadOnlyList<AreaId> ReadTerrorZones(bool online)
     {

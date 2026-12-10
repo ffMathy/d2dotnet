@@ -53,7 +53,9 @@ public sealed partial class GameReader
     }
 
     /// <summary>The main player's act misc bytes from <paramref name="from"/> (a probe for its fields); empty when unknown.</summary>
-    public byte[] ReadActMiscBytes(int from, int length)
+    public byte[] ReadActMiscBytes(int from, int length) => Observed("ActMiscBytes", ReadActMiscBytesCore(from, length));
+
+    private byte[] ReadActMiscBytesCore(int from, int length)
     {
         if (ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is not { } unit)
             return [];

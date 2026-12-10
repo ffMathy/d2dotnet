@@ -4,6 +4,7 @@ using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
+using D2Dotnet.Memory;
 using Xunit.Abstractions;
 
 namespace D2Dotnet.Automation.Tests;
@@ -161,6 +162,46 @@ public sealed class SnapshotRecorderTests(ITestOutputHelper output) : IDisposabl
             ],
             state.Inputs);
         Assert.Equal(0, state.Dropped);
+    }
+
+    [Fact]
+    public void The_reads_outside_a_snapshot_replay_too()
+    {
+        var room = new RoomCollision(AreaId.KurastDocks, new Rect(100, 200, 3, 2), [0, 1, 4, 0x8000, 0xFFFF, 0x0101]);
+        using (var recorder = new SnapshotRecorder(_path))
+        {
+            recorder.Observed("IsInGame", true);
+            recorder.Observed("IsOnline", false);
+            recorder.Observed("LegacyGraphics", true);
+            recorder.Observed("OnlineGame", new OnlineGameInfo("game", "pass", 60));
+            recorder.Observed("TerrorZones", new[] { AreaId.BloodMoor });
+            recorder.Observed("RoomCollisions", new[] { room });
+            recorder.Observed("LevelRooms", new[] { new LevelRoom(new Rect(1, 2, 3, 4), 2, 17, 1) });
+            recorder.Observed("CharacterSelectionName", "Tester");
+            recorder.Observed("PlayerInWorld", true);
+            recorder.Observed("MonsterUnits", new List<(int Class, uint Mode, Point Position)> { (5, 1, new Point(7, 8)) });
+            recorder.Observed("ItemBytes", ((byte[] Unit, byte[] Data, byte[] StatsEx)?)([1, 2], [3], []));
+            recorder.Observed("ActMiscBytes", new byte[] { 9, 8 });
+        }
+
+        var state = FakeGameState.Load(_path);
+        var s = state.Snapshot;
+        Assert.True(s.IsInGame);
+        Assert.False(s.IsOnline);
+        Assert.True(s.LegacyGraphics);
+        Assert.Equal(new OnlineGameInfo("game", "pass", 60), s.Game);
+        Assert.Equal([AreaId.BloodMoor], s.TerrorZones);
+        var read = Assert.Single(state.RoomCollisions);
+        Assert.Equal((room.Area, room.Bounds), (read.Area, read.Bounds));
+        Assert.Equal(room.Cells, read.Cells);
+        Assert.Equal(0x8000, read[new Point(100, 201)]);
+        Assert.Equal(new LevelRoom(new Rect(1, 2, 3, 4), 2, 17, 1), Assert.Single(state.LevelRooms));
+        Assert.Equal("Tester", state.Last["CharacterSelectionName"]);
+        Assert.Equal(true, state.Last["PlayerInWorld"]);
+        Assert.Equal((5, 1u, new Point(7, 8)), Assert.Single((IReadOnlyList<(int, uint, Point)>)state.Last["MonsterUnits"]!));
+        var bytes = ((byte[] Unit, byte[] Data, byte[] StatsEx)?)state.Last["ItemBytes"];
+        Assert.Equal([1, 2], bytes!.Value.Unit);
+        Assert.Equal([9, 8], (byte[])state.Last["ActMiscBytes"]!);
     }
 
     [Fact]

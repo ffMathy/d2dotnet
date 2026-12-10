@@ -53,7 +53,10 @@ public sealed partial class GameReader
     public static int ScanNext { get; set; } = 0x150;
 
     /// <summary>Diagnostics: every unit of the first tables, by table and bucket.</summary>
-    public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables)
+    public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables) =>
+        Observed("UnitTables", ScanUnitTablesCore(tables));
+
+    private IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTablesCore(int tables)
     {
         var found = new List<(int, int, uint, int, uint)>();
         for (var table = 0; table < tables; table++)
@@ -74,7 +77,9 @@ public sealed partial class GameReader
     }
 
     /// <summary>Every unit of the monster unit table, unfiltered.</summary>
-    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits()
+    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits() => Observed("MonsterUnits", ReadMonsterUnitsCore());
+
+    private IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnitsCore()
     {
         var units = new List<(int, uint, Point)>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
