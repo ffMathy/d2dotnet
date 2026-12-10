@@ -1031,7 +1031,7 @@ internal sealed class QuestRunner(Bot bot)
             ? GameSession.StartFromCharacterSelection(bot, next)
             : GameSession.NewGameOn(bot, next);
         if (!started || bot.Act.Difficulty != next)
-            throw new BotStopped($"Could not start a game on {next} (the save allows {GameSession.HighestOpen()}).");
+            throw new BotStopped($"Could not start a game on {next}: in a game on {bot.Act.Difficulty}.");
         bot.Proof($"{next} begun");
         Run();
     }

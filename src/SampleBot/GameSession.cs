@@ -170,8 +170,24 @@ internal static class GameSession
         return bot.Reader.ReadMapContext()?.Difficulty == difficulty;
     }
 
-    /// <summary>The highest difficulty the last played character may play (its save's progression).</summary>
-    public static Difficulty HighestOpen() => SavedCharacters.HighestDifficulty(SavedCharacters.LastPlayed());
+    /// <summary>
+    /// The difficulty the bot last chose (kept in a file, for a run that starts at the character selection); Normal at
+    /// first. (Not the save's progression byte: the game's version 105 saves hold 255 there.)
+    /// </summary>
+    public static Difficulty HighestOpen()
+    {
+        try
+        {
+            return File.Exists(ChosenFile) && Enum.TryParse<Difficulty>(File.ReadAllText(ChosenFile).Trim(), out var d) ? d : Difficulty.Normal;
+        }
+        catch (IOException)
+        {
+            return Difficulty.Normal;
+        }
+    }
+
+    private static string ChosenFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "difficulty.txt");
 
     /// <summary>
     /// From the character selection (after the end cinematic): Play on <paramref name="difficulty"/>, and waits until in
@@ -210,12 +226,24 @@ internal static class GameSession
         if (!bot.Reader.IsWidgetShown("CharacterDifficultyModal"))
             throw new BotStopped("Play did not open the difficulty choice.");
 
+        bot.Screenshot($"choosing-{difficulty}");
         var row = 131 * (int)difficulty;
         foreach (var y in new[] { -170, -200, -140, -110, -230 })
         {
             Click(bot, x: -32, y + row, anchorY: 0.5);
             if (WaitUntil(() => !bot.Reader.IsWidgetShown("CharacterDifficultyModal"), seconds: 3))
+            {
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(ChosenFile)!);
+                    File.WriteAllText(ChosenFile, difficulty.ToString());
+                }
+                catch (IOException)
+                {
+                }
+
                 return;
+            }
         }
 
         throw new BotStopped($"Could not choose {difficulty}.");
