@@ -1158,6 +1158,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // What she walks to, for the panel: given by the caller, else what stands at the spot.
     private string _walkingToName = "";
 
+    // The walk in words: "walking to Akara", but "walking on through KurastDocks" when no place has a name there.
+    private string WalkingWords => _walkingToName.StartsWith("on through ") ? $"walking {_walkingToName}" : $"walking to {_walkingToName}";
+
     /// <summary>What is at a spot, by name: an NPC, an object, an item on the ground, a monster; else the spot itself.</summary>
     public string Describe(Point at)
     {
@@ -1223,7 +1226,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private void WalkToCore(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until)
     {
-        Step = $"walking to {_walkingToName}";
+        Step = WalkingWords;
         ClearCursor();
         ClosePanels();
         var failures = 0;
@@ -1247,7 +1250,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 if (_passed is { Count: < 20000 })
                     _passed.Add(Player().Position);
-                Step = $"walking to {_walkingToName} (looking round)";
+                Step = $"{WalkingWords} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (reader.ReadMenus().IsAnyPanelOpen)
                     ClosePanels();
@@ -1287,23 +1290,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         else if (!TeleportTravel(me))
                             FightNearby(FightRange, m => GivesExperience(me, m));
                     }
-                    Step = $"walking to {_walkingToName} (picking up)";
+                    Step = $"{WalkingWords} (picking up)";
                     using (new Timed("picking up on the way"))
                         PickUpNearby();
                     // (Travelling by teleport: no detours to chests and shrines, no belt refills between the hops;
                     // levelling still takes them.)
                     if (_travelling && TeleportTravel(Player()))
                     {
-                        Step = $"walking to {_walkingToName} (shrines)";
+                        Step = $"{WalkingWords} (shrines)";
                         using (new Timed("shrines on the way"))
                             UseNearbyObjects(shrinesOnly: true);
                     }
                     else
                     {
-                        Step = $"walking to {_walkingToName} (chests and shrines)";
+                        Step = $"{WalkingWords} (chests and shrines)";
                         using (new Timed("chests and shrines on the way"))
                             UseNearbyObjects();
-                        Step = $"walking to {_walkingToName} (refilling the belt)";
+                        Step = $"{WalkingWords} (refilling the belt)";
                         using (new Timed("refilling the belt on the way"))
                             RefillBeltWhenQuiet();
                     }
@@ -1312,7 +1315,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
                     return;
-                Step = $"walking to {_walkingToName} (finding the path)";
+                Step = $"{WalkingWords} (finding the path)";
 
                 // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
                 foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
@@ -1368,7 +1371,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
-                Step = $"walking to {_walkingToName} (teleporting)";
+                Step = $"{WalkingWords} (teleporting)";
                 // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
                 // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
                 // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking
@@ -1427,7 +1430,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 var step = path[Math.Min(StepLength, path.Count - 1)];
                 using (new Timed("a door on the way"))
                     OpenDoorInWay(path);
-                Step = $"walking to {_walkingToName} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                Step = $"{WalkingWords} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (FollowPath(path, StepLength, fight && (!_travelling || !TeleportTravel(Player())) ? MonsterToFight : null))
                 {
                     failures = 0;
