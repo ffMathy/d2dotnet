@@ -1420,7 +1420,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // Stashed treasures a better one replaced (taken out of the full stash): sold, whatever the rules say of them.
         var swapped = Carried().Where(i => StashPanel.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
         toSell.AddRange(swapped);
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0))
+        // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
+        // her armour could not come off for Charsi's imbue, nor a big item be picked up.)
+        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0))
             return;
 
         var vendor = bot.Town switch
