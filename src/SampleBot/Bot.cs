@@ -977,6 +977,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var failures = 0;
         var near = 0;
         var fightThrough = 0;
+        var packsAhead = 0;
         // The spots she teleported over a wall the map does not show from: landing on the wrong side of it, the path led
         // round and back to the same spot (the Flayer Jungle: 90 minutes of it).
         var overWalls = new List<Point>();
@@ -1110,6 +1111,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
                 Step = $"walking to {target} (teleporting)";
+                // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
+                // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
+                if (fight && TeleportTravel(Player()) && path.Count > 8 && packsAhead < 3
+                    && path.Skip(6).Take(TeleportHop) is var reach
+                    && Enemies(Player().Position, TeleportHop + 12).Where(m => !IsImmune(Player(), m) && !GivenUp(m.Id))
+                        .Count(m => reach.Any(p => Distance(p, m.Position) <= 8)) is var waiting && waiting >= 4)
+                {
+                    packsAhead++;
+                    Log($"{waiting} monsters where the next teleport lands: fighting them from here first.");
+                    FightNearby(TeleportHop + 12);
+                    continue;
+                }
+
                 // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that
                 // fails leaves that landing out, and the hop along the walking path is tried.
                 if (TeleportTravel(Player()) && path.Count > 8 && NextTeleport(grid, target) is { } landing)
