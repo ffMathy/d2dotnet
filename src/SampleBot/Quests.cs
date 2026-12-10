@@ -926,14 +926,16 @@ internal sealed class QuestRunner(Bot bot)
                 var wanted = Math.Max(Math.Max(quest.MinimumLevel, guide), HardTryLevel(quest));
                 if (bot.Player().Level < wanted)
                 {
-                    LevelUp(wanted);
+                    using (Bot.Because($"level {bot.Player().Level} is below the {wanted} wanted for {quest.Title}: levelling first"))
+                        LevelUp(wanted);
                     continue;
                 }
 
                 bot.Proof($"{quest.Id} start");
                 Overlay.Quest = quest.Title;
                 _levelling = false;
-                quest.Run(bot);
+                using (Bot.Because($"the next quest not done: {quest.Title}"))
+                    quest.Run(bot);
                 stuckInRow = 0;
                 if (quest.IsDone(bot))
                     bot.ProofQuestLog($"{quest.Id} done");
@@ -1198,16 +1200,19 @@ internal sealed class RespecQuest : IQuest
 {
     public string Title => "Respec at Akara";
 
-    private static readonly string Marker =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "respec-used.txt");
+    // One per difficulty (Akara's reset after the Den of Evil is the difficulty's own). Normal's was used.
+    private static string Marker(Bot bot) =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet",
+            bot.Act.Difficulty == Difficulty.Normal ? "respec-used.txt" : $"respec-used-{bot.Act.Difficulty}.txt");
 
     public QuestId Id => QuestId.Act1DenOfEvil;
 
     public int MinimumLevel => 1;
 
     public bool IsDone(Bot bot) =>
-        File.Exists(Marker) || bot.Player() is not { Class: CharacterClass.Sorceress } player
-        || (player.BaseStats.GetValue(StatId.Energy) ?? 0) >= 60
+        File.Exists(Marker(bot)) || bot.Player() is not { Class: CharacterClass.Sorceress } player
+        // Points the build no longer spends: Energy past a Sorceress's 35 (the guides put none there; 80 went in before).
+        || (player.BaseStats.GetValue(StatId.Energy) ?? 0) <= 45
         || !bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1DenOfEvil).IsCompleted();
 
     public void Run(Bot bot)
@@ -1234,8 +1239,8 @@ internal sealed class RespecQuest : IQuest
         // Talk, Trade, Reset Stat/Skill Points (seen in the game).
         var done = Shop.ChooseOptionByKeys(bot, MonsterId.Akara, Reset, settle: 5, option: 2);
         bot.CloseDialog();
-        Directory.CreateDirectory(Path.GetDirectoryName(Marker)!);
-        File.WriteAllText(Marker, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
+        Directory.CreateDirectory(Path.GetDirectoryName(Marker(bot))!);
+        File.WriteAllText(Marker(bot), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
         if (!done)
         {
             bot.Failure("Akara's respec did not reset the points.");

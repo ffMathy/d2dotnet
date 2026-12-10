@@ -388,7 +388,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (area == Town && !_retreating && (Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && TownPortals() >= 3)
             {
                 Log($"{here} -> {area} by town portal.");
-                if (TownPortalHome())
+                if (TownPortalHome($"to town from {here}: a portal is quicker than the walk"))
                     continue;
             }
             if (TakePortalBack(area))
@@ -421,7 +421,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (here != Town && area != Town && TownPortals() > 0)
                 {
                     Log($"No way from {here} to {area} on foot: to town by town portal first.");
-                    if (TownPortalHome())
+                    if (TownPortalHome($"no way from {here} to {area} on foot: to the waypoints in town"))
                         continue;
                 }
 
@@ -467,7 +467,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _portalAfterStuck = true;
                 try
                 {
-                    if (!TownPortalHome())
+                    if (!TownPortalHome($"stuck on the way from {here}: to town, to go round another way"))
                         throw;
                     // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
                     // into the Durance, and the same no-path ended the game).
@@ -955,8 +955,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var warp = entry is { } e && warps.Count > 1
                 ? warps.OrderByDescending(w => Distance(w.Position, e)).First()
                 : warps.MinBy(w => Distance(w.Position, around));
-            if (Distance(Player().Position, warp.Position) > 4
-                && grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) <= 3, maxLength: 300) is { Count: > 1 } way)
+            // To 5 to 7 of it, not onto it: a click within 3 of a warp took her nowhere (42 first clicks of 139 in a day,
+            // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took her in).
+            if (Distance(Player().Position, warp.Position) > 7
+                && (grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) is >= 5 and <= 7, maxLength: 300)
+                    ?? grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
                 Step = $"walking to the warp to {destination} at {warp.Position}";
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
@@ -1014,7 +1017,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so
             // her own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
             // nothing under the cursor anywhere).
-            if (attempt > 0 && Distance(Player().Position, warp.Position) < 5
+            if (Distance(Player().Position, warp.Position) < 5
                 && GridHere() is var offGrid
                 && offGrid.FindPathTo(Player().Position, p => Distance(p, warp.Position) is >= 6 and <= 9
                     && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
@@ -1068,7 +1071,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             if (clicked)
             {
-                WaitWhileIn(start, seconds: 8);
+                WaitWhileIn(start, seconds: 8, stillFor: 1.2);
                 WaitWhileLoading();
                 if (Player().Area != start)
                 {
@@ -1107,14 +1110,24 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // After a warp's click: until the player is out of the level, a loading screen (however long) not counting as
     // the click having failed (it was taken for one after 8 seconds, and the warp clicked again mid-load).
-    private void WaitWhileIn(AreaId start, int seconds)
+    // Until she leaves the area (or the time is up). With stillFor: also over once she has stood still, in the same spot,
+    // that long with no loading screen: a click that took her nowhere (8 s waited for nothing, each time).
+    private void WaitWhileIn(AreaId start, int seconds, double? stillFor = null)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
-        while (DateTime.UtcNow < deadline && (reader.ReadMainPlayer()?.Area ?? start) == start)
+        var (spot, since) = (reader.ReadMainPlayer()?.Position ?? default, DateTime.UtcNow);
+        while (DateTime.UtcNow < deadline && reader.ReadMainPlayer() is var me && (me?.Area ?? start) == start)
         {
             if (reader.ReadMenus().LoadingScreen)
+            {
                 deadline = new DateTime(Math.Max(deadline.Ticks, DateTime.UtcNow.AddSeconds(3).Ticks), DateTimeKind.Utc);
-            Thread.Sleep(150);
+                since = DateTime.UtcNow;
+            }
+            else if (me is not null && Distance(me.Position, spot) > 1)
+                (spot, since) = (me.Position, DateTime.UtcNow);
+            else if (stillFor is { } still && DateTime.UtcNow - since > TimeSpan.FromSeconds(still))
+                return;
+            Thread.Sleep(100);
         }
     }
 
@@ -2352,6 +2365,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var first = reader.ReadMonsters().FirstOrDefault(m => m.Id == id);
         var name = first?.Class.ToString() ?? "?";
         Step = $"fighting {name} {id.Value}";
+        using var reason = Because(first is null ? "an enemy near"
+            : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
+              + $"{Distance(first.Position, Player().Position):F0} away{(Distance(first.Position, Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
         // Bosses, uniques, champions and summoners are pictured: the start, every 5 seconds, and the end.
         var notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || IsSummoner(first));
         if (notable)
@@ -3167,8 +3183,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
     /// there is no scroll, or the portal did not take the player to town.
     /// </summary>
-    public bool TownPortalHome()
+    public bool TownPortalHome(string why)
     {
+        using var reason = Because(why);
         var items = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
@@ -3602,7 +3619,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     {
         var area = Player().Area;
         Log($"{why}: to town to sell, and back by the portal.");
-        if (area == Town || !TownPortalHome())
+        if (area == Town || !TownPortalHome($"{why}: to sell"))
             return false;
         new TownChores(this, new GameUi(this), Items).SellingVisit();
         if (!TakePortalBack(area))
@@ -4487,7 +4504,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         try
         {
             Log($"{reason} Leaving for town.");
-            if (Player().Area != Town && TownPortalHome())
+            if (Player().Area != Town && TownPortalHome(reason.TrimEnd('.')))
             {
                 Log("Back in town through a town portal.");
             }
@@ -4708,6 +4725,50 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     /// <summary>What the bot is doing now, for the watchdog (see <see cref="StartWatchdog"/>).</summary>
     public static string Step { get; set; } = "starting";
+
+    // Why she does what she does now: reasons nested as the work goes (the quest, a town trip in it, a chore in that).
+    private static readonly List<string> Reasons = [];
+
+    /// <summary>Why she does what she does now: the innermost reason, and the outermost (the quest) when it is another.</summary>
+    public static string Why
+    {
+        get
+        {
+            lock (Reasons)
+                return Reasons.Count switch
+                {
+                    0 => "",
+                    1 => Reasons[0],
+                    _ => $"{Reasons[^1]}  ·  {Reasons[0]}",
+                };
+        }
+    }
+
+    /// <summary>A reason for what follows, until the returned scope is disposed (see <see cref="Why"/>).</summary>
+    public static IDisposable Because(string why)
+    {
+        lock (Reasons)
+            Reasons.Add(why);
+        return new Reason(why);
+    }
+
+    private sealed class Reason(string why) : IDisposable
+    {
+        private bool _done;
+
+        public void Dispose()
+        {
+            if (_done)
+                return;
+            _done = true;
+            lock (Reasons)
+            {
+                var at = Reasons.LastIndexOf(why);
+                if (at >= 0)
+                    Reasons.RemoveRange(at, Reasons.Count - at);
+            }
+        }
+    }
 
     /// <summary>Inputs sent to the game so far, and when the last went (for the idle log: busy, or ignored).</summary>
     public static int InputCount;

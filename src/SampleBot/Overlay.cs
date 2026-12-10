@@ -258,7 +258,7 @@ internal static class Overlay
 
             var status = StatusLines();
             _statusCount = status.Length;
-            var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step }.Concat(status).Concat(RecentLog()).ToArray();
+            var lines = new[] { Overlay.Quest.Length > 0 ? Overlay.Quest : "starting", Bot.Step + "" + Bot.Why }.Concat(status).Concat(RecentLog()).ToArray();
             IReadOnlyList<(int X, int Y)> route = [], enemies = [], teleports = [];
             (int Life, int Mana)? vitals = null;
             (int X, int Y)? me = null;
@@ -484,11 +484,12 @@ internal static class Overlay
         {
             const int pad = 12, width = 360;
             var quest = Pretty(_lines.Length > 0 ? _lines[0] : "");
-            var step = Short(_lines.Length > 1 ? _lines[1] : "");
+            var step = Short(StepLine);
+            var why = WhyLine;
             var status = _lines.Skip(2).Take(_statusCount).ToArray();
             var facts = status.Where(l => !l.StartsWith("skill|") && !l.StartsWith("res|")).ToArray();
             var resists = status.FirstOrDefault(l => l.StartsWith("res|"))?.Split('|').Skip(1).ToArray();
-            var height = pad + 24 + 22 + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + pad - 4;
+            var height = pad + 24 + 22 + (why.Length > 0 ? 19 : 0) + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + pad - 4;
             // (Right of the mercenary's portrait, which the game draws in the top left corner.)
             var box = new Rectangle(80, top, width, height);
             Panel(g, box, gold);
@@ -500,6 +501,13 @@ internal static class Overlay
             y += 24;
             g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, inner, 22), format);
             y += 22;
+            if (why.Length > 0)
+            {
+                // Why: what she does it for (the reason given for it, and the quest it serves).
+                using var whyBrush = new SolidBrush(Color.FromArgb(200, 190, 170, 120));
+                g.DrawString("why: " + why, _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, 19), format);
+                y += 19;
+            }
             if (_vitals is { } v)
             {
                 var half = (inner - 10) / 2;
@@ -618,6 +626,10 @@ internal static class Overlay
             System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ");
 
         // What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
+        private string StepLine => (_lines.Length > 1 ? _lines[1] : "").Split('')[0];
+
+        private string WhyLine => (_lines.Length > 1 ? _lines[1] : "").Split('') is { Length: > 1 } parts ? parts[1] : "";
+
         private static string Short(string step)
         {
             var parts = System.Text.RegularExpressions.Regex.Matches(step, @"\(([^()]*)\)").Select(m => m.Groups[1].Value)
@@ -649,7 +661,7 @@ internal static class Overlay
                 g.DrawArc(life, rect, 110, 140f * Math.Clamp(v.Life, 0, 100) / 100);
             if (v.Mana > 0)
                 g.DrawArc(mana, rect, 70, -140f * Math.Clamp(v.Mana, 0, 100) / 100);
-            var intent = Short(_lines.Length > 1 ? _lines[1] : "");
+            var intent = Short(StepLine);
             if (intent.Length == 0)
                 return;
             var size = g.MeasureString(intent, _small);

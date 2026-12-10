@@ -94,38 +94,55 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                         + $"; belt {belt.Items.Count}/{belt.Rows * 4}: {string.Join(", ", belt.Items.GroupBy(i => i.Class).Select(g => $"{g.Count()} {g.Key}"))}.");
             }
 
-            bot.RecoverQuestItems();
+            using (Bot.Because("quest items left in the stash or cube, wanted carried"))
+                bot.RecoverQuestItems();
             bot.Runewords.LogMakeable();
-            Identify();
+            using (Bot.Because("unidentified items: to see whether they are worth keeping"))
+                Identify();
             // Unique and set items in the stash that are of use now, taken out to be worn.
-            StashPanel.TakeUpgrades(bot);
+            using (Bot.Because("stashed items that beat what she wears"))
+                StashPanel.TakeUpgrades(bot);
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
             if (Act3.OrbSmashed(bot))
                 Act3.WearOldWeapon(bot);
             // Repairs before anything that spends gold (a broken item does nothing worn).
-            Repair();
-            WearUpgrades();
+            using (Bot.Because("worn items lose durability: repairs before gold goes elsewhere"))
+                Repair();
+            using (Bot.Because("carried items that beat what she wears"))
+                WearUpgrades();
             // Set items that pay only together (Sigon's pieces with their set bonuses): worn as a group.
             if (WearSetGroup())
                 WearUpgrades();
-            GearMercenary();
+            using (Bot.Because("items that beat what the mercenary wears"))
+                GearMercenary();
             // Surplus low runes, three into the next in the cube (they filled the stash), then the rest stashed.
-            RuneUpgrades.Run(bot);
+            using (Bot.Because("surplus low runes: three into the next in the cube"))
+                RuneUpgrades.Run(bot);
             // Unique and set items of no use now: into the stash, never sold.
-            StashPanel.StoreTreasures(bot);
-            FreeBeltForHealing();
-            WithdrawForPotions();
-            Repair();
-            HireMercenary();
-            InventoryPanel.RefillBelt(bot, ui);
+            using (Bot.Because("unique and set items of no use now: kept in the stash"))
+                StashPanel.StoreTreasures(bot);
+            using (Bot.Because("belt rows wanted for healing potions"))
+                FreeBeltForHealing();
+            using (Bot.Because("gold out of the stash to pay for potions"))
+                WithdrawForPotions();
+            using (Bot.Because("worn items lose durability: repairs before gold goes elsewhere"))
+                Repair();
+            using (Bot.Because("a mercenary wanted at her side: hired again if he is gone"))
+                HireMercenary();
+            using (Bot.Because("the belt refilled with potions"))
+                InventoryPanel.RefillBelt(bot, ui);
             // Key stacks put together before selling, so a small one picked up is not taken for a spare stack.
-            MergeKeys();
-            Sell();
+            using (Bot.Because("key stacks put together before selling"))
+                MergeKeys();
+            using (Bot.Because("loot of no use to her: sold for gold, room made"))
+                Sell();
             bot.CloseDialog();
             // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
-            if (BuyMissingGear())
-                WearUpgrades();
+            using (Bot.Because("empty gear slots: filled from the smith's goods"))
+                if (BuyMissingGear())
+                    WearUpgrades();
             // With gold to spare, the shops looked over now and then for something better to wear.
+            using var shopping = Bot.Because("gold to spare: the shops looked over for something better to wear");
             if (InspectShops())
             {
                 WearUpgrades();

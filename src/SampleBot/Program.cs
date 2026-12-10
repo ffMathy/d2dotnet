@@ -717,7 +717,7 @@ if (Environment.GetEnvironmentVariable("D2_TP") == "1")
 {
     // Opens a town portal and steps through it (the bot's own TownPortalHome), timed.
     var started = DateTime.UtcNow;
-    Console.WriteLine($"From {reader.ReadMainPlayer()!.Area}: home {bot.TownPortalHome()} after {(DateTime.UtcNow - started).TotalSeconds:F1} s.");
+    Console.WriteLine($"From {reader.ReadMainPlayer()!.Area}: home {bot.TownPortalHome("a test of the town portal")} after {(DateTime.UtcNow - started).TotalSeconds:F1} s.");
     bot.FlushScreenshots();
     return 0;
 }

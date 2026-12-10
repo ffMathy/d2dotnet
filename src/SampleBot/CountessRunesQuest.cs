@@ -57,6 +57,7 @@ internal sealed class CountessRunesQuest : IQuest
 
         Bot.Log($"Countess runes for {target.Plan} (missing {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, "
                 + $"about {target.Runs:F0} runs; run {RunsInARow - _runsLeft + 1} of {RunsInARow}).");
+        using var reason = Bot.Because($"{target.Plan} wants {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, which the Countess drops: run {RunsInARow - _runsLeft + 1} of {RunsInARow}");
         bot.TravelTo(AreaId.TowerCellarLevel5);
         bool IsCountess(Monster m) => m.IsEnemy && m.Type == MonsterType.SuperUnique;
         bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsCountess));
