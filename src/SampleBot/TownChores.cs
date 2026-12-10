@@ -522,10 +522,28 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     // ---- Gold ----
 
     /// <summary>Puts the carried gold in the stash: opens the stash, clicks the inventory's gold button, and confirms with Enter.</summary>
+    /// <summary>
+    /// Gold kept carried for the town's purchases (potions about 100 each, repairs, the reserve): a visit then needs no
+    /// trip to the stash to pay, and a death costs a share of this, not of all of it.
+    /// </summary>
+    public const int CarryFloat = 12_000;
+
+    /// <summary>
+    /// At the stash (only on a visit that goes there anyway): what she carries over <see cref="CarryFloat"/> into it, or
+    /// what she lacks of it taken out.
+    /// </summary>
     public void StashGold()
     {
-        if (bot.Reader.ReadInventory().Gold <= 0)
+        var purse = bot.Reader.ReadInventory();
+        if (purse.Gold < CarryFloat && purse.StashGold.Sum() > 0)
+        {
+            WithdrawGold(Math.Min(CarryFloat - purse.Gold, purse.StashGold.Sum()));
             return;
+        }
+
+        if (purse.Gold <= CarryFloat)
+            return;
+        var deposit = purse.Gold - CarryFloat;
         if (!bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
         {
             bot.Failure("Could not open the stash.");
@@ -539,6 +557,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var gold = bot.Reader.ReadInventory().Gold;
         ui.ClickRightPanel(GoldButton);
         Thread.Sleep(500);
+        // (The dialog offers all of it: the amount typed over it.)
+        for (var i = 0; i < 8; i++)
+            bot.Input.PressKey(Native.VkBack);
+        bot.Input.TypeText(deposit.ToString());
+        Thread.Sleep(200);
         bot.Input.PressKey(Native.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold < gold, 2))
             Bot.Log($"Stashed {gold - bot.Reader.ReadInventory().Gold} gold (stash: {bot.Reader.ReadInventory().StashGold.Sum()}).");
@@ -624,18 +647,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if ((!now && DateTime.UtcNow < _nextShopInspection) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
         _nextShopInspection = DateTime.UtcNow.AddMinutes(10);
-        // Only the visit's budget carried while the shops are looked over: what costs more cannot be bought. (With all
-        // of it carried, a magic Gothic Plate for the mercenary took 106,496 of 157,000, and he died the same hour.)
-        var carriedBefore = inventory.Gold;
-        var budget = ShopBudget(inventory.Gold + inventory.StashGold.Sum());
-        if (inventory.Gold != budget)
-        {
-            StashGold();
-            WithdrawGold(budget);
-        }
-
-        var budgetCarried = bot.Reader.ReadInventory().Gold;
-        Bot.Log($"Looking over the shops with {budgetCarried:N0} gold (of {inventory.Gold + inventory.StashGold.Sum():N0}).");
+        // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
+        // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
+        // mercenary took 106,496 of 157,000, and he died the same hour.)
+        var purseBefore = Shop.Purse(bot);
+        var budget = ShopBudget(purseBefore);
+        bool BudgetLeft() => purseBefore - Shop.Purse(bot) < budget;
+        Bot.Log($"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
         var bought = false;
         foreach (var vendor in GearVendors())
         {
@@ -674,7 +692,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 if (basePlan is not null)
                 {
                     Runewords.RememberSockets(basePlan.Base);
-                    if (bot.Reader.ReadInventory().Gold >= Shop.RepairReserve * 2
+                    if (BudgetLeft() && Shop.Purse(bot) >= Shop.RepairReserve * 2
                         && Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
                         && Shop.BuyThis(bot, ui, basePlan.Base))
                     {
@@ -685,7 +703,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {
-                    if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve * 2
+                    if (!BudgetLeft() || Shop.Purse(bot) < Shop.RepairReserve * 2
                         || !Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
                         break;
                     if (Shop.BuyThis(bot, ui, item))
@@ -705,15 +723,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         if (bought)
             bot.Proof("bought from the shops");
-
-        // What was carried before back (for the potions), less what was spent.
-        var spent = Math.Max(0, budgetCarried - bot.Reader.ReadInventory().Gold);
-        if (bot.Reader.ReadInventory().Gold != Math.Max(0, carriedBefore - spent))
-        {
-            StashGold();
-            if (carriedBefore - spent > 0)
-                WithdrawGold(carriedBefore - spent);
-        }
 
         return bought;
     }
@@ -805,7 +814,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
         bot.Input.PressKey(Native.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
-            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for gear{(amount is { } asked ? $" (asked for {asked})" : "")}.");
+            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         ClosePanels();
     }
 
