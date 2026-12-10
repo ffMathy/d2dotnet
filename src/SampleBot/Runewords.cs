@@ -183,13 +183,19 @@ internal sealed class Runewords(Bot bot)
     /// it would add, to her set or the mercenary's; the best first. Leaf comes out of this like any other, when a staff
     /// with it beats what she holds. Worked out again when the runes owned change, else every 10 minutes.
     /// </summary>
+    // The base kinds looked at: those she or the mercenary is level enough for (BestFor then weighs each for both; an
+    // Act 2 mercenary outlevels her polearms' needs or falls short of them on his own).
+    private int KindsLevel() =>
+        Math.Max(bot.Player().Level,
+            bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.GetStat(StatId.Level) ?? 0);
+
     public IReadOnlyList<Plan> Wanted()
     {
         var owned = OwnedRunes();
         var key = string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
         if (key == _wantedKey && DateTime.UtcNow - _wantedAt < TimeSpan.FromMinutes(10))
             return _wanted;
-        var level = bot.Player().Level;
+        var level = KindsLevel();
         var kinds = bot.Data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
         var wanted = new List<Plan>();
         foreach (var runeword in Makeable(owned))
@@ -268,7 +274,7 @@ internal sealed class Runewords(Bot bot)
     public CountessPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30)
     {
         var owned = OwnedRunes();
-        var level = bot.Player().Level;
+        var level = KindsLevel();
         CountessPlan? best = null;
         foreach (var runeword in bot.Data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))
         {
