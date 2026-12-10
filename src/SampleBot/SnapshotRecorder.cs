@@ -74,14 +74,15 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     public static SnapshotRecorder Start(GameReader reader)
     {
         Directory.CreateDirectory(Folder);
-        Tidy();
-        var recorder = new SnapshotRecorder(System.IO.Path.Combine(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}.jsonl"));
+        var kept = Tidy();
+        var recorder = new SnapshotRecorder(System.IO.Path.Combine(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}.jsonl"), Budget - kept);
         reader.Observer = recorder;
         return recorder;
     }
 
-    // Recordings older than two days go, then the oldest until the rest are within half the budget (the new one gets the other half).
-    private static void Tidy()
+    // Recordings older than two days go, then the oldest until the rest are within half the budget; returns what the
+    // rest take (the new one gets what is left of the budget, at least half).
+    private static long Tidy()
     {
         var files = new DirectoryInfo(Folder).GetFiles("*.jsonl").OrderBy(f => f.LastWriteTimeUtc).ToList();
         var total = files.Sum(f => f.Length);
@@ -96,8 +97,11 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
             }
             catch (IOException)
             {
+                total += file.Length; // still open (by a bot still running): kept
             }
         }
+
+        return total;
     }
 
     /// <summary>How many lines were written, how many reads were left out as unchanged, and how many were dropped.</summary>

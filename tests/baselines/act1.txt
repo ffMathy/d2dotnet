@@ -10,7 +10,7 @@
 Idle in the field:    275 lines,   205587 ms in all; over 200 ms:  257 lines,   203088 ms; longest 6784 ms
 Idle in town:         112 lines,   345150 ms in all; over 200 ms:  110 lines,   344863 ms; longest 40736 ms
 Idle across a load:    24 lines,   296794 ms in all; over 200 ms:   24 lines,   296794 ms; longest 37026 ms
-Slow lines: 7
+Slow lines: 17
 Teleport: 37 trips, 98 hops; a cast 0.57 s and between hops 0.26 s (means over trips); 4 casts that did not move her
 
 == Idle lines over 200 ms
@@ -407,13 +407,23 @@ Teleport: 37 trips, 98 hops; a cast 0.57 s and between hops 0.26 s (means over t
 [23:07:44] Idle 258 ms in town: stopped walking to the WaypointPortal (moving to Point { X = 5714, Y = 5973 }, 9 steps left, at Point { X = 5722, Y = 5977 }) (input at (1550, 1051)) [0 inputs in it].
 
 == Slow lines
+[22:51:18] Slow: finding the teleport path to Point { X = 5136, Y = 1811 } took 130 ms.
 [22:51:22] Slow attack start: 281 ms choosing and aiming at CouncilMember2.
 [22:51:30] Slow attack start: 278 ms choosing and aiming at CouncilMember.
+[22:57:02] Slow: finding the teleport path to Point { X = 12600, Y = 8140 } took 104 ms.
+[22:57:03] Slow: picking up on the way took 453 ms.
 [22:57:05] Slow attack start: 920 ms choosing and aiming at Devilkin.
+[22:57:39] Slow: picking up on the way took 460 ms.
 [22:57:49] Slow attack start: 982 ms choosing and aiming at DarkArcher.
 [22:58:05] Slow attack start: 1098 ms choosing and aiming at DarkStalker.
 [23:00:57] Slow attack start: 1057 ms choosing and aiming at Ghost.
+[23:01:14] Slow: picking up on the way took 529 ms.
+[23:01:33] Slow: picking up on the way took 459 ms.
 [23:01:55] Slow attack start: 1046 ms choosing and aiming at BloodClan.
+[23:01:57] Slow: looking for a fight on the way took 13867 ms.
+[23:03:19] Slow: refilling the belt on the way took 3949 ms.
+[23:04:38] Slow: picking up on the way took 477 ms.
+[23:04:50] Slow: looking for a fight on the way took 2266 ms.
 
 == Teleport hop telemetry
 [22:51:20] Teleported 4 times on the way to Point { X = 5136, Y = 1811 }: a cast 0,35 s, between hops 0,22 s, 0 casts that did not move her (0,0 s).

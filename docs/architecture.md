@@ -1298,6 +1298,29 @@ flowchart TB
    library stays reflection-free).
    *Working:* opt-in only. *Verify:* a `--record --trail` run through Act 1 shows no new Idle/Slow line over the
    baseline; a recording replays into `FakeGameState` in a test.
+   *Done:* the bot never reads a whole `GameSnapshot`: it reads the parts it needs (`ReadMainPlayer`, `ReadInventory`,
+   `ReadMonsters`... about 400 sites, the overlay's thread too). So the recorder sees every part as it is read: the
+   library's `GameReader` got an `Observer` (`IGameReadObserver.Observed(read, value)`, a null check when none is set)
+   called by each public read (`ReadSnapshot` included, and the missiles and level warps, which are no part of a
+   snapshot). `SnapshotRecorder` (SampleBot) is that observer: the reading thread only hands the value to a bounded
+   `Channel` (a full one drops and counts, never waits); its own background thread serializes with the
+   source-generated `RecordingJson` (computed properties left out, a `StatList` as `[stat, value(, layer)]`) and
+   writes a line per part, a part read again unchanged written once. The inputs go through `RecordedGameInput`, a
+   decorator of `IGameInput`, and `ClickTargets.Interact` notes the unit it makes the hovered one ("Target"). Files are
+   `%LOCALAPPDATA%\D2Dotnet
+ecordings\<yyyyMMdd-HHmmss>.jsonl`, kept two days within 1 GB like the trails.
+   `SnapshotRecording.Read` reads them back (a last line cut short by a stop is left out), and the test project's
+   `FakeGameState` replays them: each part read put into the snapshot of that moment (`Moments` for stage 3), the
+   inputs kept in order. `SnapshotRecorderTests` round-trip every part; a live recording is replayed by the same test
+   project with `D2DOTNET_RECORDING=<file>` (none is committed: it holds the character's and the game's names).
+   *Live proof* (`tests/baselines/stage2-record.txt`): a `--record --trail` run of the Act 1 Nightmare Countess rune
+   runs, the route of `act1.txt`'s second half (Act 1 Normal is past for her). Its first 10 minutes made a 50 MB
+   recording of 9,112 entries (7,852 reads, 1,260 inputs, 0 dropped) that `A_live_recording_replays` replayed into
+   `FakeGameState`. Its Idle and Slow lines are the baseline's kinds and sizes: town Idle at most 11 s (baseline 41 s),
+   field 4.7 s (6.8 s), across a load 32 s (37 s). It has no Slow line of a kind the old code's runs lack (the 54 s
+   "picking up on the way" held a town trip to sell, logged on its own). `baseline.sh` had missed the
+   `Slow: ... on the way` lines (it looked for `Slow ` with a space); it counts them now, and `act1.txt` was made again
+   with them (17 Slow lines, not 7). The recordings cost about 300 MB an hour, and all of them stay within 1 GB.
 
 3. **Golden tests of today's decisions.** Over the recordings, pin `ClassCombat.Choose/StopsAtFirstHit/CanHurt`,
    `CharacterBuild.NextStat/NextSkill`, `NextTeleport/CanTeleportBy`, `MakeRoomFor`, `IsWanted`,
