@@ -205,6 +205,9 @@ internal sealed class ClassCombat : ICombat
     {
         if (DateTime.UtcNow - _lastSelfMeteor < TimeSpan.FromSeconds(3)
             || !bot.CanCast(player, SkillId.Meteor)
+            // Not at a point or two: a level 1 Meteor hurts next to nothing, and its long cast stood her still beside
+            // Blood Lords in the Worldstone Keep (100% to 24% in two seconds, again and again).
+            || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
             // Not with a boss about: the fight steps away from those beside her instead (a Meteor's long cast beside a
             // Doom Knight, Infector of Souls on his way, was her last).
             || bot.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
