@@ -2427,8 +2427,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 _cursedSince = DateTime.MinValue;
             }
             // (Not a boss: a quest fights it again at once, and the two took turns, 0.1 s each, Izual at 15%.)
+            // Only a summoner she can shoot: none of the others in the line to him (her bolts burst on them, and the fight
+            // with him ends at once as no shot). Else she left each Flayer for a Flayer Shaman behind five of them, and
+            // fought nothing at all while they hit her: three times driven out of the Flayer Jungle.
             if (!IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
-                && Enemies(player.Position, FightRange + SummonerReach).Any(m => IsSummoner(m) && !GivenUp(m.Id) && !IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position, MissileHalfWidth)))
+                && Enemies(player.Position, FightRange + SummonerReach).ToList() is var nearSummoners
+                && nearSummoners.Any(m => IsSummoner(m) && !GivenUp(m.Id) && !IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position, MissileHalfWidth)
+                                          && InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))
             {
                 outcome = "left for a summoner";
                 break;
