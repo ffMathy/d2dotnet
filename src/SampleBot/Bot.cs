@@ -3566,7 +3566,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             if (life < leaveAt)
             {
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
-                if (CanHitAndRun(player))
+                // Only with her own portal a few steps off: a new one takes two seconds to open, too long this low (at
+                // 24% among nine in Andariel's level, she was at 3% before it stood).
+                if (HitAndRun.Contains(player.Area) && OwnPortalHere(player, 15) is not null)
                     throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
                 throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             }
