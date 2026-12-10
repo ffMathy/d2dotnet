@@ -247,6 +247,17 @@ internal sealed class EveOfDestructionQuest : IQuest
                     _wavesBegunAt = DateTime.UtcNow;
                 }
                 bot.FightNearby(40, m => m.Class != MonsterId.BaalThrone);
+                // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
+                // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
+                var spot = throne ?? throneSeen;
+                if (wavesBegun && spot is { } seat && Bot.Distance(bot.Player().Position, seat) > 25
+                    && !bot.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
+                    && !bot.Reader.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
+                {
+                    Bot.Log($"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {seat}.");
+                    bot.WalkTo(bot.GridHere(), seat, arriveWithin: 15, fight: true, until: PortalOpen);
+                    throneSeen ??= seat;
+                }
                 if (!bot.Enemies(bot.Player().Position, 30).Any())
                 {
                     // (Before the waves only: between them the loot lies before the throne, where the next comes
