@@ -27,6 +27,14 @@ stretch, a wrong log line. Stop what you are doing, find why it happened, fix it
   case seen.
 - After the fix is in, watch for the same problem again; if it comes back, the root cause was not found.
 
+## Delays: every one over 200 ms is a bug
+
+Whenever the bot is seen to wait, stand or hesitate longer than 200 ms (a slow click on a warp or NPC, a pause after
+a teleport, a long "Idle" or "Slow" line in its log, a stretch of screenshots where nothing changes), find why and cut
+it, there and then, as with any other issue: the log's Idle and Slow lines, timings added for it, the screenshots. Fix
+the cause (a needless sleep, a search done again and again, a wait for something that already happened), not by
+shaving a constant, and check after the swap that the delay is gone.
+
 ## Input: never the real mouse or keyboard
 
 The bot plays the game in the background, unfocused, while the user keeps the mouse and keyboard. All input is window
@@ -35,6 +43,12 @@ the game's own `SetCursorPos`, `ClipCursor` and `SetForegroundWindow`; its guard
 an API that moves the real pointer, injects input or takes the focus (`SetCursorPos`, `SendInput`, `mouse_event`,
 `SetForegroundWindow`...): `NoRealInputTests` fails the build's tests on any. Something that seems to need the real
 mouse is done through the hook instead.
+
+Every unit she acts on (a monster, a warp, a door, a chest, an NPC, an item) is targeted through the game's memory: the
+unit is written in as the game's hovered unit while the click goes (`ClickTargets.Interact`), so the click lands on it
+wherever the cursor is and never misses. Never aim at a unit by screen position, or search the screen for it, when the
+hook is in; a new kind of target gets the same treatment. When such a click does nothing, the cause is the game's (where
+she stands, the unit's state), not the aim: find it, don't add screen searches.
 
 ## Commands
 
