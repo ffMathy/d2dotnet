@@ -194,6 +194,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     {
         Screenshot($"died in {death.Area}");
         Log($"Died in {death.Area}. Pressing Esc to come back in town.");
+        // What was round her (a death from 68% in two seconds in the Flayer Jungle, beside big beasts, said nothing).
+        try
+        {
+            Log($"Round her at her death: {Surroundings(death.Position)}");
+        }
+        catch (Exception)
+        {
+            // (Read while the game shows the death: nothing this time.)
+        }
         if (!ComeBackFromDeath() || reader.ReadMainPlayer() is not { } back)
             throw new BotStopped("Pressing Esc did not bring the character back.");
         WaitForArea(back.Area, seconds: 10);
@@ -1136,6 +1145,25 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>Walks along a path to <paramref name="target"/>, a few subtiles at a time, fighting on the way when asked.</summary>
     public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null)
     {
+        // (The overlay draws the way while she is on it: teleporting, she never walked a path, and the gold markers
+        // were never set; the violet hops went out 3 s after the last, at each fight or pick-up on the way.)
+        var outer = WalkingTo;
+        WalkingTo = target;
+        try
+        {
+            WalkToCore(grid, target, arriveWithin, fight, until);
+        }
+        finally
+        {
+            WalkingTo = outer;
+        }
+    }
+
+    /// <summary>Where <see cref="WalkTo"/> is taking her now; null when she is not on her way anywhere.</summary>
+    public Point? WalkingTo { get; private set; }
+
+    private void WalkToCore(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until)
+    {
         Step = $"walking to {target}";
         ClearCursor();
         ClosePanels();
@@ -1252,6 +1280,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 }
                 (_walkTarget, _walkPath) = (target, found);
                 var path = found ?? throw new Stuck($"No path from {Player().Position} to {target}.");
+                (Route, RouteAt) = (path, DateTime.UtcNow);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
                 if (Distance(path[^1], Player().Position) <= 3)
@@ -2829,6 +2858,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // When a big blow was last logged.
     private DateTime _bigBlowLogged = DateTime.MinValue;
 
+    // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
+    private string Surroundings(Point at) =>
+        "near: " + string.Join("; ", Enemies(at, 12).Take(10).Select(m =>
+            $"{m.Class} {m.Type} mods [{string.Join(",", m.Mods)}] mode {m.Mode} at {Distance(at, m.Position):F0}"))
+        + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => Distance(at, m.Position) <= 12)
+            .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {Distance(at, m.Position):F0}")) + ".";
+
     // The target's animation modes seen during a fight, in order (a river stalker's).
     private readonly List<uint> _modesSeen = [];
 
@@ -3792,11 +3828,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             && high - life >= 40 && DateTime.UtcNow - _bigBlowLogged > TimeSpan.FromSeconds(5))
         {
             _bigBlowLogged = DateTime.UtcNow;
-            Log($"Big blow: life {high}% -> {life}% within 2 s; states [{string.Join(", ", player.States)}]; near: "
-                + string.Join("; ", Enemies(player.Position, 12).Take(10).Select(m =>
-                    $"{m.Class} {m.Type} mods [{string.Join(",", m.Mods)}] mode {m.Mode} at {Distance(player.Position, m.Position):F0}"))
-                + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => Distance(player.Position, m.Position) <= 12)
-                    .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {Distance(player.Position, m.Position):F0}")) + ".");
+            Log($"Big blow: life {high}% -> {life}% within 2 s; states [{string.Join(", ", player.States)}]; {Surroundings(player.Position)}");
             Proof("big blow");
         }
         if ((_retreating && (life < leaveBelow || fallingFast && life < 60)) && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any()

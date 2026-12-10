@@ -83,7 +83,7 @@ internal sealed class ClassCombat : ICombat
     /// </summary>
     private bool MeteorFits(Bot bot, Monster? target)
     {
-        if (target is null)
+        if (target is null || MeteorBurning(bot))
             return false;
         var pack = bot.Enemies(target.Position, 5).ToList();
         if (pack.All(m => m.Id != target.Id))
@@ -133,7 +133,8 @@ internal sealed class ClassCombat : ICombat
         var height = bot.AimHeightFor(target);
         if (watch.ElapsedMilliseconds > 150)
             Bot.Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class}.");
-        MeteorOnHerself(bot, player);
+        if (!MeteorOnHerself(bot, player))
+            MeteorAtMercenary(bot, player);
         bot.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
@@ -204,9 +205,10 @@ internal sealed class ClassCombat : ICombat
     /// Monsters at arm's length (within 3, one not resisting fire almost fully): a Meteor at her own feet, at most one
     /// every 3 s. Her own Meteor does not hurt her, and those hitting her stand where it lands a second later.
     /// </summary>
-    private void MeteorOnHerself(Bot bot, MainPlayer player)
+    private bool MeteorOnHerself(Bot bot, MainPlayer player)
     {
         if (DateTime.UtcNow - _lastSelfMeteor < TimeSpan.FromSeconds(3)
+            || MeteorBurning(bot)
             || !bot.CanCast(player, SkillId.Meteor)
             // Not at a point or two: a level 1 Meteor hurts next to nothing, and its long cast stood her still beside
             // Blood Lords in the Worldstone Keep (100% to 24% in two seconds, again and again).
@@ -216,17 +218,51 @@ internal sealed class ClassCombat : ICombat
             || bot.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
             || (player.RightSkill != SkillId.Meteor && KeyFor(bot, SkillId.Meteor) is null)
             || bot.Enemies(player.Position, 3).Where(m => bot.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: > 0 } close)
-            return;
+            return false;
+        CastMeteor(bot, player, player.Position);
+        Bot.Log($"Meteor at her own feet: {string.Join(", ", close.Select(m => m.Class))} at arm's length.");
+        return true;
+    }
+
+    /// <summary>
+    /// A pack round her mercenary (three or more within 4 of him, not resisting fire almost fully, within 25 of her): a
+    /// Meteor in their midst, as at her own feet (it does not hurt him). At most one every 3 s, shared with hers.
+    /// </summary>
+    private bool MeteorAtMercenary(Bot bot, MainPlayer player)
+    {
+        if (DateTime.UtcNow - _lastSelfMeteor < TimeSpan.FromSeconds(3)
+            || MeteorBurning(bot)
+            || !bot.CanCast(player, SkillId.Meteor)
+            || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
+            || (player.RightSkill != SkillId.Meteor && KeyFor(bot, SkillId.Meteor) is null)
+            || bot.Reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && Bot.Distance(m.Position, player.Position) <= 25)
+                .MinBy(m => Bot.Distance(m.Position, player.Position)) is not { } mercenary
+            || bot.Enemies(mercenary.Position, 4).Where(m => bot.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: >= 3 } pack)
+            return false;
+        var centre = new Point((int)Math.Round(pack.Average(m => m.Position.X)), (int)Math.Round(pack.Average(m => m.Position.Y)));
+        CastMeteor(bot, player, centre);
+        Bot.Log($"Meteor at the mercenary's pack: {string.Join(", ", pack.Select(m => m.Class))} round him.");
+        return true;
+    }
+
+    private void CastMeteor(Bot bot, MainPlayer player, Point at)
+    {
         _lastSelfMeteor = DateTime.UtcNow;
         Select(bot, player, SkillId.Meteor);
-        bot.Aim(player.Position, player.Position, 0);
+        bot.Aim(player.Position, at, 0);
         bot.Input.RightClickStandingStill();
-        Bot.Log($"Meteor at her own feet: {string.Join(", ", close.Select(m => m.Class))} at arm's length.");
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
         var castBy = DateTime.UtcNow.AddMilliseconds(400);
         while (DateTime.UtcNow < castBy && bot.Player().IsIdle)
             Thread.Sleep(15);
     }
+
+    /// <summary>
+    /// A Meteor of hers still falling or burning on the ground (missiles.txt meteor, meteorcenter, meteorfire...; only
+    /// hers offline): one at a time, the next cast when its fire is out.
+    /// </summary>
+    private static bool MeteorBurning(Bot bot) =>
+        bot.Reader.ReadMissiles().Any(m => m.Name is { } name && name.StartsWith("meteor", StringComparison.OrdinalIgnoreCase));
 
     // How often a burst clicks to cast.
     private const int CastClickMs = 40;

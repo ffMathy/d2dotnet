@@ -360,14 +360,21 @@ Overlay.Status = () =>
     var gold = reader.ReadInventory();
     var stats = me.BaseStats;
     var act = game.Data.Levels.Find(me.Area)?.Act;
-    string[] builtIn = ["AttackSkill", "Kick", "Throw", "Unsummon", "ScrollOfIdentify", "TomeOfIdentify", "ScrollOfTownPortal", "TomeOfTownPortal"];
-    var skills = me.Skills.Where(k => k.Value.Level > 0 && !builtIn.Contains(k.Key.ToString()))
-        .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}");
-    // (One line: life and mana are bars; stats and skills left out, less to read.)
+    // The class's own skills with points, by skill tree (skilldesc SkillPage), as "skill|page|name|level" lines the
+    // overlay draws as a card of its own.
+    var skills = me.Skills.Where(k => k.Value.Level > 0)
+        .Select(k => (Skill: k.Key, k.Value.Level, Info: game.Data.Skills.Find(k.Key)))
+        .Where(k => k.Info is { CharacterClass.Length: > 0 } && game.Data.SkillDescriptions.Find(k.Info.Description) is { Page: > 0 })
+        .Select(k => (k.Skill, k.Level, Page: game.Data.SkillDescriptions.Find(k.Info!.Description)!.Page))
+        .OrderBy(k => k.Page).ThenByDescending(k => k.Level).ThenBy(k => k.Skill.ToString())
+        .Select(k => $"skill|{k.Page}|{k.Skill}|{k.Level}");
+    // (Short lines, one fact each: the panel is narrow, and one long line was cut off.)
     return
     [
-        $"Level {me.Level} · {me.Area}{(act is { } a ? $" ({a})" : "")} · {gold.Gold + gold.StashGold.Sum():N0} gold"
-        + $" · res {me.GetStat(StatId.FireResist) ?? 0}/{me.GetStat(StatId.ColdResist) ?? 0}/{me.GetStat(StatId.LightningResist) ?? 0}/{me.GetStat(StatId.PoisonResist) ?? 0}",
+        $"Level {me.Level} {me.Class} · {me.Area}{(act is { } a ? $" · {a}" : "")}",
+        $"{gold.Gold + gold.StashGold.Sum():N0} gold",
+        $"res|{me.GetStat(StatId.FireResist) ?? 0}|{me.GetStat(StatId.ColdResist) ?? 0}|{me.GetStat(StatId.LightningResist) ?? 0}|{me.GetStat(StatId.PoisonResist) ?? 0}",
+        .. skills,
     ];
 };
 // Where she stands and the monsters near her, in the client's pixels (monsters read 10 times a second at most).
@@ -422,7 +429,7 @@ Overlay.Vitals = () => reader.ReadMainPlayer() is { } me ? (me.LifePercent ?? 0,
 // The path walked now (set in the last 3 s), from the step nearest her on: in the client's pixels.
 Overlay.Route = () =>
 {
-    if (DateTime.UtcNow - bot.RouteAt > TimeSpan.FromSeconds(3) || bot.Route.Count < 2 || reader.ReadMainPlayer() is not { } me)
+    if ((bot.WalkingTo is null && DateTime.UtcNow - bot.RouteAt > TimeSpan.FromSeconds(3)) || bot.Route.Count < 2 || reader.ReadMainPlayer() is not { } me)
         return null;
     var path = bot.Route;
     var near = Enumerable.Range(0, path.Count).MinBy(i => Bot.Distance(path[i], me.Position));
@@ -432,7 +439,7 @@ Overlay.Route = () =>
 // The teleport path followed now (set in the last 3 s): where she stands, then each landing, in the client's pixels.
 Overlay.Teleports = () =>
 {
-    if (DateTime.UtcNow - bot.TeleportRouteAt > TimeSpan.FromSeconds(3) || bot.TeleportRoute.Count < 2 || reader.ReadMainPlayer() is not { } me)
+    if (bot.TeleportRoute.Count < 2 || (DateTime.UtcNow - bot.TeleportRouteAt > TimeSpan.FromSeconds(3) && !(bot.WalkingTo is { } going && Bot.Distance(bot.TeleportRoute[^1], going) <= 12)) || reader.ReadMainPlayer() is not { } me)
         return null;
     var (x, y, _, _) = window.ClientArea();
     return new[] { me.Position }.Concat(bot.TeleportRoute.Skip(1)).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();

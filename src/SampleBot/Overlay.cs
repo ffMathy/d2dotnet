@@ -448,7 +448,8 @@ internal static class Overlay
             DrawEnemies(g);
             DrawHalo(g);
             var top = DrawStrip(g, gold);
-            DrawChip(g, gold, top + 8);
+            var chipBottom = DrawChip(g, gold, top + 8);
+            DrawSkills(g, gold, chipBottom + 8);
             DrawEvents(g);
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
         }
@@ -462,8 +463,8 @@ internal static class Overlay
             using var shade = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, width, 30), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
             g.FillRectangle(shade, 0, 0, width, 30);
             using var title = new SolidBrush(gold);
-            g.DrawString(q.Act, _font, title, 12, 6);
-            var left = 12 + (int)g.MeasureString(q.Act, _font).Width + 10;
+            g.DrawString(Pretty(q.Act), _font, title, 12, 6);
+            var left = 12 + (int)g.MeasureString(Pretty(q.Act), _font).Width + 10;
             var right = width - 12;
             var segment = (right - left - 6 * (q.Done.Length - 1)) / q.Done.Length;
             var next = Array.IndexOf(q.Done, false);
@@ -477,41 +478,144 @@ internal static class Overlay
             return 30;
         }
 
-        // The chip: the quest, the step in short, life and mana side by side, the status line.
-        private void DrawChip(Graphics g, Color gold, int top)
+        // The chip: the quest, the step in short, life and mana side by side, then the character's facts one to a line
+        // (level and area, gold, resistances as four coloured figures), each cut short rather than wrapped.
+        private int DrawChip(Graphics g, Color gold, int top)
         {
-            const int pad = 10, width = 340;
-            var quest = _lines.Length > 0 ? _lines[0] : "";
+            const int pad = 12, width = 360;
+            var quest = Pretty(_lines.Length > 0 ? _lines[0] : "");
             var step = Short(_lines.Length > 1 ? _lines[1] : "");
-            var status = _statusCount > 0 && _lines.Length > 2 ? _lines[2] : "";
-            var height = pad + 22 + 20 + (_vitals is null ? 0 : 26) + (status.Length > 0 ? 18 : 0) + pad;
+            var status = _lines.Skip(2).Take(_statusCount).ToArray();
+            var facts = status.Where(l => !l.StartsWith("skill|") && !l.StartsWith("res|")).ToArray();
+            var resists = status.FirstOrDefault(l => l.StartsWith("res|"))?.Split('|').Skip(1).ToArray();
+            var height = pad + 24 + 22 + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + pad - 4;
             // (Right of the mercenary's portrait, which the game draws in the top left corner.)
             var box = new Rectangle(80, top, width, height);
-            using var back = new SolidBrush(Color.FromArgb(105, 12, 10, 8));
-            using var border = new Pen(Color.FromArgb(110, 140, 115, 70));
-            g.FillRectangle(back, box);
-            g.DrawRectangle(border, box);
+            Panel(g, box, gold);
             using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-            var y = top + pad;
+            var y = top + pad - 2;
+            var inner = width - 2 * pad;
             using (var brush = new SolidBrush(gold))
-                g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, width - 2 * pad, 22), format);
+                g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
+            y += 24;
+            g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, inner, 22), format);
             y += 22;
-            g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, width - 2 * pad, 20), format);
-            y += 20;
             if (_vitals is { } v)
             {
-                var half = (width - 2 * pad - 10) / 2;
-                Bar(g, box.X + pad, y + 6, half, 8, v.Life, Color.FromArgb(220, 196, 60, 60));
-                Bar(g, box.X + pad + half + 10, y + 6, half, 8, v.Mana, Color.FromArgb(220, 74, 100, 216));
-                y += 26;
+                var half = (inner - 10) / 2;
+                Bar(g, box.X + pad, y + 4, half, 13, v.Life, Color.FromArgb(225, 176, 40, 40), "Life");
+                Bar(g, box.X + pad + half + 10, y + 4, half, 13, v.Mana, Color.FromArgb(225, 52, 82, 200), "Mana");
+                y += 24;
             }
 
-            if (status.Length > 0)
+            using var blue = new SolidBrush(Color.FromArgb(200, 205, 240));
+            foreach (var fact in facts)
             {
-                using var blue = new SolidBrush(Color.FromArgb(170, 185, 230));
-                g.DrawString(status, _small, blue, new RectangleF(box.X + pad, y, width - 2 * pad, 18), format);
+                g.DrawString(Pretty(fact), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
+                y += 19;
+            }
+
+            if (resists is { Length: 4 })
+            {
+                // Fire, cold, lightning, poison: each in its colour, red when below 0 (Nightmare and Hell take them down).
+                Color[] colours = [Color.FromArgb(240, 130, 70), Color.FromArgb(120, 190, 255), Color.FromArgb(250, 225, 90), Color.FromArgb(120, 220, 100)];
+                string[] names = ["Fire", "Cold", "Light", "Poison"];
+                using var label = new SolidBrush(Color.FromArgb(160, 150, 130));
+                g.DrawString("Resist", _small, label, box.X + pad, y);
+                var x = box.X + pad + 62f;
+                for (var i = 0; i < 4; i++)
+                {
+                    var value = int.TryParse(resists[i], out var r) ? r : 0;
+                    using var ink = new SolidBrush(value < 0 ? Color.FromArgb(255, 90, 80) : colours[i]);
+                    var text = $"{names[i]} {value}";
+                    g.DrawString(text, _small, ink, x, y);
+                    x += Math.Max(68, g.MeasureString(text, _small).Width + 8);
+                }
+            }
+
+            return box.Bottom;
+        }
+
+        // The skill card under the chip: her class's skills with points, by tree (a heading each), every skill's level as
+        // a bar of 20 and its figure (past 20 with bonuses, the bar full and the figure gold).
+        private void DrawSkills(Graphics g, Color gold, int top)
+        {
+            var skills = _lines.Skip(2).Take(_statusCount).Where(l => l.StartsWith("skill|")).Select(l => l.Split('|'))
+                .Where(p => p.Length == 4 && int.TryParse(p[1], out _) && int.TryParse(p[3], out _))
+                .Select(p => (Page: int.Parse(p[1]), Name: Pretty(p[2]), Level: int.Parse(p[3]))).ToList();
+            if (skills.Count == 0)
+                return;
+            const int pad = 12, width = 360, row = 18, heading = 22;
+            var trees = skills.GroupBy(s => s.Page).ToList();
+            var height = pad + 22 + trees.Count * heading + skills.Count * row + pad - 4;
+            var box = new Rectangle(80, top, width, height);
+            Panel(g, box, gold);
+            using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+            var y = top + pad - 2f;
+            using (var brush = new SolidBrush(gold))
+                g.DrawString($"Skills · {skills.Sum(s => s.Level)} levels", _title, brush, box.X + pad, y);
+            y += 22;
+            using var nameInk = new SolidBrush(Color.FromArgb(235, 230, 215));
+            using var dim = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
+            foreach (var tree in trees)
+            {
+                var (treeName, colour) = Tree(_class, tree.Key);
+                using (var dot = new SolidBrush(colour))
+                {
+                    g.FillEllipse(dot, box.X + pad, y + 7, 7, 7);
+                    g.DrawString(treeName, _small, dot, box.X + pad + 12, y + 1);
+                }
+
+                using (var rule = new Pen(Color.FromArgb(60, colour), 1f))
+                    g.DrawLine(rule, box.X + pad + 12 + g.MeasureString(treeName, _small).Width + 4, y + 11, box.Right - pad, y + 11);
+                y += heading;
+                foreach (var (_, name, level) in tree)
+                {
+                    const int nameWidth = 150, figure = 30;
+                    g.DrawString(name, _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
+                    // Twenty segments, filled to the level.
+                    var barX = box.X + pad + nameWidth;
+                    var barWidth = width - 2 * pad - nameWidth - figure;
+                    var segment = (barWidth - 19 * 2) / 20f;
+                    using var fill = new SolidBrush(Color.FromArgb(level > 20 ? 240 : 210, colour));
+                    for (var i = 0; i < 20; i++)
+                        g.FillRectangle(i < level ? fill : dim, barX + i * (segment + 2), y + 6, segment, 7);
+                    using var ink = new SolidBrush(level >= 20 ? gold : Color.WhiteSmoke);
+                    var text = level.ToString();
+                    g.DrawString(text, _small, ink, box.Right - pad - g.MeasureString(text, _small).Width + 4, y);
+                    y += row;
+                }
             }
         }
+
+        // A tree's name and colour: the sorceress's by skilldesc SkillPage (1 fire, 2 lightning, 3 cold); other classes
+        // by number, in gold.
+        private static (string Name, Color Colour) Tree(string characterClass, int page) => (characterClass, page) switch
+        {
+            ("Sorceress", 1) => ("Fire", Color.FromArgb(240, 120, 60)),
+            ("Sorceress", 2) => ("Lightning", Color.FromArgb(250, 220, 90)),
+            ("Sorceress", 3) => ("Cold", Color.FromArgb(110, 185, 255)),
+            _ => ($"Tree {page}", Color.FromArgb(224, 184, 90)),
+        };
+
+        // The class, from the status's first line ("Level 54 Sorceress · ...").
+        private string _class => _lines.Skip(2).Take(_statusCount).FirstOrDefault() is { } first
+            && System.Text.RegularExpressions.Regex.Match(first, @"^Level \d+ (\w+)") is { Success: true } m ? m.Groups[1].Value : "";
+
+        // A dark panel with a thin gold edge and a brighter top line.
+        private static void Panel(Graphics g, Rectangle box, Color gold)
+        {
+            using var back = new System.Drawing.Drawing2D.LinearGradientBrush(box, Color.FromArgb(170, 16, 13, 10), Color.FromArgb(135, 8, 7, 6), 90f);
+            using var border = new Pen(Color.FromArgb(120, 150, 120, 70));
+            using var crest = new Pen(Color.FromArgb(200, gold), 2f);
+            g.FillRectangle(back, box);
+            g.DrawRectangle(border, box);
+            g.DrawLine(crest, box.X + 1, box.Y + 1, box.Right - 1, box.Y + 1);
+        }
+
+        // Names as words: "Act3KhalimsWill" -> "Act 3 Khalims Will", "FlayerJungle" -> "Flayer Jungle", "Act3" -> "Act 3".
+        private static string Pretty(string text) =>
+            System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ");
 
         // What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
         private static string Short(string step)
@@ -589,16 +693,20 @@ internal static class Overlay
             }
         }
 
-        // A bar filled to the percent, with the percent on it.
-        private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill)
+        // A bar filled to the percent, its label and percent on it.
+        private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill, string label)
         {
-            using var empty = new SolidBrush(Color.FromArgb(120, 30, 26, 22));
+            using var empty = new SolidBrush(Color.FromArgb(150, 30, 26, 22));
             using var full = new SolidBrush(fill);
+            using var edge = new Pen(Color.FromArgb(90, 200, 170, 110));
             g.FillRectangle(empty, x, y, width, height);
             g.FillRectangle(full, x, y, width * Math.Clamp(percent, 0, 100) / 100, height);
-            using var text = new SolidBrush(Color.FromArgb(230, 235, 225, 200));
-            using var font = new Font(_small.FontFamily, 7f);
-            g.DrawString($"{percent}%", font, text, x + 3, y - 2);
+            g.DrawRectangle(edge, x, y, width, height);
+            using var text = new SolidBrush(Color.FromArgb(240, 245, 238, 220));
+            using var font = new Font(_small.FontFamily, 8f);
+            g.DrawString(label, font, text, x + 4, y);
+            var percentText = $"{percent}%";
+            g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
         }
 
         // Where she is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
