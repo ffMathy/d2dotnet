@@ -1928,6 +1928,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         else
             Aim(start, point, aimHeight: 0);
         _lastCastStart = DateTime.UtcNow;
+        // (For a cast that does not move her: what was hovered when it went, and her modes while it was waited for: the
+        // High Council's lightning took her from 76% to 20% beside them after one such cast, and why it failed is open.)
+        var hovered = reader.ReadHover();
+        var modes = new List<string>();
         input.RightClick();
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
         // a walk then started over it.
@@ -1936,11 +1940,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         while (DateTime.UtcNow < deadline)
         {
             Thread.Sleep(60);
-            if (Distance(Player().Position, start) > 4)
+            var now = Player();
+            if (Distance(now.Position, start) > 4)
                 return true;
+            if (modes.Count == 0 || modes[^1] != now.Mode.ToString())
+                modes.Add(now.Mode.ToString());
         }
 
-        Log($"No Teleport: cast at {point} but she did not move (at {Player().Position}).");
+        Log($"No Teleport: cast at {point} but she did not move (at {Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
         return false;
     }
 
