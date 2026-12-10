@@ -592,6 +592,7 @@ internal sealed class QuestRunner(Bot bot)
         }
     }
     private AreaId? _levellingIn;
+    private readonly HashSet<(AreaId, int)> _drivenOutOnce = [];
 
     private void CountHardTry(IQuest quest)
     {
@@ -607,6 +608,14 @@ internal sealed class QuestRunner(Bot bot)
             var area = _levellingIn is { } levellingIn && bot.Data.Levels.Find(levellingIn)?.Act == bot.Data.Levels.Find(leveller.Area)?.Act
                 ? levellingIn
                 : leveller.Area;
+            // (The second time at the level: once is a trip to town to heal, not an area too hard. On the first each,
+            // she went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
+            if (_drivenOutOnce.Add((area, leveller.Level)))
+            {
+                Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}, the first time at level {leveller.Level}.");
+                return;
+            }
+
             if (_tooHardToLevel.Add((area, leveller.Level)) && SaveTooHardAnd())
                 Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
             return;
