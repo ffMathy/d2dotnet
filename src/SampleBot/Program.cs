@@ -373,6 +373,9 @@ Overlay.Status = () =>
     [
         $"Level {me.Level} {me.Class} · {me.Area}{(act is { } a ? $" · {a}" : "")}",
         $"{gold.Gold + gold.StashGold.Sum():N0} gold",
+        $"stats|{me.GetStat(StatId.Strength) ?? 0}|{me.BaseStats.GetValue(StatId.Strength) ?? 0}|{me.GetStat(StatId.Dexterity) ?? 0}|{me.BaseStats.GetValue(StatId.Dexterity) ?? 0}"
+        + $"|{me.GetStat(StatId.Vitality) ?? 0}|{me.BaseStats.GetValue(StatId.Vitality) ?? 0}|{me.GetStat(StatId.Energy) ?? 0}|{me.BaseStats.GetValue(StatId.Energy) ?? 0}"
+        + $"|{me.GetStat(StatId.StatPoints) ?? 0}|{me.GetStat(StatId.SkillPoints) ?? 0}",
         $"res|{me.GetStat(StatId.FireResist) ?? 0}|{me.GetStat(StatId.ColdResist) ?? 0}|{me.GetStat(StatId.LightningResist) ?? 0}|{me.GetStat(StatId.PoisonResist) ?? 0}",
         .. skills,
     ];

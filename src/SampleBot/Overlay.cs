@@ -487,9 +487,10 @@ internal static class Overlay
             var step = Short(StepLine);
             var why = WhyLine;
             var status = _lines.Skip(2).Take(_statusCount).ToArray();
-            var facts = status.Where(l => !l.StartsWith("skill|") && !l.StartsWith("res|")).ToArray();
+            var facts = status.Where(l => !l.StartsWith("skill|") && !l.StartsWith("res|") && !l.StartsWith("stats|")).ToArray();
+            var stats = status.FirstOrDefault(l => l.StartsWith("stats|"))?.Split('|').Skip(1).Select(v => int.TryParse(v, out var n) ? n : 0).ToArray();
             var resists = status.FirstOrDefault(l => l.StartsWith("res|"))?.Split('|').Skip(1).ToArray();
-            var height = pad + 24 + 22 + WhyHeight + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + pad - 4;
+            var height = pad + 24 + 22 + WhyHeight + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + (stats is { Length: 10 } ? 22 + (stats[8] + stats[9] > 0 ? 19 : 0) : 0) + pad - 4;
             // (Right of the mercenary's portrait, which the game draws in the top left corner.)
             var box = new Rectangle(80, top, width, height);
             Panel(g, box, gold);
@@ -522,6 +523,39 @@ internal static class Overlay
             {
                 g.DrawString(Pretty(fact), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
                 y += 19;
+            }
+
+            if (stats is { Length: 10 })
+            {
+                // Strength, dexterity, vitality, energy as the character screen has them (gear counted), what gear adds in
+                // green; then any points not spent yet.
+                string[] names = ["Str", "Dex", "Vit", "Ene"];
+                var x = box.X + pad + 0f;
+                using var label = new SolidBrush(Color.FromArgb(225, 215, 190));
+                using var added = new SolidBrush(Color.FromArgb(120, 220, 100));
+                for (var i = 0; i < 4; i++)
+                {
+                    var (all, basic) = (stats[2 * i], stats[2 * i + 1]);
+                    var text = $"{names[i]} {all}";
+                    g.DrawString(text, _small, label, x, y);
+                    var w = g.MeasureString(text, _small).Width;
+                    if (all > basic)
+                    {
+                        var plus = $"+{all - basic}";
+                        g.DrawString(plus, _small, added, x + w - 4, y);
+                        w += g.MeasureString(plus, _small).Width - 4;
+                    }
+
+                    x += Math.Max(82, w + 6);
+                }
+
+                y += 22;
+                if (stats[8] + stats[9] > 0)
+                {
+                    using var gold2 = new SolidBrush(gold);
+                    g.DrawString($"Unspent: {stats[8]} stat, {stats[9]} skill points", _small, gold2, box.X + pad, y);
+                    y += 19;
+                }
             }
 
             if (resists is { Length: 4 })

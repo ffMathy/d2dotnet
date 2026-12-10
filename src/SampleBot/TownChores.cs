@@ -137,12 +137,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 if (BuyMissingGear())
                     WearUpgrades();
             // With gold to spare, the shops looked over now and then for something better to wear.
-            using var shopping = Bot.Because("gold to spare: the shops looked over for something better to wear");
-            if (InspectShops())
-            {
-                WearUpgrades();
-                GearMercenary();
-            }
+            using (Bot.Because("gold to spare: the shops looked over for something better to wear"))
+                if (InspectShops())
+                {
+                    WearUpgrades();
+                    GearMercenary();
+                }
 
             // A base wanted for a runeword whose runes she has all of, and none here: every reached town's shops looked over
             // for it (every act's), now and then.
