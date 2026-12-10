@@ -1421,8 +1421,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var swapped = Carried().Where(i => StashPanel.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
         toSell.AddRange(swapped);
         // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
-        // her armour could not come off for Charsi's imbue, nor a big item be picked up.)
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0))
+        // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the
+        // block was free at the selling, and the potions bought after it filled it.)
+        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0))
             return;
 
         var vendor = bot.Town switch
