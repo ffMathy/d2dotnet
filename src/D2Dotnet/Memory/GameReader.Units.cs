@@ -43,7 +43,7 @@ public sealed partial class GameReader
     /// The living monsters, NPCs, mercenaries and summons of the monster unit table, nearest to the player first.
     /// Critters, town folk, traps and similar units are left out unless they give experience.
     /// </summary>
-    public IReadOnlyList<Monster> ReadMonsters() => ReadMonsterTable(PlayerPosition(), ReadHover()).Living;
+    public IReadOnlyList<Monster> ReadMonsters() => Observed("Monsters", ReadMonsterTable(PlayerPosition(), ReadHover()).Living);
 
     /// <summary>
     /// Every unit of the monster unit table, unfiltered (town folk, critters and traps too), with its class id as the
@@ -88,10 +88,10 @@ public sealed partial class GameReader
     }
 
     /// <summary>The dead monsters of the monster unit table, nearest to the player first, with the same exclusions as <see cref="ReadMonsters"/>.</summary>
-    public IReadOnlyList<Monster> ReadCorpses() => ReadMonsterTable(PlayerPosition(), ReadHover()).Dead;
+    public IReadOnlyList<Monster> ReadCorpses() => Observed("Corpses", ReadMonsterTable(PlayerPosition(), ReadHover()).Dead);
 
     /// <summary>The objects (unit type 2) of the object unit table, nearest to the player first.</summary>
-    public IReadOnlyList<GameObject> ReadObjects() => ReadObjects(PlayerPosition(), ReadHover());
+    public IReadOnlyList<GameObject> ReadObjects() => Observed("Objects", ReadObjects(PlayerPosition(), ReadHover()));
 
     /// <summary>
     /// The missiles in the game (bolts in flight, fire on the ground), nearest the player first; each named from
@@ -125,7 +125,7 @@ public sealed partial class GameReader
             }
         }
 
-        return NearestFirst(missiles, m => m.Position, PlayerPosition());
+        return Observed("Missiles", NearestFirst(missiles, m => m.Position, PlayerPosition()));
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public sealed partial class GameReader
             }
         }
 
-        return NearestFirst(warps, w => w.Position, origin);
+        return Observed("Warps", NearestFirst(warps, w => w.Position, origin));
     }
 
     private Point PlayerPosition() => ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer)?.Position ?? default;

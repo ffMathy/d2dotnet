@@ -63,6 +63,19 @@ public sealed partial class GameReader
         Offsets = offsets;
     }
 
+    /// <summary>
+    /// What sees each part of the game state read through the public reads (a recorder), or null. Set it before the
+    /// reads to observe; it is called on the reading thread (see <see cref="IGameReadObserver"/>).
+    /// </summary>
+    public IGameReadObserver? Observer { get; set; }
+
+    // Hands a part read to the observer, if any, and returns it.
+    private T Observed<T>(string read, T value)
+    {
+        Observer?.Observed(read, value);
+        return value;
+    }
+
     /// <summary>The game process.</summary>
     public GameProcess Process { get; }
 
@@ -88,7 +101,7 @@ public sealed partial class GameReader
         var isOnline = IsOnline();
         var corpse = players.FirstOrDefault(p => p.IsCorpse);
 
-        return new GameSnapshot
+        return Observed("Snapshot", new GameSnapshot
         {
             Player = player,
             Map = map,
@@ -112,7 +125,7 @@ public sealed partial class GameReader
             IsInLobby = IsShown(widgets, LobbyPanel),
             IsInCharacterSelection = IsShown(widgets, CharacterSelectPanel),
             IsInCharacterCreation = IsShown(widgets, CharacterCreatePanel),
-        };
+        });
     }
 
     /// <summary>
@@ -129,8 +142,8 @@ public sealed partial class GameReader
         Span<byte> hover = stackalloc byte[12];
         Process.TryRead(Module(Offsets.Hover), hover);
         if (BitConverter.ToUInt16(hover) == 0)
-            return null;
-        return new HoveredUnit((UnitType)BitConverter.ToUInt32(hover[0x04..]), new UnitId(BitConverter.ToUInt32(hover[0x08..])));
+            return Observed<HoveredUnit?>("Hover", null);
+        return Observed<HoveredUnit?>("Hover", new HoveredUnit((UnitType)BitConverter.ToUInt32(hover[0x04..]), new UnitId(BitConverter.ToUInt32(hover[0x08..]))));
     }
 
     /// <summary>The open panels.</summary>
@@ -140,7 +153,7 @@ public sealed partial class GameReader
         // flag at the offset itself); the panels kept their order. Observed in a running game: the inventory, automap and
         // waypoint panels set bytes 0x01, 0x0A and 0x13, the quest log 0x0E, and the loading screen 0x168 (d2go 0x16C).
         var buffer = Process.ReadBytes(unchecked(Module(Offsets.UI) - UIFlagsBefore), 0x16D);
-        return new OpenMenus
+        return Observed("Menus", new OpenMenus
         {
             Inventory = buffer[0x01] != 0,
             LoadingScreen = buffer[0x168] != 0, // d2go 0x16C; set during the loading screens of a running game
@@ -156,7 +169,7 @@ public sealed partial class GameReader
             SkillSelect = buffer[0x03] != 0,
             Anvil = buffer[0x0D] != 0,
             QuestLog = buffer[0x0E] != 0, // observed in Reign of the Warlock: set while the quest log is open
-        };
+        });
     }
 
     /// <summary>

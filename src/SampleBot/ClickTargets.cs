@@ -104,6 +104,7 @@ internal sealed class ClickTargets(Bot bot)
         BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
         BitConverter.TryWriteBytes(record.AsSpan(4), (uint)type);
         BitConverter.TryWriteBytes(record.AsSpan(8), id.Value);
+        (bot.Input as RecordedGameInput)?.Targeted(type, id);
         using var stop = new CancellationTokenSource();
         var writer = Task.Run(() =>
         {

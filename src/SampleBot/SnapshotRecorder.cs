@@ -1,0 +1,408 @@
+using System.Buffers;
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using System.Threading.Channels;
+using D2Dotnet;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+
+/// <summary>
+/// Writes down what the bot read of the game and every input it sent, as JSON lines under
+/// %LOCALAPPDATA%\D2Dotnet\recordings (one file a run), so the decisions it took can be replayed in tests
+/// (<see cref="SnapshotRecording"/>). Turned on by <c>--record</c>.
+/// </summary>
+/// <remarks>
+/// The bot's threads only hand the values over: they go into a bounded channel, and a background thread of its own
+/// serializes and writes them, so the bot never waits for the disk. A full channel drops what comes (counted, and the
+/// count written down) rather than hold the bot up. A part read again unchanged is not written again (the overlay reads
+/// her life ten times a second). Recordings older than two days are deleted, and all of them stay within
+/// <see cref="Budget"/> (the oldest go first); a recording that reaches it stops.
+/// </remarks>
+internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
+{
+    /// <summary>The most the recordings may take on disk: 1 GB, a rolling window (as the screenshots).</summary>
+    public const long Budget = 1L << 30;
+
+    /// <summary>Where the recordings go.</summary>
+    public static string Folder { get; } =
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "recordings");
+
+    // A read or an input handed over, with when and on which thread.
+    private readonly record struct Entry(long Timestamp, int Thread, string? Read, object? Value, RecordedInput? Input);
+
+    private readonly Channel<Entry> _channel;
+    private readonly Stream _file;
+    private readonly Thread _drain;
+    private readonly long _started = Stopwatch.GetTimestamp();
+    private readonly Dictionary<string, byte[]> _last = new(StringComparer.Ordinal);
+    private readonly ArrayBufferWriter<byte> _buffer = new(64 * 1024);
+    private readonly Utf8JsonWriter _json;
+    private readonly long _budget;
+    private long _dropped, _droppedWritten, _written, _lines, _unchanged;
+    private bool _full;
+
+    /// <summary>The file written.</summary>
+    public string Path { get; }
+
+    /// <summary>A recorder writing to <paramref name="path"/>, at most <paramref name="budget"/> bytes.</summary>
+    public SnapshotRecorder(string path, long budget = Budget, int capacity = 16384)
+    {
+        Path = path;
+        _budget = budget;
+        _channel = Channel.CreateBounded<Entry>(
+            new BoundedChannelOptions(capacity) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true },
+            _ => Interlocked.Increment(ref _dropped));
+        _file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16);
+        _json = new Utf8JsonWriter(_buffer);
+        WriteLine(w =>
+        {
+            w.WriteNumber("recording", 1);
+            w.WriteString("started", DateTime.UtcNow);
+        });
+        _drain = new Thread(Drain) { IsBackground = true, Name = "SnapshotRecorder", Priority = ThreadPriority.BelowNormal };
+        _drain.Start();
+    }
+
+    /// <summary>
+    /// Starts recording what <paramref name="reader"/> reads, in a new file of <see cref="Folder"/> (old recordings
+    /// deleted first, see the remarks).
+    /// </summary>
+    public static SnapshotRecorder Start(GameReader reader)
+    {
+        Directory.CreateDirectory(Folder);
+        Tidy();
+        var recorder = new SnapshotRecorder(System.IO.Path.Combine(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}.jsonl"));
+        reader.Observer = recorder;
+        return recorder;
+    }
+
+    // Recordings older than two days go, then the oldest until the rest are within half the budget (the new one gets the other half).
+    private static void Tidy()
+    {
+        var files = new DirectoryInfo(Folder).GetFiles("*.jsonl").OrderBy(f => f.LastWriteTimeUtc).ToList();
+        var total = files.Sum(f => f.Length);
+        foreach (var file in files)
+        {
+            if (file.LastWriteTimeUtc >= DateTime.UtcNow.AddDays(-2) && total <= Budget / 2)
+                break;
+            total -= file.Length;
+            try
+            {
+                file.Delete();
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    /// <summary>How many lines were written, how many reads were left out as unchanged, and how many were dropped.</summary>
+    public (long Lines, long Unchanged, long Dropped) Counts => (Interlocked.Read(ref _lines), Interlocked.Read(ref _unchanged), Interlocked.Read(ref _dropped));
+
+    /// <inheritdoc/>
+    public void Observed(string read, object? value) =>
+        _channel.Writer.TryWrite(new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, read, value, null));
+
+    /// <summary>An input sent to the game.</summary>
+    public void Sent(RecordedInput input) =>
+        _channel.Writer.TryWrite(new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, null, null, input));
+
+    private void Drain()
+    {
+        var reader = _channel.Reader;
+        while (reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
+        {
+            while (reader.TryRead(out var entry))
+                Write(entry);
+            var dropped = Interlocked.Read(ref _dropped);
+            if (dropped != _droppedWritten)
+            {
+                var more = dropped - _droppedWritten;
+                _droppedWritten = dropped;
+                WriteLine(w =>
+                {
+                    w.WriteNumber("t", Seconds(Stopwatch.GetTimestamp()));
+                    w.WriteNumber("dropped", more);
+                });
+            }
+
+            _file.Flush();
+        }
+    }
+
+    private double Seconds(long timestamp) => Math.Round(Stopwatch.GetElapsedTime(_started, timestamp).TotalSeconds, 3);
+
+    private void Write(Entry entry)
+    {
+        if (entry.Read is { } read)
+        {
+            if (!SnapshotRecording.Types.TryGetValue(read, out var type))
+                return;
+            _buffer.ResetWrittenCount();
+            _json.Reset(_buffer);
+            JsonSerializer.Serialize(_json, entry.Value, type);
+            _json.Flush();
+            var value = _buffer.WrittenSpan;
+            if (_last.TryGetValue(read, out var last) && value.SequenceEqual(last))
+            {
+                Interlocked.Increment(ref _unchanged);
+                return;
+            }
+
+            var bytes = value.ToArray();
+            _last[read] = bytes;
+            WriteLine(w =>
+            {
+                w.WriteNumber("t", Seconds(entry.Timestamp));
+                w.WriteNumber("th", entry.Thread);
+                w.WriteString("read", read);
+                w.WritePropertyName("value");
+                w.WriteRawValue(bytes, skipInputValidation: true);
+            });
+        }
+        else if (entry.Input is { } input)
+        {
+            WriteLine(w =>
+            {
+                w.WriteNumber("t", Seconds(entry.Timestamp));
+                w.WriteNumber("th", entry.Thread);
+                w.WriteString("input", input.Input);
+                if (input.At is { } at)
+                {
+                    w.WriteStartArray("at");
+                    w.WriteNumberValue(at.X);
+                    w.WriteNumberValue(at.Y);
+                    w.WriteEndArray();
+                }
+
+                if (input.Key is { } key)
+                    w.WriteNumber("key", key);
+                if (input.Text is { } text)
+                    w.WriteString("text", text);
+                if (input.Unit is { } unit)
+                {
+                    w.WriteNumber("unitType", (uint)unit.Type);
+                    w.WriteNumber("unit", unit.Id.Value);
+                }
+            });
+        }
+    }
+
+    // One JSON object on a line of its own; nothing more once the budget is reached.
+    private void WriteLine(Action<Utf8JsonWriter> write)
+    {
+        if (_full)
+            return;
+        var line = new ArrayBufferWriter<byte>(256);
+        using (var w = new Utf8JsonWriter(line))
+        {
+            w.WriteStartObject();
+            write(w);
+            w.WriteEndObject();
+        }
+
+        if (_written + line.WrittenCount + 1 > _budget)
+        {
+            _full = true;
+            Bot.Log($"The recording {Path} reached {_budget / (1 << 20)} MB: nothing more is written to it.");
+            return;
+        }
+
+        _file.Write(line.WrittenSpan);
+        _file.WriteByte((byte)'\n');
+        _written += line.WrittenCount + 1;
+        Interlocked.Increment(ref _lines);
+    }
+
+    /// <summary>Writes what is still in the channel, and closes the file.</summary>
+    public void Dispose()
+    {
+        _channel.Writer.TryComplete();
+        _drain.Join(TimeSpan.FromSeconds(5));
+        _file.Dispose();
+        _json.Dispose();
+    }
+}
+
+/// <summary>An input sent to the game, as a recording holds it: what (the <see cref="IGameInput"/> member), where it aimed, the key, the text, and the unit made the hovered one.</summary>
+internal sealed record RecordedInput(string Input, (int X, int Y)? At = null, int? Key = null, string? Text = null, HoveredUnit? Unit = null);
+
+/// <summary>A line of a recording: a part of the game state read, an input sent, or a count of entries dropped.</summary>
+/// <param name="Seconds">When, in seconds from the recording's start.</param>
+/// <param name="Thread">The managed thread that read or sent (0 for a count of dropped entries).</param>
+internal abstract record RecordedEntry(double Seconds, int Thread);
+
+/// <summary>A part of the game state read (see <see cref="IGameReadObserver.Observed"/> for the names), as it was read.</summary>
+internal sealed record RecordedRead(double Seconds, int Thread, string Read, object? Value) : RecordedEntry(Seconds, Thread);
+
+/// <summary>An input sent.</summary>
+internal sealed record RecordedSend(double Seconds, int Thread, RecordedInput Input) : RecordedEntry(Seconds, Thread);
+
+/// <summary>Entries dropped because the channel was full.</summary>
+internal sealed record RecordedDrop(double Seconds, long Count) : RecordedEntry(Seconds, 0);
+
+/// <summary>Reads the recordings <see cref="SnapshotRecorder"/> writes.</summary>
+internal static class SnapshotRecording
+{
+    /// <summary>The type each part read is written as, by the name the reader gives it.</summary>
+    public static IReadOnlyDictionary<string, JsonTypeInfo> Types { get; } = new Dictionary<string, JsonTypeInfo>(StringComparer.Ordinal)
+    {
+        ["Snapshot"] = RecordingJson.Default.GameSnapshot,
+        ["MainPlayer"] = RecordingJson.Default.MainPlayer,
+        ["Players"] = RecordingJson.Default.IReadOnlyListPlayerUnit,
+        ["Monsters"] = RecordingJson.Default.IReadOnlyListMonster,
+        ["Corpses"] = RecordingJson.Default.IReadOnlyListMonster,
+        ["Objects"] = RecordingJson.Default.IReadOnlyListGameObject,
+        ["Missiles"] = RecordingJson.Default.IReadOnlyListMissile,
+        ["Warps"] = RecordingJson.Default.IReadOnlyListLevelWarp,
+        ["Inventory"] = RecordingJson.Default.Inventory,
+        ["Party"] = RecordingJson.Default.IReadOnlyListPartyMember,
+        ["Hover"] = RecordingJson.Default.NullableHoveredUnit,
+        ["Menus"] = RecordingJson.Default.OpenMenus,
+        ["Widgets"] = RecordingJson.Default.IReadOnlyDictionaryStringWidget,
+        ["Quests"] = RecordingJson.Default.IReadOnlyDictionaryQuestIdQuestStatus,
+        ["KeyBindings"] = RecordingJson.Default.KeyBindings,
+        ["Map"] = RecordingJson.Default.NullableMapContext,
+    };
+
+    /// <summary>
+    /// The entries of the recording at <paramref name="path"/>, in order. A last line cut short (the bot stopped while
+    /// it was written) is left out; reads of parts not known here are skipped.
+    /// </summary>
+    public static IEnumerable<RecordedEntry> Read(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var lines = new StreamReader(stream, Encoding.UTF8);
+        while (lines.ReadLine() is { } line)
+        {
+            if (line.Length == 0)
+                continue;
+            JsonDocument document;
+            try
+            {
+                document = JsonDocument.Parse(line);
+            }
+            catch (JsonException) when (lines.EndOfStream)
+            {
+                yield break;
+            }
+
+            using (document)
+            {
+                if (Parse(document.RootElement) is { } entry)
+                    yield return entry;
+            }
+        }
+    }
+
+    private static RecordedEntry? Parse(JsonElement line)
+    {
+        var seconds = line.TryGetProperty("t", out var t) ? t.GetDouble() : 0;
+        var thread = line.TryGetProperty("th", out var th) ? th.GetInt32() : 0;
+        if (line.TryGetProperty("read", out var read))
+        {
+            var name = read.GetString()!;
+            return Types.TryGetValue(name, out var type)
+                ? new RecordedRead(seconds, thread, name, line.GetProperty("value").Deserialize(type))
+                : null;
+        }
+
+        if (line.TryGetProperty("input", out var input))
+        {
+            (int, int)? at = line.TryGetProperty("at", out var a) ? (a[0].GetInt32(), a[1].GetInt32()) : null;
+            int? key = line.TryGetProperty("key", out var k) ? k.GetInt32() : null;
+            var text = line.TryGetProperty("text", out var x) ? x.GetString() : null;
+            HoveredUnit? unit = line.TryGetProperty("unit", out var u)
+                ? new HoveredUnit((UnitType)line.GetProperty("unitType").GetUInt32(), new UnitId(u.GetUInt32()))
+                : null;
+            return new RecordedSend(seconds, thread, new RecordedInput(input.GetString()!, at, key, text, unit));
+        }
+
+        if (line.TryGetProperty("dropped", out var dropped))
+            return new RecordedDrop(seconds, dropped.GetInt64());
+        return null; // the header
+    }
+}
+
+/// <summary>
+/// The JSON of the recordings, generated at build time (no reflection). Properties computed from others are not
+/// written (they are computed again when read back).
+/// </summary>
+[JsonSourceGenerationOptions(IgnoreReadOnlyProperties = true, Converters = [typeof(StatListConverter), typeof(NuintConverter)])]
+[JsonSerializable(typeof(GameSnapshot))]
+[JsonSerializable(typeof(MainPlayer))]
+[JsonSerializable(typeof(IReadOnlyList<PlayerUnit>))]
+[JsonSerializable(typeof(IReadOnlyList<Monster>))]
+[JsonSerializable(typeof(IReadOnlyList<GameObject>))]
+[JsonSerializable(typeof(IReadOnlyList<Missile>))]
+[JsonSerializable(typeof(IReadOnlyList<LevelWarp>))]
+[JsonSerializable(typeof(Inventory))]
+[JsonSerializable(typeof(IReadOnlyList<PartyMember>))]
+[JsonSerializable(typeof(HoveredUnit?))]
+[JsonSerializable(typeof(OpenMenus))]
+[JsonSerializable(typeof(IReadOnlyDictionary<string, Widget>))]
+[JsonSerializable(typeof(IReadOnlyDictionary<QuestId, QuestStatus>))]
+[JsonSerializable(typeof(KeyBindings))]
+[JsonSerializable(typeof(MapContext?))]
+internal sealed partial class RecordingJson : JsonSerializerContext;
+
+/// <summary>A <see cref="StatList"/> as an array of <c>[stat, value]</c>, or <c>[stat, value, layer]</c> for a layer other than 0.</summary>
+internal sealed class StatListConverter : JsonConverter<StatList>
+{
+    public override StatList Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray)
+            throw new JsonException("A stat list is an array.");
+        var stats = new List<Stat>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartArray)
+                throw new JsonException("A stat is an array.");
+            reader.Read();
+            var id = (StatId)reader.GetInt32();
+            reader.Read();
+            var value = reader.GetInt32();
+            reader.Read();
+            ushort layer = 0;
+            if (reader.TokenType == JsonTokenType.Number)
+            {
+                layer = reader.GetUInt16();
+                reader.Read();
+            }
+
+            if (reader.TokenType != JsonTokenType.EndArray)
+                throw new JsonException("A stat has two or three numbers.");
+            stats.Add(new Stat(id, value, layer));
+        }
+
+        return stats.Count == 0 ? StatList.Empty : new StatList(stats);
+    }
+
+    public override void Write(Utf8JsonWriter writer, StatList value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        foreach (var stat in value)
+        {
+            writer.WriteStartArray();
+            writer.WriteNumberValue((int)stat.Id);
+            writer.WriteNumberValue(stat.Value);
+            if (stat.Layer != 0)
+                writer.WriteNumberValue(stat.Layer);
+            writer.WriteEndArray();
+        }
+
+        writer.WriteEndArray();
+    }
+}
+
+/// <summary>An address (a player unit's) as a number.</summary>
+internal sealed class NuintConverter : JsonConverter<nuint>
+{
+    public override nuint Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => (nuint)reader.GetUInt64();
+
+    public override void Write(Utf8JsonWriter writer, nuint value, JsonSerializerOptions options) => writer.WriteNumberValue((ulong)value);
+}

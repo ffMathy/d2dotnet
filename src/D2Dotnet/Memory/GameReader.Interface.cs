@@ -53,7 +53,7 @@ public sealed partial class GameReader
     /// The game does not update a member's area and position while they are in town, so a member that is also a player
     /// unit of the game, with the same name, takes them from that unit.
     /// </remarks>
-    public IReadOnlyList<PartyMember> ReadParty() => ReadParty(ReadPlayers(null));
+    public IReadOnlyList<PartyMember> ReadParty() => Observed("Party", ReadParty(ReadPlayers(null)));
 
     internal IReadOnlyList<PartyMember> ReadParty(IReadOnlyList<PlayerUnit> players)
     {
@@ -93,7 +93,7 @@ public sealed partial class GameReader
     public IReadOnlyDictionary<QuestId, QuestStatus> ReadQuests()
     {
         var buffer = Process.ReadPointer(Process.ReadPointer(Module(QuestsAddress)));
-        return ParseQuests(Process.ReadBytes(buffer, 84).AsSpan(2));
+        return Observed("Quests", ParseQuests(Process.ReadBytes(buffer, 84).AsSpan(2)));
     }
 
     /// <summary>The status of every quest from the quest words (the quest buffer after its first 2 bytes, 82 bytes or more).</summary>
@@ -148,7 +148,7 @@ public sealed partial class GameReader
         for (var i = 0; i < belt.Length; i++)
             belt[i] = KB(blob, 0x1b8 + (i * 0x14), 0x1b9 + (i * 0x14), 0x1c2 + (i * 0x14), 0x1c3 + (i * 0x14));
 
-        return new KeyBindings
+        return Observed("KeyBindings", new KeyBindings
         {
             CharacterScreen = KB(blob, 0x00, 0x01, 0xa, 0xb),
             Inventory = KB(blob, 0x14, 0x15, 0x1e, 0x1f),
@@ -191,7 +191,7 @@ public sealed partial class GameReader
             ClearMessages = KB(blob, 0x320, 0x321, 0x32a, 0x32b),
             Zoom = KB(blob, 0x474, 0x475, 0x47e, 0x47f),
             LegacyToggle = KB(blob, 0x488, 0x489, 0x492, 0x493),
-        };
+        });
     }
 
     // The two keys of a binding: bytes a and b, then c and d, of the blob.
@@ -207,7 +207,7 @@ public sealed partial class GameReader
         var widgets = new Dictionary<string, Widget>(StringComparer.Ordinal);
         var panelManager = Process.ReadPointer(Module(Offsets.PanelManager));
         if (ReadWidgetContainer(panelManager, full: true) is not { } container || container.ChildCount > MaxListLength)
-            return Freeze(widgets);
+            return Observed("Widgets", Freeze(widgets));
 
         for (var i = 0u; i < container.ChildCount; i++)
         {
@@ -216,7 +216,7 @@ public sealed partial class GameReader
                 widgets[w.Widget.Name] = w.Widget;
         }
 
-        return Freeze(widgets);
+        return Observed("Widgets", Freeze(widgets));
     }
 
     /// <summary>True when the widget <paramref name="name"/> is active and visible.</summary>

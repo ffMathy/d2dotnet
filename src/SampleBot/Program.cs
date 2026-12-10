@@ -6,6 +6,8 @@
 //   --new-game     saves and exits, and starts a new game on Normal with the same character.
 //   --town         goes to town and does the town chores: stash gold, identify, wear upgrades, sell, buy potions.
 //   --screenshot   saves a picture of the game window (also taken when the bot is stuck, gives up, dies or stops).
+//   --record       writes down what the bot reads of the game and the input it sends, as JSON lines under
+//                  %LOCALAPPDATA%\D2Dotnet\recordings, for replaying in tests (SnapshotRecorder).
 // The clicks and keys are sent to the game window, so the game can be in the background and unfocused, and the game is
 // told the aim and Shift by hooks of GetCursorPos and GetKeyState in it: the mouse pointer is never moved.
 // Press End to stop the bot.
@@ -30,7 +32,8 @@ var town = args.Contains("--town");
 var walls = args.Contains("--walls");
 var trail = args.Contains("--trail");
 var questLog = args.Contains("--quest-log");
-args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log" or "--test-character-selection"))];
+var recording = args.Contains("--record");
+args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log" or "--record" or "--test-character-selection"))];
 var installPath = args.Length > 0 ? args[0] : @"C:\Program Files (x86)\Diablo II Resurrected";
 using var game = GameInstall.Open(installPath);
 StashPanel.LoadSlots(game.Files.ReadFile("data/global/ui/layouts/bankexpansionlayouthd.json"));
@@ -225,6 +228,9 @@ if (!planOnly && !GameLauncher.IsRunning())
 
 using var process = GameProcess.Attach();
 var reader = new GameReader(process, game.Data, OffsetCache.LoadOrScan(process));
+using var recorder = recording ? SnapshotRecorder.Start(reader) : null;
+if (recorder is not null)
+    Bot.Log($"Recording what is read of the game and the input sent to {recorder.Path}.");
 foreach (var missing in reader.Offsets.Missing)
     Console.Error.WriteLine($"warning: the {missing} offset was not found in this game build; what depends on it is unavailable.");
 
@@ -344,6 +350,8 @@ if (reader.IsOnline() || !SavedCharacters.IsOffline(reader.ReadMainPlayer()?.Nam
 
 var window = GameWindow.Of(process.ProcessId);
 IGameInput input = new BackgroundInput(window, hook);
+if (recorder is not null)
+    input = new RecordedGameInput(input, recorder);
 var bot = new Bot(reader, game.Data, game.Maps, window, input);
 var quests = new QuestRunner(bot);
 bot.StartWatchdog();

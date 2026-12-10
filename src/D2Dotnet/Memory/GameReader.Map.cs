@@ -25,7 +25,7 @@ public sealed partial class GameReader
     /// the difficulty is not one the game has.
     /// </summary>
     public MapContext? ReadMapContext() =>
-        ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMapContext(unit) : null;
+        Observed("Map", ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMapContext(unit) : null);
 
     internal MapContext? ReadMapContext(PlayerUnit player)
     {

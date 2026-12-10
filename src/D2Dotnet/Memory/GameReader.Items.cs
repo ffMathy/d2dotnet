@@ -23,7 +23,7 @@ public sealed partial class GameReader
     public Inventory ReadInventory()
     {
         var hover = ReadHover();
-        return ReadInventory(ReadPlayers(hover), hover);
+        return Observed("Inventory", ReadInventory(ReadPlayers(hover), hover));
     }
 
     /// <summary>
