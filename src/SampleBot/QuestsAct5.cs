@@ -224,7 +224,7 @@ internal sealed class EveOfDestructionQuest : IQuest
             // The waves come out before the throne: fought there until Baal has gone through his portal.
             var until = DateTime.UtcNow.AddMinutes(12);
             var lastFight = DateTime.UtcNow;
-            var lastState = 0;
+            var lastInputs = Bot.InputCount;
             // (Kept over a trip to town and back, within a quarter of an hour: the same game's waves.)
             var wavesBegun = DateTime.UtcNow - _wavesBegunAt < TimeSpan.FromMinutes(15);
             while (!PortalOpen() && DateTime.UtcNow < until)
@@ -276,19 +276,19 @@ internal sealed class EveOfDestructionQuest : IQuest
                         lastFight = DateTime.UtcNow;
                     }
                 }
-                // Monsters near: a fight going on only while they change (one dies, comes, or loses life). Unchanged
-                // for 20 s, they are out of her reach from here (Baal Subject 1 and his Fallen behind a pillar, given up
-                // on, and she stood 90 s beside them): walked up to.
-                else if (bot.Enemies(bot.Player().Position, 30).Sum(m => 1000 + (m.LifePercent ?? 100)) is var state && state != lastState)
+                // Monsters near: a fight going on only while she does something (any input). None for 8 s, they are
+                // out of her reach from here (Baal Subject 1 and his Fallen behind a pillar, given up on: she stood 90 s
+                // beside them, then died to them with no input at all; their life, which comes back, said a fight went on).
+                else if (Bot.InputCount != lastInputs)
                 {
-                    lastState = state;
+                    lastInputs = Bot.InputCount;
                     lastFight = DateTime.UtcNow;
                 }
-                else if (DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(20)
+                else if (DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(8)
                          && bot.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone)
                              .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is { } untouched)
                 {
-                    Bot.Log($"Eve of Destruction: {untouched.Class} at {untouched.Position} untouched for 20 s; up to it.");
+                    Bot.Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position}; up to it.");
                     bot.WalkTo(bot.GridHere(), untouched.Position, arriveWithin: 6, fight: true, until: PortalOpen);
                     bot.FightNearby(20, m => m.Class != MonsterId.BaalThrone);
                     lastFight = DateTime.UtcNow;

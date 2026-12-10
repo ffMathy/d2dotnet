@@ -2122,6 +2122,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var curseHops = 0;
         var loopStarts = (DateTime.UtcNow - started).TotalMilliseconds; // after the picture of a notable one
         string outcome;
+        var approachFailures = 0;
         while (true)
         {
             if (notable && DateTime.UtcNow >= nextPicture)
@@ -2385,7 +2386,26 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
                 var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => Distance(x.p, monster.Position) <= CastRange - 1).i;
                 Step = $"fighting {name} {id.Value} (closer, out of range)";
-                MoveTo(nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))]);
+                var before = player.Position;
+                var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
+                MoveTo(closer);
+                // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
+                // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
+                if (Distance(Player().Position, before) < 1 && ++approachFailures >= 2)
+                {
+                    if (approachFailures == 2 && CanCast(Player(), SkillId.Teleport)
+                        && nearer.Take(Math.Min(TeleportHop, nearer.Count)).Where(grid.IsWalkable)
+                            .LastOrDefault(q => Distance(q, monster.Position) >= 6) is { } hopTo && hopTo != default && TeleportTo(hopTo, quick: true))
+                    {
+                        Log($"Could not walk closer to {name}: teleported to {hopTo}.");
+                        continue;
+                    }
+
+                    Log($"Could not get closer to {name} ({Distance(Player().Position, monster.Position):F0} away): giving it up.");
+                    outcome = "no shot";
+                    break;
+                }
+
                 continue;
             }
 
