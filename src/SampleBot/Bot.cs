@@ -411,6 +411,10 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // Travincal where no path leads, and a new game followed, again and again): home by portal, and on by
                 // waypoint from there.
                 Log($"{stuck.Message} To town by town portal, and on by waypoint.");
+                // Not by a waypoint that leads to the same warp again (Catacombs 2's stairs up, never under the cursor:
+                // the waypoint back to them and the same failure, twenty minutes round).
+                if (step.Exits[0].Kind == ExitKind.Warp)
+                    _stuckWarps.Add((Act.Seed, here, step.To.Id));
                 _portalAfterStuck = true;
                 try
                 {
@@ -564,6 +568,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
     }
 
+    // Warps that could not be entered (the map's seed, from, to): no waypoint that leads straight back to one.
+    private readonly HashSet<(uint Seed, AreaId From, AreaId To)> _stuckWarps = [];
+
     /// <summary>
     /// Takes a waypoint towards <paramref name="area"/> when the player's level has one, the player has the waypoint
     /// that leaves the fewest levels to walk, and it saves at least two of them. True when it took one.
@@ -580,7 +587,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // The activated waypoints are not in memory's list (Reign of the Warlock): the bot's own record of them counts.
         var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
         var best = player.AvailableWaypoints.Concat(KnownWaypoints(player)).Distinct()
-            .Where(w => w != player.Area && act.Find(w) is not null && !_failedWaypoints.Contains(w))
+            .Where(w => w != player.Area && act.Find(w) is not null && !_failedWaypoints.Contains(w)
+                && !(act.FindRoute(w, area) is { Count: > 0 } way && _stuckWarps.Contains((act.Seed, w, way[0].To.Id))))
             .Select(w => (Area: w, Left: act.FindRoute(w, area)?.Count ?? int.MaxValue))
             .Where(w => w.Left != int.MaxValue)
             .OrderBy(w => w.Left)
