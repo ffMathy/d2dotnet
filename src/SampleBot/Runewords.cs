@@ -83,8 +83,10 @@ internal sealed class Runewords(Bot bot)
     {
         if (item.GetStat(StatId.NumSockets) is { } sockets)
         {
-            // Read now: kept for when it does not (only normal and superior items: bases).
-            if (item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword)
+            // Read now: kept for when it does not (only normal and superior items: bases; not a base only planned, made up
+            // by Wanted or CountessTarget with the runeword's socket count, which rewrote the file for every kind each
+            // time the count weighed changed: 438 of its 772 lines were such, and a look at the runewords took 20 s).
+            if (item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && !IsPlanned(item))
                 RememberSockets(item);
             return sockets;
         }
@@ -109,6 +111,18 @@ internal sealed class Runewords(Bot bot)
         KnownSockets[key] = sockets;
         SaveSockets();
     }
+
+    /// <summary>A base made up to weigh a runeword in (see <see cref="Planned"/>), not one in the game.</summary>
+    public static bool IsPlanned(Item item) => item.Id.Value >= PlannedId;
+
+    private const uint PlannedId = 0xFFFF0000u;
+
+    /// <summary>A base of the kind made up to weigh a runeword in: normal, with the runeword's sockets and the kind's best defense.</summary>
+    public static Item Planned(ItemInfo kind, int sockets) => new()
+    {
+        Id = new UnitId(PlannedId + (uint)kind.Id), Class = kind.Id, Info = kind, Quality = ItemQuality.Normal, IsIdentified = true,
+        Stats = new StatList([new Stat(StatId.NumSockets, sockets), new Stat(StatId.Defense, kind.MaxDefense)]),
+    };
 
     /// <summary>True when the item can take the runeword: a normal or superior item (not a runeword, not magic) of its types, with as many sockets as it has runes.</summary>
     public bool Fits(RunewordInfo runeword, Item item) =>
@@ -145,17 +159,33 @@ internal sealed class Runewords(Bot bot)
     }
 
     /// <summary>The best runeword for a base with the runes owned (for her, or the mercenary), or null when none is worth making.</summary>
-    public Plan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null)
+    public Plan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null) => BestFor(@base, owned ?? OwnedRunes(), ReadWorn());
+
+    /// <summary>The best runeword plan for each of the bases that has one, the runes and what is worn read once for them all.</summary>
+    public List<Plan> BestFor(IEnumerable<Item> bases)
+    {
+        var (owned, worn) = (OwnedRunes(), ReadWorn());
+        return bases.Select(b => BestFor(b, owned, worn)).OfType<Plan>().ToList();
+    }
+
+    // What a plan is weighed against: her, what she wears, the mercenary and what he wears. Read once for a batch of
+    // bases: Wanted weighs hundreds, and the game's inventory and monsters read again for each had her stand in town.
+    private sealed record Worn(MainPlayer Player, List<Item> Equipped, Monster? Mercenary, List<Item> Wears);
+
+    private Worn ReadWorn()
+    {
+        var inventory = bot.Reader.ReadInventory();
+        return new Worn(bot.Player(), inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList(),
+            bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0),
+            inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
+    }
+
+    private Plan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
         // (A base that took no rune: left alone, else it is picked up, tried and dropped every town visit.)
         if (_refused.Contains(@base.Id))
             return null;
-        owned ??= OwnedRunes();
-        var player = bot.Player();
-        var inventory = bot.Reader.ReadInventory();
-        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-        var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-        var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var (player, equipped, mercenary, wears) = worn;
         Plan? best = null;
         foreach (var runeword in Makeable(owned).Where(r => Fits(r, @base)))
         {
@@ -196,17 +226,14 @@ internal sealed class Runewords(Bot bot)
         if (key == _wantedKey && DateTime.UtcNow - _wantedAt < TimeSpan.FromMinutes(10))
             return _wanted;
         var level = KindsLevel();
+        var worn = ReadWorn();
         var kinds = bot.Data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
         var wanted = new List<Plan>();
         foreach (var runeword in Makeable(owned))
         {
             var plans = kinds.Where(i => i.MaxSockets >= runeword.Runes.Count)
-                .Select(i => new Item
-                {
-                    Id = new UnitId(0xFFFF0000u + (uint)i.Id), Class = i.Id, Info = i, Quality = ItemQuality.Normal, IsIdentified = true,
-                    Stats = new StatList([new Stat(StatId.NumSockets, runeword.Runes.Count), new Stat(StatId.Defense, i.MaxDefense)]),
-                })
-                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, owned)).OfType<Plan>().Where(p => p.Runeword == runeword);
+                .Select(i => Planned(i, runeword.Runes.Count))
+                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, owned, worn)).OfType<Plan>().Where(p => p.Runeword == runeword);
             if (plans.MaxBy(p => p.Gain) is { } best)
                 wanted.Add(best);
         }
@@ -275,6 +302,7 @@ internal sealed class Runewords(Bot bot)
     {
         var owned = OwnedRunes();
         var level = KindsLevel();
+        var worn = ReadWorn();
         CountessPlan? best = null;
         foreach (var runeword in bot.Data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))
         {
@@ -288,12 +316,8 @@ internal sealed class Runewords(Bot bot)
             foreach (var r in missing)
                 withThem[r] = withThem.GetValueOrDefault(r) + 1;
             var plan = bot.Data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets >= runeword.Runes.Count && i.RequiredLevel <= level && !i.IsQuest)
-                .Select(i => new Item
-                {
-                    Id = new UnitId(0xFFFF0000u + (uint)i.Id), Class = i.Id, Info = i, Quality = ItemQuality.Normal, IsIdentified = true,
-                    Stats = new StatList([new Stat(StatId.NumSockets, runeword.Runes.Count), new Stat(StatId.Defense, i.MaxDefense)]),
-                })
-                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem)).OfType<Plan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
+                .Select(i => Planned(i, runeword.Runes.Count))
+                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem, worn)).OfType<Plan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
             if (plan is not null && plan.Gain >= minGain && plan.Gain > (best?.Plan.Gain ?? 0))
                 best = new CountessPlan(plan, missing, runs);
         }

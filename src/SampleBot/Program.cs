@@ -872,8 +872,7 @@ if (Environment.GetEnvironmentVariable("D2_RUNEWORDS") == "1")
     foreach (var runeword in runewords.Makeable(owned))
     {
         var bases = game.Data.Items.Where(i => i.Type.Length > 0 && i.RequiredLevel <= gearPlayer.Level && i.Code == i.NormalCode)
-            .Select(i => new Item { Id = new UnitId(0xFFFF0000u + (uint)i.Id), Class = i.Id, Info = i, Quality = ItemQuality.Normal, IsIdentified = true,
-                Stats = new StatList([new Stat(StatId.NumSockets, runeword.Runes.Count), new Stat(StatId.Defense, i.MaxDefense)]) })
+            .Select(i => Runewords.Planned(i, runeword.Runes.Count))
             .Where(b => runewords.Fits(runeword, b)).ToList();
         var plans = bases.Select(b => runewords.BestFor(b, owned)).OfType<Runewords.Plan>().OrderByDescending(p => p.Gain).ToList();
         if (hireling is not null && bases.FirstOrDefault(b => bot.Items.MercenarySlotOf(b, hireling.Class) != Slot.None) is { } forHim)

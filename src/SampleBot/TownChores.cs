@@ -689,10 +689,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                                        && (rules.MercenaryScore(g) ?? 0) >= HisWorn(rules.MercenarySlotOf(g, mercenary.Class)) + 5)
                         .GroupBy(g => rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => rules.MercenaryScore(g) ?? 0)!);
                 // A base for the best runeword her runes make, unless one as good is carried already.
-                var carriedPlan = Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0)
-                    .Select(i => bot.Runewords.BestFor(i)).OfType<Runewords.Plan>().Max(p => (double?)p.Gain) ?? 0;
-                var basePlan = goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && Runewords.Sockets(g) is > 0)
-                    .Select(g => bot.Runewords.BestFor(g)).OfType<Runewords.Plan>()
+                var carriedPlan = bot.Runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0))
+                    .Max(p => (double?)p.Gain) ?? 0;
+                var basePlan = bot.Runewords.BestFor(goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && Runewords.Sockets(g) is > 0))
                     .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
                 if (basePlan is not null)
                 {
@@ -753,12 +752,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (DateTime.UtcNow < _nextBaseHunt || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
         _nextBaseHunt = DateTime.UtcNow.AddMinutes(30);
-        var carriedBest = Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0)
-            .Select(i => bot.Runewords.BestFor(i)).OfType<Runewords.Plan>().Max(p => (double?)p.Gain) ?? 0;
+        var weighing = System.Diagnostics.Stopwatch.StartNew();
+        var carriedBest = bot.Runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0))
+            .Max(p => (double?)p.Gain) ?? 0;
         var worth = bot.Runewords.Wanted().Where(p => p.Gain >= ShopGain && p.Gain > carriedBest + 1).ToList();
         if (worth.Count == 0)
             return false;
-        Bot.Log($"Runeword bases wanted: {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
+        Bot.Log($"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
         var home = bot.Town;
         var bought = false;
         AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
