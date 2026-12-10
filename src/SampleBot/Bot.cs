@@ -2140,9 +2140,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     {
         var others = enemies.Where(e => e.Id != target.Id).ToList();
         var fire = GroundFire();
+        // Past Normal, not into the pack: 3 from the others let her walk 12 steps into a unique Dark Shaman's seven, and
+        // she went from 51% to dead in two seconds of fireballs (Catacombs 2, Nightmare).
+        var hard = _act?.Difficulty is Difficulty.Nightmare or Difficulty.Hell;
+        var packed = others.Any(e => e.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique) || target.Type is MonsterType.Unique or MonsterType.SuperUnique;
+        var keep = !hard ? 3 : packed ? 8 : 6;
         return grid.FindPathTo(Player().Position, p =>
-            Distance(p, target.Position) is var d && d <= castRange && d >= 8
-            && others.All(e => Distance(p, e.Position) >= 3) && !InFire(p, fire)
+            Distance(p, target.Position) is var d && d <= castRange && d >= (hard ? 10 : 8)
+            && others.All(e => Distance(p, e.Position) >= keep) && !InFire(p, fire)
             && grid.IsLineClear(p, target.Position, MissileHalfWidth)
             && InTheWay(p, target, others) is null, maxLength: 15);
     }
