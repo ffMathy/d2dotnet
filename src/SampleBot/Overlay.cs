@@ -448,8 +448,8 @@ internal static class Overlay
             DrawEnemies(g);
             DrawHalo(g);
             var top = DrawStrip(g, gold);
-            var chipBottom = DrawChip(g, gold, top + 8);
-            DrawSkills(g, gold, chipBottom + 8);
+            DrawChip(g, gold, top + 8);
+            DrawSkills(g, gold, top + 8);
             DrawEvents(g);
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
         }
@@ -536,7 +536,7 @@ internal static class Overlay
             return box.Bottom;
         }
 
-        // The skill card under the chip: her class's skills with points, by tree (a heading each), every skill's level as
+        // The skill card in the top right corner: her class's skills with points, by tree (a heading each), every skill's level as
         // a bar of 20 and its figure (past 20 with bonuses, the bar full and the figure gold).
         private void DrawSkills(Graphics g, Color gold, int top)
         {
@@ -548,7 +548,7 @@ internal static class Overlay
             const int pad = 12, width = 360, row = 18, heading = 22;
             var trees = skills.GroupBy(s => s.Page).ToList();
             var height = pad + 22 + trees.Count * heading + skills.Count * row + pad - 4;
-            var box = new Rectangle(80, top, width, height);
+            var box = new Rectangle(ClientSize.Width - width - 12, top, width, height);
             Panel(g, box, gold);
             using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
             var y = top + pad - 2f;
