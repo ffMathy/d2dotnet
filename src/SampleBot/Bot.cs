@@ -386,7 +386,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 continue;
             if (TakeWaypointTowards(area))
                 continue;
-            if (Act.FindRoute(here, area) is not { } route)
+            if (Act.FindRoute(here, area, _failedSeams.Where(f => f.Seed == Act.Seed).Select(f => (f.From, f.To)).ToHashSet()) is not { } route)
             {
                 // Tristram and other levels a portal leads to have no exits: take the red portal back.
                 if (reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is { } portal)
@@ -440,6 +440,11 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // the waypoint back to them and the same failure, twenty minutes round).
                 if (step.Exits[0].Kind == ExitKind.Warp)
                     _stuckWarps.Add((Act.Seed, here, step.To.Id));
+                // A seam that found no way through (the Spider Forest into the Flayer Jungle: the map joins them, but no
+                // path led there, and the portal home and the walk back failed the same, 40 times, until the bot stopped):
+                // another way round next time (by the Great Marsh).
+                else
+                    _failedSeams.Add((Act.Seed, here, step.To.Id));
                 _portalAfterStuck = true;
                 try
                 {
@@ -784,6 +789,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // Ways into a level that would not take her (by level and map spot), for the rest of the run.
     private readonly HashSet<(AreaId, Point)> _failedWarps = [];
+
+    // Seams (by act seed, from and to) that found no way through on foot.
+    private readonly HashSet<(uint Seed, AreaId From, AreaId To)> _failedSeams = [];
 
     // Walks into the next level: along the shortest path to the first of its subtiles that is a little way past the
     // border (searched outwards from the player, so a fenced town is entered through its gate), until the game says

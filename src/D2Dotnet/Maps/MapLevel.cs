@@ -181,7 +181,10 @@ public sealed class GeneratedAct
     /// fewest levels, and among those the steps in the act's level order. Empty when the two are the same level; null
     /// when either is not in the act or no chain of exits joins them.
     /// </summary>
-    public IReadOnlyList<RouteStep>? FindRoute(AreaId from, AreaId to)
+    /// <param name="from">The level to start in.</param>
+    /// <param name="to">The level to reach.</param>
+    /// <param name="avoid">Crossings (from one level into the next) not to take: ones that would not take her.</param>
+    public IReadOnlyList<RouteStep>? FindRoute(AreaId from, AreaId to, IReadOnlySet<(AreaId From, AreaId To)>? avoid = null)
     {
         if (Find(from) is null || Find(to) is null)
             return null;
@@ -197,7 +200,7 @@ public sealed class GeneratedAct
                 break;
             foreach (var next in this[current].Exits.Select(e => e.Destination).Distinct())
             {
-                if (Find(next) is not null && cameFrom.TryAdd(next, current))
+                if (Find(next) is not null && avoid?.Contains((current, next)) != true && cameFrom.TryAdd(next, current))
                     queue.Enqueue(next);
             }
         }
