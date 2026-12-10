@@ -10,7 +10,7 @@ internal sealed record CharacterBuild(
     IReadOnlyList<(StatId Stat, int UpTo)> Stats,
     StatId RestOfTheStats,
     IReadOnlyList<(SkillId Skill, int Level)> Skills,
-    int? StrengthGoal = null)
+    Func<Bot, MainPlayer, int>? StrengthGoal = null)
 {
     /// <summary>The builds per class; the other classes come when they are played.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } = new Dictionary<CharacterClass, CharacterBuild>
@@ -26,7 +26,7 @@ internal sealed record CharacterBuild(
         [CharacterClass.Sorceress] = new(
             Stats: [(StatId.Strength, 35)],
             RestOfTheStats: StatId.Vitality,
-            StrengthGoal: 156,
+            StrengthGoal: SorceressStrength,
             Skills:
             [
                 (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
@@ -35,6 +35,25 @@ internal sealed record CharacterBuild(
                 (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireBolt, 20), (SkillId.FireMastery, 20),
             ]),
     };
+
+    /// <summary>
+    /// The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's (Icy
+    /// Veins' Sorceress pages: "enough for gear", the Monarch the most of it); before that what the shields and armour
+    /// of the difficulty ask: Normal's light ones (a Large Shield 34, Light Plate 41), Nightmare's exceptional ones (a
+    /// Grim Shield 58, a Mage Plate 55, a Spirit in a Kite Shield's 47 or a Crown Shield's 89 at most), and Hell's elite,
+    /// from the Monarch's level (54) on. Rising with her level inside each, so a few points go there every level.
+    /// </summary>
+    private static int SorceressStrength(Bot bot, MainPlayer player)
+    {
+        var (from, to, fromLevel, toLevel) = bot.Act.Difficulty switch
+        {
+            Difficulty.Normal => (35, 50, 15, 40),
+            Difficulty.Nightmare => (50, 90, 40, 65),
+            _ => (90, 156, 65, 80),
+        };
+        var share = Math.Clamp((player.Level - fromLevel) / (double)(toLevel - fromLevel), 0, 1);
+        return (int)Math.Round(from + (to - from) * share);
+    }
 
     /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
     public static void SpendPoints(Bot bot, GameUi ui)
@@ -74,9 +93,9 @@ internal sealed record CharacterBuild(
                 return stat;
         }
 
-        // Towards the Strength the guides set for her (156 in all, gear counted: a Spirit Monarch's, the most any of her
-        // gear asks; Icy Veins' Sorceress pages), one point there for each in the rest (Vitality) while below it.
-        if (StrengthGoal is { } goal && (player.GetStat(StatId.Strength) ?? 0) < goal
+        // Towards the Strength her gear of this stage of the game asks (in all, gear counted), one point there for each
+        // in the rest (Vitality) while below it.
+        if (StrengthGoal?.Invoke(bot, player) is { } goal && (player.GetStat(StatId.Strength) ?? 0) < goal
             && (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= (player.BaseStats.GetValue(RestOfTheStats) ?? 0))
             return StatId.Strength;
 
