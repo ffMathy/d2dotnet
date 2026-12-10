@@ -544,7 +544,11 @@ internal static class Shop
         || BossAhead(bot, QuestId.Act2RadamentsLair, bot.Town == AreaId.LutGholein) ? 4 : 2;
 
     // Thawing potions carried: 3 while Duriel is still to be killed (Act 2), else none.
-    internal static int Thawings(Bot bot) => BossAhead(bot, QuestId.Act2TheSevenTombs, bot.Town == AreaId.LutGholein) ? 4 : 0;
+    // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt
+    // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
+    internal static int Thawings(Bot bot) => BossAhead(bot, QuestId.Act2TheSevenTombs, bot.Town == AreaId.LutGholein)
+        && bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner) is var summoner
+        && (summoner.IsCompleted() || (summoner & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0) ? 4 : 0;
 
     /// <summary>
     /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
