@@ -1270,6 +1270,11 @@ flowchart TB
    bridge between products) and add it to `D2Dotnet.slnx`. Record a baseline: a `--trail` run from the Den of Evil
    to Andariel, with its Idle/Slow lines and teleport hop telemetry saved as `tests/baselines/act1.txt`.
    *Working:* no production change. *Verify:* the empty test project runs in CI; the baseline file exists.
+   *Done:* the character was past Act 1 Normal (a level 56 Sorceress in Nightmare), so `act1.txt` records what she
+   did then on the stage's build: town chores, Khalim's Will at Travincal, and three Countess runs through the Act 1
+   Black Marsh, Forgotten Tower and Tower Cellar. `tests/baselines/baseline.sh <run.log>` makes such a file from any
+   run log, so a later stage's run is compared in the same form. CI ran on ubuntu-latest and failed at the build (the
+   SampleBot targets net10.0-windows); it runs on windows-latest now, where the new test project runs.
 
 2. **Snapshot recorder.** Add `SnapshotRecorder` and a `--record` flag to SampleBot. It writes each `GameSnapshot`
    read plus every input sent as JSON lines under `%LOCALAPPDATA%\D2Dotnet\recordings`, through a bounded
