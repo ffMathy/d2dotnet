@@ -43,7 +43,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
     private List<QuestId> Pending(Bot bot)
     {
         var states = bot.Reader.ReadQuests();
-        return Givers.Keys.Where(q => q.Act() == act && !_failed.Contains(q)
+        return Givers.Keys.Where(q => q.Act() == act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue(bot))
                                       && (states.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0).ToList();
     }
 
@@ -62,7 +62,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             {
                 // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
                 // came back as it was, the reward still waiting, at every restart.)
-                QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed && i.GetStat(StatId.NumSockets) is null or 0),
+                QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", Imbuable),
                 // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
                 // gets one or two.)
                 // (Weapons and armour only: an amulet was handed over, and refused.)
@@ -82,6 +82,18 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             Bot.Log($"The {quest} reward is collected.");
             bot.ProofQuestLog($"{quest} reward");
         }
+    }
+
+    private static bool Imbuable(Item i) =>
+        i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed && i.GetStat(StatId.NumSockets) is null or 0;
+
+    // Charsi's imbue with no item for it (none carried or worn that she can wear): not travelled to Act 1 for (two
+    // minutes at every restart, the reward given up there each time).
+    private static bool NothingToImbue(Bot bot)
+    {
+        var player = bot.Player();
+        return !bot.Reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
+                                                          && bot.Items.SlotOf(i) != Slot.None && bot.Items.CanWear(player, i) && !i.IsQuestItem);
     }
 
     private static bool Waiting(Bot bot, QuestId quest) => (bot.Reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardPending) != 0;
