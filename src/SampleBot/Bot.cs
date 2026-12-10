@@ -1043,9 +1043,15 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 foreach (var aim in aims.Skip(1 + (attempt - 1) * 3).Take(3))
                 {
+                    var before = Player().Position;
                     Log($"The warp to {destination}: the hooked click aimed {aim} from its spot.");
                     Clicks.Interact(UnitType.Tile, warp.Id, aimAt, aim: aim);
                     WaitWhileIn(start, seconds: 3);
+                    // (What the click did, for the warps never entered: the Flayer Dungeon's stairs up, the Ancient
+                    // Tunnels' trapdoor, the Worldstone Keep's ways down.)
+                    if (Player().Area == start)
+                        Log($"  No way in: she stood at {before} ({Distance(before, warp.Position):F0} from the warp), now at {Player().Position} "
+                            + $"({Distance(Player().Position, warp.Position):F0}), mode {Player().Mode}; the warp {(reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
                     if (Player().Area != start)
                         break;
                 }

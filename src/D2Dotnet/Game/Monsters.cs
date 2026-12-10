@@ -154,8 +154,19 @@ public sealed record Monster
         or MonsterId.DarkShaman or MonsterId.WarpedShaman;
 
     /// <summary>A monster that cannot be fought as a normal enemy (it cannot be targeted, or is part of another monster).</summary>
-    public bool IsUntargetable => Class is MonsterId.WaterWatcherLimb or MonsterId.WaterWatcherHead or MonsterId.BaalTaunt
-        or MonsterId.Act5Combatant or MonsterId.Act5Combatant2 or MonsterId.BarricadeTower;
+    public bool IsUntargetable => Class is MonsterId.BaalTaunt or MonsterId.Act5Combatant or MonsterId.Act5Combatant2 or MonsterId.BarricadeTower
+        || IsSubmerged;
+
+    /// <summary>
+    /// The river's tentacles (Water Watcher, River Stalker and Stygian Watcher limbs and heads: monstats AI Tentacle,
+    /// skill Submerge) hidden under the water: in the sequence mode (14) their submerge skill plays. Observed in
+    /// Nightmare's Flayer Jungle: a River Stalker Limb in mode 14 through a whole fight, ten fireballs, its life 100% all
+    /// along. Surfaced, they are fought like any other.
+    /// </summary>
+    public bool IsSubmerged => Mode == MonsterModeSequence && Class is MonsterId.WaterWatcherLimb or MonsterId.RiverStalkerLimb
+        or MonsterId.StygianWatcherLimb or MonsterId.WaterWatcherHead or MonsterId.RiverStalkerHead or MonsterId.StygianWatcherHead;
+
+    private const uint MonsterModeSequence = 14;
 
     /// <summary>
     /// A living hostile monster: not a mercenary, pet, friendly NPC or untargetable, and with a life stat above 0 (a monster
