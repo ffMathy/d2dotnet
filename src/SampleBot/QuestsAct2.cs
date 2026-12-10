@@ -145,7 +145,10 @@ internal sealed class SevenTombsQuest : IQuest
         bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSevenTombs) is var status
         // (Duriel dead, Tyrael and Jerhyn talked to: the primary goal is met, 0x2334, and the quest log says to talk to
         // Meshif, which the journey east does.)
-        && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0);
+        && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0
+            // (Tyrael talked to, the quest log saying to talk to Meshif: InProgress4 and 5, 0x0F34 in Nightmare, with no
+            // primary goal bit; not taken as done, she left for a new game and fought Duriel again.)
+            || (status & (QuestStatus.InProgress4 | QuestStatus.InProgress5)) == (QuestStatus.InProgress4 | QuestStatus.InProgress5));
 
     public void Run(Bot bot)
     {
