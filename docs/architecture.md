@@ -1,0 +1,1690 @@
+# D2Dotnet architecture: the library knows HOW, the bot says WHAT
+
+This is the design a team implements from. It replaces the SampleBot's god class (`Bot.cs`, 5,146 lines) and its
+static state with a layered automation library. A bot written on that library states only what it wants: complete
+every quest on every difficulty, with any character class. The library supplies the methods that do it (walk to an
+NPC, obtain a runeword, complete an act) and the strategy roles a user can replace through dependency injection.
+
+The design starts from the proposal the judges scored highest overall, the five-layer one. It takes in the best
+ideas of the supervisor-first and incremental proposals and fixes every flaw the judges found. The section
+[What changed from the proposals](#13-what-changed-from-the-proposals) lists each flaw and its fix.
+
+Contents:
+
+1. [Goals](#1-goals)
+2. [Principles](#2-principles)
+3. [Projects and namespaces](#3-projects-and-namespaces)
+4. [The public API a bot writer sees](#4-the-public-api-a-bot-writer-sees)
+5. [Strategy interfaces](#5-strategy-interfaces)
+6. [Any character class](#6-any-character-class)
+7. [Supervisor and cancellation](#7-supervisor-and-cancellation)
+8. [State](#8-state)
+9. [The SampleBot after](#9-the-samplebot-after)
+10. [The whole system](#10-the-whole-system)
+11. [Docs site and README](#11-docs-site-and-readme)
+12. [Migration plan](#12-migration-plan)
+13. [What changed from the proposals](#13-what-changed-from-the-proposals)
+
+---
+
+## 1. Goals
+
+| # | Goal | Measured by |
+|---|------|-------------|
+| G1 | **High reuse, patterns where they fit.** One home for each piece of knowledge. | The map's 14 cross-file duplications each collapse to one type: 7 copies of teleport-else-walk, 4 copies of grid fitting, 5 NPC tables, 2 potion paths, 6 new-game paths, 3 skill-bind lists, 7 caster predicates that disagree, and about 12 ad hoc files. |
+| G2 | **Easy to understand.** A newcomer learns one picture. | Five layers and one rule: a layer calls only the layers below it. The folder tree is the architecture. No file over 800 lines. |
+| G3 | **The library holds the HOW, the bot the WHAT.** | The SampleBot is under 400 lines: its composition root, its options and two small activities. Everything the map tags `kind: capability` is in the library. |
+| G4 | **Idiomatic .NET DI.** Users inject their own strategies. | `services.AddD2Automation()` registers every default with `TryAdd`/`TryAddEnumerable`, so a user's registration wins. Async APIs take `CancellationToken` last. Waits go through `TimeProvider`; logs through `ILogger<T>`. |
+| G5 | **Any character class**, the Warlock included. | One `CharacterProfile` record per build, with profiles for all 8 classes. A class nobody wrote a profile for still plays through `GenericProfile`. No `CharacterClass.Sorceress` test survives outside `Profiles/Sorceress.cs`. |
+| G6 | **A docs site and a show-first README.** | DocFX on GitHub Pages; the README opens with a 15-line sample and a full mermaid diagram. |
+| G7 | **The bot keeps playing throughout.** | Every migration stage ends with a building solution and a live `--trail` run, with screenshots, of the behaviour the stage touched. The comments that record hundreds of hard-won fixes move with their code. |
+
+Non-goals: online play, a NIP pickit as the default (it is planned as an optional `IKeepPolicy`), and a utility AI as
+the default selector (available, opt-in).
+
+## 2. Principles
+
+1. **Layers with one rule.** L1 World, L2 Steps, L3 Actions, L4 Activities, L5 Goals. A layer may use only the
+   layers below it, plus the cross-cutting namespaces (`Characters`, `Diagnostics`, `Persistence`), which depend on
+   nothing above L1. `LayeringTests` checks the `using` directives of each folder the way `NoRealInputTests` checks
+   input APIs.
+2. **Reads have no side effects.** `IGameState` only reads. Anything that reacts to what was read (the End key,
+   death, area arrival, the stuck watchdog, potions) runs in `IHeartbeat.Beat()`, a call with its own name made at
+   named safe points. Today `Bot.Player()` (Bot.cs:104-128) hides those reactions inside a read. That coupling goes,
+   with its behaviour unchanged.
+3. **One wait primitive.** Every wait is an `IGameClock` call: `Sleep`, `DelayAsync` or `UntilAsync`. It measures
+   itself and logs Idle and Slow lines over 200 ms, so the CLAUDE.md delay rule is visible in the log and testable
+   with `FakeTimeProvider`. `Thread.Sleep` and a bare `Task.Delay` are banned in the automation projects by
+   `BannedApiAnalyzers`. The same banned list holds `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
+   `SetForegroundWindow` and `SetFocus`, which complements `NoRealInputTests` at compile time.
+4. **One input writer.** The bot thread is the only code that sends input. Reflexes (potions) run at safe points on
+   that thread, never on a parallel thread. That keeps today's proven timing and the hook's single Shift and hover
+   state.
+5. **Units are targeted through memory.** `IUnitTargeter.InteractAsync` writes the unit into the game's
+   hovered-unit record while the click goes (today `ClickTargets.Interact`). `ScreenSearchTargeter` is registered
+   only when no hook is installed. With the hook in, nothing searches the screen for a unit.
+6. **An interface only where it earns one.** A type becomes an interface when (a) it differs by class or build,
+   (b) a user is expected to swap it, or (c) it already has two implementations. Otherwise it is a sealed class,
+   tuned through an options record (`RepairOptions`, `GoldOptions`, `ShoppingOptions`, `ArrivalOptions`...). This
+   caps the vocabulary at the 40 roles of [section 5](#5-strategy-interfaces), each with a reason to exist.
+7. **Class is data plus small roles, never a subclass.** A `CharacterProfile` record (skill table, combat style,
+   buffs, summons, build plan, mercenary plan, belt layout, gear weights, survival overrides) is read by the
+   default roles. Code is written only for mechanics a table cannot express: Meteor tactics, hammer angles, trap
+   placement, Warlock demons.
+8. **Defaults are today's tuned numbers.** Every threshold the SampleBot learned from a death or a stall (the leave
+   levels 25/40/50, the 70% act-boss retreat, kite 40/10/20/6/3, the teleport reach 40/34) becomes a library
+   default in an options record, with the comment that explains it. The Sorceress profile reproduces today's
+   tables exactly; golden tests prove it.
+9. **Move first, reshape second.** Code moves verbatim with its comments. A behaviour change is never part of a
+   move. It is its own commit, prefixed `behaviour:`, with its own live proof. A rewritten decision runs in shadow
+   mode first: it logs what it would have done beside what the old code did, and it takes over only after a run
+   in which they agree.
+10. **Explicit lifetimes, no mutable statics.** Every piece of state is a process singleton, character state
+    (persisted), game-scoped (one DI scope per game) or local to one call (a plain object such as `WalkSession`).
+    `NoMutableStaticsTests` fails the build on a static field that is not readonly, or a static readonly field of a
+    mutable collection type.
+11. **Interrupts stay exceptions, and are never swallowed.** `LowLife`, `NeedTown`, `TooDangerous`, `Died`, `Stuck`
+    and `Stopped` become the public `AutomationInterruptedException` family. Hundreds of fixes are written around
+    throwing them from deep inside walks and fights. `NoSwallowedInterruptsTests` scans the automation sources: any
+    `catch (Exception` must carry `when (e is not AutomationInterruptedException)`. Only `IInterruptHandler`s catch
+    them.
+12. **Observability through events.** Library code never takes a screenshot or draws on the overlay. It publishes
+    typed events (`AreaEntered`, `ActivityStarted`, `BossFound`, `BossKilled`, `Died`, `QuestCompleted`,
+    `IdleObserved`...). `ProofTrail`, the overlay and the log subscribe. Every activity choice and every town task
+    carries a reason string in plain words, for the panel and the log (CLAUDE.md: name things as a player would,
+    never a coordinate or an id).
+
+## 3. Projects and namespaces
+
+### 3.1 Projects
+
+| Project | TFM | Depends on | Packable | Holds |
+|---------|-----|-----------|----------|-------|
+| `src/D2Dotnet` | net10.0 | nothing | yes | **Facts only** (unchanged rule: no third-party deps, AOT-safe). It gains the pure game knowledge now misplaced in the SampleBot: `ItemGrid`, `TownNpcs`, `CubeRecipes`, `SkillTraits`, `MonsterTraits`, `RunewordCatalog`, `TreasureClassOdds`, `QuestStatus.IsGoalMet`, `MapGrid.LargestRegion/ReachableFrom`, `MapLevel.FindPreset`, inventory extensions, `IProcessMemoryWriter`, `IGameOffsetsStore` + `GameOffsets.LoadOrScan`. |
+| `src/D2Dotnet.Automation` | net10.0 | D2Dotnet, Microsoft.Extensions.Logging.Abstractions | yes (0.x preview) | The five layers, every role interface and default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux CI. |
+| `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow`, `IsometricProjection`, `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
+| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation`, `AddCharacterProfiles`, `AddWindowsGameInput` (extension in the Windows project), `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>`, `AddGoal`, `GameScopeFactory`. Never references Microsoft.Extensions.Hosting. |
+| `src/D2Dotnet.Overlay` | net10.0-windows (WinForms) | D2Dotnet.Automation | yes | `LayeredOverlayWindow` (Overlay.cs:161-437, 809-849), `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`, typed `CharacterPanelModel` instead of pipe strings. |
+| `src/D2Dotnet.Tools` | net10.0-windows | Automation, Automation.Windows | dotnet tool | The ~60 `D2_*` probes of Program.cs as `IDiagnosticCommand`s: `d2dotnet data|map|probe|re|run`. |
+| `src/SampleBot` | net10.0-windows Exe | all of the above + Microsoft.Extensions.Hosting | no | The composition root, `BotOptions`, its goal and two activities. |
+| `tests/D2Dotnet.Tests` | existing | | | Library tests, plus tests of the facts moved in. `NoRealInputTests` keeps scanning all of `src`. |
+| `tests/D2Dotnet.Automation.Tests` | net10.0-windows during migration, net10.0 at the end | | | Golden tests over recorded snapshots, `FakeGameState` + `RecordingGameInput` + `FakeTimeProvider`, architecture tests (`LayeringTests`, `NoMutableStaticsTests`, `NoSwallowedInterruptsTests`), and `StrategyContractTests<T>` that users run against their own roles. |
+
+New projects sit beside `src/D2Dotnet`, never inside it, so `PackageTests` (which lists `LICENSE-*` under the
+library folder) stays valid. `docs/design.md` decision 1 becomes: *"One core library with no dependencies, plus
+opt-in automation packages. The repository ships one sample program."*
+
+### 3.2 The layers and their namespaces
+
+```
+D2Dotnet.Automation
+├── World            L1  IGameState (pure reads), IHeartbeat + IHeartbeatGuard, IGameClock, IWorldGrid,
+│                        ActMapCache, IWaypointRegistry, ThreatTracker, TargetBlacklist, MonsterQueries
+├── Steps            L2  IGameInput, IUnitTargeter, IInputHook, ISkillCaster, ISkillHotkeys,
+│   └── Panels           InventoryPanel, StashPanel, VendorPanel, WaypointPanel, ImbuePanel, CubePanel,
+│                        EquipmentPanel, MercenaryPanel, StatsPanel, SkillsPanel, GoldDialog, NpcDialog
+├── Movement         L3  IMobility (Walk, Teleport, BladeWarp, Charge), IMovement, TeleportPlanner, CastTiming
+├── Navigation       L3  Traveler + ITravelLeg, Walker + WalkSession, IInterjection, IStuckHandler,
+│                        WarpTraveler + IWarpObstacleHandler, SeamCrosser, DoorService, LevelExplorer
+├── Interaction      L3  ObjectInteractor, NpcInteractor, LootCollector + IPickupPolicy, ShrineUser, Cinematics
+├── Combat           L3  FightEngine + IFightTactic, IAttackStrategy, ITargetSelector, IPositioning,
+│   └── Bosses           IImmunityPolicy, IBuffStrategy, ISummonStrategy, HazardService, BossFighter + IBossTactic
+├── Survival         L3  ISurvivalPolicy, PotionDrinker, IRetreatPolicy, Retreat, IDeathPolicy, DeathRecovery,
+│                        CorpseRecovery
+├── Town             L3  TownPortalService, PortalTracker, ShopService, StashService, GoldService, RepairService,
+│                        IdentifyService, MercenaryService, RestockService + IRestockPlan, HoradricCube, RespecService
+├── Items            L3  IItemEvaluator, IKeepPolicy, ISellRule, IStashPolicy, IRunewordPlanner, RunewordCrafter,
+│                        BaseHunter, EquipmentService (+ WieldScope)
+├── Session          L3  GameSessionManager (one NewGame path), GameEntry, ICharacterSelectionPolicy,
+│                        IGameLifecycleHandler
+├── Build            L3  IBuildStrategy, PointSpender
+├── Activities       L4  IActivity, ActivityContext, TownRoutine + ITownTask, LevellingActivity,
+│                        CollectWaypointsActivity, RespecActivity, RewardsActivity
+├── Quests           L4  QuestActivity (template method), QuestSteps (fluent shapes), QuestCatalog,
+│   └── Act1..Act5       one class per quest; act-specific IBossTactics live with their act
+├── Farming          L4  IFarmRun, BossRun (Countess preset), GoldFarmRun
+├── Goals            L5  IGoal, GoalRunner, IActivitySelector, IInterruptHandler, IRequiredLevelPolicy,
+│                        IFundsRequests, Goals.CompleteGame/CompleteDifficulty/CompleteAct/ReachLevel/ObtainRuneword
+├── Characters       x   CharacterProfile, SkillTable, CombatStyle, BuildPlan, MercenaryPlan, BeltLayout,
+│                        GearWeights, Profiles (8 classes + GenericProfile), ICharacterProfileProvider
+├── Diagnostics      x   IAutomationEvents, IActivityReporter, InputStats, Watchdog, HangProbe, IdleMonitor,
+│                        ProofTrail, SceneDescriber, SpotDescriber, Log ([LoggerMessage])
+├── Persistence      x   IPersistentStore, StoreKey, JsonFileStore, typed stores
+└── GameAgent.cs         the facade (section 4)
+```
+
+Encounters stay together. The judges objected that one fight (Duriel, Mephisto's moat) was spread over three
+namespaces. Generic boss tactics (`PlainBossTactic`, `PortalFirstBossTactic`) live in `Combat.Bosses`; an
+encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTactic`, `AncientsTactic`,
+`BaalWavesTactic`) lives in its act's quest folder beside the quest that uses it. It implements the L3
+`IBossTactic` and registers into L3's chain, so it is a plugin, not an upward call.
+
+## 4. The public API a bot writer sees
+
+### 4.1 A whole bot for any class
+
+```csharp
+using D2Dotnet;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+var builder = Host.CreateApplicationBuilder(args);
+builder.Services
+    .AddD2Dotnet(@"C:\Program Files (x86)\Diablo II Resurrected")
+    .AddD2Automation()                 // every layer and every default role, all TryAdd
+    .AddWindowsGameInput()             // hook, window messages, memory targeting
+    .AddCharacterProfiles()            // 8 class profiles; the one used is read from the game
+    .AddGoal(Goals.CompleteGame(upTo: Difficulty.Hell, QuestScope.AllQuests));
+builder.Services.AddHostedService<GoalHost>();
+await builder.Build().RunAsync();
+```
+
+### 4.2 The easy methods: `GameAgent`
+
+`GameAgent` is a facade grouped by noun, so the methods can be found by typing `agent.`. It is resolved from the
+game scope, or reached as `ctx.Agent` inside an activity.
+
+```csharp
+GameAgent agent = scope.ServiceProvider.GetRequiredService<GameAgent>();
+
+await agent.Travel.ToAsync(AreaId.BlackMarsh, ct);                  // waypoint, portal, warps or walking
+await agent.Travel.WalkToAsync(MonsterId.Akara, ct);               // an NPC, by who it is
+await agent.Npcs.TalkToAsync(MonsterId.Akara, ct);                 // travels to her town if needed
+await agent.Npcs.ChooseAsync(MonsterId.Akara, MenuOption.Trade, ct);
+await agent.Combat.ClearAreaAsync(radius: 20, ct);
+await agent.Combat.KillAsync(MonsterId.BloodRaven, ct);            // the IBossTactic for this boss and build
+await agent.Items.PickUpNearbyAsync(ct);
+await agent.Town.VisitAsync(TownVisitProfile.Full, ct);            // heal, identify, sell, stash, restock...
+await agent.Town.PortalHomeAsync(ct);  await agent.Town.PortalBackAsync(ct);
+RunewordPlan? plan = agent.Runewords.Best();                       // best makeable for what she owns
+await agent.Runewords.ObtainAsync(Runeword.Insight, forMercenary: true, ct);
+await agent.Runewords.ObtainBestAsync(ct);
+await agent.Quests.CompleteAsync(QuestId.Act1SistersBurialGrounds, ct);
+await agent.Acts.CompleteAsync(ActId.Act2, ct);                    // every quest of the act, in order
+await agent.Session.NewGameAsync(Difficulty.Nightmare, ct);
+MainPlayer me = agent.State.Player;                                // pure read, no side effects
+```
+
+Each method is a thin call into an L3 service or an L4 activity, so it uses the same code the goal runner uses.
+Every method may throw an `AutomationInterruptedException`. A caller outside a `GoalRunner` gets the same handlers
+by calling `agent.RunAsync(activity, ct)`, which runs the interrupt chain (section 7).
+
+### 4.3 Writing a quest
+
+```csharp
+namespace D2Dotnet.Automation.Quests.Act1;
+
+/// <summary>Sisters' Burial Grounds: kill Blood Raven, report to Kashya.</summary>
+public sealed class SistersBurialGrounds : QuestActivity
+{
+    public override QuestId Quest => QuestId.Act1SistersBurialGrounds;
+    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Kashya];
+
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken ct)
+    {
+        await q.Agent.Travel.ToAsync(AreaId.BurialGrounds, ct);
+        await q.Agent.Combat.KillAsync(MonsterId.BloodRaven, ct);
+        await q.Agent.Npcs.TalkToAsync(MonsterId.Kashya, ct);
+    }
+}
+```
+
+Quests of a common shape use `QuestSteps`, which replaces the three copies of fetch-from-a-container
+(`FetchQuestItem`, `KhalimPartQuest`, `Act3.FetchFrom`) and the hand-written visit-every-preset loops:
+
+```csharp
+protected override Task RunQuestAsync(QuestContext q, CancellationToken ct) =>
+    q.Steps
+     .Travel(AreaId.HallsOfTheDeadLevel3)              // the Horadric Cube's chest
+     .ClearAround(ObjectId.HoradricCubeChest, radius: 15)
+     .FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube)
+     .RunAsync(ct);
+```
+
+### 4.4 Injecting a strategy
+
+```csharp
+services.AddCharacterProfile(CharacterClass.Barbarian, Profiles.WhirlwindBarbarian);   // replace a build
+services.AddMobility<LeapMobility>();             // joins Walk and Teleport; chosen per hop by score
+services.AddFightTactic<WhirlwindThroughPack>();  // AppliesTo(profile) picks the builds it serves
+services.AddBossTactic<OneAncientAtATime>();      // beats AncientsTactic by priority when CanUse is true
+services.AddTownTask<GambleWhenRich>();           // joins the town pipeline at its Order
+services.Replace(ServiceDescriptor.Scoped<ISurvivalPolicy, CarefulSurvival>());
+services.Configure<SurvivalOptions>(o => o.LeaveBelow = new(Normal: 30, Nightmare: 45, Hell: 55));
+```
+
+## 5. Strategy interfaces
+
+Conventions for every role:
+
+- One context parameter per method (`FightContext`, `MoveContext`, `TownContext`...), so a parameter can be added
+  later without breaking implementations. The context exposes `State` (`IGameState`), `Profile`, `Clock` and
+  `Events`.
+- Async members return `Task`/`ValueTask` and take `CancellationToken cancellationToken = default` last.
+  CPU-only decisions (pathing, scoring, choosing) are synchronous.
+- Lifetimes: roles that read the profile are **scoped to the game** (section 7.3). Stateless roles may be transient.
+- Several implementations are an `IEnumerable<T>` with an `Order`, or a `CanUse`/`Score` pair. Keyed services are
+  used only to look up presets by `CharacterClass`, never with `KeyedService.AnyKey` (it throws on .NET 10).
+- Public interfaces are frozen with PublicApiAnalyzers. A shipped interface never gains a member; a new capability
+  is a new interface.
+
+### 5.1 L1 World
+
+```csharp
+/// <summary>Reads the running game. Pure: no input, no throwing on game events, no screenshots.</summary>
+/// <remarks>Caches one snapshot per <see cref="Generation"/>. The generation moves on every input sent and on every
+/// clock wait, so a read after a click or a pause is always fresh.</remarks>
+public interface IGameState
+{
+    long Generation { get; }
+    GameSnapshot Snapshot { get; }
+    MainPlayer Player { get; }
+    IReadOnlyList<Monster> Monsters { get; }
+    Inventory Inventory { get; }
+    IReadOnlyList<GameObject> Objects { get; }
+    QuestLog Quests { get; }
+    OpenMenus Menus { get; }
+    /// <summary>Drops the cache; the next read goes to memory.</summary>
+    void Invalidate();
+}
+
+/// <summary>The reactions that run at a safe point: today the body of Bot.Player() besides the read.</summary>
+public interface IHeartbeat
+{
+    /// <summary>Runs every guard in order. May throw an <see cref="AutomationInterruptedException"/>.</summary>
+    void Beat();
+    DateTimeOffset LastBeat { get; }
+}
+
+/// <summary>One reaction checked at each heartbeat.</summary>
+/// <remarks>Defaults, in today's order: StopKeyGuard (End key, throws AutomationStoppedException),
+/// DeathGuard (throws CharacterDiedException), AreaArrivalGuard (publishes AreaEntered),
+/// StuckWatchdog (Bot.cs:130-160; gaps over 30 s ignored).</remarks>
+public interface IHeartbeatGuard
+{
+    int Order { get; }
+    void Check(HeartbeatContext context);
+}
+
+/// <summary>The only way to wait. Each call is measured, logs Idle/Slow lines over 200 ms with its reason,
+/// observes cancellation and (once enabled, stage 23) is a safe point that beats the heartbeat.</summary>
+public interface IGameClock
+{
+    TimeProvider Time { get; }
+    /// <summary>Synchronous wait for code moved verbatim; token-aware (waits on the token's handle).</summary>
+    void Sleep(TimeSpan duration, string why);
+    ValueTask DelayAsync(TimeSpan duration, string why, CancellationToken cancellationToken = default);
+    /// <summary>Polls each new generation until <paramref name="done"/> holds; false on timeout.</summary>
+    ValueTask<bool> UntilAsync(Func<IGameState, bool> done, TimeSpan timeout, string why,
+        CancellationToken cancellationToken = default);
+}
+```
+
+Also in L1, as concrete classes: `IWorldGrid` (live collision over the generated grid; `GridHere`,
+`OverlayLiveCollision`), `ActMapCache` keyed by (seed, difficulty, act), `IWaypointRegistry`, `ThreatTracker`
+(`MonsterToFight`/`Oncoming`), `TargetBlacklist`, `MonsterQueries` (`Enemies`, `DrainsMana`, `GivesExperience`,
+`IsImmune`, `IsDeadly`, `IsSummoner`).
+
+### 5.2 L2 Steps
+
+```csharp
+/// <summary>Window-message input to the game. Never the real mouse or keyboard.</summary>
+public interface IGameInput
+{
+    void AimAt(ScreenPoint point);
+    void LeftClick();  void RightClick();  void ShiftLeftClick();  void RightClickStandingStill();
+    void PressKey(VirtualKey key);  void ShiftPressKey(VirtualKey key);
+    void TypeText(string text);
+}
+
+/// <summary>Clicks a unit by writing it in as the game's hovered unit while the click goes.</summary>
+public interface IUnitTargeter
+{
+    Task<bool> InteractAsync(UnitRef unit, MouseButton button = MouseButton.Left, ClickAim? aim = null,
+        CancellationToken cancellationToken = default);
+    /// <summary>Holds the hover on a unit for a burst of casts; dispose to release.</summary>
+    IDisposable Hold(UnitRef unit);
+}
+
+/// <summary>The in-game hook: answers the game's cursor and Shift reads, blocks its own cursor and focus calls.</summary>
+public interface IInputHook
+{
+    void Aim(ScreenPoint point);
+    void Shift(bool down);
+    BlockedCalls Blocked { get; }
+}
+
+/// <summary>Selecting and casting skills.</summary>
+public interface ISkillCaster
+{
+    bool CanCast(SkillId skill, ManaReserve reserve = default);
+    int ManaCostOf(SkillId skill);
+    Task<bool> SelectRightAsync(SkillId skill, CancellationToken cancellationToken = default);
+    Task<bool> CastAtAsync(SkillId skill, Point world, CancellationToken cancellationToken = default);
+    Task<bool> CastAtUnitAsync(SkillId skill, UnitRef unit, CancellationToken cancellationToken = default);
+    Task<bool> CastAtSelfAsync(SkillId skill, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Binds skills to hotkeys by writing the game's binding table.</summary>
+/// <remarks>The skills come from one place, <see cref="CharacterProfile.SkillsToBind"/> plus each usable
+/// IMobility's RequiredSkills plus Tome of Town Portal. That replaces Bot.cs:70, Quests.cs:916 and Program.cs:1746.</remarks>
+public interface ISkillHotkeys
+{
+    Task EnsureBoundAsync(IEnumerable<SkillId> skills, CancellationToken cancellationToken = default);
+    Task SetLeftSkillAsync(SkillId skill, CancellationToken cancellationToken = default);
+}
+```
+
+The panels are sealed classes, not interfaces (principle 6). Their layout comes from `HdLayout`/`StashLayout`,
+built from the install in DI.
+
+### 5.3 Class roles (L3, composed from the profile)
+
+```csharp
+/// <summary>The profile of the character being played. Resolved once per game scope, after the class is read.</summary>
+public interface ICharacterProfileProvider
+{
+    /// <summary>The profile registered for the player's class (and chosen build), else GenericProfile.</summary>
+    CharacterProfile For(MainPlayer player);
+}
+
+/// <summary>How she damages one target (today's ICombat, minus MeteorAt and the Bot parameter).</summary>
+/// <remarks>Default SkillTableAttack: reads Profile.Skills (pre-attack, boss, others, immune fallback,
+/// low-mana fallback, per-monster overrides), checks live per-unit resistances and mana, and attacks through
+/// CastBurst (ranged: 40 ms spacing, 50 ms settle, hover held for the burst) or MeleeSwing (walks into reach,
+/// hover held). Sorceress: decorated by SorceressMeteorTactics.</remarks>
+public interface IAttackStrategy
+{
+    IReadOnlyList<SkillId> RequiredSkills { get; }
+    AttackChoice? Choose(FightContext context, Monster target);
+    bool CanHurt(FightContext context, Monster target);
+    bool StopsAtFirstHit(FightContext context);
+    Task<AttackResult> AttackAsync(FightContext context, AttackChoice choice, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Optional: open on a pack at a spot before she lands there (today ICombat.MeteorAt).</summary>
+/// <remarks>Default NoPackOpener. Sorceress: Meteor (Bot.cs:1369-1397). Others may register Blizzard, Hammers.</remarks>
+public interface IPackOpener
+{
+    Task<bool> OpenOnPackAsync(FightContext context, Point at, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Which monster to fight next. Default: summoners first, then the one pressing her, then the nearest
+/// with a shot (FightNearby 2113-2158, 2622-2631).</summary>
+public interface ITargetSelector
+{
+    Monster? Next(FightContext context, IReadOnlyList<Monster> candidates);
+}
+
+/// <summary>Where to stand to hit a target. RangedPositioning (WayToClearShot, the missile line, Profile.Style.CastRange)
+/// or MeleePositioning (reach and reachability), chosen by Profile.Style.</summary>
+public interface IPositioning
+{
+    bool HasShot(FightContext context, Monster target);
+    Point? SpotToAttackFrom(FightContext context, Monster target);
+}
+
+/// <summary>What to do with a monster she cannot hurt, in order: secondary skill, a curse that breaks the
+/// immunity (Lower Resist / Amplify Damage when it brings the resistance under 100), the mercenary, skip when not
+/// required, new game when a required boss is immune to everything the build has.</summary>
+public interface IImmunityPolicy
+{
+    ImmunityPlan Plan(FightContext context, Monster target);
+}
+
+/// <summary>A way to move. Several are registered; the highest score that can be used wins, per hop.</summary>
+/// <remarks>WalkMobility always (FollowPath: 4/2 tolerance, 400 ms stall, 2-subtile interrupt). TeleportMobility
+/// whenever she has Teleport from any source (class skill, Enigma, charges), read from memory, with the mana reserve
+/// from Profile.MobilityManaReserve and cast time from CastTiming (FCR breakpoints) instead of CastMs = 550.
+/// BladeWarpMobility for a Warlock with Blade Warp.</remarks>
+public interface IMobility
+{
+    MobilityKind Kind { get; }                       // Walk, Blink, Dash
+    IReadOnlyList<SkillId> RequiredSkills { get; }
+    bool CanCrossHiddenWalls { get; }
+    bool CanUse(MoveContext context);
+    double Score(MoveContext context, Point to);
+    IReadOnlyList<Point>? Plan(MoveContext context, Point to);
+    Task<MoveResult> StepAsync(MoveContext context, IReadOnlyList<Point> plan, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Move to a spot with the best usable mobility; replaces the 7+ copies of "teleport, else walk"
+/// (Bot.cs and QuestsAct3.cs:236-243). Escape(point) is the dodge form: blink if possible, else walk.</summary>
+public interface IMovement
+{
+    bool Can(MobilityKind kind);
+    Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default);
+    Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default);
+}
+
+/// <summary>One rule of the fight loop. FightEngine runs the chain in Order each tick; the first that handles the
+/// tick ends it. The chain ends with IAttackStrategy.</summary>
+/// <remarks>Defaults, in Bot.Fight's exact order (2396-2898): LightningDodge, FireStep, CurseEvasion (needs Blink),
+/// SummonerPriority, BossKite, DiabloBeamDodge, AvoidRetaliation (ranged), PressingAttacker, DoorOnLine,
+/// LineOfSight (ranged), Approach (Profile.Style.AttackRange), Kite (UsesMana), ClearLine (StopsAtFirstHit),
+/// NoDamageReposition, CasterMeleeGiveUp (only profiles whose melee is a fallback).</remarks>
+public interface IFightTactic
+{
+    int Order { get; }
+    bool AppliesTo(CharacterProfile profile);
+    ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>How to fight one boss. Several per boss; the highest Priority whose CanUse holds wins.</summary>
+/// <remarks>PlainBossTactic for every boss (Boss.Fight, Quests.cs:1087-1151: 0% life beyond 25 is not dead).
+/// PortalFirstBossTactic (Duriel, the Council). Act-local: MephistoMoatTactic (needs Blink), CouncilTactic,
+/// DiabloSealsTactic, AncientsTactic (never leave the area), BaalWavesTactic.</remarks>
+public interface IBossTactic
+{
+    int Priority { get; }
+    bool CanUse(BossContext context);          // context.Boss, context.Profile, context.Movement
+    Task<FightOutcome> FightAsync(BossContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Keeps the profile's buffs up (Frozen Armor, Holy Shield, Bone Armor, Battle Orders/Command, Burst of
+/// Speed, Cyclone Armor) by watching their StateId. New: nothing casts buffs today.</summary>
+public interface IBuffStrategy
+{
+    Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default);  // Arrival, BeforeBoss, Lapsed
+}
+
+/// <summary>Keeps the profile's summons up and recognises them (Necromancer, Druid, Warlock demons).</summary>
+public interface ISummonStrategy
+{
+    Task MaintainAsync(CancellationToken cancellationToken = default);
+    bool IsOwn(Monster monster);
+}
+
+/// <summary>Where unspent points go, and when to respec.</summary>
+/// <remarks>Default PlanBuild: the CharacterBuild.cs engine (prerequisites to depth 5, Strength only while base
+/// Str &lt;= base Vit) reading Profile.Build, with save points and phases; GearStrengthGoal pulls Strength for gear
+/// out of ItemRules.IsUpgrade.</remarks>
+public interface IBuildStrategy
+{
+    StatId? NextStat(BuildContext context);
+    SkillId? NextSkill(BuildContext context);
+    bool WantsRespec(BuildContext context);
+}
+
+/// <summary>Which mercenary to hire and keep. Default reads Profile.Mercenary (replaces KindFor, TownChores.cs:1199).</summary>
+public interface IMercenaryPolicy
+{
+    MercenaryChoice Choose(MercenaryContext context);
+    bool MaySwap(MercenaryContext context);        // never swap a geared mercenary
+}
+```
+
+### 5.4 Item, town and survival policies (L3)
+
+```csharp
+/// <summary>How good an item is for her or her mercenary in a slot (GearValue + ItemRules.Score/Gain).</summary>
+/// <remarks>Needs come from the profile: the element of each skill tree from SkillTraits, the caster flag from
+/// Profile.UsesMana. That replaces Fire-only (ItemRules.cs:113-115) and the 7 disagreeing caster predicates.</remarks>
+public interface IItemEvaluator
+{
+    double? Score(Item item, EquipTarget who);
+    double GainOf(Item item, EquipTarget who);
+    bool IsUpgrade(Item item, EquipTarget who);
+}
+
+/// <summary>Pick it up off the ground? Pure: today's IsWanted (Bot.cs:3588-3662) without its side effect.
+/// NeedsRoom is returned, and the town-trip check decides on the selling trip.</summary>
+public interface IPickupPolicy { PickupDecision Decide(Item ground, PickupContext context); }
+
+/// <summary>Keep an item once seen (or identified)? Default from ItemRules.IsKept. A NIP-file policy is planned.</summary>
+public interface IKeepPolicy { KeepDecision Decide(Item item, KeepContext context); }
+
+/// <summary>One rule for selling (SurplusPotions, LooseScrolls, Clutter, UnwearableRunewordBase...). All apply.</summary>
+public interface ISellRule { bool ShouldSell(Item item, TownContext context, out string reason); }
+
+/// <summary>What goes in the stash and what it replaces (StashPanel.StoreTreasures, Worth, the Tir/Ral rule).</summary>
+public interface IStashPolicy { StashDecision Decide(Item item, TownContext context); }
+
+/// <summary>Runewords: the best for a base, the ones worth hunting a base for (Runewords.cs:139-216, pure).</summary>
+public interface IRunewordPlanner
+{
+    RunewordPlan? BestFor(Item @base, RunewordContext context);
+    IReadOnlyList<RunewordPlan> Wanted(RunewordContext context);
+    bool IsWorthyBase(Item item, RunewordContext context);
+}
+
+/// <summary>One step of a town visit. TownRoutine runs the applicable ones in Order.</summary>
+/// <remarks>Defaults, in TownChores.Run's order (75-187): Heal, Identify, Sell, Stash, Restock, Repair (before
+/// spending, and again after), ReviveOrHireMercenary, GearMercenary, WearUpgrades, CubeUpgrades, MakeRunewords,
+/// SpendPoints, BindSkills, ReadBooks, CollectRewards, KeepFreeBlock, HuntBases (every 30 min), StashGold last.
+/// TownVisitProfile Full, Quick (40-73) and Selling (253-270) pick the subset.</remarks>
+public interface ITownTask
+{
+    string Name { get; }
+    int Order { get; }
+    bool ShouldRun(TownContext context, out string reason);
+    Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>What to buy: potions, scrolls, keys, antidotes and thawings before a boss that needs them.</summary>
+/// <remarks>Default from Shop.BuyPotions/Scrolls/Keys (243-512); belt and spares from Profile.Belt and UsesMana.</remarks>
+public interface IRestockPlan { IEnumerable<RestockLine> Lines(TownContext context); }
+
+/// <summary>The survival decision at a check (today's DrinkIfNeeded tree, Bot.cs:3870-3990, moved verbatim).</summary>
+/// <remarks>Decisions: Continue, DrinkRejuvenation, DrinkHealing, DrinkMana, DrinkAntidote, DrinkThawing,
+/// WaitForMana, Retreat(reason), LeaveGame(reason). Thresholds in SurvivalOptions (LeaveBelow 25/40/50,
+/// act boss 70, super unique 60, a fall of 20 in 2 s, the +20 curse margin); melee profiles override them.</remarks>
+public interface ISurvivalPolicy { SurvivalDecision Evaluate(SurvivalContext context); }
+
+/// <summary>What a retreat does (Retreat 4539-4581): portal or walk, and whether the area is now avoided.</summary>
+/// <remarks>Default: the second retreat within 3 min avoids the area for 10 min, never a town or a hit-and-run lair.</remarks>
+public interface IRetreatPolicy
+{
+    RetreatPlan Plan(RetreatContext context);
+    bool IsAvoided(AreaId area);
+}
+
+/// <summary>After a death: new game then corpse (default, offline), or walk back to the corpse.</summary>
+public interface IDeathPolicy { DeathRecoveryPlan Plan(DeathContext context); }
+
+/// <summary>Fight this monster on the way, or pass it? Default: Bot.cs:315-322 and 1285-1288; with a usable Blink
+/// nothing on the way is fought, a pack where a hop lands gets IPackOpener first.</summary>
+public interface IEngagementPolicy { bool ShouldFight(Monster monster, MoveContext context); }
+```
+
+### 5.5 Navigation (L3)
+
+```csharp
+/// <summary>A side errand at a safe point of a walk or fight, run to completion and never nested.</summary>
+/// <remarks>Defaults by Priority: OncomingThreat (fought before anything else, the River of Flame fix), Loot
+/// (quest items first, never given up), ShrineAndChest (900 ms chest wait), BeltRefill (when quiet), Buffs.
+/// "Never nested" replaces the _usingObject and _openingDoor re-entrancy flags.</remarks>
+public interface IInterjection
+{
+    int Priority { get; }
+    bool Wants(InterjectionContext context);
+    Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>One way out of a stall, tried in Order: DoorHandler, HiddenWallHandler (only with a mobility that
+/// CanCrossHiddenWalls), MercenaryInWayHandler (keeps its 800 ms on purpose), SidestepHandler, GiveUpHandler (Stuck).</summary>
+public interface IStuckHandler
+{
+    int Order { get; }
+    Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>One kind of leg between areas, tried in Travel's precedence (Bot.cs:343-485): CrossAct, SpecialEntrance
+/// (Arcane Sanctuary, Tristram, Canyon), ActivatePassingWaypoint, TownPortalHome, PortalBack, WaypointShortcut,
+/// Route (warps and seams), then fallbacks (red portal, portal home, waypoint home, new game once).</summary>
+public interface ITravelLeg
+{
+    int Order { get; }
+    bool TryPlan(TravelState state, [NotNullWhen(true)] out TravelStep? step);
+}
+
+/// <summary>Something in the way of taking a warp: Lever, Cover, StandingOnWarp, PortalOverWarp.</summary>
+public interface IWarpObstacleHandler
+{
+    bool Applies(WarpContext context);
+    Task<bool> ClearAsync(WarpContext context, CancellationToken cancellationToken = default);
+}
+```
+
+### 5.6 Activities and goals (L4, L5)
+
+```csharp
+/// <summary>A unit of work the goal runner can choose: a quest, a town routine, levelling, a farm run.</summary>
+public interface IActivity
+{
+    string Title { get; }                                   // "Sisters' Burial Grounds", as a player says it
+    bool IsDone(ActivityContext context);
+    Readiness Readiness(ActivityContext context);           // Ready, NotYet(reason), Blocked(reason)
+    int MinimumLevel(ActivityContext context);
+    IReadOnlyList<MonsterId> RewardGivers { get; }
+    Task<ActivityOutcome> RunAsync(ActivityContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>A desired end state that lists the activities that lead to it, in priority order.</summary>
+public interface IGoal
+{
+    string Name { get; }
+    bool IsAchieved(ActivityContext context);
+    IEnumerable<IActivity> Candidates(ActivityContext context);
+}
+
+/// <summary>Picks the next activity, with a reason. Default PriorityActivitySelector: the first candidate not done
+/// and ready, levelling first when below IRequiredLevelPolicy, gold farming first while IFundsRequests has an open
+/// request: exactly QuestRunner.Next/NextAlive (Quests.cs:801-834). UtilityActivitySelector is opt-in.</summary>
+public interface IActivitySelector
+{
+    ActivityChoice? Next(IReadOnlyList<IActivity> candidates, ActivityContext context);   // Activity + Reason
+}
+
+/// <summary>Recovers from one kind of interrupt. The chain is QuestRunner.Run's catch ladder (Quests.cs:943-1060)
+/// in order: Died, Stopped, LowLife (Retreat + heal + QuickReturn), NeedTown (town trip, retry the same activity),
+/// TooDangerous (leave the area), Stuck (clear walk blocks; new game on the third in a row), Unexpected (5 per 10 min).</summary>
+public interface IInterruptHandler
+{
+    bool CanHandle(AutomationInterruptedException interrupt);
+    Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, ActivityContext context,
+        CancellationToken cancellationToken = default);     // Resume, Reselect, NewGame, Stop(exitCode)
+}
+
+/// <summary>The level an activity needs now. Default EscalatingLevelPolicy (CountHardTry every 3rd hard try or 2nd
+/// beating, the 60 s debounce, the 2% boss-progress rule; Quests.cs:569-799) over GuideLevellingPlan (LevellingGuide.cs).</summary>
+public interface IRequiredLevelPolicy
+{
+    int RequiredLevel(IActivity activity, ActivityContext context);
+    void Record(IActivity activity, TryOutcome outcome);
+}
+
+/// <summary>Where to level for a target level (GuideAreas, monster-level fallback from the XP formula,
+/// too-hard memory, EasierElsewhere; Quests.cs:485-599).</summary>
+public interface ILevellingAreaSelector
+{
+    IReadOnlyList<AreaId> Choose(ActivityContext context, int targetLevel);
+}
+
+/// <summary>When to spend Imbue, Socket and Respec rewards. Default follows Maxroll.</summary>
+public interface IRewardPolicy { RewardUse? Next(ActivityContext context); }
+
+/// <summary>A blackboard for "I need gold before this": replaces the deliberate double IsDone in QuestRunner.Next
+/// (the 38,000-gold Izual case). GoldFarmRun reads it.</summary>
+public interface IFundsRequests
+{
+    void Request(int gold, string forWhat);
+    FundsRequest? Open { get; }
+    void Satisfied();
+}
+```
+
+### 5.7 Cross-cutting
+
+```csharp
+public interface IAutomationEvents
+{
+    void Publish<TEvent>(TEvent e) where TEvent : AutomationEvent;
+    IDisposable Subscribe<TEvent>(Action<TEvent> handler) where TEvent : AutomationEvent;
+}
+
+/// <summary>What she is doing and why, for the panel, the watchdog and the log (replaces the static
+/// Bot.Step/Why/Reasons/Where/_lastLog, Bot.cs:4771-4861). Thread-safe.</summary>
+public interface IActivityReporter
+{
+    string Step { get; set; }
+    string Where { get; set; }
+    IDisposable Because(string reason);
+    IReadOnlyList<string> Reasons { get; }
+}
+
+/// <summary>One keyed store under %LOCALAPPDATA%\D2Dotnet, replacing about 12 ad hoc files.</summary>
+/// <remarks>Scopes: Process, Character, CharacterDifficulty. Existing files keep their paths and formats through
+/// adapters, so no learned data is lost. Typed facades: IWaypointStore, ICorpseStore, ISocketCountStore,
+/// ILearnedClickStore (ClickTargets.Learned + Shop.TradeHeights), IGameOffsetsStore.</remarks>
+public interface IPersistentStore
+{
+    T? Get<T>(StoreKey key);
+    void Set<T>(StoreKey key, T value);
+}
+```
+
+### 5.8 Options records, not interfaces
+
+Per principle 6 these start as options with today's values. One becomes an interface only when a second
+implementation appears.
+
+| Options | Today's source |
+|---------|----------------|
+| `SurvivalOptions` | LeaveBelow (Bot.cs:3858-3868), boss/super-unique retreat levels (3933-3939), fall rate, curse margin |
+| `RetreatOptions` | HitAndRunAreas (Travincal, Durance 3...), avoid window 3/10 min, QuickReturn |
+| `ArrivalOptions` | the ambush rule on returning through a portal (5+ monsters or a boss, 4x250 ms re-reads) and ClearOfPortalArrival |
+| `KiteOptions`, `AvoidRetaliationOptions` | 40/10/20/6/3 and 3/8/10 |
+| `TeleportOptions` | reach 40/34 measured, bad landings, 10 s no-path cache |
+| `GoldOptions`, `RepairOptions`, `ShoppingOptions` | carry float, 50% repair with back-off, budget, margin, cadence |
+| `StuckWatchdogOptions` | box, limit, the 30 s gap rule |
+| `TownTripOptions` | the repair and mercenary checks inside ExploreLevel (2023-2041), the 5-minute selling throttle |
+| `ProofTrailOptions` | every 3 s, key moments, 2 days, 1 GB |
+
+### 5.9 Defaults per class
+
+| Role | Sorceress | Paladin | Necromancer | Amazon | Barbarian | Druid | Assassin | Warlock |
+|------|-----------|---------|-------------|--------|-----------|-------|----------|---------|
+| `IAttackStrategy` | SkillTableAttack + **SorceressMeteorTactics** | SkillTableAttack (melee swing, then Hammers cast near the target) | SkillTableAttack + CorpseExplosionFollowUp | SkillTableAttack | SkillTableAttack (melee, War Cry) | SkillTableAttack | SkillTableAttack + **TrapPlacement** (5 sentries at one spot) | SkillTableAttack |
+| `IPositioning` | Ranged | Melee, then **HammerPositioning** after respec | Ranged | Ranged | Melee | Ranged | Ranged (trap spot) | Ranged |
+| `IPackOpener` | Meteor | none, later Hammers | none | none | none | none | none | none |
+| `IMobility` extra | Teleport | Charge | (Teleport by charges) | none | Leap | none | Burst of Speed buff | **Blade Warp** |
+| `IBuffStrategy` | Frozen Armor | Holy Shield | Bone Armor | none | Battle Orders, Battle Command, Shout | Cyclone Armor | Burst of Speed | none |
+| `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | Goatman, Tainted, Defiler |
+| `IImmunityPolicy` | Meteor (cold immunes), skip, mercenary | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
+| Survival overrides | defaults | melee | defaults | defaults | melee | defaults | defaults | defaults |
+
+Every class uses `ProfileBuffs`, `ProfileSummons`, `PlanBuild`, `ProfileMercenary`, `GearEvaluator` and
+`ProfileRestockPlan`; the column says what the profile data makes them do.
+
+## 6. Any character class
+
+### 6.1 The profile
+
+```csharp
+namespace D2Dotnet.Automation.Characters;
+
+/// <summary>A build as data. The default roles read it; only unusual mechanics need code.</summary>
+public sealed record CharacterProfile
+{
+    public required CharacterClass Class { get; init; }
+    public required string Build { get; init; }                     // "Fire Sorceress", "Hammerdin"
+    public required CombatStyle Style { get; init; }
+    public required SkillTable Skills { get; init; }
+    public required BuildPlan Plan { get; init; }
+    public IReadOnlyList<BuffSpec> Buffs { get; init; } = [];
+    public IReadOnlyList<SummonSpec> Summons { get; init; } = [];
+    public required MercenaryPlan Mercenary { get; init; }
+    public required BeltLayout Belt { get; init; }
+    public GearWeights Gear { get; init; } = GearWeights.Default;
+    public bool UsesMana { get; init; }                             // the one caster flag (replaces 7 predicates)
+    public int MobilityManaReserve { get; init; }                   // replaces FireBall+Meteor at Bot.cs:2958
+    public SurvivalOptions? Survival { get; init; }                 // null: library defaults
+    public ImmunityFallback Immunity { get; init; } = ImmunityFallback.Default;
+    public IEnumerable<SkillId> SkillsToBind() => Skills.All.Concat(Buffs.Select(b => b.Skill)).Concat(Summons.Select(s => s.Skill));
+}
+
+public sealed record CombatStyle(CombatKind Kind, int AttackRange, int CastRange, double MissileHalfWidth,
+    bool MeleeIsFallback = false);                                  // Kind: Ranged, Melee, Summoner, Trapper, Stationary
+
+/// <summary>kolbot's AttackSkill slots.</summary>
+public sealed record SkillTable(
+    SkillId? PreAttack, SkillId BossPrimary, SkillId OthersPrimary, SkillId? ImmuneSecondary, SkillId? LowManaFallback,
+    IReadOnlyDictionary<MonsterId, SkillId>? PerMonster = null, IReadOnlyList<SkillPhase>? ByLevel = null);
+
+/// <summary>Points as phases. Entries are triggered by a level, or by a quest reward (Den of Evil, Radament, Izual,
+/// per difficulty) or Lam Esen; a skill entry may be "save" so two skills arrive together.</summary>
+public sealed record BuildPlan(
+    IReadOnlyList<BuildPhase> Before, RespecTrigger? Respec, IReadOnlyList<BuildPhase> After,
+    StatRule Stats, IReadOnlyList<SkillId> MaxOrder);
+
+public sealed record RespecTrigger(int Level, Difficulty Difficulty, QuestId? Before = null, QuestId? After = null);
+public sealed record MercenaryPlan(MercenaryKind Normal, MercenaryKind Nightmare, MercenaryKind Hell, AreaId HireIn);
+public sealed record BeltLayout(int HealingColumns, int ManaColumns, int RejuvenationColumns);
+```
+
+`GenericProfile` needs no table: right-skill attack, `Melee` style at range 3, stats to Strength for gear and the
+rest Vitality, walking only, an Act 2 Might mercenary. Any class, including one added by a future patch, plays with
+it.
+
+### 6.2 Builds for all eight classes (data, from Maxroll S16)
+
+`Profiles.FireSorceress` is **today's build**, not a new one. Its tables are copied from
+`CharacterBuild.ByClass[Sorceress]` + `SorceressStrength` (CharacterBuild.cs:15-56) and from Combat.cs's
+`AttackSkills` (43-50). `SorceressProfileTests` assert that the profile gives the same skill choice, point and belt
+decisions as the old tables over the recorded snapshots. The others ship marked `[Preview]` until a live run
+proves them (migration stages 44-50).
+
+| Class (build) | Levelling skills | Respec | After respec | Stats | Attack table (boss / others / immune) | Buffs, summons | Mercenary |
+|---|---|---|---|---|---|---|---|
+| Sorceress (`FireSorceress`, today) | as CharacterBuild.cs today | Energy<=45 rule as a trigger | as today | as today (SorceressStrength) | Fire Ball / Fire Ball, Meteor / Meteor for cold-immunes | Frozen Armor (new, behind a flag) | today's KindFor: Holy Freeze NM/Hell |
+| Sorceress (`BlizzardSorceress`) | Charged Bolt 2-4, Frost Nova + Static Field 6, Nova 12-26, Teleport 18 | 26, before Nightmare | Static 5, Tele 1, Frozen Armor 1, Ice Blast 7, Glacial Spike 9, Blizzard; Cold Mastery; Meteor from 51 | Vit; Str 11-13 and 17-21 (22) | Static Field + Glacial Spike / Blizzard / Meteor | Frozen Armor | A2 on reaching Act 4, Holy Freeze NM/Hell |
+| Paladin (`Hammerdin`) | Might 2, Sacrifice 3, Holy Fire 6-9, Zeal + Charge 12 | 19 in Normal, before Mephisto | Blessed Hammer, Concentration, Blessed Aim, Vigor; synergies ~12 above Concentration | Energy 12-13; 18 Str at respec; Str for Spirit, rest Vit | Hammer / Hammer / mercenary (magic damage) | Holy Shield; auras Holy Fire then Concentration | A2 Might |
+| Necromancer (`BoneNecro`) | Teeth 2-10, Clay Golem 6, Amplify 11, Iron Maiden 12, Bone Armor 14, Bone Spear 18, Corpse Explosion | 26, Nightmare entry | Corpse Explosion 10, Bone Spear 9, Bone Prison 3; max Spear, Prison, Wall, Teeth | Energy 2-3; Str 12-13 and 17-21 (22) | Bone Spear (+Bone Prison) / Bone Spear then Corpse Explosion / Corpse Explosion | Bone Armor; Clay Golem | A2 Holy Freeze NM/Hell |
+| Amazon (`Javazon`) | Fire Arrow 2-5, Poison Javelin 6-10, Exploding Arrow 12-31 | 38, Act 4 Nightmare | Lightning Fury 9, Charged Strike 19, Pierce 5, Dodge/Avoid/Evade | Dex for 50% block, Str for gear, rest Vit | Charged Strike / Lightning Fury / Lower Resist wand, mercenary | none | A2 Pike from Halbu, Might |
+| Barbarian (`WarCryBarb`) | Bash 2, Double Swing + Leap 6, Frenzy + Battle Orders 24, War Cry 30 | 31, Normal Cow Level | War Cry to 20, Battle Cry 9, Battle Orders 8, Battle Command 1 | 13 Str, 40 Dex at respec; 10 Dex over 32-40; then 50% block | War Cry / War Cry / mercenary | Battle Orders, Battle Command, Shout | **A1 Fire Rogue** |
+| Druid (`WindDruid`) | Firestorm 1-5, Molten Boulder 6-7, Fissure 12-26, Volcano 38 | ~38, Act 2 Nightmare | Tornado 15, Hurricane 9, Cyclone Armor 14 | Str 12-13, 22-26; Str for gear, rest Vit | Tornado / Tornado + Hurricane / skip physical+cold immunes | Cyclone Armor; Grizzly optional | A2 Pike, Might |
+| Assassin (`Trapsin`) | Fire Blast 2-5, Burst of Speed 6-11, Wake of Fire 12-31 | 38 | Lightning Sentry 15, Death Sentry 9, Charged Bolt Sentry 10, Cloak, Mind Blast | Energy 2-3; Str 22-26 up to 48 (Spirit) | Lightning Sentry x5 / same + Death Sentry on corpses / Lower Resist | Burst of Speed | A2 Pike |
+| Warlock (`AbyssWarlock`) | Miasma Bolt 2-11, Miasma Chains 12-15, Levitate 16, Blade Warp 18, Abyss 30 | 40, after all Nightmare quests | 1 each in the summons and sigils; Abyss 10, Miasma Chains 20, Miasma Bolt 3; Sigil: Death 63-69 | 48 Str, 35 Dex base at respec, rest Vit | Miasma Bolt (boss spam) + Abyss / Miasma Chains / Sigils, skip magic immunes | Goatman, Tainted, Defiler (Consume the Defiler before a boss) | A2 Might |
+
+Every class shares the runeword milestones of the research, which become `BuildPlan` goals: Stealth at 17, Leaf at
+19 (Druid, Assassin), Ancient's Pledge, a Staff of Teleportation 20-23 for classes without Teleport, a Wand of Lower
+Resistance 30-35 in Nightmare, Spirit and Lore from Nightmare Countess runes, and Insight first on every mercenary.
+
+A Paladin profile written out, to show the shape:
+
+```csharp
+public static CharacterProfile Hammerdin { get; } = new()
+{
+    Class = CharacterClass.Paladin, Build = "Hammerdin",
+    Style = new(CombatKind.Melee, AttackRange: 3, CastRange: 3, MissileHalfWidth: 0),
+    Skills = new(PreAttack: null, BossPrimary: SkillId.Zeal, OthersPrimary: SkillId.Zeal, ImmuneSecondary: null,
+        LowManaFallback: SkillId.AttackSkill,
+        ByLevel: [new SkillPhase(FromLevel: 19, Boss: SkillId.BlessedHammer, Others: SkillId.BlessedHammer,
+                                 Aura: SkillId.Concentration, Style: CombatKind.Stationary)]),
+    Plan = new(
+        Before: [Phase.At(2, SkillId.Might), Phase.At(3, SkillId.Sacrifice), Phase.Range(6, 9, SkillId.HolyFire),
+                 Phase.At(12, SkillId.Zeal, SkillId.Charge), Phase.Range(13, 19, SkillId.HolyFire)],
+        Respec: new(Level: 19, Difficulty.Normal, Before: QuestId.Act3TheGuardian),
+        After: [Phase.Respec(SkillId.BlessedHammer, 2, SkillId.Charge, 1, SkillId.Concentration, 1,
+                             SkillId.BlessedAim, 8, SkillId.Vigor, 2), Phase.Range(20, 37, SkillId.BlessedHammer)],
+        Stats: StatRule.VitalityAfterGear(energyAt: [12, 13]),
+        MaxOrder: [SkillId.BlessedHammer, SkillId.Vigor, SkillId.Concentration, SkillId.BlessedAim]),
+    Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)],
+    Mercenary = new(MercenaryKind.DesertMight, MercenaryKind.DesertMight, MercenaryKind.DesertMight, AreaId.LutGholein),
+    Belt = new(HealingColumns: 3, ManaColumns: 1, RejuvenationColumns: 0),
+    UsesMana = false,
+    Survival = SurvivalOptions.Melee,
+};
+```
+
+(Every id above is a real row of the library's enums; `Phase`, `StatRule` and `SurvivalOptions.Melee` are the
+profile helpers of `D2Dotnet.Automation.Characters`.)
+
+### 6.3 Combat roles
+
+- **Ranged** (Sorceress, Necromancer, Amazon, Druid, Warlock): `RangedPositioning` (today's `WayToClearShot`, the
+  missile line at `Style.MissileHalfWidth`, cast range from the profile instead of `CastRange = 20`), and the
+  tactics `AvoidRetaliation`, `LineOfSight`, `Kite`, `ClearLine`.
+- **Melee** (Paladin before respec, Barbarian): `MeleePositioning` (reach and reachability instead of a line of
+  fire) and `MeleeSwing`, which walks into reach with the hover held through `IUnitTargeter.Hold`. Today melee is a
+  bare `LeftClick` + 250 ms (Combat.cs:131-184), a path that has never run live, so it is proven on the Paladin
+  first (stage 44). `CasterMeleeGiveUp` (Bot.cs:2882-2891, "not with the staff" past Normal) applies only when
+  `Style.MeleeIsFallback`, so it can no longer gut a melee build.
+- **Stationary** (Hammerdin): the default ranged tactics are turned off; `HammerPositioning` stands so the target
+  is on the hammers' spiral, in the open.
+- **Trapper** (Assassin): `TrapPlacement` lays 5 sentries at one spot and waits nearby.
+- **Summoner** (Warlock's demons, a summon Necromancer later): `ISummonStrategy` keeps them up and
+  `ITargetSelector` never targets them. `Monsters.IsPet` gains the Warlock's summons.
+- Skill elements, area, pierce and missile flags come from `SkillTraits` (read from skills.txt and missiles.txt),
+  so any skill of any class works without a hand table. `SkillTraitsTests` prove they equal Combat.cs's
+  `Elements`/`PassOver`/`AreaSkills` (106-125) for the Sorceress's skills.
+- "Her own missiles" (today `OwnFire` and `player.Class == Sorceress`, Bot.cs:2272-2284) becomes the profile's
+  skills' missiles, from missiles.txt.
+
+### 6.4 Movement without Teleport
+
+`WalkMobility` is always there. The walking path, door opening and the stuck chain already work for any class
+today. Each of the ~25 Teleport-gated branches becomes a capability question, and the walking fallback each already
+has becomes the default:
+
+| Today | After |
+|-------|-------|
+| `TeleportTravel(Player())` branches (Bot.cs:1261-1431) | `IMovement` picks the mobility per hop |
+| Hidden wall by Teleport (1456-1458) | `HiddenWallHandler` only if a mobility `CanCrossHiddenWalls` |
+| Dodges and curse kiting by Teleport (2332, 2370, 2520-2528) | `IMovement.EscapeAsync`: blink if possible, else walk |
+| Boss and Diablo-beam teleports (2567-2593), fight teleports (2681-2817) | same |
+| Mephisto moat (QuestsAct3.cs:123-244) | `MephistoMoatTactic.CanUse` needs `Can(Blink)`; otherwise `PlainBossTactic` wins, as the quest's own fallback does today |
+| `TopUpMana` before teleports (QuestsAct3.cs:165/173, QuestsAct4.cs:114) | only when the chosen mobility costs mana |
+| Teleport bound unconditionally (Bot.cs:70, Quests.cs:916) | bound only when a usable mobility requires it |
+| Engagement on the way | nothing fought while a Blink mobility is usable (commit 6ec4b38); otherwise `IEngagementPolicy` fights what blocks the path |
+
+A class without Teleport can still buy a Staff of Teleportation (research: levels 20-23). `TeleportMobility`
+reads charges from memory, so the staff turns it on with no class code.
+
+### 6.5 Buffs, summons, mercenary
+
+- `ProfileBuffs` casts each `BuffSpec` through `ISkillCaster.CastAtSelfAsync` when its `StateId` is missing, at
+  `BuffMoment.Arrival`, `BeforeBoss` and `Lapsed` (checked by the Buffs interjection). Buffs are new behaviour, so
+  for the Sorceress Frozen Armor is behind `profile.Buffs` and turned on in its own `behaviour:` commit.
+- `ProfileSummons` recasts missing summons when no monster is within 15, and before a boss.
+- `ProfileMercenary` hires per `MercenaryPlan` (the default Act 2 on reaching Act 4 Normal, Holy Freeze or Might
+  later, the Barbarian's Act 1 Fire Rogue). It never swaps a geared mercenary, always resurrects (budget
+  `min(hlvl²/2·15, 50,000)`), and strips his gear before any rehire. `MercenaryItemEvaluator` replaces
+  `MercenaryScore`'s borrowed Barbarian needs (ItemRules.cs:360).
+
+## 7. Supervisor and cancellation
+
+### 7.1 The pieces
+
+The "supervisor" is not one class and not a second thread. It is four small pieces on the bot's single logical flow:
+
+| Piece | Does | Replaces |
+|-------|------|----------|
+| `GoalRunner` (L5) | asks the goal for candidates, picks one through `IActivitySelector` with a reason, runs it, routes interrupts | `QuestRunner.Run` (Quests.cs:836-1084) |
+| `IHeartbeat` (L1) | runs the guards (End key, death, arrival, stuck) at each safe point | the side effects inside `Bot.Player()` |
+| `SurvivalCheck` (L3) | evaluates `ISurvivalPolicy`, drinks through `PotionDrinker`, throws `LowLife`/`NeedTown` | `DrinkIfNeeded`, called at the same ~12 sites as today |
+| `InterjectionRunner` (L3) | runs the wanted `IInterjection`s at a walk step or fight tick, never nested | the inline chores of `WalkToCore` and the re-entrancy flags |
+
+**Safe points** are named, not implicit: each `Walker` step, each `FightEngine` tick, each `IGameClock` wait (once
+stage 23 turns it on) and each `IGameState` read made through the `Bot.Player()` forwarder during migration. There
+`Heartbeat.Beat()` runs. `SurvivalCheck` stays at today's call sites (UseObject, EnterTownPortal, CastTownPortal,
+PickUpNearby, the walk and fight loops). Calling it from every clock wait too is a later `behaviour:` change, made
+in shadow mode first.
+
+The `Watchdog` thread only reads. It logs `No heartbeat for 1.2 s in Step "..."` whenever `LastBeat` falls behind
+500 ms in a game. That shows any step that would block a potion, so the single-thread model is checked, not assumed.
+
+### 7.2 Interrupts and cancellation
+
+```
+host stop token (Ctrl+C, supervise.sh hold file)
+  └─ linked: game CTS          (cancelled by SaveAndExit / NewGame / Died handling)
+       └─ linked: activity CTS (cancelled when the activity ends or an interrupt handler says Reselect)
+```
+
+- **Cancellation** means "stop, nobody needs this any more": host shutdown, leaving a game. Every async method
+  observes it and every `IGameClock` wait checks it. `OperationCanceledException` is never caught by library code
+  except at the scope that owns the token.
+- **Interrupts** mean "something happened in the game": `LowLifeException`, `NeedTownException`,
+  `TooDangerousException`, `NavigationStuckException`, `CharacterDiedException`, `AutomationStoppedException`, all
+  deriving from `AutomationInterruptedException` and carrying a plain-words reason. They are thrown where they are
+  thrown today (a heartbeat guard, the survival check, the walker's give-up, `FightNearby`), so every unwind point
+  stays where the live fixes expect it.
+- `GoalRunner` catches only `AutomationInterruptedException` and hands it to the first `IInterruptHandler` that
+  claims it. The handler returns `Resume` (retry the same activity: today's NeedTown rule), `Reselect`, `NewGame`
+  or `Stop(exitCode)`. Exit codes stay 0 (done), 1 (stopped), 2 (error) for `supervise.sh`.
+- `agent.RunAsync(activity, ct)` gives a script outside the goal runner the same handler chain.
+
+Not chosen: a parallel 100 ms reflex thread. It would add a second input writer, which would interleave belt keys
+inside the hover hold window (40 ms before and 200 ms after an `Interact` click) and inside the hook's Shift state.
+The live proofs never validated that. Linked tokens leave a preemptive health loop possible later, behind
+`IInputArbiter`, if the watchdog ever shows heartbeat lag that safe points cannot fix.
+
+### 7.3 Scopes and when the class is known
+
+The class is only known after entering a game. `GoalHost` therefore works in this order:
+
+1. Process singletons start: install, database, map generator, `GameProcess`, offsets (`GameOffsets.LoadOrScan`
+   with the per-build file), `InputHook` (installed before the first input; its guard stays between runs),
+   `WindowMessageInput`, `ProcessTuning` (timer resolution and keep-awake, undone on dispose), the reporter, the
+   event bus, the stores.
+2. `GameEntry` gets past the title screen, picks the character (`ICharacterSelectionPolicy`: offline, last played)
+   and enters a game.
+3. `GameScopeFactory.Create(seed, character)` opens one DI scope, reads `MainPlayer.Class` and sets the scoped
+   `CharacterContext` (name, class, difficulty, `CharacterProfile` from `ICharacterProfileProvider`).
+4. Everything that reads the profile (`IAttackStrategy`, `IPositioning`, `IMobility`s, `IFightTactic`s,
+   `IBuildStrategy`, `ISurvivalPolicy`, `IRestockPlan`...) and all per-game state is **scoped** and resolved from
+   that scope. `ValidateScopes = true` and `ValidateOnBuild = true` in the SampleBot catch a singleton that captures
+   a scoped role.
+5. `GoalRunner` runs in the scope until the game ends (`SaveAndExit`, `NewGame`, a death handled by a new game).
+   The scope is disposed and a new one is opened for the next game.
+
+Microsoft's DI scopes are flat, so no nested scopes are used. Character state that must outlive a game lives in a
+`CharacterMemory` singleton keyed by character name, or in `IPersistentStore` when it must survive a restart.
+Per-call state (`WalkSession`, `FightSession`) is a plain object created by the call, not a DI scope, so a nested
+walk (OpenDoorInWay → UseObject → WalkTo) gets its own session and never overwrites the outer path (map, bot-2).
+
+## 8. State
+
+Rule: no mutable static anywhere (enforced by `NoMutableStaticsTests` from stage 69). Each piece of state in the
+map's lists gets one lifetime.
+
+### 8.1 Process singletons
+
+| Today | After |
+|-------|-------|
+| `Bot.Step`, `Why/Because/Reasons`, `Where`, `_lastLog` (Bot.cs:4771-4861) | `ActivityReporter : IActivityReporter`: Volatile fields, the reason stack under its own lock. The static members forward to it from stage 14 until stage 69. |
+| `Bot.InputCount`, `LastInputAt` (4829-4830; written by GameInput.cs, read by the hang and idle threads unsynchronised) | `InputStats`, owned by the `InstrumentedGameInput` decorator: Interlocked counters, timestamps from `TimeProvider` |
+| Overlay's static `Quest`, seven `Func`s, `_status/_statusRead`, `Recent`, `Events` (Overlay.cs:14-117) | `IOverlayContributor` singletons that subscribe to `IAutomationEvents` and read `IGameState`, with a shared `Throttled<T>`; the overlay is a hosted service |
+| `ClickTargets.Learned` (ClickTargets.cs:17) + `Shop.TradeHeights` (Shop.cs:15) | one `ILearnedClickStore` (same two files read and written, lock, write-through) |
+| `Runewords.KnownSockets` (Runewords.cs:25) | `ISocketCountStore` |
+| `StashPanel.Slots` (set by `LoadSlots` from Program.cs:36) | `StashLayout` singleton built from `GameInstall.Files` |
+| `OffsetCache` | `IGameOffsetsStore` (file per `ReadBuildTimestamp`) behind `GameOffsets.LoadOrScan` |
+| `GameReader.ScanNext` (library static, GameReader.Units.cs:53) | a parameter of the scan in `D2Dotnet.Tools` |
+| `SavedCharacters.Folder` (static) | `ISaveFolder` instance |
+| `timeBeginPeriod(1)`, `SetThreadExecutionState` (Program.cs:243-246, never reset) | `ProcessTuning : IDisposable`, owned by the host |
+| The input hook's guard | `InputHook` singleton; stays installed between runs as CLAUDE.md requires |
+| `Bot._newGameForRoute` (once per process, never reset; critic) | **kept once per process**: a `NewGameFallbackBudget` singleton. Making it per game would change behaviour during a move; if wanted, it is a separate `behaviour:` commit |
+| `Bot.Healers`, `BossLairs`, `HitAndRun`, `ActBosses` (4177-4198), `QuestRunner.Quests` (Quests.cs:365) | `FrozenSet`/`IReadOnlyList` data: `TownNpcs`, `Acts`, `RetreatOptions.HitAndRunAreas`, `QuestCatalog` |
+
+### 8.2 Character state (outlives a game)
+
+| Today | After |
+|-------|-------|
+| Waypoint knowledge (Bot.cs:551-618) | `IWaypointRegistry` over `IWaypointStore` (CharacterDifficulty) |
+| `CorpseGuard` pending corpse (global, not per character) | `ICorpseStore` (Character); fixes the cross-character leak in its own `behaviour:` commit |
+| Too-hard-to-level memory, stones, respec marker (Quests.cs:200, 601-643, 1205) | `AreaDifficultyMemory`, `QuestProgressStore` (same files, then keyed) |
+| Chosen character (GameSession.cs:193) | `ICharacterSelectionPolicy`'s store |
+| `TownChores._nextBaseHunt`, `_noRepairUntil`, `_noHireUntil`, `_resurrectionCost` | fields of the `HuntBases`, `Repair`, `ReviveOrHireMercenary` town tasks' `CharacterMemory` entry, timed with `TimeProvider` |
+| `GoldFarmQuest._requested`, `_target`, `_farming` (GoldFarmQuest.cs:20-61) | `IFundsRequests` (request and target) + `GoldFarmRun` state; the potion policy reads `ActivityContext.Farming` instead of the mutable `bot.NoPotions` |
+| Retry escalation (`_hardTries`, `_beatenByBoss`, `_bossTriedAt`, `_bossLifeSeen`, `_lastBeating`) | `EscalatingLevelPolicy` state in `CharacterMemory` |
+| `QuestsAct3.OldWeapon` | `WieldScope` returned by `EquipmentService.Wield`; the item id is also persisted, so a restart mid-quest still puts the old weapon back |
+
+### 8.3 Game-scoped (dropped with the scope; unit ids are only valid within one game)
+
+| Today | After |
+|-------|-------|
+| `TownChores._refusedByMercenary`, `_refusedKinds`, `_whyLogged` (never cleared: a latent bug) | `MercenaryService`, `ItemFormatter` scoped state (the clearing per game is the `behaviour:` commit of stage 39) |
+| `StashPanel.ToSell` | a list inside one visit's `TownContext` |
+| `StashPanel._summarized`, `TownChores._besideSince`, `_nextEntry` | `TownVisitState` (scoped) |
+| `Bot._givenUp`, `_unhurtGiveUps`, `Runewords._refused` | `TargetBlacklist`, `RunewordPlanner` scoped state |
+| `_portalArea` (only `ExitAndRetry` clears it) | `PortalTracker` (scoped): every new-game path clears it, which fixes the six divergent exit paths |
+| `_avoided`, `_lastRetreat` | `DefaultRetreatPolicy` state. Avoidance is per game today; it stays per game |
+| `_badLandings`, `_noTeleportPath` | `TeleportPlanner` cache |
+| Failed warps, failed seams, stuck warps, failed waypoints | `NavigationMemory` |
+| The act map | `ActMapCache` keyed by (seed, difficulty, act); the scoped instance holds the current act |
+| `QuestsAct5._wavesBegunAt` | `BaalWavesTactic` state |
+| `Combat._seen` (monster stillness), `_lastSelfMeteor` | `MonsterMotionTracker`, `SorceressMeteorTactics` state |
+| `_cursedSince` | `CurseEvasion` tactic state |
+| `_lastPotion`, `_lastHealing`, `_lastMana`, `_lifeAtHealing`, `_lastRejuvenation`, `_lifeSeen` | `PotionDrinker` state and `VitalsHistory` (read by `DiabloBeamDodge` through the interface, not by hidden coupling) |
+| `LastFlinch` | `PlayerStateTracker` |
+| `Bot._travelling` | a field of `MoveContext` (per call) |
+| `_walkPath`, `_teleportPath` | `WalkSession` (per call) |
+| `_usingObject`, `_openingDoor` | gone: `InterjectionRunner` never nests |
+
+## 9. The SampleBot after
+
+The SampleBot holds its goal, its options and two activities, and nothing about how.
+
+```csharp
+// src/SampleBot/Program.cs: the whole composition root.
+using D2Dotnet;
+using D2Dotnet.Automation;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+var builder = Host.CreateApplicationBuilder(args);
+builder.Configuration.AddCommandLine(args, BotOptions.Switches);       // --trail, --plan, --record keep their names
+var options = builder.Configuration.GetSection("Bot").Get<BotOptions>() ?? new();   // replaces ~40 D2_* reads
+
+builder.Services
+    .AddD2Dotnet(options.InstallPath)                                   // GameInstall, GameDatabase, MapGenerator
+    .AddD2Automation(builder.Configuration.GetSection("Automation"))    // L1-L5, every default role (TryAdd)
+    .AddWindowsGameInput(o => o.LaunchIfNotRunning = true)              // hook, window messages, memory targeting
+    .AddCharacterProfiles()                                             // 8 classes; chosen from the game
+    .AddProofTrail(o => o.Enabled = options.Trail)                      // every 3 s + key moments, 2 days, 1 GB
+    .AddOverlay();
+
+// The SampleBot's taste, over the library defaults.
+builder.Services
+    .AddActivity<GoldFarmRun>(o => { o.StartBelowGold = 1_000; o.FromLevel = 10; o.FarmTo = 10_000; })
+    .AddActivity<BossRun>(BossRuns.CountessForRunewordRunes, o => { o.RunsInARow = 3; o.Between = TimeSpan.FromMinutes(20); })
+    .Configure<RetreatOptions>(o => o.HitAndRunAreas.Add(AreaId.Travincal))
+    .Configure<EngagementOptions>(o => o.SkipLowExperienceWhileTravelling = true);
+
+// WHAT: every quest, side quests included, on Normal, Nightmare and Hell.
+builder.Services.AddGoal(Goals.CompleteGame(upTo: Difficulty.Hell, QuestScope.AllQuests));
+builder.Services.AddHostedService<GoalHost>();                          // enters the game, one scope per game
+
+builder.Services.AddOptions<ServiceProviderOptions>()
+    .Configure(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
+
+using var host = builder.Build();
+await host.RunAsync();
+return host.Services.GetRequiredService<GoalHost>().ExitCode;           // 0 done, 1 stopped, 2 error
+```
+
+The library's top goal, for reference:
+
+```csharp
+namespace D2Dotnet.Automation.Goals;
+
+public static class Goals
+{
+    public static IGoal CompleteGame(Difficulty upTo, QuestScope scope) => new CompleteGameGoal(upTo, scope);
+}
+
+internal sealed class CompleteGameGoal(Difficulty upTo, QuestScope scope) : IGoal
+{
+    public string Name => scope == QuestScope.AllQuests
+        ? $"Complete every quest up to {upTo}" : $"Complete the required quests up to {upTo}";
+
+    public bool IsAchieved(ActivityContext c) =>
+        c.Difficulty == upTo && c.Catalog.ForDifficulty(upTo, scope).All(q => q.IsDone(c));
+
+    public IEnumerable<IActivity> Candidates(ActivityContext c)
+    {
+        yield return c.Catalog.Respec;                        // ready only when IBuildStrategy.WantsRespec
+        yield return c.Catalog.Rewards;                       // unclaimed Imbue/Socket/books, IRewardPolicy
+        foreach (var activity in c.Extra) yield return activity;   // AddActivity<T>: gold farm, Countess runs
+        foreach (var quest in c.Catalog.ForDifficulty(c.Difficulty, scope))
+            yield return quest;                               // Den of Evil ... Eve of Destruction, today's order
+        yield return c.Catalog.CollectWaypoints(c.Act);
+        if (c.Difficulty < upTo) yield return c.Catalog.NextDifficulty;   // TheEnd.Enter, then a new game
+    }
+}
+```
+
+The town routine, levelling and binding skills are not candidates. The selector puts levelling first when the
+level is below `IRequiredLevelPolicy`. `GoalRunner` runs `TownRoutine` (heal, spend points, bind skills, rewards,
+books, visit) before each activity, as `QuestRunner.Run` does today (Quests.cs:914-921).
+
+## 10. The whole system
+
+```mermaid
+flowchart TB
+    subgraph SB["SampleBot (WHAT)"]
+        P["Program.cs<br/>composition root"]
+        G["Goal: CompleteGame(Hell, AllQuests)"]
+        O["BotOptions, GoldFarmRun, Countess BossRun"]
+    end
+
+    subgraph DI["D2Dotnet.Extensions.DependencyInjection"]
+        ADD["AddD2Automation / AddCharacterProfiles<br/>AddActivity / AddFightTactic / AddBossTactic / AddMobility<br/>GameScopeFactory: one scope per game"]
+    end
+
+    subgraph AUTO["D2Dotnet.Automation (HOW)"]
+        direction TB
+        subgraph L5["L5 Goals"]
+            GR["GoalRunner"] --> SEL["IActivitySelector"]
+            GR --> IH["IInterruptHandler chain"]
+            GR --> LVL["IRequiredLevelPolicy, IFundsRequests"]
+        end
+        subgraph L4["L4 Activities"]
+            Q["Quests.Act1..Act5<br/>QuestActivity + QuestSteps<br/>act boss tactics"]
+            TR["TownRoutine + ITownTask"]
+            LV["LevellingActivity, Respec, Rewards, Waypoints"]
+            FR["Farming: BossRun, GoldFarmRun"]
+        end
+        subgraph L3["L3 Actions"]
+            NAV["Navigation: Traveler, Walker, IInterjection, IStuckHandler, warps"]
+            MOV["Movement: IMobility (Walk, Teleport, BladeWarp...)"]
+            CMB["Combat: FightEngine + IFightTactic, IAttackStrategy,<br/>ITargetSelector, IPositioning, IBossTactic, buffs, summons"]
+            SUR["Survival: ISurvivalPolicy, PotionDrinker, Retreat, Death"]
+            TWN["Town + Items: shop, stash, repair, mercenary, cube,<br/>IItemEvaluator, IRunewordPlanner"]
+            SES["Session, Build, Interaction"]
+        end
+        subgraph L2["L2 Steps"]
+            IN["IGameInput, IUnitTargeter, IInputHook"]
+            SK["ISkillCaster, ISkillHotkeys"]
+            PN["Panels: inventory, stash, vendor, waypoint, cube, dialog"]
+        end
+        subgraph L1["L1 World"]
+            GS["IGameState (pure reads)"]
+            HB["IHeartbeat + guards"]
+            CK["IGameClock (TimeProvider)"]
+            WG["IWorldGrid, ActMapCache, waypoints, threats"]
+        end
+        CH["Characters: CharacterProfile x 8 + Generic"]
+        DG["Diagnostics: IAutomationEvents, IActivityReporter, ProofTrail, Watchdog"]
+        PS["Persistence: IPersistentStore"]
+        L5 --> L4 --> L3 --> L2 --> L1
+    end
+
+    subgraph WIN["D2Dotnet.Automation.Windows"]
+        HK["InputHook (in-game user32 hooks)"]
+        WM["WindowMessageInput"]
+        MT["MemoryUnitTargeter + HoveredUnitOverride"]
+        GW["GameWindow, ProcessMemoryWriter, ProcessTuning"]
+    end
+
+    subgraph CORE["D2Dotnet (facts, no deps)"]
+        F["Files, Data: GameDatabase, TownNpcs, CubeRecipes, SkillTraits, RunewordCatalog"]
+        M["Maps: MapGenerator, MapGrid, GeneratedAct"]
+        R["Memory: GameProcess, GameReader, GameOffsets"]
+        GM["Game: GameSnapshot, ItemGrid, MonsterTraits, GearValue"]
+    end
+
+    OV["D2Dotnet.Overlay<br/>IOverlayContributor"]
+    TL["D2Dotnet.Tools<br/>d2dotnet probe / run / re"]
+    GAME[("Diablo II: Resurrected<br/>process + window")]
+
+    P --> ADD
+    G --> GR
+    O --> FR
+    ADD --> AUTO
+    CMB -. reads .-> CH
+    MOV -. reads .-> CH
+    DG --> OV
+    IN -. implemented by .-> WIN
+    GS --> R
+    WG --> M
+    TWN --> GM
+    L1 --> CORE
+    HK --> GAME
+    WM --> GAME
+    MT --> GAME
+    R --> GAME
+    TL --> WIN
+    TL --> AUTO
+```
+
+## 11. Docs site and README
+
+- **DocFX 2.82** with `docs/docfx.json` (the .NET 10 SDK pinned in `global.json` is what 2.82 needs), installed as
+  a local tool. The metadata step covers `D2Dotnet`, `D2Dotnet.Automation`, `D2Dotnet.Extensions.DependencyInjection`
+  and `D2Dotnet.Automation.Windows`, with `EnableWindowsTargeting=true` on the Linux runner. `docs/_site` and
+  `docs/api` are gitignored. CI runs `docfx --warningsAsErrors`, so a broken `cref` fails the build.
+- **Articles, by Diátaxis**: *Getting started* (a bot for any class in 15 lines); *How-to* (inject an attack
+  strategy, add a class profile, write a quest with `QuestSteps`, add a town task, add a boss tactic, use
+  `GameAgent` from a script); *Explanation* (layers, safe points and interrupts, scopes and state, plus the existing
+  `design.md`, `maps.md`, `memory.md`, and one article per encounter: Duriel, Mephisto's moat, the seals, the
+  Ancients, the Baal waves); *Reference* (the generated API).
+- Every role interface carries `<summary>`, `<remarks>` naming its defaults, and an `<example>` with `<code>`.
+- `.github/workflows/docs.yml`: build and deploy jobs, `actions/setup-dotnet` with `global-json-file: global.json`,
+  `actions/upload-pages-artifact` and `actions/deploy-pages`, with Pages set to "GitHub Actions".
+- **README**, show first: the 15-line sample of section 4.1, then the mermaid diagram of section 10 (the same
+  source renders on GitHub and in DocFX's modern template), then five highlight bullets, the main types with one
+  line each, and the link to the site. The stale claim "a bot that clears the Den of Evil" becomes what the
+  SampleBot does now. The NuGet package README has no mermaid.
+
+## 12. Migration plan
+
+### 12.1 Rules for every stage
+
+- **One sitting, one stage.** Each stage is a branch of a few commits that one engineer finishes in one sitting. It
+  ends with the solution building, the tests green (filtered: `--filter "FullyQualifiedName!~D2Dotnet.Tests.Maps"`,
+  every command wrapped in `timeout`), and the bot playing.
+- **Live proof.** Every stage that touches behaviour ends with a `--trail` run of what it touched. The engineer
+  looks at the screenshots, checks they show what the log claims, and shows the telling ones (start, mid-fight,
+  kill, quest done, anything that went wrong) as the run goes. The Idle and Slow lines are compared with the
+  baseline of stage 1: a new stretch over 200 ms is a regression that blocks the stage.
+- **Swapping while the bot runs.** Build to another folder with `-o` (the `bin` folder is locked while the bot
+  runs), never at the same time as a swap build (they share `obj`), then swap through `supervise.sh`'s hold file.
+- **Strangler forwarders.** When code moves, the old member on `Bot` stays as a one-line forwarder, so the quest
+  and town files keep compiling. Forwarders are deleted at stage 69.
+- **Migration seams.** Code that moves into the library before something it calls has moved calls it through a
+  seam interface in `D2Dotnet.Automation.Migration` (for example `ILegacyFight { void FightNearby(); }`),
+  implemented by `Bot`. A seam lists only the members still needed, is the only exception `LayeringTests` allows,
+  and disappears when its last member moves. No `InternalsVisibleTo` bridge into the SampleBot is used.
+- **Verbatim first.** A move changes namespaces, turns `Bot` parameters into constructor dependencies and statics
+  into instance members. It changes nothing else, and the comments move with the code. A behaviour change is its own
+  commit (`behaviour: ...`) with its own live proof. A rewritten decision runs in shadow mode first.
+- **Golden tests before a move.** Any pure decision a stage moves is pinned by a golden test over recorded
+  snapshots before the move, and must still pass after it.
+- **Any problem seen in a live check is fixed at its root** before the stage closes (CLAUDE.md), with the evidence
+  (log, screenshots, memory, a diagnostic line) in the commit message.
+
+### 12.2 Stages
+
+**Phase A: safety net**
+
+1. **Baseline and test project.** Create `tests/D2Dotnet.Automation.Tests` (xUnit, net10.0-windows, references
+   SampleBot; add `InternalsVisibleTo("D2Dotnet.Automation.Tests")` to SampleBot.csproj; a test-only grant, not a
+   bridge between products) and add it to `D2Dotnet.slnx`. Record a baseline: a `--trail` run from the Den of Evil
+   to Andariel, with its Idle/Slow lines and teleport hop telemetry saved as `tests/baselines/act1.txt`.
+   *Working:* no production change. *Verify:* the empty test project runs in CI; the baseline file exists.
+
+2. **Snapshot recorder.** Add `SnapshotRecorder` and a `--record` flag to SampleBot. It writes each `GameSnapshot`
+   read plus every input sent as JSON lines under `%LOCALAPPDATA%\D2Dotnet\recordings`, through a bounded
+   `Channel` drained on a background thread, with a source-generated `JsonSerializerContext` in the SampleBot (the
+   library stays reflection-free).
+   *Working:* opt-in only. *Verify:* a `--record --trail` run through Act 1 shows no new Idle/Slow line over the
+   baseline; a recording replays into `FakeGameState` in a test.
+
+3. **Golden tests of today's decisions.** Over the recordings, pin `ClassCombat.Choose/StopsAtFirstHit/CanHurt`,
+   `CharacterBuild.NextStat/NextSkill`, `NextTeleport/CanTeleportBy`, `MakeRoomFor`, `IsWanted`,
+   `ItemRules.Score/IsUpgrade/IsToSell`, `Runewords.BestFor/Wanted`, the `QuestRunner.Next` order and
+   `Shop.BeltLayout`. Methods that need a `Bot` get a test-only `Bot` built on `FakeGameState` + `RecordingGameInput`.
+   *Working:* tests only. *Verify:* each test fails when the decision it pins is changed by hand.
+
+4. **Architecture tests and banned APIs.** Add `LayeringTests`, `NoMutableStaticsTests` and
+   `NoSwallowedInterruptsTests` in report-only mode (they print and pass). Add `Microsoft.CodeAnalysis.BannedApiAnalyzers`
+   with a `BannedSymbols.txt` banning `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
+   `SetForegroundWindow` and `SetFocus` everywhere except `InputHook.cs` (enforced now).
+   *Working:* no behaviour change. *Verify:* build green; adding a `SendInput` import fails the build.
+
+5. **Split Bot.cs into partial files.** `Bot.cs` becomes `Bot.Core.cs`, `Bot.Travel.cs`, `Bot.Waypoints.cs`,
+   `Bot.Walk.cs`, `Bot.Teleport.cs`, `Bot.Fight.cs`, `Bot.Monsters.cs`, `Bot.Objects.cs`, `Bot.Portals.cs`,
+   `Bot.Loot.cs`, `Bot.Survival.cs`, `Bot.Retreat.cs`, `Bot.Tables.cs`, `Bot.Diagnostics.cs`, `Bot.Exceptions.cs`.
+   Text is cut and pasted, nothing else.
+   *Working:* same class, same members. *Verify:* `ildasm` output of SampleBot.dll before and after differs only in
+   member order; a short live run.
+
+6. **Latent bugs, one commit each.** (a) The braces at Bot.cs:94-97 (`Items.Difficulty`/`IsRunewordBase` run on
+   every `Act` get); (b) the braces at Bot.cs:2569-2571 (`MoveTo(escape[^1])` after a successful teleport);
+   (c) `AimHeightFor`'s `>= 1` against the documented three misses (4615); (d) the hook null-forgiven under `--plan`
+   (Program.cs:233-240); (e) `D2_TELERANGE` wrongly exempt from the single-instance mutex (212). Delete the dead
+   `DoorsOnLine` and `Spiral`.
+   *Working:* each is a `behaviour:` commit. *Verify:* per commit, a live run of the case (a fight with an escape for
+   b, a door-heavy area for c, `--plan` for d).
+
+**Phase B: projects and facts**
+
+7. **New projects, empty.** Create `D2Dotnet.Automation`, `D2Dotnet.Automation.Windows` and
+   `D2Dotnet.Extensions.DependencyInjection` beside `src/D2Dotnet`, with PublicApiAnalyzers
+   (`PublicAPI.Shipped.txt`/`Unshipped.txt`), documentation files and `IsPackable`. SampleBot references them.
+   Rewrite `docs/design.md` decision 1 and its layout block.
+   *Working:* nothing moves. *Verify:* `dotnet build D2Dotnet.slnx`; `PackageTests` green; `dotnet pack` makes three
+   empty preview packages.
+
+8. **One distance, one town test.** Replace `Bot.Distance` with `Point.DistanceTo` (about 200 sites, mechanical) and
+   `Healers.ContainsKey(area)` with `area.IsTown()` (24 sites).
+   *Working:* a test proves both distances agree to 1e-9 over the recorded points. *Verify:* golden tests green; a
+   live run through a town and a fight.
+
+9. **TownNpcs.** Create `D2Dotnet.Data.TownNpcs` (healer, smith, potions, scrolls, keys, hireling, Cain, gambler and
+   quest givers per town; `NpcTown(MonsterId)`), merging `Bot.NpcTowns` (3053), `Bot.Healers` (4191),
+   `TownChores.Cains` (887), `RewardsQuest.Givers` and the vendor switches in TownChores and Shop. The old tables
+   forward to it.
+   *Working:* forwarders. *Verify:* a test that the merged table equals each old table on its keys; a live town
+   visit in Acts 1 and 2.
+
+10. **ItemGrid.** Create `D2Dotnet.Game.ItemGrid` (immutable occupancy, `Fits`, `FreePlace`, `FreeCells`), merging
+    `Bot.SwapPlace/MakeRoomFor` (1622, 1673), `TownChores.FitsAt/Fits/FitsKeepingReserve/FreeCellsOf` (329-427),
+    `InventoryPanel.FreePlace` (1601) and `StashPanel.FreePlace` (333).
+    *Working:* golden tests over recorded inventories and stashes prove the same placements, tie-breaking included.
+    *Verify:* a live town visit with selling, stashing and the cube.
+
+11. **Pure facts.** Into D2Dotnet: `CubeRecipes` (RuneUpgrades.cs:14-63 plus the staff, Khalim's Will and
+    rejuvenation recipes; tested against cubemain.txt), `MonsterTraits`/`MonsterMod` (ShocksWhenHit),
+    `QuestStatus.IsGoalMet` (Act3.GoalMet), `MapGrid.LargestRegion/ReachableFrom` (Bot.cs:812-882),
+    `MapLevel.FindPreset`, the `Inventory` extensions (`KeyCount`, `TownPortalCharges`, `LowestDurability`), and
+    `IsPet` with the Warlock's summons.
+    *Working:* old members forward. *Verify:* unit tests; a live run of the Act 2 cube quests.
+
+12. **SkillTraits and RunewordCatalog.** `SkillTraits` from skills.txt and missiles.txt (element, area, pierce,
+    missile, owner skill); `RunewordCatalog` (OwnedRunes, Makeable, Fits, Simulate: Runewords.cs:70-137) and
+    `TreasureClassOdds` (the Countess odds, 218-302).
+    *Working:* Combat.cs keeps its own tables in this stage. *Verify:* `SkillTraitsTests` prove equality with
+    `Elements`/`PassOver`/`AreaSkills` for the Sorceress's skills; the runeword golden tests stay green.
+
+13. **Persistence.** `IPersistentStore`, `StoreKey`, `JsonFileStore` and the typed stores in
+    `D2Dotnet.Automation.Persistence`. Each of the ~12 ad hoc file sites calls an adapter that reads and writes the
+    **same path and format**. `OffsetCache` becomes `IGameOffsetsStore` + `GameOffsets.LoadOrScan` in D2Dotnet;
+    `GameReader.ScanNext` stops being static.
+    *Working:* no learned data is lost. *Verify:* a test reads a copy of today's files; a live cold start reuses the
+    cached offsets and waypoints.
+
+**Phase C: plumbing that removes statics, behaviour unchanged**
+
+14. **Composition root, reporter, input stats.** Program.cs builds a `ServiceCollection`; `Bot`, `GameReader`,
+    `GameWindow`, the input, and the new `ActivityReporter`, `InputStats` and `AutomationEventBus` are singletons.
+    The static `Bot.Step/Why/Because/Where/Log/InputCount/LastInputAt` become forwarders to them.
+    *Working:* every call site unchanged. *Verify:* the watchdog, hang probe and idle log still fire (provoke a hang
+    with a debug flag); the overlay still shows the step.
+
+15. **IGameClock.** `GameClock` on `TimeProvider` with `Sleep`, `DelayAsync` and `UntilAsync`, each measured and
+    logging Idle/Slow with its reason. Replace every `Thread.Sleep(n)` in SampleBot (248 sites, mechanical) with
+    `Clock.Sleep(TimeSpan.FromMilliseconds(n), "<method>")`, then ban `Thread.Sleep` and a bare `Task.Delay`. The
+    heartbeat at waits stays **off**.
+    *Working:* `Sleep` is the same wait. *Verify:* a FakeTimeProvider test; a live Act 1 run whose Idle/Slow lines
+    match the baseline (they now name their reason).
+
+16. **IGameState and IHeartbeat.** `CachedGameState` (a cache per generation; the generation is bumped by
+    `InstrumentedGameInput` and by every clock wait) and `Heartbeat` with the guards `StopKeyGuard`, `DeathGuard`,
+    `AreaArrivalGuard` and `StuckWatchdog`, cut from `Bot.Player()` (104-128) in order. `Bot.Player()` becomes
+    `{ _heartbeat.Beat(); return _state.Player; }`. `Bot.Proof` call sites publish events; `ProofTrail` subscribes.
+    *Working:* same reads, same reactions, same order. *Verify:* live: the End key, a death and respawn, the arrival
+    screenshots in the trail, a stuck case.
+
+**Phase D: input and steps**
+
+17. **Input stack, verbatim.** Move `InputHook.cs` (same file name), `GameInput.cs`'s `BackgroundInput` (as
+    `WindowMessageInput`), `HoverOverride.cs` (as `HoveredUnitOverride`), `Native.cs` (as `Interop`),
+    `GameWindow.cs` and `InputCheck.cs` into `D2Dotnet.Automation.Windows`, and `IGameInput` into
+    `D2Dotnet.Automation.Steps`. Namespaces and visibility only; `IGameInput.Hook` stays for now.
+    *Working:* SampleBot uses the moved types. *Verify:* `NoRealInputTests` green; live, with the user on the mouse:
+    a warp, an NPC, a chest, a waypoint destination, a shop buy and sell, the stash tabs, the cube, a skill bind.
+
+18. **Memory targeting.** `ClickTargets.Interact` becomes `MemoryUnitTargeter : IUnitTargeter`; `ClickTargets.Click`'s
+    screen search becomes `ScreenSearchTargeter`, registered only when no hook is installed. `ClickTargets.Learned`
+    and `Shop.TradeHeights` become `ILearnedClickStore` (same files).
+    *Working:* forwarders. *Verify:* the live click list of stage 17; a test asserts `ScreenSearchTargeter` cannot be
+    resolved when a hook is present.
+
+19. **No hook leak.** Remove `IGameInput.Hook`. Code that needs the hover takes `IUnitTargeter`; code that needs the
+    aim or Shift takes `IInputHook`.
+    *Working:* a pure refactor, kept apart from the move of stage 17. *Verify:* the live click list of stage 17.
+
+20. **Casting and binding.** `SkillCaster` from the select-and-cast of `TeleportTo` and `CastTownPortal`
+    (1878-1942, 3480-3529) and `Combat.Select/KeyFor` (186-203); `SkillBinder` becomes `SkillHotkeys` over
+    `IProcessMemoryWriter`; one bind list (the `SkillsToBind` union) replaces Bot.cs:70, Quests.cs:916 and
+    Program.cs:1746; `Press/KeyOf` become `VirtualKey` extensions.
+    *Working:* for the Sorceress the union equals today's list (test). *Verify:* live: a rebind after a new game, a
+    town portal, a teleport hop.
+
+21. **Panels I.** `GameUi` (HD layout clicks, stat and skill spending), `InventoryPanel`, `StashPanel`'s geometry,
+    tabs and stacked slots, and `GoldDialog` into `Steps.Panels`, laid out from `HdLayout`/`StashLayout` singletons.
+    *Working:* TownChores calls the panels through forwarders. *Verify:* live: stash, take, stacked tabs, gold in
+    and out, spending a stat point.
+
+22. **Panels II.** `VendorPanel` (OpenTrade, BuyThis, Buy, AllGoods, tabs), `WaypointPanel` (the library's
+    `Areas.Waypoints` tab and row table instead of Bot.cs:491/680), `NpcDialog` (`Shop.ChooseOption`,
+    `ChooseOptionByKeys`), `ImbuePanel` (QuestsAct2.cs:199-231) and `CubePanel` (QuestsAct3.cs:626-790).
+    *Working:* forwarders. *Verify:* live: buying potions and keys, a waypoint in each act, the Horadric Staff
+    placed, a cube transmute.
+
+**Phase E: actions**
+
+23. **Heartbeat at clock waits.** Turn on `ClockOptions.BeatOnWait`: every clock wait becomes a safe point, so the
+    End key, a death, an arrival and a stall are noticed during long waits too.
+    *Working:* a `behaviour:` commit. *Verify:* live: End during a town visit stops at once; a death during a
+    cinematic wait is handled; the watchdog shows no heartbeat gap over 500 ms in an Act 1 run.
+
+24. **Survival in shadow.** Cut `DrinkIfNeeded`'s decision tree (3870-3990) into `DefaultSurvivalPolicy` +
+    `SurvivalOptions`, verbatim. The old code still acts; the new policy is evaluated beside it and every
+    disagreement is logged as `Shadow survival: old=..., new=...`.
+    *Working:* the old code acts. *Verify:* a full Act 1-2 run with no disagreement, a forced low-life (leave the
+    game) and a mana-out wait among the cases.
+
+25. **Survival switch.** `SurvivalCheck` (the ~12 call sites unchanged) acts on the policy's decision through
+    `PotionDrinker` (3992-4174 and `InventoryPanel.Drink` merged: one potion path), `TopUpMana` and `DrinkSpecial`.
+    *Working:* the golden decisions are equal. *Verify:* live: potions mid-fight, a rejuvenation, an antidote, a
+    retreat at 70% with an act boss; a screenshot of each.
+
+26. **Session and death.** `GameSessionManager` (GameSession.cs) with **one** `NewGameAsync` path and
+    `IGameLifecycleHandler`s (corpse pickup before leaving and after entering, rebinding) replacing the six direct
+    exits (Bot.cs:213, 229, 436; CorpseGuard.cs:85/93; CountessRunesQuest.cs:75; GoldFarmQuest.cs:114;
+    Program.cs:1804). `GameEntry` from Program.cs (title screen, offline character, enter game). `DeathRecovery`,
+    `CorpseRecovery` + `ICorpseStore`, `Retreat` + `RetreatOptions`, and `NewGameFallbackBudget` (still once per
+    process).
+    *Working:* each old site calls the one path; clearing `_portalArea` on every path is a separate `behaviour:`
+    commit. *Verify:* live: a death and corpse recovery, an exit-and-retry, a cold start.
+
+27. **Town portals.** `TownPortalService` (TownPortalHome, EnterTownPortal, OwnPortalHere, OpenPortalHere,
+    ReturnThroughPortal, TakePortalBack), `PortalTracker`, `ArrivalOptions` (the ambush rule).
+    *Working:* forwarders. *Verify:* live: a portal home and back from a fight, an ambush on the return.
+
+28. **Mobility.** `TeleportPlanner` (NextTeleport, CanTeleportBy, TeleportHop/Reach/Across, `_badLandings`,
+    `_noTeleportPath`; 4358-4453), `TeleportMobility` (TeleportTo, TimedTeleport, hop telemetry), `WalkMobility`
+    (FollowPath 1785-1876, MoveTo 1944-1965) and `IMovement`. `CastTiming` keeps `CastMs = 550` for the Sorceress
+    in this stage.
+    *Working:* `Bot.TeleportTo/MoveTo/FollowPath` forward. *Verify:* the `NextTeleport` golden tests; live travel
+    through Act 1, the Arcane Sanctuary and the Durance with hop telemetry equal to the baseline.
+
+29. **One teleport-else-walk.** Replace the 7+ copies in Bot.cs and the one at QuestsAct3.cs:236-243 with
+    `IMovement.MoveToAsync`/`EscapeAsync`, one copy per commit.
+    *Working:* each copy's fallback is the default. *Verify:* per commit, a live run that passes that copy (a dodge,
+    a boss kite, the moat).
+
+30. **Walker and interjections.** `WalkToCore` (1201-1525) becomes `Walker` + `WalkSession` (per call) + the
+    interjections (OncomingThreat, Loot, ShrineAndChest, BeltRefill) in the same order and at the same points; the
+    re-entrancy flags go. Path caching and the danger cost stay inside `Walker`.
+    *Working:* `Bot.WalkTo` forwards. *Verify:* live: a walk through the Black Marsh with chests, shrines and a pack
+    on the way; Idle/Slow equal to the baseline.
+
+31. **Stuck chain, doors, warps, seams.** The `IStuckHandler` chain (Door, HiddenWall, MercenaryInWay, Sidestep,
+    GiveUp), `DoorService`, `WarpTraveler` + `IWarpObstacleHandler` (933-1097), `SeamCrosser`, `LevelExplorer` and
+    `IAreaTransitionWaiter` (WaitWhileIn, WaitForArea).
+    *Working:* forwarders. *Verify:* live: the Tower Cellar, the Durance, a lever warp, a hidden wall.
+
+32. **Traveler.** `Travel` (343-485) becomes `Traveler` + the `ITravelLeg` chain in the same precedence;
+    `IWaypointRegistry` over the waypoint store; `UseWaypoint` on `WaypointPanel`.
+    *Working:* `Bot.TravelTo` forwards. *Verify:* live: every act's waypoints, Tristram by the Cairn Stones, the
+    Canyon, the River of Flame, the Worldstone Keep.
+
+33. **Interaction and loot.** `ObjectInteractor` (UseObject), `NpcInteractor` (TalkTo, OpenDialog, CloseDialog),
+    `Cinematics`, `LootCollector` + `DefaultPickupPolicy` (IsWanted, now pure: its selling-trip side effect becomes a
+    `NeedTown` raised by `TownTripCheck` at the same moment), `ShrineUser` and quest item recovery.
+    *Working:* the golden `IsWanted` tests are equal. *Verify:* live: talk to every Act 1 NPC, a selling trip
+    triggered by loot, a quest item picked up.
+
+34. **Combat I.** `MonsterQueries`, `ThreatTracker` (4301-4356), `HazardService` (ground fire, lightning, rays),
+    `AreaClearer` (FightNearby) + `SummonersFirstSelector`, `RangedPositioning` (WayToClearShot, CastRange,
+    MissileHalfWidth) and `MonsterMotionTracker`.
+    *Working:* forwarders. *Verify:* live: a clear of the Cold Plains; a fire-enchanted pack.
+
+35. **Combat II: the fight loop, first half.** `FightEngine` + `FightContext`/`FightSession`, and the tactics
+    LightningDodge, FireStep, CurseEvasion, SummonerPriority, BossKite, DiabloBeamDodge and AvoidRetaliation, one per
+    commit. The rest of the old loop runs as one `LegacyFightTail` tactic.
+    *Working:* golden tests over recorded fights assert that the same rule fires on the same tick. *Verify:* live:
+    Blood Raven, a lightning-enchanted unique, a curse.
+
+36. **Combat III: the rest and the attack.** PressingAttacker, DoorOnLine, LineOfSight, Approach, Kite, ClearLine,
+    NoDamageReposition and CasterMeleeGiveUp; `ICombat` becomes `IAttackStrategy` with `ClassCombat` as
+    `SkillTableAttack` (the Sorceress table unchanged), and `SorceressMeteorTactics` + `IPackOpener`; `Boss.Fight`
+    becomes `BossFighter` + `PlainBossTactic` and `PortalFirstBossTactic`.
+    *Working:* golden tests equal. *Verify:* live: Andariel, Duriel (portal first), the Council, plus one forced
+    exit at low life; screenshots along the way.
+
+37. **Town I: the pipeline.** `TownRoutine` + `ITownTask`, each task wrapping today's TownChores method;
+    `TownVisitProfile` Full, Quick and Selling in exactly TownChores.Run's order. The 9 TownChores statics become task
+    state (section 8).
+    *Working:* `new TownChores(bot).Run()` at its six call sites becomes `TownRoutine.RunAsync`. *Verify:* a golden
+    test lists the tasks run for recorded town contexts; live: a full visit in each act's town.
+
+38. **Town II: services.** `ShopService` + `RestockService` + `ProfileRestockPlan` (Shop.cs 243-607 and the belt
+    layout), `StashService`, `GoldService`, `RepairService`, `IdentifyService`, `HoradricCube` (QuestsAct3.cs:626,
+    used by RuneUpgrades, Shop and Program) and `CubeUpgrades` (RuneUpgrades.Run).
+    *Working:* the tasks call the services. *Verify:* live: restock, repair, identify, a rune upgrade in the cube.
+
+39. **Items and mercenary.** `GearEvaluator` (GearValue + ItemRules scoring), `GearStrengthGoal`, the keep, sell and
+    stash policies, `MercenaryService` (KindFor, hire, gear, refused sets), and `RunewordPlanner` + `RunewordCrafter`
+    + `BaseHunter`. Then one `behaviour:` commit: the refused unit-id sets live in the game scope (cleared each game).
+    *Working:* the golden item tests are equal. *Verify:* live: a runeword made, the mercenary hired and geared, a
+    Countess run; the "why kept" log lines compared with the baseline.
+
+**Phase F: any class**
+
+40. **Profiles and the game scope.** `CharacterProfile` and its records, `ICharacterProfileProvider`,
+    `GameScopeFactory`, the scoped `CharacterContext`, and `Profiles.FireSorceress` built from today's tables. The
+    roles that read the class become scoped; `ValidateScopes` is on.
+    *Working:* `SorceressProfileTests` prove the profile equal to the old tables. *Verify:* a live Act 1 run,
+    unchanged.
+
+41. **Class checks out of combat and movement.** `Class == Sorceress` at Bot.cs:2284 and 4060, `OwnFire` and the
+    Teleport reserve (2958) move to the profile; the Teleport branches become `IMovement.Can(Blink)` and
+    `CanCrossHiddenWalls`; Teleport is bound only when a mobility needs it; `CastTiming` from FCR breakpoints is a
+    `behaviour:` commit.
+    *Working:* golden tests equal for the Sorceress. *Verify:* a live Sorceress run, unchanged; a test character
+    with no Teleport walks the same route.
+
+42. **Class checks out of items and town.** The 7 caster predicates become `Profile.UsesMana`; `SpellElement`,
+    `ElementSkills` and `ManaPerEnergy` (ItemRules.cs:83-118) come from the profile and `SkillTraits`; belt and
+    spares from `Profile.Belt`; `KindFor` from `MercenaryPlan`; the respec gate (Quests.cs:1213-1215) from
+    `RespecTrigger`; the overlay's tree names from skilldesc for every class.
+    *Working:* the Sorceress values are equal (tests). *Verify:* a live town visit and a gear swap.
+
+43. **New roles.** `MeleeSwing` (hover held), `MeleePositioning`, `HammerPositioning`, `TrapPlacement`,
+    `IBuffStrategy`/`ProfileBuffs`, `ISummonStrategy`/`ProfileSummons`, `IImmunityPolicy`, the Buffs interjection
+    and `GenericProfile`. Then one `behaviour:` commit turns on Frozen Armor for the Sorceress.
+    *Working:* the Sorceress has no buff until that commit. *Verify:* the contract tests; a live Sorceress run with
+    Frozen Armor kept up (screenshots of the state icon).
+
+44. **Paladin.** `Profiles.Hammerdin`; a fresh Paladin from level 1 to Blood Raven, then to the respec at 19.
+    *Working:* the Sorceress run is untouched. *Verify:* the Paladin's own trail: melee kills, Holy Shield up, the
+    respec, the first hammers.
+
+45. **Necromancer** (`BoneNecro`): Clay Golem, Bone Armor, the Corpse Explosion follow-up. *Verify:* a fresh
+    character to Blood Raven and the Countess, with its trail.
+
+46. **Barbarian** (`WarCryBarb`): Leap as a mobility, the shouts, the Act 1 Fire Rogue. *Verify:* to Blood Raven,
+    with its trail.
+
+47. **Amazon** (`Javazon`): javelins and bows, the Lower Resist wand rule. *Verify:* to Blood Raven, with its trail.
+
+48. **Druid** (`WindDruid`): the Firestorm and Fissure phases. *Verify:* to Blood Raven, with its trail.
+
+49. **Assassin** (`Trapsin`): Burst of Speed, trap placement from level 12. *Verify:* to Blood Raven, with its trail.
+
+50. **Warlock** (`AbyssWarlock`): Miasma Bolt, the demons as summons, `BladeWarpMobility` from 18. *Verify:* to
+    Blood Raven, with its trail, and a Blade Warp hop in the screenshots by level 18.
+
+    A profile drops `[Preview]` only after its live run. A class whose run fails stays preview and is fixed at the
+    root before the next class starts.
+
+**Phase G: activities and goals**
+
+51. **GoalRunner.** `IActivity` with an adapter over the old `IQuest`; `GoalRunner` with the `IInterruptHandler`
+    chain cut from QuestRunner.Run's catch ladder in order; `PriorityActivitySelector` reproducing Next/NextAlive;
+    reason strings to the reporter; `NoSwallowedInterruptsTests` switched to enforcing.
+    *Working:* `QuestRunner.Run` forwards to `GoalRunner`. *Verify:* a golden test over recorded quest-state
+    sequences gives the same order; live: a NeedTown retry, a LowLife retreat, a Stuck new game.
+
+52. **Levelling, funds, farming.** `EscalatingLevelPolicy`, `GuideLevellingPlan` (LevellingGuide.cs),
+    `LevellingAreaSelector` + `AreaDifficultyMemory`, `IFundsRequests` replacing the double `IsDone`, `GoldFarmRun`
+    and `BossRun` (Countess).
+    *Working:* the selector order test of stage 51 still passes. *Verify:* live: a levelling stretch chosen with its
+    reason on the panel; a gold-farm trigger.
+
+53. **Quest shapes.** `QuestActivity` (template method), `QuestSteps` (Travel, Locate, ClearAround, Interact,
+    PickUp, FetchFrom, VisitAllPresets, Transmute, KillBoss, TakeObjectPortal, DeliverTo) and `WieldScope`.
+    *Working:* only tests use them yet. *Verify:* unit tests against `FakeGameState`.
+
+54. **Act 1.** Den of Evil, Sisters' Burial Grounds, Search for Cain, Forgotten Tower, Tools of the Trade, Sisters to
+    the Slaughter, Travel East, Respec, Rewards and Waypoints into `Quests.Act1`, on L3 verbs.
+    *Working:* the catalogue mixes moved and adapted quests. *Verify:* a live Act 1 with a quest-done screenshot for
+    each.
+
+55. **Act 2.** Radament, the Horadric Staff (FetchFrom), Tainted Sun, Arcane Sanctuary, the Summoner, the Seven
+    Tombs (PlaceStaff, EnterLair). *Verify:* a live Act 2.
+
+56. **Act 3.** Golden Bird, Blackened Temple, Khalim's Will (FetchFrom merges KhalimPartQuest and Act3.FetchFrom),
+    Lam Esen, Gidbinn, Mephisto with `MephistoMoatTactic` and `CouncilTactic` beside it, Hell Gate.
+    *Verify:* a live Act 3, the moat trick in the screenshots.
+
+57. **Act 4.** Fallen Angel, Hell Forge, Terror's End with `DiabloSealsTactic`. *Verify:* a live Act 4.
+
+58. **Act 5 and the end.** Siege on Harrogath, Rescue on Mount Arreat, Prison of Ice, Betrayal of Harrogath, Rite of
+    Passage with `AncientsTactic`, Eve of Destruction with `BaalWavesTactic`, and `NextDifficulty` (TheEnd.Enter).
+    *Verify:* a live Act 5 and the entry into Nightmare.
+
+59. **GameAgent.** The facade and its easy methods (`Travel.ToAsync`, `Npcs.TalkToAsync`, `Acts.CompleteAsync`,
+    `Runewords.ObtainAsync/ObtainBestAsync`, `agent.RunAsync`), and `Goals.CompleteGame/CompleteAct/ReachLevel/ObtainRuneword`.
+    *Working:* `CompleteGame` reproduces the catalogue (test). *Verify:* `d2dotnet run act 2` from a script, live.
+
+60. **Async: World and Steps.** Replace `Clock.Sleep` with `await Clock.DelayAsync` and synchronous members with
+    async ones in these namespaces. Callers above use `SyncBridge.Run`, the only sync-over-async allowed (safe
+    because the bot thread has no `SynchronizationContext`; documented on the type).
+    *Verify:* the live click list of stage 17.
+
+61. **Async: Movement and Navigation.** The same. *Verify:* the travel run of stage 32.
+
+62. **Async: Combat and Survival.** The same. *Verify:* the boss run of stage 36.
+
+63. **Async: Town, Items, Interaction, Session.** The same. *Verify:* a full town visit and a death.
+
+64. **Async: Activities, Quests, Goals.** The same; delete `SyncBridge`. *Verify:* a live run of Acts 1 and 2.
+
+**Phase H: host, tools, overlay, cleanup**
+
+65. **Generic Host.** Program.cs becomes section 9; `BotOptions` from configuration with the old flag names;
+    `GoalHost`; Watchdog, HangProbe, IdleMonitor and ProofTrail as hosted services; the exit codes kept.
+    *Working:* `supervise.sh` runs the same exe. *Verify:* a cold start (launch, title screen, offline character,
+    game) and a full act.
+
+66. **Tools I.** `D2Dotnet.Tools` with `IDiagnosticCommand { Name; bool SendsInput; RunAsync }`; the offline probes
+    (D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_TYPES, D2_ACTMAP, D2_LEVELMAP, D2_ROOMS, D2_RAW, D2_PRESETS,
+    D2_ACT2) and the read-only live ones. The single-instance lock is taken exactly when `SendsInput` is true.
+    *Verify:* each command against the install; a read-only probe while the bot runs.
+
+67. **Tools II.** The input and composite probes (`d2dotnet run goto|visit|home|chores|orifice`) on L3/L4 types;
+    the raw reverse-engineering probes under `d2dotnet re`. Delete the probes that aim by screen position or write
+    the hover by hand (D2_HOVERCLICK, 1259-1270).
+    *Verify:* `d2dotnet run visit Akara`, live.
+
+68. **Overlay.** `D2Dotnet.Overlay` with `LayeredOverlayWindow`, `OverlayRenderer` and the contributors
+    (WorldMarkers, MovementTrace, ActQuests, EventFeed, CharacterPanel) on events and `IGameState`.
+    *Verify:* live: the overlay follows the window and shows the panel, the route and the quests.
+
+69. **Cleanup.** Delete `Bot` and its forwarders, `QuestRunner`, the migration seams, `PLAN.md` and the probes in
+    Program.cs. Switch `NoMutableStaticsTests` and `LayeringTests` to enforcing. Move the test project to net10.0
+    (the automation tests no longer need SampleBot). Fill `PublicAPI.Shipped.txt` as 0.1.0-preview.
+    *Verify:* SampleBot under 400 lines; a live Normal playthrough with its trail; CI green on Linux and Windows.
+
+70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
+    `.github/workflows/docs.yml`.
+    *Verify:* the workflow publishes to GitHub Pages; `--warningsAsErrors` green.
+
+71. **README.** Rewritten show-first (section 11), with the mermaid diagram of section 10.
+    *Verify:* the diagram renders on GitHub; every link resolves.
+
+### 12.3 Order and parallel work
+
+Stages 1-16 run strictly in order. In phase D, 21 and 22 can run beside 20. In phase E, the town stages (37-39)
+can run beside navigation (28-33) and combat (34-36), since they touch different partial files. Phase F's class
+stages (45-50) are independent of each other once 44 is done. Phase G needs phase E and stage 40.
+
+## 13. What changed from the proposals
+
+The layered proposal is the base. These are the fixes and grafts, each answering a judge's finding:
+
+| Finding | Resolution here |
+|---------|-----------------|
+| Tick guards inside `IGameState.Refresh()` make a read drink, throw and take screenshots | `IGameState` is pure; the reactions are `IHeartbeat.Beat()` at named safe points (principle 2, section 7.1) |
+| About 50 interfaces, several with one implementation | Principle 6 prunes them to about 40 roles; `IGoldPolicy`, `IRepairPolicy`, `IShoppingPolicy`, `IArrivalPolicy`, `IPortalReturnPolicy`, `IOwnMissileFilter` and `IProgressionStrategy` are options records or profile data (section 5.8) |
+| One encounter spread over three namespaces | Act-specific boss tactics live with their act's quests (section 3.2), plus a docs article per encounter |
+| Exceptions as control flow; "no catch-alls" not enforced | Kept for fidelity; `NoSwallowedInterruptsTests` enforces it (principle 11) |
+| Overlapping "what runs next" abstractions | One `IGoal` lists candidates and one `IActivitySelector` picks; level and funds are inputs to the selector; the next difficulty is the goal's last candidate |
+| When profile roles are resolved (the class is known only in game) | A game scope opened after reading the class; profile roles scoped; `ValidateScopes` (section 7.3) |
+| Role members took `MainPlayer` or Bot-shaped parameters | One context parameter per member (section 5) |
+| Seven class profiles at once, untested; melee never ran live | One class per stage, the Paladin first (melee proven), `[Preview]` until a live run (stages 44-50) |
+| The input stack moved and changed in one stage | Verbatim move (17), then targeting (18), then the hook leak (19) |
+| `_newGameForRoute`'s lifetime changed during a move | Kept once per process; any change is its own commit (section 8.1) |
+| The async conversion merged with moving the quests | Behaviour moves first; async per namespace afterwards (60-64), with one documented bridge |
+| Caching across calls enabled on the Idle log alone | The generation also moves on every clock wait, so a cached read is never older than the last input or pause (section 5.1) |
+| Nothing enforced that every wait goes through the clock | `BannedApiAnalyzers` ban `Thread.Sleep`/`Task.Delay` (stage 15) and the real-input APIs (stage 4); the watchdog reports heartbeat gaps |
+| SkillTraits claimed identical with no proof | `SkillTraitsTests` against Combat.cs's tables (stage 12) |
+| Supervisor: a parallel reflex thread, a second input writer | Rejected (section 7.2); its safe points and interjections are kept |
+| Supervisor: four nested DI lifetimes and an activity scope | One game scope; character state in a singleton or the store; per-call state as plain objects (section 7.3) |
+| Supervisor: screen search allowed with the hook in | `ScreenSearchTargeter` only without a hook, tested (stage 18) |
+| Supervisor: a utility selector to reproduce a fixed order | `PriorityActivitySelector` by default; utility opt-in |
+| Supervisor: `AppliesTo(CombatStyle)` too coarse | `AppliesTo(CharacterProfile)` |
+| Incremental: the god class under a new name, an `InternalsVisibleTo` bridge | The partial-file split is only stage 5; moves go to public library types behind seam interfaces; no bridge into the SampleBot |
+| Incremental: no per-game scope, so unit-id sets leak across games | The game scope (section 8.3) |
+| Incremental: a synchronous public API | Async with `CancellationToken` on every public action by stage 64 |
+
+Grafted from the supervisor proposal: interjections (never nested), `IGameClock` as the single wait and safe point,
+the banned-API analyzer, shadow mode, static forwarders early on, a reason string on every choice, `QuestSteps`,
+`IFundsRequests`, `IImmunityPolicy`, the `Trapper` and `Stationary` combat kinds, `IMobility.CanCrossHiddenWalls`,
+and the user-facing DI sample. Grafted from the incremental proposal: an interface only where a requirement needs
+one, the partial-file split before any extraction, known bugs fixed one per commit with live proof, and a
+`GameAgent` shaped by what the quests actually call on `Bot`.
+
