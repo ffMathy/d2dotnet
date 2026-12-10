@@ -238,7 +238,8 @@ internal sealed class EveOfDestructionQuest : IQuest
                     && Bot.Distance(bot.Player().Position, aside) > 8)
                     bot.WalkTo(grid, aside, arriveWithin: 6, fight: true, until: PortalOpen);
                 // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
-                if (bot.Enemies(bot.Player().Position, 60).Any(m => m.Type == MonsterType.SuperUnique))
+                // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
+                if (bot.Reader.ReadMonsters().Any(m => m.Type == MonsterType.SuperUnique && Bot.Distance(bot.Player().Position, m.Position) <= 60))
                 {
                     wavesBegun = true;
                     _wavesBegunAt = DateTime.UtcNow;
