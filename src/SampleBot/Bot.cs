@@ -2499,6 +2499,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 Step = $"fighting {name} {id.Value} (closer, out of range)";
                 var before = player.Position;
                 var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
+                // Never closer into a crowd either: three or more others within 8 of where the walk leads, or a unique or
+                // champion within 10 of it, and the target is given up for the fight to come to her (a unique Guardian,
+                // fast and with an aura, was not walked to round a wall, but a plain one beside it was walked to: 68% to
+                // dead in three seconds, Claw Viper Temple, Nightmare).
+                var others = Enemies(closer, 10).Where(m => m.Id != id).ToList();
+                if (others.Count(m => Distance(m.Position, closer) <= 8) >= 3
+                    || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
+                {
+                    Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
+                    outcome = "no shot";
+                    break;
+                }
+
                 MoveTo(closer);
                 // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
                 // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
