@@ -138,6 +138,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 GearMercenary();
             }
             Shop.BuyPotions(bot, ui);
+            Shop.BuyKeysAtKeyVendor(bot, ui);
             // Items still unidentified (the tome was empty until the scrolls just bought): identified and sold now, not
             // carried until the inventory is full.
             if (Carried().Any(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))

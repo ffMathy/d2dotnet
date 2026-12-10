@@ -462,6 +462,32 @@ internal static class Shop
     /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
     public const int MinKeys = 6;
 
+    /// <summary>
+    /// The town's seller of keys (misc.txt's key row: Akara, Lysander, Hratli, Jamella, Malah). In Act 3 it is Hratli,
+    /// not Ormus the potion seller.
+    /// </summary>
+    public static MonsterId KeyVendor(AreaId town) => town == AreaId.KurastDocks ? MonsterId.Hratli : PotionVendor(town);
+
+    /// <summary>
+    /// Keys from the town's key seller when fewer than <see cref="MinKeys"/> are carried and he is not the potion seller
+    /// (Hratli in Act 3; elsewhere they are bought with the potions).
+    /// </summary>
+    public static void BuyKeysAtKeyVendor(Bot bot, GameUi ui)
+    {
+        var vendor = KeyVendor(bot.Town);
+        if (bot.KeysCarried() >= MinKeys || vendor == PotionVendor(bot.Town) || bot.Reader.ReadInventory().Gold < 500)
+            return;
+        if (!OpenTrade(bot, vendor))
+        {
+            bot.Failure($"Could not open {vendor}'s shop for keys.");
+            return;
+        }
+
+        Thread.Sleep(400);
+        BuyKeys(bot, ui);
+        bot.CloseDialog();
+    }
+
     // A stack of keys when fewer than MinKeys are carried and the shop sells them.
     private static void BuyKeys(Bot bot, GameUi ui)
     {

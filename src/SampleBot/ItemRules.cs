@@ -406,6 +406,9 @@ internal sealed class ItemRules(GameDatabase data)
     /// </summary>
     public bool IsToSell(Item item, MainPlayer player, IReadOnlyList<Item> equipped) =>
         item.Location == ItemLocation.Inventory && !IsKept(item) && !IsSupply(item) && item.Class != ItemId.Gold
+        // Keys open the locked chests (every stack was sold at each visit: a key is neither kept nor a supply, and in
+        // Act 3 none is sold at Ormus, so she went on without, the locked chests passed by). Extra stacks: clutter.
+        && item.Class != ItemId.Key
         && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))
         && !IsUpgrade(item, player, equipped)
         && !IsGoodCharm(item, player)
