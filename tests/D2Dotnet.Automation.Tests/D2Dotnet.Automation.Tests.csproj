@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The tests of the automation layers (docs/architecture.md, section 12): golden tests of the SampleBot's decisions
+    before they move into D2Dotnet.Automation, and the architecture tests. It references the SampleBot, whose internals
+    it sees through a test-only InternalsVisibleTo grant (SampleBot.csproj).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The SampleBot is a WinForms exe (its overlay): its framework reference comes along. -->
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms' implicit usings clash with D2Dotnet's Point and Rect, as in the SampleBot. -->
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SampleBot/SampleBot.csproj" />
+    <ProjectReference Include="../../src/D2Dotnet/D2Dotnet.csproj" />
+  </ItemGroup>
+</Project>
