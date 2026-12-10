@@ -1332,6 +1332,51 @@ flowchart TB
    `ItemRules.Score/IsUpgrade/IsToSell`, `Runewords.BestFor/Wanted`, the `QuestRunner.Next` order and
    `Shop.BeltLayout`. Methods that need a `Bot` get a test-only `Bot` built on `FakeGameState` + `RecordingGameInput`.
    *Working:* tests only. *Verify:* each test fails when the decision it pins is changed by hand.
+   *Done:* `tests/D2Dotnet.Automation.Tests/Golden`. A `Bot` reads through its `GameReader`, a sealed class over a game
+   process, so a test-only `Bot` could not be built on `FakeGameState` with tests alone: the library got one seam,
+   `IGameReadSource` and `GameReader.Source` (when set, each public read answers from it and reads nothing of the
+   process; null in the bot, one null check per read, no behaviour change).
+   `TestBot` builds a real `Bot` whose reader answers from a `ReplaySource` (a recorded moment, with the player, menus,
+   quests, inventory, monsters or map put in its place for a variation), whose input is a `RecordingGameInput` (kept,
+   sent nowhere; a test can answer an input as the game would) and whose window is a hidden 1280 by 720 one. The
+   moments are `Golden/moments.jsonl.gz` (450 KB): 68 moments (35 fights, 12 with loot on the ground, 12 in town, 9 in
+   the field) picked from two live recordings of the Act 1 Nightmare Countess runs and town visits by
+   `GoldenMomentsExtraction` (`D2DOTNET_EXTRACT_GOLDEN=<recordings>`), each moment the parts of the game state then,
+   written as a recording, the character's name and portal owners replaced by "Golden", the online game and the
+   character screen's names left out. `DecisionGoldenTests` asks each decision over them and writes the answers, a line
+   each, to `Golden/<decision>.txt` (`D2DOTNET_UPDATE_GOLDEN=1` writes them anew: for a `behaviour:` commit, the
+   change read in the diff): `ClassCombat` (Choose with and without a target, StopsAtFirstHit, ResistanceAgainst, CanHurt,
+   Melees at each fight, as recorded and with her mana gone), `CharacterBuild` (at each moment, and a character with no
+   points spent at levels 1 to 75, her points spent one after the other as the build asks), `Teleport` (CanTeleportBy over
+   the subtiles round her for two window shapes; NextTeleport and the path it finds to the level warps and far points
+   round her), `MakeRoomFor` (the first item dropped for 1x1 to 2x4, with and without kept items, from each recorded
+   inventory; the test stands in for the game: the inventory key opens the panel, a click into it lifts the item),
+   `IsWanted` (each item on the ground, and a potion of each kind at her feet with 0 to 12 carried; the selling trip a
+   valuable item with no room starts is left out), `ItemRules` (Score, Gain, IsUpgrade, IsToSell, and IsToSell as if
+   carried, of every item seen; what she wears with 1 to 15 more Vitality or Fire Resistance), `Runewords` (BestFor of
+   every base seen, Wanted at each moment whose runes or gear differ), `QuestRunner` (the order of the quests; Next at
+   each town moment and with the quests done up to each quest of the game, the Countess runs due and waiting) and
+   `BeltLayout` (each act's town, nothing done, all done and each poison or thawing boss next). Private members are
+   called by reflection, so no visibility changed; a move renames the call, not the answer. The data is the installed
+   game's (Blizzard's tables are never committed): where it is not installed (CI) the golden tests say so and pass, as
+   stage 2's live replay does. They take a minute. The decisions read what the bot has learned on this machine as the
+   bot does (`known-sockets.txt` for a base whose sockets do not read, `respec-used-*.txt`): the replaced name keeps the
+   files named by the character (waypoints, Cairn Stones) out, and a socket count a recorded item shows may be added to
+   `known-sockets.txt` as the bot would add it, until stage 13 makes these stores. The quest list is static and the
+   Countess quest keeps its target and next round in it (a mutable static for `NoMutableStaticsTests`): the test resets
+   them before each question. *Verify* (15 decisions changed by hand, one at a time, each test run, the change undone):
+   Choose with a pack of 4 round the target instead of 3, StopsAtFirstHit with the pass-over skills inverted, CanHurt
+   immune from 50 resistance instead of 95, NextStat's Strength only while strictly below the rest, NextSkill's step
+   reached only past its level, CanTeleportBy 30 across instead of 34, NextTeleport walking a last hop under 30 instead
+   of 8, MakeRoomFor's potion costing 1 instead of 3, IsWanted's potion reserve 3 instead of 11, a belt row's Score 12
+   instead of 10, IsUpgrade needing 5 more gain, IsToSell keeping normal items, Runewords worth making from 600 instead
+   of 8, Next taking the last quest not done, and BeltLayout's antidotes only past 4: every one failed its test, naming
+   the first line that differs. (The first cut missed the potion reserve, the upgrade margin and normal items to sell:
+   the moments held no carried potion count near 11, no gain near the margin, no normal item carried; the potion, gain
+   and carried variations were added for them.) *Found:* `Choose` returns `AttackSkill` (0) instead of null when no
+   attack skill is usable (her mana gone) and the target is weak or in a pack: the `FirstOrDefault()` of an empty list
+   is a default tuple whose skill 0 passes `is { Skill: not SkillId.None }` (None is -1). The burst then right-clicks
+   with whatever her right skill is (Teleport) instead of the left skill. Pinned as it is here; fixed at stage 6 (f).
 
 4. **Architecture tests and banned APIs.** Add `LayeringTests`, `NoMutableStaticsTests` and
    `NoSwallowedInterruptsTests` in report-only mode (they print and pass). Add `Microsoft.CodeAnalysis.BannedApiAnalyzers`
@@ -1349,10 +1394,12 @@ flowchart TB
 6. **Latent bugs, one commit each.** (a) The braces at Bot.cs:94-97 (`Items.Difficulty`/`IsRunewordBase` run on
    every `Act` get); (b) the braces at Bot.cs:2569-2571 (`MoveTo(escape[^1])` after a successful teleport);
    (c) `AimHeightFor`'s `>= 1` against the documented three misses (4615); (d) the hook null-forgiven under `--plan`
-   (Program.cs:233-240); (e) `D2_TELERANGE` wrongly exempt from the single-instance mutex (212). Delete the dead
-   `DoorsOnLine` and `Spiral`.
+   (Program.cs:233-240); (e) `D2_TELERANGE` wrongly exempt from the single-instance mutex (212); (f) `ClassCombat.Choose`
+   returning `AttackSkill` with no skill usable against a weak target or a pack (found by stage 3's golden tests: the
+   default tuple of an empty list), so a burst right-clicks her right skill instead of the left skill (its `ClassCombat`
+   golden lines change with it). Delete the dead `DoorsOnLine` and `Spiral`.
    *Working:* each is a `behaviour:` commit. *Verify:* per commit, a live run of the case (a fight with an escape for
-   b, a door-heavy area for c, `--plan` for d).
+   b, a door-heavy area for c, `--plan` for d, a fight with her mana gone for f).
 
 **Phase B: projects and facts**
 

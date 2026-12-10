@@ -1,0 +1,90 @@
+0: GoldFarmQuest Act1DenOfEvil, "Gold farming (to 5.000)", from level 1
+1: ClearAreaQuest Act1DenOfEvil, "Act1DenOfEvil", from level 3
+2: RespecQuest Act1DenOfEvil, "Respec at Akara", from level 1
+3: CountessRunesQuest Act1TheForgottenTower, "Countess runes", from level 12
+4: ClearAreaQuest Act1SistersBurialGrounds, "Act1SistersBurialGrounds", from level 7
+5: SearchForCainQuest Act1TheSearchForCain, "Act1TheSearchForCain", from level 13
+6: ClearAreaQuest Act1TheForgottenTower, "Act1TheForgottenTower", from level 10
+7: ToolsOfTheTradeQuest Act1ToolsOfTheTrade, "Act1ToolsOfTheTrade", from level 1
+8: ClearAreaQuest Act1SistersToTheSlaughter, "Act1SistersToTheSlaughter", from level 1
+9: RewardsQuest Act1SistersToTheSlaughter, "Act1: every reward", from level 1
+10: WaypointsQuest Act1SistersToTheSlaughter, "Act1: every waypoint", from level 1
+11: TravelEastQuest Act1SistersToTheSlaughter, "To LutGholein with Warriv", from level 1
+12: ClearAreaQuest Act2RadamentsLair, "Act2RadamentsLair", from level 1
+13: FetchQuestItem Act2TheHoradricStaff, "Act2TheHoradricStaff", from level 1
+14: FetchQuestItem Act2TheHoradricStaff, "Act2TheHoradricStaff", from level 1
+15: FetchQuestItem Act2TaintedSun, "Act2TaintedSun", from level 1
+16: TransmuteStaffQuest Act2TheHoradricStaff, "Act2TheHoradricStaff", from level 1
+17: SummonerQuest Act2TheSummoner, "Act2TheSummoner", from level 1
+18: SevenTombsQuest Act2TheSevenTombs, "Act2TheSevenTombs", from level 1
+19: RewardsQuest Act2TheSevenTombs, "Act2: every reward", from level 1
+20: WaypointsQuest Act2TheSevenTombs, "Act2: every waypoint", from level 1
+21: TravelEastQuest Act2TheSevenTombs, "To KurastDocks with Meshif", from level 1
+22: KhalimPartQuest Act3KhalimsWill, "Act3KhalimsWill", from level 1
+23: KhalimPartQuest Act3KhalimsWill, "Act3KhalimsWill", from level 1
+24: KhalimPartQuest Act3KhalimsWill, "Act3KhalimsWill", from level 1
+25: GidbinnQuest Act3BladeOfTheOldReligion, "Act3BladeOfTheOldReligion", from level 1
+26: LamEsensTomeQuest Act3LamEsensTome, "Act3LamEsensTome", from level 1
+27: GoldenBirdQuest Act3TheGoldenBird, "Act3TheGoldenBird", from level 1
+28: KhalimsFlailQuest Act3KhalimsWill, "Act3KhalimsWill", from level 1
+29: BlackenedTempleQuest Act3TheBlackenedTemple, "Act3TheBlackenedTemple", from level 1
+30: TransmuteWillQuest Act3KhalimsWill, "Act3KhalimsWill", from level 1
+31: CompellingOrbQuest Act3KhalimsWill, "Act3KhalimsWill", from level 1
+32: MephistoQuest Act3TheGuardian, "Act3TheGuardian", from level 1
+33: RewardsQuest Act3TheGuardian, "Act3: every reward", from level 1
+34: WaypointsQuest Act3TheGuardian, "Act3: every waypoint", from level 1
+35: HellGateQuest Act3TheGuardian, "To Act 4 through the Hell Gate", from level 1
+36: ClearAreaQuest Act4TheFallenAngel, "Act4TheFallenAngel", from level 1
+37: HellForgeQuest Act4HellForge, "Act4HellForge", from level 1
+38: TerrorsEndQuest Act4TerrorsEnd, "Act4TerrorsEnd", from level 1
+39: RewardsQuest Act4TerrorsEnd, "Act4: every reward", from level 1
+40: WaypointsQuest Act4TerrorsEnd, "Act4: every waypoint", from level 1
+41: TravelEastQuest Act4TerrorsEnd, "To Harrogath with Tyrael2", from level 1
+42: ClearAreaQuest Act5SiegeOnHarrogath, "Act5SiegeOnHarrogath", from level 1
+43: RescueOnMountArreatQuest Act5RescueOnMountArreat, "Act5RescueOnMountArreat", from level 1
+44: PrisonOfIceQuest Act5PrisonOfIce, "Act5PrisonOfIce", from level 1
+45: BetrayalOfHarrogathQuest Act5BetrayalOfHarrogath, "Act5BetrayalOfHarrogath", from level 1
+46: RiteOfPassageQuest Act5RiteOfPassage, "Act5RiteOfPassage", from level 1
+47: RewardsQuest Act5EveOfDestruction, "Act5: every reward", from level 1
+48: WaypointsQuest Act5EveOfDestruction, "Act5: every waypoint", from level 1
+49: EveOfDestructionQuest Act5EveOfDestruction, "Act5EveOfDestruction", from level 1
+#0 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#1 town in LutGholein (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint
+#2 town in KurastDocks (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint
+#8 town in RogueEncampment (level 56): next To LutGholein with Warriv; with the Countess runs waiting To LutGholein with Warriv
+#16 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#18 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#19 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#27 town in RogueEncampment (level 56): next To LutGholein with Warriv; with the Countess runs waiting To LutGholein with Warriv
+#28 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#29 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#30 town in KurastDocks (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint
+#31 town in KurastDocks (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint
+#0 town in RogueEncampment (level 56), done before Act1DenOfEvil: next Act1DenOfEvil; with the Countess runs waiting Act1DenOfEvil
+#0 town in RogueEncampment (level 56), done before Act1SistersBurialGrounds: next Countess runes for Hearth; with the Countess runs waiting Act1SistersBurialGrounds
+#0 town in RogueEncampment (level 56), done before Act1ToolsOfTheTrade: next Countess runes for Hearth; with the Countess runs waiting Act1TheSearchForCain
+#0 town in RogueEncampment (level 56), done before Act1TheSearchForCain: next Countess runes for Hearth; with the Countess runs waiting Act1TheSearchForCain
+#0 town in RogueEncampment (level 56), done before Act1TheForgottenTower: next Countess runes for Hearth; with the Countess runs waiting Act1TheForgottenTower
+#0 town in RogueEncampment (level 56), done before Act1SistersToTheSlaughter: next Countess runes for Hearth; with the Countess runs waiting Act1SistersToTheSlaughter
+#0 town in RogueEncampment (level 56), done before Act2RadamentsLair: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act2TheHoradricStaff: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act2TaintedSun: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act2ArcaneSanctuary: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act2TheSummoner: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act2TheSevenTombs: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act3LamEsensTome: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act3KhalimsWill: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act3BladeOfTheOldReligion: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act3TheGoldenBird: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act3TheBlackenedTemple: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act3TheGuardian: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act4TheFallenAngel: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act4HellForge: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act4TerrorsEnd: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act5SiegeOnHarrogath: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act5RescueOnMountArreat: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act5PrisonOfIce: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act5BetrayalOfHarrogath: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act5RiteOfPassage: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before Act5EveOfDestruction: next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#0 town in RogueEncampment (level 56), done before none (all done): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
