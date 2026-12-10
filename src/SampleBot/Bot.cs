@@ -962,7 +962,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     ?? grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
                 Step = $"walking to the warp to {destination} at {warp.Position}";
-                WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
+                WalkTo(grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {destination}");
                 if (Player().Area != start)
                 {
                     if (Player().Area != destination)
@@ -1155,13 +1155,43 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     // ---- Moving ----
 
+    // What she walks to, for the panel: given by the caller, else what stands at the spot.
+    private string _walkingToName = "";
+
+    /// <summary>What is at a spot, by name: an NPC, an object, an item on the ground, a monster; else the spot itself.</summary>
+    public string Describe(Point at)
+    {
+        try
+        {
+            if (reader.ReadMonsters().Where(m => Distance(m.Position, at) <= 4).MinBy(m => Distance(m.Position, at)) is { } who)
+                return who.IsFriendlyNpc ? who.Class.ToString()
+                    : who.IsMercenary ? "her mercenary"
+                    : $"{(who.Type == MonsterType.Normal ? "" : who.Type + " ")}{who.Class}";
+            if (reader.ReadObjects().Where(o => Distance(o.Position, at) <= 4).MinBy(o => Distance(o.Position, at)) is { } thing)
+                return $"the {thing.Class}";
+            if (reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && Distance(i.Position, at) <= 3)
+                    .MinBy(i => Distance(i.Position, at)) is { } item)
+                return item.Class == ItemId.Gold ? "gold on the ground" : $"a {item.Quality} {item.Class} on the ground";
+            if (reader.ReadWarps().Any(w => Distance(w.Position, at) <= 5))
+                return "a way out of the level";
+        }
+        catch (Exception e) when (e is not BotStopped)
+        {
+        }
+
+        var me = reader.ReadMainPlayer();
+        return $"{at.X},{at.Y} in {me?.Area}{(me is null ? "" : $", {Distance(me.Position, at):F0} away")}";
+    }
+
     /// <summary>Walks along a path to <paramref name="target"/>, a few subtiles at a time, fighting on the way when asked.</summary>
-    public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null)
+    public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null)
     {
         // (The overlay draws the way while she is on it: teleporting, she never walked a path, and the gold markers
         // were never set; the violet hops went out 3 s after the last, at each fight or pick-up on the way.)
         var outer = WalkingTo;
+        var outerName = _walkingToName;
         WalkingTo = target;
+        _walkingToName = what ?? Describe(target);
         try
         {
             WalkToCore(grid, target, arriveWithin, fight, until);
@@ -1169,6 +1199,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         finally
         {
             WalkingTo = outer;
+            _walkingToName = outerName;
         }
     }
 
@@ -1177,7 +1208,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
     private void WalkToCore(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until)
     {
-        Step = $"walking to {target}";
+        Step = $"walking to {_walkingToName}";
         ClearCursor();
         ClosePanels();
         var failures = 0;
@@ -1201,7 +1232,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             {
                 if (_passed is { Count: < 20000 })
                     _passed.Add(Player().Position);
-                Step = $"walking to {target} (looking round)";
+                Step = $"walking to {_walkingToName} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (reader.ReadMenus().IsAnyPanelOpen)
                     ClosePanels();
@@ -1210,7 +1241,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 if (Distance(Player().Position, target) <= 3 && ++near > 3)
                     return;
 
-                if (fight)
+                // (With the mana to teleport, nothing on the way is fought: she hops past it; only a pack where a hop
+                // lands is, below.)
+                if (fight && !TeleportTravel(Player()))
                 {
                     // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is
                     // blocked (then everything close).
@@ -1239,23 +1272,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                         else if (!TeleportTravel(me))
                             FightNearby(FightRange, m => GivesExperience(me, m));
                     }
-                    Step = $"walking to {target} (picking up)";
+                    Step = $"walking to {_walkingToName} (picking up)";
                     using (new Timed("picking up on the way"))
                         PickUpNearby();
                     // (Travelling by teleport: no detours to chests and shrines, no belt refills between the hops;
                     // levelling still takes them.)
                     if (_travelling && TeleportTravel(Player()))
                     {
-                        Step = $"walking to {target} (shrines)";
+                        Step = $"walking to {_walkingToName} (shrines)";
                         using (new Timed("shrines on the way"))
                             UseNearbyObjects(shrinesOnly: true);
                     }
                     else
                     {
-                        Step = $"walking to {target} (chests and shrines)";
+                        Step = $"walking to {_walkingToName} (chests and shrines)";
                         using (new Timed("chests and shrines on the way"))
                             UseNearbyObjects();
-                        Step = $"walking to {target} (refilling the belt)";
+                        Step = $"walking to {_walkingToName} (refilling the belt)";
                         using (new Timed("refilling the belt on the way"))
                             RefillBeltWhenQuiet();
                     }
@@ -1264,7 +1297,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
                     return;
-                Step = $"walking to {target} (finding the path)";
+                Step = $"walking to {_walkingToName} (finding the path)";
 
                 // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
                 foreach (var door in reader.ReadObjects().Where(o => o.IsDoor))
@@ -1302,7 +1335,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
                 (int Count, IReadOnlyList<Point>? Around)? walled;
                 using (new Timed("monsters on the way"))
-                    walled = fight && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
+                    walled = fight && !TeleportTravel(Player()) && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
                 if (walled is { } blocked)
                 {
                     if (blocked.Around is { } around)
@@ -1320,7 +1353,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
-                Step = $"walking to {target} (teleporting)";
+                Step = $"walking to {_walkingToName} (teleporting)";
                 // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
                 // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
                 // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking
@@ -1336,7 +1369,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                     // (The same landing, no fewer there after a fight: one that does nothing; three, and on.)
                     packsAhead = reach[^1] == lastPack.Landing && waiting >= lastPack.Count ? packsAhead + 1 : 0;
                     lastPack = (reach[^1], waiting);
-                    Log($"{waiting} monsters where the next teleport lands: fighting them from here first.");
+                    // A Meteor into them first, at the pack's middle where the hop lands (they burn before she is there).
+                    var hopEnd = reach[^1];
+                    var there = Enemies(hopEnd, 8).Where(m => !IsImmune(Player(), m)).ToList();
+                    var middle = there.Count > 0
+                        ? new Point((int)Math.Round(there.Average(m => m.Position.X)), (int)Math.Round(there.Average(m => m.Position.Y)))
+                        : hopEnd;
+                    var meteor = Distance(middle, Player().Position) <= 25 && Combat.MeteorAt(this, Player(), middle);
+                    Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     FightNearby(TeleportHop + 12);
                     continue;
                 }
@@ -1372,7 +1412,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 var step = path[Math.Min(StepLength, path.Count - 1)];
                 using (new Timed("a door on the way"))
                     OpenDoorInWay(path);
-                Step = $"walking to {target} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                Step = $"walking to {_walkingToName} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (FollowPath(path, StepLength, fight && (!_travelling || !TeleportTravel(Player())) ? MonsterToFight : null))
                 {
                     failures = 0;

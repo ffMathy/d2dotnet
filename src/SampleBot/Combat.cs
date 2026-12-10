@@ -6,6 +6,9 @@ internal interface ICombat
 {
     void Attack(Bot bot, MainPlayer player, Monster target);
 
+    /// <summary>A Meteor at the spot (a pack where a teleport would land), when she has it; false when none was cast.</summary>
+    bool MeteorAt(Bot bot, MainPlayer player, Point at) => false;
+
     /// <summary>
     /// True when the attack it would make now stops at the first monster it meets (a bolt, a fireball, a melee swing),
     /// so a monster in between takes the hit; false for area and piercing skills (Blizzard, Meteor, Lightning...).
@@ -242,6 +245,16 @@ internal sealed class ClassCombat : ICombat
         var centre = new Point((int)Math.Round(pack.Average(m => m.Position.X)), (int)Math.Round(pack.Average(m => m.Position.Y)));
         CastMeteor(bot, player, centre);
         Bot.Log($"Meteor at the mercenary's pack: {string.Join(", ", pack.Select(m => m.Class))} round him.");
+        return true;
+    }
+
+    public bool MeteorAt(Bot bot, MainPlayer player, Point at)
+    {
+        if (MeteorBurning(bot) || !bot.CanCast(player, SkillId.Meteor)
+            || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
+            || (player.RightSkill != SkillId.Meteor && KeyFor(bot, SkillId.Meteor) is null))
+            return false;
+        CastMeteor(bot, player, at);
         return true;
     }
 
