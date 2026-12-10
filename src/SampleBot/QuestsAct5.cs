@@ -248,7 +248,10 @@ internal sealed class EveOfDestructionQuest : IQuest
                 bot.FightNearby(40, m => m.Class != MonsterId.BaalThrone);
                 if (!bot.Enemies(bot.Player().Position, 30).Any())
                 {
-                    bot.PickUpNearby(25);
+                    // (Before the waves only: between them the loot lies before the throne, where the next comes
+                    // out; she went for it after Baal Subject 4 and wave 5's minions killed her there in a second.)
+                    if (!wavesBegun)
+                        bot.PickUpNearby(25);
                     // Quiet for a while: the waves wait for the throne room's own monsters to die, some out of reach
                     // of the spot beside it (she stood there 80 s with no wave): the room before the throne cleared.
                     // (Only before the first wave: between waves, before the throne is where the next one comes out.)
@@ -271,6 +274,8 @@ internal sealed class EveOfDestructionQuest : IQuest
             if (!PortalOpen())
                 throw new Stuck("Baal's portal did not open.");
             bot.Proof("the waves beaten");
+            // The waves' loot, left lying until now.
+            bot.PickUpNearby(40);
             if (!bot.UseObject(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber))
                 throw new Stuck("Could not take Baal's portal.");
             bot.WaitForArea(AreaId.WorldstoneChamber, seconds: 20);
