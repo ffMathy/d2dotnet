@@ -107,6 +107,14 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             // Off into the inventory, to be imbued and worn again.
             var slot = bot.Items.SlotOf(worn);
             int width = worn.Info?.InventoryWidth ?? 2, height = worn.Info?.InventoryHeight ?? 3;
+            // (Room made first, spare potions dropped if need be: the potions bought filled the space, and the imbue was
+            // given up at every restart for an hour.)
+            if (InventoryPanel.FreePlace(inventory.Items, width, height) is null)
+            {
+                bot.MakeRoomFor(width, height);
+                inventory = bot.Reader.ReadInventory();
+            }
+
             if (InventoryPanel.FreePlace(inventory.Items, width, height) is not { } place)
             {
                 Bot.Log($"No room to take off the {worn.Class} for {what}.");
