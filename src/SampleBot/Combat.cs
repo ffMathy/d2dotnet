@@ -20,6 +20,9 @@ internal interface ICombat
 
     /// <summary>True when one of the character's attacks can hurt the monster.</summary>
     bool CanHurt(Bot bot, MainPlayer player, Monster target);
+
+    /// <summary>True when the attack on the monster now would be the left skill (the staff).</summary>
+    bool Melees(Bot bot, MainPlayer player, Monster target) => false;
 }
 
 /// <summary>
@@ -269,6 +272,9 @@ internal sealed class ClassCombat : ICombat
             ? player.RightSkill
             : null;
     }
+
+    /// <summary>True when the attack on the monster now would be the left skill (the staff): no skill can or may be cast.</summary>
+    public bool Melees(Bot bot, MainPlayer player, Monster target) => Choose(bot, player, target) is null;
 
     /// <summary>True when one of the class's attack skills can hurt the monster (it does not resist it almost fully).</summary>
     public bool CanHurt(Bot bot, MainPlayer player, Monster target) =>

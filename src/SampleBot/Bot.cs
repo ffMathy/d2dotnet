@@ -2622,6 +2622,17 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 continue;
             }
 
+            // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
+            // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
+            // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
+            if (_act?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && Combat.Melees(this, player, monster)
+                && Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
+            {
+                Log($"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
+                outcome = "gave up";
+                break;
+            }
+
             firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
             Step = $"fighting {name} {id.Value}";
             Combat.Attack(this, player, monster);
