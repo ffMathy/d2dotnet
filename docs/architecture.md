@@ -1275,6 +1275,22 @@ flowchart TB
    Black Marsh, Forgotten Tower and Tower Cellar. `tests/baselines/baseline.sh <run.log>` makes such a file from any
    run log, so a later stage's run is compared in the same form. CI ran on ubuntu-latest and failed at the build (the
    SampleBot targets net10.0-windows); it runs on windows-latest now, where the new test project runs.
+   *Problems the baseline run showed* (it is the old code's run: 391 Idle lines over 200 ms, 7 Slow lines). Fixed at
+   their root before the stage closed, each in its own `behaviour:` commit with its evidence: the 27 s beside Asheara
+   (and 5 s at the start) was `Runewords.Wanted` writing every made-up base into `known-sockets.txt` (438 of its 772
+   lines) and reading the inventory again for each of hundreds of bases, now 274 ms; the five ~1 s "Slow attack
+   start" lines were `AimHeightFor` searching the screen for a new kind of monster's height while the hook already
+   holds the target as the hovered unit, now skipped with the hook in; "walking to on through KurastDocks" reads
+   "walking on through KurastDocks". The run after them (run1367) had no Slow line, 14 kills without a slow start, and
+   a longest town Idle of 10 s (the game's start) instead of 41 s. *Open, each with its plan:* (a) the High Council
+   in Nightmare: big blows (76% to 20% in 2 s) right after a Teleport cast that did not move her, so retreats and new
+   games, and Khalim's Will takes several tries. The retreats are the rule written for the Council (out at 60% with a
+   SuperUnique near; Act3TheBlackenedTemple's first try was that rule at 57%, life lost picking up the flail), not a
+   wasted trip; the failed casts are the defect, and their line now logs her modes and the hovered unit, to find why
+   before stage 28 (mobility) moves that code. (b) 3 to 6 s at each vendor while the shops are looked over (dialog,
+   goods read, fixed sleeps), and 6 to 15 s "across a load" at each waypoint: cut at stages 22 and 37 (vendor panel,
+   town pipeline), measured against this baseline. (c) Idle stretches of 0.2 to 2.6 s inside the Council fights
+   (curse dodging, hit recovery): at stages 34 to 36 (combat). A later stage's run must not add to these.
 
 2. **Snapshot recorder.** Add `SnapshotRecorder` and a `--record` flag to SampleBot. It writes each `GameSnapshot`
    read plus every input sent as JSON lines under `%LOCALAPPDATA%\D2Dotnet\recordings`, through a bounded
