@@ -489,7 +489,7 @@ internal static class Overlay
             var status = _lines.Skip(2).Take(_statusCount).ToArray();
             var facts = status.Where(l => !l.StartsWith("skill|") && !l.StartsWith("res|")).ToArray();
             var resists = status.FirstOrDefault(l => l.StartsWith("res|"))?.Split('|').Skip(1).ToArray();
-            var height = pad + 24 + 22 + (why.Length > 0 ? 19 : 0) + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + pad - 4;
+            var height = pad + 24 + 22 + WhyHeight + (_vitals is null ? 0 : 24) + facts.Length * 19 + (resists is null ? 0 : 22) + pad - 4;
             // (Right of the mercenary's portrait, which the game draws in the top left corner.)
             var box = new Rectangle(80, top, width, height);
             Panel(g, box, gold);
@@ -501,12 +501,13 @@ internal static class Overlay
             y += 24;
             g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, inner, 22), format);
             y += 22;
-            if (why.Length > 0)
             {
-                // Why: what she does it for (the reason given for it, and the quest it serves).
-                using var whyBrush = new SolidBrush(Color.FromArgb(200, 190, 170, 120));
-                g.DrawString("why: " + why, _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, 19), format);
-                y += 19;
+                // Why: what she does it for (the reason given for it, and the quest it serves), wrapped over up to three
+                // lines, whose room is always kept (the panel does not jump as the reason changes).
+                using var whyBrush = new SolidBrush(Color.FromArgb(210, 190, 170, 120));
+                using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
+                g.DrawString(why.Length > 0 ? "why: " + why : "", _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, WhyHeight), wrap);
+                y += WhyHeight;
             }
             if (_vitals is { } v)
             {
@@ -626,6 +627,9 @@ internal static class Overlay
             System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ");
 
         // What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
+        // Three lines of the small font.
+        private int WhyHeight => (int)Math.Ceiling(_small.GetHeight() * 3) + 2;
+
         private string StepLine => (_lines.Length > 1 ? _lines[1] : "").Split('')[0];
 
         private string WhyLine => (_lines.Length > 1 ? _lines[1] : "").Split('') is { Length: > 1 } parts ? parts[1] : "";
