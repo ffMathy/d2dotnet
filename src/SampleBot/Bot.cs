@@ -2194,6 +2194,8 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var castsWithoutDamage = 0;
         var movesWithoutAttack = 0;
         var shockSteps = 0;
+        Point? kiteFrom = null; // where the last step back started
+        Point? shockFrom = null; // where the last step off a lightning thrower started
         var fireSteps = 0;
         var lightningDodges = 0;
         var kites = 0;
@@ -2374,11 +2376,22 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to
             // 10 or more with a clear shot, so the bolts its hits let loose spread out before they reach her (at most 3
             // times a fight: the beetles follow).
+            // Not when it cannot be done: pinned by others at arm's length, or the last step off did not get her anywhere
+            // (the narrow tunnels, monsters on every side: she stepped and stepped and was hit meanwhile): she fights
+            // from where she stands instead.
+            if (ShocksWhenHit(monster) && shockSteps < 3 && Distance(player.Position, monster.Position) < 8
+                && (Enemies(player.Position, 3).Any(m => m.Id != monster.Id) || shockFrom is { } from && Distance(from, player.Position) < 3))
+            {
+                Log($"{name} throws lightning when hit, but she cannot get off it ({(shockFrom is null ? "pinned by others" : "the last step got her nowhere")}): fighting from here.");
+                shockSteps = 3;
+            }
+
             if (ShocksWhenHit(monster) && Distance(player.Position, monster.Position) < 8 && shockSteps < 3
                 && grid.FindPathTo(player.Position, p => Distance(p, monster.Position) >= 10 && Distance(p, player.Position) <= 15
                     && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 30) is { Count: > 1 } off)
             {
                 shockSteps++;
+                shockFrom = player.Position;
                 Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({Distance(off[^1], monster.Position):F0} from it).");
                 Step = $"fighting {name} {id.Value} (off a lightning thrower)";
                 MoveTo(off[^1]);
@@ -2544,6 +2557,14 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count >= 2
                          || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && FlinchedLately(player)));
             var rested = bossNear.Count > 0 || DateTime.UtcNow - lastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
+            // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
+            if (kiteFrom is { } kitedFrom && kites < kiteLimit && Distance(kitedFrom, player.Position) < 3 && danger)
+            {
+                Log($"The last step back from {name} got her nowhere: fighting from here instead.");
+                kites = kiteLimit;
+                kiteFrom = null;
+            }
+
             if ((kites < kiteLimit && danger && rested || drainerKites < 8 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
                 && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
@@ -2554,6 +2575,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 else
                     kites++;
                 lastKite = DateTime.UtcNow;
+                kiteFrom = drainerClose ? null : player.Position;
                 Step = $"fighting {name} {id.Value} (stepping back)";
                 // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
                 // slow); it lands where the cursor points, within its reach.
