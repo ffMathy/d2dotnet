@@ -1015,6 +1015,25 @@ internal sealed class QuestRunner(Bot bot)
 
         CollectRewards();
         Bot.Log($"Every quest the bot knows is done ({string.Join(", ", Quests.Select(q => q.Id))}).");
+
+        // The difficulty's end: Tyrael and his red portal, then the next difficulty (Normal, Nightmare, Hell), from its
+        // first quest.
+        var done = bot.Act.Difficulty;
+        if (done == Difficulty.Hell)
+        {
+            Bot.Log("Hell is done: there is no difficulty beyond it.");
+            return;
+        }
+
+        var next = done + 1;
+        Bot.Log($"{done} is done: on to {next}.");
+        var started = TheEnd.Enter(bot)
+            ? GameSession.StartFromCharacterSelection(bot, next)
+            : GameSession.NewGameOn(bot, next);
+        if (!started || bot.Act.Difficulty != next)
+            throw new BotStopped($"Could not start a game on {next} (the save allows {GameSession.HighestOpen()}).");
+        bot.Proof($"{next} begun");
+        Run();
     }
 }
 

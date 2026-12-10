@@ -23,9 +23,13 @@ internal static class GameSession
 {
     private const double ReferenceHeight = 2160;
 
-    /// <summary>Saves and exits, then starts a new game on Normal with the same character.</summary>
-    public static void NewGame(Bot bot)
+    /// <summary>
+    /// Saves and exits, then starts a new game with the same character: on <paramref name="difficulty"/> when given, else
+    /// on the difficulty of the game left.
+    /// </summary>
+    public static void NewGame(Bot bot, Difficulty? difficulty = null)
     {
+        var playOn = difficulty ?? bot.Reader.ReadMapContext()?.Difficulty ?? HighestOpen();
         // Never out of a game with her corpse lying in town unclaimed (another death could cost it): picked up first.
         if (bot.Reader.ReadMainPlayer() is { } alive && (alive.GetStat(StatId.Life) ?? 0) > 0 && alive.Area == bot.Town
             && bot.Reader.ReadPlayers().Any(p => p.IsCorpse))
@@ -34,9 +38,9 @@ internal static class GameSession
             bot.PickUpCorpse();
         }
 
-        Bot.Log("Starting a new game, so the monsters come back.");
+        Bot.Log(difficulty is null ? "Starting a new game, so the monsters come back." : $"Starting a new game on {playOn}.");
         SaveAndExit(bot);
-        Play(bot);
+        Play(bot, playOn);
         if (!WaitUntil(() => bot.Reader.IsInGame() && bot.Reader.ReadMapContext() is not null, seconds: 30))
             throw new BotStopped("The new game did not start.");
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
@@ -59,8 +63,9 @@ internal static class GameSession
     {
         if (!bot.Reader.IsInCharacterSelection() || bot.Reader.IsOnline())
             return false;
-        Bot.Log("At the character selection: starting a game.");
-        Play(bot);
+        var difficulty = HighestOpen();
+        Bot.Log($"At the character selection: starting a game on {difficulty}.");
+        Play(bot, difficulty);
         if (!WaitUntil(() => bot.Reader.IsInGame() && bot.Reader.ReadMapContext() is not null, seconds: 30))
             return false;
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen && bot.Reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30);
@@ -158,8 +163,36 @@ internal static class GameSession
         Thread.Sleep(1500);
     }
 
-    // Play, then Normal when the character can choose a difficulty.
-    private static void Play(Bot bot)
+    /// <summary>A new game on <paramref name="difficulty"/>; true once in it.</summary>
+    public static bool NewGameOn(Bot bot, Difficulty difficulty)
+    {
+        NewGame(bot, difficulty);
+        return bot.Reader.ReadMapContext()?.Difficulty == difficulty;
+    }
+
+    /// <summary>The highest difficulty the last played character may play (its save's progression).</summary>
+    public static Difficulty HighestOpen() => SavedCharacters.HighestDifficulty(SavedCharacters.LastPlayed());
+
+    /// <summary>
+    /// From the character selection (after the end cinematic): Play on <paramref name="difficulty"/>, and waits until in
+    /// the game. False when the game did not start.
+    /// </summary>
+    public static bool StartFromCharacterSelection(Bot bot, Difficulty difficulty)
+    {
+        Bot.Log($"At the character selection: starting a game on {difficulty}.");
+        Play(bot, difficulty);
+        if (!WaitUntil(() => bot.Reader.IsInGame() && bot.Reader.ReadMapContext() is not null, seconds: 30))
+            return false;
+        WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen && bot.Reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30);
+        Thread.Sleep(1500);
+        WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen, seconds: 15);
+        Bot.Log($"In a new game on {bot.Reader.ReadMapContext()?.Difficulty}.");
+        bot.BindSkillKeys();
+        return true;
+    }
+
+    // Play, then the difficulty when the character can choose one (Normal, Nightmare and Hell 131 apart).
+    private static void Play(Bot bot, Difficulty difficulty)
     {
         // Up to three rounds: a character screen just past the title (a game just started) takes no clicks for a while.
         for (var round = 0; round < 3 && !bot.Reader.IsWidgetShown("CharacterDifficultyModal") && !bot.Reader.IsInGame(); round++)
@@ -177,14 +210,15 @@ internal static class GameSession
         if (!bot.Reader.IsWidgetShown("CharacterDifficultyModal"))
             throw new BotStopped("Play did not open the difficulty choice.");
 
+        var row = 131 * (int)difficulty;
         foreach (var y in new[] { -170, -200, -140, -110, -230 })
         {
-            Click(bot, x: -32, y, anchorY: 0.5);
+            Click(bot, x: -32, y + row, anchorY: 0.5);
             if (WaitUntil(() => !bot.Reader.IsWidgetShown("CharacterDifficultyModal"), seconds: 3))
                 return;
         }
 
-        throw new BotStopped("Could not choose Normal.");
+        throw new BotStopped($"Could not choose {difficulty}.");
     }
 
     // A click at the window's horizontal centre plus x, and anchorY of its height plus y (reference pixels).

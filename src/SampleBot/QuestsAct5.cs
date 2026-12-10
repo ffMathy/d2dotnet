@@ -382,3 +382,62 @@ internal sealed class RescueOnMountArreatQuest : IQuest
         bot.ProofQuestLog($"{Id} ({bot.Reader.ReadQuests().GetValueOrDefault(Id)})");
     }
 }
+
+/// <summary>
+/// The end of a difficulty, after Baal: Tyrael talked to in the Worldstone Chamber and his red portal taken, the end
+/// cinematic skipped (Esc), which leaves the game for the character selection.
+/// </summary>
+internal static class TheEnd
+{
+    /// <summary>True when the red portal took her out of the game to the character selection.</summary>
+    public static bool Enter(Bot bot)
+    {
+        if (bot.Player().Area != AreaId.WorldstoneChamber)
+        {
+            Bot.Log("The end: not in the Worldstone Chamber, so no Tyrael and no red portal here.");
+            return false;
+        }
+
+        if (bot.Reader.ReadMonsters().Any(m => m.Class == MonsterId.Tyrael3))
+        {
+            Bot.Log("The end: talking to Tyrael.");
+            bot.Proof("Tyrael");
+            if (!bot.TalkTo(MonsterId.Tyrael3, speech: 6))
+                Bot.Log("The end: Tyrael's dialog did not open.");
+        }
+        else
+        {
+            Bot.Log("The end: no Tyrael in sight.");
+        }
+
+        if (bot.Reader.ReadObjects().FirstOrDefault(o => o.Class is ObjectId.LastLastPortal or ObjectId.LastPortal) is not { } portal)
+        {
+            Bot.Log($"The end: no red portal in sight (objects: {string.Join(", ", bot.Reader.ReadObjects().Select(o => o.Class).Distinct())}).");
+            return false;
+        }
+
+        Bot.Log($"The end: into the red portal ({portal.Class}) at {portal.Position}.");
+        bot.Proof("the red portal");
+        try
+        {
+            bot.UseObject(portal.Class, until: () => !bot.Reader.IsInGame(), only: portal.Id);
+        }
+        catch (BotStopped)
+        {
+            // (Out of the game while the click was still being checked: what the portal does.)
+        }
+
+        // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu).
+        var deadline = DateTime.UtcNow.AddMinutes(6);
+        while (DateTime.UtcNow < deadline && !bot.Reader.IsInCharacterSelection())
+        {
+            Thread.Sleep(3000);
+            if (!bot.Reader.IsInGame())
+                bot.Input.PressKey(0x1B);
+        }
+
+        var out_ = bot.Reader.IsInCharacterSelection();
+        Bot.Log(out_ ? "The end cinematic is over: at the character selection." : "The end: not at the character selection after 6 minutes.");
+        return out_;
+    }
+}

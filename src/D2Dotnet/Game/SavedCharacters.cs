@@ -31,4 +31,31 @@ public static class SavedCharacters
             .Select(f => Path.GetFileNameWithoutExtension(f.Name))
             .FirstOrDefault();
     }
+
+    /// <summary>
+    /// The highest difficulty the character may play, by its save's progression byte (offset 37 of the .d2s; in the
+    /// expansion 5 once Normal is beaten, 10 once Nightmare is, 15 once Hell is). Normal when unknown.
+    /// </summary>
+    public static Difficulty HighestDifficulty(string? name)
+    {
+        if (!IsOffline(name))
+            return Difficulty.Normal;
+        try
+        {
+            using var file = File.Open(Path.Combine(Folder, name + ".d2s"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var header = new byte[38];
+            if (file.Read(header, 0, header.Length) < header.Length || BitConverter.ToUInt32(header, 0) != 0xAA55AA55)
+                return Difficulty.Normal;
+            return header[37] switch
+            {
+                >= 10 => Difficulty.Hell,
+                >= 5 => Difficulty.Nightmare,
+                _ => Difficulty.Normal,
+            };
+        }
+        catch (IOException)
+        {
+            return Difficulty.Normal;
+        }
+    }
 }
