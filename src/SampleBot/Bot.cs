@@ -389,7 +389,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // Only over seams a walk crosses: the map joins the Spider Forest and the Flayer Jungle, but no walkable way
             // leads from one into the other, and each run began with that walk, a portal home and the way round.
             var route = Act.FindRoute(here, area, _failedSeams.Where(f => f.Seed == Act.Seed).Select(f => (f.From, f.To)).ToHashSet());
-            while (route?.FirstOrDefault(s => s.Exits[0].Kind != ExitKind.Warp && !SeamWalkable(s)) is { } closed)
+            while (route?.Where(s => s.Exits[0].Kind != ExitKind.Warp && !SeamWalkable(s)).Select(s => (RouteStep?)s).FirstOrDefault() is { } closed)
             {
                 Log($"The map joins {closed.From.Id} and {closed.To.Id}, but no walkable way leads from one into the other: round it.");
                 _failedSeams.Add((Act.Seed, closed.From.Id, closed.To.Id));
