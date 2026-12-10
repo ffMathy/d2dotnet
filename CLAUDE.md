@@ -35,6 +35,13 @@ it, there and then, as with any other issue: the log's Idle and Slow lines, timi
 the cause (a needless sleep, a search done again and again, a wait for something that already happened), not by
 shaving a constant, and check after the swap that the delay is gone.
 
+## The panel speaks to people
+
+Everything the overlay shows (the step, the why, the hints) is read by a person watching: name things as a player
+would ("walking to Akara", "the way into the Tower Cellar", "a Meteor on the Flayers at the next landing"), never by a
+coordinate, a unit id or an internal enum dump. When code knows only a position, find what is there (an NPC, an object,
+a warp and where it leads, a map preset) and name that.
+
 ## Input: never the real mouse or keyboard
 
 The bot plays the game in the background, unfocused, while the user keeps the mouse and keyboard. All input is window
