@@ -135,9 +135,11 @@ internal static class GameSession
 
     private static void SaveAndExit(Bot bot)
     {
-        // Up to three tries: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
-        // button is clicked only once the menu is open.
-        for (var attempt = 0; attempt < 3; attempt++)
+        // Tries for up to 45 s: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
+        // button is clicked only once the menu is open. (Into town after a death is a loading screen of 10 s and more,
+        // which takes no Escape: three quick tries all went into it, and the bot stopped, twice.)
+        var until = DateTime.UtcNow.AddSeconds(45);
+        while (DateTime.UtcNow < until)
         {
             bot.CloseDialog();
             if (bot.Reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
@@ -148,6 +150,7 @@ internal static class GameSession
                 Thread.Sleep(1500);
             }
 
+            bot.WaitWhileLoading();
             bot.Input.PressKey(Native.VkEscape);
             if (!WaitUntil(() => bot.Reader.ReadMenus().QuitMenu, seconds: 2))
                 continue;

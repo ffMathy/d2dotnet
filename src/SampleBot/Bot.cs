@@ -3158,7 +3158,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     // Waits for the loading screen between areas to go.
-    private void WaitWhileLoading()
+    internal void WaitWhileLoading()
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
         Thread.Sleep(300);
