@@ -2757,11 +2757,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         {
             Log($"Back through the portal into {waiting.Count} monsters waiting at it: to town again, and the way on foot.");
             Proof("a pack at the portal");
+            // (The portal's object can lag the arrival: read again for up to a second.)
+            for (var look = 0; look < 4 && !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(Player().Position, o.Position) < 12); look++)
+                Thread.Sleep(250);
             if (EnterTownPortal(there, reach: 12))
             {
                 WaitWhileLoading();
                 return false;
             }
+
+            Log($"The portal did not take her back (portals: {string.Join(", ", reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode} owner '{o.Owner}'"))}): away from them instead.");
         }
 
         ClearOfPortalArrival();
