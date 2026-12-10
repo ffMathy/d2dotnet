@@ -2804,7 +2804,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// </summary>
     public bool TalkTo(MonsterId npc, int speech = 2)
     {
-        if (!OpenDialog(npc))
+        // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
+        // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
+        if (!OpenDialog(npc, speechIsEnough: speech > 2))
             return false;
         Thread.Sleep(speech * 1000);
         CloseDialog();
@@ -2812,7 +2814,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    public bool OpenDialog(MonsterId npc)
+    public bool OpenDialog(MonsterId npc, bool speechIsEnough = false)
     {
         var level = Act[Player().Area];
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
@@ -2885,6 +2887,12 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
                 if (reader.ReadMenus().NpcInteract)
                     return true;
+                if (spoke && speechIsEnough)
+                {
+                    Log($"{npc}: the click began their speech; it is let run, not clicked through.");
+                    return true;
+                }
+
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
                 Log($"{npc}: clicked, but no dialog in 4 s; menus {reader.ReadMenus()}, now {Distance(Player().Position, (reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
                 Proof($"{npc}-no-dialog");

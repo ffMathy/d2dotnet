@@ -183,9 +183,12 @@ internal sealed class SevenTombsQuest : IQuest
         if (bot.Reader.ReadMonsters().All(m => m.Class != MonsterId.Duriel || !m.IsEnemy))
         {
             bot.Proof("Duriel dead");
-            bot.TalkTo(MonsterId.Tyrael, speech: 8);
+            // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
+            bot.TalkTo(MonsterId.Tyrael, speech: 25);
+            Bot.Log($"After Tyrael: {bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSevenTombs)}.");
             bot.TravelTo(bot.Town);
-            bot.TalkTo(MonsterId.Jerhyn, speech: 6);
+            bot.TalkTo(MonsterId.Jerhyn, speech: 20);
+            Bot.Log($"After Jerhyn: {bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSevenTombs)}.");
             bot.ProofQuestLog("after Duriel");
         }
     }
