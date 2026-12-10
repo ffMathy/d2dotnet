@@ -42,6 +42,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             try
             {
                 Bot.Log("A quick town visit: the belt refilled, then back to the fight.");
+                // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
+                // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
+                if (Equipped().Any(i => i.IsBroken))
+                    Repair();
                 InventoryPanel.RefillBelt(bot, ui);
                 var belt = bot.Reader.ReadInventory().Belt;
                 // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
