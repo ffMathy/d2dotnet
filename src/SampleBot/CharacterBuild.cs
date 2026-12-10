@@ -14,24 +14,23 @@ internal sealed record CharacterBuild(
     /// <summary>The builds per class; the other classes come when they are played.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } = new Dictionary<CharacterClass, CharacterBuild>
     {
-        // A fire Sorceress with Teleport: Fire Bolt early, Fire Ball as soon as it can be had (level 12), Meteor from 24, then Fire Mastery.
-        // Energy to 80 before Vitality: with all of it in Vitality she had 93 mana at level 30 and ran dry in every
-        // fight (Izual, the Spider Forest); Warmth (mana back faster) to 5 once Teleport is had.
+        // A Fire Ball Sorceress with Teleport, as the guides have it (read 2026-12-10: Icy Veins' Fireball Sorceress, its
+        // stats table "Strength: enough for gear, Dexterity: enough for gear, Vitality: everything else, Energy: none";
+        // Maxroll's Meteor Sorceress, "enough Stat Points into Strength to equip your gear", the rest into Vitality).
+        // Strength follows the gear (see CharacterBuild.StrengthFor); no Energy (mana from gear, Warmth, potions).
+        // Skills: one point each in Warmth, Frozen Armor, Teleport (Telekinesis before it) and Static Field (a quarter
+        // of a boss's life a cast); then Fire Ball, Meteor and Fire Bolt to 20 (Fire Ball gains 14% fire damage per level
+        // of Fire Bolt and of Meteor: more than Fire Mastery's), Fire Mastery last. The skills each needs first (Inferno,
+        // Blaze, Fire Wall for Meteor; Charged Bolt for Static Field) get their point on the way.
         [CharacterClass.Sorceress] = new(
-            Stats: [(StatId.Strength, 35), (StatId.Energy, 80)],
+            Stats: [(StatId.Strength, 35)],
             RestOfTheStats: StatId.Vitality,
             Skills:
             [
                 (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
-                (SkillId.Inferno, 1), (SkillId.Telekinesis, 1),
-                (SkillId.FireBall, 1), (SkillId.Blaze, 1), (SkillId.FireBall, 8), (SkillId.FireBolt, 10),
-                (SkillId.Teleport, 1), (SkillId.Warmth, 5), (SkillId.FireWall, 1),
-                // Maxroll's Meteor Sorceress (2026-11-13): one point each in Static Field (a quarter of a boss's life
-                // a cast), Teleport, Warmth, Telekinesis and Frozen Armor; Meteor, Fire Mastery and Fire Ball maxed.
-                // Meteor and Fire Mastery as soon as they can be had (24 and 30), Fire Ball maxed first while levelling.
-                (SkillId.ChargedBolt, 1), (SkillId.StaticField, 1), (SkillId.Meteor, 1), (SkillId.FireMastery, 1),
-                (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireMastery, 20),
-                (SkillId.Warmth, 20),
+                (SkillId.FireBall, 1), (SkillId.FireBall, 8),
+                (SkillId.Teleport, 1), (SkillId.StaticField, 1), (SkillId.Meteor, 1), (SkillId.FireMastery, 1),
+                (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireBolt, 20), (SkillId.FireMastery, 20),
             ]),
     };
 
@@ -48,7 +47,7 @@ internal sealed record CharacterBuild(
         {
             while ((bot.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
             {
-                if (!ui.SpendStatPoint(build.NextStat(bot.Player())))
+                if (!ui.SpendStatPoint(build.NextStat(bot, bot.Player())))
                     break;
             }
 
@@ -64,16 +63,26 @@ internal sealed record CharacterBuild(
         }
     }
 
-    private StatId NextStat(MainPlayer player)
+    private StatId NextStat(Bot bot, MainPlayer player)
     {
         foreach (var (stat, upTo) in Stats)
         {
-            if ((player.BaseStats.GetValue(stat) ?? 0) < upTo)
+            var target = stat == StatId.Strength ? Math.Max(upTo, StrengthFor(bot, player)) : upTo;
+            if ((player.BaseStats.GetValue(stat) ?? 0) < target)
                 return stat;
         }
 
         return RestOfTheStats;
     }
+
+    /// <summary>
+    /// The Strength her gear asks for ("enough for gear"): the most any worn item needs, and what a clear upgrade she
+    /// could not wear for Strength alone asked for (<see cref="ItemRules.StrengthWanted"/>), at most 156 (a Monarch,
+    /// for Spirit: the most a guide asks of her).
+    /// </summary>
+    public static int StrengthFor(Bot bot, MainPlayer player) =>
+        Math.Min(156, Math.Max(bot.Items.StrengthWanted,
+            bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).Select(i => i.Info?.RequiredStrength ?? 0).DefaultIfEmpty(0).Max()));
 
     // The first plan step not reached yet that can take a point now (or a skill it needs first).
     private SkillId? NextSkill(Bot bot, MainPlayer player)

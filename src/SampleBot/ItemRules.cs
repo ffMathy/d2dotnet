@@ -38,6 +38,9 @@ internal sealed class ItemRules(GameDatabase data)
         return Slot.None;
     }
 
+    /// <summary>The Strength a clear upgrade kept out by Strength alone asked for (the most so far, this run).</summary>
+    public int StrengthWanted { get; private set; }
+
     /// <summary>True when the character meets the item's level, strength and dexterity (the base item's; magic changes to them are not counted).</summary>
     public bool CanWear(MainPlayer player, Item item) =>
         item.Info is { } info
@@ -372,6 +375,17 @@ internal sealed class ItemRules(GameDatabase data)
     public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1)
     {
         var slot = SlotOf(item);
+        // Kept out by Strength alone, within 40 of hers (eight levels' points) and clearly better (8): Strength is raised
+        // for it from then on ("enough Strength for the gear").
+        if (slot != Slot.None && !CanWear(player, item) && item.Info is { } needs && IsForClass(item, player.Class)
+            && player.Level >= needs.RequiredLevel && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= needs.RequiredDexterity
+            && needs.RequiredStrength > StrengthWanted && needs.RequiredStrength - (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= 40
+            && Gain(item, player, equipped) is >= 8)
+        {
+            StrengthWanted = needs.RequiredStrength;
+            Bot.Log($"Strength wanted: {needs.RequiredStrength} for a {item.Quality} {item.Class} (she has {player.BaseStats.GetValue(StatId.Strength) ?? 0}).");
+        }
+
         if (slot == Slot.None || !CanWear(player, item) || Gain(item, player, equipped) is not { } gain)
             return false;
         if (slot == Slot.Shield && equipped.Any(e => SlotOf(e) == Slot.Weapon && e.Info?.IsTwoHanded == true))
