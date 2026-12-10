@@ -2978,9 +2978,28 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         return true;
     }
 
+    // The town each town NPC stands in (not Cain or Tyrael, who stand in several).
+    private static readonly Dictionary<MonsterId, AreaId> NpcTowns = new[]
+    {
+        (AreaId.RogueEncampment, new[] { MonsterId.Akara, MonsterId.Kashya, MonsterId.Charsi, MonsterId.Gheed, MonsterId.Warriv }),
+        (AreaId.LutGholein, [MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix, MonsterId.Lysander, MonsterId.Greiz, MonsterId.Jerhyn, MonsterId.Atma, MonsterId.Meshif, MonsterId.Warriv2]),
+        (AreaId.KurastDocks, [MonsterId.Hratli, MonsterId.Ormus, MonsterId.Asheara, MonsterId.Alkor, MonsterId.Meshif2, MonsterId.Natalya]),
+        (AreaId.PandemoniumFortress, [MonsterId.Jamella, MonsterId.Halbu]),
+        (AreaId.Harrogath, [MonsterId.Larzuk, MonsterId.Malah, MonsterId.Drehya, MonsterId.QualKehk]),
+    }.SelectMany(t => t.Item2.Select(n => (Npc: n, Town: t.Item1))).ToDictionary(t => t.Npc, t => t.Town);
+
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
     public bool OpenDialog(MonsterId npc, bool speechIsEnough = false)
     {
+        // An NPC of another act's town: there first. (After Countess runs the new game began in the Rogue Encampment,
+        // and the Golden Bird's Meshif and Alkor were looked for there, between the stash and the town's middle, twenty
+        // times over.)
+        if (NpcTowns.TryGetValue(npc, out var npcTown) && Player().Area != npcTown)
+        {
+            Log($"{npc} lives in {npcTown}: going there first.");
+            TravelTo(npcTown);
+        }
+
         var level = Act[Player().Area];
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
