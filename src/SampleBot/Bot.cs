@@ -906,6 +906,18 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
                 continue;
             }
 
+            // After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so
+            // her own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
+            // nothing under the cursor anywhere).
+            if (attempt > 0 && Distance(Player().Position, warp.Position) < 5
+                && GridHere() is var offGrid
+                && offGrid.FindPathTo(Player().Position, p => Distance(p, warp.Position) is >= 6 and <= 9
+                    && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
+            {
+                Log($"Standing on the warp to {destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
+                WalkTo(offGrid, off[^1], arriveWithin: 1, fight: true);
+            }
+
             Log($"Entering {destination} (the warp at {warp.Position}).");
             if (attempt > 0)
                 Log($"Warps about: {string.Join(", ", warps.Select(w => $"{w.Class} {w.Id} at {w.Position}"))}; objects by it: "
@@ -924,8 +936,26 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             }
 
             // (After a click that took her nowhere: the warp found on the screen, see ClickTargets.Click.)
-            if (Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, aimAt, aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40),
-                    onScreen: attempt > 0))
+            // After a click that took her nowhere: the hooked click again, aimed elsewhere on the warp (the search on the
+            // screen never once found a warp under the cursor in 150 runs, and the sewers' stairs down in Nightmare took
+            // two minutes of it each time).
+            var aims = new (int X, int Y)[] { (0, -20), (0, 15), (0, -70), (-45, -30), (45, -30), (0, -120) };
+            var clicked = true;
+            if (attempt == 0)
+                clicked = Clicks.Click($"Warp:{warp.Class}", UnitType.Tile, warp.Id, aimAt, aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40));
+            else
+            {
+                foreach (var aim in aims.Skip(1 + (attempt - 1) * 3).Take(3))
+                {
+                    Log($"The warp to {destination}: the hooked click aimed {aim} from its spot.");
+                    Clicks.Interact(UnitType.Tile, warp.Id, aimAt, aim: aim);
+                    WaitWhileIn(start, seconds: 3);
+                    if (Player().Area != start)
+                        break;
+                }
+            }
+
+            if (clicked)
             {
                 WaitWhileIn(start, seconds: 8);
                 WaitWhileLoading();

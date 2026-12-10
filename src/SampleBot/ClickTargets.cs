@@ -96,7 +96,7 @@ internal sealed class ClickTargets(Bot bot)
     /// from the cursor, so it is written again and again), the click sent at the unit's spot. Andariel's door, 32
     /// subtiles off, opened this way with nothing under the cursor.
     /// </summary>
-    public void Interact(UnitType type, UnitId id, Point position, bool right = false)
+    public void Interact(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null)
     {
         var hook = bot.Input.Hook ?? throw new InvalidOperationException("No hooks in the game.");
         var address = unchecked(bot.Reader.Process.ModuleBaseAddress + bot.Reader.Offsets.Hover);
@@ -113,7 +113,7 @@ internal sealed class ClickTargets(Bot bot)
         try
         {
             Thread.Sleep(40);
-            bot.Input.AimAt(bot.Window.ToScreen(bot.Player().Position, position, (0, -20)));
+            bot.Input.AimAt(bot.Window.ToScreen(bot.Player().Position, position, aim ?? (0, -20)));
             if (right)
                 bot.Input.RightClick();
             else
