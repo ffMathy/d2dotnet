@@ -2748,6 +2748,22 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         }
 
         WaitWhileLoading();
+        // Out among a pack that waits at the portal (it followed her to it: Baal's fifth wave, dead 3 s after coming
+        // back, her Teleport cast going nowhere): straight back through it, and the way on foot from the waypoint.
+        var arrived = Player();
+        var waiting = Enemies(arrived.Position, 10).ToList();
+        if ((waiting.Count >= 5 || waiting.Any(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)))
+            && HitAndRun.Contains(there))
+        {
+            Log($"Back through the portal into {waiting.Count} monsters waiting at it: to town again, and the way on foot.");
+            Proof("a pack at the portal");
+            if (EnterTownPortal(there, reach: 12))
+            {
+                WaitWhileLoading();
+                return false;
+            }
+        }
+
         ClearOfPortalArrival();
         return true;
     }
