@@ -2700,6 +2700,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public bool OpenDialog(MonsterId npc)
     {
         var level = Act[Player().Area];
+        // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
+        // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
+        var spoke = false;
         for (var attempt = 0; attempt < 4; attempt++)
         {
             Step = $"opening {npc}'s dialog, attempt {attempt}";
@@ -2731,7 +2734,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // one after a failed try.
             var grid = GridHere();
             var here = Player().Position;
-            if (Distance(here, who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0)
+            if (!spoke && (Distance(here, who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
             {
                 var tried = attempt;
                 var way = grid.FindPathTo(here, p =>
@@ -2748,9 +2751,23 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             var npcNow = reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
             if (Clicks.Click($"Npc:{(int)npc}", UnitType.Monster, who.Id, npcNow.Position, null, (0, -50)))
             {
-                var deadline = DateTime.UtcNow.AddSeconds(4);
+                var clickedAt = DateTime.UtcNow;
+                var deadline = clickedAt.AddSeconds(4);
+                spoke = false;
                 while (DateTime.UtcNow < deadline && !reader.ReadMenus().NpcInteract)
+                {
+                    // Standing beside the NPC with no menu after a second: the click began their speech (or missed);
+                    // clicked again at once rather than after 4 s and a walk to another side (24 s at Cain).
+                    if (DateTime.UtcNow - clickedAt > TimeSpan.FromSeconds(1.2) && Player() is { Mode: 1 or 5 } still
+                        && Distance(still.Position, (reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
+                    {
+                        spoke = true;
+                        break;
+                    }
+
                     Thread.Sleep(150);
+                }
+
                 if (reader.ReadMenus().NpcInteract)
                     return true;
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
