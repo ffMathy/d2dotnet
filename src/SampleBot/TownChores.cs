@@ -1381,6 +1381,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// drops it on the shop. Only while total gold is below <see cref="ItemRules.SellingBelowGold"/>, unless the
     /// inventory is nearly full.
     /// </summary>
+    private static readonly HashSet<UnitId> _whyLogged = [];
+
     public void Sell()
     {
         var player = bot.Player();
@@ -1388,6 +1390,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var total = inventory.Gold + inventory.StashGold.Sum();
         var equipped = Equipped();
         var toSell = Carried().Where(i => rules.IsToSell(i, player, equipped)).ToList();
+        // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
+        foreach (var kept in Carried().Where(i => !ItemRules.IsSupply(i) && !rules.IsToSell(i, player, equipped) && !ItemRules.IsKept(i) && _whyLogged.Add(i.Id)))
+            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {rules.IsGoodCharm(kept, player)}.");
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
         // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):

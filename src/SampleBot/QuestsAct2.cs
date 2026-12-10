@@ -149,6 +149,10 @@ internal sealed class SevenTombsQuest : IQuest
 
     public void Run(Bot bot)
     {
+        // (From another act, Lut Gholein first: the tombs are found in the map of the act she is in. After a restart she
+        // woke in Act 1 for a reward, the tombs were looked for there, and the bot stopped five times in a row.)
+        if (bot.Act.Act != ActId.Act2)
+            bot.TravelTo(AreaId.LutGholein);
         var tomb = Act2.TrueTomb(bot) ?? throw new BotStopped("No tomb of the act places the Horadric Orifice.");
         Bot.Log($"The Seven Tombs: the true tomb is {tomb}.");
         // Back from town after a flight: through her portal, Duriel as hurt as she left him.

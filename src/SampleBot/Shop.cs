@@ -378,8 +378,13 @@ internal static class Shop
             // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
             // (Half the loot room given up for them: with 10 to 12 cells free she bought 6, and levelling in the Worldstone
             // Keep ran out of mana every 8 minutes, back to town at 1 to 4%.)
-            if (caster && TownChores.FreeCellsOf(Carried(bot)) - LootRoom / 2 is > 0 and var manaRoom)
-                Buy(bot, ui, mana, Math.Min(manaRoom, Math.Max(0, SpareMana - Carried(bot).Count(i => i.IsManaPotion))));
+            // (At least four, keeping two cells for loot: with the cube, the staff and Duriel's thawing potions carried, the
+            // loot room left none, and the tombs' tries ended at 0% mana.)
+            var manaCarried = Carried(bot).Count(i => i.IsManaPotion);
+            var manaRoom = Math.Max(TownChores.FreeCellsOf(Carried(bot)) - LootRoom / 2,
+                Math.Min(MinimumSpareMana - manaCarried, TownChores.FreeCellsOf(Carried(bot)) - 2));
+            if (caster && manaRoom > 0)
+                Buy(bot, ui, mana, Math.Min(manaRoom, Math.Max(0, SpareMana - manaCarried)));
         }
         finally
         {
@@ -442,6 +447,9 @@ internal static class Shop
     /// three Ancients, who are whole again once she leaves for more.)
     /// </summary>
     public const int SpareMana = 14;
+
+    /// <summary>The mana potions a caster carries besides the belt even when the inventory is short of loot room.</summary>
+    public const int MinimumSpareMana = 4;
 
     /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
     public static bool ManaMissing(Bot bot) =>
