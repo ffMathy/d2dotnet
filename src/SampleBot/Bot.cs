@@ -498,15 +498,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     // ---- The waypoints the character has: what memory says (it can miss them), and what the bot saw ----
 
     private HashSet<AreaId>? _knownWaypoints;
+    private Difficulty? _knownWaypointsOf;
     private readonly HashSet<AreaId> _failedWaypoints = [];
 
     private string WaypointsFile(string character) =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"waypoints-{character}.txt");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"waypoints-{character}{(reader.ReadMapContext()?.Difficulty is { } d and not Difficulty.Normal ? $"-{d}" : "")}.txt");
 
     private HashSet<AreaId> KnownWaypoints(MainPlayer player)
     {
-        if (_knownWaypoints is not null)
+        // (Per difficulty: Nightmare's waypoints are not Normal's.)
+        var difficulty = reader.ReadMapContext()?.Difficulty;
+        if (_knownWaypoints is not null && _knownWaypointsOf == difficulty)
             return _knownWaypoints;
+        _knownWaypointsOf = difficulty;
         _knownWaypoints = [];
         try
         {

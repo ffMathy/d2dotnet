@@ -168,9 +168,10 @@ internal sealed class SearchForCainQuest : IQuest
             throw new BotStopped("The Scroll of Inifuss is not in the inventory.");
     }
 
-    // The character opened the Cairn Stones once: a file per character, as the quest status bits for it are not known.
+    // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
+    // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     private static string StonesFile(Bot bot) =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"cairn-stones-{bot.Player().Name}.txt");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"cairn-stones-{bot.Player().Name}{(bot.Act.Difficulty == Difficulty.Normal ? "" : $"-{bot.Act.Difficulty}")}.txt");
 
     private static bool StonesOpened(Bot bot) => File.Exists(StonesFile(bot));
 
