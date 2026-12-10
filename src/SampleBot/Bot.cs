@@ -2733,7 +2733,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return false;
         var fromThere = there == destination ? 0 : Act.FindRoute(there, destination)?.Count ?? int.MaxValue;
         var fromTown = Act.FindRoute(Town, destination)?.Count ?? int.MaxValue;
-        if (fromThere >= fromTown || !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
+        // (Into a boss's lair only to go there: levelling in the Worldstone Keep, back through the Throne of Destruction
+        // each time, into Baal's fifth wave waiting at the portal.)
+        if (fromThere >= fromTown || (there != destination && HitAndRun.Contains(there)) || !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
         {
             _portalArea = null;
             return false;
