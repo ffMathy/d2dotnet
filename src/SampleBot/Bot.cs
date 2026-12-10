@@ -2313,6 +2313,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         var lastLife = int.MaxValue;
         var startMana = Player().GetStat(StatId.Mana) ?? 0;
         int? startLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
+        _modesSeen.Clear();
         var first = reader.ReadMonsters().FirstOrDefault(m => m.Id == id);
         var name = first?.Class.ToString() ?? "?";
         Step = $"fighting {name} {id.Value}";
@@ -2357,6 +2358,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
 
             var player = Player();
             DrinkIfNeeded(player);
+            if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
+                && reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (_modesSeen.Count == 0 || now.Mode != _modesSeen[^1]))
+                _modesSeen.Add(now.Mode);
             if (reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
             {
                 outcome = reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
@@ -2811,8 +2815,16 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         Log($"{name} {id.Value}: {outcome} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {attacks} attacks"
             + (firstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
             + ((Combat as ClassCombat)?.Selected is { } used ? $" with {used}" : "") + ", " +
-            $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%.");
+            $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
+            // (A river stalker's modes, to tell when it hides under water.)
+            + (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead ? $" Modes seen: {string.Join(", ", _modesSeen)}." : ""));
     }
+
+    // When a big blow was last logged.
+    private DateTime _bigBlowLogged = DateTime.MinValue;
+
+    // The target's animation modes seen during a fight, in order (a river stalker's).
+    private readonly List<uint> _modesSeen = [];
 
     /// <summary>The skill's mana cost at her level of it (0 when unknown).</summary>
     public double ManaCostOf(MainPlayer player, SkillId skill) =>
@@ -3768,6 +3780,19 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // Falling fast: 20 or more in the last 2 seconds (Infector of Souls took her from 51% to dead in 2 seconds while
         // she opened a portal beside him, a healing potion drunk at 35%).
         var fallingFast = _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20;
+        // A big blow (40 or more in 2 s: 99% to 17% in a second in the Flayer Dungeon, beside an Undead Flayer, what did
+        // it not known): what is round her, for finding out.
+        if (_lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() is var high
+            && high - life >= 40 && DateTime.UtcNow - _bigBlowLogged > TimeSpan.FromSeconds(5))
+        {
+            _bigBlowLogged = DateTime.UtcNow;
+            Log($"Big blow: life {high}% -> {life}% within 2 s; states [{string.Join(", ", player.States)}]; near: "
+                + string.Join("; ", Enemies(player.Position, 12).Take(10).Select(m =>
+                    $"{m.Class} {m.Type} mods [{string.Join(",", m.Mods)}] mode {m.Mode} at {Distance(player.Position, m.Position):F0}"))
+                + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => Distance(player.Position, m.Position) <= 12)
+                    .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {Distance(player.Position, m.Position):F0}")) + ".");
+            Proof("big blow");
+        }
         if ((_retreating && (life < leaveBelow || fallingFast && life < 60)) && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any()
             && Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town"))
             return;

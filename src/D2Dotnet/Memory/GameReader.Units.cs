@@ -180,7 +180,8 @@ public sealed partial class GameReader
                 int? superUnique = type == MonsterType.SuperUnique ? Process.ReadUInt16(unitData + SuperUniqueIdOffset) : null;
                 // Dying (mode 0) or dead (12). d2go read a flag at +0x1A6, which Reign of the Warlock no longer sets for
                 // dead monsters (observed in a running game: every corpse in mode 12, the byte 0).
-                var isCorpse = BinaryPrimitives.ReadUInt32LittleEndian(data[0x0C..]) is MonsterModeDeath or MonsterModeDead;
+                var mode = BinaryPrimitives.ReadUInt32LittleEndian(data[0x0C..]);
+                var isCorpse = mode is MonsterModeDeath or MonsterModeDead;
 
                 var path = Process.ReadPointer(unit + 0x38);
                 var position = new Point(Process.ReadUInt16(path + 0x02), Process.ReadUInt16(path + 0x06));
@@ -200,6 +201,7 @@ public sealed partial class GameReader
                     Mods = mods,
                     SuperUniqueId = superUnique,
                     Position = position,
+                    Mode = mode,
                     IsHovered = hover is { } h && h.Is(UnitType.Monster, id),
                     Stats = stats,
                 });

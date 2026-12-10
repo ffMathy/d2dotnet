@@ -78,6 +78,9 @@ public sealed record Monster
     /// <summary>The position, in world subtiles.</summary>
     public Point Position { get; init; }
 
+    /// <summary>The animation mode (monmode.txt: 0 death, 1 neutral, 2 walk, 3 get hit, 4 and 5 attacks, 12 dead...).</summary>
+    public uint Mode { get; init; }
+
     /// <summary>True when the mouse is over the monster.</summary>
     public bool IsHovered { get; init; }
 
