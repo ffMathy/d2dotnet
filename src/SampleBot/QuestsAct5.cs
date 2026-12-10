@@ -262,6 +262,18 @@ internal sealed class EveOfDestructionQuest : IQuest
                         bot.FightNearby(45, m => m.Class != MonsterId.BaalThrone);
                         lastFight = DateTime.UtcNow;
                     }
+                    // Begun, and quiet for 20 s: the wave's stragglers are elsewhere (wave 5's minions followed her to
+                    // her portal by the entrance and stayed there, and she waited beside the throne with the wave never
+                    // over): the nearest of them sought out.
+                    else if (wavesBegun && DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(20)
+                             && bot.Enemies(bot.Player().Position, 200).Where(m => m.Class != MonsterId.BaalThrone)
+                                 .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is { } straggler)
+                    {
+                        Bot.Log($"Eve of Destruction: no wave for 20 s; after a straggler, {straggler.Class} at {straggler.Position}.");
+                        bot.WalkTo(bot.GridHere(), straggler.Position, arriveWithin: 15, fight: true, until: PortalOpen);
+                        bot.FightNearby(30, m => m.Class != MonsterId.BaalThrone);
+                        lastFight = DateTime.UtcNow;
+                    }
                 }
                 else
                 {
