@@ -3481,6 +3481,13 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     /// <summary>The life (percent) below which the bot leaves the game when monsters are about.</summary>
     public const int LeaveBelowLife = 25;
 
+    /// <summary>
+    /// The life (percent) below which she leaves with monsters about, by difficulty: a quarter in Normal; more beyond, where
+    /// the blows are harder (in Nightmare the Smith took her from 26% to dead before the next read, the Tower's archers
+    /// from 48% to 2% in 5 s).
+    /// </summary>
+    public int LeaveBelow => _act?.Difficulty switch { Difficulty.Hell => 50, Difficulty.Nightmare => 40, _ => LeaveBelowLife };
+
     // The life seen in the last seconds, to see how fast it falls.
     private readonly Queue<(DateTime At, int Life)> _lifeSeen = new();
 
@@ -3512,7 +3519,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
         // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
         // game gives the boss all his life back.)
-        var leaveBelow = HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelowLife;
+        var leaveBelow = HitAndRun.Contains(player.Area) && OwnPortalHere(player, 40) is not null ? 10 : LeaveBelow;
         // A rejuvenation before any way out: it heals at once (she left the game at 24% before Diablo, one in her pack).
         bool Rejuvenate(string why)
         {
@@ -3550,9 +3557,9 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
-            if (life < LeaveBelowLife && Rejuvenate($"{about.Count} monsters about, instead of leaving"))
+            if (life < LeaveBelow && Rejuvenate($"{about.Count} monsters about, instead of leaving"))
                 return;
-            if (life < LeaveBelowLife)
+            if (life < LeaveBelow)
             {
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
                 if (CanHitAndRun(player))
@@ -3699,7 +3706,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
         if (potion is null)
         {
             // In town there is nothing to flee: the healer is the way out.
-            if (life < LeaveBelowLife && !_retreating && !Healers.ContainsKey(player.Area))
+            if (life < LeaveBelow && !_retreating && !Healers.ContainsKey(player.Area))
                 throw new LowLife($"Life is at {life}% and the belt has no healing potion left.");
             return;
         }
@@ -4125,7 +4132,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
             return;
         var life = player.LifePercent ?? 100;
         var mana = player.ManaPercent ?? 100;
-        if (life < LeaveBelowLife && Enemies(player.Position, 15).Any())
+        if (life < LeaveBelow && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% (no potions while gold farming).");
         if (life < 50 || mana < 10)
         {
