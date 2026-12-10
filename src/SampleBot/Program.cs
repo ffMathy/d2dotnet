@@ -857,6 +857,7 @@ if (Environment.GetEnvironmentVariable("D2_RUNEWORDS") == "1")
     var owned = runewords.OwnedRunes();
     Console.WriteLine($"Runes: {string.Join(", ", owned.OrderByDescending(r => r.Value).Select(r => $"{r.Value} {r.Key}"))}.");
     var gearPlayer = bot.Player();
+    Console.WriteLine($"Wanted (best base kind per runeword, real socket limits): {string.Join("; ", runewords.Wanted())}.");
     var hireling = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
     Console.WriteLine(hireling is null
         ? "No mercenary in sight."

@@ -269,9 +269,9 @@ internal sealed class ItemRules(GameDatabase data)
     public static bool IsKept(Item item) =>
         item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
         || item.IsAntidotePotion || item.IsThawingPotion || RuneUpgrades.IsGem(item.Class) || IsTreasure(item) || IsRune(item)
-        // (A Leaf base: the one bought was sold for 589 at the next town visit, and another bought. A runeword: Leaf,
-        // made, was sold nine seconds later for 5,000 at Charsi, and the Countess runs began again.)
-        || LeafQuest.IsBase(item) || item.IsRuneword;
+        // (A runeword: Leaf, made, was sold nine seconds later for 5,000 at Charsi. Bases for one are kept by the
+        // runeword plans: IsRunewordBase.)
+        || item.IsRuneword;
 
     /// <summary>
     /// A unique or set item: never sold or dropped; worn, given to the mercenary, or kept in the stash until it is of use

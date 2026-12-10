@@ -456,7 +456,7 @@ public sealed class GameDatabase
             int levelReq = t.GetColumnIndex("levelreq"), strReq = t.GetColumnIndex("reqstr"), dexReq = t.GetColumnIndex("reqdex");
             int minDam = t.GetColumnIndex("mindam"), maxDam = t.GetColumnIndex("maxdam");
             int twoMinDam = t.GetColumnIndex("2handmindam"), twoMaxDam = t.GetColumnIndex("2handmaxdam"), twoHanded = t.GetColumnIndex("2handed");
-            int quest = t.GetColumnIndex("quest");
+            int quest = t.GetColumnIndex("quest"), sockets = t.GetColumnIndex("gemsockets");
             foreach (var r in GameRows(t))
             {
                 records.Add(new ItemInfo(
@@ -473,6 +473,7 @@ public sealed class GameDatabase
                     TwoHandedMaxDamage = Optional(t, r, twoMaxDam),
                     IsTwoHanded = Flag(t, r, twoHanded),
                     IsQuest = Optional(t, r, quest) > 0,
+                    MaxSockets = Optional(t, r, sockets),
                 });
             }
         }

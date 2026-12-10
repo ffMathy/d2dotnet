@@ -210,6 +210,9 @@ public sealed record ItemInfo(
 
     /// <summary>The <c>quest</c> column is set: a quest item (the Staff of Kings, the Amulet of the Viper, the Horadric Cube...).</summary>
     public bool IsQuest { get; init; }
+
+    /// <summary>The <c>gemsockets</c> column: the most sockets the item can have (fewer at low item levels; 0 for misc items).</summary>
+    public int MaxSockets { get; init; }
 }
 
 

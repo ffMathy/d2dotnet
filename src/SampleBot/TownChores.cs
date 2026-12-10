@@ -104,7 +104,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 Act3.WearOldWeapon(bot);
             // Repairs before anything that spends gold (a broken item does nothing worn).
             Repair();
-            LeafQuest.Wear(bot);
             WearUpgrades();
             // Set items that pay only together (Sigon's pieces with their set bonuses): worn as a group.
             if (WearSetGroup())
@@ -128,6 +127,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 WearUpgrades();
             // With gold to spare, the shops looked over now and then for something better to wear.
             if (InspectShops())
+            {
+                WearUpgrades();
+                GearMercenary();
+            }
+
+            // A base wanted for a runeword her runes make and none here: the other towns' shops looked over too.
+            if (HuntBases())
             {
                 WearUpgrades();
                 GearMercenary();
@@ -599,11 +605,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
     public const int InspectFromGold = 10_000;
 
-    public bool InspectShops()
+    public bool InspectShops(bool now = false)
     {
         var inventory = bot.Reader.ReadInventory();
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
-        if (DateTime.UtcNow < _nextShopInspection || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+        if ((!now && DateTime.UtcNow < _nextShopInspection) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
         _nextShopInspection = DateTime.UtcNow.AddMinutes(10);
         // Only the visit's budget carried while the shops are looked over: what costs more cannot be bought. (With all
@@ -708,6 +714,39 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
     // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
+    private static DateTime _nextBaseHunt = DateTime.MinValue;
+
+    /// <summary>
+    /// The runeword bases worth having (see <see cref="Runewords.Wanted"/>: clearly better than what she or the mercenary
+    /// wears, and than the best base carried) looked for in the shops of every other town she has reached, by waypoint,
+    /// at most every 30 minutes; then back to this town. True when something was bought.
+    /// </summary>
+    private bool HuntBases()
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (DateTime.UtcNow < _nextBaseHunt || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+            return false;
+        _nextBaseHunt = DateTime.UtcNow.AddMinutes(30);
+        var carriedBest = Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0)
+            .Select(i => bot.Runewords.BestFor(i)).OfType<Runewords.Plan>().Max(p => (double?)p.Gain) ?? 0;
+        var worth = bot.Runewords.Wanted().Where(p => p.Gain >= ShopGain && p.Gain > carriedBest + 1).ToList();
+        if (worth.Count == 0)
+            return false;
+        Bot.Log($"Runeword bases wanted: {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
+        var home = bot.Town;
+        var bought = false;
+        AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
+        foreach (var town in towns.Where(t => t != home && bot.Data.Levels.Find(t)?.Act is { } act && bot.HasBeenInAct(act)))
+        {
+            bot.TravelTo(town);
+            bought |= InspectShops(now: true);
+        }
+
+        if (bot.Town != home)
+            bot.TravelTo(home);
+        return bought;
+    }
+
     private IEnumerable<MonsterId> GearVendors() => bot.Town switch
     {
         AreaId.LutGholein => [MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix],

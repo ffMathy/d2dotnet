@@ -177,6 +177,42 @@ internal sealed class Runewords(Bot bot)
         return best;
     }
 
+    /// <summary>
+    /// The runewords worth hunting a base for: for every runeword her runes make, the best base kind of the game (any
+    /// tier she can use by level, one that can have as many sockets as the runeword has runes) and what the runeword in
+    /// it would add, to her set or the mercenary's; the best first. Leaf comes out of this like any other, when a staff
+    /// with it beats what she holds. Worked out again when the runes owned change, else every 10 minutes.
+    /// </summary>
+    public IReadOnlyList<Plan> Wanted()
+    {
+        var owned = OwnedRunes();
+        var key = string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
+        if (key == _wantedKey && DateTime.UtcNow - _wantedAt < TimeSpan.FromMinutes(10))
+            return _wanted;
+        var level = bot.Player().Level;
+        var kinds = bot.Data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
+        var wanted = new List<Plan>();
+        foreach (var runeword in Makeable(owned))
+        {
+            var plans = kinds.Where(i => i.MaxSockets >= runeword.Runes.Count)
+                .Select(i => new Item
+                {
+                    Id = new UnitId(0xFFFF0000u + (uint)i.Id), Class = i.Id, Info = i, Quality = ItemQuality.Normal, IsIdentified = true,
+                    Stats = new StatList([new Stat(StatId.NumSockets, runeword.Runes.Count), new Stat(StatId.Defense, i.MaxDefense)]),
+                })
+                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, owned)).OfType<Plan>().Where(p => p.Runeword == runeword);
+            if (plans.MaxBy(p => p.Gain) is { } best)
+                wanted.Add(best);
+        }
+
+        (_wanted, _wantedKey, _wantedAt) = (wanted.OrderByDescending(p => p.Gain).ToList(), key, DateTime.UtcNow);
+        return _wanted;
+    }
+
+    private IReadOnlyList<Plan> _wanted = [];
+    private string _wantedKey = "";
+    private DateTime _wantedAt = DateTime.MinValue;
+
     /// <summary>True when the item is a base worth keeping: a runeword the runes owned make in it would be a clear upgrade.</summary>
     public bool IsWorthyBase(Item item) =>
         item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && Sockets(item) is > 0 && BestFor(item) is not null;
