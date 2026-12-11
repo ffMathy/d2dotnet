@@ -3992,6 +3992,52 @@ flowchart TB
 59. **GameAgent.** The facade and its easy methods (`Travel.ToAsync`, `Npcs.TalkToAsync`, `Acts.CompleteAsync`,
     `Runewords.ObtainAsync/ObtainBestAsync`, `agent.RunAsync`), and `Goals.CompleteGame/CompleteAct/ReachLevel/ObtainRuneword`.
     *Working:* `CompleteGame` reproduces the catalogue (test). *Verify:* `d2dotnet run act 2` from a script, live.
+    *Done:* `GameAgent` (the root namespace), grouped by noun: `State` (pure reads: the player, the town, the act, the
+    difficulty, the items, a quest's status), `Travel.ToAsync` and `WalkToAsync` (someone seen, else where the level places
+    them), `Npcs.TalkToAsync` (to the NPC's town first, `TownNpcs.NpcTown`), `Combat.ClearAreaAsync` and `KillAsync` (by
+    monster id, the boss fighter's tactics), `Items.PickUpNearbyAsync`, `Town.VisitAsync` and `PortalHomeAsync`,
+    `Runewords.Best` (the planner's first wanted plan), `ObtainAsync(name, forMercenary)` and `ObtainBestAsync`,
+    `Quests.CompleteAsync` (every part the catalogue has of the quest), `Acts.CompleteAsync`, `Session.NewGameAsync`, and
+    `RunAsync(activity)` / `RunGoalAsync(goal)` through the `GoalRunner` and its interrupt handlers (with the town chores
+    before each try, as every activity of the runner). `Quests.QuestCatalog` (`Build` makes `Act1Quests.All` to
+    `Act5Quests.All` one after another; `QuestScope.AllQuests` or `RequiredQuests`, the act bosses and what leads to them
+    with each act's rewards, waypoints and way east; `ForDifficulty`, `ForAct`, `Find`, and the `NextDifficulty` kept per
+    scope). `Goals.Goals`: `CompleteGame(upTo, scope, catalog, extras)`, `CompleteDifficulty`, `CompleteAct`,
+    `ReachLevel(level, levelling)` (`LevellingActivity.Reached`), `ObtainRuneword(obtain, helpers)` and `Only(activity)`;
+    `PlacedActivity` puts an extra first or right after a catalogue activity. `Activities.ObtainRunewordActivity` (ready
+    with the runes owned and a carried base, not yet naming the missing runes or base, blocked for a name no runeword has;
+    made by the crafter in town, `RunewordCrafter.Make` public for it). Seam `ILegacyAgent` (the town visit as `--town`
+    makes it, the town portal home), implemented by `Bot`. The SampleBot's `QuestRunner.Agent` builds the agent round the
+    bot (the library's catalogue, made once, run by its own runner), and `D2_RUN="act 2"` (`AgentScript`: `act N`,
+    `quest`, `travel`, `talk`, `kill`, `town`, `runeword best|<name> [mercenary]`, `game`) runs a command through it,
+    until `d2dotnet run` of stage 67 takes the commands over. Departures, and why: the methods are async in name and
+    synchronous underneath until stages 60 to 64 (each runs on the caller's thread and its task is complete when it returns,
+    a throw the task's as an async method's, the token looked at before the step; no `catch`, so no interrupt is
+    swallowed); the agent is made round the SampleBot's seams and runner, not resolved from a game scope, until the host
+    (stage 65); the catalogue and the extras are given to the goals, not read from the `ActivityContext` (still the
+    reporter's), and the extras are placed where the bot's list had them (the gold farming first, the Countess runs after
+    Akara's respec), the respec, rewards and waypoints keeping their places in the acts' lists, since the selector takes
+    the first that is due and putting them first would change what she does next (section 9's sketch put them first);
+    one catalogue for every difficulty (she does every quest on each); a runeword is asked for by its name in runes.txt
+    (`"Insight"`), the facts library having no runeword enum; `RunGoalAsync` beside `RunAsync` (the public API analyzer
+    refuses two overloads with optional parameters); `Npcs.ChooseAsync` and `Town.PortalBackAsync` are left out until the
+    dialog's and the portal's services move; the SampleBot's own quest loop (`QuestRunner.Run`, its legacy list and
+    `NextDifficulty.Advance`) is unchanged, since running `CompleteGame` there would drop the per-difficulty resets of
+    `Run` and its end lines, a behaviour change for its own commit when the host takes the loop over (stage 65). The
+    runner seam of `QuestRunner` now names an activity by `IQuestActivity.Quest` and `IFundsActivity` instead of casting
+    to the old quest, the same title, potions rule and picture names for every adapted quest, so the agent's library
+    activities run through it. Tests: `GoalsTests` (11: `CompleteGame` reproduces `QuestRunner.Quests` id for id with the
+    errands' kinds and titles, then `NextDifficulty`; the next difficulty only below the last; achieved on the last
+    difficulty; the required scope; `CompleteAct`; `Find`; the extras' places; `ObtainRuneword`, `ReachLevel`, `Only`) and
+    `GameAgentTests` (12, over the act quests' fake and a runner with its handlers); the golden `QuestRunner_next` and
+    `GoalRunner_picks_in_QuestRunner_order` unchanged. Built and unit-tested only, as this run asked.
+    Deferred live check: `D2_RUN="act 2"` with `--trail` from a character in Act 2 (or `D2_RUN="act 1"` from a fresh one):
+    "D2_RUN \"act 2\": done." after each Act 2 quest in order (Radament, the cube, the staff, the amulet, the Horadric
+    Staff, the Summoner, the Seven Tombs, the rewards, the waypoints, Meshif's boat), each quest's start and done
+    screenshots named by its quest id as in a normal run, the town chores before each, the panel naming each quest as a
+    player would; an interrupt on the way (a retreat or a death) handled as in a normal run and the act carried on; then
+    `D2_RUN="talk Akara"` from Lut Gholein (to the Rogue Encampment by waypoint, her dialog opened) and
+    `D2_RUN="runeword best"` in town (a runeword made or "not done" with the reason in the log); no new Idle or Slow lines.
 
 60. **Async: World and Steps.** Replace `Clock.Sleep` with `await Clock.DelayAsync` and synchronous members with
     async ones in these namespaces. Callers above use `SyncBridge.Run`, the only sync-over-async allowed (safe
