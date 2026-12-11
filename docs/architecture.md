@@ -3558,6 +3558,64 @@ flowchart TB
     reason strings to the reporter; `NoSwallowedInterruptsTests` switched to enforcing.
     *Working:* `QuestRunner.Run` forwards to `GoalRunner`. *Verify:* a golden test over recorded quest-state
     sequences gives the same order; live: a NeedTown retry, a LowLife retreat, a Stuck new game.
+    Done: `Activities.IActivity` (Title, a `LogName` for the log's lines that named a quest by its id, IsDone, `Readiness`
+    Ready/NotYet/Blocked with a reason, MinimumLevel, RewardGivers, Run) and `ActivityContext` (the reporter, for now);
+    `Goals.IGoal`, `IActivitySelector` and `ActivityChoice` (the activity and its reason), `PriorityActivitySelector`
+    (QuestRunner.Next moved verbatim: the first not done and ready, asked twice over as before, the reason "the next quest
+    not done: <title>"), `IRequiredLevelPolicy` (RequiredLevel, Record with `TryOutcome.DrivenOut`), `IInterruptHandler`
+    with `InterruptResolution` (Resume, Reselect, NewGame, Stop, and a death met while handling) and `InterruptContext`
+    (the activity, the context, the run's `GoalRunState`: the stucks in a row), and `GoalRunner`: QuestRunner.Run's loop and
+    NextAlive moved verbatim (the try count and its 300 cap, the try line, the chores' re-pick, the level wanted and the
+    levelling within its reason, the run within the choice's reason through `IActivityReporter.Because`, the 30 deaths,
+    the death loop's own catches). The catch ladder is cut into handlers in its order (`GoalRunner.DefaultHandlers`):
+    `DangerInterruptHandler` (LowLife or TooDangerous: counted, out of the game), `NeedTownInterruptHandler` (to town and
+    the same quest again; "Life" or "Mana" counted; stuck on the way logged; hurt on the way out of the game),
+    `DiedInterruptHandler` (counted, then the runner's death loop), `StuckInterruptHandler` (the walk's blocks cleared, a
+    new game on the third in a row), `StoppedInterruptHandler` (the stop goes on); an error that is no interrupt goes to
+    `UnexpectedErrorHandler` (its stack and a screenshot, out of the game, the fifth in ten minutes goes on), through the
+    runner's `catch (Exception) when (e is not AutomationInterruptedException)`, which takes what the old
+    `when (e is not BotStopped)` took. `TooDangerousException` is now an `AutomationInterruptedException` (section 7.2's
+    family; QuestRunner.Run caught it beside LowLife); no catch changes with it. The seam `Migration.ILegacyGoalRunner`
+    (ReadLevel, Level, Trying, Prepare, LevelUp, Starting, Completed, ExitAndRetry, Retreat, Respawn, ClearWalkBlocks,
+    Screenshot) is implemented by the SampleBot's `QuestRunner`, with the loop body round each try moved there verbatim
+    (calibration, the hurt check, the start out of town, the first quest log and timings, the healer, points, skills,
+    rewards, books and the town visit), and so is `IRequiredLevelPolicy` (the guide's boss level, the beatings and the hard
+    tries, CountBossBeating) until stage 52. `LegacyQuestActivity` adapts each old `IQuest` (one adapter a quest, always
+    ready) and `LegacyQuestGoal` lists them; `QuestRunner.Run` forwards to `GoalRunner.Run` a difficulty at a time and
+    keeps the difficulty's end (the rewards, Tyrael's portal, the next difficulty); `QuestRunner.Next` forwards to the
+    selector. `NoSwallowedInterruptsTests` enforces: no catch of every exception lets an interrupt be taken (the 16 found
+    carry `when (e is not AutomationInterruptedException)` now: each read the game's memory or ran on a thread of its own
+    where no interrupt is thrown, so nothing changes; the overlay's, the probes', the hang probe's, the input hook's install,
+    and `Bot.Describe`'s `when (e is not BotStopped)`), the library's interrupt names are read beside the SampleBot's
+    aliases, and only the goal layer (`D2Dotnet.Automation.Goals`) catches an interrupt by name. Departures, and why:
+    synchronous (`Run`, `Handle`), like every step round them; Run returns nothing (the runner asks IsDone after it, as
+    before, so a check that throws does so where it did); the selector does not put levelling or gold farming first yet
+    (the runner asks for the level after the town chores, as QuestRunner.Run did, and gold farming is the first quest of
+    the list: stage 52's `EscalatingLevelPolicy`, `LevellingActivity` and `IFundsRequests`); every resolution but Stop goes
+    back to the selector, which picks the same quest while it is the first not done (the old loop's way); the death loop
+    stays the runner's (the handlers hand it the death). The 14 catches of an interrupt by name outside the goal layer that
+    stage 51 found (the levelling's TooDangerous, the walk's and the cube's Stuck recoveries in the library, Program.cs's
+    stop and exit codes, the Cairn Stones', the red portal's, a probe's) are listed in the test, which fails on a new one
+    and on a listed one gone, so the list only shrinks as their code moves (stages 52 to 69); moving them now would change
+    what they do. Tests: `GoalRunnerTests` (the selector: the first not done with its reason, twice over, the not ready and
+    blocked passed over; the run in order within each reason; an errand to town and the same activity again, a flight for
+    life counted, hurt on the way out of the game; low life and too dangerous out of the game; a death counted and come
+    back from, on the way out too, the 30 deaths; stuck three times in a row a new game, a try through starts the count
+    again; a stop goes on; the unexpected error out of the game and the fifth in ten minutes goes on, ten minutes apart
+    never; 300 tries; the chores' re-pick without their round again; the levelling first within its reason; dead when the
+    next is looked for brought back first; TooDangerous an interrupt), `DecisionGoldenTests.GoalRunner_picks_in_QuestRunner_order`
+    (the selector over the quests as activities picks what the old Next picked at each recorded town moment and over the
+    quest-state sequence, the Countess runs due and waiting; `QuestRunner_next`'s golden file unchanged through the
+    forwarder), `NoSwallowedInterruptsTests` enforcing. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run that shows the same lines as before stage 51, word for word: "<quest>: try N at
+    level L.", "Started out of town ...", the first quest log, timings, stats, skills and missing waypoints once, the reasons
+    on the panel ("the next quest not done: <quest>", "level L is below the W wanted for <quest>: levelling first"); a
+    NeedTown retry (an errand: "Retreat"/town portal lines, then the same quest's "try 2" and the quest going on, the
+    screenshots in town and back); a LowLife or TooDangerous exit ("... Leaving the game to try again.", a new game, the
+    same quest again, and for an act boss "beaten by the boss N times"); a Stuck new game ("... Stuck three times in a
+    row. Leaving the game to try again.") or at least "... Trying <QuestId> again."; a death brought back ("Died in ...",
+    "Pressing Esc", the corpse picked up) and the quest again; End stops the run with its exit code as before; no new Idle
+    or Slow lines, and no "Unexpected error" lines that were not there before.
 
 52. **Levelling, funds, farming.** `EscalatingLevelPolicy`, `GuideLevellingPlan` (LevellingGuide.cs),
     `LevellingAreaSelector` + `AreaDifficultyMemory`, `IFundsRequests` replacing the double `IsDone`, `GoldFarmRun`
