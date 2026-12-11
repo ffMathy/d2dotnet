@@ -19,7 +19,7 @@ using D2Dotnet.Automation.Steps.Panels;
 /// is); the stash's slots parse from its layout file; the gold dialog presses and types what TownChores did, its
 /// waits named by its caller; and the SampleBot keeps no GameUi of its own.
 /// </summary>
-public sealed class PanelsTests
+public sealed partial class PanelsTests
 {
     [Fact]
     public void The_layout_holds_the_numbers_the_SampleBot_held()

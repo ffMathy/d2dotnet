@@ -1,0 +1,195 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Steps.Panels;
+
+// Moved verbatim from the SampleBot's Shop (Shop.cs: Purse, OpenTrade, IsHireling, TradeOption, BuyThis, Buy, IsOpen,
+// AllGoods, OpenPotionShop) at stage 22 of docs/architecture.md: the reader, the panels' clicks, the NPC menu and the clock
+// given to it; the tabs and the grid are HdLayout's; its log lines in the same words through [LoggerMessage]; the
+// deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether her mercenary is
+// dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (Shop.RepairReserve, but none for
+// the scrolls), so the rule stays with the town chores. What to buy and when stays in the SampleBot's Shop (ShopService
+// and RestockService at stage 38).
+
+/// <summary>
+/// A vendor's shop (vendorpanellayouthd.json, a left panel): opened through the NPC's Trade, its tabs, its goods and
+/// buying them with a right click.
+/// </summary>
+public sealed partial class VendorPanel
+{
+    private readonly GameReader _reader;
+    private readonly GameUi _ui;
+    private readonly NpcDialog _dialog;
+    private readonly IGameClock _clock;
+    private readonly HdLayout _layout;
+    private readonly ILogger _logger;
+
+    /// <summary>A shop, clicked through <paramref name="ui"/> and opened through <paramref name="dialog"/>.</summary>
+    /// <param name="reader">Reads the goods (a vendor's items) and the gold.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="dialog">The NPC's menu, where Trade is.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="layout">Where the tabs and the goods are.</param>
+    /// <param name="logger">Where what was bought is logged.</param>
+    public VendorPanel(GameReader reader, GameUi ui, NpcDialog dialog, IGameClock clock, HdLayout layout, ILogger<VendorPanel>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(layout);
+        (_reader, _ui, _dialog, _clock, _layout) = (reader, ui, dialog, clock, layout);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The panels' clicks this shop goes through.</summary>
+    public GameUi Ui => _ui;
+
+    /// <summary>
+    /// The gold she can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
+    /// once what she carries runs out: no trip to the stash for it).
+    /// </summary>
+    public int Purse() => _reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
+
+    /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
+    public bool IsOpen() => _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
+
+    /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
+    /// <param name="npc">The vendor.</param>
+    /// <param name="mercenaryDead">Whether her mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
+    public bool OpenTrade(MonsterId npc, Func<bool> mercenaryDead)
+    {
+        ArgumentNullException.ThrowIfNull(mercenaryDead);
+        return _dialog.ChooseOption(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()));
+    }
+
+    /// <summary>True for a town's hireling (Kashya, Greiz, Asheara, Tyrael, Qual-Kehk).</summary>
+    public static bool IsHireling(MonsterId npc) => TownNpcs.NpcTown(npc) is { } town && TownNpcs.Of(town)?.Hireling == npc;
+
+    /// <summary>
+    /// The row of Trade in the NPC's menu: the second (under Talk), but lower for a town's hireling who trades
+    /// (Asheara), who hires out her mercenaries first (Talk, Hire, Trade: the second row opened her list of mercenaries,
+    /// and her shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
+    /// that (Talk, Resurrect, Hire, Trade: run2611's base hunt in Kurast, its mercenary dead, picked Hire, then
+    /// Resurrect, for 28 s). With none hired, or one alive, the menu has no Resurrect row.
+    /// </summary>
+    public static int TradeOption(MonsterId npc, bool mercenaryDead) =>
+        IsHireling(npc) ? (mercenaryDead ? 3 : 2) : 1;
+
+    /// <summary>Shows a tab of the open shop (a tab's goods are in memory only once it is shown).</summary>
+    /// <param name="tab">The tab, 0 the first (an item's <see cref="Item.Page"/>).</param>
+    /// <param name="why">The wait's name in the idle log.</param>
+    /// <param name="settle">How long the tab is given to show.</param>
+    public void ShowTab(int tab, string why, TimeSpan settle)
+    {
+        _ui.ClickLeftPanel(_layout.VendorTabs.CentreOf(tab));
+        _clock.Sleep(settle, why);
+    }
+
+    // The tab of the goods, then a right click on them (a vendor item's page is its tab: Akara's weapons on 1 and 2, the
+    // rest on 3).
+    private void RightClickGoods(Item goods, string why)
+    {
+        ShowTab(goods.Page, why, TimeSpan.FromMilliseconds(250));
+        int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
+        _ui.ClickLeftPanel(_layout.VendorGrid.CentreOfCells((goods.Position.X, goods.Position.Y), width, height), right: true);
+    }
+
+    // Waits up to 1.5 s for the gold to go down from what it was.
+    private void WaitForPayment(int gold, string why)
+    {
+        var deadline = Now().AddSeconds(1.5);
+        while (Now() < deadline && Purse() == gold)
+            _clock.Sleep(TimeSpan.FromMilliseconds(100), why);
+    }
+
+    /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
+    public bool BuyThis(Item goods)
+    {
+        ArgumentNullException.ThrowIfNull(goods);
+        var gold = Purse();
+        RightClickGoods(goods, "Shop.BuyThis");
+        WaitForPayment(gold, "Shop.BuyThis");
+        var bought = Purse() < gold;
+        if (bought)
+            LogBoughtThis(_logger, goods.Quality, goods.Class, gold - Purse());
+        return bought;
+    }
+
+    /// <summary>
+    /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it;
+    /// returns how many were bought, checked through the gold.
+    /// </summary>
+    /// <param name="item">What to buy.</param>
+    /// <param name="count">How many at most.</param>
+    /// <param name="keepGold">The gold not spent on it (kept for repairs); buying stops below it.</param>
+    public int Buy(ItemId item, int count, int keepGold)
+    {
+        var bought = 0;
+        for (var i = 0; i < count; i++)
+        {
+            // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
+            // broken shield).
+            if (Purse() < keepGold)
+                break;
+            if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
+                break;
+            var gold = Purse();
+            RightClickGoods(goods, "Shop.Buy");
+            WaitForPayment(gold, "Shop.Buy");
+            if (Purse() == gold)
+                break; // not enough gold, or the click missed
+            bought++;
+        }
+
+        if (bought > 0)
+            LogBought(_logger, bought, item);
+        return bought;
+    }
+
+    /// <summary>
+    /// Every tab of the open shop shown (a tab's goods are in memory only once it is shown); the goods of them all.
+    /// </summary>
+    public List<Item> AllGoods()
+    {
+        var seen = new Dictionary<UnitId, Item>();
+        for (var tab = 0; tab < 4; tab++)
+        {
+            ShowTab(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(350));
+            foreach (var item in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
+                seen[item.Id] = item;
+        }
+
+        return [.. seen.Values];
+    }
+
+    /// <summary>
+    /// The shop of a potion seller opened for trade, not gamble: one showing no potions is Gamble (a menu with no Talk
+    /// row: Jamella's reads Trade, Gamble, Cancel), closed, and the first row taken.
+    /// </summary>
+    /// <param name="vendor">The potion seller.</param>
+    /// <param name="mercenaryDead">Whether her mercenary is dead (for a hireling's menu).</param>
+    public bool OpenPotionShop(MonsterId vendor, Func<bool> mercenaryDead)
+    {
+        if (!OpenTrade(vendor, mercenaryDead))
+            return false;
+        _clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop");
+        if (AllGoods().Any(g => g.IsPotion))
+            return true;
+        _dialog.Close();
+        _clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop");
+        return _dialog.ChooseOptionByKeys(vendor, IsOpen, settle: 1.5, option: 0) && AllGoods().Any(g => g.IsPotion);
+    }
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
+    private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item}.")]
+    private static partial void LogBought(ILogger logger, int count, ItemId item);
+}

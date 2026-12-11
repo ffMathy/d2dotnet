@@ -196,31 +196,26 @@ internal sealed class SevenTombsQuest : IQuest
         }
     }
 
-    // The staff into the orifice: the orifice clicked opens the ImbueItemsPanel (imbueitemspanelhd.json, a left panel:
-    // the ItemDropRegion at (411, 570), 335 by 444; the AcceptModeButton, the cube's transmute button, at (520, 1084))
-    // with the inventory; the staff picked up there and dropped into the region, then the button.
-    private const int DropX = 411 + 335 / 2, DropY = 570 + 444 / 2, AcceptX = 520 + 60, AcceptY = 1084 + 40;
-
+    // The staff into the orifice: the orifice clicked opens the ImbueItemsPanel (imbueitemspanelhd.json, a left panel)
+    // with the inventory; the staff picked up there and dropped into the region, then the button. (Stage 22 of
+    // docs/architecture.md: the panel's clicks and positions are the library's ImbuePanel, Bot.ImbueUi.)
     private static void PlaceStaff(Bot bot)
     {
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new Stuck("This tomb has no orifice.");
         bot.WalkTo(bot.GridHere(), orifice, arriveWithin: 5, fight: true);
         bot.FightNearby(20);
-        if (!bot.UseObject(ObjectId.HoradricOrifice, until: () => bot.Reader.IsWidgetShown("ImbueItemsPanel")))
+        var imbue = bot.ImbueUi;
+        if (!bot.UseObject(ObjectId.HoradricOrifice, until: imbue.IsOpen))
             throw new Stuck("The orifice's panel did not open.");
         Clock.Sleep(TimeSpan.FromMilliseconds(400), "SevenTombsQuest.PlaceStaff");
-        var ui = bot.Ui;
         InventoryPanel.Open(bot);
         var staff = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff)
             ?? throw new Stuck("No Horadric Staff in the inventory.");
-        ui.ClickRightPanel(InventoryPanel.CentreOf(staff));
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "SevenTombsQuest.PlaceStaff");
-        ui.ClickLeftPanel((DropX, DropY));
-        Clock.Sleep(TimeSpan.FromMilliseconds(800), "SevenTombsQuest.PlaceStaff");
+        imbue.PickUp(staff, "SevenTombsQuest.PlaceStaff");
+        imbue.Drop("SevenTombsQuest.PlaceStaff");
         bot.Proof("the staff dropped on the orifice");
         // The button (the staff in the slot is the orifice's item then: owned by no one, no longer the player's).
-        ui.ClickLeftPanel((AcceptX, AcceptY));
-        Clock.Sleep(TimeSpan.FromMilliseconds(1200), "SevenTombsQuest.PlaceStaff");
+        imbue.Accept("SevenTombsQuest.PlaceStaff");
         bot.Proof("the orifice's button");
         bot.ClosePanels();
         bot.ClearCursor();

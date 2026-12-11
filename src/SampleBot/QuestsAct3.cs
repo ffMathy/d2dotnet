@@ -623,14 +623,17 @@ internal static class Act3
 /// Transmute button at (520, 969)): items from the inventory put into it, transmuted, and what comes out taken back
 /// into the inventory.
 /// </summary>
+/// <remarks>
+/// Stage 22 of docs/architecture.md: the panel's clicks, grid and button are the library's CubePanel (Bot.CubeUi);
+/// what goes in, the room made and the checks stay here until the cube service moves.
+/// </remarks>
 internal static class HoradricCube
 {
-    private const int GridX = 431, GridY = 534, Cell = 98, ButtonX = 520, ButtonY = 969, Columns = 3, Rows = 4;
 
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
     public static void Transmute(Bot bot, IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true)
     {
-        var ui = bot.Ui;
+        var panel = bot.CubeUi;
         bot.ClosePanels();
         var outputInfo = bot.Data.Items.Find(output);
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
@@ -639,11 +642,7 @@ internal static class HoradricCube
             bot.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
         InventoryPanel.Open(bot);
         var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
-        ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
-        var deadline = DateTime.UtcNow.AddSeconds(2);
-        while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().Cube)
-            Clock.Sleep(TimeSpan.FromMilliseconds(100), "HoradricCube.Transmute");
-        if (!bot.Reader.ReadMenus().Cube)
+        if (!panel.Open(cube, "HoradricCube.Transmute"))
             throw new Stuck("The Horadric Cube did not open.");
 
         // Whatever is in it already (an axe, a failed recipe's leftovers) would spoil the recipe: out first.
@@ -651,24 +650,19 @@ internal static class HoradricCube
         {
             InventoryPanel.Open(bot);
             cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
-            ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
-            deadline = DateTime.UtcNow.AddSeconds(2);
-            while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().Cube)
-                Clock.Sleep(TimeSpan.FromMilliseconds(100), "HoradricCube.Transmute");
-            if (!bot.Reader.ReadMenus().Cube)
+            if (!panel.Open(cube, "HoradricCube.Transmute"))
                 throw new Stuck("The Horadric Cube did not open again after emptying it.");
         }
 
         // Packed column by column, the biggest first.
-        var cubeGrid = new ItemGrid(Columns, Rows, []);
+        var cubeGrid = panel.EmptyGrid();
         foreach (var input in inputs.OrderByDescending(i => Size(bot, i)))
         {
             var item = Carried(bot).FirstOrDefault(i => i.Class == input) ?? throw new Stuck($"No {input} in the inventory.");
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
             var cell = cubeGrid.FreePlace(width, height) ?? throw new Stuck($"No room in the cube for {input}.");
             cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
-            ui.ClickRightPanel(InventoryPanel.CentreOf(item));
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
+            panel.PickUpFromInventory(item, "HoradricCube.Transmute");
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
             if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
             {
@@ -677,12 +671,10 @@ internal static class HoradricCube
                 throw new Stuck($"The {input} for the cube was not picked up.");
             }
 
-            ui.ClickLeftPanel((GridX + Cell * cell.X + Cell * width / 2, GridY + Cell * cell.Y + Cell * height / 2));
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
+            panel.ClickCells(cell, width, height, "HoradricCube.Transmute");
         }
 
-        ui.ClickLeftPanel((ButtonX + 60, ButtonY + 40));
-        Clock.Sleep(TimeSpan.FromMilliseconds(1200), "HoradricCube.Transmute");
+        panel.Transmute("HoradricCube.Transmute");
 
         // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
         // place of the inventory.
@@ -695,13 +687,9 @@ internal static class HoradricCube
         }
 
         Bot.Log($"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
-        ui.ClickLeftPanel((GridX + Cell * made.Position.X + Cell * outWidth / 2, GridY + Cell * made.Position.Y + Cell * outHeight / 2));
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
+        panel.ClickCells((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute");
         if (InventoryPanel.FreePlace(Carried(bot), outWidth, outHeight) is { } place)
-        {
-            ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, outWidth, outHeight));
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
-        }
+            panel.PutInInventory(place, outWidth, outHeight, "HoradricCube.Transmute");
 
         bot.ClosePanels();
         bot.ClearCursor();
@@ -717,7 +705,7 @@ internal static class HoradricCube
     /// </summary>
     internal static bool EmptyCube(Bot bot)
     {
-        var ui = bot.Ui;
+        var panel = bot.CubeUi;
         var emptied = false;
         for (var n = 0; n < 12; n++)
         {
@@ -729,14 +717,12 @@ internal static class HoradricCube
                 var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube);
                 if (cube is null)
                     break;
-                ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
-                Clock.Sleep(TimeSpan.FromMilliseconds(600), "HoradricCube.EmptyCube");
+                panel.OpenAndSettle(cube, "HoradricCube.EmptyCube");
             }
 
             int width = stray.Info?.InventoryWidth ?? 1, height = stray.Info?.InventoryHeight ?? 1;
             Bot.Log($"Taking {stray.Class} out of the Horadric Cube (it was left in it).");
-            ui.ClickLeftPanel((GridX + Cell * stray.Position.X + Cell * width / 2, GridY + Cell * stray.Position.Y + Cell * height / 2));
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.EmptyCube");
+            panel.ClickCells((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube");
             if (!bot.Reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Cursor))
             {
                 Bot.Log($"The {stray.Class} in the cube was not picked up.");

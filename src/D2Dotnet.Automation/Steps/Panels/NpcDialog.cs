@@ -1,0 +1,167 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Steps.Panels;
+
+// Moved verbatim from the SampleBot's Shop.ChooseOption and Shop.ChooseOptionByKeys (Shop.cs:43-133) at stage 22 of
+// docs/architecture.md: the reader, input, player, clock and the learned heights (BotStores.Clicks) given to it; opening
+// and closing the dialog and the aim through the ILegacyNpcDialog seam (the bot's OpenDialog, CloseDialog and Aim) until
+// they move; its log line in the same words through [LoggerMessage]; the deadlines read the clock's time (DateTime.UtcNow
+// on the system clock, as before). Each wait keeps its old name ("Shop.ChooseOption", "Shop.ChooseOptionByKeys"), so the
+// idle log reads as before.
+
+/// <summary>
+/// An NPC's dialog menu (npcdialogpanelhd.json): Talk, Trade, Go East, Hire... An option is picked with the keys, as on a
+/// controller, else clicked at heights up the NPC (the menu floats above them).
+/// </summary>
+public sealed partial class NpcDialog
+{
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly Func<MainPlayer> _player;
+    private readonly IGameClock _clock;
+    private readonly ILearnedClickStore _heights;
+    private readonly ILegacyNpcDialog _legacy;
+    private readonly ILogger _logger;
+
+    /// <summary>The NPC menu, picked through <paramref name="input"/>.</summary>
+    /// <param name="reader">Reads the open menus and the NPCs.</param>
+    /// <param name="input">The keys and the clicks.</param>
+    /// <param name="player">Reads the player afresh (where she stands).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="heights">The height of each NPC's option learned in earlier runs (trade-heights.txt).</param>
+    /// <param name="legacy">Opens and closes the dialog, and aims (the SampleBot's bot, until they move).</param>
+    /// <param name="logger">Where a menu the keys could not pick is logged.</param>
+    public NpcDialog(GameReader reader, IGameInput input, Func<MainPlayer> player, IGameClock clock, ILearnedClickStore heights,
+        ILegacyNpcDialog legacy, ILogger<NpcDialog>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(heights);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_reader, _input, _player, _clock, _heights, _legacy) = (reader, input, player, clock, heights, legacy);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
+    public bool Open(MonsterId npc) => _legacy.OpenDialog(npc);
+
+    /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
+    public void Close() => _legacy.CloseDialog();
+
+    /// <summary>
+    /// Picks an option of the NPC's dialog menu (the trade, Warriv's "Go East"): the menu floats above the NPC, so its
+    /// options are clicked at heights up the NPC until <paramref name="done"/> holds; the height that worked is kept
+    /// (per NPC: only one option is wanted of each) and tried first next time.
+    /// </summary>
+    /// <param name="npc">The NPC whose menu it is.</param>
+    /// <param name="done">True once the option did what it does (the shop open, the act changed...).</param>
+    /// <param name="settle">How long, in seconds, the option is given to do it.</param>
+    /// <param name="option">The option's row, 0 the first.</param>
+    public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option = 1)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        if (ChooseOptionByKeys(npc, done, settle, option))
+            return true;
+        // A menu with no Talk row (Act 4's: Halbu's reads Trade/Repair, Cancel; Jamella's Trade, Gamble, Cancel): the row
+        // above, by the keys too, before the clicks.
+        if (option > 0 && ChooseOptionByKeys(npc, done, settle, option - 1))
+            return true;
+
+        // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
+        // Points" after the Den of Evil), then the whole range again.
+        var scan = Enumerable.Range(0, 20).Select(i => 130 + 12 * i);
+        IEnumerable<int> heights = _heights.TryGetTradeHeight(npc, out var known)
+            ? new[] { 0, 8, -8, 16, -16, 24, -24 }.Select(d => known + d).Concat(scan).Distinct()
+            : scan;
+        foreach (var height in heights)
+        {
+            if (!_legacy.OpenDialog(npc))
+                return false;
+            _clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption");
+            if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
+                return false;
+            _legacy.Aim(_player().Position, who.Position, height);
+            _input.LeftClick();
+            var deadline = Now().AddSeconds(settle);
+            while (Now() < deadline && !done())
+                _clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption");
+            if (done())
+            {
+                if (!_heights.TryGetTradeHeight(npc, out var before) || before != height)
+                    _heights.SetTradeHeight(npc, height);
+
+                return true;
+            }
+
+            _legacy.CloseDialog();
+            _clock.Sleep(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption");
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys, as on a controller: Home to
+    /// the first, Down to the option, Enter. The menu (npcdialogpanelhd.json) is a list sized by its texts and placed
+    /// over the NPC, so its rows have no fixed place on screen; the keys need none. The options the bot wants are the
+    /// second of each menu: Trade (or Trade/Repair), Warriv's Go East, Meshif's Sail East.
+    /// </summary>
+    /// <param name="npc">The NPC whose menu it is.</param>
+    /// <param name="done">True once the option did what it does.</param>
+    /// <param name="settle">How long, in seconds, the option is given to do it.</param>
+    /// <param name="option">The option's row, 0 the first.</param>
+    public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            if (!_legacy.OpenDialog(npc))
+                return false;
+            var deadline = Now().AddSeconds(2);
+            while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
+                _clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys");
+            if (!_reader.ReadMenus().NpcInteract)
+            {
+                _legacy.CloseDialog();
+                continue;
+            }
+
+            _clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys");
+            // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
+            var me = _player();
+            _legacy.Aim(me.Position, me.Position, 0);
+            _input.PressKey(VirtualKeys.Home);
+            for (var i = 0; i < option; i++)
+            {
+                _clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
+                _input.PressKey(VirtualKeys.Down);
+            }
+
+            _clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
+            _input.PressKey(VirtualKeys.Return);
+            deadline = Now().AddSeconds(settle);
+            while (Now() < deadline && !done())
+                _clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys");
+            if (done())
+                return true;
+            _legacy.CloseDialog();
+            _clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys");
+        }
+
+        LogKeysFailed(_logger, option, npc);
+        return false;
+    }
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Could not pick option {Option} of {Npc}'s menu with the keys; trying clicks.")]
+    private static partial void LogKeysFailed(ILogger logger, int option, MonsterId npc);
+}

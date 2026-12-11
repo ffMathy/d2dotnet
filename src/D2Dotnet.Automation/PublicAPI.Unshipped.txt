@@ -602,3 +602,64 @@ static D2Dotnet.Automation.Steps.Panels.StashPanel.StackTab(D2Dotnet.Game.Item! 
 ~override D2Dotnet.Automation.Steps.Panels.PanelGrid.ToString() -> string
 ~override D2Dotnet.Automation.Steps.Panels.PanelTabs.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.Panels.PanelTabs.ToString() -> string
+D2Dotnet.Automation.Migration.ILegacyNpcDialog
+D2Dotnet.Automation.Migration.ILegacyNpcDialog.Aim(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight) -> (int X, int Y)
+D2Dotnet.Automation.Migration.ILegacyNpcDialog.CloseDialog() -> void
+D2Dotnet.Automation.Migration.ILegacyNpcDialog.OpenDialog(D2Dotnet.MonsterId npc) -> bool
+D2Dotnet.Automation.Steps.Panels.CubePanel
+D2Dotnet.Automation.Steps.Panels.CubePanel.ClickCells((int X, int Y) cell, int width, int height, string! why) -> void
+D2Dotnet.Automation.Steps.Panels.CubePanel.CubePanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
+D2Dotnet.Automation.Steps.Panels.CubePanel.EmptyGrid() -> D2Dotnet.Game.ItemGrid!
+D2Dotnet.Automation.Steps.Panels.CubePanel.Grid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
+D2Dotnet.Automation.Steps.Panels.CubePanel.IsOpen() -> bool
+D2Dotnet.Automation.Steps.Panels.CubePanel.Open(D2Dotnet.Game.Item! cube, string! why) -> bool
+D2Dotnet.Automation.Steps.Panels.CubePanel.OpenAndSettle(D2Dotnet.Game.Item! cube, string! why) -> void
+D2Dotnet.Automation.Steps.Panels.CubePanel.PickUpFromInventory(D2Dotnet.Game.Item! item, string! why) -> void
+D2Dotnet.Automation.Steps.Panels.CubePanel.PutInInventory((int X, int Y) place, int width, int height, string! why) -> void
+D2Dotnet.Automation.Steps.Panels.CubePanel.Transmute(string! why) -> void
+D2Dotnet.Automation.Steps.Panels.HdLayout.CubeGrid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
+D2Dotnet.Automation.Steps.Panels.HdLayout.CubeTransmute.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.ImbueAccept.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.ImbueDrop.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.VendorGrid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
+D2Dotnet.Automation.Steps.Panels.HdLayout.VendorTabs.get -> D2Dotnet.Automation.Steps.Panels.PanelTabs
+D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointRow.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointRowInset.get -> int
+D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointRowStep.get -> int
+D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointTabs.get -> D2Dotnet.Automation.Steps.Panels.PanelTabs
+D2Dotnet.Automation.Steps.Panels.ImbuePanel
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.Accept(string! why) -> void
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.Drop(string! why) -> void
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.ImbuePanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.IsOpen() -> bool
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.PickUp(D2Dotnet.Game.Item! item, string! why) -> void
+D2Dotnet.Automation.Steps.Panels.NpcDialog
+D2Dotnet.Automation.Steps.Panels.NpcDialog.ChooseOption(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option = 1) -> bool
+D2Dotnet.Automation.Steps.Panels.NpcDialog.ChooseOptionByKeys(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option) -> bool
+D2Dotnet.Automation.Steps.Panels.NpcDialog.Close() -> void
+D2Dotnet.Automation.Steps.Panels.NpcDialog.NpcDialog(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Persistence.ILearnedClickStore! heights, D2Dotnet.Automation.Migration.ILegacyNpcDialog! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Panels.NpcDialog!>? logger = null) -> void
+D2Dotnet.Automation.Steps.Panels.NpcDialog.Open(D2Dotnet.MonsterId npc) -> bool
+D2Dotnet.Automation.Steps.Panels.VendorPanel
+D2Dotnet.Automation.Steps.Panels.VendorPanel.AllGoods() -> System.Collections.Generic.List<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.Buy(D2Dotnet.ItemId item, int count, int keepGold) -> int
+D2Dotnet.Automation.Steps.Panels.VendorPanel.BuyThis(D2Dotnet.Game.Item! goods) -> bool
+D2Dotnet.Automation.Steps.Panels.VendorPanel.IsOpen() -> bool
+D2Dotnet.Automation.Steps.Panels.VendorPanel.OpenPotionShop(D2Dotnet.MonsterId vendor, System.Func<bool>! mercenaryDead) -> bool
+D2Dotnet.Automation.Steps.Panels.VendorPanel.OpenTrade(D2Dotnet.MonsterId npc, System.Func<bool>! mercenaryDead) -> bool
+D2Dotnet.Automation.Steps.Panels.VendorPanel.Purse() -> int
+D2Dotnet.Automation.Steps.Panels.VendorPanel.ShowTab(int tab, string! why, System.TimeSpan settle) -> void
+D2Dotnet.Automation.Steps.Panels.VendorPanel.Ui.get -> D2Dotnet.Automation.Steps.Panels.GameUi!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.VendorPanel(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.Panels.NpcDialog! dialog, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Panels.VendorPanel!>? logger = null) -> void
+D2Dotnet.Automation.Steps.Panels.WaypointPanel
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.Choose(D2Dotnet.AreaId destination) -> bool
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.CloseIfOpen() -> void
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.RowPoint(int row) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.TabCentre(int tab) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.WaypointPanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
+const D2Dotnet.Automation.Steps.Panels.ImbuePanel.WidgetName = "ImbueItemsPanel" -> string!
+const D2Dotnet.Automation.Steps.VirtualKeys.Down = 40 -> int
+const D2Dotnet.Automation.Steps.VirtualKeys.Home = 36 -> int
+static D2Dotnet.Automation.Steps.Panels.VendorPanel.IsHireling(D2Dotnet.MonsterId npc) -> bool
+static D2Dotnet.Automation.Steps.Panels.VendorPanel.TradeOption(D2Dotnet.MonsterId npc, bool mercenaryDead) -> int
+static D2Dotnet.Automation.Steps.Panels.WaypointPanel.HasWaypoint(D2Dotnet.AreaId area) -> bool
+static D2Dotnet.Automation.Steps.Panels.WaypointPanel.PlaceOf(D2Dotnet.AreaId area) -> (int Tab, int Row)?

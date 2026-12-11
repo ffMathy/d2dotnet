@@ -5,23 +5,19 @@ using D2Dotnet.Game;
 /// <summary>Buying from the act's vendors.</summary>
 internal static class Shop
 {
+    // Stage 22 of docs/architecture.md: the NPC menu (ChooseOption, ChooseOptionByKeys) is the library's NpcDialog
+    // (Bot.DialogUi), the shop's tabs, goods and buying (OpenTrade, BuyThis, Buy, AllGoods, OpenPotionShop, IsOpen, Purse)
+    // its VendorPanel (Bot.VendorUi, or Bot.VendorOn(ui) for the town chores' own panels' clicks). The members below stay
+    // as one-line forwarders until stage 69; what to buy and when stays here.
+
     /// <summary>
     /// The gold she can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
     /// once what she carries runs out: no trip to the stash for it).
     /// </summary>
-    public static int Purse(Bot bot) => bot.Reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
-
-    // How far above each NPC's feet their dialog's Trade is (pixels at a height of 720), found by clicking upwards
-    // from 130 until the shop opens; measured for Akara: 166 (Cancel or Akara below 130, Talk at 142 to 154). The
-    // heights learned in earlier runs are kept in trade-heights.txt ("npc=height" lines; BotStores.Clicks, seeded
-    // with Akara's).
-    private static D2Dotnet.Automation.Persistence.ILearnedClickStore TradeHeights => BotStores.Clicks;
+    public static int Purse(Bot bot) => bot.VendorUi.Purse();
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public static bool OpenTrade(Bot bot, MonsterId npc) =>
-        ChooseOption(bot, npc, () => IsOpen(bot), settle: 1.5, option: TradeOption(npc, IsHireling(npc) && MercenaryDead(bot)));
-
-    private static bool IsHireling(MonsterId npc) => TownNpcs.NpcTown(npc) is { } town && TownNpcs.Of(town)?.Hireling == npc;
+    public static bool OpenTrade(Bot bot, MonsterId npc) => bot.VendorUi.OpenTrade(npc, () => MercenaryDead(bot));
 
     // Whether her mercenary is dead, for a hireling's menu: alive when one is read now, else what the bot last knew of
     // him (his death seen, a resurrection failed or done, one seen alive: the town visit's HireMercenary looks for him for
@@ -31,111 +27,16 @@ internal static class Shop
         !bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)
         && (TownChores.MercenaryDead ?? bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary));
 
-    /// <summary>
-    /// The row of Trade in the NPC's menu: the second (under Talk), but lower for a town's hireling who trades
-    /// (Asheara), who hires out her mercenaries first (Talk, Hire, Trade: the second row opened her list of mercenaries,
-    /// and her shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
-    /// that (Talk, Resurrect, Hire, Trade: run2611's base hunt in Kurast, its mercenary dead, picked Hire, then
-    /// Resurrect, for 28 s). With none hired, or one alive, the menu has no Resurrect row.
-    /// </summary>
-    public static int TradeOption(MonsterId npc, bool mercenaryDead) =>
-        IsHireling(npc) ? (mercenaryDead ? 3 : 2) : 1;
+    /// <summary>The row of Trade in the NPC's menu (see <see cref="VendorPanel.TradeOption"/>).</summary>
+    public static int TradeOption(MonsterId npc, bool mercenaryDead) => VendorPanel.TradeOption(npc, mercenaryDead);
 
-    /// <summary>
-    /// Picks an option of the NPC's dialog menu (the trade, Warriv's "Go East"): the menu floats above the NPC, so its
-    /// options are clicked at heights up the NPC until <paramref name="done"/> holds; the height that worked is kept
-    /// (per NPC: only one option is wanted of each) and tried first next time.
-    /// </summary>
-    public static bool ChooseOption(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1)
-    {
-        if (ChooseOptionByKeys(bot, npc, done, settle, option))
-            return true;
-        // A menu with no Talk row (Act 4's: Halbu's reads Trade/Repair, Cancel; Jamella's Trade, Gamble, Cancel): the row
-        // above, by the keys too, before the clicks.
-        if (option > 0 && ChooseOptionByKeys(bot, npc, done, settle, option - 1))
-            return true;
+    /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOption"/>).</summary>
+    public static bool ChooseOption(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1) =>
+        bot.DialogUi.ChooseOption(npc, done, settle, option);
 
-        // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
-        // Points" after the Den of Evil), then the whole range again.
-        var scan = Enumerable.Range(0, 20).Select(i => 130 + 12 * i);
-        IEnumerable<int> heights = TradeHeights.TryGetTradeHeight(npc, out var known)
-            ? new[] { 0, 8, -8, 16, -16, 24, -24 }.Select(d => known + d).Concat(scan).Distinct()
-            : scan;
-        foreach (var height in heights)
-        {
-            if (!bot.OpenDialog(npc))
-                return false;
-            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption");
-            if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
-                return false;
-            bot.Aim(bot.Player().Position, who.Position, height);
-            bot.Input.LeftClick();
-            var deadline = DateTime.UtcNow.AddSeconds(settle);
-            while (DateTime.UtcNow < deadline && !done())
-                Clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption");
-            if (done())
-            {
-                if (!TradeHeights.TryGetTradeHeight(npc, out var before) || before != height)
-                    TradeHeights.SetTradeHeight(npc, height);
-
-                return true;
-            }
-
-            bot.CloseDialog();
-            Clock.Sleep(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption");
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys, as on a controller: Home to
-    /// the first, Down to the option, Enter. The menu (npcdialogpanelhd.json) is a list sized by its texts and placed
-    /// over the NPC, so its rows have no fixed place on screen; the keys need none. The options the bot wants are the
-    /// second of each menu: Trade (or Trade/Repair), Warriv's Go East, Meshif's Sail East.
-    /// </summary>
-    internal static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option)
-    {
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            if (!bot.OpenDialog(npc))
-                return false;
-            var deadline = DateTime.UtcNow.AddSeconds(2);
-            while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().NpcInteract)
-                Clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys");
-            if (!bot.Reader.ReadMenus().NpcInteract)
-            {
-                bot.CloseDialog();
-                continue;
-            }
-
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys");
-            // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
-            var me = bot.Player();
-            bot.Aim(me.Position, me.Position, 0);
-            bot.Input.PressKey(VkHome);
-            for (var i = 0; i < option; i++)
-            {
-                Clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
-                bot.Input.PressKey(Interop.VkDown);
-            }
-
-            Clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
-            bot.Input.PressKey(Interop.VkReturn);
-            deadline = DateTime.UtcNow.AddSeconds(settle);
-            while (DateTime.UtcNow < deadline && !done())
-                Clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys");
-            if (done())
-                return true;
-            bot.CloseDialog();
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys");
-        }
-
-        Bot.Log($"Could not pick option {option} of {npc}'s menu with the keys; trying clicks.");
-        return false;
-    }
-
-    private const int VkHome = 0x24;
+    /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeys"/>).</summary>
+    internal static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option) =>
+        bot.DialogUi.ChooseOptionByKeys(npc, done, settle, option);
 
     /// <summary>Opens Akara's shop and lists her goods with their grid cells and pages, leaving the shop open.</summary>
     public static void ListGoods(Bot bot)
@@ -146,60 +47,15 @@ internal static class Shop
             Bot.Log($"  {item.Class} at {item.Position} page {item.Page}, {item.Info?.InventoryWidth}x{item.Info?.InventoryHeight}");
     }
 
-    // The shop's tabs and goods (vendorpanellayouthd.json, a left panel): four tabs from (82, 162), 249 by 75; the grid
-    // from (91, 233), 98-pixel cells. A vendor item's page is its tab (Akara: weapons on 1 and 2, the rest on 3).
-    private const int TabX = 82, TabY = 162, TabWidth = 249, TabHeight = 75, GridX = 91, GridY = 233, Cell = 98;
-
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public static bool BuyThis(Bot bot, GameUi ui, Item goods)
-    {
-        var gold = Purse(bot);
-        ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
-        Clock.Sleep(TimeSpan.FromMilliseconds(250), "Shop.BuyThis");
-        int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
-        ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
-        var deadline = DateTime.UtcNow.AddSeconds(1.5);
-        while (DateTime.UtcNow < deadline && Purse(bot) == gold)
-            Clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.BuyThis");
-        var bought = Purse(bot) < gold;
-        if (bought)
-            Bot.Log($"Bought {goods.Quality} {goods.Class} for {gold - Purse(bot)} gold.");
-        return bought;
-    }
+    public static bool BuyThis(Bot bot, GameUi ui, Item goods) => bot.VendorOn(ui).BuyThis(goods);
 
     /// <summary>
-    /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it;
-    /// returns how many were bought, checked through the gold.
+    /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
+    /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
-    public static int Buy(Bot bot, GameUi ui, ItemId item, int count)
-    {
-        var bought = 0;
-        for (var i = 0; i < count; i++)
-        {
-            // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
-            // broken shield).
-            if (Purse(bot) < RepairReserve && !IsScroll(item))
-                break;
-            if (bot.Reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
-                break;
-            var gold = Purse(bot);
-            ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
-            Clock.Sleep(TimeSpan.FromMilliseconds(250), "Shop.Buy");
-            var width = goods.Info?.InventoryWidth ?? 1;
-            var height = goods.Info?.InventoryHeight ?? 1;
-            ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
-            var deadline = DateTime.UtcNow.AddSeconds(1.5);
-            while (DateTime.UtcNow < deadline && Purse(bot) == gold)
-                Clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.Buy");
-            if (Purse(bot) == gold)
-                break; // not enough gold, or the click missed
-            bought++;
-        }
-
-        if (bought > 0)
-            Bot.Log($"Bought {bought} {item}.");
-        return bought;
-    }
+    public static int Buy(Bot bot, GameUi ui, ItemId item, int count) =>
+        bot.VendorOn(ui).Buy(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve);
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
     public static MonsterId PotionVendor(AreaId town) => TownNpcs.Of(town)?.Potions ?? MonsterId.Akara;
@@ -276,8 +132,7 @@ internal static class Shop
                 var seen = Goods();
                 for (var tab = 3; tab >= 1 && !seen.Any(g => g.IsPotion); tab--)
                 {
-                    ui.ClickLeftPanel((TabX + TabWidth * tab + TabWidth / 2, TabY + TabHeight / 2));
-                    Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.AllTabs");
+                    bot.VendorOn(ui).ShowTab(tab, "Shop.AllTabs", TimeSpan.FromMilliseconds(400));
                     seen = Goods();
                 }
 
@@ -612,40 +467,13 @@ internal static class Shop
     private static List<Item> Carried(Bot bot) => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
-    public static bool IsOpen(Bot bot) => bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
+    public static bool IsOpen(Bot bot) => bot.VendorUi.IsOpen();
 
-    /// <summary>
-    /// Every tab of the open shop shown (a tab's goods are in memory only once it is shown); the goods of them all.
-    /// </summary>
-    public static List<Item> AllGoods(Bot bot, GameUi ui)
-    {
-        var seen = new Dictionary<UnitId, Item>();
-        for (var tab = 0; tab < 4; tab++)
-        {
-            ui.ClickLeftPanel((TabX + TabWidth * tab + TabWidth / 2, TabY + TabHeight / 2));
-            Clock.Sleep(TimeSpan.FromMilliseconds(350), "Shop.AllGoods");
-            foreach (var item in bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
-                seen[item.Id] = item;
-        }
+    /// <summary>Every tab of the open shop shown; the goods of them all.</summary>
+    public static List<Item> AllGoods(Bot bot, GameUi ui) => bot.VendorOn(ui).AllGoods();
 
-        return [.. seen.Values];
-    }
-
-    /// <summary>
-    /// The shop of a potion seller opened for trade, not gamble: one showing no potions is Gamble (a menu with no Talk
-    /// row: Jamella's reads Trade, Gamble, Cancel), closed, and the first row taken.
-    /// </summary>
-    public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor)
-    {
-        if (!OpenTrade(bot, vendor))
-            return false;
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop");
-        if (AllGoods(bot, ui).Any(g => g.IsPotion))
-            return true;
-        bot.CloseDialog();
-        Clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop");
-        return ChooseOptionByKeys(bot, vendor, () => IsOpen(bot), settle: 1.5, option: 0) && AllGoods(bot, ui).Any(g => g.IsPotion);
-    }
+    /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShop"/>).</summary>
+    public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor) => bot.VendorOn(ui).OpenPotionShop(vendor, () => MercenaryDead(bot));
 
     /// <summary>
     /// Finds where the NPC dialog's Trade is: opens Akara's dialog and clicks above her, higher each time, until the shop

@@ -23,7 +23,15 @@ namespace D2Dotnet.Automation.Steps.Panels;
 /// skilldesc.txt's column and row;</item>
 /// <item>the inventory's grid (a right panel) from (93, 897), the stash's personal tab (bankexpansionlayouthd.json, a
 /// left panel) 10 by 10 from (89, 219), cells of 98; the stash's tabs from (82, 146), each 195 by 72;</item>
-/// <item>the inventory's gold button (459, 1377) and the stash's gold withdraw button (454, 1386).</item>
+/// <item>the inventory's gold button (459, 1377) and the stash's gold withdraw button (454, 1386);</item>
+/// <item>a shop (vendorpanellayouthd.json, a left panel): four tabs from (82, 162), 249 by 75; the goods' grid from
+/// (91, 233), cells of 98;</item>
+/// <item>the waypoint panel (waypointspaneloriginalhd.json and its expansion version, a left panel): five act tabs from
+/// (148, 201), 174 by 70 with -1 between; the act's waypoints from (152, 264), 123 apart;</item>
+/// <item>the orifice's ImbueItemsPanel (imbueitemspanelhd.json, a left panel): the ItemDropRegion at (411, 570), 335 by
+/// 444; the AcceptModeButton at (520, 1084);</item>
+/// <item>the Horadric Cube (horadriccubelayouthd.json, a left panel): the 3 by 4 grid from (431, 534), cells of 98; the
+/// Transmute button at (520, 969).</item>
 /// </list>
 /// </remarks>
 public sealed class HdLayout
@@ -94,6 +102,39 @@ public sealed class HdLayout
 
     /// <summary>The stash's gold withdraw button (opens the dialog that takes gold out), in the left panel.</summary>
     public (int X, int Y) WithdrawButton { get; } = (424 + 30, 1356 + 30);
+
+    // Stage 22: the shop's, the waypoint panel's, the orifice's and the cube's positions (Shop.cs:146-148,
+    // Bot.Waypoints.cs:12-15, QuestsAct2.cs:199-202, QuestsAct3.cs:622-628), unchanged.
+
+    /// <summary>A shop's tabs, left to right, in the left panel (a vendor item's page is its tab).</summary>
+    public PanelTabs VendorTabs { get; } = new(82, 162, 249, 75);
+
+    /// <summary>A shop's goods' grid, in the left panel.</summary>
+    public PanelGrid VendorGrid { get; } = new(91, 233, 98, 10, 10);
+
+    /// <summary>The waypoint panel's act tabs, left to right, in the left panel.</summary>
+    public PanelTabs WaypointTabs { get; } = new(148, 201, 173, 70);
+
+    /// <summary>The waypoint panel's first row (its left edge and top), in the left panel.</summary>
+    public (int X, int Y) WaypointRow { get; } = (152, 264);
+
+    /// <summary>How far apart the waypoint panel's rows are.</summary>
+    public int WaypointRowStep { get; } = 123;
+
+    /// <summary>How far into a waypoint's row it is clicked (on its name).</summary>
+    public int WaypointRowInset { get; } = 300;
+
+    /// <summary>The middle of the orifice's ItemDropRegion, where the staff is dropped, in the left panel.</summary>
+    public (int X, int Y) ImbueDrop { get; } = (411 + 335 / 2, 570 + 444 / 2);
+
+    /// <summary>The orifice's AcceptModeButton (the cube's transmute button), in the left panel.</summary>
+    public (int X, int Y) ImbueAccept { get; } = (520 + 60, 1084 + 40);
+
+    /// <summary>The Horadric Cube's grid, in the left panel.</summary>
+    public PanelGrid CubeGrid { get; } = new(431, 534, 98, 3, 4);
+
+    /// <summary>The Horadric Cube's Transmute button, in the left panel.</summary>
+    public (int X, int Y) CubeTransmute { get; } = (520 + 60, 969 + 40);
 }
 
 /// <summary>A grid of item cells in a panel, in the layout's reference pixels from the panel's corner.</summary>

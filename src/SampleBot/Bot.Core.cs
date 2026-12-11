@@ -17,6 +17,7 @@ using D2Dotnet.Screen;
 /// </remarks>
 internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
     IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null)
+    : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
@@ -219,6 +220,39 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
 
     /// <summary>The gold dialog, gold into the stash and out of it (stage 21).</summary>
     public GoldDialog GoldUi => _goldUi ??= new GoldDialog(Ui, input, Clock, HdLayout.Default);
+
+    // Stage 22 of docs/architecture.md: the NPC menu, the shops, the waypoint panel, the orifice's panel and the cube's
+    // panel are the library's (Steps.Panels); Shop, UseWaypoint, PlaceStaff and HoradricCube call them through these.
+    private NpcDialog? _dialogUi;
+    private VendorPanel? _vendorUi;
+    private WaypointPanel? _waypointUi;
+    private ImbuePanel? _imbueUi;
+    private CubePanel? _cubeUi;
+
+    /// <summary>An NPC's dialog menu (stage 22: Shop.ChooseOption and ChooseOptionByKeys forward to it).</summary>
+    public NpcDialog DialogUi => _dialogUi ??= new NpcDialog(reader, input, Player, Clock, BotStores.Clicks, this, new BotLogger<NpcDialog>());
+
+    /// <summary>The shop, clicked through <see cref="Ui"/> (stage 22).</summary>
+    public VendorPanel VendorUi => _vendorUi ??= VendorOn(Ui);
+
+    /// <summary>
+    /// The shop clicked through <paramref name="ui"/>: the town chores and quests click through their own panels' clicks
+    /// (each with the calibration it loaded), as before stage 22.
+    /// </summary>
+    public VendorPanel VendorOn(GameUi ui) =>
+        ReferenceEquals(ui, _ui) && _vendorUi is { } mine ? mine : new VendorPanel(reader, ui, DialogUi, Clock, HdLayout.Default, new BotLogger<VendorPanel>());
+
+    /// <summary>The waypoint panel (stage 22).</summary>
+    public WaypointPanel WaypointUi => _waypointUi ??= new WaypointPanel(Ui, input, reader, Clock, HdLayout.Default);
+
+    /// <summary>The orifice's panel, where the Horadric Staff goes (stage 22).</summary>
+    public ImbuePanel ImbueUi => _imbueUi ??= new ImbuePanel(Ui, reader, Clock, HdLayout.Default);
+
+    /// <summary>The Horadric Cube's panel (stage 22).</summary>
+    public CubePanel CubeUi => _cubeUi ??= new CubePanel(Ui, reader, Clock, HdLayout.Default);
+
+    // The NPC menu's seam (stage 22): the dialog opened and closed, and the aim, until NpcInteractor moves (stage 33).
+    bool D2Dotnet.Automation.Migration.ILegacyNpcDialog.OpenDialog(MonsterId npc) => OpenDialog(npc);
 
     /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
     public void ClosePanels()

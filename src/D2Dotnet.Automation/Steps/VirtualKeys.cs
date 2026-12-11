@@ -19,8 +19,16 @@ public static class VirtualKeys
     /// <summary>Backspace: clears a digit of the gold dialog's amount.</summary>
     public const int Back = 0x08;
 
-    /// <summary>Enter: confirms the gold dialog.</summary>
+    /// <summary>Enter: confirms the gold dialog, and picks the NPC menu's selected option.</summary>
     public const int Return = 0x0D;
+
+    // Stage 22: the keys the NPC menu is picked with (were Shop.VkHome and Interop.VkDown).
+
+    /// <summary>Home: selects the NPC menu's first option.</summary>
+    public const int Home = 0x24;
+
+    /// <summary>Down arrow: selects the NPC menu's next option.</summary>
+    public const int Down = 0x28;
 
     /// <summary>The virtual key of a binding (its primary key, else its secondary), or null when it has none.</summary>
     /// <param name="binding">The binding, as the game's key binding table holds it.</param>

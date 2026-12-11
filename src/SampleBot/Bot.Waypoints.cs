@@ -9,10 +9,9 @@ internal sealed partial class Bot
 {
     // ---- Waypoints ----
 
-    // The waypoint panel (waypointspaneloriginalhd.json and its expansion version, a left panel): five act tabs from
-    // (148, 201), 174 by 70 with -1 between; the act's waypoints from (152, 264), 123 apart.
-    private const int WaypointTabX = 148, WaypointTabY = 201, WaypointTabWidth = 173, WaypointTabHeight = 70;
-    private const int WaypointRowX = 152, WaypointRowY = 264, WaypointRowStep = 123;
+    // Stage 22 of docs/architecture.md: the waypoint panel (its act tabs and rows, HdLayout's) is the library's
+    // WaypointPanel (WaypointUi), and which levels have a waypoint, and where in the panel, is the library's
+    // Areas.Waypoints table (was levels.txt's Waypoint column, counted from the act's first).
 
     /// <summary>
     /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
@@ -31,7 +30,7 @@ internal sealed partial class Bot
     public bool ActivateWaypoint(bool force)
     {
         var player = Player();
-        if (force && !player.Area.IsTown() && data.Levels.Find(player.Area) is { Waypoint: < 255 } && PresetWaypoint() is { } at)
+        if (force && !player.Area.IsTown() && WaypointPanel.HasWaypoint(player.Area) && PresetWaypoint() is { } at)
         {
             Log($"Activating the {player.Area} waypoint.");
             WalkTo(GridHere(), at, arriveWithin: 6, fight: true);
@@ -54,7 +53,7 @@ internal sealed partial class Bot
     private void ActivateWaypointHereOnce(MainPlayer player)
     {
         if (_retreating || player.Area.IsTown() || HasWaypoint(player, player.Area)
-            || data.Levels.Find(player.Area) is not { Waypoint: < 255 } || PresetWaypoint() is not { } spot)
+            || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
             return;
         Log($"Activating the {player.Area} waypoint.");
         WalkTo(GridHere(), spot, arriveWithin: 6, fight: true);
@@ -160,11 +159,8 @@ internal sealed partial class Bot
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
     public bool UseWaypoint(AreaId destination)
     {
-        if (data.Levels.Find(destination) is not { Waypoint: < 255 } info)
+        if (!WaypointPanel.HasWaypoint(destination))
             return false;
-        var first = data.Levels.Where(l => l.Act == info.Act && l.Waypoint < 255).Min(l => l.Waypoint);
-        var row = info.Waypoint - first;
-        var tab = (int)info.Act;
 
         var waypoint = reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         if (waypoint is null)
@@ -180,10 +176,7 @@ internal sealed partial class Bot
             return false;
         }
 
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "UseWaypoint");
-        Ui.ClickLeftPanel((WaypointTabX + WaypointTabWidth * tab + WaypointTabWidth / 2, WaypointTabY + WaypointTabHeight / 2));
-        Clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
-        Ui.ClickLeftPanel((WaypointRowX + 300, WaypointRowY + WaypointRowStep * row + WaypointRowStep / 2));
+        WaypointUi.Choose(destination);
         if (WaitForArea(destination, seconds: 10))
         {
             RememberWaypoint(destination);
@@ -198,11 +191,7 @@ internal sealed partial class Bot
             BotStores.Waypoints.Save(Player().Name, WaypointsDifficulty(), _knownWaypoints);
         }
         CloseDialog();
-        if (reader.ReadMenus().Waypoint)
-        {
-            input.PressKey(Interop.VkEscape);
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
-        }
+        WaypointUi.CloseIfOpen();
 
         return false;
     }
