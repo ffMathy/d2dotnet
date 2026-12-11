@@ -4,7 +4,7 @@
 // 2 stopped or fled). What changed: the flags are BotOptions (bound by their old names), the run takes the host's stop
 // token, the watchdogs and the trail are hosted services started by RunningBot.Started where Program.cs started them,
 // and the timer's resolution and the system kept awake are Program.cs's ProcessTuning (the main thread's). The probes
-// move into D2Dotnet.Tools at stages 66 and 67.
+// move into D2Dotnet.Tools at stages 66 (the offline and read-only ones, done) and 67.
 using D2Dotnet;
 using D2Dotnet.Files;
 using D2Dotnet.Game;
@@ -80,180 +80,15 @@ internal sealed partial class GoalHost
                 Overlay.Add(e.Message);
         });
 
-        if (Environment.GetEnvironmentVariable("D2_LAYOUT") is { Length: > 0 } layoutName)
-        {
-            // Prints the game's UI layout files whose name holds the text (data/global/ui/layouts), to find where a button is.
-            foreach (var file in game.Files.EnumerateFiles("data/global/ui/layouts").Where(f => f.Contains(layoutName, StringComparison.OrdinalIgnoreCase)))
-                Console.WriteLine($"==== {file}\n{System.Text.Encoding.UTF8.GetString(game.Files.ReadFile(file)!)}");
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_FILES") is { Length: > 0 } folder)
-        {
-            // Lists the game's files under a folder (data/hd/ui/fonts...).
-            foreach (var file in game.Files.EnumerateFiles(folder))
-                Console.WriteLine(file);
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_COLUMNS") is { Length: > 0 } tableName)
-        {
-            Console.WriteLine(string.Join(", ", game.Data.GetRequiredTable(tableName).Columns));
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_ROWS") is { Length: > 0 } rowsSpec)
-        {
-            // "table:col1,col2,...": those columns of every row (rows whose second and later columns are all empty skipped).
-            var parts = rowsSpec.Split(':');
-            var columns = parts[1].Split(',');
-            foreach (var row in game.Data.GetRequiredTable(parts[0]).Rows)
-            {
-                var values = columns.Select(c => row[c]).ToArray();
-                if (values.Skip(1).Any(v => v.Length > 0 && v != "0"))
-                    Console.WriteLine(string.Join("	", values));
-            }
-
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_ACTMAP") is { Length: > 0 } actMapSpec)
-        {
-            // "Act3:3C4CF825:Nightmare": every generated level of the act, its bounds and exits (where the map joins levels).
-            var parts = actMapSpec.Split(':');
-            var generated = game.Maps.Generate(Convert.ToUInt32(parts[1], 16), Enum.Parse<Difficulty>(parts[2]), Enum.Parse<ActId>(parts[0]));
-            foreach (var level in generated.Levels)
-                Console.WriteLine($"{level.Id}: {level.Bounds}; exits {string.Join(", ", level.Exits.Select(e => $"{e.Kind} to {e.Destination} at {level.ToWorld(e.Position)}"))}");
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_LEVELMAP") is { Length: > 0 } levelMapSpec)
-        {
-            // "Act3:3C4CF825:Nightmare:GreatMarsh:x1,y1:x2,y2": a path search between two world points on the generated level,
-            // and the level drawn a tile to a character (. some subtile walkable, # none, A and B the points).
-            var parts = levelMapSpec.Split(':');
-            var generated = game.Maps.Generate(Convert.ToUInt32(parts[1], 16), Enum.Parse<Difficulty>(parts[2]), Enum.Parse<ActId>(parts[0]));
-            var lvl = generated[Enum.Parse<AreaId>(parts[3])];
-            Point Pt(string t) => new(int.Parse(t.Split(',')[0]), int.Parse(t.Split(',')[1]));
-            var (a, b) = (Pt(parts[4]), Pt(parts[5]));
-            var g = new MapGrid(lvl);
-            var found = g.FindPath(a, b);
-            // What each point reaches on foot (subtile steps, diagonals only past two open sides, as FindPath walks).
-            HashSet<Point> Reach(Point start)
-            {
-                var seen = new HashSet<Point> { start };
-                var queue = new Queue<Point>([start]);
-                while (queue.Count > 0)
-                {
-                    var c = queue.Dequeue();
-                    for (var dy = -1; dy <= 1; dy++)
-                        for (var dx = -1; dx <= 1; dx++)
-                        {
-                            var n = new Point(c.X + dx, c.Y + dy);
-                            if ((dx, dy) == (0, 0) || !g.IsWalkable(n) || (dx != 0 && dy != 0 && (!g.IsWalkable(new Point(c.X + dx, c.Y)) || !g.IsWalkable(new Point(c.X, c.Y + dy)))))
-                                continue;
-                            if (seen.Add(n))
-                                queue.Enqueue(n);
-                        }
-                }
-                return seen;
-            }
-            var (fromA, fromB) = (Reach(a), Reach(b));
-            Console.WriteLine($"{lvl.Id} {lvl.Bounds} origin {lvl.Origin}: A {a} walkable {g.IsWalkable(a)}, B {b} walkable {g.IsWalkable(b)}; path {(found is null ? "none" : found.Count + " steps")}");
-            for (var ty = lvl.Bounds.Top; ty < lvl.Bounds.Bottom; ty++)
-            {
-                var row = new System.Text.StringBuilder();
-                for (var tx = lvl.Bounds.Left; tx < lvl.Bounds.Right; tx++)
-                {
-                    var cells = Enumerable.Range(0, 25).Select(i => new Point(tx * 5 + i % 5, ty * 5 + i / 5)).ToList();
-                    var open = cells.Any(g.IsWalkable);
-                    row.Append(a.X / 5 == tx && a.Y / 5 == ty ? 'A' : b.X / 5 == tx && b.Y / 5 == ty ? 'B'
-                        : cells.Any(fromA.Contains) ? 'a' : cells.Any(fromB.Contains) ? 'b' : open ? '.' : '#');
-                }
-                Console.WriteLine($"{ty * 5,5} {row}");
-            }
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_ROOMS") is { Length: > 0 } roomsArea)
-        {
-            // The generated rooms of an area (seed 0x3CF40E7A unless D2_SEED): bounds, type, preset type, picked file.
-            var area = Enum.Parse<AreaId>(roomsArea);
-            var seed = Convert.ToUInt32(Environment.GetEnvironmentVariable("D2_SEED") ?? "3CF40E7A", 16);
-            var level = game.Maps.Generate(seed, Difficulty.Normal, area.GetAct()).Find(area)!;
-            Console.WriteLine($"{area}: {level.Bounds}, origin {level.Origin}");
-            foreach (var r in level.Rooms)
-                Console.WriteLine($"  tile {r.Bounds.X},{r.Bounds.Y} {r.Bounds.Width}x{r.Bounds.Height} type {r.Type} lvlprest {r.LevelPreset} file {r.MapFile}");
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_RAW") is { Length: > 0 } rawSpec)
-        {
-            // The raw collision flags (hex) of an area's map over world subtiles "Area:x1,y1,x2,y2" (seed 0x3CF40E7A unless
-            // D2_SEED), and the room each row's first cell is in.
-            var parts = rawSpec.Split(':');
-            var rawArea = Enum.Parse<AreaId>(parts[0]);
-            var c = parts[1].Split(',').Select(int.Parse).ToArray();
-            var seed = Convert.ToUInt32(Environment.GetEnvironmentVariable("D2_SEED") ?? "3CF40E7A", 16);
-            var level = game.Maps.Generate(seed, Difficulty.Normal, rawArea.GetAct()).Find(rawArea)!;
-            Console.WriteLine($"{rawArea}: {level.Bounds}, collision {level.Collision}");
-            Console.Write("      ");
-            for (var x = c[0]; x <= c[2]; x++)
-                Console.Write($"{x % 100,5}");
-            Console.WriteLine();
-            for (var y = c[1]; y <= c[3]; y++)
-            {
-                Console.Write($"{y,6}");
-                for (var x = c[0]; x <= c[2]; x++)
-                {
-                    var local = level.ToLocal(new Point(x, y));
-                    Console.Write(level.Collision!.Contains(local.X, local.Y) ? $" {level.Collision[local]:X4}" : "    -");
-                }
-                Console.WriteLine();
-            }
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_PRESETS") is { Length: > 0 } presetsArea)
-        {
-            // The object and monster presets the map places in an area of the character's act (seed 0x3CF40E7A unless D2_SEED).
-            var area = Enum.Parse<AreaId>(presetsArea);
-            var seed = Convert.ToUInt32(Environment.GetEnvironmentVariable("D2_SEED") ?? "3CF40E7A", 16);
-            var act = game.Maps.Generate(seed, Difficulty.Normal, area.GetAct());
-            var level = act.Find(area);
-            Console.WriteLine(level is null ? $"{area}: not generated" : $"{area}: {level.Presets.Count} presets");
-            foreach (var p in level?.Presets ?? [])
-                Console.WriteLine($"  {p.Kind} {p.ClassId} {(p.Kind == D2Dotnet.Maps.PresetKind.Object ? ((ObjectId)p.ClassId).ToString() : "")} at {p.Position}");
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_ACT2") is { Length: > 0 } act2Seed)
-        {
-            // The Act 2 map of the seed (hex): the routes from Lut Gholein to the quest levels, the quest objects' places, the
-            // true tomb.
-            var act2 = game.Maps.Generate(Convert.ToUInt32(act2Seed, 16), Difficulty.Normal, ActId.Act2);
-            foreach (var to in new[] { AreaId.SewersLevel3Act2, AreaId.HallsOfTheDeadLevel3, AreaId.MaggotLairLevel3, AreaId.ClawViperTempleLevel2, AreaId.PalaceCellarLevel3, AreaId.ArcaneSanctuary, AreaId.CanyonOfTheMagi })
-                Console.WriteLine($"{to}: {(act2.FindRoute(AreaId.LutGholein, to) is { } r ? string.Join(" > ", r.Select(st => st.To.Id)) : "no route")}");
-            foreach (var (area, obj) in new[] { (AreaId.HallsOfTheDeadLevel3, ObjectId.HoradricCubeChest), (AreaId.MaggotLairLevel3, ObjectId.StaffOfKingsChest), (AreaId.ClawViperTempleLevel2, ObjectId.TaintedSunAltar), (AreaId.PalaceCellarLevel3, ObjectId.ArcaneSanctuaryPortal), (AreaId.ArcaneSanctuary, ObjectId.YetAnotherTome) })
-                Console.WriteLine($"{obj} in {area}: {(act2.Find(area)?.Presets.Any(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)obj) == true ? "placed" : "missing")}");
-            for (var t = AreaId.TalRashasTomb1; t <= AreaId.TalRashasTomb7; t++)
-                Console.WriteLine($"{t}: orifice {act2.Find(t)?.Presets.Any(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)ObjectId.HoradricOrifice)}, route from the canyon {(act2.FindRoute(AreaId.CanyonOfTheMagi, t)?.Count.ToString() ?? "none")}");
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
-        {
-            Console.WriteLine(string.Join(", ", game.Data.ItemTypes.Where(t => t.Class.Length > 0).Select(t => $"{t.Code}={t.Class}")));
-            return 0;
-        }
+        // (Stage 66 of docs/architecture.md: the offline probes D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_ACTMAP, D2_LEVELMAP,
+        // D2_ROOMS, D2_RAW, D2_PRESETS, D2_ACT2 and D2_TYPES are `d2dotnet data ...` and `d2dotnet map ...` of D2Dotnet.Tools,
+        // and the read-only live ones D2_STATS, D2_KEYS, D2_GEAR, D2_RUNEWORDS, D2_PATH, D2_NEAR, D2_FLAGS and D2_SOCKETS are
+        // `d2dotnet probe ...`, which take no lock and so run beside the bot.)
 
         // Two bots at once would fight over the cursor and the keys: one at a time.
-        // (A read-only look, D2_STATS or --plan (its input refuses every send), sends no input: it may run beside a bot.)
+        // (--plan (its input refuses every send) sends no input: it may run beside a bot.)
         using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
-        if (!first && !planOnly && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
-            && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1"
-            && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1"
-            && Environment.GetEnvironmentVariable("D2_FLAGS") != "1" && Environment.GetEnvironmentVariable("D2_SOCKETS") != "1")
+        if (!first && !planOnly)
         {
             Console.Error.WriteLine("Another SampleBot is running; stop it first.");
             return 1;
@@ -570,64 +405,6 @@ internal sealed partial class GoalHost
             return 0;
         }
 
-        if (Environment.GetEnvironmentVariable("D2_STATS") == "1")
-        {
-            // The main player's stat lists as read (base and full), and her states, to check the reading against the game.
-            var me = reader.ReadMainPlayer()!;
-            Console.WriteLine("base: " + string.Join(", ", me.BaseStats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
-            Console.WriteLine("full: " + string.Join(", ", me.Stats.Select(s => $"{s.Id}{(s.Layer > 0 ? $"[{s.Layer}]" : "")}={s.Value}")));
-            Console.WriteLine("states: " + string.Join(", ", me.States));
-            // The game's collision round her: how often each flag bit is set in the loaded rooms, and the flags 12 round her.
-            var collisions = reader.ReadRoomCollisions();
-            Console.WriteLine("collision bits: " + string.Join(", ", Enumerable.Range(0, 16)
-                .Select(b => (Bit: 1 << b, Count: collisions.Sum(r => r.Cells.Count(c => c != 0xFFFF && (c & (1 << b)) != 0))))
-                .Where(t => t.Count > 0).Select(t => $"0x{t.Bit:X}={t.Count}")));
-            var flagGrid = new MapGrid(bot.Act[me.Area]);
-            foreach (var room in collisions)
-                flagGrid.Overlay(room.Bounds, room.Cells);
-            for (var dy = -12; dy <= 12; dy++)
-                Console.WriteLine(string.Join(" ", Enumerable.Range(-12, 25).Select(dx => new Point(me.Position.X + dx, me.Position.Y + dy))
-                    .Select(p => p == me.Position ? "  @@" : flagGrid.LiveFlags(p) is { } f ? f.ToString("X4") : "   ?")));
-            Console.WriteLine("objects: " + string.Join(", ", reader.ReadObjects().Where(o => Math.Abs(o.Position.X - me.Position.X) <= 12 && Math.Abs(o.Position.Y - me.Position.Y) <= 12)
-                .Select(o => $"{o.Class} at {o.Position.X - me.Position.X},{o.Position.Y - me.Position.Y} mode {o.Mode}")));
-            foreach (var item in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped))
-                Console.WriteLine($"{item.Quality} {item.Class}: " + string.Join(", ", item.Stats.Select(s => $"{s.Id}={s.Value}")));
-            // Every (pointer, count) pair in the unit's stat block that reads as a stat list: where the full list sits.
-            var statsEx = process.ReadPointer(unchecked(me.Address + 0x88));
-            for (nuint offset = 0; offset < 0x200; offset += 8)
-            {
-                var list = process.ReadPointer(unchecked(statsEx + offset));
-                var count = process.ReadUInt64(unchecked(statsEx + offset + 8));
-                if (list == 0 || count is 0 or > 511)
-                    continue;
-                try
-                {
-                    var bytes = process.ReadBytes(list, (int)count * 8);
-                    var ids = Enumerable.Range(0, (int)count).Select(i => (StatId)BitConverter.ToInt16(bytes, i * 8 + 2)).ToList();
-                    if (ids.All(id => Enum.IsDefined(id)))
-                        Console.WriteLine($"+0x{offset:X}: {count} stats: " + string.Join(", ", Enumerable.Range(0, (int)count)
-                            .Select(i => $"{(StatId)BitConverter.ToInt16(bytes, i * 8 + 2)}={BitConverter.ToInt32(bytes, i * 8 + 4)}")));
-                }
-                catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
-                {
-                    // not readable: not a list
-                }
-            }
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_KEYS") == "1")
-        {
-            // The skill hotkey slots as read (skill and key), and the raw skill blob's first words, to check the reading.
-            var bindings = reader.ReadKeyBindings();
-            for (var i = 0; i < bindings.Skills.Count; i++)
-                Console.WriteLine($"slot {i + 1}: {bindings.Skills[i].Skill} key {Bot.KeyOf(bindings.Skills[i].Keys)?.ToString() ?? "-"}");
-            var raw = process.ReadBytes(unchecked(process.ModuleBaseAddress + (nuint)0x1E12330), 0x1c * 17);
-            for (var i = 0; i < 17; i++)
-                Console.WriteLine($"raw {i}: {Convert.ToHexString(raw, i * 0x1c, 0x1c)}");
-            return 0;
-        }
-
         if (options.UiFlags || Environment.GetEnvironmentVariable("D2_UI_FLAGS") == "1")
         {
             // The non-zero bytes of the panel flags (from 0x14 before the UI offset), to find a panel's flag: open it, run this,
@@ -683,73 +460,6 @@ internal sealed partial class GoalHost
                 }
 
             Console.WriteLine($"window {window.ClientArea()}");
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
-        {
-            // The monsters and objects within 30 of the player (class, place, mode, selectable), and the walkable map round her (# wall).
-            var me = reader.ReadMainPlayer()!;
-            Console.WriteLine($"{me.Area} at {me.Position}");
-            foreach (var m in reader.ReadMonsters().OrderBy(m => me.Position.DistanceTo(m.Position)))
-                Console.WriteLine($"  monster {m.Class} ({(int)m.Class}) id {m.Id.Value} at {m.Position}, {me.Position.DistanceTo(m.Position):F0} away, type {m.Type}, enemy {m.IsEnemy}"
-                                  + (m.IsMercenary ? $", MERCENARY life {m.GetStat(StatId.Life)} max {m.GetStat(StatId.MaxLife)} ({m.LifePercent}%), stats: {string.Join(" ", m.Stats.Select(st => $"{st.Id}={st.Value}"))}" : ""));
-            if (Environment.GetEnvironmentVariable("D2_SCAN") is { Length: > 0 } scanTables)
-            {
-                var next = Environment.GetEnvironmentVariable("D2_SCANNEXT") is { Length: > 0 } scanNext
-                    ? Convert.ToInt32(scanNext, 16)
-                    : GameReader.DefaultScanNext;
-                foreach (var g in reader.ScanUnitTables(int.Parse(scanTables), next).GroupBy(u => (u.Table, u.Type)))
-                    Console.WriteLine($"  table {g.Key.Table}: {g.Count()} units of type {g.Key.Type}, buckets {g.Min(u => u.Bucket)}-{g.Max(u => u.Bucket)}"
-                                      + (g.Key.Type == 1 ? $": classes {string.Join(" ", g.Select(u => u.Class).Distinct().Order())}" : ""));
-            }
-
-            foreach (var (unitClass, mode, at) in reader.ReadMonsterUnits().OrderBy(u => me.Position.DistanceTo(u.Position)))
-                Console.WriteLine($"  unit class {unitClass} ({(MonsterId)unitClass}) mode {mode} at {at}, {me.Position.DistanceTo(at):F0} away");
-            foreach (var o in reader.ReadObjects().Where(o => me.Position.DistanceTo(o.Position) <= 30).OrderBy(o => me.Position.DistanceTo(o.Position)))
-                Console.WriteLine($"  {o.Class} ({(int)o.Class}) at {o.Position}, {me.Position.DistanceTo(o.Position):F0} away, mode {o.Mode}, selectable {o.IsSelectable}, door {o.IsDoor}");
-            var grid = bot.GridHere();
-            for (var y = me.Position.Y - 20; y <= me.Position.Y + 50; y += 2)
-            {
-                var row = new System.Text.StringBuilder();
-                for (var x = me.Position.X - 30; x <= me.Position.X + 30; x++)
-                    row.Append(x == me.Position.X && Math.Abs(y - me.Position.Y) < 2 ? '@' : grid.IsWalkable(new Point(x, y)) ? '.' : '#');
-                Console.WriteLine($"{y,6} {row}");
-            }
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_PATH") is { Length: > 0 } pathTo)
-        {
-            // Times a path search from the player to "x,y" (world subtiles) on the player's level.
-            var parts = pathTo.Split(',');
-            var to = new Point(int.Parse(parts[0]), int.Parse(parts[1]));
-            var me = reader.ReadMainPlayer()!;
-            var grid = bot.GridHere();
-            var level = bot.Act[me.Area];
-            Console.WriteLine($"{me.Area} {level.Bounds} from {me.Position} (walkable {grid.IsWalkable(me.Position)}) to {to} (walkable {grid.IsWalkable(to)}, level {grid.LevelAt(to)?.Id})");
-            // D2_BLOCKROW="x1,x2,y": that row (and the next) made a wall first.
-            if (Environment.GetEnvironmentVariable("D2_BLOCKROW") is { Length: > 0 } rowSpec)
-            {
-                var r = rowSpec.Split(',').Select(int.Parse).ToArray();
-                for (var x = r[0]; x <= r[1]; x++)
-                {
-                    grid.Block(new Point(x, r[2]));
-                    grid.Block(new Point(x, r[2] + 1));
-                }
-            }
-
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            var path = grid.FindPath(me.Position, to);
-            if (path is not null && Environment.GetEnvironmentVariable("D2_BLOCKROW") is not null)
-                Console.WriteLine(string.Join(" ", path.Where((_, i) => i % 15 == 0).Select(p => $"{p.X},{p.Y}")));
-            Console.WriteLine($"FindPath: {(path is null ? "none" : path.Count + " steps")} in {watch.ElapsedMilliseconds} ms{(path is { Count: > 0 } ? $", ending at {path[^1]}" : "")}");
-            // The walkable map round the target (# blocked, . open, X the target), and the game's flags there.
-            for (var y = to.Y - 8; y <= to.Y + 8; y++)
-                Console.WriteLine(string.Concat(Enumerable.Range(to.X - 12, 25).Select(x => x == to.X && y == to.Y ? 'X' : grid.IsWalkable(new Point(x, y)) ? '.' : '#'))
-                                  + "   " + string.Join(" ", Enumerable.Range(to.X - 3, 7).Select(x => grid.LiveFlags(new Point(x, y))?.ToString("X") ?? "-")));
-            foreach (var o in reader.ReadObjects().Where(o => o.Position.DistanceTo(to) <= 12))
-                Console.WriteLine($"  object {o.Class} at {o.Position}");
             return 0;
         }
 
@@ -857,52 +567,6 @@ internal sealed partial class GoalHost
             return 0;
         }
 
-        if (Environment.GetEnvironmentVariable("D2_GEAR") == "1")
-        {
-            // Read only (safe beside a running bot): every item the player wears, carries or stashes, with its quality and score.
-            foreach (var item in reader.ReadInventory().Items.OrderBy(i => i.Location))
-            {
-                var gearPlayer = bot.Player();
-                var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-                var gain = item.Location == ItemLocation.Equipped ? null : bot.Items.Gain(item, gearPlayer, worn);
-                var named = item.Quality switch
-                {
-                    ItemQuality.Set => game.Data.SetItems.Find(item.FileIndex) is { } set ? $" \"{set.Name}\" ({set.Set})" : "",
-                    ItemQuality.Unique => game.Data.UniqueItems.Find(item.FileIndex) is { } unique ? $" \"{unique.Name}\"" : "",
-                    _ => "",
-                };
-                Console.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {bot.Items.Score(item, gearPlayer.Class):F0}"
-                                  + (gain is { } g ? $", the set {g:+0;-0} with it{(bot.Items.IsUpgrade(item, gearPlayer, worn) ? " (an upgrade)" : "")}" : "")
-                                  + (Environment.GetEnvironmentVariable("D2_GEARSTATS") == "1"
-                                      ? $" | {string.Join(", ", item.Stats.Where(st => st.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity)).Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
-                                      : ""));
-            }
-
-            {
-                // The set items she owns, set by set: what each set's pieces together would add with their bonuses.
-                var gearPlayer = bot.Player();
-                var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-                var owned = reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
-                foreach (var set in owned.Concat(worn).Where(i => i.Quality == ItemQuality.Set && game.Data.SetItems.Find(i.FileIndex) is not null)
-                             .GroupBy(i => game.Data.SetItems.Find(i.FileIndex)!.Set))
-                {
-                    var pieces = set.ToList();
-                    var bonuses = game.Data.StatsOf(game.Data.SetBonuses(pieces.Select(i => i.FileIndex)));
-                    var wearable = pieces.Where(i => i.Location != ItemLocation.Equipped && bot.Items.CanWear(gearPlayer, i)).ToList();
-                    Console.WriteLine($"Set {set.Key}: {string.Join(", ", pieces.Select(i => $"{game.Data.SetItems.Find(i.FileIndex)!.Name} ({i.Location}{(i.Location == ItemLocation.Equipped || bot.Items.CanWear(gearPlayer, i) ? "" : ", cannot wear")})"))}; "
-                                      + $"bonuses together: {(bonuses.Count == 0 ? "none" : string.Join(", ", bonuses.Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}")))}"
-                                      + (wearable.Count > 0 ? $"; wearing the wearable ones: the set {bot.Items.GainOf(wearable, gearPlayer, worn)?.ToString("+0;-0") ?? "cannot (a shield with a two-handed weapon)"}" : ""));
-                }
-
-                var group = bot.Items.SetGroup(gearPlayer, worn, owned);
-                Console.WriteLine(group.Count == 0 ? "No set group worth wearing together." : $"Set group worth wearing together: {string.Join(", ", group.Select(i => game.Data.SetItems.Find(i.FileIndex)?.Name))}, the set {bot.Items.GainOf(group, gearPlayer, worn):+0;-0}.");
-            }
-
-            var needs = bot.Items.NeedsOf(bot.Player().Class);
-            Console.WriteLine($"Needs: skills {string.Join(", ", needs.Skills.Select(k => $"{k.Key}={k.Value}"))}; tabs {string.Join(", ", needs.SkillTabs.Select(k => $"{k.Key}={k.Value}"))}.");
-            return 0;
-        }
-
         if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
         {
             // The hover override's proof: the nearest monster held as hovered while the cursor aims the opposite way; three
@@ -936,42 +600,6 @@ internal sealed partial class GoalHost
                     if (now is null || now.LifePercent == 0)
                         break;
                 }
-            }
-
-            return 0;
-        }
-
-        if (Environment.GetEnvironmentVariable("D2_RUNEWORDS") == "1")
-        {
-            // Read only: the runes owned, the runewords they make, and each one's best base among the game's normal items
-            // (with as many sockets as it has runes) for her or the mercenary, with what it would add.
-            var runewords = bot.Runewords;
-            var owned = runewords.OwnedRunes();
-            Console.WriteLine($"Runes: {string.Join(", ", owned.OrderByDescending(r => r.Value).Select(r => $"{r.Value} {r.Key}"))}.");
-            var gearPlayer = bot.Player();
-            Console.WriteLine($"Wanted (best base kind per runeword, real socket limits): {string.Join("; ", runewords.Wanted())}.");
-            var difficulty = bot.Act.Difficulty;
-            Console.WriteLine($"Countess rune chances per run ({difficulty}): {string.Join(", ", game.Data.Items.Where(i => i.Code.Length == 3 && i.Code[0] == 'r' && char.IsDigit(i.Code[1])).Select(i => (i.Id, Chance: runewords.CountessChance(i.Id, difficulty))).Where(c => c.Chance > 0).Select(c => $"{c.Id.ToString().Replace("Rune", "")} {c.Chance:P1}"))}.");
-            Console.WriteLine($"Countess target: {runewords.CountessTarget(difficulty, 30)?.ToString() ?? "none"}.");
-            var hireling = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-            Console.WriteLine(hireling is null
-                ? "No mercenary in sight."
-                : $"Mercenary {hireling.Class}, level {hireling.GetStat(StatId.Level)}, strength {hireling.GetStat(StatId.Strength)}, dexterity {hireling.GetStat(StatId.Dexterity)}; wears "
-                  + string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).Select(i => $"{i.Quality} {i.Class} ({bot.Items.MercenarySlotOf(i, hireling.Class)}, score {bot.Items.MercenaryScore(i):F0})")));
-            foreach (var runeword in runewords.Makeable(owned))
-            {
-                var bases = game.Data.Items.Where(i => i.Type.Length > 0 && i.RequiredLevel <= gearPlayer.Level && i.Code == i.NormalCode)
-                    .Select(i => D2Dotnet.Automation.Items.RunewordPlanner.Planned(i, runeword.Runes.Count))
-                    .Where(b => runewords.Fits(runeword, b)).ToList();
-                var plans = bases.Select(b => runewords.BestFor(b, owned)).OfType<D2Dotnet.Automation.Items.RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
-                if (hireling is not null && bases.FirstOrDefault(b => bot.Items.MercenarySlotOf(b, hireling.Class) != Slot.None) is { } forHim)
-                {
-                    var made = runewords.Made(runeword, forHim);
-                    Console.WriteLine($"    for him in a {forHim.Class}: score {bot.Items.MercenaryScore(made):F0}, can wear {ItemRules.MercenaryCanWear(hireling, made)} (needs level {forHim.Info?.RequiredLevel}, strength {forHim.Info?.RequiredStrength}, dexterity {forHim.Info?.RequiredDexterity}), upgrade {bot.Items.IsMercenaryUpgrade(made, hireling, reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())}");
-                }
-                var stats = game.Data.StatsOf(runeword.Properties);
-                Console.WriteLine($"{runeword.Name} ({string.Join(" ", runeword.Runes)}) in {string.Join("/", runeword.Types)}: {string.Join(", ", stats.Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
-                                  + Environment.NewLine + $"    {(plans.Count == 0 ? $"not worth making ({bases.Count} bases she or he could wear)" : $"best: {plans[0]}{(plans.Count > 1 ? $"; then {string.Join("; ", plans.Skip(1).Take(2))}" : "")}")}");
             }
 
             return 0;
@@ -1571,25 +1199,6 @@ internal sealed partial class GoalHost
             return 0;
         }
 
-        if (Environment.GetEnvironmentVariable("D2_FLAGS") == "1")
-        {
-            // The game's raw collision words in the loaded rooms of her area: how many cells hold each, and one example of
-            // each (lava and water against walls: which flags stop missiles).
-            var me = reader.ReadMainPlayer()!;
-            Console.WriteLine($"{me.Area} at {me.Position}");
-            var counts = new Dictionary<ushort, (int Count, Point At)>();
-            foreach (var room in reader.ReadRoomCollisions().Where(r => r.Area == me.Area))
-                for (var y = room.Bounds.Y; y < room.Bounds.Bottom; y++)
-                    for (var x = room.Bounds.X; x < room.Bounds.Right; x++)
-                    {
-                        var p = new Point(x, y);
-                        counts[room[p]] = counts.TryGetValue(room[p], out var c) ? (c.Count + 1, c.At) : (1, p);
-                    }
-            foreach (var (flags, (count, at)) in counts.OrderByDescending(kv => kv.Value.Count))
-                Console.WriteLine($"  {flags:X4}: {count} cells, e.g. {at}");
-            return 0;
-        }
-
         if (Environment.GetEnvironmentVariable("D2_COLL") == "1")
         {
             // The game's collision of the loaded rooms against the generated map: cells where they differ on walking (0x01),
@@ -1819,23 +1428,14 @@ internal sealed partial class GoalHost
             return 0;
         }
 
-        if (Environment.GetEnvironmentVariable("D2_SOCKETS") == "1")
-        {
-            // Read only: the socket count of every normal or superior weapon and armour near her (carried, stashed, on the
-            // ground): the NumSockets stat as read, what the bot takes it for, and the fingerprint it is remembered by.
-            foreach (var i in reader.ReadInventory().Items.Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && i.TypeCode is not null
-                         && i.Info?.InventoryHeight >= 2 && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Ground or ItemLocation.Mercenary or ItemLocation.Equipped))
-                Console.WriteLine($"{i.Location} {i.Quality} {i.Class} {i.Id.Value}: NumSockets read {i.GetStat(StatId.NumSockets)?.ToString() ?? "none"}, taken as {bot.Runewords.Sockets(i)}, socketed flag {i.IsSocketed}; {D2Dotnet.Automation.Items.RunewordPlanner.Fingerprint(i)}");
-            return 0;
-        }
-
         if (Environment.GetEnvironmentVariable("D2_BIND") == "1")
         {
             // (Stage 20 of docs/architecture.md: the one bind list, so Teleport too, as the bot binds it.)
             await bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot), cancellationToken: cancellationToken);
         }
 
-        if (Environment.GetEnvironmentVariable("D2_KEYS") == "1" || Environment.GetEnvironmentVariable("D2_BIND") == "1")
+        // (D2_KEYS=1 alone is `d2dotnet probe keys` since stage 66; it returned before reaching this.)
+        if (Environment.GetEnvironmentVariable("D2_BIND") == "1")
         {
             // The skills bound to keys, and the skills the character has.
             foreach (var binding in bot.Keys.Skills.Where(b => b.Skill != SkillId.None))

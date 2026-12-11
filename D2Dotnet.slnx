@@ -7,6 +7,7 @@
     <Project Path="src/D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
     <Project Path="src/D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj" />
     <Project Path="src/D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj" />
+    <Project Path="src/D2Dotnet.Tools/D2Dotnet.Tools.csproj" />
     <Project Path="src/SampleBot/SampleBot.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -27,6 +27,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/SampleBot/SampleBot.csproj" />
+    <!-- The diagnostic commands of D2Dotnet.Tools (stage 66): the runner, the lock and the catalogue. -->
+    <ProjectReference Include="../../src/D2Dotnet.Tools/D2Dotnet.Tools.csproj" />
     <ProjectReference Include="../../src/D2Dotnet/D2Dotnet.csproj" />
   </ItemGroup>
 </Project>
