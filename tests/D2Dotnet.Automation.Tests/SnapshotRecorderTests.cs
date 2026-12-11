@@ -259,7 +259,9 @@ public sealed class SnapshotRecorderTests(ITestOutputHelper output) : IDisposabl
     [Fact]
     public void A_recording_is_whole_when_the_thread_pool_is_busy()
     {
-        using var release = new ManualResetEventSlim();
+        // Not disposed: the blockers still queued when the test ends start after it, and must find the gate open, not
+        // disposed (a disposed gate throws on the pool thread and crashes the test host).
+        var release = new ManualResetEventSlim();
         ThreadPool.GetMinThreads(out var threads, out _);
         for (var i = 0; i < threads * 4; i++)
             ThreadPool.UnsafeQueueUserWorkItem(_ => release.Wait(), null);
