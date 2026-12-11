@@ -2616,6 +2616,52 @@ flowchart TB
     `AreaClearer` (FightNearby) + `SummonersFirstSelector`, `RangedPositioning` (WayToClearShot, CastRange,
     MissileHalfWidth) and `MonsterMotionTracker`.
     *Working:* forwarders. *Verify:* live: a clear of the Cold Plains; a fire-enchanted pack.
+    *Done.* In `World`: `MonsterQueries` holds Bot.Monsters.cs's Enemies, LowExperienceGap, DrainsMana, AttackUsesMana,
+    GivesExperience, ShocksWhenHit, IsImmune, IsDeadly, DeadlyBelowLevel, Resistance, SummonerReach, IsSummoner and
+    InTheWay; `ThreatTracker` Bot.Oncoming (with `OncomingRange` and `_lastSeenAt`) and Bot.MonsterToFight (the grid the
+    bot last made, `_grid`, as before, not a new one; the missile's half width given by the composition, as L1 may not
+    use L3's `RangedPositioning`); `TargetBlacklist` the monsters given up on (`_givenUp`, GivenUp) and the kinds left
+    alone after three unhurt give-ups (`_unhurtGiveUps`, Hopeless), whose writes in Bot.Fight are `GiveUp`,
+    `NoteUnhurt` and `NoteKilled` (section 8.3 placed it here; this stage moved it, as FightNearby and the threats ask
+    it). In `Combat`: `HazardService` the fire on the ground (`OwnFire`, now a frozen set with the same names and
+    comparer, `_fireSeen`, GroundFire, InFire), the rays (`FromRay`), StepOutOfFire and DodgeLightning (with
+    `_lastLightningDodge`), the way out the movement's Escape as before; `RangedPositioning` WayToClearShot, `CastRange`
+    and `MissileHalfWidth`; `AreaClearer` FightNearby, its choice of the next monster an `ITargetSelector`,
+    `SummonersFirstSelector` (summoners, then mana drainers for a spell, then a clear line, then the nearest: the same
+    order); `MonsterMotionTracker` ClassCombat's `_seen`, Observe and StandsStill (ClassCombat holds one, so
+    `new ClassCombat()` still stands alone); `TooDangerousException` the SampleBot's TooDangerous (a plain exception as
+    it was, not an interrupt; the SampleBot's name is a global alias). All moved verbatim with their comments; the
+    times are the clock's `TimeProvider` (the system's in the bot, so the same). What they still borrow from the bot is
+    the new seam `ILegacyCombat` (her read, the act's map and the one held, `_act`, the grid and the one held, the
+    retreat, the travel flag and the walk under way, the class's CanHurt and the fight of one monster, Bot.Fight),
+    implemented in `Bot.Combat.cs`, which builds them; the bot's members forward. Departures, and why: `ITargetSelector`
+    takes her and the grid (`Next(MainPlayer, MapGrid, candidates)`) until stage 35's `FightContext` holds them, and
+    `RangedPositioning` is not yet an `IPositioning` (that takes the `FightContext` too); the earlier seams' combat
+    members (`ILegacyWalk.Oncoming`, `IsImmune`, `GivenUp`, `Hopeless`, `GivesExperience`, `FightNearby`,
+    `MonsterToFight`, `OncomingRange`; `ILegacyTownPortal.FightNearby`, `GroundFire`, `InFire`, `MissileHalfWidth`;
+    `ILegacyInteraction.IsImmune`) stay and forward through the bot to the library, as the stage-33 seams did, until
+    the composition root builds the parts (taking them out now would rebuild the walk's, the portal's and the pick-up's
+    fakes for no change in behaviour). Tests: `CombatTests` (the enemies in range nearest first without the freed
+    barbarians, the dead and the NPCs; a trapped soul immune without asking the attack; lightning enchanted deadly; the
+    attack's mana; the monster in the way; a minute given up, three unhurt give-ups hopeless in that area and not a
+    unique's, a kill clearing it; oncoming ahead and close, further once it moved towards her and not when it walks
+    away, near the path ahead; a monster to fight in range, not an immune one or one behind a wall; enemy fire seen and
+    her own not (another class's is), each kind logged once; out of the fire to a spot five off; lightning dodged off a
+    boss's line at most every 0.6 s; the ray and the fire's reach; the clear shot in range with the line free, and past
+    Normal further from the pack; a monster standing still after 0.4 s; too dangerous below level 13; nothing to fight
+    leaves the step; and with the game's tables: summoners first and from further, each fought once a round, bosses
+    30 s and plain ones 12, the mana drainer before a nearer monster for a spell, a clear line before a blocked one, the
+    given up, hopeless, immune and unworthy left), green; the golden ClassCombat decisions and the walk's tests equal.
+    Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run that clears the Cold Plains (FightNearby: "X N: killed after ...", the step
+    "... (looking for a fight)" back to the walk's after each clear, summoners such as Fallen Shamans fought first, and
+    no Slow or Idle stretch new against the baseline), a monster coming at her on the way fought first ("N coming at her
+    along the way ahead: fighting them first."), a fire-enchanted pack whose fire on the ground she steps out of
+    ("Fire on the ground: ...", "Standing in fire at ...: out to ...") and a lightning enchanted one dodged ("Lightning at
+    her (...): out of its way to ...") or left below level 13 ("... too dangerous below level 13."), a monster given up
+    on and left for a minute ("gave up on X" screenshot), and the Meteor still cast only at a pack standing still; the
+    panel's step ("out of the fire", "out of the lightning", "fighting X") as a player would read it; screenshots of the
+    clear, the fire stepped out of and the kill.
 
 35. **Combat II: the fight loop, first half.** `FightEngine` + `FightContext`/`FightSession`, and the tactics
     LightningDodge, FireStep, CurseEvasion, SummonerPriority, BossKite, DiabloBeamDodge and AvoidRetaliation, one per
