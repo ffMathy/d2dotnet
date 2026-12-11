@@ -336,13 +336,8 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
             if (Through())
             {
                 // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the
-                // game Space only closes panels).
-                for (var i = 0; i < 7; i++)
-                {
-                    Clock.Sleep(TimeSpan.FromMilliseconds(2000), "TravelEastQuest.Run");
-                    if (!bot.Reader.ReadMenus().LoadingScreen)
-                        bot.Input.PressKey(0x20);
-                }
+                // game Space only closes panels). (Stage 33: the library's Interaction.Cinematics.)
+                bot.Cinematics.SkipArrival();
             }
         }
         if (bot.Reader.ReadMainPlayer()?.Area != nextTown && !Arrived() && !Shop.ChooseOption(bot, guide, Arrived, settle: 3))

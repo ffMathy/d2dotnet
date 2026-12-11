@@ -208,7 +208,7 @@ public sealed class DecisionGoldenTests
                         };
                 };
                 bot.MakeRoomFor(width, height, dropKept);
-                var dropped = ((HashSet<UnitId>)TestBot.Field(bot, "_unreachableItems").GetValue(bot)!).ToList();
+                var dropped = bot.Loot.Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
                 lines.Add($"{label}: {(dropped.Count == 0 ? "nothing it may drop" : string.Join(", ", dropped.Select(id => Describe(carried.Single(i => i.Id == id)))))}");
             }
         }
@@ -233,7 +233,7 @@ public sealed class DecisionGoldenTests
             if (ground.Count == 0)
                 continue;
             var bot = TestBot.At(moment).Bot;
-            TestBot.Field(bot, "_nextSellingTrip").SetValue(bot, DateTime.MaxValue);
+            TestBot.Field(bot.TownTrips, "_nextSellingTrip").SetValue(bot.TownTrips, DateTime.MaxValue); // (stage 33: the TownTripCheck's)
             lines.Add($"{moment}: {TownChores.FreeCellsOf(moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free");
             foreach (var item in ground)
                 lines.Add($"  {Describe(item)}: {(TestBot.Call<bool>(bot, "IsWanted", item, moment.Player, moment.Snapshot.Inventory) ? "picked up" : "left")}");
@@ -244,7 +244,7 @@ public sealed class DecisionGoldenTests
         foreach (var moment in Field.DistinctBy(m => string.Join(",", m.Snapshot.Inventory.Items.Where(i => i.IsPotion).Select(i => $"{i.Class}{i.Location}").Order())).Take(6))
         {
             var bot = TestBot.At(moment).Bot;
-            TestBot.Field(bot, "_nextSellingTrip").SetValue(bot, DateTime.MaxValue);
+            TestBot.Field(bot.TownTrips, "_nextSellingTrip").SetValue(bot.TownTrips, DateTime.MaxValue); // (stage 33: the TownTripCheck's)
             var inventory = moment.Snapshot.Inventory;
             var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && i.IsPotion).ToList();
             lines.Add($"{moment}: {carried.Count} potions carried, {inventory.Belt.Items.Count} in the belt of {inventory.Belt.Rows} rows");

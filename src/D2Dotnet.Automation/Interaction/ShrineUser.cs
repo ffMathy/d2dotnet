@@ -1,0 +1,146 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Interaction;
+
+// Stage 33 of docs/architecture.md: the SampleBot's Bot.UseNearbyObjects (Bot.Objects.cs), the chests and shrines near
+// her, with the objects used already (_usedObjects) and the reaches (Bot.ObjectReach, ShrineReach), moved verbatim with
+// their comments. The click is the ObjectInteractor's, what a chest drops the LootCollector's. The walk's
+// ShrineAndChestInterjection still runs it through its seam (ILegacyWalk.UseNearbyObjects), which the bot forwards here.
+// The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+
+/// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
+public sealed class ShrineUser
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _navigation;
+    private readonly ObjectInteractor _objects;
+    private readonly LootCollector _loot;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    private readonly HashSet<UnitId> _usedObjects = [];
+
+    /// <summary>Chests and shrines used through <paramref name="objects"/>, a chest's drop picked up by <paramref name="loot"/>.</summary>
+    /// <param name="movement">Her read and the monsters near.</param>
+    /// <param name="navigation">The retreat and the act's map.</param>
+    /// <param name="objects">The click on a chest or shrine.</param>
+    /// <param name="loot">The pick-up after a chest.</param>
+    /// <param name="reader">The objects in sight and what lies on the ground.</param>
+    /// <param name="clock">The wait for a chest's drop.</param>
+    /// <param name="logger">The log lines.</param>
+    public ShrineUser(ILegacyMovement movement, ILegacyNavigation navigation, ObjectInteractor objects, LootCollector loot, GameReader reader,
+        IGameClock clock, ILogger<ShrineUser>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(loot);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_movement, _navigation, _objects, _loot, _reader, _clock) = (movement, navigation, objects, loot, reader, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
+    public int ObjectReach { get; set; } = 12;
+
+    /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
+    public int ShrineReach { get; set; } = 30;
+
+    private void Log(string line) => InteractionLog.Line(_logger, line);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    /// <summary>
+    /// True when the shrine helps her now: a blessing (experience, skill, armor, combat, resistances, mana regeneration)
+    /// only when none is on her (a new one replaces the old), but an experience shrine replaces any other; health, mana
+    /// and refill when life or mana is low; never the harmful ones (fire, monster, exploding, poison) or the exchange
+    /// and portal ones.
+    /// </summary>
+    public static bool Helps(ShrineType shrine, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var life = player.LifePercent ?? 100;
+        var mana = player.ManaPercent ?? 100;
+        var blessings = player.States.Where(s => s is >= StateId.ShrineArmor and <= StateId.ShrineExperience).ToList();
+        return shrine switch
+        {
+            ShrineType.ExperienceShrine => !blessings.Contains(StateId.ShrineExperience),
+            ShrineType.SkillShrine or ShrineType.ArmorShrine or ShrineType.CombatShrine
+                or ShrineType.ResistFireShrine or ShrineType.ResistColdShrine or ShrineType.ResistLightningShrine
+                or ShrineType.ResistPoisonShrine => blessings.Count == 0,
+            ShrineType.ManaRegenShrine => blessings.Count == 0 || (mana < 75 && !blessings.Contains(StateId.ShrineExperience)),
+            ShrineType.GemShrine => true,
+            ShrineType.HealthShrine => life < 75,
+            ShrineType.ManaShrine => mana < 75,
+            ShrineType.RefillShrine => life < 75 || mana < 75,
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Opens the chests within <see cref="ObjectReach"/> when no monster is within 15, and uses the shrines within
+    /// <see cref="ShrineReach"/> that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
+    /// shrines alone: travelling by teleport still takes them). A shrine's blessing (experience, skill, armor, combat,
+    /// resistances, mana regeneration) only when none is on her (a new one replaces the old), but an experience shrine
+    /// replaces any other; health, mana and refill when life or mana is low; never the harmful ones (fire, monster,
+    /// exploding, poison) or the exchange and portal ones. What a chest drops is picked up after.
+    /// </summary>
+    public void UseNearbyObjects(bool shrinesOnly = false)
+    {
+        var player = _movement.Player();
+        // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
+        // second, none waited for, their gold left lying. Stage 30: the walk's InterjectionRunner never starts the
+        // ShrineAndChest interjection while it runs, which was the _usingObject flag here.)
+        if (_navigation.Retreating || player.Area.IsTown() || _movement.Enemies(player.Position, 8).Any())
+            return;
+        var chests = !shrinesOnly && !_movement.Enemies(player.Position, 15).Any();
+        // (The shrines that help: Helps, above.)
+
+        // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
+        var hasKey = _reader.ReadInventory().KeyCount() > 0;
+        // Only in the level she stands in: the game shows the objects of the level beyond a seam too, and a chest just
+        // over it (the Black Marsh's, a step into the Tamoe Highland) drew her back across, after which the way on to
+        // the next warp was looked for in the level she had left ("Could not find the entrance to PitLevel1", a town
+        // portal and the waypoint, three times over in one run).
+        var level = _navigation.Act[player.Area];
+        bool InLevel(Point p) => level.ToLocal(p) is var local && level.Collision?.IsCovered(local.X, local.Y) != false;
+        var target = _reader.ReadObjects()
+            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
+                        && (o.Shrine is { } shrine
+                            ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine, player)
+                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach
+                              && (hasKey || (o.InteractType & InteractType.Locked) == 0)))
+            // An experience shrine before anything else.
+            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
+            .FirstOrDefault();
+        if (target is null)
+            return;
+        _usedObjects.Add(target.Id);
+        Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}."
+            : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
+        // That one object (not the nearest of its class), and for a chest the drop waited for (it falls a moment
+        // after the lid opens: picked up at once, nothing was there yet).
+        var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
+        if (!_objects.UseObject(target.Class, only: target.Id))
+            return;
+        if (target.IsChest || target.IsSuperChest)
+        {
+            var deadline = Now().AddMilliseconds(900);
+            while (Now() < deadline && !_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
+                       && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
+                _clock.Sleep(TimeSpan.FromMilliseconds(30), "UseNearbyObjects");
+            _clock.Sleep(TimeSpan.FromMilliseconds(150), "UseNearbyObjects"); // the rest of the drop
+        }
+
+        _loot.PickUpNearby();
+    }
+}

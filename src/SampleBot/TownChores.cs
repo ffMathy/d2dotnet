@@ -356,23 +356,24 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     public int FreeCells() => ItemGrid.Inventory(Carried()).FreeCells;
 
     /// <summary>The free cells of the 10 by 4 inventory with these items carried.</summary>
-    public static int FreeCellsOf(IReadOnlyList<Item> carried) => ItemGrid.Inventory(carried).FreeCells;
+    // (Stage 33: these four and the reserve's size are the library's Items.InventoryRoom; forwarders until stage 69.)
+    public static int FreeCellsOf(IReadOnlyList<Item> carried) => D2Dotnet.Automation.Items.InventoryRoom.FreeCellsOf(carried);
 
     /// <summary>The block kept free in the inventory for a really big item (a two-handed weapon or a body armour is 2 by 4 or 2 by 3).</summary>
-    public const int ReserveWidth = 2, ReserveHeight = 4;
+    public const int ReserveWidth = D2Dotnet.Automation.Items.InventoryRoom.ReserveWidth, ReserveHeight = D2Dotnet.Automation.Items.InventoryRoom.ReserveHeight;
 
     /// <summary>True when the inventory has the free <see cref="ReserveWidth"/> by <see cref="ReserveHeight"/> block.</summary>
-    public static bool HasReserve(IReadOnlyList<Item> carried) => Fits(carried, ReserveWidth, ReserveHeight);
+    public static bool HasReserve(IReadOnlyList<Item> carried) => D2Dotnet.Automation.Items.InventoryRoom.HasReserve(carried);
 
     /// <summary>
     /// True when an item of the size fits somewhere among the carried items and leaves the free block for a really big
     /// item (<see cref="ReserveWidth"/> by <see cref="ReserveHeight"/>).
     /// </summary>
     public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height) =>
-        ItemGrid.Inventory(carried).FitsKeeping(width, height, ReserveWidth, ReserveHeight);
+        D2Dotnet.Automation.Items.InventoryRoom.FitsKeepingReserve(carried, width, height);
 
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
-    public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
+    public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => D2Dotnet.Automation.Items.InventoryRoom.Fits(carried, width, height);
 
     private static (int X, int Y) CentreOf(Item item) => InventoryPanel.CentreOf(item);
 

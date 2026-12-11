@@ -277,14 +277,27 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public IReadOnlyList<Point> Route => Walking.Route;
     public DateTime RouteAt => Walking.RouteAt;
 
+    // (Stage 33: the reaches are the ShrineUser's and the LootCollector's; forwarders until stage 69.)
     /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
-    public int ObjectReach { get; set; } = 12;
+    public int ObjectReach
+    {
+        get => Shrines.ObjectReach;
+        set => Shrines.ObjectReach = value;
+    }
 
     /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
-    public int ShrineReach { get; set; } = 30;
+    public int ShrineReach
+    {
+        get => Shrines.ShrineReach;
+        set => Shrines.ShrineReach = value;
+    }
 
     /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
-    public int PickupReach { get; set; } = 15;
+    public int PickupReach
+    {
+        get => Loot.PickupReach;
+        set => Loot.PickupReach = value;
+    }
 
     // ---- Input ----
 

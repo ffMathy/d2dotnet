@@ -1,0 +1,62 @@
+using D2Dotnet;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Game;
+
+// Stage 33 of docs/architecture.md: the objects, the NPCs, the cinematics, the pick-up, the chests and shrines and the
+// town trips they start are the library's (Interaction.ObjectInteractor, NpcInteractor, Cinematics, LootCollector with
+// its DefaultPickupPolicy, ShrineUser; Town.TownTripCheck), moved verbatim. The bot's members forward to them (deleted at
+// stage 69); what they still borrow from the bot is the seam ILegacyInteraction, implemented below.
+internal sealed partial class Bot : ILegacyInteraction
+{
+    private ObjectInteractor? _objects;
+    private NpcInteractor? _npcs;
+    private Cinematics? _cinematics;
+    private TownTripCheck? _townTrips;
+    private LootCollector? _loot;
+    private ShrineUser? _shrines;
+
+    /// <summary>The objects she uses: walked up to and clicked through the game's memory.</summary>
+    public ObjectInteractor Objects => _objects ??= new ObjectInteractor(this, this, Walker, reader, data, Clock, new BotLogger<ObjectInteractor>());
+
+    /// <summary>The town NPCs: their dialogs opened and closed.</summary>
+    public NpcInteractor Npcs => _npcs ??= new NpcInteractor(this, this, this, Walker, Traveler, reader, input, Clock, BotDiagnostics.Reporter,
+        new BotLogger<NpcInteractor>());
+
+    /// <summary>The cinematics skipped.</summary>
+    public Cinematics Cinematics => _cinematics ??= new Cinematics(reader, input, Clock);
+
+    /// <summary>The trips to town a find or her gear starts (to sell, for repairs).</summary>
+    public TownTripCheck TownTrips => _townTrips ??= new TownTripCheck(this, this, this, reader, TownPortal, Clock, new BotLogger<TownTripCheck>());
+
+    /// <summary>The pick-up.</summary>
+    public LootCollector Loot => _loot ??= new LootCollector(this, this, this, Walker, reader, input, Clock, BotDiagnostics.Reporter,
+        new DefaultPickupPolicy(this), TownTrips, new BotLogger<LootCollector>());
+
+    /// <summary>The chests and shrines near her.</summary>
+    public ShrineUser Shrines => _shrines ??= new ShrineUser(this, this, Objects, Loot, reader, Clock, new BotLogger<ShrineUser>());
+
+    // ---- ILegacyInteraction ----
+
+    bool ILegacyInteraction.IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary,
+        IReadOnlyList<Item> mercenaryWears) => Items.IsWorthPickingUp(item, player, equipped, totalGold, mercenary, mercenaryWears);
+
+    bool ILegacyInteraction.IsWearable(Item item) => Items.SlotOf(item) != Slot.None;
+
+    bool ILegacyInteraction.IsLooseScroll(Item item, IEnumerable<Item> carried) => ItemRules.IsLooseScroll(item, carried, full: true);
+
+    IReadOnlyList<PotionType> ILegacyInteraction.BeltLayout() => Shop.BeltLayout(this);
+
+    bool ILegacyInteraction.NoPotions => NoPotions;
+
+    void ILegacyInteraction.MakeRoomFor(int width, int height, bool dropKept) => MakeRoomFor(width, height, dropKept);
+
+    bool ILegacyInteraction.IsImmune(MainPlayer player, Monster monster) => IsImmune(player, monster);
+
+    void ILegacyInteraction.SellingVisit() => new TownChores(this, NewUi(), Items).SellingVisit();
+
+    bool ILegacyInteraction.RepairsAffordable() => RepairsAffordable();
+
+    void ILegacyInteraction.Proof(string moment) => Proof(moment);
+}

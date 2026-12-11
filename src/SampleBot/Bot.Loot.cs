@@ -12,7 +12,8 @@ internal sealed partial class Bot
     /// with an item held, every click to walk tries to put it down instead.
     /// </summary>
     /// <summary>Leaves the item where it is: never picked up in this game (one dropped for want of room).</summary>
-    public void IgnoreItem(UnitId id) => _unreachableItems.Add(id);
+    // (Stage 33: the LootCollector's, a forwarder until stage 69.)
+    public void IgnoreItem(UnitId id) => Loot.Ignore(id);
 
     public void ClearCursor()
     {
@@ -37,7 +38,7 @@ internal sealed partial class Bot
             if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
             {
                 held = now;
-                _unreachableItems.Add(now.Id);
+                Loot.Ignore(now.Id);
             }
         }
 
@@ -134,7 +135,7 @@ internal sealed partial class Bot
             Aim(Player().Position, Player().Position, aimHeight: 0);
             input.LeftClick();
             Clock.Sleep(TimeSpan.FromMilliseconds(400), "MakeRoomFor");
-            _unreachableItems.Add(drop.Id);
+            Loot.Ignore(drop.Id);
             Log($"Dropped {drop.Class} to make room for a {width}x{height} item.");
         }
     }
@@ -150,177 +151,23 @@ internal sealed partial class Bot
 
     // ---- Picking up ----
 
-    private readonly HashSet<UnitId> _unreachableItems = [];
-    private readonly Dictionary<UnitId, int> _pickTries = [];
+    // Stage 33 of docs/architecture.md: the pick-up (PickUpNearby, RecoverQuestItems, QuestItems, with the items left for
+    // good, _unreachableItems, and the tries at each, _pickTries) moved verbatim to the library's Interaction.LootCollector;
+    // IsWanted is its DefaultPickupPolicy (pure: a valuable find with no room is NeedsRoom) and the selling trip it started
+    // the Town.TownTripCheck's, asked at the same moment (with _nextSellingTrip). Forwarders until stage 69.
 
-    // What the bot picks up: supplies, items worth selling or wearing (ItemRules), quest items; what does not fit in
-    // the inventory is left (gold and potions need no room: gold is counted, potions go to the belt first).
-    private bool IsWanted(Item item, MainPlayer player, Inventory inventory)
-    {
-        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-        var mercenary = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
-        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        if (!Items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
-            return false;
-        if (item.Class == ItemId.Gold)
-            return true;
-        // (Gold farming: plain weapons and armour too, they sell.)
-        if (NoPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && Items.SlotOf(item) != Slot.None
-            && TownChores.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
-            return true;
-        if (ItemRules.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
-            return false;
-        // Always a free 2 by 4 block left for a really big item; only such an item (2 by 3 or more) may take it (the
-        // next town visit makes it again, see TownChores.KeepReserve).
-        int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-        // (A small one, 2 cells or fewer, such as a charm: also when the block is already gone; it would not have been
-        // free for the next big item anyway. A small charm with 8 cells free sent her to town mid-Countess.)
-        var fits = TownChores.FitsKeepingReserve(inventory.Items, width, height)
-                   || (width * height >= 6 && TownChores.Fits(inventory.Items, width, height))
-                   || (width * height <= 2 && !TownChores.HasReserve(inventory.Items)
-                       && TownChores.Fits(inventory.Items, width, height));
-        if (item.IsPotion)
-        {
-            // Into the belt when it has room; else into the inventory only up to a reserve, and only where it fits.
-            var beltRoom = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
-            var carried = inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsPotion);
-            // A potion picked up goes into the belt by itself: into a column of its kind with room, else into an empty
-            // column. One is left lying when it would take a column beyond its kind's in the layout (Shop.BeltLayout):
-            // a belt all mana left nothing to heal with at the Countess, and a belt all healing left the mana potions
-            // in the inventory, none bought, the Chaos Sanctuary fought at 0 to 10% mana.
-            var kind = PotionType.Healing;
-            if (item.IsManaPotion)
-                kind = PotionType.Mana;
-            if (!item.IsRejuvenationPotion)
-            {
-                var belt = inventory.Belt;
-                var columns = Enumerable.Range(0, 4).Select(c => belt.Items.Where(i => i.Position.X % 4 == c).ToList()).ToList();
-                var ofKind = columns.Where(column => column.Count > 0 && Shop.FitsColumn(column[0], kind)).ToList();
-                var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
-                var emptyColumn = columns.Any(column => column.Count == 0);
-                if (!roomInKind && emptyColumn && ofKind.Count >= Shop.BeltLayout(this).Count(t => t == kind))
-                    return false;
-            }
-
-            return (beltRoom > 0 && inventory.Belt.Items.Any(b => b.Class == item.Class))
-                   || (fits && !NoPotions && carried < PotionReserve
-                       && TownChores.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > Shop.LootRoom);
-        }
-
-        // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block
-        // again). A trip to town to sell only once the inventory is really full.
-        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique;
-        if (!fits && valuable && TownChores.Fits(inventory.Items, width, height))
-            return true;
-
-        // A valuable item with no room for it: to town to sell (by town portal), once in a while.
-        if (!fits && valuable
-            && !Retreating && (DateTime.UtcNow > _nextSellingTrip || NoPotions) && TownPortals() > 0)
-        {
-            _nextSellingTrip = DateTime.UtcNow.AddMinutes(5);
-            // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
-            // errand, began the quest over: the waypoint, the level explored again from its first room).
-            if (SellingTrip($"No room for the {item.Quality} {item.Class}"))
-                return TownChores.FitsKeepingReserve(reader.ReadInventory().Items, width, height)
-                       || (width * height <= 2 && TownChores.Fits(reader.ReadInventory().Items, width, height));
-            throw new NeedTown($"No room for the {item.Quality} {item.Class}: to town to sell.");
-        }
-
-        return fits;
-    }
-
-    // Potions carried in the inventory besides the belt, at most.
-    private const int PotionReserve = 11;
-    private DateTime _nextSellingTrip = DateTime.MinValue;
+    // What the bot picks up (the golden IsWanted tests ask it): the LootCollector's.
+    private bool IsWanted(Item item, MainPlayer player, Inventory inventory) => Loot.IsWanted(item, player, inventory);
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
-    public HashSet<ItemId> QuestItems { get; } = [];
+    public HashSet<ItemId> QuestItems => Loot.QuestItems;
 
     /// <summary>
     /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
     /// up: a quest item left lying is lost with the game.
     /// </summary>
-    public void RecoverQuestItems()
-    {
-        var lying = reader.ReadInventory().Items
-            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
-            .OrderBy(i => Player().Position.DistanceTo(i.Position))
-            .ToList();
-        foreach (var item in lying.Take(3))
-        {
-            Log($"The {item.Class} lies at {item.Position}: picking it up.");
-            QuestItems.Add(item.Class);
-            if (Player().Position.DistanceTo(item.Position) > 3)
-                WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
-            PickUpNearby(6);
-        }
-    }
+    public void RecoverQuestItems() => Loot.RecoverQuestItems();
 
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
-    public void PickUpNearby(int range = 15)
-    {
-        // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
-        range = Math.Max(range, PickupReach);
-        for (var picked = 0; picked < 12; picked++)
-        {
-            var player = Player();
-            // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
-            // the items after it.
-            DrinkIfNeeded(player);
-            if (!Retreating && Enemies(player.Position, 10).Any(m => !IsImmune(player, m)))
-                return;
-            var inventory = reader.ReadInventory();
-            var item = inventory.Items
-                .Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range)
-                .Where(i => QuestItems.Contains(i.Class) || IsWanted(i, player, inventory))
-                // Quest items first (loot picked up before Khalim's Flail took its room).
-                .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
-                .ThenBy(i => player.Position.DistanceTo(i.Position))
-                .FirstOrDefault();
-            if (item is null)
-                return;
-
-            var step = Step;
-            if (player.Position.DistanceTo(item.Position) > 3)
-                WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
-            Step = $"{step} (picking up {item.Class})";
-            if (QuestItems.Contains(item.Class) || item.IsQuestItem)
-                MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem);
-
-            // The item clicked through the game's memory (see ClickTargets).
-            var clicked = Clicks.Click("Item", UnitType.Item, item.Id, item.Position, null, (0, -5));
-
-            // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
-            if (!clicked && item.Class == ItemId.Gold)
-            {
-                Aim(Player().Position, item.Position, 5);
-                input.LeftClick();
-                clicked = true;
-            }
-
-            var deadline = DateTime.UtcNow.AddSeconds(2);
-            while (clicked && DateTime.UtcNow < deadline && reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
-                Clock.Sleep(TimeSpan.FromMilliseconds(100), "PickUpNearby");
-            Step = step;
-            if (!clicked || reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
-            {
-                // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
-                _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
-                if (clicked && _pickTries[item.Id] < 3)
-                    continue;
-                // (A quest item is tried again on the next pick up, never given up on.)
-                if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
-                    _unreachableItems.Add(item.Id);
-                else
-                {
-                    _pickTries.Remove(item.Id);
-                    Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
-                    return;
-                }
-                Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
-            }
-            else
-                Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "")}{item.Class}.");
-        }
-    }
+    public void PickUpNearby(int range = 15) => Loot.PickUpNearby(range);
 }

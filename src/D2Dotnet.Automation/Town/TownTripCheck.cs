@@ -1,0 +1,143 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 33 of docs/architecture.md: the trips to town that the pick-up and the walk start, moved verbatim with their
+// comments from the SampleBot: the selling trip IsWanted made for a valuable item with no room (Bot.Loot.cs, with its
+// _nextSellingTrip, and Bot.Retreat.cs's SellingTrip), now asked by the LootCollector at the same moment, when the pure
+// DefaultPickupPolicy says NeedsRoom; the repairs trip of an exploring walk (Bot.Navigation.cs's RepairTripIfDue, with
+// _nextRepairTrip) and the trip for something broken (Bot.Retreat.cs's GoRepairWhenBroken, with _nextBrokenCheck and
+// _brokenSentToTown). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+// The selling visit and the gold a repair needs are still the SampleBot's (the seam ILegacyInteraction).
+
+/// <summary>
+/// The trips to town that something seen on the way starts: to sell when a valuable find has no room, for repairs when
+/// her gear is nearly or quite broken. Each throws the <see cref="NeedTownException"/> when the trip is the activity's
+/// to make, or goes and comes back itself (the selling trip, by town portal).
+/// </summary>
+public sealed partial class TownTripCheck
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _navigation;
+    private readonly ILegacyInteraction _legacy;
+    private readonly GameReader _reader;
+    private readonly ITownPortalTrips _portals;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    private DateTime _nextSellingTrip = DateTime.MinValue;
+    private DateTime _nextRepairTrip = DateTime.MinValue;
+    private DateTime _nextBrokenCheck = DateTime.MinValue;
+    private readonly HashSet<UnitId> _brokenSentToTown = [];
+
+    /// <summary>The town trips, by town portal through <paramref name="portals"/>.</summary>
+    /// <param name="movement">Her read.</param>
+    /// <param name="navigation">The act's map (its town) and the retreat.</param>
+    /// <param name="legacy">The no-potion rule, the selling visit and the gold for repairs.</param>
+    /// <param name="reader">What she carries and wears.</param>
+    /// <param name="portals">The portal home and back.</param>
+    /// <param name="clock">The times between trips.</param>
+    /// <param name="logger">The log lines.</param>
+    public TownTripCheck(ILegacyMovement movement, ILegacyNavigation navigation, ILegacyInteraction legacy, GameReader reader,
+        ITownPortalTrips portals, IGameClock clock, ILogger<TownTripCheck>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(portals);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_movement, _navigation, _legacy, _reader, _portals, _clock) = (movement, navigation, legacy, reader, portals, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    private AreaId Town => _navigation.Act.Levels.First(l => l.Id.IsTown()).Id;
+
+    /// <summary>
+    /// A valuable item with no room for it (the pick-up's NeedsRoom): to town to sell by town portal and back, once in
+    /// a while. True when she is back and the item fits now; false when no trip is due (the item is left); throws the
+    /// <see cref="NeedTownException"/> when she could not go and come back by the portal.
+    /// </summary>
+    public bool NoRoomFor(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+        // A valuable item with no room for it: to town to sell (by town portal), once in a while.
+        if (!_navigation.Retreating && (Now() > _nextSellingTrip || _legacy.NoPotions) && _portals.ScrollsCarried() > 0)
+        {
+            _nextSellingTrip = Now().AddMinutes(5);
+            // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
+            // errand, began the quest over: the waypoint, the level explored again from its first room).
+            if (SellingTrip($"No room for the {item.Quality} {item.Class}"))
+                return InventoryRoom.FitsKeepingReserve(_reader.ReadInventory().Items, width, height)
+                       || (width * height <= 2 && InventoryRoom.Fits(_reader.ReadInventory().Items, width, height));
+            throw new NeedTownException($"No room for the {item.Quality} {item.Class}: to town to sell.");
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// By town portal to town, the loot sold (see TownChores.SellingVisit), and back through the same portal. True when
+    /// she is back where she was; false when she did not get to town (nothing changed). Stuck in town (the portal back
+    /// failed): a town errand, so the quest goes on from town.
+    /// </summary>
+    public bool SellingTrip(string why)
+    {
+        var area = _movement.Player().Area;
+        Log(_logger, $"{why}: to town to sell, and back by the portal.");
+        if (area == Town || !_portals.TownPortalHome($"{why}: to sell"))
+            return false;
+        _legacy.SellingVisit();
+        if (!_portals.TakePortalBack(area))
+            throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
+        Log(_logger, $"Back in {area} after selling: picking up on.");
+        return true;
+    }
+
+    /// <summary>To town for repairs when her gear is nearly broken and the gold is there (throws the NeedTown).</summary>
+    public void RepairTripIfDue()
+    {
+        // (Moved from ExploreLevel, verbatim.)
+        // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
+        if (_reader.ReadInventory().LowestDurability() < 0.15 && !_navigation.Retreating && Now() > _nextRepairTrip
+            && _reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && _legacy.RepairsAffordable())
+        {
+            _nextRepairTrip = Now().AddMinutes(10);
+            throw new NeedTownException($"Equipment is nearly broken ({_reader.ReadInventory().LowestDurability():P0} durability left): to town for repairs.");
+        }
+    }
+
+    /// <summary>
+    /// Something she wears broke (it does nothing until repaired): to town for the smith (throws the NeedTown), at most
+    /// every two minutes, once per item.
+    /// </summary>
+    // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
+    public void RepairWhenBroken(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (Now() < _nextBrokenCheck || _navigation.Retreating || player.Area.IsTown() || _portals.ScrollsCarried() == 0)
+            return;
+        _nextBrokenCheck = Now().AddSeconds(10);
+        if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
+            || !_legacy.RepairsAffordable())
+            return;
+        // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
+        // five times; the town visit wears another instead, or she goes on without it.)
+        if (!_brokenSentToTown.Add(broken.Id))
+            return;
+        _nextBrokenCheck = Now().AddMinutes(2);
+        throw new NeedTownException($"Her {broken.Class} is broken: to town to repair it.");
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

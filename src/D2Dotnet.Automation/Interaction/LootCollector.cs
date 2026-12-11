@@ -1,0 +1,195 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Interaction;
+
+// Stage 33 of docs/architecture.md: the SampleBot's pick-up (Bot.Loot.cs): PickUpNearby, RecoverQuestItems, IgnoreItem
+// and QuestItems, with the items left for good (_unreachableItems, Ignored here) and the tries at each (_pickTries),
+// moved verbatim with their comments. Bot.IsWanted is the IPickupPolicy (DefaultPickupPolicy, pure) and, when it says
+// NeedsRoom, the TownTripCheck's selling trip, asked at the same moment as the code did (IsWanted below). The walk is the
+// Walker's, the click through memory the seam's ClickUnit, the room made for a quest item and the immunities the seam's
+// (ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+
+/// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
+public sealed class LootCollector
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _navigation;
+    private readonly ILegacyInteraction _legacy;
+    private readonly Walker _walker;
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly IActivityReporter _reporter;
+    private readonly IPickupPolicy _policy;
+    private readonly TownTripCheck _trips;
+    private readonly ILogger _logger;
+
+    private readonly HashSet<UnitId> _unreachableItems = [];
+    private readonly Dictionary<UnitId, int> _pickTries = [];
+
+    /// <summary>A pick-up deciding with <paramref name="policy"/>, a valuable find with no room sent to <paramref name="trips"/>.</summary>
+    /// <param name="movement">Her read, the survival check, the level's grid, the monsters near, the aim.</param>
+    /// <param name="navigation">The retreat, the click on a unit and the failure.</param>
+    /// <param name="legacy">The immunities and the room made for a quest item.</param>
+    /// <param name="walker">The walk up to an item.</param>
+    /// <param name="reader">The items on the ground and carried, her mercenary.</param>
+    /// <param name="input">The plain click on gold.</param>
+    /// <param name="clock">The wait for an item to leave the ground.</param>
+    /// <param name="reporter">The step, for the panel.</param>
+    /// <param name="policy">What is picked up.</param>
+    /// <param name="trips">The selling trip for a valuable find with no room.</param>
+    /// <param name="logger">The log lines.</param>
+    public LootCollector(ILegacyMovement movement, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, GameReader reader,
+        IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
+        ILogger<LootCollector>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(trips);
+        (_movement, _navigation, _legacy, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (movement, navigation, legacy, walker, reader, input, clock, reporter, policy, trips);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
+    public int PickupReach { get; set; } = 15;
+
+    /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
+    public HashSet<ItemId> QuestItems { get; } = [];
+
+    /// <summary>The items left for good in this game (dropped for want of room, or never picked up after three tries).</summary>
+    public IReadOnlyCollection<UnitId> Ignored => _unreachableItems;
+
+    private MainPlayer Player() => _movement.Player();
+
+    private void Log(string line) => InteractionLog.Line(_logger, line);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    /// <summary>Leaves the item where it is: never picked up in this game (one dropped for want of room).</summary>
+    public void Ignore(UnitId id) => _unreachableItems.Add(id);
+
+    /// <summary>
+    /// True when <paramref name="item"/> on the ground is picked up: the policy's Take; its NeedsRoom (a valuable find
+    /// with no room) a selling trip when one is due, after which it is taken when it fits.
+    /// </summary>
+    public bool IsWanted(Item item, MainPlayer player, Inventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(inventory);
+        var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var decision = _policy.Decide(item, new PickupContext(player, inventory, mercenary));
+        return decision.Verdict switch
+        {
+            PickupVerdict.Take => true,
+            // (The selling trip IsWanted made at this moment: the TownTripCheck's.)
+            PickupVerdict.NeedsRoom => _trips.NoRoomFor(item),
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
+    /// up: a quest item left lying is lost with the game.
+    /// </summary>
+    public void RecoverQuestItems()
+    {
+        var lying = _reader.ReadInventory().Items
+            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
+            .OrderBy(i => Player().Position.DistanceTo(i.Position))
+            .ToList();
+        foreach (var item in lying.Take(3))
+        {
+            Log($"The {item.Class} lies at {item.Position}: picking it up.");
+            QuestItems.Add(item.Class);
+            if (Player().Position.DistanceTo(item.Position) > 3)
+                _walker.WalkTo(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false);
+            PickUpNearby(6);
+        }
+    }
+
+    /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
+    public void PickUpNearby(int range = 15)
+    {
+        // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
+        range = Math.Max(range, PickupReach);
+        for (var picked = 0; picked < 12; picked++)
+        {
+            var player = Player();
+            // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
+            // the items after it.
+            _movement.DrinkIfNeeded(player);
+            if (!_navigation.Retreating && _movement.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
+                return;
+            var inventory = _reader.ReadInventory();
+            var item = inventory.Items
+                .Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range)
+                .Where(i => QuestItems.Contains(i.Class) || IsWanted(i, player, inventory))
+                // Quest items first (loot picked up before Khalim's Flail took its room).
+                .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
+                .ThenBy(i => player.Position.DistanceTo(i.Position))
+                .FirstOrDefault();
+            if (item is null)
+                return;
+
+            var step = _reporter.Step;
+            if (player.Position.DistanceTo(item.Position) > 3)
+                _walker.WalkTo(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false);
+            _reporter.Step = $"{step} (picking up {item.Class})";
+            if (QuestItems.Contains(item.Class) || item.IsQuestItem)
+                _legacy.MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem);
+
+            // The item clicked through the game's memory (see ClickTargets).
+            var clicked = _navigation.ClickUnit("Item", UnitType.Item, item.Id, item.Position, null, (0, -5));
+
+            // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
+            if (!clicked && item.Class == ItemId.Gold)
+            {
+                _movement.Aim(Player().Position, item.Position, 5);
+                _input.LeftClick();
+                clicked = true;
+            }
+
+            var deadline = Now().AddSeconds(2);
+            while (clicked && Now() < deadline && _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
+                _clock.Sleep(TimeSpan.FromMilliseconds(100), "PickUpNearby");
+            _reporter.Step = step;
+            if (!clicked || _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
+            {
+                // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
+                _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
+                if (clicked && _pickTries[item.Id] < 3)
+                    continue;
+                // (A quest item is tried again on the next pick up, never given up on.)
+                if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
+                    _unreachableItems.Add(item.Id);
+                else
+                {
+                    _pickTries.Remove(item.Id);
+                    _navigation.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
+                    return;
+                }
+                _navigation.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
+            }
+            else
+                Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "")}{item.Class}.");
+        }
+    }
+}

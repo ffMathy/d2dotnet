@@ -81,7 +81,6 @@ internal sealed partial class Bot
     }
 
     private DateTime _lastRefill = DateTime.MinValue;
-    private DateTime _nextRepairTrip = DateTime.MinValue;
 
     // Moves potions from the inventory to the belt when the belt has room and no monster is near (every 20 s at most).
     private void RefillBeltWhenQuiet()

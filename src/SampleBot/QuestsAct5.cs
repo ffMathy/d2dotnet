@@ -429,14 +429,8 @@ internal static class TheEnd
 
         // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu). The portal leads to
         // Harrogath (measured: in town 4 s after the click), or to the character selection.
-        var deadline = DateTime.UtcNow.AddMinutes(6);
-        while (DateTime.UtcNow < deadline && !bot.Reader.IsInCharacterSelection()
-               && !(bot.Reader.IsInGame() && bot.Reader.ReadMainPlayer() is { Area: AreaId.Harrogath }))
-        {
-            Clock.Sleep(TimeSpan.FromMilliseconds(3000), "TheEnd.Enter");
-            if (!bot.Reader.IsInGame())
-                bot.Input.PressKey(0x1B);
-        }
+        // (Stage 33: the library's Interaction.Cinematics.)
+        bot.Cinematics.SkipEnd(TimeSpan.FromMinutes(6));
 
         var selection = bot.Reader.IsInCharacterSelection();
         Bot.Log(selection ? "The end: at the character selection."

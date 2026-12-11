@@ -54,23 +54,6 @@ internal sealed partial class Bot
     /// while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
     /// four minutes while the bot tried to walk on.
     /// </summary>
-    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(seconds);
-        var nextSkip = DateTime.UtcNow.AddSeconds(2);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (reader.ReadMainPlayer()?.Area == area || done?.Invoke() == true)
-                return true;
-            if (DateTime.UtcNow >= nextSkip && !reader.ReadMenus().NpcInteract && !reader.ReadMenus().LoadingScreen)
-            {
-                input.PressKey(0x20);
-                nextSkip = DateTime.UtcNow.AddSeconds(3);
-            }
-
-            Clock.Sleep(TimeSpan.FromMilliseconds(200), "WaitThroughCinematic");
-        }
-
-        return reader.ReadMainPlayer()?.Area == area;
-    }
+    // (Stage 33 of docs/architecture.md: moved verbatim to the library's Interaction.Cinematics; a forwarder until stage 69.)
+    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null) => Cinematics.WaitThroughCinematic(area, seconds, done);
 }

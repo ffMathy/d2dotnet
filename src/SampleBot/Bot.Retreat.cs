@@ -25,43 +25,12 @@ internal sealed partial class Bot
     /// <summary>True while an area is avoided (the character had to leave it twice in a row): the Retreat's (stage 26).</summary>
     public bool IsAvoided(AreaId area) => Retreater.IsAvoided(area);
 
-    /// <summary>
-    /// By town portal to town, the loot sold (see <see cref="TownChores.SellingVisit"/>), and back through the same
-    /// portal. True when she is back where she was; false when she did not get to town (nothing changed). Stuck in town
-    /// (the portal back failed): a town errand, so the quest goes on from town.
-    /// </summary>
-    private bool SellingTrip(string why)
-    {
-        var area = Player().Area;
-        Log($"{why}: to town to sell, and back by the portal.");
-        if (area == Town || !TownPortalHome($"{why}: to sell"))
-            return false;
-        new TownChores(this, NewUi(), Items).SellingVisit();
-        if (!TakePortalBack(area))
-            throw new NeedTown($"{why}: sold, but the portal back to {area} did not take her.");
-        Log($"Back in {area} after selling: picking up on.");
-        return true;
-    }
-
-    private DateTime _nextBrokenCheck = DateTime.MinValue;
-    private readonly HashSet<UnitId> _brokenSentToTown = [];
+    // (Stage 33 of docs/architecture.md: SellingTrip and GoRepairWhenBroken, with _nextBrokenCheck and _brokenSentToTown,
+    // moved verbatim to the library's Town.TownTripCheck; its one caller, IsWanted, is the LootCollector's, so SellingTrip's
+    // forwarder went; GoRepairWhenBroken forwards until stage 69.)
 
     // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
-    private void GoRepairWhenBroken(MainPlayer player)
-    {
-        if (DateTime.UtcNow < _nextBrokenCheck || Retreating || player.Area.IsTown() || TownPortals() == 0)
-            return;
-        _nextBrokenCheck = DateTime.UtcNow.AddSeconds(10);
-        if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
-            || !RepairsAffordable())
-            return;
-        // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
-        // five times; the town visit wears another instead, or she goes on without it.)
-        if (!_brokenSentToTown.Add(broken.Id))
-            return;
-        _nextBrokenCheck = DateTime.UtcNow.AddMinutes(2);
-        throw new NeedTown($"Her {broken.Class} is broken: to town to repair it.");
-    }
+    private void GoRepairWhenBroken(MainPlayer player) => TownTrips.RepairWhenBroken(player);
 
     // No more gold than when the smith last did not repair: a trip for repairs would fail the same way. Nor while gold
     // farming once he has not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold

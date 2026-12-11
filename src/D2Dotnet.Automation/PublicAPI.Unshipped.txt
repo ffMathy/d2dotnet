@@ -1569,3 +1569,103 @@ static D2Dotnet.Automation.Navigation.WaypointChoice.operator !=(D2Dotnet.Automa
 static D2Dotnet.Automation.Navigation.WaypointChoice.operator ==(D2Dotnet.Automation.Navigation.WaypointChoice left, D2Dotnet.Automation.Navigation.WaypointChoice right) -> bool
 ~override D2Dotnet.Automation.Navigation.WaypointChoice.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Navigation.WaypointChoice.ToString() -> string
+D2Dotnet.Automation.Interaction.Cinematics
+D2Dotnet.Automation.Interaction.Cinematics.Cinematics(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Interaction.Cinematics.SkipArrival() -> void
+D2Dotnet.Automation.Interaction.Cinematics.SkipEnd(System.TimeSpan limit) -> void
+D2Dotnet.Automation.Interaction.Cinematics.WaitThroughCinematic(D2Dotnet.AreaId area, int seconds = 300, System.Func<bool>? done = null) -> bool
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Decide(D2Dotnet.Game.Item! ground, D2Dotnet.Automation.Interaction.PickupContext! context) -> D2Dotnet.Automation.Interaction.PickupDecision
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.DefaultPickupPolicy(D2Dotnet.Automation.Migration.ILegacyInteraction! legacy) -> void
+D2Dotnet.Automation.Interaction.IPickupPolicy
+D2Dotnet.Automation.Interaction.IPickupPolicy.Decide(D2Dotnet.Game.Item! ground, D2Dotnet.Automation.Interaction.PickupContext! context) -> D2Dotnet.Automation.Interaction.PickupDecision
+D2Dotnet.Automation.Interaction.LootCollector
+D2Dotnet.Automation.Interaction.LootCollector.Ignore(D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.Interaction.LootCollector.Ignored.get -> System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.UnitId>!
+D2Dotnet.Automation.Interaction.LootCollector.IsWanted(D2Dotnet.Game.Item! item, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Inventory! inventory) -> bool
+D2Dotnet.Automation.Interaction.LootCollector.LootCollector(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! navigation, D2Dotnet.Automation.Migration.ILegacyInteraction! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Interaction.IPickupPolicy! policy, D2Dotnet.Automation.Town.TownTripCheck! trips, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.LootCollector!>? logger = null) -> void
+D2Dotnet.Automation.Interaction.LootCollector.PickUpNearby(int range = 15) -> void
+D2Dotnet.Automation.Interaction.LootCollector.PickupReach.get -> int
+D2Dotnet.Automation.Interaction.LootCollector.PickupReach.set -> void
+D2Dotnet.Automation.Interaction.LootCollector.QuestItems.get -> System.Collections.Generic.HashSet<D2Dotnet.ItemId>!
+D2Dotnet.Automation.Interaction.LootCollector.RecoverQuestItems() -> void
+D2Dotnet.Automation.Interaction.NpcInteractor
+D2Dotnet.Automation.Interaction.NpcInteractor.CloseDialog() -> void
+D2Dotnet.Automation.Interaction.NpcInteractor.NpcInteractor(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! navigation, D2Dotnet.Automation.Migration.ILegacyInteraction! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.Navigation.Traveler! traveler, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.NpcInteractor!>? logger = null) -> void
+D2Dotnet.Automation.Interaction.NpcInteractor.OpenDialog(D2Dotnet.MonsterId npc, bool speechIsEnough = false) -> bool
+D2Dotnet.Automation.Interaction.NpcInteractor.TalkTo(D2Dotnet.MonsterId npc, int speech = 2) -> bool
+D2Dotnet.Automation.Interaction.ObjectInteractor
+D2Dotnet.Automation.Interaction.ObjectInteractor.ObjectInteractor(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.ObjectInteractor!>? logger = null) -> void
+D2Dotnet.Automation.Interaction.ObjectInteractor.PresetPosition(D2Dotnet.ObjectId objectClass, D2Dotnet.AreaId? area = null) -> D2Dotnet.Point?
+D2Dotnet.Automation.Interaction.ObjectInteractor.UseObject(D2Dotnet.ObjectId objectClass, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> bool
+D2Dotnet.Automation.Interaction.PickupContext
+D2Dotnet.Automation.Interaction.PickupContext.<Clone>$() -> D2Dotnet.Automation.Interaction.PickupContext!
+D2Dotnet.Automation.Interaction.PickupContext.Deconstruct(out D2Dotnet.Game.MainPlayer! Player, out D2Dotnet.Game.Inventory! Inventory, out D2Dotnet.Game.Monster? Mercenary) -> void
+D2Dotnet.Automation.Interaction.PickupContext.Equals(D2Dotnet.Automation.Interaction.PickupContext? other) -> bool
+D2Dotnet.Automation.Interaction.PickupContext.Inventory.get -> D2Dotnet.Game.Inventory!
+D2Dotnet.Automation.Interaction.PickupContext.Inventory.init -> void
+D2Dotnet.Automation.Interaction.PickupContext.Mercenary.get -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Interaction.PickupContext.Mercenary.init -> void
+D2Dotnet.Automation.Interaction.PickupContext.PickupContext(D2Dotnet.Game.MainPlayer! Player, D2Dotnet.Game.Inventory! Inventory, D2Dotnet.Game.Monster? Mercenary) -> void
+D2Dotnet.Automation.Interaction.PickupContext.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Interaction.PickupContext.Player.init -> void
+D2Dotnet.Automation.Interaction.PickupDecision
+D2Dotnet.Automation.Interaction.PickupDecision.Deconstruct(out D2Dotnet.Automation.Interaction.PickupVerdict Verdict) -> void
+D2Dotnet.Automation.Interaction.PickupDecision.Equals(D2Dotnet.Automation.Interaction.PickupDecision other) -> bool
+D2Dotnet.Automation.Interaction.PickupDecision.PickupDecision() -> void
+D2Dotnet.Automation.Interaction.PickupDecision.PickupDecision(D2Dotnet.Automation.Interaction.PickupVerdict Verdict) -> void
+D2Dotnet.Automation.Interaction.PickupDecision.Verdict.get -> D2Dotnet.Automation.Interaction.PickupVerdict
+D2Dotnet.Automation.Interaction.PickupDecision.Verdict.init -> void
+D2Dotnet.Automation.Interaction.PickupVerdict
+D2Dotnet.Automation.Interaction.PickupVerdict.Leave = 0 -> D2Dotnet.Automation.Interaction.PickupVerdict
+D2Dotnet.Automation.Interaction.PickupVerdict.NeedsRoom = 2 -> D2Dotnet.Automation.Interaction.PickupVerdict
+D2Dotnet.Automation.Interaction.PickupVerdict.Take = 1 -> D2Dotnet.Automation.Interaction.PickupVerdict
+D2Dotnet.Automation.Interaction.ShrineUser
+D2Dotnet.Automation.Interaction.ShrineUser.ObjectReach.get -> int
+D2Dotnet.Automation.Interaction.ShrineUser.ObjectReach.set -> void
+D2Dotnet.Automation.Interaction.ShrineUser.ShrineReach.get -> int
+D2Dotnet.Automation.Interaction.ShrineUser.ShrineReach.set -> void
+D2Dotnet.Automation.Interaction.ShrineUser.ShrineUser(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! navigation, D2Dotnet.Automation.Interaction.ObjectInteractor! objects, D2Dotnet.Automation.Interaction.LootCollector! loot, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.ShrineUser!>? logger = null) -> void
+D2Dotnet.Automation.Interaction.ShrineUser.UseNearbyObjects(bool shrinesOnly = false) -> void
+D2Dotnet.Automation.Items.InventoryRoom
+D2Dotnet.Automation.Migration.ILegacyInteraction
+D2Dotnet.Automation.Migration.ILegacyInteraction.BeltLayout() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>!
+D2Dotnet.Automation.Migration.ILegacyInteraction.IsImmune(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Migration.ILegacyInteraction.IsLooseScroll(D2Dotnet.Game.Item! item, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried) -> bool
+D2Dotnet.Automation.Migration.ILegacyInteraction.IsWearable(D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Automation.Migration.ILegacyInteraction.IsWorthPickingUp(D2Dotnet.Game.Item! item, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped, int totalGold, D2Dotnet.Game.Monster? mercenary, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! mercenaryWears) -> bool
+D2Dotnet.Automation.Migration.ILegacyInteraction.MakeRoomFor(int width, int height, bool dropKept) -> void
+D2Dotnet.Automation.Migration.ILegacyInteraction.NoPotions.get -> bool
+D2Dotnet.Automation.Migration.ILegacyInteraction.Proof(string! moment) -> void
+D2Dotnet.Automation.Migration.ILegacyInteraction.RepairsAffordable() -> bool
+D2Dotnet.Automation.Migration.ILegacyInteraction.SellingVisit() -> void
+D2Dotnet.Automation.Town.TownTripCheck
+D2Dotnet.Automation.Town.TownTripCheck.NoRoomFor(D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Automation.Town.TownTripCheck.RepairTripIfDue() -> void
+D2Dotnet.Automation.Town.TownTripCheck.RepairWhenBroken(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Town.TownTripCheck.SellingTrip(string! why) -> bool
+D2Dotnet.Automation.Town.TownTripCheck.TownTripCheck(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! navigation, D2Dotnet.Automation.Migration.ILegacyInteraction! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.ITownPortalTrips! portals, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownTripCheck!>? logger = null) -> void
+const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.PotionReserve = 11 -> int
+const D2Dotnet.Automation.Items.InventoryRoom.LootRoom = 12 -> int
+const D2Dotnet.Automation.Items.InventoryRoom.ReserveHeight = 4 -> int
+const D2Dotnet.Automation.Items.InventoryRoom.ReserveWidth = 2 -> int
+override D2Dotnet.Automation.Interaction.PickupContext.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.PickupContext.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.PickupContext.ToString() -> string!
+override D2Dotnet.Automation.Interaction.PickupDecision.GetHashCode() -> int
+static D2Dotnet.Automation.Interaction.PickupContext.operator !=(D2Dotnet.Automation.Interaction.PickupContext? left, D2Dotnet.Automation.Interaction.PickupContext? right) -> bool
+static D2Dotnet.Automation.Interaction.PickupContext.operator ==(D2Dotnet.Automation.Interaction.PickupContext? left, D2Dotnet.Automation.Interaction.PickupContext? right) -> bool
+static D2Dotnet.Automation.Interaction.PickupDecision.Leave.get -> D2Dotnet.Automation.Interaction.PickupDecision
+static D2Dotnet.Automation.Interaction.PickupDecision.NeedsRoom.get -> D2Dotnet.Automation.Interaction.PickupDecision
+static D2Dotnet.Automation.Interaction.PickupDecision.Of(bool take) -> D2Dotnet.Automation.Interaction.PickupDecision
+static D2Dotnet.Automation.Interaction.PickupDecision.Take.get -> D2Dotnet.Automation.Interaction.PickupDecision
+static D2Dotnet.Automation.Interaction.PickupDecision.operator !=(D2Dotnet.Automation.Interaction.PickupDecision left, D2Dotnet.Automation.Interaction.PickupDecision right) -> bool
+static D2Dotnet.Automation.Interaction.PickupDecision.operator ==(D2Dotnet.Automation.Interaction.PickupDecision left, D2Dotnet.Automation.Interaction.PickupDecision right) -> bool
+static D2Dotnet.Automation.Interaction.ShrineUser.Helps(D2Dotnet.Game.ShrineType shrine, D2Dotnet.Game.MainPlayer! player) -> bool
+static D2Dotnet.Automation.Items.InventoryRoom.Fits(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried, int width, int height) -> bool
+static D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(D2Dotnet.Game.Item! potion, D2Dotnet.Game.PotionType type) -> bool
+static D2Dotnet.Automation.Items.InventoryRoom.FitsKeepingReserve(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried, int width, int height) -> bool
+static D2Dotnet.Automation.Items.InventoryRoom.FreeCellsOf(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried) -> int
+static D2Dotnet.Automation.Items.InventoryRoom.HasReserve(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried) -> bool
+~override D2Dotnet.Automation.Interaction.PickupDecision.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Interaction.PickupDecision.ToString() -> string

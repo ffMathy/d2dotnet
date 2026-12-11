@@ -1,0 +1,145 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Interaction;
+
+// Stage 33 of docs/architecture.md: the SampleBot's Bot.IsWanted (Bot.Loot.cs; Bot.cs:3588-3662 before the split),
+// moved verbatim with its comments, without its side effect: a valuable item with no room for it is NeedsRoom, and the
+// selling trip it started there is the TownTripCheck's (LootCollector asks it at the same moment, Town.TownTripCheck).
+// What an item is worth, the loose scrolls, the belt's layout and the no-potion rule are still the SampleBot's (the seam
+// ILegacyInteraction).
+
+/// <summary>What the pick-up makes of an item on the ground.</summary>
+public enum PickupVerdict
+{
+    /// <summary>Left lying.</summary>
+    Leave,
+
+    /// <summary>Picked up.</summary>
+    Take,
+
+    /// <summary>Wanted (a valuable item), but there is no room for it: the town-trip check decides on a selling trip.</summary>
+    NeedsRoom,
+}
+
+/// <summary>What the pick-up makes of an item on the ground.</summary>
+/// <param name="Verdict">Left, taken, or wanted with no room for it.</param>
+public readonly record struct PickupDecision(PickupVerdict Verdict)
+{
+    /// <summary>Left lying.</summary>
+    public static PickupDecision Leave => new(PickupVerdict.Leave);
+
+    /// <summary>Picked up.</summary>
+    public static PickupDecision Take => new(PickupVerdict.Take);
+
+    /// <summary>Wanted, with no room for it.</summary>
+    public static PickupDecision NeedsRoom => new(PickupVerdict.NeedsRoom);
+
+    /// <summary>A decision of <paramref name="take"/>: picked up when true, else left.</summary>
+    public static PickupDecision Of(bool take) => take ? Take : Leave;
+}
+
+/// <summary>What the pick-up knows when it looks at an item: her, what she carries, her mercenary.</summary>
+/// <param name="Player">Her.</param>
+/// <param name="Inventory">What she carries, wears and has on the ground round her.</param>
+/// <param name="Mercenary">Her mercenary, when one is about.</param>
+public sealed record PickupContext(MainPlayer Player, Inventory Inventory, Monster? Mercenary);
+
+/// <summary>Pick it up off the ground? Pure: today's IsWanted (Bot.cs:3588-3662) without its side effect.
+/// NeedsRoom is returned, and the town-trip check decides on the selling trip.</summary>
+public interface IPickupPolicy
+{
+    /// <summary>What to make of <paramref name="ground"/>.</summary>
+    PickupDecision Decide(Item ground, PickupContext context);
+}
+
+/// <summary>
+/// The default pick-up: supplies, items worth selling or wearing, quest items; what does not fit in the inventory is
+/// left (gold and potions need no room: gold is counted, potions go to the belt first).
+/// </summary>
+public sealed class DefaultPickupPolicy : IPickupPolicy
+{
+    /// <summary>Potions carried in the inventory besides the belt, at most.</summary>
+    public const int PotionReserve = 11;
+
+    private readonly ILegacyInteraction _legacy;
+
+    /// <summary>A pick-up over the SampleBot's item rules (the seam).</summary>
+    public DefaultPickupPolicy(ILegacyInteraction legacy)
+    {
+        ArgumentNullException.ThrowIfNull(legacy);
+        _legacy = legacy;
+    }
+
+    /// <inheritdoc/>
+    // What the bot picks up: supplies, items worth selling or wearing (ItemRules), quest items; what does not fit in
+    // the inventory is left (gold and potions need no room: gold is counted, potions go to the belt first).
+    public PickupDecision Decide(Item ground, PickupContext context)
+    {
+        ArgumentNullException.ThrowIfNull(ground);
+        ArgumentNullException.ThrowIfNull(context);
+        var (item, player, inventory, mercenary) = (ground, context.Player, context.Inventory, context.Mercenary);
+        var noPotions = _legacy.NoPotions;
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        if (!_legacy.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
+            return PickupDecision.Leave;
+        if (item.Class == ItemId.Gold)
+            return PickupDecision.Take;
+        // (Gold farming: plain weapons and armour too, they sell.)
+        if (noPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && _legacy.IsWearable(item)
+            && InventoryRoom.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
+            return PickupDecision.Take;
+        if (_legacy.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory)))
+            return PickupDecision.Leave;
+        // Always a free 2 by 4 block left for a really big item; only such an item (2 by 3 or more) may take it (the
+        // next town visit makes it again, see TownChores.KeepReserve).
+        int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+        // (A small one, 2 cells or fewer, such as a charm: also when the block is already gone; it would not have been
+        // free for the next big item anyway. A small charm with 8 cells free sent her to town mid-Countess.)
+        var fits = InventoryRoom.FitsKeepingReserve(inventory.Items, width, height)
+                   || (width * height >= 6 && InventoryRoom.Fits(inventory.Items, width, height))
+                   || (width * height <= 2 && !InventoryRoom.HasReserve(inventory.Items)
+                       && InventoryRoom.Fits(inventory.Items, width, height));
+        if (item.IsPotion)
+        {
+            // Into the belt when it has room; else into the inventory only up to a reserve, and only where it fits.
+            var beltRoom = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
+            var carried = inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsPotion);
+            // A potion picked up goes into the belt by itself: into a column of its kind with room, else into an empty
+            // column. One is left lying when it would take a column beyond its kind's in the layout (Shop.BeltLayout):
+            // a belt all mana left nothing to heal with at the Countess, and a belt all healing left the mana potions
+            // in the inventory, none bought, the Chaos Sanctuary fought at 0 to 10% mana.
+            var kind = PotionType.Healing;
+            if (item.IsManaPotion)
+                kind = PotionType.Mana;
+            if (!item.IsRejuvenationPotion)
+            {
+                var belt = inventory.Belt;
+                var columns = Enumerable.Range(0, 4).Select(c => belt.Items.Where(i => i.Position.X % 4 == c).ToList()).ToList();
+                var ofKind = columns.Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], kind)).ToList();
+                var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
+                var emptyColumn = columns.Any(column => column.Count == 0);
+                if (!roomInKind && emptyColumn && ofKind.Count >= _legacy.BeltLayout().Count(t => t == kind))
+                    return PickupDecision.Leave;
+            }
+
+            return PickupDecision.Of((beltRoom > 0 && inventory.Belt.Items.Any(b => b.Class == item.Class))
+                   || (fits && !noPotions && carried < PotionReserve
+                       && InventoryRoom.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > InventoryRoom.LootRoom));
+        }
+
+        // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block
+        // again). A trip to town to sell only once the inventory is really full.
+        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique;
+        if (!fits && valuable && InventoryRoom.Fits(inventory.Items, width, height))
+            return PickupDecision.Take;
+
+        // A valuable item with no room for it: to town to sell (by town portal), once in a while (the TownTripCheck's).
+        if (!fits && valuable)
+            return PickupDecision.NeedsRoom;
+
+        return PickupDecision.Of(fits);
+    }
+}

@@ -1,0 +1,130 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Interaction;
+
+// Stage 33 of docs/architecture.md: the SampleBot's Bot.UseObject and PresetPosition (Bot.Objects.cs), moved verbatim
+// with their comments. The walk up to the object is the Walker's, the click through memory the seam's ClickUnit (the
+// ClickTargets of the Windows project at stage 69), the act's map, the retreat and the failure the seam's too. The doors,
+// warps, waypoints and town portals still reach it through their seams' UseObject (ILegacyNavigation, ILegacyTownPortal),
+// which the bot forwards here: the walk opens doors with it and this walks, so one of the two must be reached late, and
+// the seam is that until the composition root builds them (section 12.2, stage 33's departures).
+
+internal static partial class InteractionLog
+{
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    public static partial void Line(ILogger logger, string line);
+}
+
+/// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
+public sealed class ObjectInteractor
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _legacy;
+    private readonly Walker _walker;
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    /// <summary>Objects used through <paramref name="legacy"/>'s click.</summary>
+    /// <param name="movement">Her read, the survival check, the level's grid.</param>
+    /// <param name="legacy">The act's map, the retreat, the click on a unit and the failure.</param>
+    /// <param name="walker">The walk up to an object.</param>
+    /// <param name="reader">The objects in sight.</param>
+    /// <param name="data">The objects' selection boxes.</param>
+    /// <param name="clock">The wait for what the click should do.</param>
+    /// <param name="logger">The log lines.</param>
+    public ObjectInteractor(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
+        IGameClock clock, ILogger<ObjectInteractor>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_movement, _legacy, _walker, _reader, _data, _clock) = (movement, legacy, walker, reader, data, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    private MainPlayer Player() => _movement.Player();
+
+    private void Log(string line) => InteractionLog.Line(_logger, line);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    /// <summary>Where the player's level places an object (its first preset of that class), in world subtiles; null when it has none.</summary>
+    // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
+    public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => _legacy.Act[area ?? Player().Area].FindPreset(objectClass);
+
+    /// <summary>
+    /// Walks up to the nearest object of the class (it must be in sight), and clicks it once the game says it is under
+    /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
+    /// could not be clicked.
+    /// </summary>
+    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null)
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var player = Player();
+            _movement.DrinkIfNeeded(player);
+            // (That one object when asked: of two doors of a kind, the far one must not get the near one's clicks.)
+            if (_reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => player.Position.DistanceTo(o.Position)) is not { } target)
+            {
+                // Not in sight yet: walk to where the level places it, then look again.
+                if (attempt == 0 && PresetPosition(objectClass) is { } preset)
+                {
+                    _walker.WalkTo(_movement.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
+                        until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15));
+                    continue;
+                }
+
+                _legacy.Failure($"No {objectClass} in sight.");
+                return false;
+            }
+            if (attempt > 0)
+            {
+                // Something (an NPC, a monster) stood in front of it: come at it from another side.
+                var grid = _movement.GridHere();
+                var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
+                var side = sides[(attempt - 1) % sides.Length];
+                var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
+                _walker.WalkTo(grid, spot, arriveWithin: 1, fight: !_legacy.Retreating);
+            }
+            else if (player.Position.DistanceTo(target.Position) > 5)
+            {
+                // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
+                var grid = _movement.GridHere();
+                if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
+                    _walker.WalkTo(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating);
+                else if (player.Position.DistanceTo(target.Position) > 10)
+                    _walker.WalkTo(grid, target.Position, arriveWithin: 4, fight: !_legacy.Retreating);
+            }
+
+            // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
+            var box = _data.Objects.Find(target.Class)?.Selection;
+            if (_legacy.ClickUnit($"Object:{(int)target.Class}", UnitType.Object, target.Id, target.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -30)))
+            {
+                var deadline = Now().AddSeconds(4);
+                while (until is not null && !until() && Now() < deadline)
+                    _clock.Sleep(TimeSpan.FromMilliseconds(150), "UseObject");
+                if (until is null || until())
+                    return true;
+            }
+            else
+            {
+                Log($"The {target.Class} at {target.Position} was never under the cursor (try {attempt + 1}).");
+            }
+        }
+
+        return false;
+    }
+}

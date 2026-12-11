@@ -84,7 +84,8 @@ internal sealed partial class Bot : ILegacyNavigation
 
     bool ILegacyNavigation.Retreating => Retreating;
 
-    bool ILegacyNavigation.UseObject(ObjectId objectClass, Func<bool>? until, UnitId? only) => UseObject(objectClass, until, only);
+    // (Stage 33: the ObjectInteractor's; the walk opens doors with it and it walks, so the doors reach it late, here.)
+    bool ILegacyNavigation.UseObject(ObjectId objectClass, Func<bool>? until, UnitId? only) => Objects.UseObject(objectClass, until, only);
 
     bool ILegacyNavigation.ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback) =>
         Clicks.Click(key, type, id, position, dataPoint, fallback);
@@ -93,21 +94,13 @@ internal sealed partial class Bot : ILegacyNavigation
 
     void ILegacyNavigation.ClearAround() => ClearAround();
 
-    void ILegacyNavigation.CloseDialog() => CloseDialog();
+    // (Stage 33: the NpcInteractor's, which travels: the waypoints reach it late, here.)
+    void ILegacyNavigation.CloseDialog() => Npcs.CloseDialog();
 
     void ILegacyNavigation.Failure(string message) => Failure(message);
 
     void ILegacyNavigation.CheckMercenaryKind() => TownChores.CheckMercenaryKind(this);
 
-    void ILegacyNavigation.RepairTripIfDue()
-    {
-        // (Moved from ExploreLevel, verbatim: the repairs trip is the TownTripCheck's at stage 33.)
-        // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
-        if (LowestDurability() < 0.15 && !Retreating && DateTime.UtcNow > _nextRepairTrip
-            && reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && RepairsAffordable())
-        {
-            _nextRepairTrip = DateTime.UtcNow.AddMinutes(10);
-            throw new NeedTown($"Equipment is nearly broken ({LowestDurability():P0} durability left): to town for repairs.");
-        }
-    }
+    // (Stage 33: the TownTripCheck's, with _nextRepairTrip.)
+    void ILegacyNavigation.RepairTripIfDue() => TownTrips.RepairTripIfDue();
 }

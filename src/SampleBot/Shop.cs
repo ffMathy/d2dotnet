@@ -344,7 +344,7 @@ internal static class Shop
     private static bool IsScroll(ItemId item) => item is ItemId.ScrollOfTownPortal or ItemId.ScrollOfIdentify;
 
     /// <summary>Inventory cells kept free of bought potions for loot.</summary>
-    public const int LootRoom = 12;
+    public const int LootRoom = D2Dotnet.Automation.Items.InventoryRoom.LootRoom; // (stage 33: the library's)
 
     /// <summary>The rejuvenation potions to carry (no vendor sells them: made in the Horadric Cube).</summary>
     public const int Rejuvenations = 3;
@@ -458,8 +458,8 @@ internal static class Shop
     }
 
     /// <summary>True when the potion goes in a column of <paramref name="type"/> (rejuvenations count as healing).</summary>
-    public static bool FitsColumn(Item potion, PotionType type) =>
-        potion.IsPotionOf(type) || (type == PotionType.Healing && potion.IsRejuvenationPotion);
+    // (Stage 33: the library's Items.InventoryRoom; a forwarder until stage 69.)
+    public static bool FitsColumn(Item potion, PotionType type) => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(potion, type);
 
     private static bool BossAhead(Bot bot, QuestId quest, bool inItsAct) =>
         inItsAct && !bot.Reader.ReadQuests().GetValueOrDefault(quest).IsGoalMet();
