@@ -1736,3 +1736,101 @@ static D2Dotnet.Automation.Combat.HazardService.InFire(D2Dotnet.Point p, System.
 static D2Dotnet.Automation.World.MonsterQueries.AttackUsesMana(D2Dotnet.Game.MainPlayer! player) -> bool
 static D2Dotnet.Automation.World.MonsterQueries.InTheWay(D2Dotnet.Point from, D2Dotnet.Game.Monster! target, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! enemies) -> D2Dotnet.Game.Monster?
 static D2Dotnet.Automation.World.MonsterQueries.ShocksWhenHit(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.FightContext
+D2Dotnet.Automation.Combat.FightContext.FightContext(D2Dotnet.Automation.Combat.FightSession! session, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, System.Func<D2Dotnet.Maps.MapGrid!>! gridHere) -> void
+D2Dotnet.Automation.Combat.FightContext.Grid.get -> D2Dotnet.Maps.MapGrid!
+D2Dotnet.Automation.Combat.FightContext.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Combat.FightContext.Session.get -> D2Dotnet.Automation.Combat.FightSession!
+D2Dotnet.Automation.Combat.FightContext.Target.get -> D2Dotnet.Game.Monster!
+D2Dotnet.Automation.Combat.FightEngine
+D2Dotnet.Automation.Combat.FightEngine.Fight(D2Dotnet.Game.UnitId id, int seconds = 12) -> void
+D2Dotnet.Automation.Combat.FightEngine.FightEngine(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Combat.IFightTactic!>! tactics, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.FightEngine.Tactics.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Combat.IFightTactic!>!
+D2Dotnet.Automation.Combat.FightEngine.Tick(D2Dotnet.Automation.Combat.FightContext! context) -> (D2Dotnet.Automation.Combat.IFightTactic? By, D2Dotnet.Automation.Combat.TacticResult Result)
+D2Dotnet.Automation.Combat.FightSession
+D2Dotnet.Automation.Combat.FightSession.ApproachFailures.get -> int
+D2Dotnet.Automation.Combat.FightSession.ApproachFailures.set -> void
+D2Dotnet.Automation.Combat.FightSession.Attacks.get -> int
+D2Dotnet.Automation.Combat.FightSession.Attacks.set -> void
+D2Dotnet.Automation.Combat.FightSession.AttacksSeen.get -> int
+D2Dotnet.Automation.Combat.FightSession.AttacksSeen.set -> void
+D2Dotnet.Automation.Combat.FightSession.BeamDodges.get -> int
+D2Dotnet.Automation.Combat.FightSession.BeamDodges.set -> void
+D2Dotnet.Automation.Combat.FightSession.BossKites.get -> int
+D2Dotnet.Automation.Combat.FightSession.BossKites.set -> void
+D2Dotnet.Automation.Combat.FightSession.CastsWithoutDamage.get -> int
+D2Dotnet.Automation.Combat.FightSession.CastsWithoutDamage.set -> void
+D2Dotnet.Automation.Combat.FightSession.CurseHops.get -> int
+D2Dotnet.Automation.Combat.FightSession.CurseHops.set -> void
+D2Dotnet.Automation.Combat.FightSession.Deadline.get -> System.DateTime
+D2Dotnet.Automation.Combat.FightSession.Deadline.set -> void
+D2Dotnet.Automation.Combat.FightSession.DrainerKites.get -> int
+D2Dotnet.Automation.Combat.FightSession.DrainerKites.set -> void
+D2Dotnet.Automation.Combat.FightSession.FightSession(D2Dotnet.Game.UnitId id, D2Dotnet.Game.Monster? first, string! name, System.DateTime started, System.DateTime deadline) -> void
+D2Dotnet.Automation.Combat.FightSession.FireSteps.get -> int
+D2Dotnet.Automation.Combat.FightSession.FireSteps.set -> void
+D2Dotnet.Automation.Combat.FightSession.First.get -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Combat.FightSession.FirstCast.get -> double?
+D2Dotnet.Automation.Combat.FightSession.FirstCast.set -> void
+D2Dotnet.Automation.Combat.FightSession.Id.get -> D2Dotnet.Game.UnitId
+D2Dotnet.Automation.Combat.FightSession.KiteFrom.get -> D2Dotnet.Point?
+D2Dotnet.Automation.Combat.FightSession.KiteFrom.set -> void
+D2Dotnet.Automation.Combat.FightSession.Kites.get -> int
+D2Dotnet.Automation.Combat.FightSession.Kites.set -> void
+D2Dotnet.Automation.Combat.FightSession.LastAttackAt.get -> System.DateTime
+D2Dotnet.Automation.Combat.FightSession.LastAttackAt.set -> void
+D2Dotnet.Automation.Combat.FightSession.LastBeamDodge.get -> System.DateTime
+D2Dotnet.Automation.Combat.FightSession.LastBeamDodge.set -> void
+D2Dotnet.Automation.Combat.FightSession.LastKite.get -> System.DateTime
+D2Dotnet.Automation.Combat.FightSession.LastKite.set -> void
+D2Dotnet.Automation.Combat.FightSession.LastLife.get -> int
+D2Dotnet.Automation.Combat.FightSession.LastLife.set -> void
+D2Dotnet.Automation.Combat.FightSession.LightningDodges.get -> int
+D2Dotnet.Automation.Combat.FightSession.LightningDodges.set -> void
+D2Dotnet.Automation.Combat.FightSession.ModesSeen.get -> System.Collections.Generic.List<uint>!
+D2Dotnet.Automation.Combat.FightSession.MovesWithoutAttack.get -> int
+D2Dotnet.Automation.Combat.FightSession.MovesWithoutAttack.set -> void
+D2Dotnet.Automation.Combat.FightSession.Name.get -> string!
+D2Dotnet.Automation.Combat.FightSession.Notable.get -> bool
+D2Dotnet.Automation.Combat.FightSession.Notable.init -> void
+D2Dotnet.Automation.Combat.FightSession.Repositions.get -> int
+D2Dotnet.Automation.Combat.FightSession.Repositions.set -> void
+D2Dotnet.Automation.Combat.FightSession.ShockFrom.get -> D2Dotnet.Point?
+D2Dotnet.Automation.Combat.FightSession.ShockFrom.set -> void
+D2Dotnet.Automation.Combat.FightSession.ShockSteps.get -> int
+D2Dotnet.Automation.Combat.FightSession.ShockSteps.set -> void
+D2Dotnet.Automation.Combat.FightSession.Started.get -> System.DateTime
+D2Dotnet.Automation.Combat.FightSession.Started.set -> void
+D2Dotnet.Automation.Combat.IFightTactic
+D2Dotnet.Automation.Combat.IFightTactic.Order.get -> int
+D2Dotnet.Automation.Combat.IFightTactic.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
+D2Dotnet.Automation.Combat.TacticResult
+D2Dotnet.Automation.Combat.TacticResult.Deconstruct(out D2Dotnet.Automation.Combat.TacticVerdict Verdict, out string? Outcome) -> void
+D2Dotnet.Automation.Combat.TacticResult.Equals(D2Dotnet.Automation.Combat.TacticResult other) -> bool
+D2Dotnet.Automation.Combat.TacticResult.Outcome.get -> string?
+D2Dotnet.Automation.Combat.TacticResult.Outcome.init -> void
+D2Dotnet.Automation.Combat.TacticResult.TacticResult() -> void
+D2Dotnet.Automation.Combat.TacticResult.TacticResult(D2Dotnet.Automation.Combat.TacticVerdict Verdict, string? Outcome = null) -> void
+D2Dotnet.Automation.Combat.TacticResult.Verdict.get -> D2Dotnet.Automation.Combat.TacticVerdict
+D2Dotnet.Automation.Combat.TacticResult.Verdict.init -> void
+D2Dotnet.Automation.Combat.TacticVerdict
+D2Dotnet.Automation.Combat.TacticVerdict.End = 2 -> D2Dotnet.Automation.Combat.TacticVerdict
+D2Dotnet.Automation.Combat.TacticVerdict.Handled = 1 -> D2Dotnet.Automation.Combat.TacticVerdict
+D2Dotnet.Automation.Combat.TacticVerdict.Pass = 0 -> D2Dotnet.Automation.Combat.TacticVerdict
+D2Dotnet.Automation.Migration.ILegacyFight
+D2Dotnet.Automation.Migration.ILegacyFight.CanCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, bool fleeing) -> bool
+D2Dotnet.Automation.Migration.ILegacyFight.CheckMercenaryKind() -> void
+D2Dotnet.Automation.Migration.ILegacyFight.DrinkIfNeeded(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Migration.ILegacyFight.MoveTo(D2Dotnet.Point point) -> bool
+D2Dotnet.Automation.Migration.ILegacyFight.Proof(string! moment, bool log) -> void
+D2Dotnet.Automation.Migration.ILegacyFight.Screenshot(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacyFight.SelectedAttack.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Migration.ILegacyFight.TeleportTo(D2Dotnet.Point point, bool quick, bool fleeing) -> bool
+override D2Dotnet.Automation.Combat.TacticResult.GetHashCode() -> int
+static D2Dotnet.Automation.Combat.TacticResult.End(string! outcome) -> D2Dotnet.Automation.Combat.TacticResult
+static D2Dotnet.Automation.Combat.TacticResult.Handled.get -> D2Dotnet.Automation.Combat.TacticResult
+static D2Dotnet.Automation.Combat.TacticResult.Pass.get -> D2Dotnet.Automation.Combat.TacticResult
+static D2Dotnet.Automation.Combat.TacticResult.operator !=(D2Dotnet.Automation.Combat.TacticResult left, D2Dotnet.Automation.Combat.TacticResult right) -> bool
+static D2Dotnet.Automation.Combat.TacticResult.operator ==(D2Dotnet.Automation.Combat.TacticResult left, D2Dotnet.Automation.Combat.TacticResult right) -> bool
+~override D2Dotnet.Automation.Combat.TacticResult.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Combat.TacticResult.ToString() -> string

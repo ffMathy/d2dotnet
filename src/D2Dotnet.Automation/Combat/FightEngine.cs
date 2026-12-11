@@ -1,0 +1,193 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 35 of docs/architecture.md: the SampleBot's Bot.Fight (Bot.Fight.cs), moved verbatim with its comments: its
+// opening (the step, the reason, the picture of a notable one), the checks each tick that end the fight (no time left,
+// no attack, the target killed or lost), the survival check and the mercenary's kind at each tick, and its closing (the
+// give-up noted, the closing line). Each rule of the loop's body is an IFightTactic, run in Order: the first that handles
+// the tick ends it (the old continue), one that ends the fight gives its outcome (the old break). The loop's locals are
+// the FightSession's, the time the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's Fight
+// forwards here.
+
+/// <summary>Fights one monster: its tactics, in order, each tick, until it dies, leaves, or the time is up.</summary>
+public sealed class FightEngine
+{
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly MonsterQueries _monsters;
+    private readonly TargetBlacklist _blacklist;
+    private readonly ILegacyCombat _combat;
+    private readonly ILegacyFight _legacy;
+    private readonly IActivityReporter _reporter;
+    private readonly IGameClock _clock;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+
+    /// <summary>A fight run by <paramref name="tactics"/>, in their order.</summary>
+    /// <param name="reader">The target's reads, and its corpse.</param>
+    /// <param name="data">The super uniques' codes, for the log.</param>
+    /// <param name="monsters">The summoners (a notable fight).</param>
+    /// <param name="blacklist">The monsters given up on, and the kinds left alone in an area.</param>
+    /// <param name="combat">Her read and the grid here.</param>
+    /// <param name="legacy">The pictures, the survival check, the mercenary's kind and the skill used.</param>
+    /// <param name="reporter">The step and the reason on the panel.</param>
+    /// <param name="clock">The fight's times.</param>
+    /// <param name="tactics">The rules of the loop, run lowest <see cref="IFightTactic.Order"/> first.</param>
+    /// <param name="logger">The log lines.</param>
+    public FightEngine(GameReader reader, GameDatabase data, MonsterQueries monsters, TargetBlacklist blacklist, ILegacyCombat combat,
+        ILegacyFight legacy, IActivityReporter reporter, IGameClock clock, IEnumerable<IFightTactic> tactics, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(blacklist);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(tactics);
+        (_reader, _data, _monsters, _blacklist, _combat, _legacy, _reporter, _clock, _time) =
+            (reader, data, monsters, blacklist, combat, legacy, reporter, clock, clock.Time);
+        // (A stable sort: two of the same order keep the order they were given in.)
+        Tactics = tactics.OrderBy(t => t.Order).ToList();
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>The tactics, in the order they are asked.</summary>
+    public IReadOnlyList<IFightTactic> Tactics { get; }
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    private string Step
+    {
+        get => _reporter.Step;
+        set => _reporter.Step = value;
+    }
+
+    /// <summary>
+    /// Asks the tactics in order, until one handles the tick or ends the fight; the one that did and what it made of
+    /// the tick (none, and <see cref="TacticResult.Pass"/>, when all passed).
+    /// </summary>
+    public (IFightTactic? By, TacticResult Result) Tick(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        foreach (var tactic in Tactics)
+        {
+            var result = tactic.Try(context);
+            if (result.Verdict != TacticVerdict.Pass)
+                return (tactic, result);
+        }
+
+        return (null, TacticResult.Pass);
+    }
+
+    /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
+    public void Fight(UnitId id, int seconds = 12)
+    {
+        var started = Now();
+        var startMana = _combat.Player().GetStat(StatId.Mana) ?? 0;
+        int? startLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
+        var first = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id);
+        var name = first?.Class.ToString() ?? "?";
+        // Bosses, uniques, champions and summoners are pictured: the start, every 5 seconds, and the end.
+        var session = new FightSession(id, first, name, started, started.AddSeconds(seconds))
+        {
+            Notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || _monsters.IsSummoner(first)),
+        };
+        Step = $"fighting {name} {id.Value}";
+        using var reason = _reporter.Because(first is null ? "an enemy near"
+            : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
+              + $"{first.Position.DistanceTo(_combat.Player().Position):F0} away{(first.Position.DistanceTo(_combat.Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
+        if (session.Notable)
+        {
+            _legacy.Proof($"fighting {name}", log: true);
+            Log($"{name} {id.Value} is {first!.Type}{(first.SuperUniqueId is { } su ? $" {su} ({_data.SuperUniques.Find(su)?.Code})" : "")}, mods [{string.Join(", ", first.Mods)}].");
+        }
+        var nextPicture = Now().AddSeconds(5);
+        session.LastAttackAt = Now();
+        var loopStarts = (Now() - started).TotalMilliseconds; // after the picture of a notable one
+        string outcome;
+        while (true)
+        {
+            if (session.Notable && Now() >= nextPicture)
+            {
+                _legacy.Proof($"fighting {name}", log: false);
+                nextPicture = Now().AddSeconds(5);
+            }
+
+            if (Now() >= session.Deadline)
+            {
+                outcome = "gave up";
+                break;
+            }
+
+            // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
+            // swarm over a wall): given up for now, not stood at for the whole fight (30 s behind a tomb door; 14 s
+            // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
+            if (session.Attacks != session.AttacksSeen)
+                (session.AttacksSeen, session.LastAttackAt) = (session.Attacks, Now());
+            if (session.Attacks == 0 ? Now() - session.Started > TimeSpan.FromSeconds(4)
+                    : !session.Notable && Now() - session.LastAttackAt > TimeSpan.FromSeconds(4))
+            {
+                outcome = "no shot";
+                break;
+            }
+
+            var player = _combat.Player();
+            _legacy.DrinkIfNeeded(player);
+            if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
+                && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
+                session.ModesSeen.Add(now.Mode);
+            if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
+            {
+                outcome = _reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
+                break;
+            }
+
+            _legacy.CheckMercenaryKind();
+            var (_, result) = Tick(new FightContext(session, player, monster, _combat.GridHere));
+            if (result.Verdict == TacticVerdict.End)
+            {
+                outcome = result.Outcome ?? "gave up";
+                break;
+            }
+        }
+
+        var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
+        if (outcome is "gave up" or "no shot")
+        {
+            // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
+            _blacklist.GiveUp(id, TimeSpan.FromMinutes(1));
+            _legacy.Screenshot($"gave up on {name}");
+            if (first is not null && endLife >= (startLife ?? 100))
+            {
+                var key = (_combat.Player().Area, first.Class);
+                if (_blacklist.NoteUnhurt(key.Area, key.Class) == 3)
+                    Log($"{name}: given up on unhurt three times in {key.Item1}: left alone here until one is killed.");
+            }
+        }
+        // (One of the kind killed: it can be hit here after all.)
+        if (outcome == "killed" && first is not null)
+        {
+            _blacklist.NoteKilled(_combat.Player().Area, first.Class);
+        }
+        if (session.Notable)
+            _legacy.Proof($"{name} {outcome}", log: true);
+        Log($"{name} {id.Value}: {outcome} after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks"
+            + (session.FirstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
+            + (_legacy.SelectedAttack is { } used ? $" with {used}" : "") + ", " +
+            $"mana {startMana} -> {_combat.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
+            // (A river stalker's modes, to tell when it hides under water.)
+            + (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
+    }
+}
