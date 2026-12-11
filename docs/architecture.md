@@ -2147,6 +2147,48 @@ flowchart TB
     disagreement is logged as `Shadow survival: old=..., new=...`.
     *Working:* the old code acts. *Verify:* a full Act 1-2 run with no disagreement, a forced low-life (leave the
     game) and a mana-out wait among the cases.
+    *Done.* `D2Dotnet.Automation.Survival` holds `ISurvivalPolicy`, `DefaultSurvivalPolicy`, `SurvivalOptions` (with
+    `LifeByDifficulty`), `SurvivalContext` (+ `LifeReading`, `SurvivalTimers`) and `SurvivalDecision` (+
+    `SurvivalAction`: Continue, DrinkRejuvenation, DrinkHealing, DrinkMana, DrinkAntidote, DrinkThawing, WaitForMana,
+    Retreat, LeaveGame). The policy is DrinkIfNeeded's tree (Bot.Survival.cs) moved verbatim with its comments, each
+    read a context field, each drink or throw a decision; a drink the old code tried and that could fail (a
+    rejuvenation, an antidote, a thawing potion, one from the inventory) is decided by whether the context shows one to
+    drink; the gold farming branch (`FleeWithoutPotions`) is in it too. A decision carries what stage 25's actor needs
+    to keep the old state: `Need` (the potion asked for, which stamps the healing or mana time even with none to
+    drink), `BeltPotion` (the item, so its column; null: the inventory), `Emergency` (a rejuvenation as a way out:
+    stamps its time, clears the life seen) and `FleeToTown`. `SurvivalOptions` holds LeaveBelow 25/40/50, the 10 beside
+    her own portal in a boss's lair, 70 with an act boss and 60 with a super unique in a hit-and-run level, the fall of
+    20 within 2 s, the +20 curse margin, healing below 70 and mana below 30; the other numbers (1 s between potions,
+    3 s between rejuvenations, the ranges 10/12/15/20/25/30...) stay literals in the tree, as they were.
+    `AddD2Automation` registers `SurvivalOptions` and `ISurvivalPolicy` (a singleton: the policy holds no state; the
+    game scope of section 8 takes it when stage 40 makes profiles). In the SampleBot, `Bot` takes the policy (the
+    composition root's), `Bot.SurvivalShadow.cs` builds the context from the same reads (`SurvivalContextOf`: the
+    enemies within 30, her own portal only in a hit-and-run level, the life seen with this reading added as the tree
+    adds it) and evaluates it before the old tree runs (`DrinkByTheOldTree`, the old body, unchanged but for a note of
+    what it decided at each exit: `OldSurvival(...)`, and `throw Shadowed(new LowLife(...))`, which notes the throw and
+    returns the exception, so no catch was added); afterwards the two are compared on what they do, why, the potion
+    asked for, whether it is a way out and, for a plain potion, the belt column or the inventory; a disagreement is
+    logged as `Shadow survival: old=..., new=... (life, mana, monsters within 15, area)`, the same line at most once
+    every 5 s (all are counted). A policy that throws is logged and leaves the old tree alone. Departures, and why: the
+    poisoning bosses come from a delegate (`Func<MonsterId, bool>`, the game data's by the second constructor) and the
+    belt layout's surplus from a context delegate (`HealingSurplus`, the SampleBot's `Shop.Surplus`), because the belt
+    layout and the monster table have not moved; `SurvivalOptions.Melee` (section 6) is left to the stage that brings
+    the first melee profile (44), since no numbers for it exist yet; the old `ActBosses`/`DangerousCurses` tables stay
+    in the SampleBot beside the policy's own until stage 25 removes the old tree; the options are `init` records like
+    `ClockOptions`, so section 4.4's `Configure` example would set them with `with`. `DefaultSurvivalPolicyTests` pin
+    each branch (15 tests); `SurvivalShadowGoldenTests` runs the old tree with the policy beside it over every
+    recorded moment with her life at 100, 55, 33 and 18% and her mana at 100 and 3% (4488 checks with eight life and three mana levels agreed too; cut for time: each run takes about 0.17 s, the potions' waits real), steady, falling fast and poisoned and
+    cursed (a wait for mana is not run: 25 s of standing; an inventory drink is run with the inventory shown open),
+    asserts no disagreement and pins the policy's decisions in `Golden/Survival.txt` (1,496 checks in about 4 minutes: every one agreed; the recorded moments hold no Sorceress dry of mana, so no wait for mana came up). Built and unit-tested only, as this
+    run asked; no live run yet.
+    Deferred live check: a `--trail` Act 1-2 run (Den of Evil to the Summoner, a town visit, an act boss) with the
+    shadow on: no `Shadow survival:` line in the log, or each one explained and fixed at its root (a read between the
+    context and the old tree's own reads is the only expected source: a monster stepping into range in that instant);
+    a forced low life (stand her in a pack until she leaves the game: one "Life is at N% with M monsters about" and the
+    exit as before, no disagreement); a mana-out wait (a Sorceress emptied of mana potions with no monster near: "Mana
+    is at N% and no mana potion is left: waiting for it to come back.", no disagreement); potions drunk as before
+    (screenshots of a healing and a rejuvenation drunk mid-fight); the Idle and Slow lines unchanged against the
+    baseline (the shadow adds one read of the inventory and the monsters a check, under a millisecond).
 
 25. **Survival switch.** `SurvivalCheck` (the ~12 call sites unchanged) acts on the policy's decision through
     `PotionDrinker` (3992-4174 and `InventoryPanel.Drink` merged: one potion path), `TopUpMana` and `DrinkSpecial`.
