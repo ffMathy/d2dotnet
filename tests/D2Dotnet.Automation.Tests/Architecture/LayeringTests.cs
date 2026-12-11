@@ -8,8 +8,10 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// Activities, L5 Goals. A layer may use only its own layer and the layers below it, plus the cross-cutting namespaces
 /// (<c>Characters</c>, <c>Diagnostics</c>, <c>Persistence</c>), which themselves use nothing above L1. The migration
 /// seams (<c>D2Dotnet.Automation.Migration</c>, section 12.1) are the only exception: anything may use them while they
-/// last. The facts library (<c>src/D2Dotnet</c>) uses no automation namespace at all. Checked on the <c>using</c>
-/// directives of each file, by the namespace the file declares, as <c>NoRealInputTests</c> checks the input APIs.
+/// last. The facts library (the files of <c>src/D2Dotnet</c>, chosen by folder, not by namespace) uses no automation
+/// namespace at all. The consumers outside <c>D2Dotnet.Automation</c> (the Overlay, the DI extensions) may use any of
+/// it. Checked on the <c>using</c> directives of each file, by the namespace the file declares, as
+/// <c>NoRealInputTests</c> checks the input APIs.
 /// Report-only until stage 69.
 /// </summary>
 public sealed class LayeringTests(ITestOutputHelper output)
@@ -52,10 +54,13 @@ public sealed class LayeringTests(ITestOutputHelper output)
         ["Migration"] = Seam,
     };
 
+    // The facts library's project folder: its files may use no automation namespace.
+    private const string FactsProject = "D2Dotnet";
+
     // The project folders the rule reads. The automation ones appear from stage 7; until then only the facts library
     // has files to check.
     private static readonly string[] Projects =
-        ["D2Dotnet", "D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "D2Dotnet.Extensions.DependencyInjection", "D2Dotnet.Overlay"];
+        [FactsProject, "D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "D2Dotnet.Extensions.DependencyInjection", "D2Dotnet.Overlay"];
 
     private static readonly Regex NamespaceDeclaration = new(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
 
@@ -68,56 +73,76 @@ public sealed class LayeringTests(ITestOutputHelper output)
     {
         var offences = new List<string>();
         var checkedFiles = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (var file in ArchitectureRule.SourcesOf(Projects))
+        foreach (var project in Projects)
         {
-            var text = File.ReadAllText(file);
-            var declared = NamespaceDeclaration.Match(text);
-            if (!declared.Success)
-                continue;
-            var ns = declared.Groups[1].Value;
-            var shown = ArchitectureRule.Shown(file);
-            var usings = UsingDirective.Matches(text).Select(m => (Name: m.Groups[1].Value, Line: LineOf(text, m.Index))).ToList();
-
-            if (!IsAutomation(ns))
-            {
-                if (!ns.StartsWith("D2Dotnet", StringComparison.Ordinal))
-                    continue;
-                // The facts library depends on nothing: no automation namespace.
-                checkedFiles["facts (D2Dotnet)"] = checkedFiles.GetValueOrDefault("facts (D2Dotnet)") + 1;
-                foreach (var (name, line) in usings.Where(u => IsAutomation(u.Name)))
-                    offences.Add($"{shown}:{line}: the facts library ({ns}) uses {name}");
-                continue;
-            }
-
-            var part = PartOf(ns);
-            checkedFiles[part.Length == 0 ? "(root)" : part] = checkedFiles.GetValueOrDefault(part.Length == 0 ? "(root)" : part) + 1;
-            if (!Layers.TryGetValue(part, out var layer))
-            {
-                offences.Add($"{shown}: {ns} is no layer of the plan (section 3.2)");
-                continue;
-            }
-
-            if (layer == Seam)
-                continue;
-            foreach (var (name, line) in usings.Where(u => IsAutomation(u.Name)))
-            {
-                var usedPart = PartOf(name);
-                if (!Layers.TryGetValue(usedPart, out var used))
-                {
-                    offences.Add($"{shown}:{line}: uses {name}, no layer of the plan (section 3.2)");
-                    continue;
-                }
-
-                if (Allowed(layer, used))
-                    continue;
-                offences.Add($"{shown}:{line}: {Describe(part, layer)} uses {name} ({Describe(usedPart, used)})");
-            }
+            foreach (var file in ArchitectureRule.SourcesOf(project))
+                Check(project, ArchitectureRule.Shown(file), File.ReadAllText(file), offences, checkedFiles);
         }
 
         var summary = checkedFiles.Count == 0
             ? "no file to check"
             : string.Join(", ", checkedFiles.Select(c => $"{c.Value} file(s) in {c.Key}"));
         ArchitectureRule.Report(output, nameof(LayeringTests), Enforcing, summary, offences);
+    }
+
+    // A facts-library file and an Overlay file that both use the automation's diagnostics: only the first is an offence
+    // (the Overlay is a consumer of the automation, section 3.1).
+    [Fact]
+    public void The_facts_rule_is_chosen_by_project_not_by_namespace()
+    {
+        const string code = "using D2Dotnet.Automation.Diagnostics;\n\nnamespace D2Dotnet.Overlay;\n";
+        var offences = new List<string>();
+        var checkedFiles = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        Check("D2Dotnet.Overlay", "D2Dotnet.Overlay/OverlayForm.cs", code, offences, checkedFiles);
+        Assert.Empty(offences);
+        Check(FactsProject, "D2Dotnet/Probe.cs", code.Replace("D2Dotnet.Overlay;", "D2Dotnet.Memory;"), offences, checkedFiles);
+        Assert.Equal(["D2Dotnet/Probe.cs:1: the facts library (D2Dotnet.Memory) uses D2Dotnet.Automation.Diagnostics"], offences);
+    }
+
+    private static void Check(string project, string shown, string text, List<string> offences, SortedDictionary<string, int> checkedFiles)
+    {
+        var declared = NamespaceDeclaration.Match(text);
+        if (!declared.Success)
+            return;
+        var ns = declared.Groups[1].Value;
+        var usings = UsingDirective.Matches(text).Select(m => (Name: m.Groups[1].Value, Line: LineOf(text, m.Index))).ToList();
+
+        if (project == FactsProject)
+        {
+            // The facts library depends on nothing: no automation namespace.
+            checkedFiles["facts (D2Dotnet)"] = checkedFiles.GetValueOrDefault("facts (D2Dotnet)") + 1;
+            foreach (var (name, line) in usings.Where(u => IsAutomation(u.Name)))
+                offences.Add($"{shown}:{line}: the facts library ({ns}) uses {name}");
+            return;
+        }
+
+        // Outside the automation's namespaces (the Overlay, the DI extensions): a consumer, free to use any layer.
+        if (!IsAutomation(ns))
+            return;
+
+        var part = PartOf(ns);
+        checkedFiles[part.Length == 0 ? "(root)" : part] = checkedFiles.GetValueOrDefault(part.Length == 0 ? "(root)" : part) + 1;
+        if (!Layers.TryGetValue(part, out var layer))
+        {
+            offences.Add($"{shown}: {ns} is no layer of the plan (section 3.2)");
+            return;
+        }
+
+        if (layer == Seam)
+            return;
+        foreach (var (name, line) in usings.Where(u => IsAutomation(u.Name)))
+        {
+            var usedPart = PartOf(name);
+            if (!Layers.TryGetValue(usedPart, out var used))
+            {
+                offences.Add($"{shown}:{line}: uses {name}, no layer of the plan (section 3.2)");
+                continue;
+            }
+
+            if (Allowed(layer, used))
+                continue;
+            offences.Add($"{shown}:{line}: {Describe(part, layer)} uses {name} ({Describe(usedPart, used)})");
+        }
     }
 
     // A layer may use its own, the layers below, the cross-cutting namespaces and the seams; a cross-cutting namespace
