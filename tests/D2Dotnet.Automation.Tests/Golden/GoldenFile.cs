@@ -25,7 +25,7 @@ internal static class GoldenFile
         var path = Path.Combine(Folder, name + ".txt");
         if (Updating)
         {
-            File.WriteAllLines(path, lines);
+            File.WriteAllText(path, string.Concat(lines.Select(l => l + '\n'))); // (LF, as the repository keeps text)
             return;
         }
 
