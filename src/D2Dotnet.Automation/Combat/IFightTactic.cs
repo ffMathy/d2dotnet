@@ -150,6 +150,9 @@ public sealed class FightSession
 
     /// <summary>The target's animation modes seen, in order (a river stalker's, to tell when it hides under water).</summary>
     public List<uint> ModesSeen { get; } = [];
+
+    /// <summary>The curses cast on the target for its immunity, each once a fight (stage 43, <c>ImmuneTarget</c>).</summary>
+    public HashSet<SkillId> ImmunityCurses { get; } = [];
 }
 
 /// <summary>One tick of a fight: the fight, her and the target as read at it, and the grid here.</summary>

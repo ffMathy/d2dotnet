@@ -21,6 +21,13 @@ using D2Dotnet.Maps;
 // attack (ClassCombat) is the library's SkillTableAttack with the Sorceress's SorceressMeteorTactics (also the walk's
 // IPackOpener), what it borrows the seam ILegacyAttack, implemented below; Boss.Fight is the BossFighter with its
 // PlainBossTactic and PortalFirstBossTactic.
+//
+// Stage 43: the new roles. The attack swings through MeleeSwing for a melee build; the immune target asks the profile's
+// ImmunityPolicy (every built-in profile skips, as before); a ranged build's AvoidRetaliation, LineOfSight, Kite and
+// ClearLine are turned off for a melee or stationary build (ForCombatKinds), MoveIntoReach and LayTraps added for those
+// and for a trapper; CasterMeleeGiveUp only where melee is a fallback; the buffs (ProfileBuffs) and summons
+// (ProfileSummons) before a boss and in the walk's Buffs interjection. For the Fire Sorceress, a ranged build with no
+// buffs or summons, each passes or does nothing until Frozen Armor is turned on.
 internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 {
     private MonsterQueries? _monsterQueries;
@@ -43,7 +50,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     public HazardService Hazards => _hazards ??= new HazardService(reader, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<HazardService>(), ProfileProvider);
 
     /// <summary>Where she stands for a clear shot.</summary>
-    public RangedPositioning Positioning => _positioning ??= new RangedPositioning(Hazards, this);
+    public RangedPositioning Positioning => _positioning ??= new RangedPositioning(Hazards, this, MonsterQueries);
 
     /// <summary>The clear of the enemies near her.</summary>
     public AreaClearer Clearer => _clearer ??= new AreaClearer(MonsterQueries, Blacklist, new SummonersFirstSelector(MonsterQueries), this,
@@ -67,8 +74,23 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
         var motion = new MonsterMotionTracker(Clock.Time);
         _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, this, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
         return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion, _meteors,
-            new BotLogger<SkillTableAttack>(), ProfileProvider);
+            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, this, Caster, input, Clock));
     }
+
+    private SkillCast? _skillCast;
+    private ProfileBuffs? _buffs;
+    private ProfileSummons? _summons;
+
+    /// <summary>One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43).</summary>
+    public SkillCast SkillCast => _skillCast ??= new SkillCast(Caster, this, input, Clock);
+
+    /// <summary>Her profile's buffs, kept up (stage 43).</summary>
+    public IBuffStrategy Buffs => _buffs ??= new ProfileBuffs(this, this, SkillCast, Clock, BotDiagnostics.Reporter,
+        new BotLogger<ProfileBuffs>(), ProfileProvider);
+
+    /// <summary>Her profile's summons, kept up (stage 43).</summary>
+    public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, this, this, SkillCast, BotDiagnostics.Reporter,
+        new BotLogger<ProfileSummons>(), ProfileProvider);
 
     /// <summary>The Meteor at a pack where a teleport lands (ICombat.MeteorAt, moved).</summary>
     public IPackOpener PackOpener => (TableAttack.Tactics as IPackOpener) ?? new NoPackOpener();
@@ -80,21 +102,28 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     [
         new LightningDodge(Hazards),
         new FireStep(Hazards),
-        new ImmuneTarget(MonsterQueries),
+        new ImmuneTarget(MonsterQueries, new ProfileImmunityPolicy((player, skill) => CanCast(player, skill, false), ProfileProvider), SkillCast,
+            new BotLogger<ImmuneTarget>()),
         new CurseEvasion(MonsterQueries, Hazards, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
         new SummonerPriority(MonsterQueries, Blacklist, this),
         new BossKite(MonsterQueries, Movement, this, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
         new DiabloBeamDodge(Hazards, Vitals, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
-        new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()),
+        new ForCombatKinds(new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()), ProfileProvider,
+            ForCombatKinds.RangedKinds),
         new PressingAttacker(MonsterQueries, Combat, Clock),
         new DoorOnLine(reader, Doors),
-        new LineOfSight(MonsterQueries, Positioning, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<LineOfSight>()),
+        new ForCombatKinds(new LineOfSight(MonsterQueries, Positioning, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<LineOfSight>()),
+            ProfileProvider, ForCombatKinds.RangedKinds),
         new Approach(MonsterQueries, this, this, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
-        new Kite(MonsterQueries, Hazards, Flinches, Movement, this, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
+        new MoveIntoReach(Movement, this, BotDiagnostics.Reporter, new BotLogger<MoveIntoReach>(), ProfileProvider),
+        new ForCombatKinds(new Kite(MonsterQueries, Hazards, Flinches, Movement, this, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
+            ProfileProvider, ForCombatKinds.RangedKinds),
         new ArmsLengthAttacker(MonsterQueries, Combat, Clock),
-        new ClearLine(MonsterQueries, Positioning, Combat, this, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
+        new ForCombatKinds(new ClearLine(MonsterQueries, Positioning, Combat, this, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
+            ProfileProvider, ForCombatKinds.RangedKinds),
         new NoDamageReposition(MonsterQueries, this, BotDiagnostics.Reporter, Clock, new BotLogger<NoDamageReposition>()),
-        new CasterMeleeGiveUp(MonsterQueries, Combat, this, new BotLogger<CasterMeleeGiveUp>()),
+        new CasterMeleeGiveUp(MonsterQueries, Combat, this, new BotLogger<CasterMeleeGiveUp>(), ProfileProvider),
+        new LayTraps(reader, this, SkillCast, Clock, BotDiagnostics.Reporter, new BotLogger<LayTraps>(), ProfileProvider),
         new AttackTarget(Combat, BotDiagnostics.Reporter, Clock),
     ], new BotLogger<FightEngine>());
 
@@ -105,7 +134,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     [
         new PortalFirstBossTactic(reader, MonsterQueries, this, this, Walker, TownPortal, HitAndRun, new BotLogger<PortalFirstBossTactic>()),
         new PlainBossTactic(reader, MonsterQueries, this, this, Walker, new BotLogger<PlainBossTactic>()),
-    ]);
+    ], Buffs, Summons);
 
     // ---- ILegacyCombat ----
 

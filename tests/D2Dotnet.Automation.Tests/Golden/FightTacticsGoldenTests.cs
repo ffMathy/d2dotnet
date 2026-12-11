@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.World;
@@ -84,7 +85,7 @@ public sealed class FightTacticsGoldenTests
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
                     var (by, result) = engine.Tick(new FightContext(session, player, target, bot.GridHere));
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
-                              + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is KeptDoor ? nameof(DoorOnLine) : by.GetType().Name)} "
+                              + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is KeptDoor ? nameof(DoorOnLine) : by is ForCombatKinds gated ? gated.Inner.GetType().Name : by.GetType().Name)} "
                               + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
                               + (kept.Moves.Count > 0 ? $"; {string.Join(", ", kept.Moves)}" : "")
                               + (kept.Reporter.Step is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
@@ -165,16 +166,20 @@ public sealed class FightTacticsGoldenTests
                 new SummonerPriority(monsters, blacklist, of),
                 new BossKite(monsters, this, of, Reporter),
                 new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
-                new AvoidRetaliation(monsters, this, Reporter),
+                // (Stage 43: a ranged build's tactics gated by her style, MoveIntoReach and LayTraps beside them, as Bot.Fights
+                // has them; for the Fire Sorceress each gate lets its tactic through and the new ones pass.)
+                new ForCombatKinds(new AvoidRetaliation(monsters, this, Reporter), null, ForCombatKinds.RangedKinds),
                 new PressingAttacker(monsters, this, Clock),
                 new KeptDoor(new DoorOnLine(reader, of.Doors), of.Doors, Moves),
-                new LineOfSight(monsters, positioning, this, Reporter, hop),
+                new ForCombatKinds(new LineOfSight(monsters, positioning, this, Reporter, hop), null, ForCombatKinds.RangedKinds),
                 new Approach(monsters, of, this, this, Reporter, hop),
-                new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of, Reporter, Clock),
+                new MoveIntoReach(this, of, Reporter),
+                new ForCombatKinds(new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new ArmsLengthAttacker(monsters, this, Clock),
-                new ClearLine(monsters, positioning, this, this, Reporter, Clock),
+                new ForCombatKinds(new ClearLine(monsters, positioning, this, this, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new NoDamageReposition(monsters, this, Reporter, Clock),
                 new CasterMeleeGiveUp(monsters, this, of),
+                new LayTraps(reader, this, new SkillCast(new NoKeys(), new NoAim(), new RecordingGameInput(), Clock), Clock, Reporter),
                 new AttackTarget(this, Reporter, Clock),
             ]);
         }
@@ -255,6 +260,31 @@ public sealed class FightTacticsGoldenTests
                 return TeleportTo(request.To, request.Quick ?? request.Fleeing, request.Fleeing) ? MobilityKind.Blink : null;
             Moves.Add($"move to {request.To}{(request.CastTo is { } cast ? $" (cast to {cast})" : "")}{(request.Fleeing ? " fleeing" : "")}");
             return MobilityKind.Walk;
+        }
+    }
+    /// <summary>No skill on a key (stage 43's LayTraps casts nothing for the Fire Sorceress).</summary>
+    private sealed class NoKeys : ISkillCaster
+    {
+        public int? KeyFor(SkillId skill) => null;
+
+        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.NoKey;
+
+        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+    }
+
+    /// <summary>No aim (nothing is cast through it here).</summary>
+    private sealed class NoAim : ILegacyAttack
+    {
+        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => (0, 0);
+
+        public int AimHeightFor(Monster target) => 0;
+
+        public IDisposable? HoldHover(UnitId target) => null;
+
+        public double ManaCostOf(MainPlayer player, SkillId skill) => 0;
+
+        public void SkillKeyFailed(SkillId skill)
+        {
         }
     }
 }

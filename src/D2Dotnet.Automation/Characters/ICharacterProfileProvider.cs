@@ -18,7 +18,7 @@ public interface ICharacterProfileProvider
 
 /// <summary>
 /// The profiles registered (the built-in ones, then those given, a later one for a class replacing an earlier one), and
-/// <see cref="Profiles.Generic"/> for a class with none.
+/// <see cref="Profiles.Generic"/> for a class with none (<see cref="Profiles.GenericProfile"/> for a class the library has no name for).
 /// </summary>
 public sealed class CharacterProfileProvider : ICharacterProfileProvider
 {
@@ -50,5 +50,6 @@ public sealed class CharacterProfileProvider : ICharacterProfileProvider
     public CharacterProfile For(CharacterClass characterClass) =>
         _profiles.TryGetValue(characterClass, out var profile) ? profile
         : _generic.TryGetValue(characterClass, out var generic) ? generic
-        : Profiles.Generic(characterClass);
+        // (Stage 43: a class value the library has no name for, one a future patch adds, plays the GenericProfile.)
+        : Profiles.GenericProfile(characterClass);
 }

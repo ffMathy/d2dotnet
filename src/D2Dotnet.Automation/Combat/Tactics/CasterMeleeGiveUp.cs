@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -9,7 +10,8 @@ namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of docs/architecture.md: the staff past Normal, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the difficulty is the act's as last generated (the bot's _act), the
-// melee the IAttackStrategy's.
+// melee the IAttackStrategy's. Stage 43: only for a build whose melee is a fallback (CombatStyle.MeleeIsFallback, section
+// 6.3), so it can no longer gut a melee build; every built-in profile's is, so nothing changes for them.
 
 /// <summary>Past Normal, no skill of hers hurts the target and others are about: not with the staff among them.</summary>
 public sealed class CasterMeleeGiveUp : IFightTactic
@@ -18,14 +20,18 @@ public sealed class CasterMeleeGiveUp : IFightTactic
     private readonly IAttackStrategy _attack;
     private readonly ILegacyCombat _combat;
     private readonly ILogger _logger;
+    private readonly ICharacterProfileProvider _profiles;
 
     /// <summary>Leaves a target only the staff would hurt, past Normal, among others.</summary>
     /// <param name="monsters">The others about.</param>
     /// <param name="attack">Whether the attack would be the staff.</param>
     /// <param name="combat">The act's difficulty.</param>
     /// <param name="logger">The log lines.</param>
-    public CasterMeleeGiveUp(MonsterQueries monsters, IAttackStrategy attack, ILegacyCombat combat, ILogger? logger = null)
+    /// <param name="profiles">Whether her melee is a fallback (the built-in profiles when none is given).</param>
+    public CasterMeleeGiveUp(MonsterQueries monsters, IAttackStrategy attack, ILegacyCombat combat, ILogger? logger = null,
+        ICharacterProfileProvider? profiles = null)
     {
+        _profiles = profiles ?? CharacterProfileProvider.Default;
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(attack);
         ArgumentNullException.ThrowIfNull(combat);
@@ -43,6 +49,8 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         var (id, name) = (session.Id, session.Name);
+        if (!_profiles.For(player).Style.MeleeIsFallback)
+            return TacticResult.Pass;
         // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
         // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
         // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.

@@ -1,0 +1,73 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 43 of docs/architecture.md, section 6.5: the Buffs interjection. At each step of a walk it asks whether one of
+// her buffs is missing (it lapsed, or she arrived in an area without it) or one of her summons is down with no enemy
+// near, and puts them back. After the fight on the way (100), before the pick-up (200): a buff is worth more than an
+// item. A build without buffs or summons (every built-in one before Frozen Armor) is never interrupted.
+
+/// <summary>Puts her buffs back on, and her summons back up, at a step of a walk.</summary>
+public sealed class BuffInterjection : IInterjection
+{
+    private readonly IBuffStrategy _buffs;
+    private readonly ISummonStrategy? _summons;
+    private readonly ILegacyCombat _combat;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private AreaId? _area;
+    private bool _arrived;
+
+    /// <summary>Keeps <paramref name="buffs"/> and <paramref name="summons"/> up.</summary>
+    /// <param name="buffs">Her buffs.</param>
+    /// <param name="summons">Her summons (none: only the buffs).</param>
+    /// <param name="combat">Her read.</param>
+    /// <param name="clock">The slow line's times.</param>
+    /// <param name="logger">The log lines.</param>
+    public BuffInterjection(IBuffStrategy buffs, ISummonStrategy? summons, ILegacyCombat combat, IGameClock clock, ILogger<BuffInterjection>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(buffs);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_buffs, _summons, _combat, _time) = (buffs, summons, combat, clock.Time);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Priority => 150;
+
+    /// <summary>The moment the next run is at: her arrival in an area since the last one, else a buff that lapsed.</summary>
+    public BuffMoment Moment => _arrived ? BuffMoment.Arrival : BuffMoment.Lapsed;
+
+    /// <inheritdoc/>
+    public bool Wants(InterjectionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = _combat.Player();
+        if (_area != player.Area)
+            (_area, _arrived) = (player.Area, true);
+        var wants = _buffs.Wants(player) || _summons?.Wants(player, BuffMoment.Lapsed) == true;
+        // (Nothing missing on arrival: a later lapse is a lapse.)
+        if (!wants)
+            _arrived = false;
+        return wants;
+    }
+
+    /// <inheritdoc/>
+    public void Run(InterjectionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var moment = Moment;
+        _arrived = false;
+        using (new SlowTimer(_time, _logger, "putting her buffs back on"))
+        {
+            _buffs.KeepUp(moment);
+            _summons?.Maintain(moment);
+        }
+    }
+}

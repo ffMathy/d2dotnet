@@ -1,0 +1,83 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 43 of docs/architecture.md, section 6.3: a melee build walks into the reach of a swing (MeleePositioning), a
+// stationary one (the Hammerdin) to where the target is on the hammers' first turn, in the open (HammerPositioning).
+// Where a ranged build's LineOfSight and Approach stand, for the kinds they are turned off for. New: no melee or
+// stationary build has played live (stage 44 proves it on the Paladin).
+
+/// <summary>A melee or stationary build out of reach of the target: walks to the spot its positioning gives.</summary>
+public sealed class MoveIntoReach : IFightTactic
+{
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly MeleePositioning _melee;
+    private readonly HammerPositioning _hammers;
+    private readonly IMovement _movement;
+    private readonly ILegacyCombat _combat;
+    private readonly IActivityReporter _reporter;
+    private readonly ILogger _logger;
+
+    /// <summary>Walks through <paramref name="movement"/> to the spot of her style's positioning.</summary>
+    /// <param name="movement">The walk (or a hop, the movement's choice).</param>
+    /// <param name="combat">Her read after the walk.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her style (the built-in profiles when none is given).</param>
+    public MoveIntoReach(IMovement movement, ILegacyCombat combat, IActivityReporter reporter, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_movement, _combat, _reporter) = (movement, combat, reporter);
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+        _melee = new MeleePositioning(_profiles);
+        _hammers = new HammerPositioning();
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 1250;
+
+    /// <summary>The positioning of <paramref name="kind"/>: melee or the hammers' (null for the others: a ranged build's tactics place her).</summary>
+    public IPositioning? PositioningFor(CombatKind kind) => kind switch
+    {
+        CombatKind.Melee => _melee,
+        CombatKind.Stationary => _hammers,
+        _ => null,
+    };
+
+    /// <inheritdoc/>
+    public TacticResult Try(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (PositioningFor(_profiles.For(context.Player).Style.Kind) is not { } positioning)
+            return TacticResult.Pass;
+        var (player, target, session) = (context.Player, context.Target, context.Session);
+        if (positioning.HasShot(player, target, context.Grid))
+            return TacticResult.Pass;
+        if (positioning.SpotToAttackFrom(player, target, context.Grid) is not { } spot || spot == player.Position)
+        {
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: no place in reach of it to stand ({player.Position.DistanceTo(target.Position):F0} away): giving it up.");
+            return TacticResult.End("no shot");
+        }
+
+        _reporter.Step = $"walking into reach of the {session.Name}";
+        var before = player.Position;
+        _movement.MoveTo(spot);
+        // Not a step nearer, twice: given up (as Approach does).
+        if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
+        {
+            CombatLog.Line(_logger, $"Could not get into reach of {session.Name} ({_combat.Player().Position.DistanceTo(target.Position):F0} away): giving it up.");
+            return TacticResult.End("no shot");
+        }
+
+        session.MovesWithoutAttack++;
+        return TacticResult.Handled;
+    }
+}

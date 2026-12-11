@@ -140,14 +140,17 @@ public sealed record Monster
     /// A player summon: druid summons and spirits, necromancer golems and skeletons, valkyrie, shadows, and the
     /// Warlock's demons (Summon Goatman, Summon Tainted, Summon Defiler: skills.txt's <c>summon</c> column names
     /// monstats.txt's <c>wargoatman</c>, <c>warbighead</c> and its Defiler). A monster the Warlock binds (Bind Demon)
-    /// keeps its own class and is not told apart here.
+    /// keeps its own class and is not told apart here. An Assassin's traps (Wake of Fire, the sentries, Wake of Inferno)
+    /// are hers too, never targets.
     /// </summary>
     public bool IsPet => Class is MonsterId.DruHawk or MonsterId.DruSpiritWolf or MonsterId.DruFenris or MonsterId.HeartOfWolverine
         or MonsterId.OakSage or MonsterId.DruBear or MonsterId.DruPlaguePoppy or MonsterId.VineCreature
         or MonsterId.DruCycleOfLife or MonsterId.ClayGolem or MonsterId.BloodGolem or MonsterId.IronGolem
         or MonsterId.FireGolem or MonsterId.NecroSkeleton or MonsterId.NecroMage or MonsterId.Valkyrie
         or MonsterId.ShadowWarrior or MonsterId.ShadowMaster
-        or MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler;
+        or MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler
+        or MonsterId.WakeOfDestruction or MonsterId.ChargedBoltSentry or MonsterId.LightningSentry or MonsterId.InfernoSentry
+        or MonsterId.DeathSentry;
 
     /// <summary>A friendly NPC: town NPCs and the like.</summary>
     public bool IsFriendlyNpc => FriendlyNpcs.Contains(Class);

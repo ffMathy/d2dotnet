@@ -35,7 +35,14 @@ public enum CombatKind
 /// <param name="CastRange">How far she casts from (subtiles).</param>
 /// <param name="MissileHalfWidth">Half the width of her missiles, for a clear line (subtiles).</param>
 /// <param name="MeleeIsFallback">True when a swing is only what she does without a castable skill (a caster's staff).</param>
-public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileHalfWidth, bool MeleeIsFallback = false);
+public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileHalfWidth, bool MeleeIsFallback = false)
+{
+    // (Stage 43 of docs/architecture.md: section 6.1's AttackRange, the reach of a swing, read by MeleePositioning and
+    // MeleeSwing. An init property beside the positional ones, so the profiles of before need no change.)
+
+    /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
+    public int AttackRange { get; init; } = 3;
+}
 
 /// <summary>The attack skills of a build.</summary>
 /// <param name="Attacks">The attack skills, strongest first (none: the right skill, else the left one).</param>
@@ -166,7 +173,27 @@ public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1);
 /// <param name="Skill">The skill cast.</param>
 /// <param name="Count">How many are kept.</param>
 /// <param name="From">The level from which it is cast.</param>
-public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1);
+public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
+{
+    /// <summary>
+    /// The monsters the skill brings (monstats.txt's classes, as skills.txt's <c>summon</c> column names them: Clay Golem's
+    /// <see cref="MonsterId.ClayGolem"/>), by which hers are told and counted. (Stage 43.)
+    /// </summary>
+    public IReadOnlyList<MonsterId> Units { get; init; } = [];
+}
+
+/// <summary>
+/// What a build does with a monster none of its attacks hurts (section 5.3's order: a secondary skill, a curse that breaks
+/// the immunity, the mercenary, skip).
+/// </summary>
+/// <param name="Secondary">A skill of another element cast at it instead, or none.</param>
+/// <param name="Curses">Curses that bring its resistance under 100 (Lower Resist, Amplify Damage), cast on it once a fight.</param>
+/// <param name="Mercenary">True when it is left to the mercenary (she goes on, he kills it); else, with nothing of the above to cast, it is left alone (what every build did before stage 43).</param>
+public sealed record ImmunityFallback(SkillId? Secondary = null, IReadOnlyList<SkillId>? Curses = null, bool Mercenary = false)
+{
+    /// <summary>Left alone: the fight ends ("immune to every attack"), as before.</summary>
+    public static ImmunityFallback Default { get; } = new();
+}
 
 /// <summary>A build as data (docs/architecture.md, section 6.1). The default roles read it; only unusual mechanics need code.</summary>
 public sealed record CharacterProfile
@@ -219,6 +246,9 @@ public sealed record CharacterProfile
     /// the fire she steps out of.
     /// </summary>
     public IReadOnlyList<string> OwnGroundFire { get; init; } = [];
+
+    /// <summary>What she does with a monster none of her attacks hurts (left alone by default, as before).</summary>
+    public ImmunityFallback Immunity { get; init; } = ImmunityFallback.Default;
 
     /// <summary>Every skill the build casts, to bind to keys.</summary>
     public IEnumerable<SkillId> SkillsToBind() =>

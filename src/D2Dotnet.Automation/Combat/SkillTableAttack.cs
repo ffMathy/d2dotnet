@@ -48,6 +48,10 @@ public sealed class SkillTableAttack : IAttackStrategy
 
     private SkillId? _selected;
 
+    // (Stage 43 of docs/architecture.md: a melee build's swing, MeleeSwing, for a profile whose style is Melee; null for
+    // the bot of before.)
+    private readonly MeleeSwing? _melee;
+
     // The time of each part of the last choice (see Choose).
     private string _chooseLaps = "";
 
@@ -65,10 +69,12 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// <param name="tactics">The class's own rules round the table (the Sorceress's Meteor), or none.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">The attack table of her class (the built-in profiles when null).</param>
+    /// <param name="melee">The swing of a melee build (stage 43; none: every build swings as a caster's staff does).</param>
     public SkillTableAttack(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, ILegacyAttack legacy,
         ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
-        ILogger? logger = null, ICharacterProfileProvider? profiles = null)
+        ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null)
     {
+        _melee = melee;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(combat);
@@ -162,6 +168,14 @@ public sealed class SkillTableAttack : IAttackStrategy
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
         // (Stage 36: the Meteor at her own feet, else at the mercenary's pack, is the SorceressMeteorTactics'.)
         Tactics?.BeforeAttack(player);
+        // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
+        if (_melee is not null && _profiles.For(player).Style.Kind == CombatKind.Melee)
+        {
+            _selected = skill;
+            _melee.Swing(player, target, skill);
+            return;
+        }
+
         _legacy.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
@@ -299,7 +313,19 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// needs it, none when she only walks) and the Tome of Town Portal.
     /// </summary>
     public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass, IEnumerable<SkillId> mobilitySkills) =>
-        SkillHotkeys.BindList(AttackSkillsOf(characterClass), mobilitySkills);
+        SkillsToBind(CharacterProfileProvider.Default.For(characterClass), mobilitySkills);
+
+    /// <summary>
+    /// The one list of skills to bind for <paramref name="profile"/> (stage 43 of docs/architecture.md): what the build
+    /// casts (<see cref="CharacterProfile.SkillsToBind"/>: the attack skills, then the buffs and the summons), the skills
+    /// her ways of moving cast and the Tome of Town Portal. For a build without buffs or summons, the attack skills as
+    /// before.
+    /// </summary>
+    public static IReadOnlyList<SkillId> SkillsToBind(CharacterProfile profile, IEnumerable<SkillId> mobilitySkills)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return SkillHotkeys.BindList(profile.SkillsToBind(), mobilitySkills);
+    }
 
     /// <inheritdoc/>
     public SkillId? Selected => _selected;

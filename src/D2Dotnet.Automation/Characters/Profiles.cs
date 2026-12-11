@@ -124,6 +124,33 @@ public static class Profiles
         };
     }
 
+    /// <summary>
+    /// Section 6.1's GenericProfile: what a class nobody knows plays with (one a future patch adds, read as a class value
+    /// the library has no name for). No table: the right skill, else a swing; melee at a reach of 3; stats to Strength
+    /// for the gear and the rest to Vitality; walking only (no skill kept for a Teleport); an Act 2 Might (offensive)
+    /// mercenary; three columns of healing and one of mana.
+    /// </summary>
+    /// <remarks>
+    /// (Stage 43 of docs/architecture.md. The eight classes of today keep <see cref="Generic"/>, the old answers per
+    /// class, until their own profile comes (stages 44 to 50): giving them this one would change how they play, which
+    /// those stages prove live.)
+    /// </remarks>
+    public static CharacterProfile GenericProfile(CharacterClass characterClass) => new()
+    {
+        Class = characterClass,
+        Build = $"{characterClass} (generic)",
+        Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
+        Skills = SkillTable.None,
+        // No targets: Strength only as the worn gear asks (BuildPlan.StrengthGoal empty), the rest Vitality; no skill plan.
+        Plan = new BuildPlan(Stats: [], RestOfTheStats: StatId.Vitality, Skills: []),
+        Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
+        Belt = new BeltLayout(HealingColumns: 3, ManaColumns: 1, RejuvenationColumns: 0),
+        UsesMana = false,
+        LifePerVitality = 2,
+        ManaPerEnergy = 1.5,
+        MobilityManaReserve = [],
+    };
+
     /// <summary>The built-in profile of each class that has one.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterProfile> Builtin { get; } =
         new Dictionary<CharacterClass, CharacterProfile> { [CharacterClass.Sorceress] = FireSorceress }.ToFrozenDictionary();

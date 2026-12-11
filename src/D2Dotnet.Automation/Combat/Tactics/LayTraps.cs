@@ -1,0 +1,87 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 43 of docs/architecture.md, section 6.3: a trapper's attack (TrapPlacement): the traps missing at the spot by the
+// target laid there, then she waits nearby while they fight, the traps' hits counted as her attacks (the fight is not
+// given up for "no shot" while they work). Only for a Trapper build; it comes before AttackTarget, which a trapper
+// reaches only without a trap skill she can lay.
+
+/// <summary>A trapper lays her traps by the target and waits nearby.</summary>
+public sealed class LayTraps : IFightTactic
+{
+    private readonly GameReader _reader;
+    private readonly ILegacyFight _fight;
+    private readonly SkillCast _cast;
+    private readonly IGameClock _clock;
+    private readonly IActivityReporter _reporter;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly ILogger _logger;
+
+    /// <summary>Lays traps through <paramref name="cast"/>.</summary>
+    /// <param name="reader">Her traps standing.</param>
+    /// <param name="fight">Whether she has a skill's mana.</param>
+    /// <param name="cast">The casts at the spot.</param>
+    /// <param name="clock">The wait while the traps fight.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her style and table (the built-in profiles when none is given).</param>
+    public LayTraps(GameReader reader, ILegacyFight fight, SkillCast cast, IGameClock clock, IActivityReporter reporter, ILogger? logger = null,
+        ICharacterProfileProvider? profiles = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_reader, _fight, _cast, _clock, _reporter) = (reader, fight, cast, clock, reporter);
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 1650;
+
+    /// <summary>How long she waits by her traps between looks (they fight; the fight's checks run between).</summary>
+    public static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(150);
+
+    /// <inheritdoc/>
+    public TacticResult Try(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var profile = _profiles.For(context.Player);
+        if (profile.Style.Kind != CombatKind.Trapper)
+            return TacticResult.Pass;
+        var (player, target, session) = (context.Player, context.Target, context.Session);
+        if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
+                && _fight.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
+            || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
+            return TacticResult.Pass;
+        var missing = TrapPlacement.Missing(trap, spot, _reader.ReadMonsters());
+        var name = SkillWords.Of(trap);
+        if (missing > 0)
+        {
+            _reporter.Step = $"laying {name} traps by the {session.Name}";
+            var laid = 0;
+            while (laid < missing && _cast.AtSpot(player, spot, trap, "LayTraps"))
+                laid++;
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name}{(laid == 1 ? "" : "s")} laid by it.");
+        }
+        else
+        {
+            _reporter.Step = $"waiting by her {name} traps while they hit the {session.Name}";
+            _clock.Sleep(Wait, "LayTraps");
+        }
+
+        session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
+        session.Attacks++;
+        session.MovesWithoutAttack = 0;
+        return TacticResult.Handled;
+    }
+}

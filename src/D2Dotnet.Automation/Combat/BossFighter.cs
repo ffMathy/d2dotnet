@@ -58,13 +58,19 @@ public interface IBossTactic
 public sealed class BossFighter
 {
     private readonly ILegacyCombat _combat;
+    private readonly IBuffStrategy? _buffs;
+    private readonly ISummonStrategy? _summons;
 
     /// <summary>A boss fighter asking <paramref name="tactics"/>, highest priority first.</summary>
-    public BossFighter(ILegacyCombat combat, IEnumerable<IBossTactic> tactics)
+    /// <param name="combat">Her read.</param>
+    /// <param name="tactics">The tactics.</param>
+    /// <param name="buffs">Her buffs, put on before the boss (stage 43; none: nothing cast first).</param>
+    /// <param name="summons">Her summons, cast before the boss (stage 43; none: nothing cast first).</param>
+    public BossFighter(ILegacyCombat combat, IEnumerable<IBossTactic> tactics, IBuffStrategy? buffs = null, ISummonStrategy? summons = null)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(tactics);
-        _combat = combat;
+        (_combat, _buffs, _summons) = (combat, buffs, summons);
         // (A stable sort: two of the same priority keep the order they were given in.)
         Tactics = tactics.OrderByDescending(t => t.Priority).ToList();
     }
@@ -82,6 +88,9 @@ public sealed class BossFighter
     /// </summary>
     public bool Fight(Func<Monster, bool> isBoss, string name)
     {
+        // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
+        _buffs?.KeepUp(BuffMoment.BeforeBoss);
+        _summons?.Maintain(BuffMoment.BeforeBoss);
         var context = new BossContext(isBoss, name, _combat.Player());
         return For(context) is { } tactic && tactic.Fight(context);
     }

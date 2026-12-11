@@ -1,21 +1,35 @@
 using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 35 of docs/architecture.md: the check of Bot.Fight's loop between the fire and the curse (Bot.Fight.cs), moved
 // verbatim. Not one of the plan's named tactics: it ends the fight where the loop ended it, so it is one of the chain, in
 // the same place.
+//
+// Stage 43: what is done with the immune target is the IImmunityPolicy's (the profile's ImmunityFallback): a skill cast
+// at it (a secondary attack, or a curse once a fight), left to the mercenary, or left alone as before. Without a policy,
+// or with the built-in profiles (all skip), the fight ends as it did.
 
-/// <summary>A target none of her attacks hurts: the fight ends ("immune to every attack").</summary>
+/// <summary>A target none of her attacks hurts: the immunity's plan, else the fight ends ("immune to every attack").</summary>
 public sealed class ImmuneTarget : IFightTactic
 {
     private readonly MonsterQueries _monsters;
+    private readonly IImmunityPolicy? _policy;
+    private readonly SkillCast? _cast;
+    private readonly ILogger _logger;
 
     /// <summary>Asks <paramref name="monsters"/> whether the target is immune.</summary>
-    public ImmuneTarget(MonsterQueries monsters)
+    /// <param name="monsters">Whether it is immune.</param>
+    /// <param name="policy">What is done with it (none: it is left alone).</param>
+    /// <param name="cast">The casts of the policy's skills (none: it is left alone).</param>
+    /// <param name="logger">The log lines.</param>
+    public ImmuneTarget(MonsterQueries monsters, IImmunityPolicy? policy = null, SkillCast? cast = null, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
-        _monsters = monsters;
+        (_monsters, _policy, _cast) = (monsters, policy, cast);
+        _logger = logger ?? NullLogger.Instance;
     }
 
     /// <inheritdoc/>
@@ -25,6 +39,32 @@ public sealed class ImmuneTarget : IFightTactic
     public TacticResult Try(FightContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _monsters.IsImmune(context.Player, context.Target) ? TacticResult.End("immune to every attack") : TacticResult.Pass;
+        if (!_monsters.IsImmune(context.Player, context.Target))
+            return TacticResult.Pass;
+        if (_policy is null)
+            return TacticResult.End("immune to every attack");
+        var session = context.Session;
+        var plan = _policy.Plan(context, context.Target);
+        switch (plan.Action)
+        {
+            case ImmunityAction.Cast when plan.Skill is { } skill && _cast is not null:
+                if (plan.IsCurse)
+                    session.ImmunityCurses.Add(skill);
+                if (!_cast.AtUnit(context.Player, context.Target, skill, "ImmuneTarget"))
+                    return TacticResult.End("immune to every attack");
+                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: {(plan.IsCurse ? "cursed with" : "hit with")} {SkillWords.Of(skill)}.");
+                if (!plan.IsCurse)
+                {
+                    session.Attacks++;
+                    session.MovesWithoutAttack = 0;
+                }
+
+                return TacticResult.Handled;
+            case ImmunityAction.Mercenary:
+                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: left to the mercenary.");
+                return TacticResult.End("left to the mercenary");
+            default:
+                return TacticResult.End("immune to every attack");
+        }
     }
 }

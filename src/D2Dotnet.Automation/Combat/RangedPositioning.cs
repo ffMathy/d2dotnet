@@ -11,19 +11,46 @@ namespace D2Dotnet.Automation.Combat;
 // (section 5.4): that takes stage 35's FightContext; the cast range from the profile comes with the profiles (stage 40).
 
 /// <summary>Where a caster stands to hit a target: a clear line within the cast range, off the pack and out of fire.</summary>
-public sealed class RangedPositioning
+public sealed class RangedPositioning : IPositioning
 {
     private readonly HazardService _hazards;
     private readonly ILegacyCombat _legacy;
+    private readonly MonsterQueries? _monsters;
 
     /// <summary>The clear shot, kept out of the fire <paramref name="hazards"/> sees.</summary>
     /// <param name="hazards">The fire on the ground.</param>
     /// <param name="legacy">Her read and the act's difficulty.</param>
-    public RangedPositioning(HazardService hazards, ILegacyCombat legacy)
+    /// <param name="monsters">The enemies near her, for <see cref="IPositioning"/> (none given: no other monster is in the way).</param>
+    public RangedPositioning(HazardService hazards, ILegacyCombat legacy, MonsterQueries? monsters = null)
     {
         ArgumentNullException.ThrowIfNull(hazards);
         ArgumentNullException.ThrowIfNull(legacy);
-        (_hazards, _legacy) = (hazards, legacy);
+        (_hazards, _legacy, _monsters) = (hazards, legacy, monsters);
+    }
+
+    // (Stage 43 of docs/architecture.md: the IPositioning of a ranged build, answered from the clear shot below; the
+    // fight's tactics still ask WayToClearShot itself.)
+
+    private IReadOnlyList<Monster> EnemiesNear(MainPlayer player) =>
+        _monsters?.Enemies(player.Position, CastRange + 10).ToList() ?? [];
+
+    /// <inheritdoc/>
+    public bool HasShot(MainPlayer player, Monster target, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(grid);
+        var others = EnemiesNear(player).Where(e => e.Id != target.Id).ToList();
+        return player.Position.DistanceTo(target.Position) <= CastRange && grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
+            && MonsterQueries.InTheWay(player.Position, target, others) is null;
+    }
+
+    /// <inheritdoc/>
+    public Point? SpotToAttackFrom(MainPlayer player, Monster target, MapGrid grid)
+    {
+        if (HasShot(player, target, grid))
+            return player.Position;
+        return WayToClearShot(grid, target, EnemiesNear(player)) is { Count: > 0 } way ? way[^1] : null;
     }
 
     /// <summary>

@@ -22,6 +22,7 @@ internal static class ClassCombat
     /// The one list the bot binds (stage 41 of docs/architecture.md): her class's attack skills, the skills her ways of
     /// moving cast (the movement's, Teleport) and the Tome of Town Portal.
     /// </summary>
+    /// <remarks>Stage 43: what her profile casts (the attack skills, then her buffs and summons), as the profile is the bot's.</remarks>
     public static IReadOnlyList<SkillId> SkillsToBind(Bot bot) =>
-        SkillTableAttack.SkillsToBind(bot.Player().Class, bot.Movement.RequiredSkills);
+        SkillTableAttack.SkillsToBind(bot.Profile, bot.Movement.RequiredSkills);
 }
