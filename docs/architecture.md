@@ -2046,6 +2046,43 @@ flowchart TB
     `ChooseOptionByKeys`), `ImbuePanel` (QuestsAct2.cs:199-231) and `CubePanel` (QuestsAct3.cs:626-790).
     *Working:* forwarders. *Verify:* live: buying potions and keys, a waypoint in each act, the Horadric Staff
     placed, a cube transmute.
+    *Done.* `D2Dotnet.Automation.Steps.Panels` holds `NpcDialog` (`Shop.ChooseOption` and `ChooseOptionByKeys`
+    verbatim: Home, Down, Enter, then the clicks up the NPC with the learned heights of `ILearnedClickStore`; opening
+    and closing the dialog and the aim through the first migration seam, `D2Dotnet.Automation.Migration.ILegacyNpcDialog`,
+    which `Bot` implements, until `NpcInteractor` moves at stage 33), `VendorPanel` (`Purse`, `IsOpen`, `OpenTrade`,
+    `TradeOption`, `IsHireling`, `ShowTab`, `BuyThis`, `Buy`, `AllGoods`, `OpenPotionShop`), `WaypointPanel` (`HasWaypoint`
+    and `PlaceOf` from `Areas.Waypoints`, `Choose`: the 400 ms, the act's tab, 300 ms, the row; `CloseIfOpen`: the Esc),
+    `ImbuePanel` (`IsOpen` on the `ImbueItemsPanel` widget, `PickUp`, `Drop`, `Accept`) and `CubePanel` (`Open` with its 2 s
+    poll, `OpenAndSettle`, `PickUpFromInventory`, `ClickCells`, `Transmute`, `PutInInventory`, `EmptyGrid`), all laid out
+    from `HdLayout` (new: `VendorTabs`, `VendorGrid`, `WaypointTabs`, `WaypointRow`, `WaypointRowStep`, `WaypointRowInset`,
+    `ImbueDrop`, `ImbueAccept`, `CubeGrid`, `CubeTransmute`; the numbers unchanged). `VirtualKeys` gains `Home` and `Down`.
+    `Bot` offers `DialogUi`, `VendorUi`, `VendorOn(ui)` (the shop over the town chores' own `GameUi`, as the clicks went
+    before), `WaypointUi`, `ImbueUi` and `CubeUi`. `Shop`'s members stay as one-line forwarders; `UseWaypoint`,
+    `ActivateWaypoint` and `ActivateWaypointHereOnce` ask `WaypointPanel.HasWaypoint` instead of levels.txt's `Waypoint <
+    255`, and `UseWaypoint` clicks through `WaypointUi.Choose` (the tab and row from the table, from 1, instead of
+    levels.txt's column counted from the act's first: the same places, which `D2GoGameOracleTests` pins against d2go);
+    `PlaceStaff` and `HoradricCube` click through `ImbueUi` and `CubeUi`. Every wait keeps its old name. Departures, and
+    why: the shop needs two things that are the town chores' (whether the mercenary is dead, from
+    `TownChores.MercenaryDead`; the gold kept for repairs, `Shop.RepairReserve`, none for scrolls), so `OpenTrade` takes
+    a `Func<bool>` (read only for a hireling, as before) and `Buy` a `keepGold` (`Purse() < keepGold` is the old
+    `Purse < RepairReserve && !IsScroll`, as the purse is never below 0); the orchestration of the orifice and the cube
+    (walking there, the screenshots, what goes in, the room made for what comes out, a stray item dropped and ignored, the
+    `Stuck` checks) stays in the quests until the cube service and the object interactor move, since it calls L3 members
+    of the bot; `WaypointsOf` still lists levels.txt's waypoints in id order (its order is the bot's choice of which to
+    activate, a behaviour this stage does not touch); the deadlines read the clock's time. `PanelsTests` (now partial,
+    `PanelsIITests.cs`) pin the new layout numbers against the old constants, the waypoint table's places for each act
+    (from 0, no gap in any tab), the waypoint panel's, the orifice's and the cube's clicks and named waits at the
+    reference size, the Trade row against `Shop.TradeOption`, and that the SampleBot keeps none of the old constants and
+    implements the seam. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run with a town visit in each act: potions, scrolls and keys bought ("Bought N
+    ScrollOfTownPortal.", "Bought N Key."), the shop opened by the keys ("Could not pick option ..." absent, or followed by
+    the clicks that open it), Asheara's shop with the mercenary alive and dead, Jamella's potion shop opened past Gamble,
+    a base or gear bought ("Bought Superior ... for N gold."); a waypoint taken in each act (the right act's tab and row
+    clicked, "The waypoint did not take the player to ..." absent) and one activated; the Horadric Staff placed in the
+    orifice ("The Horadric Staff is in the orifice.", with the screenshots of the drop and the button); a cube transmute
+    (Khalim's Will, a rune upgrade or a rejuvenation: "The cube made a ..."); Warriv's Go East and Meshif's Sail East
+    through the keys; no new Idle or Slow line against the baseline (the waits named "Shop.*", "UseWaypoint",
+    "SevenTombsQuest.PlaceStaff", "HoradricCube.*" as before).
 
 **Phase E: actions**
 
