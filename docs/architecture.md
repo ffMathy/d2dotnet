@@ -2499,6 +2499,57 @@ flowchart TB
     `IWaypointRegistry` over the waypoint store; `UseWaypoint` on `WaypointPanel`.
     *Working:* `Bot.TravelTo` forwards. *Verify:* live: every act's waypoints, Tristram by the Cairn Stones, the
     Canyon, the River of Flame, the Worldstone Keep.
+    *Done.* In `D2Dotnet.Automation.Navigation`: `Traveler` holds Bot.TravelTo and Travel's loop (40 hops at most, where
+    she stands and where she came into the level read at each hop, "No route from X to Y." when no leg takes her on), and
+    the travel flag (was `_travelling`: `Travelling`, set by `TravelTo` and by `AsTraveller()`, which the bot's `GoTo` uses;
+    the fight's and the walk's reads forward to it). Each branch of the loop is an `ITravelLeg`, moved verbatim with its
+    comments and lines and tried in the same precedence (`Order`): `CrossActLeg` (100: to this act's town, then its
+    waypoint to the other act's), `ArcaneSanctuaryLeg` (200: to the Palace Cellar's third level, then its portal),
+    `ActivatePassingWaypointLeg` (300: the level's waypoint activated, never ending the hop), `TownPortalHomeLeg` (400: to
+    town from more than a level away with 3 scrolls kept), `PortalBackLeg` (500), `WaypointShortcutLeg` (600), `RouteLeg`
+    (700: the route over walkable seams and warps, a stuck step home by portal with the warp or seam noted and the portal
+    forgotten, `_portalAfterStuck` its own), then the fallbacks when no route leads there: `RedPortalLeg` (800),
+    `NoRoutePortalHomeLeg` (810), `WaypointHomeLeg` (820) and `NewGameLeg` (830, the process's one new game). `TravelState`
+    is a hop (where to, fight, here, entry, the hop, the act's town, and `TravelFirstTo` for a journey inside it, which was
+    the recursive `Travel`). `WaypointTraveler` holds Bot.Waypoints.cs's ActivateWaypointHere, ActivateWaypoint,
+    TakeWaypointTowards (its choice `WaypointTowards`, a `WaypointChoice`, asked without acting), UseWaypoint and
+    PresetWaypoint. In `World`: `IWaypointRegistry`/`WaypointRegistry` holds what the character has (KnownWaypoints per
+    difficulty, HasWaypoint, HasBeenInAct, WaypointsOf, RememberWaypoint and the forgetting) over `IWaypointStore`.
+    `NavigationMemory` holds the seams, stuck warps and waypoints that failed her (was `_failedSeams`, `_stuckWarps`,
+    `_failedWaypoints`), kept for the run as they were. `TownPortalService` is an `ITownPortalTrips` (the scrolls carried,
+    home, back, the portal forgotten) and `WaypointPanel` an `IWaypointMenu` (Choose, CloseIfOpen), so the legs and the
+    waypoints depend on those; `ILegacyNavigation` gained `CloseDialog` (the waypoint that did not take her). The bot
+    builds them in `Bot.Navigation.cs`; `TravelTo`, `Town`, `ActivateWaypointHere`, `ActivateWaypoint`, `HasWaypoint`,
+    `HasBeenInAct`, `WaypointsOf`, `RememberWaypoint` and `UseWaypoint` forward (the private `TakeWarp`, `SeamWalkable`
+    and `CrossSeam` forwarders went with their one caller). Departures, and why: `UseWaypoint` is the
+    `WaypointTraveler`'s, not `WaypointPanel`'s, because it walks to the waypoint and clicks it (L3 work an L2 panel may
+    not do; the panel keeps the menu's clicks); a leg is `bool TryTravel(TravelState)`, not `TryPlan(state, out step)`,
+    because a leg may try and fail (a portal home that did not open) and fall through to the next as the code did, which a
+    plan cannot say, and the steps stay synchronous (stage 28's reason); the plan's "SpecialEntrance (Arcane Sanctuary,
+    Tristram, Canyon)" is only the Arcane Sanctuary's portal, the one entrance the travel had (Tristram's way back is the
+    red portal fallback, its way in the quest's Cairn Stones; the Canyon is reached by waypoint or the portal home);
+    "Forgetting the X waypoint." is said after the record is saved (the same lines); the fallbacks follow the route leg in
+    the chain and run only when it found no route, as before, since the route leg takes every hop it has a route for.
+    Tests: `TravelerTests` (the legs' precedence; each hop's legs in order until one takes her on; no hop where she
+    stands; no leg is "No route"; 40 hops at most; the hop's state and town; a journey inside a journey; the travel flag
+    on while travelling and back after, nested and on a failure; the portal home from more than a level away with 3
+    scrolls, not on a retreat, falling through when it does not open; the portal back; a seam no walk crosses noted and
+    gone round, on that map only; no route left to the fallbacks; the red portal; the portal home to the waypoints; the one
+    new game never from town; the waypoint passed never ending the hop; the waypoint that leaves the fewest levels, none
+    that saves fewer than two, a failed one or one leading to a stuck warp skipped, the distance rule out of town, none on
+    a retreat; a waypoint used recorded; one that did not take her forgotten, closed and not tried again; no waypoint a
+    failure; a waypoint passed activated once; the registry: a town's, memory's and the record's, remembered once and kept,
+    forgotten only when on record, per difficulty), green. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run that travels every act's waypoints (a new waypoint activated on the way:
+    "Activating the X waypoint.", one taken: "Taking the waypoint to X (N levels from Y, instead of M on foot).") and
+    across acts ("X -> LutGholein by waypoint (on to Y, in Act2)."), to town by portal from far ("X -> RogueEncampment by
+    town portal.") and back through it, Tristram by the Cairn Stones and out by the red portal ("No way from Tristram to
+    ... on foot: taking the red portal."), the Canyon of the Magi (by waypoint, or "No way from X to CanyonOfTheMagi on
+    foot: to town by town portal first."), the Arcane Sanctuary's portal from the Palace Cellar, the River of Flame and the
+    Worldstone Keep; a stuck step home by portal ("... To town by town portal, and on by waypoint.") going round another
+    way and not back through that portal; the walk past low monsters while travelling as before (the travel flag); the
+    panel naming the waypoint and the way as a player would; screenshots of each act's waypoint, Tristram, the Canyon and
+    the Keep; the Idle and Slow lines equal to the baseline (no new stretch in UseWaypoint, TravelTo or WaitForArea).
 
 33. **Interaction and loot.** `ObjectInteractor` (UseObject), `NpcInteractor` (TalkTo, OpenDialog, CloseDialog),
     `Cinematics`, `LootCollector` + `DefaultPickupPolicy` (IsWanted, now pure: its selling-trip side effect becomes a
