@@ -736,23 +736,4 @@ internal sealed partial class Bot
             _travelling = outer;
         }
     }
-
-    public static IEnumerable<Point> Spiral(Point centre, int radius, int step)
-    {
-        yield return centre;
-        for (var r = step; r <= radius; r += step)
-        {
-            for (var dx = -r; dx <= r; dx += step)
-            {
-                yield return new Point(centre.X + dx, centre.Y - r);
-                yield return new Point(centre.X + dx, centre.Y + r);
-            }
-
-            for (var dy = -r + step; dy <= r - step; dy += step)
-            {
-                yield return new Point(centre.X - r, centre.Y + dy);
-                yield return new Point(centre.X + r, centre.Y + dy);
-            }
-        }
-    }
 }

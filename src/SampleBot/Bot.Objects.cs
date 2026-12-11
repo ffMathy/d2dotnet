@@ -44,18 +44,6 @@ internal sealed partial class Bot
     private bool _openingDoor;
     private bool _hitWhileWalking;
 
-    /// <summary>The doors (in any mode) within 2 subtiles of the line from a to b.</summary>
-    private IEnumerable<GameObject> DoorsOnLine(Point a, Point b)
-    {
-        double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
-        return reader.ReadObjects().Where(o => o.IsDoor).Where(o =>
-        {
-            var t = length == 0 ? 0 : Math.Clamp(((o.Position.X - a.X) * dx + (o.Position.Y - a.Y) * dy) / length, 0, 1);
-            double px = a.X + t * dx - o.Position.X, py = a.Y + t * dy - o.Position.Y;
-            return px * px + py * py <= 4;
-        }).ToList();
-    }
-
     /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
     private GameObject? ClosedDoorOnLine(Point a, Point b)
     {
