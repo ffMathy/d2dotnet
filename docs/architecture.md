@@ -3018,6 +3018,41 @@ flowchart TB
     spares from `Profile.Belt`; `KindFor` from `MercenaryPlan`; the respec gate (Quests.cs:1213-1215) from
     `RespecTrigger`; the overlay's tree names from skilldesc for every class.
     *Working:* the Sorceress values are equal (tests). *Verify:* a live town visit and a gear swap.
+    Done: the caster predicates read the profile's `UsesMana`: `GearEvaluator.NeedsOf` (her class's profile through the
+    provider it is given, the built-in ones by default), `DefaultSurvivalPolicy` (the context's `UsesMana`, else the
+    class's built-in profile: one rule now for the mana before healing and for the out-of-mana wait) and
+    `ProfileRestockPlan.UsesMana` (Shop.cs's three copies); `Profiles.Generic` holds the one copy of the class table left,
+    for classes without a build. `CharacterProfile` gained `LifePerVitality` and `ManaPerEnergy` (NeedsOf's class tables,
+    the Fire Sorceress's 2 and 2), and `BeltLayout` the spares `SpareHealing` and `SpareMana` (6 and 14 for every class, as
+    before; the restock plan's, the gold's and the sale's numbers read them). The gear's `SpellElement` is the element
+    (`SkillTraits`, skills.txt's EType) most of her build's main attacks share (the maxed attacks, weighed 12), and
+    `ElementSkills` the weights of the skill pages those attacks are on: Fire and her fire page (42) for the Fire
+    Sorceress, as before. The belt's columns are `ProfileRestockPlan.LayoutOf(profile.Belt, special)`: a boss's antidotes or
+    thawing potions take the last column and a mana column stays before it (healing, healing, mana, the special one, for
+    every layout of today). `MercenaryService.KindFor(class, difficulty)` is the profile's `MercenaryPlan` on the difficulty
+    played (the static class table is gone). The respec gate is `RespecQuest.Wanted(profile, player, completed)`: the
+    plan's `RespecTrigger` (the Den of Evil's reward, Energy above 45), the quest asked last; a build without one never
+    respecs, as no other class did. The overlay's skill card names each tree from the game's tables for every class
+    (`Localization.GetSkillTreeName`: charstats.txt's `StrSkillTab1` to `3` by skilldesc's page, the item line's string
+    without its number, "to" and "Skills": "Fire", "Poison and Bone", "Offensive Auras"), sent with each skill line; the
+    Sorceress's colours stay. Departures, and why: the tree names come from charstats.txt and the string tables, not
+    skilldesc.txt, which holds only the page number (the game's own tab labels are split over several strings,
+    "StrSklTree" pieces, while the item line's string is one per tree); a Sorceress with no build of her own (no built-in
+    one replaces the Fire Sorceress today) has no spell element instead of Fire, as the element is now her build's;
+    `LifePerVitality` and `ManaPerEnergy` keep NeedsOf's numbers (charstats.txt's are other for the Barbarian, 4 life, and
+    the Assassin, 1.75 mana), to change in a `behaviour:` commit with the first such build; `HireIn` is not read yet (he is
+    hired at Greiz, as before). Tests: `ClassChecksItemsTownTests` (the old code written out: the gear's needs for every
+    class, the Fire Sorceress's fire page, a cold build's element and page, a build without a plan; the belt for every
+    class and special potion, a mana column kept; the spares; the mercenary on every difficulty; the respec gate at every
+    Energy with the quest done or not, the quest asked last; every class's tree names from the installed game); the
+    existing `SorceressProfileTests`, `ItemsTests`, `DefaultSurvivalPolicyTests` and `TownServicesTests` against the old
+    tables. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` town visit of the Sorceress and a gear swap, unchanged against the baseline: the belt
+    refilled healing, healing, mana, mana (mana, antidote with Andariel or Radament ahead; thawing with Duriel next),
+    spare healing and mana potions bought up to 6 and 14 and the same ones kept at the sale; "The mercenary is
+    Act2Defensive" as before (no swap of a geared one); a gear swap with the same "Carried, not sold" scores (her fire
+    gear still weighed for Fire); no respec while her Energy is 45 or less (respec-used files untouched); the overlay's
+    skill card headed "Fire", "Lightning", "Cold" in their colours (a screenshot of it); no new Idle or Slow lines.
 
 43. **New roles.** `MeleeSwing` (hover held), `MeleePositioning`, `HammerPositioning`, `TrapPlacement`,
     `IBuffStrategy`/`ProfileBuffs`, `ISummonStrategy`/`ProfileSummons`, `IImmunityPolicy`, the Buffs interjection
