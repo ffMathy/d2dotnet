@@ -386,8 +386,11 @@ internal sealed partial class Bot
                 var teleported = TeleportTo(to);
                 Log($"{bosses[0].Class} at {Distance(player.Position, bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {Distance(to, bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
                 if (!teleported)
+                {
                     Step = $"fighting {name} {id.Value} (away from the boss)";
                     MoveTo(escape[^1]);
+                }
+
                 continue;
             }
 
