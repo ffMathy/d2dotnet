@@ -1462,6 +1462,34 @@ flowchart TB
    golden lines change with it). Delete the dead `DoorsOnLine` and `Spiral`.
    *Working:* each is a `behaviour:` commit. *Verify:* per commit, a live run of the case (a fight with an escape for
    b, a door-heavy area for c, `--plan` for d, a fight with her mana gone for f).
+   *Done:* one `behaviour:` commit for each of (a) to (f), and one deleting `DoorsOnLine` and `Spiral` (nothing called
+   them). (a) The two lines now run only when the act is generated anew. (b) After a hop away from a boss she stays
+   where she landed: the walk to `escape[^1]` had taken her from 16 back to 11 from it. (c) Three misses, then low.
+   (d) Under `--plan` the bot's input is `NoInput`, which refuses every send, made in one place (`InputTo`) for the bot
+   and the title and character-selection steps; since `--plan` provably sends nothing, it is also exempt from the
+   mutex now (its own `behaviour:` commit), which is what let it run beside the live bot. (e) `D2_TELERANGE` taken out of
+   the exemptions; the ones left only read. (f) The pick is a `SkillId?`, null when nothing fits, so the choice goes on
+   to the strongest ready skill (Fire Bolt when only its mana is left, at a pack), else the left skill; `ClassCombat.txt`
+   changed in the 171 targets of the "no mana" moments (AttackSkill, melees False to left, melees True) and nowhere
+   else. *Verified:* build with no warning, the filtered tests green (656 and 25). The cases where the live game could
+   not show them: (c) runs only without the input hook, which the bot never plays without, so `AimHeightTests` holds it
+   (4, 4, 4, 0 hover probes over four attacks; 4, 0, 0, 0 on the old code); (d) `SampleBot --plan` beside the running
+   bot printed the plan and exited 0 with nothing refused; (e) `D2_TELERANGE=1` beside it now stops at "Another
+   SampleBot is running"; (f) with her mana gone she leaves for town (the survival rule, run2254 02:34:30) before a
+   burst, so the golden file shows it, and the run's low-mana fights (mana 20 to 54) chose Fire Bolt. (b) live in
+   run2254 (02:31:33, a Council member at 6.1: teleported to 16.1 from it, no walk back; screenshot
+   `0044-023133-Travincal.jpg`) and run2218; the bot played on (Khalim's Will, then gold farming in the Pit, 93 kills
+   and a town trip). The run's Idle and Slow lines are of the kinds the baseline lists (the waypoint loads, the Council
+   and Pit fights, "picking up on the way" timing a selling trip); no new kind, and no "Slow attack start" in its 20 minutes (93 kills). *Seen in the live check, open:* (1) the
+   ~1 s "Slow attack start" lines came back after stage 1 (run1807, 1904, 2040, 2218: 842 and 1025 ms, each about a
+   second after a mana potion), with the input hook in, so not the aim-height search; that line now says how much of
+   it was the choice and how much the collector's pauses, to find the cause before stage 34 moves `ClassCombat`.
+   (2) Travincal deaths (run1962, 2040, 2107, 2218, 2254; problem (a) of stage 1) have a second cause beside the failed
+   casts: the waypoint drops her 121 from the Council and six hops spend her mana to the Teleport reserve, so she
+   meets them at 25% (mana 52 in run2254), with 1,961 gold and two potions in the belt; the reserve (Fire Ball's and
+   Meteor's cost) then refuses the escape hops ("No Teleport: not the mana for it (42)"), she walks, and a fire
+   enchanted Council member takes 99% to 40% in 2 s. For stages 28 (the Teleport reserve when fleeing) and 52 (no
+   Council with an empty belt and no gold for potions).
 
 **Phase B: projects and facts**
 
