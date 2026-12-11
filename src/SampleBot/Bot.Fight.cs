@@ -399,7 +399,7 @@ internal sealed partial class Bot
             // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
             if (monster.Class == MonsterId.Diablo && beamDodges < 30 && DateTime.UtcNow - lastBeamDodge > TimeSpan.FromSeconds(1)
                 && player.Position.DistanceTo(monster.Position) <= 40 && CanCast(player, SkillId.Teleport)
-                && _lifeSeen.Where(l => DateTime.UtcNow - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
+                && Vitals.Seen.Where(l => DateTime.UtcNow - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
                     .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
                 && grid.FindPathTo(player.Position, p => FromRay(monster.Position, player.Position, p) >= 6
                     && p.DistanceTo(monster.Position) is >= 14 and <= 24 && p.DistanceTo(player.Position) <= 22
@@ -407,7 +407,7 @@ internal sealed partial class Bot
             {
                 beamDodges++;
                 lastBeamDodge = DateTime.UtcNow;
-                var lost = _lifeSeen.Max(l => l.Life) - (player.LifePercent ?? 100);
+                var lost = Vitals.Seen.Max(l => l.Life) - (player.LifePercent ?? 100);
                 Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
                 Step = $"fighting {name} {id.Value} (out of his lightning)";
                 if (beamDodges == 1)
@@ -747,9 +747,6 @@ internal sealed partial class Bot
             // (A river stalker's modes, to tell when it hides under water.)
             + (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead ? $" Modes seen: {string.Join(", ", _modesSeen)}." : ""));
     }
-
-    // When a big blow was last logged.
-    private DateTime _bigBlowLogged = DateTime.MinValue;
 
     // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
     private string Surroundings(Point at) =>

@@ -45,7 +45,6 @@ internal sealed partial class Bot
         Log($"Back in {area} after selling: picking up on.");
         return true;
     }
-    private DateTime _lastFleeToTown = DateTime.MinValue;
 
     private DateTime _nextBrokenCheck = DateTime.MinValue;
     private readonly HashSet<UnitId> _brokenSentToTown = [];
@@ -73,22 +72,6 @@ internal sealed partial class Bot
     private bool RepairsAffordable() =>
         reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownChores.RepairFailedWithGold
         && !(GoldFarmQuest.Farming && TownChores.RepairFailedWithGold >= 0);
-
-    private void FleeWithoutPotions(MainPlayer player)
-    {
-        if (_retreating || player.Area.IsTown())
-            return;
-        var life = player.LifePercent ?? 100;
-        var mana = player.ManaPercent ?? 100;
-        if (life < LeaveBelow && Enemies(player.Position, 15).Any())
-            throw Shadowed(new LowLife($"Life is at {life}% (no potions while gold farming)."));
-        if (life < 50 || mana < 10)
-        {
-            if (TownPortals() == 0)
-                throw Shadowed(new LowLife($"Life {life}%, mana {mana}%, no potions while gold farming and no town portal."));
-            throw Shadowed(new NeedTown($"Life {life}%, mana {mana}%: no potions while gold farming, to town to heal."));
-        }
-    }
 
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
     public bool QuickReturn { get; set; }

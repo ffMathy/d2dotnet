@@ -11,7 +11,8 @@ internal sealed partial class Bot
     private static readonly Dictionary<MonsterId, AreaId> NpcTowns =
         TownNpcs.All.SelectMany(t => t.Residents.Select(n => (Npc: n, t.Town))).ToDictionary(t => t.Npc, t => t.Town);
 
-    private static readonly HashSet<StateId> DangerousCurses = [StateId.LowerResist, StateId.AmplifyDamage, StateId.Decrepify];
+    // The curses that multiply the damage she takes: the survival policy's table (stage 25: was a copy of it here).
+    private static readonly IReadOnlySet<StateId> DangerousCurses = D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DangerousCurses;
 
     /// <summary>The levels where the act bosses wait.</summary>
     public static readonly HashSet<AreaId> BossLairs = [AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3,

@@ -4,18 +4,17 @@
 global using BotStopped = D2Dotnet.Automation.World.AutomationStoppedException;
 // Died: the character died, here (see Bot.Respawn).
 global using Died = D2Dotnet.Automation.World.CharacterDiedException;
+// Stage 25: life too low and an errand in town are the library's interrupts too, thrown by its SurvivalCheck.
+// LowLife: life is low and nothing is left to drink: out of the game (see Bot.ExitAndRetry).
+global using LowLife = D2Dotnet.Automation.World.LowLifeException;
+// NeedTown: an errand in town (healing, selling, repairs): the bot goes by town portal and comes back (see Bot.Retreat).
+global using NeedTown = D2Dotnet.Automation.World.NeedTownException;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using D2Dotnet.Screen;
-
-/// <summary>Life is low and nothing is left to drink: the bot retreats to town (see <see cref="Bot.Retreat"/>).</summary>
-internal sealed class LowLife(string reason) : Exception(reason);
-
-/// <summary>An errand in town (selling, repairs): the bot goes by town portal and comes back (see <see cref="Bot.Retreat"/>).</summary>
-internal sealed class NeedTown(string reason) : Exception(reason);
 
 /// <summary>Something too dangerous for the character is near: the bot leaves the area (see <see cref="Bot.IsDeadly"/>).</summary>
 internal sealed class TooDangerous(string reason) : Exception(reason);

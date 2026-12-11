@@ -23,11 +23,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
 
-    private DateTime _lastPotion = DateTime.MinValue;
-    // The last healing (or mana) potion and the life (mana) then: a potion heals over several seconds, so another waits.
-    private DateTime _lastThawing = DateTime.MinValue;
-    private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue, _lastAntidote = DateTime.MinValue, _lastStatesLog = DateTime.MinValue;
-    private int _lifeAtHealing;
+    // (The times of the last potions are the PotionDrinker's since stage 25: Bot.SurvivalCheck.)
     private bool _retreating;
     private GeneratedAct? _act;
     private KeyBindings? _keys;

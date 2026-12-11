@@ -285,16 +285,4 @@ public sealed class DefaultSurvivalPolicyTests
         // A healing potion bought for it in the belt: the usual tree.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(farming with { Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
     }
-
-    [Fact]
-    public void The_shadow_compares_what_is_done_and_why()
-    {
-        var belt = Potion(PotionType.Healing, 1);
-        Assert.Equal("DrinkHealing|||False|column 2", Bot.ShadowKey(new SurvivalDecision(SurvivalAction.DrinkHealing) { BeltPotion = belt }));
-        Assert.Equal("DrinkHealing||Healing|False|inventory", Bot.ShadowKey(new SurvivalDecision(SurvivalAction.DrinkHealing) { Need = PotionType.Healing }));
-        // A way out's rejuvenation and the special potions: where they come from is not compared (the old tree did not say).
-        Assert.Equal(Bot.ShadowKey(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "x") { Emergency = true, BeltPotion = belt }),
-            Bot.ShadowKey(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "x") { Emergency = true }));
-        Assert.NotEqual(Bot.ShadowKey(new SurvivalDecision(SurvivalAction.LeaveGame, "a")), Bot.ShadowKey(new SurvivalDecision(SurvivalAction.LeaveGame, "b")));
-    }
 }

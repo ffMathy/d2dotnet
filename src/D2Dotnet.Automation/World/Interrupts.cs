@@ -56,3 +56,29 @@ public sealed class CharacterDiedException : AutomationInterruptedException
     /// <summary>Where in <see cref="Area"/>, in subtiles.</summary>
     public Point Position { get; }
 }
+
+/// <summary>
+/// Life is low and nothing is left to drink: out of the game at once (thrown by the survival check, stage 25; the
+/// SampleBot's <c>LowLife</c>, by that name there until the forwarders go).
+/// </summary>
+public sealed class LowLifeException : AutomationInterruptedException
+{
+    /// <summary>Out of the game for <paramref name="reason"/>.</summary>
+    public LowLifeException(string reason)
+        : base(reason)
+    {
+    }
+}
+
+/// <summary>
+/// An errand in town (healing, selling, repairs): she goes by town portal and comes back (thrown by the survival check
+/// and the SampleBot's errands, stage 25; the SampleBot's <c>NeedTown</c>).
+/// </summary>
+public sealed class NeedTownException : AutomationInterruptedException
+{
+    /// <summary>To town for <paramref name="reason"/>.</summary>
+    public NeedTownException(string reason)
+        : base(reason)
+    {
+    }
+}

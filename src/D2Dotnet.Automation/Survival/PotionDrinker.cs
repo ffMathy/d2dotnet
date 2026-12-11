@@ -1,0 +1,134 @@
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Survival;
+
+// Moved at stage 25 of docs/architecture.md: the one way a potion is drunk. The SampleBot's belt key presses (Bot.Survival:
+// DrinkIfNeeded's belt column, DrinkRejuvenation, DrinkSpecial, TopUpMana's), InventoryPanel.Drink (TownChores.cs: the
+// right click in the opened inventory) and the times of the last potion of each kind (Bot.Core's _lastPotion,
+// _lastHealing, _lastMana, _lastAntidote, _lastThawing, _lifeAtHealing; Bot.Survival's _lastRejuvenation; Bot.Retreat's
+// _lastFleeToTown), verbatim.
+
+/// <summary>Drinks potions (from the belt with its key, else from the inventory) and keeps when each kind was last drunk.</summary>
+public sealed class PotionDrinker
+{
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly Func<KeyBindings> _keys;
+    private readonly IGameClock _clock;
+    private readonly InventoryPanel _inventory;
+    private readonly GameUi _ui;
+
+    /// <summary>A drinker pressing the belt's keys through <paramref name="input"/> and clicking the inventory through <paramref name="ui"/>.</summary>
+    /// <param name="reader">Reads the belt and the inventory.</param>
+    /// <param name="input">The key presses.</param>
+    /// <param name="keys">The game's key bindings (the belt's keys).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="inventory">The inventory panel, opened to drink from it.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    public PotionDrinker(GameReader reader, IGameInput input, Func<KeyBindings> keys, IGameClock clock, InventoryPanel inventory, GameUi ui)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(ui);
+        (_reader, _input, _keys, _clock, _inventory, _ui) = (reader, input, keys, clock, inventory, ui);
+    }
+
+    /// <summary>The last potion of any kind (one a second at most).</summary>
+    public DateTime LastPotion { get; private set; } = DateTime.MinValue;
+
+    /// <summary>The last rejuvenation drunk as a way out.</summary>
+    public DateTime LastRejuvenation { get; private set; } = DateTime.MinValue;
+
+    /// <summary>When a healing potion was last asked for (whether or not one was there to drink).</summary>
+    public DateTime LastHealing { get; private set; } = DateTime.MinValue;
+
+    /// <summary>The life (percent) when a healing potion was last asked for.</summary>
+    public int LifeAtHealing { get; private set; }
+
+    /// <summary>When a mana potion was last asked for (whether or not one was there to drink).</summary>
+    public DateTime LastMana { get; private set; } = DateTime.MinValue;
+
+    /// <summary>The last antidote.</summary>
+    public DateTime LastAntidote { get; private set; } = DateTime.MinValue;
+
+    /// <summary>The last thawing potion.</summary>
+    public DateTime LastThawing { get; private set; } = DateTime.MinValue;
+
+    /// <summary>The last flight to town from a fast fall (not twice within a minute: then out of the game).</summary>
+    public DateTime LastFleeToTown { get; private set; } = DateTime.MinValue;
+
+    /// <summary>The times above, as the survival policy reads them.</summary>
+    public SurvivalTimers Timers => new()
+    {
+        LastPotion = LastPotion,
+        LastRejuvenation = LastRejuvenation,
+        LastHealing = LastHealing,
+        LastMana = LastMana,
+        LastAntidote = LastAntidote,
+        LastThawing = LastThawing,
+        LastFleeToTown = LastFleeToTown,
+    };
+
+    /// <summary>A potion was drunk at <paramref name="at"/> (the next waits a second).</summary>
+    public void Drank(DateTime at) => LastPotion = at;
+
+    /// <summary>A healing potion was asked for at <paramref name="at"/>, her life then <paramref name="life"/>.</summary>
+    public void HealingAsked(DateTime at, int life) => (LastHealing, LifeAtHealing) = (at, life);
+
+    /// <summary>A mana potion was asked for at <paramref name="at"/> (another not in the next 3 s).</summary>
+    public void ManaAsked(DateTime at) => LastMana = at;
+
+    /// <summary>A rejuvenation was drunk as a way out at <paramref name="at"/>.</summary>
+    public void Rejuvenated(DateTime at) => (LastRejuvenation, LastPotion) = (at, at);
+
+    /// <summary>An antidote was drunk at <paramref name="at"/>.</summary>
+    public void AntidoteDrunk(DateTime at) => (LastAntidote, LastPotion) = (at, at);
+
+    /// <summary>A thawing potion was drunk at <paramref name="at"/>.</summary>
+    public void ThawingDrunk(DateTime at) => (LastThawing, LastPotion) = (at, at);
+
+    /// <summary>She fled to town from a fast fall at <paramref name="at"/>.</summary>
+    public void FledToTown(DateTime at) => LastFleeToTown = at;
+
+    /// <summary>Drinks <paramref name="potion"/> from the belt: the key of its column.</summary>
+    public void DrinkFromBelt(Item potion)
+    {
+        ArgumentNullException.ThrowIfNull(potion);
+        _input.Press(_keys().UseBelt[potion.Position.X]);
+    }
+
+    /// <summary>Drinks a potion of the kind from the inventory (a right click on it); false when there is none.</summary>
+    public bool DrinkFromInventory(PotionType type)
+    {
+        var potion = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
+        if (potion is null)
+            return false;
+        _inventory.Open();
+        _ui.ClickRightPanel(_inventory.CentreOf(potion), right: true);
+        _clock.Sleep(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink");
+        _inventory.Close();
+        return true;
+    }
+
+    /// <summary>
+    /// A potion of the kind: from its belt column (a key) when it has one, else from the inventory; false with none.
+    /// (The SampleBot's DrinkRejuvenation and DrinkSpecial, one path.)
+    /// </summary>
+    public bool Drink(PotionType type)
+    {
+        if (_reader.ReadInventory().Belt.FindPotion(type) is { } potion)
+        {
+            DrinkFromBelt(potion);
+            return true;
+        }
+
+        return DrinkFromInventory(type);
+    }
+}

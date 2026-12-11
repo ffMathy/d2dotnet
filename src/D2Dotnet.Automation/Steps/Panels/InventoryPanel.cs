@@ -6,8 +6,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's InventoryPanel (TownChores.cs:1547-1597) at stage 21 of docs/architecture.md: its
 // geometry (the grid is HdLayout's), Open, Close and FreePlace, with the bot's reader, input, key bindings and clock
-// given to it; the deadlines read the clock's time. Drinking a potion from it and refilling the belt stay in the
-// SampleBot (they move with the potion drinker, stage 24, and the belt layout of the shops).
+// given to it; the deadlines read the clock's time. Drinking a potion from it is Survival.PotionDrinker's (stage 25);
+// refilling the belt stays in the SampleBot (it moves with the belt layout of the shops).
 
 /// <summary>The inventory panel: where its cells are, opening it and closing it.</summary>
 public sealed class InventoryPanel

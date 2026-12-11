@@ -1,0 +1,165 @@
+using System.Diagnostics;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Xunit.Abstractions;
+
+namespace D2Dotnet.Automation.Tests.Golden;
+
+/// <summary>
+/// Stage 25 of docs/architecture.md: the survival switch. Over every recorded moment, with her life and mana set to
+/// levels round each threshold and her life steady, falling fast (seen at 90% a moment before) or under a poison and a
+/// dangerous curse, the policy's decisions are the ones pinned at stage 24 in <c>Golden/Survival.txt</c> (where the old
+/// tree and the policy agreed at every check), and the bot's DrinkIfNeeded acts on exactly that decision: the potion's
+/// belt key or a right click in the inventory, <see cref="LowLifeException"/> or <see cref="NeedTownException"/> with the
+/// decision's reason, nothing for a plain go-on. (A wait for mana, 25 s of standing, is not run: its decision is pinned
+/// and the unit tests check it; a drink from the inventory, which opens it, is run with the inventory shown open.)
+/// </summary>
+public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
+{
+    private static readonly int[] Lives = [100, 55, 33, 18];
+    private static readonly int[] Manas = [100, 3];
+
+    private enum Mode { Steady, Falling, Afflicted }
+
+    [GoldenFact]
+    public void The_check_acts_on_the_pinned_decisions_over_every_moment()
+    {
+        var lines = new List<string>();
+        var wrong = new List<string>();
+        var (run, waits, cutShort) = (0, 0, 0);
+        var clock = Stopwatch.StartNew();
+        foreach (var moment in GoldenMoments.All)
+        {
+            if ((moment.Player.GetStat(StatId.Life) ?? 0) == 0)
+                continue;
+            foreach (var mode in Enum.GetValues<Mode>())
+            foreach (var life in Lives)
+            foreach (var mana in Manas)
+            {
+                if (mode == Mode.Falling && life > 70)
+                    continue;
+                var test = TestBot.At(moment);
+                var bot = test.Bot;
+                if (mode == Mode.Falling)
+                {
+                    // Seen at 90% a moment before (what that check did is not looked at).
+                    test.Source.Player = With(moment.Player, 90, mana, mode);
+                    Run(bot, test.Source.Player);
+                }
+
+                var player = With(moment.Player, life, mana, mode);
+                test.Source.Player = player;
+                var context = bot.SurvivalContextOf(player);
+                var predicted = bot.SurvivalPolicy.Evaluate(context);
+                var name = $"{moment} life {player.LifePercent}% mana {player.ManaPercent}% {mode}";
+                lines.Add($"{name}: {predicted}");
+                if (predicted.Action is SurvivalAction.WaitForMana)
+                {
+                    waits++;
+                    continue;
+                }
+
+                if (predicted is { BeltPotion: null } && IsDrink(predicted.Action))
+                    test.Source.Menus = moment.Snapshot.Menus with { Inventory = true };
+                var checks = bot.SurvivalCheck.Checks;
+                var sent = test.Input.Sent.Count;
+                var thrown = Run(bot, player);
+                if (bot.SurvivalCheck.Checks == checks)
+                {
+                    cutShort++;
+                    continue;
+                }
+
+                run++;
+                var acted = bot.SurvivalCheck.LastDecision;
+                if (acted is null || Key(acted) != Key(predicted))
+                {
+                    wrong.Add($"{name}: decided {predicted}, acted on {acted?.ToString() ?? "nothing"}");
+                    continue;
+                }
+
+                var expected = predicted.Action switch
+                {
+                    SurvivalAction.LeaveGame => typeof(LowLifeException),
+                    SurvivalAction.Retreat => typeof(NeedTownException),
+                    _ => null,
+                };
+                if (thrown?.GetType() != expected || (expected is not null && thrown!.Message != predicted.Reason))
+                    wrong.Add($"{name}: {predicted}, thrown {thrown?.GetType().Name ?? "nothing"} \"{thrown?.Message}\"");
+                if (IsDrink(predicted.Action) && !Drunk(test, bot, context, predicted, sent))
+                    wrong.Add($"{name}: {predicted}, sent [{string.Join(", ", test.Input.Sent.Skip(sent))}]");
+            }
+        }
+
+        output.WriteLine($"{lines.Count} checks, {run} run through the check ({cutShort} cut short before it: a repair), {waits} waits for mana not run; {clock.Elapsed.TotalSeconds:F0} s.");
+        Assert.True(wrong.Count == 0, $"{wrong.Count} wrong:\n{string.Join('\n', wrong.Take(20))}");
+        // The decisions are the ones pinned at stage 24, where the old tree agreed with every one.
+        GoldenFile.Verify("Survival", lines);
+    }
+
+    // What is compared of a decision: what it does, why, the potion asked for, whether it is a way out or a flight, and
+    // the belt column of the potion it drinks (the inventory: none).
+    private static string Key(SurvivalDecision decision) =>
+        $"{decision.Action}|{decision.Reason}|{decision.Need}|{decision.Emergency}|{decision.FleeToTown}|{decision.BeltPotion?.Position.X}";
+
+    private static bool IsDrink(SurvivalAction action) =>
+        action is SurvivalAction.DrinkHealing or SurvivalAction.DrinkMana or SurvivalAction.DrinkRejuvenation or SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing;
+
+    // Whether the drink went as decided: the belt potion's key, a rejuvenation, antidote or thawing potion from its belt
+    // column else the inventory, a plain potion with no belt potion from the inventory (a right click).
+    private static bool Drunk(TestBot test, Bot bot, SurvivalContext context, SurvivalDecision decision, int sentBefore)
+    {
+        var sent = test.Input.Sent.Skip(sentBefore).ToList();
+        var special = decision.Emergency || decision.Action is SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing;
+        var kind = decision.Action switch
+        {
+            SurvivalAction.DrinkRejuvenation => PotionType.Rejuvenation,
+            SurvivalAction.DrinkAntidote => PotionType.Antidote,
+            SurvivalAction.DrinkThawing => PotionType.Thawing,
+            SurvivalAction.DrinkMana => PotionType.Mana,
+            _ => PotionType.Healing,
+        };
+        var fromBelt = special ? context.Belt.FindPotion(kind) : decision.BeltPotion;
+        if (fromBelt is null)
+            return sent.Any(i => i.Input == nameof(RecordingGameInput.RightClick));
+        var key = bot.Keys.UseBelt[fromBelt.Position.X].VirtualKey();
+        return sent.Any(i => i.Input == nameof(RecordingGameInput.PressKey) && i.Key == key);
+    }
+
+    // Runs the check; the interrupt it threw, or null.
+    private static Exception? Run(Bot bot, MainPlayer player)
+    {
+        try
+        {
+            bot.DrinkIfNeeded(player);
+            return null;
+        }
+        catch (LowLifeException e)
+        {
+            return e;
+        }
+        catch (NeedTownException e)
+        {
+            return e;
+        }
+    }
+
+    // The player with her life and mana at these percents (of her max), and poisoned and cursed when afflicted.
+    private static MainPlayer With(MainPlayer player, int life, int mana, Mode mode)
+    {
+        var maxLife = player.GetStat(StatId.MaxLife) ?? 100;
+        var maxMana = player.GetStat(StatId.MaxMana) ?? 100;
+        StatList Set(StatList stats) => new(stats.Select(s =>
+            s.Layer != 0 ? s
+            : s.Id == StatId.Life ? s with { Value = (maxLife * life + 99) / 100 }
+            : s.Id == StatId.Mana ? s with { Value = (maxMana * mana + 99) / 100 }
+            : s));
+        return player with
+        {
+            Stats = Set(player.Stats),
+            BaseStats = Set(player.BaseStats),
+            States = mode == Mode.Afflicted ? [.. player.States.Union([StateId.Poison, StateId.AmplifyDamage]).Order()] : player.States,
+        };
+    }
+}

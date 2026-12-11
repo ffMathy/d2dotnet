@@ -1530,7 +1530,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
 // Stage 21 of docs/architecture.md: the panel's geometry, Open, Close and FreePlace moved to the library's
 // D2Dotnet.Automation.Steps.Panels.InventoryPanel (Bot.InventoryUi) and stay here as one-line forwarders until stage 69.
-// Drinking from it and refilling the belt stay here (they move with the potion drinker and the shops' belt layout).
+// Refilling the belt stays here (it moves with the shops' belt layout); drinking from it is the library's PotionDrinker
+// since stage 25 (Bot.Drinker), Drink a forwarder to it.
 /// <summary>The inventory panel: where its cells are, opening it, and moving potions with it.</summary>
 internal static class InventoryPanel
 {
@@ -1549,18 +1550,11 @@ internal static class InventoryPanel
     public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
         D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(items, width, height);
 
-    /// <summary>Drinks a potion of the kind from the inventory (a right click on it); false when there is none.</summary>
-    public static bool Drink(Bot bot, GameUi ui, PotionType type)
-    {
-        var potion = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
-        if (potion is null)
-            return false;
-        Open(bot);
-        ui.ClickRightPanel(CentreOf(potion), right: true);
-        Clock.Sleep(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink");
-        Close(bot);
-        return true;
-    }
+    /// <summary>
+    /// Drinks a potion of the kind from the inventory (a right click on it); false when there is none. (Stage 25: the
+    /// library's PotionDrinker drinks, its one potion path; every caller passed the bot's own panels' clicks.)
+    /// </summary>
+    public static bool Drink(Bot bot, GameUi ui, PotionType type) => bot.Drinker.DrinkFromInventory(type);
 
     /// <summary>
     /// Moves potions from the inventory into the belt's free slots (a shift click on each): healing potions first, a

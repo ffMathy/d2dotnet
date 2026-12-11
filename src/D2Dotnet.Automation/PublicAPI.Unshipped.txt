@@ -867,3 +867,48 @@ static D2Dotnet.Automation.Survival.SurvivalTimers.operator !=(D2Dotnet.Automati
 static D2Dotnet.Automation.Survival.SurvivalTimers.operator ==(D2Dotnet.Automation.Survival.SurvivalTimers? left, D2Dotnet.Automation.Survival.SurvivalTimers? right) -> bool
 ~override D2Dotnet.Automation.Survival.LifeReading.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Survival.LifeReading.ToString() -> string
+D2Dotnet.Automation.Migration.ILegacySurvival
+D2Dotnet.Automation.Migration.ILegacySurvival.Enemies(D2Dotnet.Point from, int range) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Migration.ILegacySurvival.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacySurvival.Proof(string! moment) -> void
+D2Dotnet.Automation.Migration.ILegacySurvival.ReadSurvival(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Survival.SurvivalContext!
+D2Dotnet.Automation.Migration.ILegacySurvival.Surroundings(D2Dotnet.Point at) -> string!
+D2Dotnet.Automation.Survival.PotionDrinker
+D2Dotnet.Automation.Survival.PotionDrinker.AntidoteDrunk(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.Drank(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.Drink(D2Dotnet.Game.PotionType type) -> bool
+D2Dotnet.Automation.Survival.PotionDrinker.DrinkFromBelt(D2Dotnet.Game.Item! potion) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.DrinkFromInventory(D2Dotnet.Game.PotionType type) -> bool
+D2Dotnet.Automation.Survival.PotionDrinker.FledToTown(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.HealingAsked(System.DateTime at, int life) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.LastAntidote.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LastFleeToTown.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LastHealing.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LastMana.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LastPotion.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LastRejuvenation.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LastThawing.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrinker.LifeAtHealing.get -> int
+D2Dotnet.Automation.Survival.PotionDrinker.ManaAsked(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.PotionDrinker(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.Rejuvenated(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.ThawingDrunk(System.DateTime at) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.Timers.get -> D2Dotnet.Automation.Survival.SurvivalTimers!
+D2Dotnet.Automation.Survival.SurvivalCheck
+D2Dotnet.Automation.Survival.SurvivalCheck.Check(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.ContextOf(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Survival.SurvivalContext!
+D2Dotnet.Automation.Survival.SurvivalCheck.LastDecision.get -> D2Dotnet.Automation.Survival.SurvivalDecision?
+D2Dotnet.Automation.Survival.SurvivalCheck.Policy.get -> D2Dotnet.Automation.Survival.ISurvivalPolicy!
+D2Dotnet.Automation.Survival.SurvivalCheck.SurvivalCheck(D2Dotnet.Automation.Survival.ISurvivalPolicy! policy, D2Dotnet.Automation.Survival.PotionDrinker! drinker, D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.Migration.ILegacySurvival! legacy, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.SurvivalCheck!>? logger = null) -> void
+D2Dotnet.Automation.Survival.VitalsHistory
+D2Dotnet.Automation.Survival.VitalsHistory.Add(System.DateTime at, int life) -> void
+D2Dotnet.Automation.Survival.VitalsHistory.Clear() -> void
+D2Dotnet.Automation.Survival.VitalsHistory.HighestWithin(System.DateTime now, System.TimeSpan within, int otherwise) -> int
+D2Dotnet.Automation.Survival.VitalsHistory.Seen.get -> System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Automation.Survival.LifeReading>!
+D2Dotnet.Automation.Survival.VitalsHistory.VitalsHistory() -> void
+D2Dotnet.Automation.World.LowLifeException
+D2Dotnet.Automation.World.LowLifeException.LowLifeException(string! reason) -> void
+D2Dotnet.Automation.World.NeedTownException
+D2Dotnet.Automation.World.NeedTownException.NeedTownException(string! reason) -> void
+static D2Dotnet.Automation.Survival.VitalsHistory.Kept.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalCheck.Checks.get -> int
