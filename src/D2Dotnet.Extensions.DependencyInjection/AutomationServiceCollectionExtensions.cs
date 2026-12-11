@@ -1,6 +1,8 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -52,6 +54,12 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
         services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();
         services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
+
+        // Survival (stage 24): today's thresholds, and the decision tree that reads them (the monster table from the
+        // registered game data tells which bosses poison). In shadow in the SampleBot until stage 25.
+        services.TryAddSingleton(new SurvivalOptions());
+        services.TryAddSingleton<ISurvivalPolicy>(sp => new DefaultSurvivalPolicy(sp.GetRequiredService<SurvivalOptions>(),
+            sp.GetRequiredService<GameDatabase>()));
         return services;
     }
 }

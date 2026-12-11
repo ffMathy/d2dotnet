@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -177,11 +178,28 @@ internal sealed partial class Bot
         Where = $"{outer} / the mercenary";
         TendMercenary(player);
         Where = $"{outer} / her potions";
+        // Stage 24: the library's survival policy decides beside the old tree below, which still acts; every disagreement
+        // is logged ("Shadow survival: old=..., new=...", Bot.SurvivalShadow).
+        var shadow = ShadowSurvival(player);
+        try
+        {
+            DrinkByTheOldTree(player);
+        }
+        finally
+        {
+            CompareSurvival(shadow, player);
+        }
+    }
+
+    // The survival tree as it was before stage 24 (it acts); each decision is noted for the shadow comparison.
+    private void DrinkByTheOldTree(MainPlayer player)
+    {
         // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead.
         if (NoPotions && reader.ReadInventory().Belt is var farmBelt
             && farmBelt.FindPotion(PotionType.Healing) is null && farmBelt.FindPotion(PotionType.Rejuvenation) is null)
         {
             FleeWithoutPotions(player);
+            OldSurvival(SurvivalDecision.Continue);
             return;
         }
 
@@ -206,6 +224,7 @@ internal sealed partial class Bot
             Log($"Life {life}%, mana {mana}%: a rejuvenation potion ({why}).");
             (_lastRejuvenation, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
             _lifeSeen.Clear();
+            OldSurvival(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, why) { Emergency = true });
             return true;
         }
 
@@ -225,7 +244,7 @@ internal sealed partial class Bot
             && Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town"))
             return;
         if (_retreating && life < leaveBelow && !player.Area.IsTown() && Enemies(player.Position, 15).Any())
-            throw new LowLife($"Life is at {life}% on the way to town.");
+            throw Shadowed(new LowLife($"Life is at {life}% on the way to town."));
         // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
         // her from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
         // short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
@@ -236,7 +255,7 @@ internal sealed partial class Bot
             && Rejuvenate("a boss near, instead of the way to town"))
             return;
         if (nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0))
-            throw new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal.");
+            throw Shadowed(new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal."));
         if (!_retreating && !player.Area.IsTown() && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {
             var crowd = about.Count(m => player.Position.DistanceTo(m.Position) <= 10) >= 5;
@@ -256,8 +275,8 @@ internal sealed partial class Bot
                 // Only with her own portal a few steps off: a new one takes two seconds to open, too long this low (at
                 // 24% among nine in Andariel's level, she was at 3% before it stood).
                 if (HitAndRun.Contains(player.Area) && OwnPortalHere(player, 15) is not null)
-                    throw new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
-                throw new LowLife($"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
+                    throw Shadowed(new NeedTown($"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt)."));
+                throw Shadowed(new LowLife($"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}."));
             }
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
             if (life < 50 && _lifeSeen.Where(l => DateTime.UtcNow - l.At < TimeSpan.FromSeconds(2)).Select(l => l.Life).DefaultIfEmpty(life).Max() - life >= 20)
@@ -269,6 +288,7 @@ internal sealed partial class Bot
                     Log($"Life is falling fast: {life}% with {about.Count} monsters about; a rejuvenation potion instead of fleeing.");
                     (_lastRejuvenation, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
                     _lifeSeen.Clear();
+                    OldSurvival(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, $"falling fast with {about.Count} monsters about") { Emergency = true });
                     return;
                 }
 
@@ -281,16 +301,19 @@ internal sealed partial class Bot
                 if (standing || life >= 30 && TownPortals() > 0 && DateTime.UtcNow - _lastFleeToTown > TimeSpan.FromMinutes(1))
                 {
                     _lastFleeToTown = DateTime.UtcNow;
-                    throw new NeedTown($"Life is falling fast: {life}% with {about.Count} monsters about; to town to heal.");
+                    throw Shadowed(new NeedTown($"Life is falling fast: {life}% with {about.Count} monsters about; to town to heal."));
                 }
 
-                throw new LowLife($"Life is falling fast: {life}% with {about.Count} monsters about.");
+                throw Shadowed(new LowLife($"Life is falling fast: {life}% with {about.Count} monsters about."));
             }
         }
 
         // One potion a second at most (the leaving above is checked every time). None in town: the healer heals.
         if (DateTime.UtcNow - _lastPotion < TimeSpan.FromSeconds(1) || player.Area.IsTown())
+        {
+            OldSurvival(SurvivalDecision.Continue);
             return;
+        }
 
         // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
         // resists poison for 30 seconds; one at a time.
@@ -309,6 +332,7 @@ internal sealed partial class Bot
         {
             Log($"Life {life}%, {(player.HasState(StateId.Poison) ? "poisoned" : "a poisoning boss near")}: drinking an antidote.");
             (_lastAntidote, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
+            OldSurvival(new SurvivalDecision(SurvivalAction.DrinkAntidote, player.HasState(StateId.Poison) ? "poisoned" : "a poisoning boss near"));
             return;
         }
 
@@ -320,6 +344,7 @@ internal sealed partial class Bot
         {
             Log($"Life {life}%, Duriel near: drinking a thawing potion.");
             (_lastThawing, _lastPotion) = (DateTime.UtcNow, DateTime.UtcNow);
+            OldSurvival(new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near"));
             return;
         }
 
@@ -348,7 +373,11 @@ internal sealed partial class Bot
             : mana < 30 && !manaWorks && fighting ? PotionType.Mana
             : null;
         if (need is null)
+        {
+            OldSurvival(SurvivalDecision.Continue);
             return;
+        }
+        _oldSurvivalNeed = need;
         if (need == PotionType.Healing)
             (_lastHealing, _lifeAtHealing) = (DateTime.UtcNow, life);
         else if (need == PotionType.Mana)
@@ -363,12 +392,13 @@ internal sealed partial class Bot
             // Life still good: through a town portal (the level's progress kept, the portal back to it); else out.
             if (Enemies(player.Position, 20).Any())
                 throw life >= 60 && TownPortals() > 0
-                    ? new NeedTown($"Mana is at {mana}% with monsters near, and no mana potion is left: to town for more.")
-                    : new LowLife($"Mana is at {mana}% with monsters near, and the belt has no mana potion left.");
+                    ? Shadowed<Exception>(new NeedTown($"Mana is at {mana}% with monsters near, and no mana potion is left: to town for more."))
+                    : Shadowed<Exception>(new LowLife($"Mana is at {mana}% with monsters near, and the belt has no mana potion left."));
             // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
             // in this wait 24 s among them, 55% to dead, no potion drunk.
             var deadline = DateTime.UtcNow.AddSeconds(25);
             Log($"Mana is at {mana}% and no mana potion is left: waiting for it to come back.");
+            OldSurvival(new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {mana}% and no mana potion is left: waiting for it to come back."));
             while (DateTime.UtcNow < deadline && Player() is var now && (now.ManaPercent ?? 100) < 50
                    && (now.LifePercent ?? 100) >= life && !Enemies(now.Position, 20).Any())
                 Clock.Sleep(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded");
@@ -386,10 +416,12 @@ internal sealed partial class Bot
         if ((need == PotionType.Healing || healingInstead && potion?.IsHealingPotion != false) && Shop.Surplus(this, belt, PotionType.Healing) is { } surplus)
             potion = surplus;
         // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
-        if (potion is null && (InventoryPanel.Drink(this, Ui, need.Value) || (healingInstead && InventoryPanel.Drink(this, Ui, PotionType.Healing))))
+        // (Which kind was drunk, for the shadow: the need's, else healing in a rejuvenation's place.)
+        if (potion is null && (InventoryPanel.Drink(this, Ui, need.Value) ? need : healingInstead && InventoryPanel.Drink(this, Ui, PotionType.Healing) ? PotionType.Healing : null) is { } drunk)
         {
             Log($"Life {life}%, mana {mana}%: drinking a {need} potion from the inventory.");
             _lastPotion = DateTime.UtcNow;
+            OldSurvival(new SurvivalDecision(DrinkOf(drunk)));
             return;
         }
 
@@ -400,13 +432,15 @@ internal sealed partial class Bot
         {
             // In town there is nothing to flee: the healer is the way out.
             if (life < LeaveBelow && !_retreating && !player.Area.IsTown())
-                throw new LowLife($"Life is at {life}% and the belt has no healing potion left.");
+                throw Shadowed(new LowLife($"Life is at {life}% and the belt has no healing potion left."));
+            OldSurvival(SurvivalDecision.Continue);
             return;
         }
 
         Log($"Life {life}%, mana {mana}%: drinking from belt column {potion.Position.X + 1}.");
         Press(Keys.UseBelt[potion.Position.X]);
         _lastPotion = DateTime.UtcNow;
+        OldSurvival(new SurvivalDecision(DrinkOf(potion)) { BeltPotion = potion });
     }
 
     private DateTime _lastRejuvenation = DateTime.MinValue;

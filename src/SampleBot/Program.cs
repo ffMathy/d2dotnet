@@ -426,7 +426,8 @@ services
     .AddSingleton<Microsoft.Extensions.Logging.ILogger<ScreenSearchTargeter>>(new BotLogger<ScreenSearchTargeter>())
     .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
         sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
-        sp.GetRequiredService<IUnitTargeter>(), hook, sp.GetRequiredService<StashLayout>()))
+        sp.GetRequiredService<IUnitTargeter>(), hook, sp.GetRequiredService<StashLayout>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Survival.ISurvivalPolicy>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)

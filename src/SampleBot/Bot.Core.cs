@@ -16,7 +16,8 @@ using D2Dotnet.Screen;
 /// no potion left, or when it is stuck.
 /// </remarks>
 internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
-    IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null)
+    IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null,
+    D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null)
     : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought

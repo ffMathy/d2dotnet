@@ -81,12 +81,12 @@ internal sealed partial class Bot
         var life = player.LifePercent ?? 100;
         var mana = player.ManaPercent ?? 100;
         if (life < LeaveBelow && Enemies(player.Position, 15).Any())
-            throw new LowLife($"Life is at {life}% (no potions while gold farming).");
+            throw Shadowed(new LowLife($"Life is at {life}% (no potions while gold farming)."));
         if (life < 50 || mana < 10)
         {
             if (TownPortals() == 0)
-                throw new LowLife($"Life {life}%, mana {mana}%, no potions while gold farming and no town portal.");
-            throw new NeedTown($"Life {life}%, mana {mana}%: no potions while gold farming, to town to heal.");
+                throw Shadowed(new LowLife($"Life {life}%, mana {mana}%, no potions while gold farming and no town portal."));
+            throw Shadowed(new NeedTown($"Life {life}%, mana {mana}%: no potions while gold farming, to town to heal."));
         }
     }
 
