@@ -251,7 +251,15 @@ var hook = installed;
 
 // The input to the game: window messages, the aim told through the hook. Under --plan or beside a running bot (no
 // hook: it only reads) none, every send refused.
-IGameInput InputTo(GameWindow to) => hook is not null ? new BackgroundInput(to, hook) : new NoInput();
+// Whatever an earlier run left held down in the game is let go of first (see BackgroundInput.LetGoOfHeld).
+IGameInput InputTo(GameWindow to)
+{
+    if (hook is null)
+        return new NoInput();
+    var input = new BackgroundInput(to, hook);
+    input.LetGoOfHeld();
+    return input;
+}
 // Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
 // bot's waits do not stretch.
 Native.timeBeginPeriod(1);

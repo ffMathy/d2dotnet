@@ -83,6 +83,22 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
 
     public void AimAt((int X, int Y) screen) => _aim = screen;
 
+    /// <summary>
+    /// Lets go of the buttons and Shift an earlier run may have left down in the game: a run stopped between a button's
+    /// down and its up (killed by a swap or the supervisor mid-click) leaves the game holding the button, and while the
+    /// left one is held the game keeps the hovered unit it had, so no click on a unit takes. (Run2600, started again in
+    /// the Tower Cellar after one stopped mid-fight: the cursor hovered no unit, 7 to 8 clicks into each town portal and
+    /// 15 on the warp up did nothing for two minutes; one left button up sent beside the bot and she was through the
+    /// portal at once.)
+    /// </summary>
+    public void LetGoOfHeld()
+    {
+        var at = Where();
+        Send(LeftUp, 0, at);
+        Send(RightUp, 0, at);
+        Key(Native.VkShift, down: false);
+    }
+
     public void LeftClick() => Borrowed(_aim, () => Click(LeftDown, LeftUp, LeftButton, 0));
 
     public void RightClick() => Borrowed(_aim, () => Click(RightDown, RightUp, RightButton, 0));
