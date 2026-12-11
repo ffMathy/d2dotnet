@@ -600,6 +600,117 @@ public static class Profiles
     };
 
     /// <summary>
+    /// A trap Assassin, levelled as the guides have it (section 6.2's row, from Maxroll's Assassin leveling guide, read
+    /// 2026-12-11): Fire Blast from 2 with Claw Mastery's point (the Den of Evil's), Burst of Speed at 6 and 7 and from 9 to
+    /// 11, Fire Blast at 8, Wake of Fire a point a level from 12 to 31, then Fire Blast; at 38 in Nightmare the Den of
+    /// Evil's reset into the sentries (Lightning Sentry, Death Sentry, Charged Bolt Sentry), Burst of Speed, Cloak of Shadows
+    /// and Mind Blast, then Lightning Sentry, Charged Bolt Sentry, Shock Web and Fire Blast maxed. Fire Blast thrown from
+    /// afar; from 12 two Wake of Fire traps laid by the target, Fire Blast thrown while they burn; after the respec five
+    /// Lightning Sentries at one spot and she waits by them. Burst of Speed kept up; a monster her element does not hurt
+    /// gets a Death Sentry by a corpse beside it, Lower Resist from the wand on her weapon swap, else the mercenary.
+    /// [Preview] until a live run proves it (stage 49's deferred check).
+    /// </summary>
+    /// <remarks>
+    /// (Stage 49 of docs/architecture.md. Departures from the guide, and why: the guide's Fire Blast "for bosses" and Wake of
+    /// Fire "for crowds" have no form (a profile has one table a phase, with no boss skill of its own), so from 12 the traps
+    /// are laid at every fight, a boss's too, and Fire Blast is thrown while they burn; the quests' points Wake of Fire cannot
+    /// take yet wait and go to Fire Blast at 31, not at once (CharacterBuild spends in plan order and does not skip a capped
+    /// step, as for the Javazon and the Wind Druid); Cloak of Shadows and Mind Blast are in the plan as the guide's, not cast
+    /// (a blinding or a stun before a pack is no role yet); the Death Sentries "once corpses exist" are cast only at a monster
+    /// her lightning does not hurt, by a corpse beside it (the immunity's AtCorpse, as the Bone Necromancer's Corpse
+    /// Explosion), not in every fight: the game's cap of five traps is shared, so a Death Sentry laid among the Lightning
+    /// Sentries would take the place of one; the respec spends 42 points (the guide's 10 in Charged Bolt Sentry counts
+    /// Nightmare's Radament: 9, then 10 at 39); the cast range of Fire Blast and of the traps is unproven live; no Leaf staff
+    /// at 19 nor the guide's Pike from Halbu for the mercenary (no role buys a runeword's base for a level or a mercenary's
+    /// weapon); the life and mana a point of Vitality and Energy gives stay GearEvaluator.NeedsOf's (charstats.txt's 1.75
+    /// mana is the Assassin's; changing it moves her gear's scores, as the War Cry Barbarian kept his).)
+    /// </remarks>
+    public static CharacterProfile Trapsin { get; } = new()
+    {
+        Class = CharacterClass.Assassin,
+        Build = "Trap Assassin",
+        // Fire Blast thrown from afar, with a clear line (RangedPositioning); her claws only without a castable skill.
+        Style = new CombatStyle(CombatKind.Ranged, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+        // Fire Blast (a bomb that bursts where it hits).
+        Skills = new SkillTable([SkillId.FireBlast]),
+        Phases =
+        [
+            // From her first point in Wake of Fire (12): two of its traps laid by the target (their waves of fire roll out at
+            // what comes), Fire Blast thrown while they burn (LayTraps).
+            new CombatPhase(SkillId.WakeOfFire, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true) { Traps = 2 },
+                new SkillTable([SkillId.WakeOfFire, SkillId.FireBlast])),
+            // From the respec (Lightning Sentry, 38): five Lightning Sentries at one spot (the game's cap), Charged Bolt
+            // Sentries when there is no mana for those; she waits by them while they fight.
+            new CombatPhase(SkillId.LightningSentry, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+                new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry])),
+        ],
+        // Burst of Speed (she runs and strikes faster) from her first point in it, at 6, and after the respec.
+        Buffs = [new BuffSpec(SkillId.BurstOfSpeed, StateId.Quickness)],
+        Plan = new BuildPlan(
+            // Energy to 35 with the points of levels 2 and 3 (Fire Blast's mana); Strength as the gear asks (20 is her start),
+            // to 25 with those of 11, to 43 from 22 (the guide's 18 over 22 to 25, the other 2 Vitality) and to 48 from 26
+            // (a Broad Sword's, for Spirit); the rest Vitality.
+            Stats:
+            [
+                new StatTarget(StatId.Energy, 35), new StatTarget(StatId.Strength, 20),
+                new StatTarget(StatId.Strength, 25) { FromLevel = 11 }, new StatTarget(StatId.Strength, 43) { FromLevel = 22 },
+                new StatTarget(StatId.Strength, 48) { FromLevel = 26 },
+            ],
+            RestOfTheStats: StatId.Vitality,
+            // Fire Blast from 2 to 5 (4 points), Claw Mastery with the Den of Evil's point, Burst of Speed at 6 and 7, Fire
+            // Blast at 8, Burst of Speed from 9 to 11, Wake of Fire a point a level from 12 to 31 (the quests' points, which
+            // it cannot take yet, go on to Fire Blast at 31), then Fire Blast.
+            Skills:
+            [
+                new(SkillId.FireBlast, 4), new(SkillId.ClawMastery, 1), new(SkillId.BurstOfSpeed, 2), new(SkillId.FireBlast, 5),
+                new(SkillId.BurstOfSpeed, 5), new(SkillId.WakeOfFire, 20), new(SkillId.FireBlast, 20),
+            ])
+        {
+            // At 38 in Nightmare (Act 4's fire immunes): the Den of Evil's reset.
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 38, OnlyOn = Difficulty.Nightmare },
+            AfterRespec = new BuildPlan(
+                // Strength 48 at the respec (Spirit's Broad Sword, her gear of before), then as the gear asks; the rest Vitality.
+                Stats: [new StatTarget(StatId.Strength, 48)],
+                RestOfTheStats: StatId.Vitality,
+                // At 38: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
+                // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic
+                // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry, Charged Bolt
+                // Sentry, Shock Web and Fire Blast maxed.
+                Skills:
+                [
+                    new(SkillId.LightningSentry, 15), new(SkillId.DeathSentry, 9), new(SkillId.BurstOfSpeed, 3),
+                    new(SkillId.CloakOfShadows, 1), new(SkillId.MindBlast, 1), new(SkillId.ChargedBoltSentry, 10),
+                    new(SkillId.LightningSentry, 20), new(SkillId.ChargedBoltSentry, 20), new(SkillId.ShockWeb, 20), new(SkillId.FireBlast, 20),
+                ])
+            {
+                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 50 (a Spirit Monarch's 156
+                // at the end).
+                StrengthGoal =
+                [
+                    new StrengthRamp(Difficulty.Nightmare, 50, 90, 38, 65),
+                    new StrengthRamp(Difficulty.Hell, 90, 156, 65, 80),
+                ],
+                GearStrengthCap = 156,
+            },
+        },
+        // A monster her element does not hurt (a fire immune to her Fire Blast and Wake of Fire, a lightning immune to her
+        // sentries): a Death Sentry by a corpse beside it (its blasts are the corpses', not lightning), Lower Resist from the
+        // wand on her weapon swap (from Nightmare and 30), else left to the mercenary.
+        Immunity = new ImmunityFallback(Curses: [SkillId.LowerResist], Mercenary: true) { AtCorpse = SkillId.DeathSentry },
+        // The Act 2 Might mercenary (offensive), as today's KindFor gave an Assassin.
+        Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
+        // Every attack of hers costs mana: healing in the first two columns, mana in the last two.
+        Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
+        UsesMana = true,
+        // (GearEvaluator.NeedsOf's numbers for an Assassin: 2 life a point of Vitality, 1.5 mana a point of Energy.)
+        LifePerVitality = 2,
+        ManaPerEnergy = 1.5,
+        // No Teleport: no mana kept for one.
+        MobilityManaReserve = [],
+        Preview = true,
+    };
+
+    /// <summary>
     /// What a class with no profile of its own plays with: no attack table (the right skill), no build (its points left
     /// unspent), today's mercenary, belt and caster flag for the class.
     /// </summary>
@@ -675,5 +786,7 @@ public static class Profiles
             [CharacterClass.Amazon] = Javazon,
             // (Stage 48.)
             [CharacterClass.Druid] = WindDruid,
+            // (Stage 49.)
+            [CharacterClass.Assassin] = Trapsin,
         }.ToFrozenDictionary();
 }

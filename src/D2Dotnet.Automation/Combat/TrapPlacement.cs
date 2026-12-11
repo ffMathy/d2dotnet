@@ -57,14 +57,33 @@ public static class TrapPlacement
     }
 
     /// <summary>How many traps of <paramref name="skill"/> are missing at <paramref name="spot"/> (<see cref="MaxTraps"/> less those standing within <see cref="SpotRadius"/>).</summary>
-    public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters)
+    public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters) => Missing(skill, spot, monsters, MaxTraps);
+
+    /// <summary>
+    /// How many traps of <paramref name="skill"/> are missing at <paramref name="spot"/> for <paramref name="count"/> to
+    /// stand there (at most <see cref="MaxTraps"/>), less those standing within <see cref="SpotRadius"/>. (Stage 49: the
+    /// trap Assassin's two Wake of Fire traps, her profile's <c>CombatStyle.Traps</c>.)
+    /// </summary>
+    public static int Missing(SkillId skill, Point spot, IEnumerable<Monster> monsters, int count)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         if (!Units.TryGetValue(skill, out var unit))
             return 0;
         // (Traps laid elsewhere do not count: a new one past the cap takes the place of her oldest.)
         var here = monsters.Count(m => m.Class == unit && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(spot) <= SpotRadius);
-        return Math.Max(0, MaxTraps - here);
+        return Math.Max(0, Math.Clamp(count, 0, MaxTraps) - here);
+    }
+
+    /// <summary>
+    /// True when <paramref name="table"/> holds an attack besides its traps that she can cast now (<paramref name="usable"/>):
+    /// she throws it while her traps work (the trap Assassin's Fire Blast beside her Wake of Fire), rather than wait by them.
+    /// (Stage 49.)
+    /// </summary>
+    public static bool HasAttackBesides(IEnumerable<SkillId> table, Func<SkillId, bool> usable)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(usable);
+        return table.Where(s => !IsTrap(s)).Any(usable);
     }
 
     /// <summary>The first trap skill of <paramref name="table"/> she can lay now (<paramref name="usable"/>), or null.</summary>

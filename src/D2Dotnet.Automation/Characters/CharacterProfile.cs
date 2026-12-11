@@ -42,6 +42,14 @@ public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileH
 
     /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
     public int AttackRange { get; init; } = 3;
+
+    // (Stage 49 of docs/architecture.md: the trap Assassin's two Wake of Fire traps before her sentries' five.)
+
+    /// <summary>
+    /// How many traps a trapper lays at one spot (5, the game's cap, by default; the trap Assassin's Wake of Fire phase lays
+    /// 2 and throws Fire Blast while they burn).
+    /// </summary>
+    public int Traps { get; init; } = 5;
 }
 
 /// <summary>The attack skills of a build.</summary>

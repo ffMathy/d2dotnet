@@ -2975,3 +2975,8 @@ D2Dotnet.Automation.Combat.FightBuffs.FightBuffs(D2Dotnet.Automation.Migration.I
 static D2Dotnet.Automation.Combat.FightBuffs.Due(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canCast) -> D2Dotnet.Automation.Characters.BuffSpec?
 static readonly D2Dotnet.Automation.Combat.FightBuffs.RetryAfter -> System.TimeSpan
 static D2Dotnet.Automation.Characters.Profiles.WindDruid.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.CombatStyle.Traps.get -> int
+D2Dotnet.Automation.Characters.CombatStyle.Traps.init -> void
+static D2Dotnet.Automation.Characters.Profiles.Trapsin.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+static D2Dotnet.Automation.Combat.TrapPlacement.HasAttackBesides(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! table, System.Func<D2Dotnet.SkillId, bool>! usable) -> bool
+static D2Dotnet.Automation.Combat.TrapPlacement.Missing(D2Dotnet.SkillId skill, D2Dotnet.Point spot, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, int count) -> int

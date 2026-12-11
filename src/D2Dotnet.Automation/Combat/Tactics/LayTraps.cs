@@ -63,7 +63,8 @@ public sealed class LayTraps : IFightTactic
                 && _fight.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
             return TacticResult.Pass;
-        var missing = TrapPlacement.Missing(trap, spot, _reader.ReadMonsters());
+        // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
+        var missing = TrapPlacement.Missing(trap, spot, _reader.ReadMonsters(), profile.Style.Traps);
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {
@@ -71,7 +72,18 @@ public sealed class LayTraps : IFightTactic
             var laid = 0;
             while (laid < missing && _cast.AtSpot(player, spot, trap, "LayTraps"))
                 laid++;
-            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name}{(laid == 1 ? "" : "s")} laid by it.");
+            // (Stage 49: none laid, the cast refused: the attack's own rules, not an attack counted for nothing, fight after
+            // fight.)
+            if (laid == 0)
+                return TacticResult.Pass;
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it.");
+        }
+        else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
+                     && _fight.CanCast(player, s, false) && _cast.CanSelect(player, s)))
+        {
+            // (Stage 49: her traps all laid, an attack besides them thrown while they work, the trap Assassin's Fire Blast
+            // beside her Wake of Fire: AttackTarget's, whose choice leaves the traps out.)
+            return TacticResult.Pass;
         }
         else
         {

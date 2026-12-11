@@ -142,6 +142,9 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 48: the Wind Druid's Firestorm and Molten Boulder roll on through what they hit, Fissure erupts where it is
         // cast, Tornado goes on through monsters: missiles.txt's, which SkillTraitsTests hold.)
         SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado,
+        // (Stage 49: the trap Assassin's Fire Blast flies to where it is aimed and bursts there: missiles.txt's, which
+        // SkillTraitsTests hold.)
+        SkillId.FireBlast,
     ];
 
     // The element of each attack skill, by the resistance that stops it.
@@ -161,6 +164,10 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 48: the Wind Druid's leveling skills are fire, as skills.txt's EType has them; Molten Boulder's physical
         // part is not counted.)
         [SkillId.Firestorm] = StatId.FireResist, [SkillId.MoltenBoulder] = StatId.FireResist, [SkillId.Fissure] = StatId.FireResist,
+        // (Stage 49: the trap Assassin's Fire Blast and Wake of Fire are fire, her sentries lightning, as skills.txt's EType
+        // has them; the traps are judged by CanHurt and the immunity, never chosen by Choose.)
+        [SkillId.FireBlast] = StatId.FireResist, [SkillId.WakeOfFire] = StatId.FireResist,
+        [SkillId.LightningSentry] = StatId.LightningResist, [SkillId.ChargedBoltSentry] = StatId.LightningResist,
     };
 
     // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
@@ -188,6 +195,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 48: the Wind Druid's Firestorm leaves flames along its way, Molten Boulder a trail of fire, Fissure
         // erupts all round where it is cast: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
         SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure,
+        // (Stage 49: the trap Assassin's Fire Blast bursts where it hits: missiles.txt's explosion, which SkillTraitsTests hold.)
+        SkillId.FireBlast,
     ];
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
@@ -307,6 +316,9 @@ public sealed class SkillTableAttack : IAttackStrategy
                 .Where(s => _fight.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
                 // (Stage 47: cast with the weapon in her hands: no arrow from a javelin, none from a bow without a quiver.)
                 .Where(s => WeaponCasts(s.Skill))
+                // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
+                // after another past the game's cap. No build before had a trap in its table.)
+                .Where(s => !TrapPlacement.IsTrap(s.Skill))
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
                 .ToList();
             Lap("usable");
