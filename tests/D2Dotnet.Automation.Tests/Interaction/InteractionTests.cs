@@ -228,11 +228,11 @@ public sealed class InteractionTests
     }
 
     [Fact]
-    public void In_town_there_is_no_selling_trip_to_make()
+    public async Task In_town_there_is_no_selling_trip_to_make()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
-        Assert.False(f.Trips.SellingTrip("Full"));
+        Assert.False(await f.Trips.SellingTripAsync("Full"));
         Assert.Empty(f.Portals.Calls);
     }
 
@@ -277,7 +277,7 @@ public sealed class InteractionTests
     // ---- The pick-up (LootCollector) ----
 
     [Fact]
-    public void Quest_items_go_first_then_the_nearest_and_each_picked_up_is_said()
+    public async Task Quest_items_go_first_then_the_nearest_and_each_picked_up_is_said()
     {
         var f = new Fixture();
         var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(70), Position = new Point(101, 100) };
@@ -288,14 +288,14 @@ public sealed class InteractionTests
             f.Scene.Inventory = f.Scene.Inventory with { Items = f.Scene.Inventory.Items.Where(i => i.Id != id).ToList() };
             return true;
         };
-        f.Loot.PickUpNearby();
+        await f.Loot.PickUpNearbyAsync();
         Assert.Equal(["click Item 71 at 102,101", "click Item 70 at 101,100"], f.Navigation.Calls);
         Assert.Equal(["make room 1x3 (kept too)"], f.Rules.Calls);
         Assert.Equal(["Picked up StaffOfKings.", "Picked up Gold."], f.LootLines.Lines);
     }
 
     [Fact]
-    public void Nothing_is_picked_up_with_a_monster_close_that_she_can_hurt()
+    public async Task Nothing_is_picked_up_with_a_monster_close_that_she_can_hurt()
     {
         var f = new Fixture();
         f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(101, 100) }] };
@@ -305,20 +305,20 @@ public sealed class InteractionTests
             return true;
         };
         f.Movement.Enemy = true;
-        f.Loot.PickUpNearby();
+        await f.Loot.PickUpNearbyAsync();
         Assert.Empty(f.Navigation.Calls);
         f.Rules.Immune = true;
-        f.Loot.PickUpNearby();
+        await f.Loot.PickUpNearbyAsync();
         Assert.Single(f.Navigation.Calls);
     }
 
     [Fact]
-    public void An_item_that_stays_is_tried_three_times_then_left_for_good_and_a_quest_item_never()
+    public async Task An_item_that_stays_is_tried_three_times_then_left_for_good_and_a_quest_item_never()
     {
         var f = new Fixture();
         var ring = Ground(ItemId.Ring, "ring", 1, 1) with { Id = new UnitId(80), Position = new Point(101, 100) };
         f.Scene.Inventory = new Inventory { Items = [ring] };
-        f.Loot.PickUpNearby();
+        await f.Loot.PickUpNearbyAsync();
         Assert.Equal(3, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
         Assert.Contains(new UnitId(80), f.Loot.Ignored);
         Assert.Contains($"failure: Could not pick up Ring at {new Point(101, 100)} (clicked, but it stayed).", f.Navigation.Calls);
@@ -326,32 +326,32 @@ public sealed class InteractionTests
         var g = new Fixture();
         var scroll = Ground(ItemId.ScrollOfInifuss, ItemTypeCode.Quest, 1, 1) with { Id = new UnitId(81), Position = new Point(101, 100) };
         g.Scene.Inventory = new Inventory { Items = [scroll] };
-        g.Loot.PickUpNearby();
+        await g.Loot.PickUpNearbyAsync();
         Assert.Empty(g.Loot.Ignored);
         Assert.Contains($"failure: Could not pick up ScrollOfInifuss at {new Point(101, 100)}; trying again later.", g.Navigation.Calls);
     }
 
     [Fact]
-    public void Gold_never_under_the_cursor_gets_a_plain_low_click()
+    public async Task Gold_never_under_the_cursor_gets_a_plain_low_click()
     {
         var f = new Fixture();
         var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(90), Position = new Point(103, 100) };
         f.Scene.Inventory = new Inventory { Items = [gold] };
         f.Navigation.OnClick = _ => false;
         f.Input.OnLeftClick = () => f.Scene.Inventory = new Inventory();
-        f.Loot.PickUpNearby();
+        await f.Loot.PickUpNearbyAsync();
         Assert.Contains("aim 103,100", f.Movement.Calls);
         Assert.Equal(1, f.Input.LeftClicks);
     }
 
     [Fact]
-    public void An_ignored_item_is_never_picked_up_and_a_full_find_sells_on_the_way()
+    public async Task An_ignored_item_is_never_picked_up_and_a_full_find_sells_on_the_way()
     {
         var f = new Fixture();
         var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare) with { Id = new UnitId(91), Position = new Point(101, 100) };
         f.Loot.Ignore(ring.Id);
         f.Scene.Inventory = new Inventory { Items = [ring] };
-        f.Loot.PickUpNearby();
+        await f.Loot.PickUpNearbyAsync();
         Assert.Empty(f.Navigation.Calls);
 
         var g = new Fixture();
@@ -363,7 +363,7 @@ public sealed class InteractionTests
     }
 
     [Fact]
-    public void Quest_items_lying_about_are_walked_to_and_picked_up()
+    public async Task Quest_items_lying_about_are_walked_to_and_picked_up()
     {
         var f = new Fixture();
         var staff = Ground(ItemId.HoradricStaff, ItemTypeCode.Quest, 1, 4) with { Id = new UnitId(92), Position = new Point(101, 101) };
@@ -373,7 +373,7 @@ public sealed class InteractionTests
             f.Scene.Inventory = new Inventory();
             return true;
         };
-        f.Loot.RecoverQuestItems();
+        await f.Loot.RecoverQuestItemsAsync();
         Assert.Contains(ItemId.HoradricStaff, f.Loot.QuestItems);
         Assert.Equal($"The HoradricStaff lies at {new Point(101, 101)}: picking it up.", f.LootLines.Lines[0]);
         Assert.Contains("click Item 92 at 101,101", f.Navigation.Calls);
@@ -382,7 +382,7 @@ public sealed class InteractionTests
     // ---- The objects (ObjectInteractor) ----
 
     [Fact]
-    public void An_object_is_clicked_through_memory_and_what_it_should_do_waited_for()
+    public async Task An_object_is_clicked_through_memory_and_what_it_should_do_waited_for()
     {
         var f = new Fixture();
         var chest = new GameObject { Id = new UnitId(100), Class = ObjectId.LargeChestRight, Position = new Point(102, 100), IsSelectable = true };
@@ -393,25 +393,25 @@ public sealed class InteractionTests
             opened = true;
             return true;
         };
-        Assert.True(f.Objects.UseObject(ObjectId.LargeChestRight, until: () => opened));
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.LargeChestRight, until: () => opened));
         Assert.Equal([$"click Object:{(int)ObjectId.LargeChestRight} 100 at 102,100"], f.Navigation.Calls);
     }
 
     [Fact]
-    public void An_object_out_of_sight_with_no_preset_is_a_failure()
+    public async Task An_object_out_of_sight_with_no_preset_is_a_failure()
     {
         var f = new Fixture();
-        Assert.False(f.Objects.UseObject(ObjectId.LargeChestRight));
+        Assert.False(await f.Objects.UseObjectAsync(ObjectId.LargeChestRight));
         Assert.Equal(["failure: No LargeChestRight in sight."], f.Navigation.Calls);
     }
 
     [Fact]
-    public void Of_two_objects_of_a_kind_the_one_asked_for_is_clicked()
+    public async Task Of_two_objects_of_a_kind_the_one_asked_for_is_clicked()
     {
         var f = new Fixture();
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(101), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(102), Class = ObjectId.LargeChestRight, Position = new Point(103, 100), IsSelectable = true });
-        Assert.True(f.Objects.UseObject(ObjectId.LargeChestRight, only: new UnitId(102)));
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.LargeChestRight, only: new UnitId(102)));
         Assert.Equal([$"click Object:{(int)ObjectId.LargeChestRight} 102 at 103,100"], f.Navigation.Calls);
     }
 
@@ -426,7 +426,7 @@ public sealed class InteractionTests
     // ---- The NPCs (NpcInteractor) ----
 
     [Fact]
-    public void A_dialog_opens_on_the_click_and_closes_with_escape()
+    public async Task A_dialog_opens_on_the_click_and_closes_with_escape()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
@@ -441,53 +441,53 @@ public sealed class InteractionTests
             if (key == VirtualKeys.Escape)
                 f.Scene.Menus = default;
         };
-        Assert.True(f.Npcs.TalkTo(MonsterId.Akara));
+        Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara));
         Assert.Equal([$"click Npc:{(int)MonsterId.Akara} 110 at 103,100"], f.Navigation.Calls);
         Assert.Equal([VirtualKeys.Escape], f.Input.Keys);
         Assert.Contains("TalkTo", f.Clock.Waits);
     }
 
     [Fact]
-    public void A_dialog_that_never_opens_is_a_failure_with_a_screenshot_each_try()
+    public async Task A_dialog_that_never_opens_is_a_failure_with_a_screenshot_each_try()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.Scene.Monsters.Add(new Monster { Id = new UnitId(111), Class = MonsterId.Kashya, Position = new Point(103, 100) });
         // (Standing still beside her: each click is taken for a speech begun, so she clicks again from where she stands.)
         f.Movement.Mode = 1;
-        Assert.False(f.Npcs.OpenDialog(MonsterId.Kashya));
+        Assert.False(await f.Npcs.OpenDialogAsync(MonsterId.Kashya));
         Assert.Equal(4, f.Rules.Calls.Count(c => c == "proof Kashya-no-dialog"));
         Assert.Contains("failure: Could not open Kashya's dialog.", f.Navigation.Calls);
     }
 
     [Fact]
-    public void A_click_that_began_a_quest_speech_is_enough_when_asked()
+    public async Task A_click_that_began_a_quest_speech_is_enough_when_asked()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.Scene.Monsters.Add(new Monster { Id = new UnitId(112), Class = MonsterId.Akara, Position = new Point(102, 100) });
         // (Standing still beside her with no menu after more than a second: her speech began.)
         f.Movement.Mode = 1;
-        Assert.True(f.Npcs.OpenDialog(MonsterId.Akara, speechIsEnough: true));
+        Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara, speechIsEnough: true));
         Assert.Contains("Akara: the click began their speech; it is let run, not clicked through.", f.NpcLines.Lines);
     }
 
     [Fact]
-    public void Closing_a_dialog_presses_escape_while_a_menu_or_shop_is_open_three_times_at_most()
+    public async Task Closing_a_dialog_presses_escape_while_a_menu_or_shop_is_open_three_times_at_most()
     {
         var f = new Fixture();
         f.Scene.Menus = new OpenMenus { NpcShop = true };
-        f.Npcs.CloseDialog();
+        await f.Npcs.CloseDialogAsync();
         Assert.Equal([VirtualKeys.Escape, VirtualKeys.Escape, VirtualKeys.Escape], f.Input.Keys);
         var g = new Fixture();
-        g.Npcs.CloseDialog();
+        await g.Npcs.CloseDialogAsync();
         Assert.Empty(g.Input.Keys);
     }
 
     // ---- The cinematics ----
 
     [Fact]
-    public void A_cinematic_is_skipped_with_space_every_three_seconds_until_she_is_there()
+    public async Task A_cinematic_is_skipped_with_space_every_three_seconds_until_she_is_there()
     {
         var f = new Fixture();
         f.Clock.OnWait = () =>
@@ -495,25 +495,25 @@ public sealed class InteractionTests
             if (f.Input.Keys.Count == 3)
                 f.Movement.Area = AreaId.LutGholein;
         };
-        Assert.True(f.Cinematics.WaitThroughCinematic(AreaId.LutGholein));
+        Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein));
         Assert.Equal([0x20, 0x20, 0x20], f.Input.Keys);
     }
 
     [Fact]
-    public void No_space_while_a_menu_or_the_loading_screen_is_up_and_a_cinematic_that_never_ends_times_out()
+    public async Task No_space_while_a_menu_or_the_loading_screen_is_up_and_a_cinematic_that_never_ends_times_out()
     {
         var f = new Fixture();
         f.Scene.Menus = new OpenMenus { LoadingScreen = true };
-        Assert.False(f.Cinematics.WaitThroughCinematic(AreaId.LutGholein, seconds: 10));
+        Assert.False(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10));
         Assert.Empty(f.Input.Keys);
-        Assert.True(f.Cinematics.WaitThroughCinematic(AreaId.LutGholein, seconds: 10, done: () => true));
+        Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10, done: () => true));
     }
 
     [Fact]
-    public void The_arrival_cinematics_get_seven_spaces_two_seconds_apart()
+    public async Task The_arrival_cinematics_get_seven_spaces_two_seconds_apart()
     {
         var f = new Fixture();
-        f.Cinematics.SkipArrival();
+        await f.Cinematics.SkipArrivalAsync();
         Assert.Equal(7, f.Input.Keys.Count);
         Assert.Equal(7, f.Clock.Waits.Count(w => w == "TravelEastQuest.Run"));
     }
@@ -546,38 +546,38 @@ public sealed class InteractionTests
     }
 
     [Fact]
-    public void An_experience_shrine_goes_before_a_nearer_chest_and_each_is_used_once()
+    public async Task An_experience_shrine_goes_before_a_nearer_chest_and_each_is_used_once()
     {
         var f = new Fixture();
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(120), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(121), Class = ObjectId.Shrine, Position = new Point(104, 100), IsSelectable = true, Shrine = ShrineType.ExperienceShrine });
-        f.Shrines.UseNearbyObjects();
+        await f.Shrines.UseNearbyObjectsAsync();
         Assert.Equal("Using a Experience Shrine.", f.ShrineLines.Lines[0]);
-        f.Shrines.UseNearbyObjects();
-        f.Shrines.UseNearbyObjects();
+        await f.Shrines.UseNearbyObjectsAsync();
+        await f.Shrines.UseNearbyObjectsAsync();
         Assert.Equal(2, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
         Assert.Contains($"click Object:{(int)ObjectId.LargeChestRight} 120 at 101,100", f.Navigation.Calls);
     }
 
     [Fact]
-    public void Chests_wait_for_quiet_locked_ones_for_a_key_and_nothing_is_used_on_a_retreat_or_in_town()
+    public async Task Chests_wait_for_quiet_locked_ones_for_a_key_and_nothing_is_used_on_a_retreat_or_in_town()
     {
         var f = new Fixture();
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true, InteractType = InteractType.Locked });
-        f.Shrines.UseNearbyObjects();
+        await f.Shrines.UseNearbyObjectsAsync();
         Assert.Empty(f.Navigation.Calls);
         f.Scene.Inventory = new Inventory { Items = [new Item { Id = new UnitId(123), Class = ItemId.Key, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 5)]) }] };
-        f.Shrines.UseNearbyObjects(shrinesOnly: true);
+        await f.Shrines.UseNearbyObjectsAsync(shrinesOnly: true);
         Assert.Empty(f.Navigation.Calls);
         f.Navigation.Retreating = true;
-        f.Shrines.UseNearbyObjects();
+        await f.Shrines.UseNearbyObjectsAsync();
         Assert.Empty(f.Navigation.Calls);
         f.Navigation.Retreating = false;
         f.Movement.Enemy = true;
-        f.Shrines.UseNearbyObjects();
+        await f.Shrines.UseNearbyObjectsAsync();
         Assert.Empty(f.Navigation.Calls);
         f.Movement.Enemy = false;
-        f.Shrines.UseNearbyObjects();
+        await f.Shrines.UseNearbyObjectsAsync();
         Assert.Single(f.Navigation.Calls);
         Assert.Equal("Opening a locked LargeChestRight.", f.ShrineLines.Lines[0]);
     }
@@ -746,6 +746,12 @@ public sealed class InteractionTests
         public (int X, int Y) ToScreen(Point player, Point target) => _legacy.ToScreen(player, target);
 
         public void NoteFirstMove(AreaId area, string how) => _legacy.NoteFirstMove(area, how);
+
+        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
+        {
+            DrinkIfNeeded(player);
+            return Task.CompletedTask;
+        }
 
         public void DrinkIfNeeded(MainPlayer player) => _legacy.DrinkIfNeeded(player);
 
@@ -923,8 +929,20 @@ public sealed class InteractionTests
 
         public bool MeteorAt(MainPlayer player, Point at) => false;
 
+        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
+        {
+            PickUpNearby();
+            return Task.CompletedTask;
+        }
+
         public void PickUpNearby()
         {
+        }
+
+        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
+        {
+            UseNearbyObjects(shrinesOnly);
+            return Task.CompletedTask;
         }
 
         public void UseNearbyObjects(bool shrinesOnly)

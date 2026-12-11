@@ -971,6 +971,12 @@ public sealed class MovementTests
                 Calls.Add($"first move {how}");
         }
 
+        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
+        {
+            DrinkIfNeeded(player);
+            return Task.CompletedTask;
+        }
+
         public void DrinkIfNeeded(MainPlayer player)
         {
             if (!Calls.Contains("drink"))

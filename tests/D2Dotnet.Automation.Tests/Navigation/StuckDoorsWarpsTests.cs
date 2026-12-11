@@ -139,23 +139,23 @@ public sealed class StuckDoorsWarpsTests
     // ---- The doors ----
 
     [Fact]
-    public void A_door_on_the_way_ahead_is_opened()
+    public async Task A_door_on_the_way_ahead_is_opened()
     {
         var f = new Fixture();
         f.World.Objects.Add(Door(7, new Point(106, 101)));
-        f.Doors.OpenInWay(PathAhead());
+        await f.Doors.OpenInWayAsync(PathAhead());
         Assert.Equal(["use DoorCathedralLeft 7"], f.Navigation.Calls);
         Assert.Equal([$"Opening a DoorCathedralLeft at {new Point(106, 101)}."], f.DoorLines.Lines);
         Assert.False(f.Doors.IsStuck(AreaId.BloodMoor, new Point(106, 101)));
     }
 
     [Fact]
-    public void A_door_that_does_not_open_is_a_wall_from_then_on_and_the_walk_is_stuck()
+    public async Task A_door_that_does_not_open_is_a_wall_from_then_on_and_the_walk_is_stuck()
     {
         var f = new Fixture();
         f.World.Objects.Add(Door(7, new Point(106, 101)));
         f.Navigation.OnUseObject = (_, _) => false;
-        var error = Assert.Throws<NavigationStuckException>(() => f.Doors.OpenInWay(PathAhead()));
+        var error = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Doors.OpenInWayAsync(PathAhead()));
         Assert.Equal($"The DoorCathedralLeft at {new Point(106, 101)} does not open.", error.Message);
         Assert.True(f.Doors.IsStuck(AreaId.BloodMoor, new Point(106, 101)));
         Assert.False(f.Doors.Opening);
@@ -163,17 +163,17 @@ public sealed class StuckDoorsWarpsTests
 
         // (Not tried again.)
         f.Navigation.Calls.Clear();
-        f.Doors.OpenInWay(PathAhead());
+        await f.Doors.OpenInWayAsync(PathAhead());
         Assert.Empty(f.Navigation.Calls);
     }
 
     [Fact]
-    public void A_door_off_the_way_or_open_already_is_left_alone()
+    public async Task A_door_off_the_way_or_open_already_is_left_alone()
     {
         var f = new Fixture();
         f.World.Objects.Add(Door(7, new Point(106, 110)));
         f.World.Objects.Add(Door(8, new Point(104, 100)) with { IsSelectable = false });
-        f.Doors.OpenInWay(PathAhead());
+        await f.Doors.OpenInWayAsync(PathAhead());
         Assert.Empty(f.Navigation.Calls);
     }
 
@@ -521,8 +521,20 @@ public sealed class StuckDoorsWarpsTests
 
         public bool MeteorAt(MainPlayer player, Point at) => false;
 
+        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
+        {
+            PickUpNearby();
+            return Task.CompletedTask;
+        }
+
         public void PickUpNearby()
         {
+        }
+
+        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
+        {
+            UseNearbyObjects(shrinesOnly);
+            return Task.CompletedTask;
         }
 
         public void UseNearbyObjects(bool shrinesOnly)

@@ -191,12 +191,12 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
-    public void The_carried_gear_is_explained_once_a_game()
+    public async Task The_carried_gear_is_explained_once_a_game()
     {
         var sell = new SellPolicy(Data, Gear());
         Assert.True(sell.ExplainOnce(new UnitId(7)));
         Assert.False(sell.ExplainOnce(new UnitId(7)));
-        sell.AfterEntering(new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal));
+        await sell.AfterEnteringAsync(new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal));
         Assert.True(sell.ExplainOnce(new UnitId(7)));
     }
 
@@ -251,7 +251,7 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
-    public void Leaf_is_planned_in_a_two_socket_staff_with_Tir_and_Ral_and_a_refused_base_only_for_this_game()
+    public async Task Leaf_is_planned_in_a_two_socket_staff_with_Tir_and_Ral_and_a_refused_base_only_for_this_game()
     {
         var (planner, _, _) = Planner([Owned(ItemId.TirRune), Owned(ItemId.RalRune)]);
         var staff = Base("sst", 2);
@@ -264,7 +264,7 @@ public sealed class ItemsTests
 
         planner.Refuse(staff.Id);
         Assert.Null(planner.BestFor(staff));
-        planner.AfterEntering(new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal));
+        await planner.AfterEnteringAsync(new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal));
         Assert.NotNull(planner.BestFor(staff));
     }
 
@@ -454,6 +454,12 @@ public sealed class ItemsTests
 
         public int TownPortals() => 0;
 
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+        {
+            CloseDialog();
+            return Task.CompletedTask;
+        }
+
         public void CloseDialog() => throw new InvalidOperationException("No dialog in this test.");
 
         public void ClosePanels() => throw new InvalidOperationException("No panels in this test.");
@@ -462,10 +468,21 @@ public sealed class ItemsTests
 
         public void ClearCursor() => throw new InvalidOperationException("No cursor in this test.");
 
+        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(UseObject(objectClass, until));
+        }
+
         public bool UseObject(ObjectId objectClass, Func<bool> until) => false;
 
         public void MakeRoomFor(int width, int height, bool dropKept)
         {
+        }
+
+        public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default)
+        {
+            PickUpNearby(range);
+            return Task.CompletedTask;
         }
 
         public void PickUpNearby(int range)

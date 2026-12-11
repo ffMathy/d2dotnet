@@ -374,6 +374,12 @@ public sealed class TownServicesTests
 
         public int TownPortals() => 0;
 
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+        {
+            CloseDialog();
+            return Task.CompletedTask;
+        }
+
         public void CloseDialog() => Calls.Add("close dialog");
 
         public void ClosePanels() => Calls.Add("close panels");
@@ -382,6 +388,11 @@ public sealed class TownServicesTests
 
         public void ClearCursor() => Calls.Add("clear cursor");
 
+        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(UseObject(objectClass, until));
+        }
+
         public bool UseObject(ObjectId objectClass, Func<bool> until)
         {
             Calls.Add($"use {objectClass}");
@@ -389,6 +400,12 @@ public sealed class TownServicesTests
         }
 
         public void MakeRoomFor(int width, int height, bool dropKept) => Calls.Add($"room {width}x{height}");
+
+        public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default)
+        {
+            PickUpNearby(range);
+            return Task.CompletedTask;
+        }
 
         public void PickUpNearby(int range) => Calls.Add($"pick up {range}");
 

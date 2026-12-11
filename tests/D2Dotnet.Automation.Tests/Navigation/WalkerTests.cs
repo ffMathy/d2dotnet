@@ -419,10 +419,22 @@ public sealed class WalkerTests
 
         public bool MeteorAt(MainPlayer player, Point at) => false;
 
+        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
+        {
+            PickUpNearby();
+            return Task.CompletedTask;
+        }
+
         public void PickUpNearby()
         {
             Calls.Add("pick up");
             OnPickUp?.Invoke();
+        }
+
+        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
+        {
+            UseNearbyObjects(shrinesOnly);
+            return Task.CompletedTask;
         }
 
         public void UseNearbyObjects(bool shrinesOnly) => Calls.Add(shrinesOnly ? "shrines only" : "chests and shrines");

@@ -180,6 +180,11 @@ public sealed class GameAgentTests
 
         public void VisitTown(TownVisitProfile profile) => Calls.Add("visit");
 
+        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(TownPortalHome(why));
+        }
+
         public bool TownPortalHome(string why)
         {
             Calls.Add($"portal home: {why}");

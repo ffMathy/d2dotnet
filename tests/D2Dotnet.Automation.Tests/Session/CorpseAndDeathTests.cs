@@ -80,7 +80,7 @@ public sealed class CorpseAndDeathTests
     }
 
     [Fact]
-    public void A_new_game_picks_up_her_corpse_before_leaving_and_after_entering()
+    public async Task A_new_game_picks_up_her_corpse_before_leaving_and_after_entering()
     {
         var (game, store, legacy, _, corpses) = Make();
         var handler = new CorpsePickupHandler(corpses, game.Reader, legacy);
@@ -89,24 +89,24 @@ public sealed class CorpseAndDeathTests
         // Before leaving: only alive, in town, with the corpse there.
         game.Player = FakeGame.Alive(AreaId.BlackMarsh);
         game.Players.Add(FakeGame.Corpse());
-        handler.BeforeLeaving(newGame);
+        await handler.BeforeLeavingAsync(newGame);
         Assert.Empty(legacy.Calls);
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
-        handler.BeforeLeaving(newGame);
+        await handler.BeforeLeavingAsync(newGame);
         Assert.Equal(["pick up"], legacy.Calls);
 
         // After entering: a corpse here, or one marked.
         legacy.Calls.Clear();
         game.Players.Clear();
-        handler.AfterEntering(newGame);
+        await handler.AfterEnteringAsync(newGame);
         Assert.Empty(legacy.Calls);
         store.Marker = "2026-12-11 12:00:00 in BlackMarsh\n";
-        handler.AfterEntering(newGame);
+        await handler.AfterEnteringAsync(newGame);
         Assert.Equal(["pick up"], legacy.Calls);
     }
 
     [Fact]
-    public void A_start_from_the_character_selection_does_not_look_for_the_corpse()
+    public async Task A_start_from_the_character_selection_does_not_look_for_the_corpse()
     {
         var (game, store, legacy, _, corpses) = Make();
         var handler = new CorpsePickupHandler(corpses, game.Reader, legacy);
@@ -114,8 +114,8 @@ public sealed class CorpseAndDeathTests
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         game.Players.Add(FakeGame.Corpse());
         store.Marker = "2026-12-11 12:00:00 in BlackMarsh\n";
-        handler.BeforeLeaving(fromSelection);
-        handler.AfterEntering(fromSelection);
+        await handler.BeforeLeavingAsync(fromSelection);
+        await handler.AfterEnteringAsync(fromSelection);
         Assert.Empty(legacy.Calls);
     }
 
@@ -195,7 +195,19 @@ public sealed class CorpseAndDeathTests
     {
         public int Order => order;
 
+        public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+        {
+            BeforeLeaving(context);
+            return default;
+        }
+
         public void BeforeLeaving(GameLifecycleContext context) => calls.Add($"{name} before");
+
+        public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+        {
+            AfterEntering(context);
+            return default;
+        }
 
         public void AfterEntering(GameLifecycleContext context) => calls.Add($"{name} after");
     }
@@ -229,6 +241,12 @@ public sealed class CorpseAndDeathTests
 
     private sealed class NoSession : D2Dotnet.Automation.Migration.ILegacySession
     {
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+        {
+            CloseDialog();
+            return Task.CompletedTask;
+        }
+
         public void CloseDialog()
         {
         }

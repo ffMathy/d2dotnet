@@ -655,10 +655,20 @@ public sealed class TravelerTests
 
         public int ScrollsCarried() => Scrolls;
 
+        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(TownPortalHome(why));
+        }
+
         public bool TownPortalHome(string why)
         {
             Calls.Add($"home: {why}");
             return Home;
+        }
+
+        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(TakePortalBack(destination));
         }
 
         public bool TakePortalBack(AreaId destination)
@@ -777,8 +787,20 @@ public sealed class TravelerTests
 
         public bool MeteorAt(MainPlayer player, Point at) => false;
 
+        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
+        {
+            PickUpNearby();
+            return Task.CompletedTask;
+        }
+
         public void PickUpNearby()
         {
+        }
+
+        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
+        {
+            UseNearbyObjects(shrinesOnly);
+            return Task.CompletedTask;
         }
 
         public void UseNearbyObjects(bool shrinesOnly)

@@ -89,6 +89,11 @@ internal sealed class FakeNavigation : ILegacyNavigation
 
     public bool Retreating { get; set; }
 
+    public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(UseObject(objectClass, until, only));
+    }
+
     public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null)
     {
         Calls.Add($"use {objectClass}{(only is { } id ? $" {id.Value}" : "")}");
@@ -104,9 +109,21 @@ internal sealed class FakeNavigation : ILegacyNavigation
         return OnClick(id);
     }
 
+    public Task InteractAsync(UnitType type, UnitId id, Point position, (int X, int Y) aim, CancellationToken cancellationToken = default)
+    {
+        Interact(type, id, position, aim);
+        return Task.CompletedTask;
+    }
+
     public void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Calls.Add($"interact {id.Value} aim {aim.X},{aim.Y}");
 
     public void ClearAround() => Calls.Add("clear around");
+
+    public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+    {
+        CloseDialog();
+        return Task.CompletedTask;
+    }
 
     public void CloseDialog() => Calls.Add("close dialog");
 

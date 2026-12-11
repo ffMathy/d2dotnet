@@ -37,16 +37,16 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public void Every_new_game_forgets_the_portal_first_of_all()
+    public async Task Every_new_game_forgets_the_portal_first_of_all()
     {
         var tracker = new PortalTracker();
         Assert.Equal(0, tracker.Order);
         var context = new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal);
         tracker.Remember(AreaId.BlackMarsh);
-        tracker.BeforeLeaving(context);
+        await tracker.BeforeLeavingAsync(context);
         Assert.Null(tracker.Area);
         tracker.Remember(AreaId.BlackMarsh);
-        tracker.AfterEntering(context with { Kind = GameEntryKind.FromCharacterSelection });
+        await tracker.AfterEnteringAsync(context with { Kind = GameEntryKind.FromCharacterSelection });
         Assert.Null(tracker.Area);
     }
 
@@ -117,60 +117,72 @@ public sealed class TownPortalTests
     // ---- The service ----
 
     [Fact]
-    public void Without_a_portal_remembered_nothing_is_taken()
+    public async Task Without_a_portal_remembered_nothing_is_taken()
     {
         var (service, legacy, _) = Make();
-        Assert.False(service.TakePortalBack(AreaId.BlackMarsh));
+        Assert.False(await service.TakePortalBackAsync(AreaId.BlackMarsh));
         Assert.Empty(legacy.Calls);
     }
 
     [Fact]
-    public void Back_through_the_portal_into_a_quiet_level()
+    public async Task Back_through_the_portal_into_a_quiet_level()
     {
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         service.Tracker.Remember(AreaId.BlackMarsh);
-        Assert.True(service.TakePortalBack(AreaId.BlackMarsh));
+        Assert.True(await service.TakePortalBackAsync(AreaId.BlackMarsh));
         Assert.Null(service.Tracker.Area);
         Assert.Equal(["use TownPortal", "loading"], legacy.Calls);
         Assert.Equal(AreaId.BlackMarsh, game.Player!.Area);
     }
 
     [Fact]
-    public void A_portal_not_worth_taking_is_forgotten()
+    public async Task The_trip_back_hands_its_token_to_the_portal_s_click()
+    {
+        // (Stage 63: the portal trips are asynchronous; the click on the portal awaited with the trip's token.)
+        var (service, legacy, game) = Make();
+        game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
+        service.Tracker.Remember(AreaId.BlackMarsh);
+        using var source = new CancellationTokenSource();
+        Assert.True(await service.TakePortalBackAsync(AreaId.BlackMarsh, source.Token));
+        Assert.Equal([source.Token], legacy.Tokens);
+    }
+
+    [Fact]
+    public async Task A_portal_not_worth_taking_is_forgotten()
     {
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         legacy.Routes[(AreaId.BlackMarsh, AreaId.ColdPlains)] = 3;
         legacy.Routes[(AreaId.RogueEncampment, AreaId.ColdPlains)] = 1;
         service.Tracker.Remember(AreaId.BlackMarsh);
-        Assert.False(service.TakePortalBack(AreaId.ColdPlains));
+        Assert.False(await service.TakePortalBackAsync(AreaId.ColdPlains));
         Assert.Null(service.Tracker.Area);
         Assert.Empty(legacy.Calls);
     }
 
     [Fact]
-    public void A_pack_waiting_at_the_portal_in_a_lair_sends_her_straight_back_to_town()
+    public async Task A_pack_waiting_at_the_portal_in_a_lair_sends_her_straight_back_to_town()
     {
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         legacy.Waiting = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
-        Assert.False(service.TakePortalBack(AreaId.DurielsLair));
+        Assert.False(await service.TakePortalBackAsync(AreaId.DurielsLair));
         Assert.Contains("proof: a pack at the portal", legacy.Calls);
         Assert.Contains("click Object 1", legacy.Calls);
         Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
     }
 
     [Fact]
-    public void Back_through_her_portal_only_to_its_own_area()
+    public async Task Back_through_her_portal_only_to_its_own_area()
     {
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         service.Tracker.Remember(AreaId.BlackMarsh);
-        Assert.False(service.ReturnThroughPortal(AreaId.ColdPlains));
+        Assert.False(await service.ReturnThroughPortalAsync(AreaId.ColdPlains));
         Assert.Empty(legacy.Calls);
-        Assert.True(service.ReturnThroughPortal(AreaId.BlackMarsh));
+        Assert.True(await service.ReturnThroughPortalAsync(AreaId.BlackMarsh));
         Assert.Equal(AreaId.BlackMarsh, game.Player!.Area);
     }
 
@@ -187,11 +199,11 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public void No_scroll_and_no_portal_standing_is_no_way_home()
+    public async Task No_scroll_and_no_portal_standing_is_no_way_home()
     {
         var (service, legacy, game) = Make();
         game.Player = FakeGame.Alive(AreaId.BlackMarsh);
-        Assert.False(service.TownPortalHome("Life is low."));
+        Assert.False(await service.TownPortalHomeAsync("Life is low."));
         Assert.Empty(legacy.Calls);
         Assert.Null(service.Tracker.Area);
     }
@@ -261,6 +273,14 @@ public sealed class TownPortalTests
         public int? RouteLength(AreaId from, AreaId to) => Routes.TryGetValue((from, to), out var n) ? n : 3;
 
         // (The fixture's portal leads to whichever area the caller waits for: the Black Marsh or Duriel's lair.)
+        public List<CancellationToken> Tokens { get; } = [];
+
+        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
+        {
+            Tokens.Add(cancellationToken);
+            return Task.FromResult(UseObject(objectClass, until));
+        }
+
         public bool UseObject(ObjectId objectClass, Func<bool> until)
         {
             Calls.Add($"use {objectClass}");
@@ -275,6 +295,12 @@ public sealed class TownPortalTests
             return false;
         }
 
+        public Task InteractAsync(UnitType type, UnitId id, Point position, CancellationToken cancellationToken = default)
+        {
+            Interact(type, id, position);
+            return Task.CompletedTask;
+        }
+
         public void Interact(UnitType type, UnitId id, Point position)
         {
             Calls.Add($"click {type} {id.Value}");
@@ -284,6 +310,12 @@ public sealed class TownPortalTests
         public void WaitWhileLoading() => Calls.Add("loading");
 
         public bool WaitForArea(AreaId area, int seconds) => game.Player!.Area == area;
+
+        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
+        {
+            DrinkIfNeeded(player);
+            return Task.CompletedTask;
+        }
 
         public void DrinkIfNeeded(MainPlayer player)
         {
@@ -295,6 +327,12 @@ public sealed class TownPortalTests
 
         public IEnumerable<Monster> Enemies(Point from, int range) => Waiting;
 
+        public Task FightNearbyAsync(int range, CancellationToken cancellationToken = default)
+        {
+            FightNearby(range);
+            return Task.CompletedTask;
+        }
+
         public void FightNearby(int range) => Calls.Add("fight");
 
         public MapGrid GridHere() => throw new InvalidOperationException("No grid in this fixture.");
@@ -304,6 +342,11 @@ public sealed class TownPortalTests
         public bool InFire(Point point, IReadOnlyList<Point> fire) => false;
 
         public float MissileHalfWidth => 0.75f;
+
+        public Task<bool> TeleportToAsync(Point point, bool quick, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(TeleportTo(point, quick));
+        }
 
         public bool TeleportTo(Point point, bool quick) => false;
 
@@ -343,9 +386,20 @@ public sealed class TownPortalTests
 
         public MainPlayer Player() => FakeGame.Alive(AreaId.RogueEncampment);
 
+        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(TownPortalHome(why));
+        }
+
         public bool TownPortalHome(string why) => false;
 
         public bool HasRouteToTown(AreaId from) => true;
+
+        public Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default)
+        {
+            TravelTo(area, fight);
+            return Task.CompletedTask;
+        }
 
         public void TravelTo(AreaId area, bool fight)
         {
