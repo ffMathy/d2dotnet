@@ -1779,6 +1779,41 @@ flowchart TB
     heartbeat at waits stays **off**.
     *Working:* `Sleep` is the same wait. *Verify:* a FakeTimeProvider test; a live Act 1 run whose Idle/Slow lines
     match the baseline (they now name their reason).
+    *Done:* `D2Dotnet.Automation.World` holds `IGameClock`, `GameClock` and `ClockWait`. On `TimeProvider.System`,
+    `Sleep` without a token that can be cancelled is `Thread.Sleep(duration)` itself (the SampleBot sets the timer
+    period to 1 ms, so it is the same wait, also its exception for a negative duration, which `TimedTeleport`'s
+    `ready - DateTime.UtcNow` keeps); with such a token it waits on the token's handle; on any other provider it waits
+    on that provider's timer. `DelayAsync` is `Task.Delay` with the clock's `TimeProvider`. `UntilAsync` takes a
+    `Func<bool>` checked at once and every `PollInterval` (25 ms) for now, as `IGameState` and its generations come at
+    stage 16, which adds the overload the section 5.1 interface names; nothing calls it yet. Each wait is noted for its
+    thread while it runs (`WaitOn(managedThreadId)`) and measured when it ends, logged through `ILogger<GameClock>`
+    (`[LoggerMessage]`): a wait asked for 200 ms or more is "Idle: a wait of N ms in Why." at Debug, a wait that
+    overran what it asked by over 200 ms is "Slow: the wait in Why took N ms (M ms asked)." at Information,
+    `UntilAsync` logs "Slow: waiting for Why took N ms." over 200 ms and "... gave up after N ms." on its timeout. Why
+    the deliberate waits are Debug and the idle log names them instead: logging every wait of 200 ms or more as its own
+    line would add dozens of lines a minute that the baseline does not have, and the plan asks for the same Idle/Slow
+    lines, now with their reason; so the SampleBot's idle log (started on the bot's thread, which it now remembers) adds
+    the clock's waits it saw on that thread during the stretch, counted by reason and length, the three most frequent
+    named: "Idle 640 ms: stopped ... (waits: Shop.ChooseOption, 300 ms; TalkTo, 50 ms x4) [3 inputs in it ...]".
+    The SampleBot's 250 `Thread.Sleep(n)` sites (the 248 counted, two more since) are now
+    `Clock.Sleep(TimeSpan.FromMilliseconds(n), "Method")` (a TimeSpan argument kept as it was), rewritten by a Roslyn
+    pass over the syntax tree, the reason the enclosing method or local function, `Type.Method` outside `Bot`, `Main`
+    for Program.cs's top-level statements. `Clock` is `BotClock.Clock` (a `global using static`), a `GameClock` on the
+    system's time whose `ILogger` is `BotLogger<T>`, which writes Information and up to `Bot.Log`; the composition root
+    registers it as `GameClock` and `IGameClock`, and `AddD2Automation` adds one with `TryAdd` (on the registered
+    `TimeProvider`, with `ILogger<GameClock>` when one is registered). `BannedSymbols.Waits.txt` bans `Thread.Sleep`
+    and the four `Task.Delay` overloads without a `TimeProvider` (RS0030, an error) in the SampleBot and the automation
+    projects, not in the core library (the launcher's wait) nor the tests; the clock's own `Thread.Sleep` is the one
+    suppressed. The heartbeat at waits stays off. `GameClockTests` (FakeTimeProvider: a sleep lasts what was asked,
+    is shown on its thread meanwhile, the Idle and Slow lines, cancellation on both clocks, the negative duration,
+    `DelayAsync`, `UntilAsync` met, slow and timed out, the idle log's naming of the waits, the composition root's
+    clock shared with `AddD2Automation`) and `OneWaitPrimitiveTests` (no `Thread.Sleep` or bare `Task.Delay` in the
+    sources, the ban file's entries) pin it. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` Act 1 run plays as before (no new stall, no exception from a wait); its Idle lines
+    are those of the baseline in number and length, each now ending with "(waits: ...)" naming the clock's waits on the
+    bot's thread (for example a Shop or TalkTo wait in town); any "Slow: the wait in ... took" line is a real overrun to
+    look into (thread starvation), not a deliberate wait; the hover override still lands clicks (its 4 ms writes go
+    through the clock); no new Idle or Slow stretch over 200 ms against the baseline.
 
 16. **IGameState and IHeartbeat.** `CachedGameState` (a cache per generation; the generation is bumped by
     `InstrumentedGameInput` and by every clock wait) and `Heartbeat` with the guards `StopKeyGuard`, `DeathGuard`,
