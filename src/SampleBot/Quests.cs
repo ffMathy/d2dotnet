@@ -1,4 +1,7 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 
 /// <summary>One quest the bot can do.</summary>
@@ -348,10 +351,65 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
     }
 }
 
-/// <summary>The quests in the order the bot does them; it runs the first one that is not done.</summary>
-internal sealed class QuestRunner(Bot bot)
+/// <summary>
+/// An old quest as an activity the goal runner chooses (stage 51 of docs/architecture.md): its checks and its run, with
+/// the bot. Ready at all times (the quests have no readiness of their own yet); one adapter a quest, so the runner's "the
+/// same quest again" holds. Goes when the quests move into the library (stages 54 to 58).
+/// </summary>
+internal sealed class LegacyQuestActivity(IQuest quest, Bot bot) : IActivity
 {
-    private readonly GameUi ui = bot.NewUi();
+    /// <summary>The quest.</summary>
+    public IQuest Quest => quest;
+
+    public string Title => quest.Title;
+
+    public string LogName => quest.Id.ToString();
+
+    public bool IsDone(ActivityContext context) => quest.IsDone(bot);
+
+    public Readiness Readiness(ActivityContext context) => D2Dotnet.Automation.Activities.Readiness.Ready;
+
+    public int MinimumLevel(ActivityContext context) => quest.MinimumLevel;
+
+    public IReadOnlyList<MonsterId> RewardGivers => quest.RewardGivers;
+
+    public void Run(ActivityContext context) => quest.Run(bot);
+}
+
+/// <summary>Every quest the bot knows, in its order (stage 51: the goal the runner runs, a difficulty at a time).</summary>
+internal sealed class LegacyQuestGoal(IReadOnlyList<LegacyQuestActivity> activities) : IGoal
+{
+    public string Name => "Every quest the bot knows";
+
+    public bool IsAchieved(ActivityContext context) => activities.All(a => a.IsDone(context));
+
+    public IEnumerable<IActivity> Candidates(ActivityContext context) => activities;
+}
+
+/// <summary>The quests in the order the bot does them; it runs the first one that is not done.</summary>
+// Stage 51 of docs/architecture.md: the loop of Run and NextAlive moved verbatim to the library's Goals.GoalRunner, the
+// catch ladder to its interrupt handlers, Next to its PriorityActivitySelector; Run forwards to it a difficulty at a time.
+// What the loop did round each try that has not moved yet is this class's, through the ILegacyGoalRunner seam, and the
+// level wanted (the guide's boss level, the beatings, the hard tries) through IRequiredLevelPolicy, until stage 52.
+internal sealed class QuestRunner : ILegacyGoalRunner, IRequiredLevelPolicy
+{
+    private readonly Bot bot;
+    private readonly GameUi ui;
+    private readonly LegacyQuestGoal _goal;
+    private readonly ActivityContext _context;
+    private readonly GoalRunner _runner;
+
+    public QuestRunner(Bot bot)
+    {
+        this.bot = bot;
+        ui = bot.NewUi();
+        _goal = new LegacyQuestGoal(Quests.Select(q => new LegacyQuestActivity(q, bot)).ToList());
+        _context = new ActivityContext(BotDiagnostics.Reporter);
+        _runner = new GoalRunner(new PriorityActivitySelector(),
+            GoalRunner.DefaultHandlers(this, this, new BotLogger<NeedTownInterruptHandler>(), new BotLogger<StuckInterruptHandler>()),
+            new UnexpectedErrorHandler(this, logger: new BotLogger<UnexpectedErrorHandler>()),
+            this, BotDiagnostics.Reporter, this, new BotLogger<GoalRunner>());
+    }
 
     public static IReadOnlyList<IQuest> Quests { get; } =
     [
@@ -762,300 +820,158 @@ internal sealed class QuestRunner(Bot bot)
     }
 
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
-    // Twice over: a later quest's check can ask for an earlier one (the Leaf staff asks for gold farming, listed first);
-    // the first pass makes the request, the second sees it (once, a restart went to Izual with 38,000 gold, not to 50,000).
-    // When unexpected errors happened (the last ten minutes').
-    private readonly List<DateTime> _unexpected = [];
+    // (Stage 51: the selector's, PriorityActivitySelector, which asks twice over as this did; NextAlive and the error count
+    // went to the GoalRunner.)
+    public IQuest? Next() => (_runner.Next(_goal, _context)?.Activity as LegacyQuestActivity)?.Quest;
 
-    public IQuest? Next()
-    {
-        _ = Quests.FirstOrDefault(q => !q.IsDone(bot));
-        return Quests.FirstOrDefault(q => !q.IsDone(bot));
-    }
+    // ---- The goal runner's seam (stage 51): QuestRunner.Run's loop body round each try, moved here verbatim ----
 
-    // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
-    // first (the quest checks read the player).
-    private IQuest? NextAlive()
+    private static IQuest QuestOf(IActivity activity) => ((LegacyQuestActivity)activity).Quest;
+
+    int? ILegacyGoalRunner.ReadLevel() => bot.Reader.ReadMainPlayer()?.Level;
+
+    int ILegacyGoalRunner.Level() => bot.Player().Level;
+
+    void ILegacyGoalRunner.Trying(IActivity activity)
     {
-        for (var attempt = 0; ; attempt++)
+        var quest = QuestOf(activity);
+        Overlay.Quest = quest.Title;
+        // Gold farming: no potions bought or drunk, its town chores included.
+        bot.NoPotions = quest is GoldFarmQuest;
+        if (bot.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
         {
-            try
-            {
-                return Next();
-            }
-            catch (Died death) when (attempt < 3)
-            {
-                try
-                {
-                    bot.Respawn(death);
-                }
-                catch (Died)
-                {
-                }
-            }
+            _blockedLogged = blocked;
+            Bot.Log($"Input hook: the game asked {blocked.CursorMoves} times to move the cursor, {blocked.CursorClips} to clip it, {blocked.FocusGrabs} to take the focus; all blocked.");
         }
     }
+
+    void ILegacyGoalRunner.Prepare(IActivity activity, bool choresDone)
+    {
+        if (!_calibrated)
+        {
+            bot.CloseDialog(); // a dialog or shop left open by an earlier run
+            bot.Calibrate();
+            _calibrated = true;
+        }
+
+        // Hurt out in the field (a stopped run): a new game.
+        if (bot.Player() is { LifePercent: { } hurtLife } hurt && hurtLife < bot.LeaveBelow && hurt.Area != bot.Town)
+            throw new LowLife($"Life is at {hurt.LifePercent}%.");
+        // A run that starts out in the field (the bot started again mid-game): to town first, so the town chores
+        // look at what any quest needs before it, as they do in a new game (which starts in town) and on every
+        // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's
+        // Will with no mercenary (the chores' "Gold farming first: a mercenary" went with the old process) and
+        // died at the High Council 8 s into Travincal.
+        // With no tome or scroll, or a portal that does not take her, the way the act gives (a waypoint, the walk,
+        // else a new game, which starts in town); checked done only once she is there, so a retreat or a death on
+        // the way checks again.
+        if (!_startChecked)
+        {
+            var startArea = bot.Player().Area;
+            if (startArea != bot.Town && !bot.TownPortalHome("started out of town: to town for the chores first"))
+            {
+                Bot.Log($"Started out of town in {startArea}, and no town portal took her: to {bot.Town} by waypoint or on foot for the town chores first.");
+                bot.TravelTo(bot.Town);
+            }
+            if (bot.Player().Area != startArea)
+                Bot.Log($"Started out of town: in {bot.Player().Area} for the town chores first.");
+            _startChecked = bot.Player().Area == bot.Town;
+        }
+        if (bot.Player().Area == bot.Town)
+        {
+            bot.PickUpCorpse(); // a corpse a new game brought to town
+            bot.RememberTown();
+        }
+
+        if (!_statesLogged)
+        {
+            _statesLogged = true;
+            var states = bot.Reader.ReadQuests();
+            Bot.Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+            // How long the reads the fight repeats take (a slow one delays every reaction).
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (var i = 0; i < 20; i++)
+                bot.Reader.ReadMonsters();
+            var monstersMs = watch.Elapsed.TotalMilliseconds / 20;
+            watch.Restart();
+            for (var i = 0; i < 20; i++)
+                bot.GridHere();
+            var gridMs = watch.Elapsed.TotalMilliseconds / 20;
+            watch.Restart();
+            for (var i = 0; i < 20; i++)
+                bot.Player();
+            var playerMs = watch.Elapsed.TotalMilliseconds / 20;
+            watch.Restart();
+            bot.Proof("timing", log: false);
+            var proofMs = watch.Elapsed.TotalMilliseconds;
+            Bot.Log($"Timings: ReadMonsters {monstersMs:F1} ms, GridHere {gridMs:F1} ms, Player {playerMs:F1} ms, a screenshot {proofMs:F0} ms ({bot.Reader.ReadMonsters().Count} monsters).");
+            var me = bot.Player();
+            Bot.Log($"Level {me.Level}: strength {me.BaseStats.GetValue(StatId.Strength)}, dexterity {me.BaseStats.GetValue(StatId.Dexterity)}, "
+                    + $"vitality {me.BaseStats.GetValue(StatId.Vitality)}, energy {me.BaseStats.GetValue(StatId.Energy)}; life {me.GetStat(StatId.MaxLife)}, "
+                    + $"mana {me.GetStat(StatId.MaxMana)}; resistances fire {me.GetStat(StatId.FireResist) ?? 0}, cold {me.GetStat(StatId.ColdResist) ?? 0}, "
+                    + $"lightning {me.GetStat(StatId.LightningResist) ?? 0}, poison {me.GetStat(StatId.PoisonResist) ?? 0}; "
+                    + $"faster cast rate {me.GetStat(StatId.FasterCastRate) ?? 0}.");
+            Bot.Log("Skills: " + string.Join(", ", bot.Player().Skills.Where(k => k.Value.Level > 0)
+                .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}")) + ".");
+            Bot.Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(bot.HasBeenInAct)
+                .SelectMany(a => bot.WaypointsOf(a)).Where(w => !bot.HasWaypoint(bot.Player(), w))) + ".");
+        }
+        bot.HealInTown();
+        CharacterBuild.SpendPoints(bot, ui);
+        bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot));
+        CollectRewards();
+        ReadBooks();
+        if (bot.Player().Area == bot.Town && !choresDone)
+            bot.VisitTown(bot.QuickReturn ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui);
+        bot.QuickReturn = false;
+    }
+
+    void ILegacyGoalRunner.LevelUp(int level) => LevelUp(level);
+
+    void ILegacyGoalRunner.Starting(IActivity activity)
+    {
+        var quest = QuestOf(activity);
+        bot.Proof($"{quest.Id} start");
+        Overlay.Quest = quest.Title;
+        _levelling = false;
+    }
+
+    void ILegacyGoalRunner.Completed(IActivity activity) => bot.ProofQuestLog($"{QuestOf(activity).Id} done");
+
+    void ILegacyGoalRunner.ExitAndRetry(string reason) => bot.ExitAndRetry(reason);
+
+    void ILegacyGoalRunner.Retreat(string reason) => bot.Retreat(reason);
+
+    void ILegacyGoalRunner.Respawn(Died death) => bot.Respawn(death);
+
+    void ILegacyGoalRunner.ClearWalkBlocks() => bot.GridHere().ClearBlocks();
+
+    void ILegacyGoalRunner.Screenshot(string reason) => bot.Screenshot(reason);
+
+    // The level wanted before a quest (stage 51: the runner asks it here, as Run did, until stage 52 moves it).
+    int IRequiredLevelPolicy.RequiredLevel(IActivity activity, ActivityContext context)
+    {
+        var quest = QuestOf(activity);
+        // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
+        var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
+        if (guide > 0)
+            guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(quest.Id)) + _beatenByBoss.GetValueOrDefault(quest.Id) / 2;
+        return Math.Max(Math.Max(quest.MinimumLevel, guide), HardTryLevel(quest));
+    }
+
+    // Driven out (low life or mana, too dangerous, a death): CountBossBeating, as the ladder's catches called it.
+    void IRequiredLevelPolicy.Record(IActivity activity, TryOutcome outcome) => CountBossBeating(QuestOf(activity));
+
+    // Whether the bot's place on the screen was measured in this run (a difficulty's), and whether the run's start out of
+    // town was looked at (Prepare): QuestRunner.Run's locals, set again at each difficulty's run.
+    private bool _calibrated;
+    private bool _startChecked;
 
     public void Run()
     {
-        var tries = 0;
-        var deaths = 0;
-        var calibrated = false;
-        Died? died = null;
-        IQuest? last = null;
-        var stuckInRow = 0;
-        // The town chores just run for a quest they put another before (below): not run again for that one.
-        var choresDone = false;
-        // Whether the run's start out of town was looked at (below).
-        var startChecked = false;
-        while (NextAlive() is { } quest)
-        {
-            // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and
-            // again, leaving the game when it is too much; every try is experience. (A cap only against a quest the bot
-            // cannot do at all.)
-            tries = quest == last ? tries + 1 : 1;
-            last = quest;
-            if (tries > 300)
-                throw new BotStopped($"{quest.Id} is still not done after {tries - 1} tries.");
-            Bot.Log($"{quest.Title}: try {tries} at level {bot.Reader.ReadMainPlayer()?.Level}."); // (a death shows in the try below)
-            Overlay.Quest = quest.Title;
-            // Gold farming: no potions bought or drunk, its town chores included.
-            bot.NoPotions = quest is GoldFarmQuest;
-            if (bot.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
-            {
-                _blockedLogged = blocked;
-                Bot.Log($"Input hook: the game asked {blocked.CursorMoves} times to move the cursor, {blocked.CursorClips} to clip it, {blocked.FocusGrabs} to take the focus; all blocked.");
-            }
-
-            try
-            {
-                if (!calibrated)
-                {
-                    bot.CloseDialog(); // a dialog or shop left open by an earlier run
-                    bot.Calibrate();
-                    calibrated = true;
-                }
-
-                // Hurt out in the field (a stopped run): a new game.
-                if (bot.Player() is { LifePercent: { } hurtLife } hurt && hurtLife < bot.LeaveBelow && hurt.Area != bot.Town)
-                    throw new LowLife($"Life is at {hurt.LifePercent}%.");
-                // A run that starts out in the field (the bot started again mid-game): to town first, so the town chores
-                // look at what any quest needs before it, as they do in a new game (which starts in town) and on every
-                // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's
-                // Will with no mercenary (the chores' "Gold farming first: a mercenary" went with the old process) and
-                // died at the High Council 8 s into Travincal.
-                // With no tome or scroll, or a portal that does not take her, the way the act gives (a waypoint, the walk,
-                // else a new game, which starts in town); checked done only once she is there, so a retreat or a death on
-                // the way checks again.
-                if (!startChecked)
-                {
-                    var startArea = bot.Player().Area;
-                    if (startArea != bot.Town && !bot.TownPortalHome("started out of town: to town for the chores first"))
-                    {
-                        Bot.Log($"Started out of town in {startArea}, and no town portal took her: to {bot.Town} by waypoint or on foot for the town chores first.");
-                        bot.TravelTo(bot.Town);
-                    }
-                    if (bot.Player().Area != startArea)
-                        Bot.Log($"Started out of town: in {bot.Player().Area} for the town chores first.");
-                    startChecked = bot.Player().Area == bot.Town;
-                }
-                if (bot.Player().Area == bot.Town)
-                {
-                    bot.PickUpCorpse(); // a corpse a new game brought to town
-                    bot.RememberTown();
-                }
-
-                if (!_statesLogged)
-                {
-                    _statesLogged = true;
-                    var states = bot.Reader.ReadQuests();
-                    Bot.Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
-                    // How long the reads the fight repeats take (a slow one delays every reaction).
-                    var watch = System.Diagnostics.Stopwatch.StartNew();
-                    for (var i = 0; i < 20; i++)
-                        bot.Reader.ReadMonsters();
-                    var monstersMs = watch.Elapsed.TotalMilliseconds / 20;
-                    watch.Restart();
-                    for (var i = 0; i < 20; i++)
-                        bot.GridHere();
-                    var gridMs = watch.Elapsed.TotalMilliseconds / 20;
-                    watch.Restart();
-                    for (var i = 0; i < 20; i++)
-                        bot.Player();
-                    var playerMs = watch.Elapsed.TotalMilliseconds / 20;
-                    watch.Restart();
-                    bot.Proof("timing", log: false);
-                    var proofMs = watch.Elapsed.TotalMilliseconds;
-                    Bot.Log($"Timings: ReadMonsters {monstersMs:F1} ms, GridHere {gridMs:F1} ms, Player {playerMs:F1} ms, a screenshot {proofMs:F0} ms ({bot.Reader.ReadMonsters().Count} monsters).");
-                    var me = bot.Player();
-                    Bot.Log($"Level {me.Level}: strength {me.BaseStats.GetValue(StatId.Strength)}, dexterity {me.BaseStats.GetValue(StatId.Dexterity)}, "
-                            + $"vitality {me.BaseStats.GetValue(StatId.Vitality)}, energy {me.BaseStats.GetValue(StatId.Energy)}; life {me.GetStat(StatId.MaxLife)}, "
-                            + $"mana {me.GetStat(StatId.MaxMana)}; resistances fire {me.GetStat(StatId.FireResist) ?? 0}, cold {me.GetStat(StatId.ColdResist) ?? 0}, "
-                            + $"lightning {me.GetStat(StatId.LightningResist) ?? 0}, poison {me.GetStat(StatId.PoisonResist) ?? 0}; "
-                            + $"faster cast rate {me.GetStat(StatId.FasterCastRate) ?? 0}.");
-                    Bot.Log("Skills: " + string.Join(", ", bot.Player().Skills.Where(k => k.Value.Level > 0)
-                        .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}")) + ".");
-                    Bot.Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(bot.HasBeenInAct)
-                        .SelectMany(a => bot.WaypointsOf(a)).Where(w => !bot.HasWaypoint(bot.Player(), w))) + ".");
-                }
-                bot.HealInTown();
-                CharacterBuild.SpendPoints(bot, ui);
-                bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot));
-                CollectRewards();
-                ReadBooks();
-                if (bot.Player().Area == bot.Town && !choresDone)
-                    bot.VisitTown(bot.QuickReturn ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui);
-                choresDone = false;
-                bot.QuickReturn = false;
-                // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
-                // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
-                // Khalim's Will all the same, and a death at the High Council). (Their round is not walked again for it:
-                // run2449's second took 95 s, two more failed repairs among them.)
-                if (Next() is { } first && first != quest)
-                {
-                    choresDone = true;
-                    continue;
-                }
-                // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
-                var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
-                if (guide > 0)
-                    guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(quest.Id)) + _beatenByBoss.GetValueOrDefault(quest.Id) / 2;
-                var wanted = Math.Max(Math.Max(quest.MinimumLevel, guide), HardTryLevel(quest));
-                if (bot.Player().Level < wanted)
-                {
-                    using (Bot.Because($"level {bot.Player().Level} is below the {wanted} wanted for {quest.Title}: levelling first"))
-                        LevelUp(wanted);
-                    continue;
-                }
-
-                bot.Proof($"{quest.Id} start");
-                Overlay.Quest = quest.Title;
-                _levelling = false;
-                using (Bot.Because($"the next quest not done: {quest.Title}"))
-                    quest.Run(bot);
-                stuckInRow = 0;
-                if (quest.IsDone(bot))
-                    bot.ProofQuestLog($"{quest.Id} done");
-            }
-            catch (Exception danger) when (danger is LowLife or TooDangerous)
-            {
-                // Too much for now: out of the game, and the quest again in a new one. Beaten by the act boss: the level
-                // to reach before it goes up by one every second time, from the level it was first tried at.
-                CountBossBeating(quest);
-                try
-                {
-                    bot.ExitAndRetry(danger.Message);
-                }
-                catch (Died exitDeath)
-                {
-                    died = exitDeath;
-                }
-            }
-            catch (NeedTown errand)
-            {
-                // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
-                // as a beating.)
-                if (errand.Message.Contains("Life") || errand.Message.Contains("Mana"))
-                    CountBossBeating(quest);
-                try
-                {
-                    bot.Retreat(errand.Message);
-                }
-                catch (Died retreatDeath)
-                {
-                    died = retreatDeath;
-                }
-                catch (Stuck stuck)
-                {
-                    Bot.Log($"{stuck.Message} (going to town) Trying again.");
-                }
-                catch (Exception danger) when (danger is LowLife or TooDangerous)
-                {
-                    // Hurt too much on the way to town: out of the game.
-                    CountBossBeating(quest);
-                    try
-                    {
-                        bot.ExitAndRetry(danger.Message);
-                    }
-                    catch (Died exitDeath)
-                    {
-                        died = exitDeath;
-                    }
-                }
-            }
-            catch (Died death)
-            {
-                CountBossBeating(quest);
-                died = death;
-            }
-            catch (Stuck stuck)
-            {
-                // Counted as a try: the next one starts from where the character is, on the map without the spots the
-                // walk marked as blocked (a door that then opened). Stuck three times in a row: a new game.
-                bot.GridHere().ClearBlocks();
-                stuckInRow++;
-                if (stuckInRow >= 3)
-                {
-                    stuckInRow = 0;
-                    try
-                    {
-                        bot.ExitAndRetry($"{stuck.Message} Stuck three times in a row.");
-                    }
-                    catch (Died exitDeath)
-                    {
-                        died = exitDeath;
-                    }
-                }
-                else
-                {
-                    Bot.Log($"{stuck.Message} Trying {quest.Id} again.");
-                }
-            }
-            catch (Exception unexpected) when (unexpected is not BotStopped)
-            {
-                // A bug (a skill list empty at 3 mana stopped the whole run): logged with its stack and a picture, out of
-                // the game and the quest again. Five within ten minutes: something keeps failing, the bot stops.
-                _unexpected.Add(DateTime.UtcNow);
-                _unexpected.RemoveAll(t => DateTime.UtcNow - t > TimeSpan.FromMinutes(10));
-                Bot.Log($"Unexpected error in {quest.Id}: {unexpected}");
-                bot.Screenshot($"error {unexpected.GetType().Name}");
-                if (_unexpected.Count >= 5)
-                    throw;
-                try
-                {
-                    bot.ExitAndRetry($"Unexpected error: {unexpected.Message}");
-                }
-                catch (Died exitDeath)
-                {
-                    died = exitDeath;
-                }
-            }
-
-            // Back to life in town and to the corpse; dying on the way there starts that again.
-            while (died is { } death)
-            {
-                died = null;
-                if (++deaths > 30)
-                    throw new BotStopped("The character died 30 times; stopping.");
-                try
-                {
-                    bot.Respawn(death);
-                }
-                catch (Died again)
-                {
-                    died = again;
-                }
-                catch (Stuck stuck)
-                {
-                    Bot.Log($"{stuck.Message} (going for the corpse) Trying again later.");
-                }
-                catch (Exception danger) when (danger is LowLife or TooDangerous)
-                {
-                    // Hurt again after coming back: out of the game; the corpse waits in town.
-                    bot.ExitAndRetry(danger.Message);
-                }
-            }
-        }
+        _calibrated = false;
+        _startChecked = false;
+        _runner.Run(_goal, _context);
 
         CollectRewards();
         Bot.Log($"Every quest the bot knows is done ({string.Join(", ", Quests.Select(q => q.Id))}).");

@@ -1,0 +1,196 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Goals;
+
+// Stage 51 of docs/architecture.md, sections 5.6 and 7: the SampleBot's QuestRunner.Run loop and NextAlive (Quests.cs),
+// moved verbatim. The pick is the selector's (QuestRunner.Next), the catch ladder the interrupt handlers' (in its order),
+// the reasons go to the reporter. What the loop did round each try that has not moved yet (the first look at the game,
+// the town chores, the levelling, the proofs, the ways out) is the ILegacyGoalRunner seam's; the end of a difficulty
+// (the rewards, Tyrael's portal, the next difficulty) stays with QuestRunner.Run, which calls this once a difficulty.
+
+/// <summary>
+/// Runs a goal: asks it for its activities, picks the next through the selector with a reason, runs it, and hands an
+/// interrupt to the first handler that claims it; until no activity is left.
+/// </summary>
+public sealed partial class GoalRunner
+{
+    private readonly IActivitySelector _selector;
+    private readonly IReadOnlyList<IInterruptHandler> _handlers;
+    private readonly UnexpectedErrorHandler _unexpected;
+    private readonly IRequiredLevelPolicy _levels;
+    private readonly IActivityReporter _reporter;
+    private readonly ILegacyGoalRunner _legacy;
+    private readonly ILogger _logger;
+
+    /// <summary>A runner picking with <paramref name="selector"/> and handling interrupts with <paramref name="handlers"/>, in order.</summary>
+    /// <param name="selector">Picks the next activity.</param>
+    /// <param name="handlers">The interrupt handlers, the first that claims an interrupt handles it (see <see cref="DefaultHandlers"/>).</param>
+    /// <param name="unexpected">What an error that is no interrupt gets.</param>
+    /// <param name="levels">The level an activity needs.</param>
+    /// <param name="reporter">Where the reasons go.</param>
+    /// <param name="legacy">What is still done through the SampleBot.</param>
+    /// <param name="logger">The log lines.</param>
+    public GoalRunner(IActivitySelector selector, IReadOnlyList<IInterruptHandler> handlers, UnexpectedErrorHandler unexpected,
+        IRequiredLevelPolicy levels, IActivityReporter reporter, ILegacyGoalRunner legacy, ILogger<GoalRunner>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentNullException.ThrowIfNull(handlers);
+        ArgumentNullException.ThrowIfNull(unexpected);
+        ArgumentNullException.ThrowIfNull(levels);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_selector, _handlers, _unexpected, _levels, _reporter, _legacy) = (selector, handlers, unexpected, levels, reporter, legacy);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// The handlers in QuestRunner.Run's order: low life or too dangerous, an errand in town, a death, stuck, a stop.
+    /// </summary>
+    public static IReadOnlyList<IInterruptHandler> DefaultHandlers(ILegacyGoalRunner legacy, IRequiredLevelPolicy levels,
+        ILogger<NeedTownInterruptHandler>? needTownLogger = null, ILogger<StuckInterruptHandler>? stuckLogger = null) =>
+    [
+        new DangerInterruptHandler(legacy, levels),
+        new NeedTownInterruptHandler(legacy, levels, needTownLogger),
+        new DiedInterruptHandler(levels),
+        new StuckInterruptHandler(legacy, stuckLogger),
+        new StoppedInterruptHandler(),
+    ];
+
+    /// <summary>The next activity of <paramref name="goal"/>, with its reason, or null when none is left.</summary>
+    public ActivityChoice? Next(IGoal goal, ActivityContext context)
+    {
+        ArgumentNullException.ThrowIfNull(goal);
+        return _selector.Next(goal.Candidates(context).ToList(), context);
+    }
+
+    // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
+    // first (the quest checks read the player).
+    private ActivityChoice? NextAlive(IGoal goal, ActivityContext context)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return Next(goal, context);
+            }
+            catch (CharacterDiedException death) when (attempt < 3)
+            {
+                try
+                {
+                    _legacy.Respawn(death);
+                }
+                catch (CharacterDiedException)
+                {
+                }
+            }
+        }
+    }
+
+    /// <summary>Runs <paramref name="goal"/>'s activities until none is left. A stop (and a fifth error in ten minutes) goes on.</summary>
+    public void Run(IGoal goal, ActivityContext context)
+    {
+        ArgumentNullException.ThrowIfNull(goal);
+        ArgumentNullException.ThrowIfNull(context);
+        var tries = 0;
+        var deaths = 0;
+        CharacterDiedException? died = null;
+        IActivity? last = null;
+        var state = new GoalRunState();
+        // The town chores just run for a quest they put another before (below): not run again for that one.
+        var choresDone = false;
+        while (NextAlive(goal, context) is { } choice)
+        {
+            var activity = choice.Activity;
+            // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and
+            // again, leaving the game when it is too much; every try is experience. (A cap only against a quest the bot
+            // cannot do at all.)
+            tries = activity == last ? tries + 1 : 1;
+            last = activity;
+            if (tries > 300)
+                throw new AutomationStoppedException($"{activity.LogName} is still not done after {tries - 1} tries.");
+            Log(_logger, $"{activity.Title}: try {tries} at level {_legacy.ReadLevel()}."); // (a death shows in the try below)
+            _legacy.Trying(activity);
+
+            try
+            {
+                _legacy.Prepare(activity, choresDone);
+                choresDone = false;
+                // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
+                // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
+                // Khalim's Will all the same, and a death at the High Council). (Their round is not walked again for it:
+                // run2449's second took 95 s, two more failed repairs among them.)
+                if (Next(goal, context) is { } first && first.Activity != activity)
+                {
+                    choresDone = true;
+                    continue;
+                }
+                // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
+                var wanted = _levels.RequiredLevel(activity, context);
+                if (_legacy.Level() < wanted)
+                {
+                    using (_reporter.Because($"level {_legacy.Level()} is below the {wanted} wanted for {activity.Title}: levelling first"))
+                        _legacy.LevelUp(wanted);
+                    continue;
+                }
+
+                _legacy.Starting(activity);
+                using (_reporter.Because(choice.Reason))
+                    activity.Run(context);
+                state.StuckInRow = 0;
+                if (activity.IsDone(context))
+                    _legacy.Completed(activity);
+            }
+            catch (AutomationInterruptedException interrupt)
+            {
+                var interrupted = new InterruptContext(activity, context, state);
+                if (_handlers.FirstOrDefault(h => h.CanHandle(interrupt)) is not { } handler)
+                    throw;
+                var resolution = handler.Handle(interrupt, interrupted);
+                if (resolution.Kind == InterruptResolutionKind.Stop)
+                    throw;
+                died = resolution.Died;
+            }
+            catch (Exception unexpected) when (unexpected is not AutomationInterruptedException)
+            {
+                var resolution = _unexpected.Handle(unexpected, new InterruptContext(activity, context, state));
+                if (resolution.Kind == InterruptResolutionKind.Stop)
+                    throw;
+                died = resolution.Died;
+            }
+
+            // Back to life in town and to the corpse; dying on the way there starts that again.
+            while (died is { } death)
+            {
+                died = null;
+                if (++deaths > 30)
+                    throw new AutomationStoppedException("The character died 30 times; stopping.");
+                try
+                {
+                    _legacy.Respawn(death);
+                }
+                catch (CharacterDiedException again)
+                {
+                    died = again;
+                }
+                catch (NavigationStuckException stuck)
+                {
+                    Log(_logger, $"{stuck.Message} (going for the corpse) Trying again later.");
+                }
+                catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
+                {
+                    // Hurt again after coming back: out of the game; the corpse waits in town.
+                    _legacy.ExitAndRetry(danger.Message);
+                }
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

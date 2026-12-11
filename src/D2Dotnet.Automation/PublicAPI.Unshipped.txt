@@ -3007,3 +3007,148 @@ virtual D2Dotnet.Automation.Movement.CastBlinkMobility.CanUse(D2Dotnet.Automatio
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Cooldown.get -> System.TimeSpan
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.MoveWait(bool quick) -> System.TimeSpan
+D2Dotnet.Automation.Activities.ActivityContext
+D2Dotnet.Automation.Activities.ActivityContext.ActivityContext(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter) -> void
+D2Dotnet.Automation.Activities.ActivityContext.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter!
+D2Dotnet.Automation.Activities.IActivity
+D2Dotnet.Automation.Activities.IActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Activities.IActivity.LogName.get -> string!
+D2Dotnet.Automation.Activities.IActivity.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Activities.IActivity.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Activities.IActivity.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Activities.IActivity.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Activities.IActivity.Title.get -> string!
+D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Activities.Readiness.Deconstruct(out D2Dotnet.Automation.Activities.ReadinessKind Kind, out string! Reason) -> void
+D2Dotnet.Automation.Activities.Readiness.Equals(D2Dotnet.Automation.Activities.Readiness other) -> bool
+D2Dotnet.Automation.Activities.Readiness.IsReady.get -> bool
+D2Dotnet.Automation.Activities.Readiness.Kind.get -> D2Dotnet.Automation.Activities.ReadinessKind
+D2Dotnet.Automation.Activities.Readiness.Kind.init -> void
+D2Dotnet.Automation.Activities.Readiness.Readiness() -> void
+D2Dotnet.Automation.Activities.Readiness.Readiness(D2Dotnet.Automation.Activities.ReadinessKind Kind, string! Reason) -> void
+D2Dotnet.Automation.Activities.Readiness.Reason.get -> string!
+D2Dotnet.Automation.Activities.Readiness.Reason.init -> void
+D2Dotnet.Automation.Activities.ReadinessKind
+D2Dotnet.Automation.Activities.ReadinessKind.Blocked = 2 -> D2Dotnet.Automation.Activities.ReadinessKind
+D2Dotnet.Automation.Activities.ReadinessKind.NotYet = 1 -> D2Dotnet.Automation.Activities.ReadinessKind
+D2Dotnet.Automation.Activities.ReadinessKind.Ready = 0 -> D2Dotnet.Automation.Activities.ReadinessKind
+D2Dotnet.Automation.Goals.ActivityChoice
+D2Dotnet.Automation.Goals.ActivityChoice.<Clone>$() -> D2Dotnet.Automation.Goals.ActivityChoice!
+D2Dotnet.Automation.Goals.ActivityChoice.Activity.get -> D2Dotnet.Automation.Activities.IActivity!
+D2Dotnet.Automation.Goals.ActivityChoice.Activity.init -> void
+D2Dotnet.Automation.Goals.ActivityChoice.ActivityChoice(D2Dotnet.Automation.Activities.IActivity! Activity, string! Reason) -> void
+D2Dotnet.Automation.Goals.ActivityChoice.Deconstruct(out D2Dotnet.Automation.Activities.IActivity! Activity, out string! Reason) -> void
+D2Dotnet.Automation.Goals.ActivityChoice.Equals(D2Dotnet.Automation.Goals.ActivityChoice? other) -> bool
+D2Dotnet.Automation.Goals.ActivityChoice.Reason.get -> string!
+D2Dotnet.Automation.Goals.ActivityChoice.Reason.init -> void
+D2Dotnet.Automation.Goals.DangerInterruptHandler
+D2Dotnet.Automation.Goals.DangerInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
+D2Dotnet.Automation.Goals.DangerInterruptHandler.DangerInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels) -> void
+D2Dotnet.Automation.Goals.DangerInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.DiedInterruptHandler
+D2Dotnet.Automation.Goals.DiedInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
+D2Dotnet.Automation.Goals.DiedInterruptHandler.DiedInterruptHandler(D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels) -> void
+D2Dotnet.Automation.Goals.DiedInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.GoalRunState
+D2Dotnet.Automation.Goals.GoalRunState.GoalRunState() -> void
+D2Dotnet.Automation.Goals.GoalRunState.StuckInRow.get -> int
+D2Dotnet.Automation.Goals.GoalRunState.StuckInRow.set -> void
+D2Dotnet.Automation.Goals.GoalRunner
+D2Dotnet.Automation.Goals.GoalRunner.GoalRunner(D2Dotnet.Automation.Goals.IActivitySelector! selector, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>! handlers, D2Dotnet.Automation.Goals.UnexpectedErrorHandler! unexpected, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.GoalRunner!>? logger = null) -> void
+D2Dotnet.Automation.Goals.GoalRunner.Next(D2Dotnet.Automation.Goals.IGoal! goal, D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Goals.ActivityChoice?
+D2Dotnet.Automation.Goals.GoalRunner.Run(D2Dotnet.Automation.Goals.IGoal! goal, D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Goals.IActivitySelector
+D2Dotnet.Automation.Goals.IActivitySelector.Next(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! candidates, D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Goals.ActivityChoice?
+D2Dotnet.Automation.Goals.IGoal
+D2Dotnet.Automation.Goals.IGoal.Candidates(D2Dotnet.Automation.Activities.ActivityContext! context) -> System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Goals.IGoal.IsAchieved(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Goals.IGoal.Name.get -> string!
+D2Dotnet.Automation.Goals.IInterruptHandler
+D2Dotnet.Automation.Goals.IInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
+D2Dotnet.Automation.Goals.IInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.IRequiredLevelPolicy
+D2Dotnet.Automation.Goals.IRequiredLevelPolicy.Record(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Goals.TryOutcome outcome) -> void
+D2Dotnet.Automation.Goals.IRequiredLevelPolicy.RequiredLevel(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Goals.InterruptContext
+D2Dotnet.Automation.Goals.InterruptContext.<Clone>$() -> D2Dotnet.Automation.Goals.InterruptContext!
+D2Dotnet.Automation.Goals.InterruptContext.Activity.get -> D2Dotnet.Automation.Activities.IActivity!
+D2Dotnet.Automation.Goals.InterruptContext.Activity.init -> void
+D2Dotnet.Automation.Goals.InterruptContext.Context.get -> D2Dotnet.Automation.Activities.ActivityContext!
+D2Dotnet.Automation.Goals.InterruptContext.Context.init -> void
+D2Dotnet.Automation.Goals.InterruptContext.Deconstruct(out D2Dotnet.Automation.Activities.IActivity! Activity, out D2Dotnet.Automation.Activities.ActivityContext! Context, out D2Dotnet.Automation.Goals.GoalRunState! State) -> void
+D2Dotnet.Automation.Goals.InterruptContext.Equals(D2Dotnet.Automation.Goals.InterruptContext? other) -> bool
+D2Dotnet.Automation.Goals.InterruptContext.InterruptContext(D2Dotnet.Automation.Activities.IActivity! Activity, D2Dotnet.Automation.Activities.ActivityContext! Context, D2Dotnet.Automation.Goals.GoalRunState! State) -> void
+D2Dotnet.Automation.Goals.InterruptContext.State.get -> D2Dotnet.Automation.Goals.GoalRunState!
+D2Dotnet.Automation.Goals.InterruptContext.State.init -> void
+D2Dotnet.Automation.Goals.InterruptResolution
+D2Dotnet.Automation.Goals.InterruptResolution.<Clone>$() -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.InterruptResolution.Deconstruct(out D2Dotnet.Automation.Goals.InterruptResolutionKind Kind, out D2Dotnet.Automation.World.CharacterDiedException? Died) -> void
+D2Dotnet.Automation.Goals.InterruptResolution.Died.get -> D2Dotnet.Automation.World.CharacterDiedException?
+D2Dotnet.Automation.Goals.InterruptResolution.Died.init -> void
+D2Dotnet.Automation.Goals.InterruptResolution.Equals(D2Dotnet.Automation.Goals.InterruptResolution? other) -> bool
+D2Dotnet.Automation.Goals.InterruptResolution.InterruptResolution(D2Dotnet.Automation.Goals.InterruptResolutionKind Kind, D2Dotnet.Automation.World.CharacterDiedException? Died = null) -> void
+D2Dotnet.Automation.Goals.InterruptResolution.Kind.get -> D2Dotnet.Automation.Goals.InterruptResolutionKind
+D2Dotnet.Automation.Goals.InterruptResolution.Kind.init -> void
+D2Dotnet.Automation.Goals.InterruptResolutionKind
+D2Dotnet.Automation.Goals.InterruptResolutionKind.NewGame = 2 -> D2Dotnet.Automation.Goals.InterruptResolutionKind
+D2Dotnet.Automation.Goals.InterruptResolutionKind.Reselect = 1 -> D2Dotnet.Automation.Goals.InterruptResolutionKind
+D2Dotnet.Automation.Goals.InterruptResolutionKind.Resume = 0 -> D2Dotnet.Automation.Goals.InterruptResolutionKind
+D2Dotnet.Automation.Goals.InterruptResolutionKind.Stop = 3 -> D2Dotnet.Automation.Goals.InterruptResolutionKind
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.NeedTownInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? logger = null) -> void
+D2Dotnet.Automation.Goals.PriorityActivitySelector
+D2Dotnet.Automation.Goals.PriorityActivitySelector.Next(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! candidates, D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Goals.ActivityChoice?
+D2Dotnet.Automation.Goals.PriorityActivitySelector.PriorityActivitySelector() -> void
+D2Dotnet.Automation.Goals.StoppedInterruptHandler
+D2Dotnet.Automation.Goals.StoppedInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
+D2Dotnet.Automation.Goals.StoppedInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.StoppedInterruptHandler.StoppedInterruptHandler() -> void
+D2Dotnet.Automation.Goals.StuckInterruptHandler
+D2Dotnet.Automation.Goals.StuckInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
+D2Dotnet.Automation.Goals.StuckInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.StuckInterruptHandler.StuckInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? logger = null) -> void
+D2Dotnet.Automation.Goals.TryOutcome
+D2Dotnet.Automation.Goals.TryOutcome.DrivenOut = 0 -> D2Dotnet.Automation.Goals.TryOutcome
+D2Dotnet.Automation.Goals.UnexpectedErrorHandler
+D2Dotnet.Automation.Goals.UnexpectedErrorHandler.Handle(System.Exception! unexpected, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
+D2Dotnet.Automation.Goals.UnexpectedErrorHandler.UnexpectedErrorHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.UnexpectedErrorHandler!>? logger = null) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.ClearWalkBlocks() -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Completed(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.ExitAndRetry(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Level() -> int
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.LevelUp(int level) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Prepare(D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.ReadLevel() -> int?
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Respawn(D2Dotnet.Automation.World.CharacterDiedException! death) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Retreat(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Screenshot(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Starting(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Migration.ILegacyGoalRunner.Trying(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+override D2Dotnet.Automation.Activities.Readiness.GetHashCode() -> int
+override D2Dotnet.Automation.Goals.ActivityChoice.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Goals.ActivityChoice.GetHashCode() -> int
+override D2Dotnet.Automation.Goals.ActivityChoice.ToString() -> string!
+override D2Dotnet.Automation.Goals.InterruptContext.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Goals.InterruptContext.GetHashCode() -> int
+override D2Dotnet.Automation.Goals.InterruptContext.ToString() -> string!
+override D2Dotnet.Automation.Goals.InterruptResolution.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Goals.InterruptResolution.GetHashCode() -> int
+override D2Dotnet.Automation.Goals.InterruptResolution.ToString() -> string!
+static D2Dotnet.Automation.Activities.Readiness.Blocked(string! reason) -> D2Dotnet.Automation.Activities.Readiness
+static D2Dotnet.Automation.Activities.Readiness.NotYet(string! reason) -> D2Dotnet.Automation.Activities.Readiness
+static D2Dotnet.Automation.Activities.Readiness.Ready.get -> D2Dotnet.Automation.Activities.Readiness
+static D2Dotnet.Automation.Activities.Readiness.operator !=(D2Dotnet.Automation.Activities.Readiness left, D2Dotnet.Automation.Activities.Readiness right) -> bool
+static D2Dotnet.Automation.Activities.Readiness.operator ==(D2Dotnet.Automation.Activities.Readiness left, D2Dotnet.Automation.Activities.Readiness right) -> bool
+static D2Dotnet.Automation.Goals.ActivityChoice.operator !=(D2Dotnet.Automation.Goals.ActivityChoice? left, D2Dotnet.Automation.Goals.ActivityChoice? right) -> bool
+static D2Dotnet.Automation.Goals.ActivityChoice.operator ==(D2Dotnet.Automation.Goals.ActivityChoice? left, D2Dotnet.Automation.Goals.ActivityChoice? right) -> bool
+static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
+static D2Dotnet.Automation.Goals.InterruptContext.operator !=(D2Dotnet.Automation.Goals.InterruptContext? left, D2Dotnet.Automation.Goals.InterruptContext? right) -> bool
+static D2Dotnet.Automation.Goals.InterruptContext.operator ==(D2Dotnet.Automation.Goals.InterruptContext? left, D2Dotnet.Automation.Goals.InterruptContext? right) -> bool
+static D2Dotnet.Automation.Goals.InterruptResolution.Stop.get -> D2Dotnet.Automation.Goals.InterruptResolution!
+static D2Dotnet.Automation.Goals.InterruptResolution.operator !=(D2Dotnet.Automation.Goals.InterruptResolution? left, D2Dotnet.Automation.Goals.InterruptResolution? right) -> bool
+static D2Dotnet.Automation.Goals.InterruptResolution.operator ==(D2Dotnet.Automation.Goals.InterruptResolution? left, D2Dotnet.Automation.Goals.InterruptResolution? right) -> bool
+~override D2Dotnet.Automation.Activities.Readiness.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Activities.Readiness.ToString() -> string
