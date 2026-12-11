@@ -177,6 +177,9 @@ The memory layout is unchanged. Everything else that behaves differently:
 
 **Reading memory**
 
+- The main player is the player unit whose inventory has a non-zero 8-byte value at `+0x70` (`+0x30` in a classic
+  game); d2go read only its low 16 bits. In an expansion game it is a pointer, and one at a 64 KiB boundary read as 0:
+  no main player, so "not in a game" while the character stood in town.
 - The pattern scan tries every position, the first and the last included; d2go returned 0 for "not found", so it
   missed a match at offset 0, and it never tried the last position.
 - A pattern that is not found is an `InvalidDataException` naming it; d2go computed meaningless offsets from address 0.
