@@ -1842,3 +1842,7 @@ D2Dotnet.Automation.Combat.FireStep
 D2Dotnet.Automation.Combat.FireStep.FireStep(D2Dotnet.Automation.Combat.HazardService! hazards) -> void
 D2Dotnet.Automation.Combat.FireStep.Order.get -> int
 D2Dotnet.Automation.Combat.FireStep.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
+D2Dotnet.Automation.Combat.ImmuneTarget
+D2Dotnet.Automation.Combat.ImmuneTarget.ImmuneTarget(D2Dotnet.Automation.World.MonsterQueries! monsters) -> void
+D2Dotnet.Automation.Combat.ImmuneTarget.Order.get -> int
+D2Dotnet.Automation.Combat.ImmuneTarget.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
