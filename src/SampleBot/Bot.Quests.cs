@@ -12,6 +12,7 @@ using D2Dotnet.Game;
 // old quests made (fighting on the way, as they all walked), until those steps move (stages 54 to 69).
 // Stage 54: the moved quests of the acts (Quests.Act1, the ClearAreaQuest and TravelEast shapes, the rewards, waypoints
 // and respec activities) take what they borrow beyond these through ILegacyActQuests, and their steps from QuestServices.
+// Stage 55: Act 2's (Quests.Act2) add the act's map, a fight by unit, her portal, and the orifice's panels (ImbueUi).
 internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacyActQuests
 {
     private QuestServices? _questServices;
@@ -121,4 +122,30 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
     bool ILegacyActQuests.ActivateWaypoint(bool force) => ActivateWaypoint(force);
 
     bool ILegacyActQuests.Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits) => RewardsQuest.Anvil(this, quest, giver, what, fits);
+
+    ActId ILegacyActQuests.CurrentAct => Act.Act;
+
+    bool ILegacyActQuests.LevelPlaces(AreaId area, ObjectId objectClass) =>
+        Act.Find(area) is { } level
+        && level.Presets.Any(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)objectClass);
+
+    void ILegacyActQuests.Fight(UnitId monster, int seconds) => Fight(monster, seconds);
+
+    bool ILegacyActQuests.OpenPortalHere() => OpenPortalHere();
+
+    bool ILegacyActQuests.ReturnThroughPortal(AreaId area) => ReturnThroughPortal(area);
+
+    void ILegacyActQuests.OpenInventory() => InventoryPanel.Open(this);
+
+    void ILegacyActQuests.ClosePanels() => ClosePanels();
+
+    void ILegacyActQuests.ClearCursor() => ClearCursor();
+
+    bool ILegacyActQuests.ImbuePanelOpen() => ImbueUi.IsOpen();
+
+    void ILegacyActQuests.ImbuePickUp(Item item, string why) => ImbueUi.PickUp(item, why);
+
+    void ILegacyActQuests.ImbueDrop(string why) => ImbueUi.Drop(why);
+
+    void ILegacyActQuests.ImbueAccept(string why) => ImbueUi.Accept(why);
 }

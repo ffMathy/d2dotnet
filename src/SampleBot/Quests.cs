@@ -31,7 +31,8 @@ internal interface IQuest
 /// </summary>
 // Stage 54 of docs/architecture.md: moved verbatim to the library's Quests.ClearAreaQuest; Act 1's are its Quests.Act1
 // classes (DenOfEvil, SistersBurialGrounds, ForgottenTower, SistersToTheSlaughter), the later acts' the shape with this
-// list's arguments until their stages. A forwarder until stage 69 (its place, its id and its title are the list's).
+// list's arguments until their stages (stage 55: Act 2's Radament is Quests.Act2.RadamentsLair). A forwarder until stage 69
+// (its place, its id and its title are the list's).
 internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, MonsterId giver, MonsterId? boss = null, string? superUnique = null) : IQuest
 {
     public QuestId Id => id;
@@ -45,13 +46,14 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
 
     public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
 
-    // The quest made anew round the bot asking (it keeps nothing of its own): Act 1's by its class, the others by the shape.
+    // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1 and 2's by its class, the others by the shape.
     private D2Dotnet.Automation.Quests.ClearAreaQuest RunOf(Bot bot) => id switch
     {
         QuestId.Act1DenOfEvil => new D2Dotnet.Automation.Quests.Act1.DenOfEvil(bot.QuestServices, bot),
         QuestId.Act1SistersBurialGrounds => new D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds(bot.QuestServices, bot),
         QuestId.Act1TheForgottenTower => new D2Dotnet.Automation.Quests.Act1.ForgottenTower(bot.QuestServices, bot),
         QuestId.Act1SistersToTheSlaughter => new D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter(bot.QuestServices, bot),
+        QuestId.Act2RadamentsLair => new D2Dotnet.Automation.Quests.Act2.RadamentsLair(bot.QuestServices, bot),
         _ => new D2Dotnet.Automation.Quests.ClearAreaQuest(bot.QuestServices, bot, id, area, minimumLevel, giver, boss, superUnique),
     };
 }
@@ -225,12 +227,12 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         // Act 2: Radament (a skill point: his Book of Skill read), the three pieces of the Horadric Staff and the staff,
         // the Summoner (and with him the Canyon of the Magi), the true tomb and Duriel, then by boat to Act 3.
         new ClearAreaQuest(QuestId.Act2RadamentsLair, AreaId.SewersLevel3Act2, minimumLevel: 1, MonsterId.Atma, MonsterId.Radament),
-        new FetchQuestItem(QuestId.Act2TheHoradricStaff, AreaId.HallsOfTheDeadLevel3, ObjectId.HoradricCubeChest, ItemId.HoradricCube,
-            bot => bot.HasItem(ItemId.HoradricCube)),
-        new FetchQuestItem(QuestId.Act2TheHoradricStaff, AreaId.MaggotLairLevel3, ObjectId.StaffOfKingsChest, ItemId.StaffOfKings,
-            bot => bot.HasItem(ItemId.StaffOfKings) || Act2.StaffDone(bot)),
-        new FetchQuestItem(QuestId.Act2TaintedSun, AreaId.ClawViperTempleLevel2, ObjectId.TaintedSunAltar, ItemId.AmuletOfTheViper,
-            bot => bot.HasItem(ItemId.AmuletOfTheViper) || Act2.StaffDone(bot)),
+        // (Stage 55: the fetches are the library's Quests.Act2 classes, each with its area, container and done rule: the
+        // Horadric Cube from the Halls of the Dead 3 until carried; the Staff of Kings from the Maggot Lair 3 and the Amulet
+        // of the Viper from the Claw Viper Temple 2 until carried or the staff is made or used.)
+        new FetchQuestItem(QuestId.Act2TheHoradricStaff, ItemId.HoradricCube),
+        new FetchQuestItem(QuestId.Act2TheHoradricStaff, ItemId.StaffOfKings),
+        new FetchQuestItem(QuestId.Act2TaintedSun, ItemId.AmuletOfTheViper),
         new TransmuteStaffQuest(),
         new SummonerQuest(),
         new SevenTombsQuest(),

@@ -12,6 +12,10 @@ namespace D2Dotnet.Automation.Migration;
 // WaypointTraveler), the cinematics (Interaction.Cinematics), the NPC menu (ShopService over NpcDialog), a key, the
 // dialog's close, the failure's screenshot, the quest log's picture and the anvil's clicks (the inventory panel's, the SampleBot's). The SampleBot's Bot implements it
 // (Bot.Quests.cs), each member the call the old quests made; it goes when the GameAgent of stage 59 reaches these.
+// Stage 55 (Act 2, Quests.Act2) added the act she is in and the levels of its map (the true tomb), a fight with one
+// monster by its unit (the Summoner, Duriel), her town portal opened here and taken back (Duriel's lair), and the panels
+// the orifice's staff goes through (the inventory's, the ImbuePanel the bot holds, the panels closed and the cursor
+// cleared).
 
 /// <summary>What the moved quests of the acts still borrow from the SampleBot, beyond <see cref="ILegacyQuestSteps"/>.</summary>
 public interface ILegacyActQuests
@@ -82,4 +86,40 @@ public interface ILegacyActQuests
     /// personalizing); false when it could not be.
     /// </summary>
     bool Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits);
+
+    /// <summary>The act whose map she is in.</summary>
+    ActId CurrentAct { get; }
+
+    /// <summary>True when <paramref name="area"/>, a level of the act she is in, places an object of <paramref name="objectClass"/>.</summary>
+    bool LevelPlaces(AreaId area, ObjectId objectClass);
+
+    /// <summary>Fights the monster <paramref name="monster"/> for up to <paramref name="seconds"/> or until it is dead.</summary>
+    void Fight(UnitId monster, int seconds);
+
+    /// <summary>Opens a town portal where she stands; false when none opened.</summary>
+    bool OpenPortalHere();
+
+    /// <summary>From town, back through her portal to <paramref name="area"/> when it leads there; false when she did not go.</summary>
+    bool ReturnThroughPortal(AreaId area);
+
+    /// <summary>Opens the inventory panel.</summary>
+    void OpenInventory();
+
+    /// <summary>Closes every panel open.</summary>
+    void ClosePanels();
+
+    /// <summary>Puts down what is on the cursor (into the inventory, else at her feet).</summary>
+    void ClearCursor();
+
+    /// <summary>True while the panel an object opens to take an item (the Horadric Orifice's) is shown.</summary>
+    bool ImbuePanelOpen();
+
+    /// <summary>Picks <paramref name="item"/> up from the inventory shown with that panel (<paramref name="why"/>: the wait's name).</summary>
+    void ImbuePickUp(Item item, string why);
+
+    /// <summary>Drops the item on the cursor into that panel's region.</summary>
+    void ImbueDrop(string why);
+
+    /// <summary>Presses that panel's button.</summary>
+    void ImbueAccept(string why);
 }

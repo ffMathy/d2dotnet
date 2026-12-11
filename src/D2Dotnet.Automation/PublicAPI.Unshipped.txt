@@ -3546,3 +3546,52 @@ override D2Dotnet.Automation.Quests.TravelEast.WaitsForGuideLevel.get -> bool
 static D2Dotnet.Automation.Activities.RespecActivity.Wanted(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.QuestId, bool>! completed) -> bool
 static D2Dotnet.Automation.Activities.RewardsActivity.Imbuable(D2Dotnet.Game.Item! i) -> bool
 static D2Dotnet.Automation.Quests.Act1.Act1Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+D2Dotnet.Automation.Migration.ILegacyActQuests.ClearCursor() -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.ClosePanels() -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.CurrentAct.get -> D2Dotnet.ActId
+D2Dotnet.Automation.Migration.ILegacyActQuests.Fight(D2Dotnet.Game.UnitId monster, int seconds) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.ImbueAccept(string! why) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.ImbueDrop(string! why) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.ImbuePanelOpen() -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.ImbuePickUp(D2Dotnet.Game.Item! item, string! why) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.LevelPlaces(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.OpenInventory() -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.OpenPortalHere() -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.ReturnThroughPortal(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Quests.Act2.Act2Quests
+D2Dotnet.Automation.Quests.Act2.ArcaneSanctuary
+D2Dotnet.Automation.Quests.Act2.FetchHoradricCube
+D2Dotnet.Automation.Quests.Act2.FetchHoradricCube.FetchHoradricCube(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act2.FetchStaffOfKings
+D2Dotnet.Automation.Quests.Act2.FetchStaffOfKings.FetchStaffOfKings(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act2.RadamentsLair
+D2Dotnet.Automation.Quests.Act2.RadamentsLair.RadamentsLair(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act2.SevenTombs
+D2Dotnet.Automation.Quests.Act2.SevenTombs.SevenTombs(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act2.StaffProgress
+D2Dotnet.Automation.Quests.Act2.TaintedSun
+D2Dotnet.Automation.Quests.Act2.TaintedSun.TaintedSun(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act2.TheSummoner
+D2Dotnet.Automation.Quests.Act2.TheSummoner.TheSummoner(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.FetchQuest
+D2Dotnet.Automation.Quests.FetchQuest.FetchQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, D2Dotnet.ObjectId container, D2Dotnet.ItemId item) -> void
+D2Dotnet.Automation.Quests.FetchQuest.Item.get -> D2Dotnet.ItemId
+override D2Dotnet.Automation.Quests.Act2.FetchHoradricCube.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act2.FetchHoradricCube.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act2.FetchStaffOfKings.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act2.FetchStaffOfKings.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act2.SevenTombs.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act2.SevenTombs.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act2.TaintedSun.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act2.TheSummoner.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act2.TheSummoner.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.FetchQuest.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.FetchQuest.QuestItems.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>!
+override D2Dotnet.Automation.Quests.FetchQuest.RunQuest(D2Dotnet.Automation.Quests.QuestContext! q) -> void
+override abstract D2Dotnet.Automation.Quests.FetchQuest.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+static D2Dotnet.Automation.Quests.Act2.Act2Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act2.ArcaneSanctuary.ToCanyon(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, string! name, bool killSummoner) -> void
+static D2Dotnet.Automation.Quests.Act2.SevenTombs.TrueTomb(D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> D2Dotnet.AreaId?
+static D2Dotnet.Automation.Quests.Act2.StaffProgress.HasStaff(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
+static D2Dotnet.Automation.Quests.Act2.StaffProgress.StaffDone(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
+static D2Dotnet.Automation.Quests.Act2.StaffProgress.StaffPlaced(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
