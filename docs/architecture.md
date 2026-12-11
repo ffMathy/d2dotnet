@@ -1549,6 +1549,28 @@ flowchart TB
    `Healers.ContainsKey(area)` with `area.IsTown()` (24 sites).
    *Working:* a test proves both distances agree to 1e-9 over the recorded points. *Verify:* golden tests green; a
    live run through a town and a fight.
+   *Done:* `DistanceAndTownTests` came first: `Bot.Distance`'s formula (kept in the test verbatim) against
+   `Point.DistanceTo` over every pair of points of each recorded moment (hers, monsters, corpses, objects, players,
+   ground items, missiles, warps), and far apart, to 1e-9; and `Bot.Healers.ContainsKey(area) == area.IsTown()` over
+   every `AreaId`. Then the 241 `Distance(a, b)` sites became `a.DistanceTo(b)` (a script; no operand needed
+   parentheses) and `Bot.Distance` was deleted rather than left as a forwarder, nothing calling it; the 21
+   `Healers.ContainsKey` sites (one a method group, `First(Areas.IsTown)`) became `IsTown()`. `Bot.Healers` stays for
+   the healer each town has (the heal in `Bot.Survival`) until stage 9 merges it into `TownNpcs`. The golden tests
+   ran (the game installed, none skipped) and are unchanged. Live: run2605 on the build went to town (Akara, Cain,
+   the stash, Kashya, Charsi, potions bought) and gold farmed in the Pit with its fights and kills; its Idle lines are
+   the kinds and rate of run2604's on the stage 7 build (about 35 a minute, the same town walks, hops and fights).
+   *Problems its live check showed*, each fixed in its own `behaviour:` commit: (a) the panel's step said "Fighting
+   Devilkin Shaman 284": three of the panel's regexes held a backspace character where `\b` was meant (written so in
+   the commit that added them), so none ever matched (the "at Point" drop, the 4+ digit id drop, a name's trailing
+   number), and an offline game's ids are short (it numbers units from 1) anyway: the fought unit's id now has its
+   own rule, and "walking to Point {...}" reads "Walking to a spot" (it read "Walking a spot"). (b) The panel's last
+   events said "Killed DarkStalker": they name the game's things as words now. `OverlayStepTests` holds both; run2607
+   showed "Fighting Dark Archer" and "Killed Dark Stalker". *Still open:* run2607, started by a swap that stopped the
+   bot while it chose the difficulty of a new game, could not walk in the Rogue Encampment for 40 s (mode 5, "walk
+   stalled" with nothing in the way, three tries, then a new game, after which she walked at once); run2603, started
+   by a swap that stopped one walking to Cain, did the same by Ormus. Stage 7 put these down to the walks to Ormus and
+   Akara; both followed a run stopped mid-action, which the stage 7 button release at the start did not cover. The
+   cause is not proven (the game's own button or menu state after the stop is the lead), so nothing was changed for it.
 
 9. **TownNpcs.** Create `D2Dotnet.Data.TownNpcs` (healer, smith, potions, scrolls, keys, hireling, Cain, gambler and
    quest givers per town; `NpcTown(MonsterId)`), merging `Bot.NpcTowns` (3053), `Bot.Healers` (4191),
