@@ -1851,3 +1851,7 @@ D2Dotnet.Automation.Combat.CurseEvasion.CurseEvasion(D2Dotnet.Automation.World.M
 D2Dotnet.Automation.Combat.CurseEvasion.CursedSince.get -> System.DateTime
 D2Dotnet.Automation.Combat.CurseEvasion.Order.get -> int
 D2Dotnet.Automation.Combat.CurseEvasion.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
+D2Dotnet.Automation.Combat.SummonerPriority
+D2Dotnet.Automation.Combat.SummonerPriority.Order.get -> int
+D2Dotnet.Automation.Combat.SummonerPriority.SummonerPriority(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.Migration.ILegacyCombat! combat) -> void
+D2Dotnet.Automation.Combat.SummonerPriority.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
