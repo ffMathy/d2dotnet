@@ -4517,17 +4517,28 @@ flowchart TB
     lines) are still the run's engine: the library's roles take the seams, so removing `Bot` means giving each role its
     library implementation (the town chores' inventory, stash, cube and gear work above all) and wiring them through
     `AddD2Automation` in the `GoalHost`. That is a rewrite of the run, not a cleanup; done blind in one sitting, with
-    no live run to check it, it would put the playthrough at risk. The SampleBot is 7271 lines in 54 files (the goal is
-    under 400). Also left: the static forwarders of `BotDiagnostics` and the one-line forwarders that name stage 69
-    (`LevellingGuide`, `ItemRules`, `Shop`, `RuneUpgrades`, `Combat`, Bot.Travel/Walk/Loot's). Seen and not fixed:
-    `DecisionGoldenTests.Teleport_decisions` asks `Bot.NextTeleport` by reflection, which went to the `Walker` at
-    stage 30; the test fails where the game is installed (it is skipped in CI).
+    no live run to check it, it would put the playthrough at risk. Each seam is there for a layering reason (a panel or
+    step calling up into a role above it, the walk calling the fight, the town's chores still the SampleBot's), so
+    retiring one is a design of its own (a role interface in the lower layer, or the code that needs it moved down),
+    not a deletion. (6) A second sitting deleted the static forwarders (`LevellingGuide`, `ItemRules`, `RuneUpgrades`,
+    `ClassCombat`; the `Slot` alias is GlobalUsings.cs's) and the bot's one-line forwarders to the library (the
+    walk, `FollowPath`, `MoveTo`, `ExploreLevel`, `RoomCentre`, `EnterWarp`, `WaitForArea`, `WaitThroughCinematic`,
+    `IgnoreItem`, `LastFlinch`, `GoRepairWhenBroken`, `Shop.FitsColumn`, `SkillBinder.BindAsync`), their callers on the
+    library's members (the Walker, WalkMobility, LevelExplorer, AreaTransitionWaiter, Cinematics, LootCollector,
+    TownTripCheck, InventoryRoom, SkillTableAttack, KeepPolicy, SellPolicy, CubeUpgrades and CubeRecipes); the tests
+    that only compared a forwarder with its target went with them. `DecisionGoldenTests.Teleport_decisions` asks the
+    `TeleportPlanner` (`NextTeleport` with no steps walked, as a fresh bot's `Bot.NextTeleport` did) and passes again.
+    The SampleBot is 7090 lines in 51 files (the goal is under 400). Still left: the forwarders the seams' members and
+    the town files call (`TravelToAsync`, `Town`, `TalkToAsync`, `OpenDialogAsync`, `GuideAreas`, the town tasks'
+    state), the static `Bot.Log`/`Step`/`Why` over `BotDiagnostics` (every town and quest file logs through them), and
+    `ClickTargets`; they go with `Bot`. The Linux CI job has not run yet (no CI run was looked at from here).
     Deferred live check: under `supervise.sh` with `--trail`, a Normal playthrough from a new character: the quests
     come in the catalogue's order with the gold farming first while gold is short and the Countess runs after Akara's
     respec; the panel names each quest as the quest log does ("Den of Evil", "Sisters' Burial Grounds"...); the quest
     rewards are collected (Akara's respec, Charsi's imbue, the anvil, Khalim's Will smashed and the old weapon worn
     again); `--plan` prints the list and the next pick; on to Nightmare at the end; the Idle and Slow lines show no new
-    stretch; CI green on Linux and Windows.
+    stretch; the walks, the level explores, the potion belt planning and the skill binding behave as before (their
+    callers now on the library's members, no forwarder between); CI green on Linux and Windows (the Linux job's first run).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
