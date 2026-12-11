@@ -4539,6 +4539,65 @@ flowchart TB
     again); `--plan` prints the list and the next pick; on to Nightmare at the end; the Idle and Slow lines show no new
     stretch; the walks, the level explores, the potion belt planning and the skill binding behave as before (their
     callers now on the library's members, no forwarder between); CI green on Linux and Windows (the Linux job's first run).
+    *The rest, in 23 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
+    step's live check deferred to one run at the end, as the user asked): 1. Foundations I (the log as a service,
+    `Lazy<T>`, the act map and the grid, the key bindings; `Bot` gets the provider); 2. Foundations II (aiming,
+    `ClickTargets` moved, panels closed, the game scope, skill mana and skill keys); 3. Foundations III (proof,
+    screenshots, the trail, the heartbeat and the describers); 4. Foundations IV (the inventory and the belt: Items,
+    Survival); 5. Foundations V (upkeep in the field and in town, the tables, the field mode); 6. retire
+    `ILegacyNpcDialog`, `ILegacySession` and `ILegacyAttack`; 7. `ILegacySurvival`, `ILegacyDeath` and `ILegacyRetreat`;
+    8. `ILegacyMovement`; 9. `ILegacyCombat` (with the World roles it needs); 10. `ILegacyFight` (the fight engine and its
+    tactics registered); 11. `ILegacyWalk`; 12. `ILegacyNavigation`; 13. `ILegacyInteraction` and `ILegacyTownPortal`;
+    14. `ILegacyTownServices` and `ILegacyMercenary`; 15. `ILegacyEquipment` and `ILegacyQuestSteps` (`QuestEquipment`
+    moved); 16. `ILegacyActQuests`; 17. `ILegacyFarming` and `ILegacyLevelling` (`CharacterBuild` into Build);
+    18. TownChores I (the town tasks into the library; the `Shop` and `StashPanel` forwarders gone); 19. TownChores II (the
+    chores' own work moved; `ILegacyTown` retired); 20. `ILegacyGoalRunner` and `ILegacyAgent` (`QuestRunner` into the
+    library; the Migration namespace gone); 21. `Bot` and the remaining statics deleted (the `GoalHost` composes the
+    library); 22. the SampleBot down to its composition root; 23. stage 69 closed (layering without the seam exception,
+    PublicAPI, the test projects, the docs).
+    *Conventions every step follows.* (a) A step moves a member verbatim, with its comments, into a public library type
+    of the right layer, leaves a one-line forwarder on `Bot` only while a seam or a SampleBot file still calls it, and
+    deletes the forwarder the moment its last caller moves. (b) From step 1 on, a role is registered in
+    `AddD2Automation` (or, if Windows-only, in D2Dotnet.Automation.Windows' `AddWindowsGameInput`, made at step 2) as
+    soon as it takes no seam and every dependency of it is registered; `Bot`'s lazy property then resolves it from the
+    provider. A role still taking a seam stays hand-built by `Bot` and may take resolved services; a registered role
+    never takes a hand-built one. Lifetimes stay what `Bot` gave them: singletons of the game's provider (one per
+    process, as `Bot` was), not game-scoped (making them scoped is a later behaviour change, not part of this plan).
+    (c) A construction cycle is closed with `Lazy<T>` (registered at step 1) or the existing `Func<T>` pattern
+    (`DeathRecovery`'s `() => Session`), never by a new seam. (d) A seam's consumers switch to the library's concrete
+    roles; a role interface is added only where a lower layer would call up (`LayeringTests`) or section 5 already
+    names one. (e) `PublicAPI.Unshipped.txt` gains every new public member and loses each retired seam's entries.
+    *Step 1, done.* D2Dotnet.Automation: `Diagnostics.ActivityLog` (`Bot.Log`'s body: the reporter's `Logged`, the
+    `LogWritten` event, the console line `[HH:mm:ss] message` byte for byte, through an injected `TextWriter`) and
+    `Diagnostics.ActivityLoggerProvider` (`BotLogger<T>.Log`'s rule: Information and up, an exception's message
+    appended, written through the `ActivityLog`); `World.ActMapCache` (`Bot.Act` and `_act` verbatim, `KnownAct`, a
+    `Generated` event, `Use` for an act generated elsewhere, and the level queries `PresetMonster`, `NpcPresets`,
+    `PresetPositions`, `LevelPlaces`, `RouteLength`, `HasRouteToTown`); `World.WorldGrid` (`GridHere`, `KnownGrid`, the
+    live collision read at most every 500 ms with each differing room logged once, `StallFlags`, `NearestWalkable`);
+    `Steps.KeyBindingsCache` (`Keys`, `Refresh`). The DI extensions: an internal `LazyService<T>` registered as
+    `Lazy<>`, the `ActivityLog` (the console's), `AddLogging` with the `ActivityLoggerProvider`, `ActMapCache`,
+    `WorldGrid` and `KeyBindingsCache` (TryAdd; the ones over the game's reader by factory, so a provider without a game
+    still builds). `Bot` takes the provider (its last constructor parameter; the `MapGenerator` parameter went), and
+    `Act`, `GridHere`, `Keys`, `RefreshKeys`, `PresetMonster` and the quests' seam bodies forward to the resolved roles;
+    `Bot.Log` (static, called from every town and quest file) forwards to `BotDiagnostics.Log`, the `ActivityLog`
+    instance the `GoalHost` registers, so the provider's log and the static one are one. The composition subscribes
+    `Bot.ActGenerated` (what the `Act` getter did on a generation: `Items.Difficulty`, `Items.IsRunewordBase`) to
+    `ActMapCache.Generated`. The character selection's starter is the library's `GameEntry`, made in `GoalHost.Run.cs`,
+    not a `Bot`. Departures, and why: the level she stands in (`Player().Area`, read through the heartbeat) and the act's
+    town are the caller's, passed in, since L1 reads only the reader, data and maps (so `Act[Player().Area]` now reads
+    the player before the map context: only the exception that stops a run outside a game can differ); `WorldGrid`'s
+    time is the registered `TimeProvider` (the system's, as `DateTime.UtcNow` was) and its line goes through `ILogger`
+    in the same words; the starter's failure screenshots are taken at once, named and logged as `Bot.Screenshot` named
+    them (no play waits on them). Tests: `GoldenServices` builds each golden `TestBot`'s provider (`AddD2Automation`
+    over the replayed reader, the recording input, the hidden window, the install's data and maps, the bot's log), and
+    the act is set with `ActMapCache.Use` instead of reflecting into `_act`; `WorldMapTests` (an act generated only on a
+    new act, seed or difficulty; one taken in not generated again; the live collision every 500 ms at most, each room
+    logged once) and `FoundationServicesTests` (`Lazy<T>` resolves once; the log's line, event and time; the library's
+    loggers from Information up).
+    Deferred live check (step 1): the log lines and the overlay's last events as before (the console's
+    `[HH:mm:ss] message` lines unchanged, the Idle and Slow tooling reading them); a new act or game generates its map
+    once (no repeated generation stalls in the Idle and Slow lines); the "The game's collision differs from the map"
+    lines as before, once a room; the character selection entered from a stopped run (the starter's `GameEntry`).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
