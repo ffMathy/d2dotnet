@@ -1003,7 +1003,7 @@ map's lists gets one lifetime.
 | `Runewords.KnownSockets` (Runewords.cs:25) | `ISocketCountStore` |
 | `StashPanel.Slots` (set by `LoadSlots` from Program.cs:36) | `StashLayout` singleton built from `GameInstall.Files` |
 | `OffsetCache` | `IGameOffsetsStore` (file per `ReadBuildTimestamp`) behind `GameOffsets.LoadOrScan` |
-| `GameReader.ScanNext` (library static, GameReader.Units.cs:53) | a parameter of the scan in `D2Dotnet.Tools` |
+| `GameReader.ScanNext` (library static, GameReader.Units.cs:53) | a parameter of the scan: `ScanUnitTables(tables, next)` (stage 13) |
 | `SavedCharacters.Folder` (static) | `ISaveFolder` instance |
 | `timeBeginPeriod(1)`, `SetThreadExecutionState` (Program.cs:243-246, never reset) | `ProcessTuning : IDisposable`, owned by the host |
 | The input hook's guard | `InputHook` singleton; stays installed between runs as CLAUDE.md requires |
@@ -1704,6 +1704,38 @@ flowchart TB
     `GameReader.ScanNext` stops being static.
     *Working:* no learned data is lost. *Verify:* a test reads a copy of today's files; a live cold start reuses the
     cached offsets and waypoints.
+    *Done:* `D2Dotnet.Automation.Persistence` holds `IPersistentStore` (`Get`, `Set`, and `Remove`, which the corpse
+    marker needed), `StoreKey` (a name and a `StoreScope`: Process, **Difficulty**, Character, CharacterDifficulty;
+    the Difficulty scope was added for Akara's respec marker, one per difficulty whatever the character, as today;
+    its `FileStem` is the file name the bot's files always had: `name[-character][-difficulty unless Normal]`),
+    `JsonFileStore` (one JSON file per key, written to a temporary file and moved over, thread-safe; its types come
+    from an `IJsonTypeInfoResolver`, a source-generated context, so the library stays AOT safe; no file uses it yet)
+    and `DataFolder` (`%LOCALAPPDATA%\D2Dotnet` or `D2DOTNET_DATA`; `BotFiles.Folder` forwards to
+    `DataFolder.DefaultPath()`). The eleven file sites call typed stores that read and write the same paths and
+    formats: `IWaypointStore` (`waypoints-<character>[-<difficulty>].txt`), `ILearnedClickStore` (`click-points.txt`
+    and `trade-heights.txt`, seeded with Akara's 166, a lock, write-through), `ISocketCountStore`
+    (`known-sockets.txt`), `ICorpseStore` (`corpse-pending.txt`, `gear.txt`; still one for the bot, not per
+    character: that fix is its own `behaviour:` commit, section 8.2), `IChosenDifficultyStore` (`difficulty.txt`),
+    `IUiCalibrationStore` (`ui-<w>x<h>.txt`), `IQuestProgressStore` (`cairn-stones-...txt`, `respec-used[-d].txt`),
+    `IAreaDifficultyStore` (`too-hard-to-level.txt`) and `GameOffsetsFileStore : IGameOffsetsStore`
+    (`offsets\<build>.txt`). Each keeps the old site's error handling (which writes ignore an `IOException`, which
+    let it through). Until the composition root (stage 14) they are read-only static properties of the SampleBot's
+    `BotStores` (the folder declared first). `OffsetCache` is gone: `IGameOffsetsStore` and
+    `GameOffsets.LoadOrScan(process, store)` are in D2Dotnet (`D2Dotnet.Memory`). `GameReader.ScanNext` is no longer
+    a static: it is a parameter of `ScanUnitTables(tables, next = DefaultScanNext)` (D2Dotnet has no `Tools`
+    namespace; the diagnostic's only caller, `D2_NEAR` with `D2_SCANNEXT`, passes it). Found on the way and fixed
+    first as its own commit (`behaviour:`): `Shop.TradeHeights` was declared before `HeightsFile`, so its loader read
+    a null path and no learned Trade height was ever read back (Asheara=142 in `trade-heights.txt`, rescanned every
+    run). `PersistentStoresTests` copy `Persistence/data` (files in today's formats) and check each store's reads
+    against the old reading code, kept verbatim, and its writes byte for byte against the old writes; the golden
+    tests (which read `known-sockets.txt` through the store now) stay green. Built and unit-tested only, as this run
+    asked; no live run yet.
+    Deferred live check: a cold start of the bot reuses the cached offsets (no "scan" delay, the same offsets file
+    `offsets\<build>.txt`, not rewritten) and the waypoints of `waypoints-<character>[-<difficulty>].txt` (no walk to
+    a waypoint she has); a shop at Asheara opens Trade at the learned height 142 at the first try (the `behaviour:`
+    fix: no rescan from 130); a waypoint taken writes the file with the same lines; the corpse marker, the respec and
+    Cairn Stones markers and `too-hard-to-level.txt` are read as before (no respec redone, the stones not reopened);
+    no new Idle or Slow line.
 
 **Phase C: plumbing that removes statics, behaviour unchanged**
 
