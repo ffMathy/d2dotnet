@@ -843,6 +843,8 @@ internal sealed class QuestRunner(Bot bot)
         var stuckInRow = 0;
         // The town chores just run for a quest they put another before (below): not run again for that one.
         var choresDone = false;
+        // Whether the run's start out of town was looked at (below).
+        var startChecked = false;
         while (NextAlive() is { } quest)
         {
             // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and
@@ -874,6 +876,17 @@ internal sealed class QuestRunner(Bot bot)
                 // Hurt out in the field (a stopped run): a new game.
                 if (bot.Player() is { LifePercent: { } hurtLife } hurt && hurtLife < bot.LeaveBelow && hurt.Area != bot.Town)
                     throw new LowLife($"Life is at {hurt.LifePercent}%.");
+                // A run that starts out in the field (the bot started again mid-game): to town first, so the town chores
+                // look at what any quest needs before it, as they do in a new game (which starts in town) and on every
+                // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's
+                // Will with no mercenary (the chores' "Gold farming first: a mercenary" went with the old process) and
+                // died at the High Council 8 s into Travincal.
+                if (!startChecked)
+                {
+                    startChecked = true;
+                    if (bot.Player().Area != bot.Town && bot.TownPortalHome("started out of town: to town for the chores first"))
+                        Bot.Log($"Started out of town: in {bot.Player().Area} for the town chores first.");
+                }
                 if (bot.Player().Area == bot.Town)
                 {
                     bot.PickUpCorpse(); // a corpse a new game brought to town
