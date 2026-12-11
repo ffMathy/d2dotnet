@@ -15,7 +15,8 @@ using D2Dotnet.Screen;
 /// (the game must be in front, and the bot pauses while it is not). It stops when End is pressed, when life is low with
 /// no potion left, or when it is stuck.
 /// </remarks>
-internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input)
+internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
+    IUnitTargeter? targeter = null)
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
@@ -138,8 +139,6 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
     public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
 
-    private HoveredUnitOverride? _hover;
-
     private Runewords? _runewords;
 
     /// <summary>The runewords her runes make, and the bases for them.</summary>
@@ -149,9 +148,22 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by
     /// a pixel inside its selection box.
     /// </summary>
-    public HoveredUnitOverride? Hover => input.Hook is { } hook
-        ? _hover ??= new HoveredUnitOverride(hook, unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover), Clock)
-        : null;
+    /// <remarks>The memory targeter's (stage 18), so one override serves the clicks and the casts.</remarks>
+    public HoveredUnitOverride? Hover => (Targeter as MemoryUnitTargeter)?.Override;
+
+    private IUnitTargeter? _targeter = targeter;
+
+    /// <summary>
+    /// How units are clicked (stage 18): through the game's memory with the hook in, else searched for on the screen.
+    /// The provider's (AddUnitTargeting) for the bot it makes; the bots made outside it make their own the same way.
+    /// </summary>
+    public IUnitTargeter Targeter => _targeter ??= input.Hook is { } hook
+        ? new MemoryUnitTargeter(input, hook, MemoryUnitTargeter.HoverAddress(reader), window, () => Player().Position, Clock)
+        : NewScreenSearch();
+
+    /// <summary>A search on the screen for units, over this bot's input, window, player and learned points.</summary>
+    internal ScreenSearchTargeter NewScreenSearch() =>
+        new(input, reader.ReadHover, window, () => Player().Position, BotStores.Clicks, new BotLogger<ScreenSearchTargeter>());
 
     private ClickTargets? _clicks;
 

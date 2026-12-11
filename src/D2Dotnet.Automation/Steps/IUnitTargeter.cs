@@ -1,0 +1,48 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Steps;
+
+// Stage 18 of docs/architecture.md: what the SampleBot's ClickTargets did, behind one role. With the hook in the game a
+// unit is clicked through its memory (D2Dotnet.Automation.Windows.MemoryUnitTargeter, was ClickTargets.Interact);
+// without one it is searched for on the screen (ScreenSearchTargeter, was ClickTargets.Click's search), and only then.
+// Synchronous, like every step round it until the steps turn asynchronous (section 5.2 shows the later InteractAsync).
+
+/// <summary>Which mouse button a click on a unit is.</summary>
+public enum MouseButton
+{
+    /// <summary>The left button: take, open, talk, enter.</summary>
+    Left,
+
+    /// <summary>The right button.</summary>
+    Right,
+}
+
+/// <summary>A unit to click, as the targeters need it.</summary>
+/// <param name="Type">The unit type the game reports when the unit is hovered.</param>
+/// <param name="Id">The unit.</param>
+/// <param name="Position">Where it is (world subtiles); the click aims from there.</param>
+/// <param name="Kind">
+/// Its kind for the points learned on the screen ("Object:64", "Warp:14", "Item", "Corpse"); empty when the unit is only
+/// ever clicked through memory.
+/// </param>
+/// <param name="ClickPoint">The kind's point from the game data (objects.txt's and lvlwarp.txt's selection boxes), in
+/// the original game's pixels from the spot, or null when it has none.</param>
+/// <param name="SearchFrom">Where a search on the screen starts, in original pixels from the spot.</param>
+public readonly record struct UnitRef(UnitType Type, UnitId Id, Point Position, string Kind = "",
+    (int X, int Y)? ClickPoint = null, (int X, int Y) SearchFrom = default);
+
+/// <summary>Clicks a unit: by writing it in as the game's hovered unit while the click goes, when the hook is in.</summary>
+public interface IUnitTargeter
+{
+    /// <summary>
+    /// Clicks <paramref name="unit"/> with <paramref name="button"/>. False when the unit could not be found to click
+    /// (a search on the screen that found it under no point); a click through memory always goes.
+    /// </summary>
+    /// <param name="unit">The unit.</param>
+    /// <param name="button">The button.</param>
+    /// <param name="aim">Where the click aims, in original pixels from the unit's spot (else the targeter's own).</param>
+    bool Interact(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null);
+
+    /// <summary>Holds the hover on a unit for a burst of casts; dispose to release. Without the hook, nothing is held.</summary>
+    IDisposable Hold(UnitRef unit);
+}

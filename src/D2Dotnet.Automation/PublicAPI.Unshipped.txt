@@ -411,3 +411,31 @@ override sealed D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Autom
 ~override D2Dotnet.Automation.Persistence.StoreKey.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Persistence.UiCalibration.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string
+D2Dotnet.Automation.Steps.IUnitTargeter
+D2Dotnet.Automation.Steps.IUnitTargeter.Hold(D2Dotnet.Automation.Steps.UnitRef unit) -> System.IDisposable!
+D2Dotnet.Automation.Steps.IUnitTargeter.Interact(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null) -> bool
+D2Dotnet.Automation.Steps.MouseButton
+D2Dotnet.Automation.Steps.MouseButton.Left = 0 -> D2Dotnet.Automation.Steps.MouseButton
+D2Dotnet.Automation.Steps.MouseButton.Right = 1 -> D2Dotnet.Automation.Steps.MouseButton
+D2Dotnet.Automation.Steps.UnitRef
+D2Dotnet.Automation.Steps.UnitRef.ClickPoint.get -> (int X, int Y)?
+D2Dotnet.Automation.Steps.UnitRef.ClickPoint.init -> void
+D2Dotnet.Automation.Steps.UnitRef.Deconstruct(out D2Dotnet.Game.UnitType Type, out D2Dotnet.Game.UnitId Id, out D2Dotnet.Point Position, out string! Kind, out (int X, int Y)? ClickPoint, out (int X, int Y) SearchFrom) -> void
+D2Dotnet.Automation.Steps.UnitRef.Equals(D2Dotnet.Automation.Steps.UnitRef other) -> bool
+D2Dotnet.Automation.Steps.UnitRef.Id.get -> D2Dotnet.Game.UnitId
+D2Dotnet.Automation.Steps.UnitRef.Id.init -> void
+D2Dotnet.Automation.Steps.UnitRef.Kind.get -> string!
+D2Dotnet.Automation.Steps.UnitRef.Kind.init -> void
+D2Dotnet.Automation.Steps.UnitRef.Position.get -> D2Dotnet.Point
+D2Dotnet.Automation.Steps.UnitRef.Position.init -> void
+D2Dotnet.Automation.Steps.UnitRef.SearchFrom.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.UnitRef.SearchFrom.init -> void
+D2Dotnet.Automation.Steps.UnitRef.Type.get -> D2Dotnet.Game.UnitType
+D2Dotnet.Automation.Steps.UnitRef.Type.init -> void
+D2Dotnet.Automation.Steps.UnitRef.UnitRef() -> void
+D2Dotnet.Automation.Steps.UnitRef.UnitRef(D2Dotnet.Game.UnitType Type, D2Dotnet.Game.UnitId Id, D2Dotnet.Point Position, string! Kind = "", (int X, int Y)? ClickPoint = null, (int X, int Y) SearchFrom = default((int X, int Y))) -> void
+override D2Dotnet.Automation.Steps.UnitRef.GetHashCode() -> int
+static D2Dotnet.Automation.Steps.UnitRef.operator !=(D2Dotnet.Automation.Steps.UnitRef left, D2Dotnet.Automation.Steps.UnitRef right) -> bool
+static D2Dotnet.Automation.Steps.UnitRef.operator ==(D2Dotnet.Automation.Steps.UnitRef left, D2Dotnet.Automation.Steps.UnitRef right) -> bool
+~override D2Dotnet.Automation.Steps.UnitRef.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.UnitRef.ToString() -> string

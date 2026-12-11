@@ -1,0 +1,98 @@
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Windows;
+
+// Moved from the SampleBot's ClickTargets.Interact at stage 18 of docs/architecture.md: the bot's
+// input, reader, window, player and clock given to it; the hover held for casts (Bot.Hover) made here too, so one
+// HoveredUnitOverride serves both. Otherwise unchanged.
+
+/// <summary>
+/// Clicks a unit through the game's memory: its type and id written into the hovered-unit record (a flag, the type at
+/// +4, the id at +8) for the click and the frames after it (the game picks the hovered unit every frame from the
+/// cursor, so it is written again and again), the click sent at the unit's spot. Andariel's door, 32 subtiles off,
+/// opened this way with nothing under the cursor.
+/// </summary>
+public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
+{
+    private readonly IGameInput _input;
+    private readonly IInputHook _hook;
+    private readonly nuint _hoverAddress;
+    private readonly GameWindow _window;
+    private readonly Func<Point> _playerPosition;
+    private readonly IGameClock _clock;
+    private readonly Lazy<HoveredUnitOverride> _override;
+
+    /// <summary>A targeter over the game's hook.</summary>
+    /// <param name="input">The input the clicks go through (its aim told to the game by <paramref name="hook"/>).</param>
+    /// <param name="hook">The hook in the game, which writes the hovered unit.</param>
+    /// <param name="hoverAddress">The game's hovered-unit record (<see cref="HoverAddress"/>).</param>
+    /// <param name="window">The game's window, which projects the unit's spot on the screen.</param>
+    /// <param name="playerPosition">Where she stands now (read afresh at each call).</param>
+    /// <param name="clock">The waits.</param>
+    public MemoryUnitTargeter(IGameInput input, IInputHook hook, nuint hoverAddress, GameWindow window,
+        Func<Point> playerPosition, IGameClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(hook);
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(playerPosition);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_input, _hook, _hoverAddress, _window, _playerPosition, _clock) = (input, hook, hoverAddress, window, playerPosition, clock);
+        _override = new Lazy<HoveredUnitOverride>(() => new HoveredUnitOverride(hook, hoverAddress, clock));
+    }
+
+    /// <summary>The address of the game's hovered-unit record, as <paramref name="reader"/> found it.</summary>
+    public static nuint HoverAddress(GameReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        return unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover);
+    }
+
+    /// <summary>The hover held for bursts of casts (made on first use; it runs a writer thread).</summary>
+    public HoveredUnitOverride Override => _override.Value;
+
+    /// <inheritdoc/>
+    /// <remarks>Always true: the click goes whatever is under the cursor. The aim defaults to 20 original pixels up the unit.</remarks>
+    public bool Interact(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null)
+    {
+        var record = new byte[12];
+        BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
+        BitConverter.TryWriteBytes(record.AsSpan(4), (uint)unit.Type);
+        BitConverter.TryWriteBytes(record.AsSpan(8), unit.Id.Value);
+        using var stop = new CancellationTokenSource();
+        var writer = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+                _hook.WriteGame(_hoverAddress, record);
+        });
+        try
+        {
+            _clock.Sleep(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact");
+            _input.AimAt(_window.ToScreen(_playerPosition(), unit.Position, aim ?? (0, -20)));
+            if (button == MouseButton.Right)
+                _input.RightClick();
+            else
+                _input.LeftClick();
+            _clock.Sleep(TimeSpan.FromMilliseconds(200), "ClickTargets.Interact");
+        }
+        finally
+        {
+            stop.Cancel();
+            writer.Wait();
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public IDisposable Hold(UnitRef unit) => Override.Holding(unit.Type, unit.Id);
+
+    /// <summary>Stops the hover's writer, if it was started.</summary>
+    public void Dispose()
+    {
+        if (_override.IsValueCreated)
+            _override.Value.Dispose();
+    }
+}

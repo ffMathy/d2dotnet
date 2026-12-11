@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- AddUnitTargeting: which targeter is registered depends on the hook (stage 18). -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
   </ItemGroup>
 </Project>

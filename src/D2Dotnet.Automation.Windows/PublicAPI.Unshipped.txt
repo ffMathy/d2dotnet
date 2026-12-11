@@ -78,3 +78,18 @@ static extern D2Dotnet.Automation.Windows.Interop.GetForegroundWindow() -> nint
 static extern D2Dotnet.Automation.Windows.Interop.SendMessage(nint window, uint message, nint wParam, nint lParam) -> nint
 static extern D2Dotnet.Automation.Windows.Interop.SetThreadExecutionState(uint flags) -> uint
 static extern D2Dotnet.Automation.Windows.Interop.timeBeginPeriod(uint milliseconds) -> uint
+D2Dotnet.Automation.Windows.MemoryUnitTargeter
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.Dispose() -> void
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.Hold(D2Dotnet.Automation.Steps.UnitRef unit) -> System.IDisposable!
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.Interact(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null) -> bool
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.MemoryUnitTargeter(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.IInputHook! hook, nuint hoverAddress, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.Override.get -> D2Dotnet.Automation.Windows.HoveredUnitOverride!
+D2Dotnet.Automation.Windows.ScreenSearchTargeter
+D2Dotnet.Automation.Windows.ScreenSearchTargeter.Hold(D2Dotnet.Automation.Steps.UnitRef unit) -> System.IDisposable!
+D2Dotnet.Automation.Windows.ScreenSearchTargeter.Interact(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null) -> bool
+D2Dotnet.Automation.Windows.ScreenSearchTargeter.ScreenSearchTargeter(D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.HoveredUnit?>! readHover, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Persistence.ILearnedClickStore! learned, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.ScreenSearchTargeter!>? logger = null) -> void
+D2Dotnet.Automation.Windows.ScreenSearchTargeter.Search(D2Dotnet.Automation.Steps.UnitRef unit, bool onScreen, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left) -> bool
+D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions
+static D2Dotnet.Automation.Windows.MemoryUnitTargeter.HoverAddress(D2Dotnet.Memory.GameReader! reader) -> nuint
+static D2Dotnet.Automation.Windows.ScreenSearchTargeter.Candidates((int X, int Y) start, bool wide = false) -> System.Collections.Generic.IEnumerable<(int X, int Y)>!
+static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

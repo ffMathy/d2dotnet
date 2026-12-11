@@ -416,8 +416,13 @@ services
         IGameInput sent = InputTo(sp.GetRequiredService<GameWindow>());
         return recorder is null ? sent : new RecordedGameInput(sent, recorder);
     })
+    // How units are clicked (stage 18): through memory with the hook in, else (no hook) searched for on the screen; the
+    // player read as the bot reads her.
+    .AddUnitTargeting(hook, sp => () => sp.GetRequiredService<Bot>().Player().Position)
+    .AddSingleton<Microsoft.Extensions.Logging.ILogger<ScreenSearchTargeter>>(new BotLogger<ScreenSearchTargeter>())
     .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
-        sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>()))
+        sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
+        sp.GetRequiredService<IUnitTargeter>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)

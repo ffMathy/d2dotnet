@@ -1909,6 +1909,33 @@ flowchart TB
     and `Shop.TradeHeights` become `ILearnedClickStore` (same files).
     *Working:* forwarders. *Verify:* the live click list of stage 17; a test asserts `ScreenSearchTargeter` cannot be
     resolved when a hook is present.
+    *Done.* `D2Dotnet.Automation.Steps` holds `IUnitTargeter` (`Interact(UnitRef, MouseButton, aim)` and
+    `Hold(UnitRef)`), `UnitRef` (type, id, position, and for the screen search the kind, the data point and where the
+    search starts) and `MouseButton`. `D2Dotnet.Automation.Windows` holds `MemoryUnitTargeter` (`ClickTargets.Interact`
+    verbatim: the record written in a loop, 40 ms, the aim, the click, 200 ms, the waits keeping their name
+    `ClickTargets.Interact`; its `Hold` and `Override` are the `HoveredUnitOverride` that `Bot.Hover` now forwards to, so
+    one override serves clicks and casts), `ScreenSearchTargeter` (`ClickTargets.Click`'s search verbatim, its three
+    log lines in the same words through `[LoggerMessage]`; `Hold` holds nothing, as `Bot.Hover` was null without the
+    hook) and `AddUnitTargeting(services, hook, playerPosition)`, which registers `MemoryUnitTargeter` and the
+    `IInputHook` when a hook is given and `ScreenSearchTargeter` only when none is. `Program.cs` calls it with the
+    hook and `Bot.Player()`'s position, and gives the bot the provider's `IUnitTargeter`; the bots made outside the
+    provider (title screen, character selection) make theirs the same way (`Bot.Targeter`). `ClickTargets` keeps
+    `Click` and `Interact` as forwarders (the `--record` "Target" line still written before the click).
+    `ClickTargets.Learned` and `Shop.TradeHeights` were already `ILearnedClickStore` (stage 13), so nothing more there.
+    Departures, and why: the interface is synchronous (`Interact`, not `InteractAsync`), like every step round it until
+    the steps turn asynchronous; and with the hook in, the corpse's last try (`Click(..., onScreen: true)`, Bot.Survival)
+    still searches the screen, through a `ScreenSearchTargeter` `ClickTargets` makes for that alone (never registered
+    in the provider): it was added because the hooked click left a corpse lying five times over, and removing it
+    without finding why that click failed would be a behaviour change without its root cause, so it waits for its own
+    `behaviour:` commit with the evidence. `UnitTargetingTests` pin that `ScreenSearchTargeter` cannot be resolved (nor
+    is registered) with a hook, that only it is without one, the provider's choice of each (with the installed game),
+    the memory click's record, aim and button, the screen search's learning, its give-up and its points against the
+    old `Candidates`. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run with the hook in: a warp taken, a door opened (Andariel's), an NPC talked to,
+    a chest opened, an item picked up, a town portal taken, each through the memory click (no "Learned where to click"
+    or "Searching the screen" line unless the corpse's last try came); casts on a monster still hold the hover
+    (`Bot.Hover` now the targeter's override); a corpse picked up; no new Idle or Slow line against the baseline (the
+    waits named `ClickTargets.Interact` as before).
 
 19. **No hook leak.** Remove `IGameInput.Hook`. Code that needs the hover takes `IUnitTargeter`; code that needs the
     aim or Shift takes `IInputHook`.

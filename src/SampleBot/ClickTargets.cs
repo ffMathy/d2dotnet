@@ -1,19 +1,19 @@
 using D2Dotnet;
-using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 
 /// <summary>
-/// Where a unit is clicked: its spot (read from the game's memory) projected on screen, plus the point of its kind's
-/// selection box, in the original game's pixels from the spot. The point comes from the game data (objects.txt's and
-/// lvlwarp.txt's selection boxes), or, for a kind whose data point the game does not take (or that has none: items,
-/// corpses, NPCs), from a search made once: the first point round the spot the game says is the unit, kept per kind
-/// (in %LOCALAPPDATA%\D2Dotnet\click-points.txt) and used straight away from then on. One hover check at that point
-/// before each click.
+/// Where a unit is clicked. Stage 18 of docs/architecture.md moved the two ways into the library: through the game's
+/// memory (<see cref="MemoryUnitTargeter"/>, was <c>Interact</c>) with the hook in, else searched for on the screen
+/// (<see cref="ScreenSearchTargeter"/>, was <c>Click</c>'s search). These are the forwarders the bot's callers still use
+/// (deleted at stage 69).
 /// </summary>
 internal sealed class ClickTargets(Bot bot)
 {
-    // The points learned, kept in click-points.txt (BotStores.Clicks, read on first use).
-    private static ILearnedClickStore Learned => BotStores.Clicks;
+    private ScreenSearchTargeter? _onScreen;
+
+    // The search on the screen: the bot's targeter without the hook. With the hook in, one of its own, made only for a
+    // click asked for on the screen (the corpse's last try); the provider never registers one beside a hook.
+    private ScreenSearchTargeter Search => bot.Targeter as ScreenSearchTargeter ?? (_onScreen ??= bot.NewScreenSearch());
 
     /// <summary>
     /// Clicks the unit once the game says it is under the cursor at its kind's point; learns the point first (one
@@ -40,110 +40,17 @@ internal sealed class ClickTargets(Bot bot)
             return true;
         }
 
-        // (On the screen, a warp tile of any id: the Worldstone Keep's entrance was never under the cursor by its own
-        // id, the game's own tile there has another.)
-        bool Under((int X, int Y) at) => bot.Input.Peek(at, bot.Reader.ReadHover) is { } hover && hover.Type == type
-            && (hover.Id == id || onScreen && type == UnitType.Tile && Logged(hover.Id));
-        bool Logged(UnitId other)
-        {
-            Bot.Log($"Under the cursor for the {key}: a tile {other}, not {id}.");
-            return true;
-        }
-
-        var point = Learned.TryGetClickPoint(key, out var learned) ? learned : dataPoint ?? fallback;
-        var screen = bot.Window.ToScreen(bot.Player().Position, position, point);
-        if (Under(screen))
-        {
-            Press(screen);
-            return true;
-        }
-
-        // Not there: search round the spot once (up to 150 of the original pixels up, 40 either side), and keep what
-        // the game took for this kind.
-        var me = bot.Player().Position;
-        var seen = new HashSet<string>();
-        foreach (var candidate in Candidates(fallback, wide: onScreen))
-        {
-            var at = bot.Window.ToScreen(me, position, candidate);
-            if (!bot.Window.IsClickable(at))
-                continue;
-            if (!Under(at))
-            {
-                if (onScreen && bot.Input.Peek(at, bot.Reader.ReadHover) is { } h)
-                    seen.Add($"{h.Type} {h.Id}");
-                continue;
-            }
-            if (!Learned.TryGetClickPoint(key, out var old) || old != candidate)
-            {
-                Learned.SetClickPoint(key, candidate);
-                Bot.Log($"Learned where to click a {key}: {candidate} original pixels from its spot.");
-            }
-
-            Press(at);
-            return true;
-        }
-
-        if (onScreen)
-            Bot.Log($"Searching the screen for the {key} ({id}): under the cursor only {(seen.Count == 0 ? "nothing" : string.Join(", ", seen))}.");
-        return false;
+        return Search.Search(new UnitRef(type, id, position, key, dataPoint, fallback), onScreen);
     }
 
     /// <summary>
-    /// Clicks the unit through the game's memory: its type and id written into the hovered-unit record (a flag, the
-    /// type at +4, the id at +8) for the click and the frames after it (the game picks the hovered unit every frame
-    /// from the cursor, so it is written again and again), the click sent at the unit's spot. Andariel's door, 32
-    /// subtiles off, opened this way with nothing under the cursor.
+    /// Clicks the unit through the game's memory (see <see cref="MemoryUnitTargeter"/>). Andariel's door, 32 subtiles
+    /// off, opened this way with nothing under the cursor.
     /// </summary>
     public void Interact(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null)
     {
-        var hook = bot.Input.Hook ?? throw new InvalidOperationException("No hooks in the game.");
-        var address = unchecked(bot.Reader.Process.ModuleBaseAddress + bot.Reader.Offsets.Hover);
-        var record = new byte[12];
-        BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
-        BitConverter.TryWriteBytes(record.AsSpan(4), (uint)type);
-        BitConverter.TryWriteBytes(record.AsSpan(8), id.Value);
+        var memory = bot.Targeter as MemoryUnitTargeter ?? throw new InvalidOperationException("No hooks in the game.");
         (bot.Input as RecordedGameInput)?.Targeted(type, id);
-        using var stop = new CancellationTokenSource();
-        var writer = Task.Run(() =>
-        {
-            while (!stop.IsCancellationRequested)
-                hook.WriteGame(address, record);
-        });
-        try
-        {
-            Clock.Sleep(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact");
-            bot.Input.AimAt(bot.Window.ToScreen(bot.Player().Position, position, aim ?? (0, -20)));
-            if (right)
-                bot.Input.RightClick();
-            else
-                bot.Input.LeftClick();
-            Clock.Sleep(TimeSpan.FromMilliseconds(200), "ClickTargets.Interact");
-        }
-        finally
-        {
-            stop.Cancel();
-            writer.Wait();
-        }
-    }
-
-    private void Press((int X, int Y) at)
-    {
-        bot.Input.AimAt(at);
-        bot.Input.LeftClick();
-    }
-
-    // The search's points: from the starting point outwards, up the unit (most are clicked on their middle).
-    // (Wide: up to 300 up and 120 either side, every 20, for a warp the hooked click could not take.)
-    private static IEnumerable<(int X, int Y)> Candidates((int X, int Y) start, bool wide = false)
-    {
-        var points = new List<(int X, int Y)>();
-        var (up, side, step) = wide ? (300, 120, 20) : (150, 40, 10);
-        for (var dy = 0; dy >= -up; dy -= step)
-        {
-            for (var dx = -side; dx <= side; dx += step)
-                points.Add((dx, dy));
-        }
-
-        return points.OrderBy(p => Math.Abs(p.X - start.X) + Math.Abs(p.Y - start.Y));
+        memory.Interact(new UnitRef(type, id, position), right ? MouseButton.Right : MouseButton.Left, aim);
     }
 }
