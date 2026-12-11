@@ -3,7 +3,6 @@ using System.Globalization;
 using D2Dotnet;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
-using Xunit.Abstractions;
 
 namespace D2Dotnet.Automation.Tests.Golden;
 
@@ -14,7 +13,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// <c>Golden/&lt;name&gt;.txt</c>. A move must leave every answer as it was; a decision changed on purpose writes its
 /// file anew (<see cref="GoldenFile.Updating"/>), the change seen in the diff.
 /// </summary>
-public sealed class DecisionGoldenTests(ITestOutputHelper output)
+public sealed class DecisionGoldenTests
 {
     private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -36,11 +35,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>ClassCombat.Choose</c> (the skill at each monster near her, and with no target), <c>StopsAtFirstHit</c>,
     /// <c>ResistanceAgainst</c>, <c>CanHurt</c> and <c>Melees</c> at each fight, as recorded and with her mana gone.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void ClassCombat_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "fight"))
         {
@@ -70,11 +67,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>CharacterBuild.NextStat</c> and <c>NextSkill</c> of the Sorceress's build: at each recorded moment, then the
     /// points of a character with none spent, spent one after the other as the build asks, at levels from 1 to 75.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void CharacterBuild_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var build = CharacterBuild.ByClass[CharacterClass.Sorceress];
         var lines = new List<string>();
         foreach (var moment in GoldenMoments.All.DistinctBy(m => (m.Player.Level, m.Snapshot.Map!.Value.Difficulty,
@@ -139,11 +134,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>CanTeleportBy</c> over the subtiles round her (a 1280 by 720 window, and a 4:3 one), and <c>NextTeleport</c>
     /// with the path it finds from each recorded moment in the field to the level warps and far points round her.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void Teleport_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         var any = TestBot.At(GoldenMoments.All[0]).Bot;
         foreach (var halfWidth in new[] { 640.0, 480.0 })
@@ -180,11 +173,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// for the game: the inventory key opens and closes the panel, and a click into it lifts the items (so the item
     /// clicked is on the cursor), after which the room is there.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void MakeRoomFor_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         var sizes = new[] { (1, 1, false), (2, 2, false), (2, 3, false), (2, 4, false), (2, 4, true) };
         foreach (var moment in GoldenMoments.All.DistinctBy(m => string.Join(",", m.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id.Value).Order())))
@@ -230,11 +221,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// no room sends her to town to sell, a trip the test does not make: that answer is left out, as within five minutes
     /// of the last trip.)
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void IsWanted_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         foreach (var moment in Field)
         {
@@ -278,11 +267,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>ItemRules.Score</c>, <c>IsUpgrade</c> and <c>IsToSell</c> of every item seen in the recorded moments (worn,
     /// carried, stashed, on the ground, at a vendor), each weighed against what she wore when it was first seen.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void ItemRules_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         var seen = new HashSet<(uint, ItemLocation)>();
         foreach (var moment in GoldenMoments.All)
@@ -327,11 +314,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>Runewords.BestFor</c> of every base seen (a normal or superior item with sockets), and <c>Wanted</c> (the best
     /// base kind per runeword her runes make) at each moment whose runes or level differ.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void Runewords_decisions()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         var seen = new HashSet<uint>();
         foreach (var moment in GoldenMoments.All)
@@ -375,11 +360,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>QuestRunner.Next</c>: the quests in their order, the next one at each recorded town moment, and at a recorded
     /// moment with the quests done up to each quest of the game in turn.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void QuestRunner_next()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = QuestRunner.Quests.Select((q, i) => $"{i}: {q.GetType().Name} {q.Id}, \"{q.Title}\", from level {q.MinimumLevel}").ToList();
         // The quests are one static list: the Countess runs keep when they are due next and their target (worked out
         // again every 5 minutes) in it. Each question starts from a quest list as a new run has it, the runs due or
@@ -414,11 +397,9 @@ public sealed class DecisionGoldenTests(ITestOutputHelper output)
     /// <c>Shop.BeltLayout</c> in each act's town, with the act's quests not started and with each of its bosses
     /// (Andariel, Radament, the Summoner, Duriel) the next to kill.
     /// </summary>
-    [Fact]
+    [GoldenFact]
     public void Shop_belt_layout()
     {
-        if (!GoldenGame.Available(output))
-            return;
         var lines = new List<string>();
         var moment = GoldenMoments.All.First(m => m.Kind == "town");
         var map = moment.Snapshot.Map!.Value;

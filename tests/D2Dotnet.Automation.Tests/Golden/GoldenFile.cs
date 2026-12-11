@@ -43,7 +43,8 @@ internal static class GoldenFile
 
 /// <summary>
 /// The installed game the golden tests take the game's data from, as the bot does (its tables are Blizzard's: never
-/// committed). Where it is not installed (CI), the golden tests say so and pass.
+/// committed). Where it is not installed (CI), the golden tests are skipped (<see cref="GoldenFactAttribute"/>), so a
+/// run shows that they did not check anything.
 /// </summary>
 internal static class GoldenGame
 {
@@ -56,18 +57,19 @@ internal static class GoldenGame
     /// <summary>The installed game, or null when it is not installed here.</summary>
     public static GameInstall? Install => _install.Value;
 
-    /// <summary>
-    /// True when the golden tests can run here (the game installed, the fixture present); otherwise writes why not to
-    /// <paramref name="output"/>.
-    /// </summary>
-    public static bool Available(Xunit.Abstractions.ITestOutputHelper output)
-    {
-        if (Install is null)
-        {
-            output.WriteLine($"The game is not installed at {InstallPath}: the golden tests need its data, and pass without it.");
-            return false;
-        }
+    /// <summary>True when the game is installed where it is looked for (without opening it).</summary>
+    public static bool IsInstalled => Directory.Exists(InstallPath);
+}
 
-        return true;
+/// <summary>
+/// A golden test: skipped, with the reason, where the game is not installed (<see cref="GoldenGame"/>), rather than
+/// passed with nothing checked.
+/// </summary>
+public sealed class GoldenFactAttribute : FactAttribute
+{
+    public GoldenFactAttribute()
+    {
+        if (!GoldenGame.IsInstalled)
+            Skip = $"The game is not installed at {GoldenGame.InstallPath}: the golden tests need its data (D2DOTNET_GAME names another folder).";
     }
 }

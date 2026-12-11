@@ -1358,8 +1358,9 @@ flowchart TB
    each town moment and with the quests done up to each quest of the game, the Countess runs due and waiting) and
    `BeltLayout` (each act's town, nothing done, all done and each poison or thawing boss next). Private members are
    called by reflection, so no visibility changed; a move renames the call, not the answer. The data is the installed
-   game's (Blizzard's tables are never committed): where it is not installed (CI) the golden tests say so and pass, as
-   stage 2's live replay does. They take a minute. The decisions read what the bot has learned (`known-sockets.txt`
+   game's (Blizzard's tables are never committed): where it is not installed (CI) the golden tests are skipped with the
+   reason (`GoldenFact`, a fact that sets its Skip), so a run shows that nothing was checked rather than passing; the
+   game's data cannot go to CI, so they are run on a machine with the game, before each move is pushed. They take a minute. The decisions read what the bot has learned (`known-sockets.txt`
    for a base whose sockets do not read, `respec-used-*.txt`, `too-hard-to-level.txt`), and a socket count a recorded
    item shows is written to `known-sockets.txt` as the bot would write it: so the tests are kept off the live bot's
    files. The bot's files are found through `BotFiles.Folder` (`%LOCALAPPDATA%\D2Dotnet`, or the folder
