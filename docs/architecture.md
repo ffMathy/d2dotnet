@@ -3786,6 +3786,64 @@ flowchart TB
 
 55. **Act 2.** Radament, the Horadric Staff (FetchFrom), Tainted Sun, Arcane Sanctuary, the Summoner, the Seven
     Tombs (PlaceStaff, EnterLair). *Verify:* a live Act 2.
+    Done: `Quests.FetchQuest` (the SampleBot's FetchQuestItem on the quest shapes: `Travel`, then `FetchFrom`, which does its
+    steps in its order with its reaches; each fetch says when it is done) and Act 2's `Quests.Act2.FetchHoradricCube` (the
+    Halls of the Dead 3's chest, until carried), `FetchStaffOfKings` (the Maggot Lair 3's chest) and `TaintedSun` (the Claw
+    Viper Temple 2's altar; both until carried or the staff made or used), with `StaffProgress` (Act2.HasStaff,
+    StaffPlaced, StaffDone verbatim); `Quests.Act2.RadamentsLair` (the ClearAreaQuest shape with the list's arguments);
+    `Quests.Act2.HoradricStaff` (`QuestSteps.Transmute` with `CubeRecipes.HoradricStaff`, see below); `Quests.Act2.TheSummoner`
+    and `ArcaneSanctuary.ToCanyon` (SummonerQuest and Act2.ToCanyon moved verbatim; the sanctuary's portal is
+    `QuestSteps.TakeObjectPortal`, as stage 53 lifted it from here; the journal, the Summoner's fight and the journal's red
+    portal as they were); `Quests.Act2.SevenTombs` (SevenTombsQuest moved verbatim with `PlaceStaff`, `EnterLair` and
+    `TrueTomb`); `Quests.Act2.Act2Quests.All`, the act's part of the list in its order (Radament, the cube, the shaft, the
+    amulet, the staff, the Summoner, the tombs, the rewards, the waypoints, Meshif east). Seam: `Migration.ILegacyActQuests`
+    gains the act she is in (`CurrentAct`, the old bot.Act.Act), the levels of its map (`LevelPlaces`, the old
+    bot.Act.Find(tomb)'s object presets), a fight with one monster by its unit (`Fight`: the Summoner, Duriel), her town
+    portal opened here and taken back (`OpenPortalHere`, `ReturnThroughPortal`), the inventory opened, the panels closed,
+    the cursor cleared, and the orifice's `ImbuePanel` (`ImbuePanelOpen`, `ImbuePickUp`, `ImbueDrop`, `ImbueAccept`: the
+    panel the bot holds, its clicks those of stage 22), implemented by `Bot` (Bot.Quests.cs). The SampleBot's
+    `FetchQuestItem` (now by the item it fetches), `TransmuteStaffQuest`, `SummonerQuest`, `SevenTombsQuest` and `Act2`
+    (HasStaff, StaffPlaced, StaffDone, TrueTomb for Program.cs) stay as forwarders that make the library's quest anew round
+    the bot, so the golden `QuestRunner_next` (each entry's type, id, title and level) and the selector's order are
+    unchanged; Radament's `ClearAreaQuest` forwarder makes `RadamentsLair`. Departures, and why: the plan's "Horadric Staff
+    (FetchFrom)" is the three fetches on `FetchFrom`; the staff's transmute is a `behaviour:` commit of its own: the old
+    quest put the shaft and the amulet into the cube by hand at fixed cells and took the staff out of the first column,
+    and it now goes through the cube service of stage 38 (`Town.HoradricCube`, as Khalim's Will and the rejuvenations do:
+    the same trip to town and the same room made for the staff, and besides what was left in the cube taken out first,
+    the inputs packed by size, the staff taken from where the game put it), its lines and screenshot the `Transmute`
+    step's ("Act2TheHoradricStaff: StaffOfKings, AmuletOfTheViper into the cube.", "The cube made a HoradricStaff (at x,y
+    in it).", "HoradricStaff is made.", the "HoradricStaff" screenshot) instead of "The Horadric Staff: the shaft and the
+    amulet into the cube." and "The Horadric Staff is made."; a fetch's first line is written on arrival in the level, not
+    before the travel, as Tools of the Trade's since stage 54, and its failures are FetchFrom's ("<area> has no
+    <container>.", "No <item> after the <container>."); the sanctuary portal's failure reads "Could not take the
+    ArcaneSanctuaryPortal to ArcaneSanctuary." (TakeObjectPortal's); the journal's red portal is not `TakeObjectPortal`
+    (it is opened by the journal and waited for, never placed); the two library fetches of the staff's quest are titled
+    for the panel by what they fetch ("The Horadric Cube", "The Staff of Kings"; the forwarders keep the list's titles);
+    the orifice's panel goes through the seam's members rather than the `ImbuePanel` itself, as the panel reads its
+    widget from the game and a quest test could not open it; `ArcaneSanctuary`, `StaffProgress` and `TrueTomb` are public
+    statics, since the SampleBot's forwarders (and Program.cs's tomb) call them. Tests: `Act2QuestsTests` (18, over the act
+    quests' fake, now in `QuestFakes.cs` with the wearable evaluator, out of `Act1QuestsTests`, with what Act 2 borrows:
+    Radament where placed and Atma; the Horadric Cube fetched; a fetch with no container or nothing dropped; the staff's
+    pieces wanted until carried, the staff made or placed; the staff transmuted in town and a transmute that makes none;
+    the Summoner by the journal, its red portal and the canyon's waypoint, already in the sanctuary, no journal, a portal
+    that does not take her; the true tomb; the Seven Tombs with the staff placed, the way down, Duriel, Tyrael and Jerhyn;
+    through the sanctuary first without the canyon's waypoint, the Summoner left; the staff placed before; back through
+    her portal to Duriel; from another act and no tomb; the orifice's panel shut, the lair's portal never shown; when the
+    Seven Tombs are done; `Act2Quests.All`'s order), `Act1QuestsTests`, `DecisionGoldenTests.QuestRunner_next` and
+    `GoalRunner_picks_in_QuestRunner_order` unchanged, `LayeringTests` and `NoSwallowedInterruptsTests` green. Built and
+    unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run of Act 2 with a quest-done screenshot for each: Radament ("Radament is placed at
+    ...: going there.", his fight, Atma, the Book of Skill read); the three fetches through FetchFrom
+    ("Act2TheHoradricStaff: the HoradricCube from the HoradricCubeChest in HallsOfTheDeadLevel3.", the same for the
+    StaffOfKings in MaggotLairLevel3 and the AmuletOfTheViper in ClawViperTempleLevel2, the "at the" and "got the"
+    screenshots); the Horadric Staff through the cube service (the behaviour change: "StaffOfKings, AmuletOfTheViper into
+    the cube.", "The cube made a HoradricStaff", the staff in the inventory, the "HoradricStaff" screenshot, nothing left
+    in the cube); the Summoner (the sanctuary's portal from the palace cellars, its waypoint, "To Horazon's Journal at
+    ...", "The Summoner found.", the journal's red portal, the canyon's waypoint, "in the Canyon of the Magi"); the Seven
+    Tombs ("the true tomb is TalRashasTombN", the staff dropped on the orifice and its button, "The Horadric Staff is in
+    the orifice.", the way down, her portal opened by Duriel, "Duriel found", "Duriel dead", Tyrael, Jerhyn, the quest log
+    after Duriel), a flight from Duriel and back through her portal if one happens; the act's rewards and waypoints;
+    Meshif east to the Kurast Docks; the panel naming each quest as before; no new Idle or Slow lines.
 
 56. **Act 3.** Golden Bird, Blackened Temple, Khalim's Will (FetchFrom merges KhalimPartQuest and Act3.FetchFrom),
     Lam Esen, Gidbinn, Mephisto with `MephistoMoatTactic` and `CouncilTactic` beside it, Hell Gate.
