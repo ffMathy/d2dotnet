@@ -2357,6 +2357,36 @@ flowchart TB
     `IMovement.MoveToAsync`/`EscapeAsync`, one copy per commit.
     *Working:* each copy's fallback is the default. *Verify:* per commit, a live run that passes that copy (a dodge,
     a boss kite, the moat).
+    *Done.* The copies took four shapes, so `IMovement` gained `Move(MoveRequest)` (returning the `MobilityKind` that moved
+    her, or null) beside `MoveTo` and `Escape`: `MoveRequest` has `To` (the walk's spot), `CastTo` (a blink's or dash's
+    spot, when farther), `Fleeing`, `Quick` and `Straight` (null: as fleeing says, which said both before; `MoveContext`
+    gains them as `IsQuick`/`IsStraight`, which `TeleportMobility` and `WalkMobility` now read), `OnFootFirst`, `Cast`
+    (false: on foot only) and `Trying` (told before each mobility is tried). `DefaultMovement.Move` asks each mobility's
+    `CanUse` when it comes to it (the copies asked `CanCast` only after their walk failed). One copy per commit, eight in
+    all: QuestsAct3's private `MoveTo` (the moat) is `IMovement.MoveTo`; `StepOutOfFire` and `DodgeLightning` are `Escape`;
+    the fight's boss kite is `Move` with the far spot as `CastTo`, fleeing, not quick, its "teleported/walking" line said
+    after a teleport and before a walk through `Trying`; the way to a clear shot and round a wall are `Move` with
+    `OnFootFirst`, straight and quick (round a wall's landing along the path found before the walk, `Cast` false without
+    one); the step back from a pack is `Move` with the hop 16 steps on as `CastTo`, `Cast` only past 4 steps, quick and
+    straight; and `TownPortalService.ClearOfPortalArrival` (moved at stage 27) is `Move` with the safe spot as `CastTo`,
+    quick and straight, the service taking the `IMovement` and `ILegacyTownPortal` losing `CanCast` and `MoveTo`.
+    Departures, and why: synchronous `Move`/`Escape`, not `MoveToAsync`/`EscapeAsync` (stage 28's reason); without the
+    mana for a cast the teleport is not tried, so `TeleportTo`'s "No Teleport: not the mana for it" line is no longer
+    logged before such a walk (the moat, the boss kite); the step back's `canHop` is now the teleport's `CanUse` with her
+    read at the move, not at the round's start (`canHop` stays for the kite limit). Left as they are, as they are not
+    "teleport, else walk": the curse's and Diablo's beam's teleports (no walk after), the approach's teleport after two
+    walks in a row that got her nowhere (it spans rounds of the fight), the stuck chain's teleport over a hidden wall
+    (stage 31) and the walk's hops (`TeleportTravel`, stage 30). Tests: `MovementTests` gains six over `Move` (the kind
+    returned, the boss kite's two spots and its walking line, the step back's `Cast`, `OnFootFirst`, `MoveContext`'s
+    defaults, `TargetFor`), 40 green; `TownPortalTests` (green). Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run that passes each copy: standing in fire ("Standing in fire at X: out to Y." then a
+    teleport or a run out) and a lightning dodge ("Lightning at her (...): out of its way to X."); a boss kite (Andariel or
+    Duriel: "<boss> at N: teleported to X, N from it (mana N)." and, with her mana low, "walking to" said before the walk);
+    the step back from a pack ("Stepped back from ... teleported/walked in N ms") with the hop only past 4 steps; a clear
+    shot and round a wall ("Could not walk to a clear shot at X: teleported to Y." only after a walk that did not move her);
+    an arrival out of a portal beside a pack or boss ("Out of the portal beside ...: teleported clear to X."); and the moat
+    (Act3TheGuardian: the bait, the stand and the lure as before, Mephisto killed); screenshots of a dodge, a boss kite and
+    the moat; the Idle and Slow lines unchanged against the baseline.
 
 30. **Walker and interjections.** `WalkToCore` (1201-1525) becomes `Walker` + `WalkSession` (per call) + the
     interjections (OncomingThreat, Loot, ShrineAndChest, BeltRefill) in the same order and at the same points; the
