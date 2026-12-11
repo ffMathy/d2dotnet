@@ -243,45 +243,9 @@ internal sealed partial class Bot
         var key = (Act.Seed, Act.Difficulty, level.Id);
         if (_mainRegions.TryGetValue(key, out var known))
             return known;
-        var grid = new MapGrid(level);
-        var seen = new HashSet<Point>();
-        HashSet<Point> best = [];
-        int left = level.Bounds.Left * 5, top = level.Bounds.Top * 5, right = level.Bounds.Right * 5, bottom = level.Bounds.Bottom * 5;
-        for (var y = top; y < bottom; y++)
-        {
-            for (var x = left; x < right; x++)
-            {
-                var start = new Point(x, y);
-                if (!grid.IsWalkable(start) || !seen.Add(start))
-                    continue;
-                var part = new HashSet<Point> { start };
-                var queue = new Queue<Point>([start]);
-                while (queue.Count > 0)
-                {
-                    var c = queue.Dequeue();
-                    for (var dy = -1; dy <= 1; dy++)
-                    {
-                        for (var dx = -1; dx <= 1; dx++)
-                        {
-                            var n = new Point(c.X + dx, c.Y + dy);
-                            if ((dx, dy) == (0, 0) || n.X < left || n.Y < top || n.X >= right || n.Y >= bottom || !grid.IsWalkable(n)
-                                || (dx != 0 && dy != 0 && (!grid.IsWalkable(new Point(c.X + dx, c.Y)) || !grid.IsWalkable(new Point(c.X, c.Y + dy)))))
-                                continue;
-                            if (seen.Add(n))
-                            {
-                                part.Add(n);
-                                queue.Enqueue(n);
-                            }
-                        }
-                    }
-                }
-
-                if (part.Count > best.Count)
-                    best = part;
-            }
-        }
-
-        return _mainRegions[key] = best;
+        // (The flood fill moved to D2Dotnet.Maps.MapGrid.LargestRegion, stage 11.)
+        var bounds = Rect.FromEdges(level.Bounds.Left * 5, level.Bounds.Top * 5, level.Bounds.Right * 5, level.Bounds.Bottom * 5);
+        return _mainRegions[key] = new MapGrid(level).LargestRegion(bounds);
     }
 
     // Seams (by act seed, from and to) that found no way through on foot.

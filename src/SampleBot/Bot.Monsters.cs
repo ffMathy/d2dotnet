@@ -23,7 +23,7 @@ internal sealed partial class Bot
         data.Monsters.Find(monster.Class)?.DrainsMana == true || monster.Mods.Contains(ManaBurnMod);
 
     // monumod.txt: manahit (a unique's Mana Burn).
-    private const int ManaBurnMod = 25;
+    private const int ManaBurnMod = (int)MonsterMod.ManaBurn;
 
     /// <summary>True when the character's attack costs mana (a spell on the right button, not Attack).</summary>
     public static bool AttackUsesMana(MainPlayer player) => player.RightSkill != SkillId.AttackSkill;
@@ -36,14 +36,9 @@ internal sealed partial class Bot
         return level >= player.Level - LowExperienceGap;
     }
 
-    // monumod.txt: lightning (Lightning Enchanted) and scarab (the beetles' charged bolts when hit).
-    private const int LightningEnchantedMod = 17, ScarabMod = 20;
-
     /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
-    public static bool ShocksWhenHit(Monster monster) =>
-        monster.Mods.Contains(LightningEnchantedMod) || monster.Mods.Contains(ScarabMod)
-        || monster.Class is MonsterId.DungSoldier or MonsterId.SandWarrior or MonsterId.Scarab or MonsterId.SteelWeevil
-            or MonsterId.AlbinoRoach or MonsterId.Scarab2 or MonsterId.SteelWeevil2 or MonsterId.SteelWeevil3;
+    // (Moved to D2Dotnet.Game.MonsterTraits.ShocksWhenHit, stage 11.)
+    public static bool ShocksWhenHit(Monster monster) => monster.ShocksWhenHit();
 
     /// <summary>
     /// True when the monster resists the attack the character would make now so much (95% or more, such as
@@ -64,7 +59,7 @@ internal sealed partial class Bot
 
     // monumod.txt: lightning enchanted (read on a unique Foul Crow; a unique Vile Hunter pack with it killed the
     // sorceress as she stepped out of a portal).
-    private const int LightningEnchanted = 17;
+    private const int LightningEnchanted = (int)MonsterMod.LightningEnchanted;
 
     // The level below which deadly monsters are left alone.
     public const int DeadlyBelowLevel = 13;
@@ -136,13 +131,8 @@ internal sealed partial class Bot
     private const double InTheWayWidth = 1.6;
 
     /// <summary>Where the level places a monster of the class (a boss's preset), or null.</summary>
-    public Point? PresetMonster(MonsterId monster)
-    {
-        var level = Act[Player().Area];
-        return level.Presets.FirstOrDefault(p => p.Kind == PresetKind.Npc && p.ClassId == (int)monster) is { } preset && preset != default
-            ? level.ToWorld(preset.Position)
-            : null;
-    }
+    // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
+    public Point? PresetMonster(MonsterId monster) => Act[Player().Area].FindPreset(monster);
 
     // ---- Calibration ----
 

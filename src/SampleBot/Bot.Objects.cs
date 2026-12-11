@@ -62,13 +62,8 @@ internal sealed partial class Bot
     // ---- Objects and NPCs ----
 
     /// <summary>Where the player's level places an object (its first preset of that class), in world subtiles; null when it has none.</summary>
-    public Point? PresetPosition(ObjectId objectClass, AreaId? area = null)
-    {
-        var level = Act[area ?? Player().Area];
-        return level.Presets.FirstOrDefault(p => p.Kind == PresetKind.Object && p.ClassId == (int)objectClass) is { } preset && preset != default
-            ? level.ToWorld(preset.Position)
-            : null;
-    }
+    // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
+    public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => Act[area ?? Player().Area].FindPreset(objectClass);
 
     /// <summary>
     /// Walks up to the nearest object of the class (it must be in sight), and clicks it once the game says it is under

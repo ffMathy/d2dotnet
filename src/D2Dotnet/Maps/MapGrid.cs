@@ -309,6 +309,77 @@ public sealed class MapGrid
     }
 
     /// <summary>
+    /// The walkable subtiles reached on foot from <paramref name="start"/> (steps as the path search takes them: the
+    /// eight neighbours, a diagonal step only with both subtiles beside it walkable), <paramref name="start"/> included,
+    /// staying within <paramref name="within"/> (the grid's <see cref="Bounds"/> when null). Empty when
+    /// <paramref name="start"/> is not walkable or outside.
+    /// </summary>
+    public HashSet<Point> ReachableFrom(Point start, Rect? within = null)
+    {
+        var bounds = within ?? Bounds;
+        if (!bounds.Contains(start) || !IsWalkable(start))
+            return [];
+        return Flood(start, bounds, [start]);
+    }
+
+    /// <summary>
+    /// The largest walkable part of <paramref name="within"/> (the grid's <see cref="Bounds"/> when null): its subtiles
+    /// reached from one another on foot (as <see cref="ReachableFrom"/>), so small pockets walled off from the rest are
+    /// left out. Of parts of the same size, the first met row by row from the top-left; empty when nothing is walkable.
+    /// </summary>
+    /// <remarks>Moved from the SampleBot's <c>Bot.MainRegion</c> (stage 11).</remarks>
+    public HashSet<Point> LargestRegion(Rect? within = null)
+    {
+        var bounds = within ?? Bounds;
+        var seen = new HashSet<Point>();
+        HashSet<Point> best = [];
+        int left = bounds.Left, top = bounds.Top, right = bounds.Right, bottom = bounds.Bottom;
+        for (var y = top; y < bottom; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                var start = new Point(x, y);
+                if (!IsWalkable(start) || !seen.Add(start))
+                    continue;
+                var part = Flood(start, bounds, seen);
+                if (part.Count > best.Count)
+                    best = part;
+            }
+        }
+
+        return best;
+    }
+
+    // The subtiles reached from start (already in seen) within the bounds, each added to seen as it is reached.
+    private HashSet<Point> Flood(Point start, Rect bounds, HashSet<Point> seen)
+    {
+        int left = bounds.Left, top = bounds.Top, right = bounds.Right, bottom = bounds.Bottom;
+        var part = new HashSet<Point> { start };
+        var queue = new Queue<Point>([start]);
+        while (queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    var n = new Point(c.X + dx, c.Y + dy);
+                    if ((dx, dy) == (0, 0) || n.X < left || n.Y < top || n.X >= right || n.Y >= bottom || !IsWalkable(n)
+                        || (dx != 0 && dy != 0 && (!IsWalkable(new Point(c.X + dx, c.Y)) || !IsWalkable(new Point(c.X, c.Y + dy)))))
+                        continue;
+                    if (seen.Add(n))
+                    {
+                        part.Add(n);
+                        queue.Enqueue(n);
+                    }
+                }
+            }
+        }
+
+        return part;
+    }
+
+    /// <summary>
     /// The shortest path from <paramref name="from"/> to <paramref name="to"/>, both first moved to the nearest walkable
     /// subtile (see <see cref="NearestWalkable"/>): every subtile on the way, the two ends included. Null when either end
     /// has no walkable subtile near it or no path joins them.
