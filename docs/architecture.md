@@ -4026,7 +4026,7 @@ flowchart TB
     `Run` and its end lines, a behaviour change for its own commit when the host takes the loop over (stage 65). The
     runner seam of `QuestRunner` now names an activity by `IQuestActivity.Quest` and `IFundsActivity` instead of casting
     to the old quest, the same title, potions rule and picture names for every adapted quest, so the agent's library
-    activities run through it. Tests: `GoalsTests` (11: `CompleteGame` reproduces `QuestRunner.Quests` id for id with the
+    activities run through it. Tests: `GoalsTests` (10: `CompleteGame` reproduces `QuestRunner.Quests` id for id with the
     errands' kinds and titles, then `NextDifficulty`; the next difficulty only below the last; achieved on the last
     difficulty; the required scope; `CompleteAct`; `Find`; the extras' places; `ObtainRuneword`, `ReachLevel`, `Only`) and
     `GameAgentTests` (12, over the act quests' fake and a runner with its handlers); the golden `QuestRunner_next` and
