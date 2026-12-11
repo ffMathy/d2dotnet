@@ -511,7 +511,9 @@ internal sealed partial class Bot
                     Step = $"fighting {name} {id.Value} (to a clear shot)";
                     // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
                     // straight to the spot with the shot.
-                    if (!MoveTo(shot[Math.Min(8, shot.Count - 1)]) && CanCast(Player(), SkillId.Teleport) && TeleportTo(shot[^1], quick: true))
+                    // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport.)
+                    if (Movement.Move(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true })
+                        == MobilityKind.Blink)
                         Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
                     continue;
                 }
