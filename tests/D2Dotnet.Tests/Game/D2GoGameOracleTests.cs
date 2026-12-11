@@ -29,8 +29,12 @@ public partial class D2GoGameOracleTests
     private static readonly Dictionary<string, Func<long, bool>> Members = new()
     {
         ["IsMerc"] = v => new Monster { Class = (MonsterId)v }.IsMercenary,
-        // The Warlock's summons (Reign of the Warlock, monstats rows 742 to 744) are not in d2go.
-        ["IsPet"] = v => (MonsterId)v is not (MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler)
+        // The Warlock's summons (Reign of the Warlock, monstats rows 742 to 744) are not in d2go. Nor are the Assassin's
+        // traps, which skills.txt's summon column makes summons of hers as much as a golem (Wake of Fire Sentry:
+        // wakeofdestruction; Charged Bolt, Lightning, Inferno and Death Sentry: their sentries): d2go misses them.
+        ["IsPet"] = v => (MonsterId)v is not (MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler
+                             or MonsterId.WakeOfDestruction or MonsterId.ChargedBoltSentry or MonsterId.LightningSentry
+                             or MonsterId.InfernoSentry or MonsterId.DeathSentry)
                          && new Monster { Class = (MonsterId)v }.IsPet,
         ["IsGoodNPC"] = v => new Monster { Class = (MonsterId)v }.IsFriendlyNpc,
         ["IsMonsterRaiser"] = v => new Monster { Class = (MonsterId)v }.IsMonsterRaiser,

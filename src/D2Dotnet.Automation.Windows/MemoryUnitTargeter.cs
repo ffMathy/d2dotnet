@@ -62,12 +62,16 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
         BitConverter.TryWriteBytes(record.AsSpan(4), (uint)unit.Type);
         BitConverter.TryWriteBytes(record.AsSpan(8), unit.Id.Value);
+        // The first write is made here, before the click can go: a writer started on the thread pool may not run until
+        // after the click (a busy pool), and the click would then go at whatever is under the cursor. The writes again
+        // and again go on a thread of their own for the same reason.
+        _memory.Write(_hoverAddress, record);
         using var stop = new CancellationTokenSource();
-        var writer = Task.Run(() =>
+        var writer = Task.Factory.StartNew(() =>
         {
             while (!stop.IsCancellationRequested)
                 _memory.Write(_hoverAddress, record);
-        });
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         try
         {
             _clock.Sleep(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact");

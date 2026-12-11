@@ -117,6 +117,20 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
 
     private void Drain()
     {
+        try
+        {
+            DrainAll();
+        }
+        finally
+        {
+            // Closed here, by the thread that writes it, once all is written: never under a write still going.
+            _file.Dispose();
+            _json.Dispose();
+        }
+    }
+
+    private void DrainAll()
+    {
         var reader = _channel.Reader;
         while (reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
         {
@@ -223,12 +237,25 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     }
 
     /// <summary>Writes what is still in the channel, and closes the file.</summary>
+    /// <remarks>
+    /// The drain runs below normal priority so as never to hold the bot up; at the end it is raised to normal, since
+    /// below it busy threads can starve it for seconds (Windows boosts a starved thread only after about four), and what
+    /// is left, the count of what was dropped among it, is written now. Should it still not be done in time, it closes
+    /// the file itself when it is.
+    /// </remarks>
     public void Dispose()
     {
         _channel.Writer.TryComplete();
+        try
+        {
+            _drain.Priority = ThreadPriority.Normal;
+        }
+        catch (ThreadStateException)
+        {
+            // already done
+        }
+
         _drain.Join(TimeSpan.FromSeconds(5));
-        _file.Dispose();
-        _json.Dispose();
     }
 }
 
