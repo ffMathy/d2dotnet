@@ -1,0 +1,209 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Characters;
+
+/// <summary>
+/// Stage 42 of docs/architecture.md: the class checks of items and town are the profile's: the caster predicates are
+/// <see cref="CharacterProfile.UsesMana"/>, the gear's spell element comes from the build's main attacks
+/// (<see cref="SkillTraits"/>) and the life and mana a point from the profile, the belt and spares from
+/// <see cref="CharacterProfile.Belt"/>, the mercenary from <see cref="CharacterProfile.Mercenary"/>, the respec gate from
+/// the plan's <see cref="RespecTrigger"/>, and the overlay's tree names from the game's tables. The old code is written
+/// out here as it stood, and the Sorceress's (and every built-in class's) answers must be the old ones.
+/// </summary>
+public sealed class ClassChecksItemsTownTests
+{
+    // ---- The old code, as it stood before stage 42 ----
+
+    // The caster predicate (GearEvaluator.NeedsOf, DefaultSurvivalPolicy, Shop.cs's three copies).
+    private static bool OldCaster(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+
+    // GearEvaluator.NeedsOf's tables.
+    private static double OldLifePerVitality(CharacterClass c) => c is CharacterClass.Barbarian or CharacterClass.Paladin or CharacterClass.Druid ? 3 : 2;
+
+    private static double OldManaPerEnergy(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Druid ? 2 : 1.5;
+
+    // ProfileRestockPlan.BeltLayout.
+    private static PotionType[] OldBelt(CharacterClass c, PotionType? special) => special is { } kind
+        ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, kind]
+        : OldCaster(c)
+            ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana]
+            : [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
+
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    public static TheoryData<CharacterClass> Classes => [.. Enum.GetValues<CharacterClass>()];
+
+    // ---- The gear's needs ----
+
+    [GoldenTheory]
+    [MemberData(nameof(Classes))]
+    public void The_gear_s_needs_are_the_old_ones_for_every_class(CharacterClass characterClass)
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var needs = gear.NeedsOf(characterClass);
+        Assert.Equal(OldCaster(characterClass), needs.Caster);
+        Assert.Equal(OldLifePerVitality(characterClass), needs.LifePerVitality);
+        Assert.Equal(OldManaPerEnergy(characterClass), needs.ManaPerEnergy);
+        // Old: Fire for a Sorceress, her first page's weight for "+N to Fire Skills"; nothing for the others.
+        Assert.Equal(characterClass == CharacterClass.Sorceress ? Element.Fire : null, needs.SpellElement);
+        Assert.Equal(characterClass == CharacterClass.Sorceress ? needs.SkillTabs.GetValueOrDefault((int)characterClass * 3) : 0, needs.ElementSkills);
+    }
+
+    [GoldenFact]
+    public void The_fire_sorceress_s_element_skills_count_her_whole_fire_page()
+    {
+        var needs = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Sorceress);
+        // Fire Ball, Meteor and Fire Bolt maxed (12 each) and Fire Mastery (6), all on her fire page (tab 3).
+        Assert.Equal(42, needs.ElementSkills);
+        Assert.Equal(Element.Fire, needs.SpellElement);
+    }
+
+    [GoldenFact]
+    public void A_cold_build_s_element_is_cold_and_its_pages_are_the_cold_one()
+    {
+        // Every class's build, not only the Fire Sorceress's: the element is its main attacks'.
+        var blizzard = Profiles.FireSorceress with
+        {
+            Build = "Blizzard Sorceress",
+            Skills = new SkillTable([SkillId.Blizzard, SkillId.IceBlast, SkillId.GlacialSpike]),
+            Plan = new BuildPlan([], StatId.Vitality, [new(SkillId.Blizzard, 20), new(SkillId.GlacialSpike, 20), new(SkillId.IceBlast, 20), new(SkillId.ColdMastery, 20)]),
+        };
+        var needs = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([blizzard])).NeedsOf(CharacterClass.Sorceress);
+        Assert.Equal(Element.Cold, needs.SpellElement);
+        var coldTab = (int)CharacterClass.Sorceress * 3 + Data.SkillDescriptions.Find(Data.Skills.Find(SkillId.Blizzard)!.Description)!.Page - 1;
+        Assert.Equal(needs.SkillTabs[coldTab], needs.ElementSkills);
+    }
+
+    [GoldenFact]
+    public void A_build_without_a_plan_has_no_element()
+    {
+        // (The departure of stage 42: a Sorceress with no build of her own is no longer taken for a fire one.)
+        var generic = Profiles.Generic(CharacterClass.Sorceress);
+        var needs = GearEvaluator.FromProfiles(Data, new CharacterProfileProvider([generic])).NeedsOf(CharacterClass.Sorceress);
+        Assert.Null(needs.SpellElement);
+        Assert.Equal(0, needs.ElementSkills);
+        Assert.True(needs.Caster);
+    }
+
+    [Fact]
+    public void A_profile_that_does_not_live_on_mana_is_not_weighed_as_a_caster()
+    {
+        var melee = Profiles.Generic(CharacterClass.Sorceress) with { UsesMana = false, LifePerVitality = 3, ManaPerEnergy = 1 };
+        var provider = new CharacterProfileProvider([melee]);
+        Assert.False(provider.For(CharacterClass.Sorceress).UsesMana);
+        Assert.Equal(3, provider.For(CharacterClass.Sorceress).LifePerVitality);
+    }
+
+    // ---- The belt and the spares ----
+
+    [Theory]
+    [MemberData(nameof(Classes))]
+    public void The_belt_is_the_old_layout_for_every_class_and_every_special_potion(CharacterClass characterClass)
+    {
+        var belt = CharacterProfileProvider.Default.For(characterClass).Belt;
+        foreach (var special in new PotionType?[] { null, PotionType.Antidote, PotionType.Thawing })
+            Assert.Equal(OldBelt(characterClass, special), ProfileRestockPlan.LayoutOf(belt, special));
+    }
+
+    [Fact]
+    public void A_special_potion_keeps_a_mana_column()
+    {
+        // Three healing columns and one of mana: the special one takes the last, the mana moves before it.
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Antidote],
+            ProfileRestockPlan.LayoutOf(new BeltLayout(3, 1, 0), PotionType.Antidote));
+        // No mana at all: none is made up.
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Thawing],
+            ProfileRestockPlan.LayoutOf(new BeltLayout(4, 0, 0), PotionType.Thawing));
+        // A layout of fewer than four columns: healing fills the rest.
+        Assert.Equal([PotionType.Healing, PotionType.Mana, PotionType.Healing, PotionType.Healing],
+            ProfileRestockPlan.LayoutOf(new BeltLayout(1, 1, 0), null));
+    }
+
+    [Theory]
+    [MemberData(nameof(Classes))]
+    public void The_spares_are_the_old_numbers_for_every_class(CharacterClass characterClass)
+    {
+        var belt = CharacterProfileProvider.Default.For(characterClass).Belt;
+        Assert.Equal(ProfileRestockPlan.SpareHealing, belt.SpareHealing);
+        Assert.Equal(ProfileRestockPlan.SpareMana, belt.SpareMana);
+        Assert.Equal(6, belt.SpareHealing);
+        Assert.Equal(14, belt.SpareMana);
+    }
+
+    // ---- The mercenary ----
+
+    [Theory]
+    [MemberData(nameof(Classes))]
+    public void The_mercenary_is_the_old_kind_on_every_difficulty(CharacterClass characterClass)
+    {
+        // MercenaryService.KindFor before stage 42.
+        var old = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer ? MercenaryKind.Act2Defensive : MercenaryKind.Act2Offensive;
+        foreach (var difficulty in new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell })
+            Assert.Equal(old, CharacterProfileProvider.Default.For(characterClass).Mercenary.For(difficulty));
+    }
+
+    // ---- The respec gate ----
+
+    private static MainPlayer With(CharacterClass characterClass, int energy) => new()
+    {
+        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]),
+    };
+
+    [Theory]
+    [MemberData(nameof(Classes))]
+    public void The_respec_is_wanted_as_the_old_gate_had_it(CharacterClass characterClass)
+    {
+        var profile = CharacterProfileProvider.Default.For(characterClass);
+        for (var energy = 0; energy <= 150; energy += 5)
+        {
+            foreach (var completed in new[] { false, true })
+            {
+                // RespecQuest.IsDone before stage 42: done for any class but a Sorceress, at Energy <= 45, or with the Den of
+                // Evil not completed (the respec's use on disk aside).
+                var oldWanted = characterClass == CharacterClass.Sorceress && energy > 45 && completed;
+                Assert.Equal(oldWanted, RespecQuest.Wanted(profile, With(characterClass, energy), _ => completed));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_respec_asks_the_reward_s_quest_and_only_past_the_mark()
+    {
+        QuestId? asked = null;
+        Assert.False(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 45), q => (asked = q) is not null));
+        Assert.Null(asked);
+        Assert.True(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 46), q => (asked = q) is not null));
+        Assert.Equal(QuestId.Act1DenOfEvil, asked);
+    }
+
+    // ---- The overlay's tree names ----
+
+    [GoldenFact]
+    public void The_tree_names_are_the_game_s_for_every_class()
+    {
+        var localization = Data.Localization;
+        Assert.Equal("Fire", localization.GetSkillTreeName(CharacterClass.Sorceress, 1));
+        Assert.Equal("Lightning", localization.GetSkillTreeName(CharacterClass.Sorceress, 2));
+        Assert.Equal("Cold", localization.GetSkillTreeName(CharacterClass.Sorceress, 3));
+        Assert.Equal("Poison and Bone", localization.GetSkillTreeName(CharacterClass.Necromancer, 2));
+        Assert.Equal("Offensive Auras", localization.GetSkillTreeName(CharacterClass.Paladin, 2));
+        foreach (var characterClass in Enum.GetValues<CharacterClass>())
+        {
+            for (var page = 1; page <= 3; page++)
+            {
+                var name = localization.GetSkillTreeName(characterClass, page);
+                Assert.False(string.IsNullOrWhiteSpace(name), $"{characterClass} page {page}: no name.");
+                Assert.DoesNotContain("%", name);
+                Assert.DoesNotContain("Skills", name);
+            }
+        }
+
+        Assert.Null(localization.GetSkillTreeName(CharacterClass.Sorceress, 4));
+    }
+}

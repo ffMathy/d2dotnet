@@ -286,7 +286,7 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Necromancer, UsesMana = true }));
         // A build that does not: nothing to drink, the fight goes on.
         Assert.NotEqual(SurvivalAction.WaitForMana, Policy.Evaluate(dry with { Class = CharacterClass.Paladin, UsesMana = false }).Action);
-        // Not known: the class's caster predicate.
+        // Not known: the class's built-in profile (stage 42; the caster predicate before).
         Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Warlock }));
     }
 

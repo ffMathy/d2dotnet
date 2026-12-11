@@ -55,6 +55,11 @@ public sealed class SorceressProfileTests
     // Shop.cs's caster predicate (ProfileRestockPlan.UsesMana).
     private static bool OldCaster(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
 
+    // MercenaryService.KindFor (a static class table before stage 42).
+    private static MercenaryKind OldMercenary(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer
+        ? MercenaryKind.Act2Defensive
+        : MercenaryKind.Act2Offensive;
+
     // ProfileRestockPlan.BeltLayout with nothing special ahead.
     private static PotionType[] OldBelt(CharacterClass c) => OldCaster(c)
         ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana]
@@ -138,7 +143,7 @@ public sealed class SorceressProfileTests
         var profile = CharacterProfileProvider.Default.For(characterClass);
         Assert.Equal(characterClass, profile.Class);
         foreach (var difficulty in Difficulties)
-            Assert.Equal(MercenaryService.KindFor(characterClass), profile.Mercenary.For(difficulty));
+            Assert.Equal(OldMercenary(characterClass), profile.Mercenary.For(difficulty));
         Assert.Equal(AreaId.LutGholein, profile.Mercenary.HireIn);
         Assert.Equal(OldBelt(characterClass), profile.Belt.Columns());
         Assert.Equal(OldCaster(characterClass), profile.UsesMana);

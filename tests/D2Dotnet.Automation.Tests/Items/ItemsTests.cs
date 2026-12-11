@@ -284,7 +284,8 @@ public sealed class ItemsTests
     [InlineData(CharacterClass.Paladin, MercenaryKind.Act2Offensive)]
     [InlineData(CharacterClass.Barbarian, MercenaryKind.Act2Offensive)]
     public void A_caster_takes_the_defensive_guard_and_the_others_the_offensive_one(CharacterClass characterClass, MercenaryKind kind) =>
-        Assert.Equal(kind, MercenaryService.KindFor(characterClass));
+        Assert.All(new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell },
+            difficulty => Assert.Equal(kind, D2Dotnet.Automation.Characters.CharacterProfileProvider.Default.For(characterClass).Mercenary.For(difficulty)));
 
     [Fact]
     public void The_guard_s_kind_is_read_from_the_auras_on_her()
