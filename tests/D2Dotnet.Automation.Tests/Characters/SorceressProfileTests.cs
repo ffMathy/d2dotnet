@@ -207,7 +207,9 @@ public sealed class SorceressProfileTests
         Assert.Same(Profiles.BoneNecro, provider.For(CharacterClass.Necromancer));
         // (Stage 46: the Barbarian his War Cry Barbarian.)
         Assert.Same(Profiles.WarCryBarb, provider.For(CharacterClass.Barbarian));
-        Assert.Equal(("Druid (no build of its own)", CharacterClass.Druid), (provider.For(CharacterClass.Druid).Build, provider.For(CharacterClass.Druid).Class));
+        // (Stage 48: the Druid his Wind Druid; the Assassin still has no build of his own.)
+        Assert.Same(Profiles.WindDruid, provider.For(CharacterClass.Druid));
+        Assert.Equal(("Assassin (no build of its own)", CharacterClass.Assassin), (provider.For(CharacterClass.Assassin).Build, provider.For(CharacterClass.Assassin).Class));
     }
 
     // ---- The game scope ----
@@ -244,11 +246,11 @@ public sealed class SorceressProfileTests
         using var container = Container(s => s.AddCharacterProfile(Sorceress with { Build = "Test build" }));
         var factory = container.GetRequiredService<GameScopeFactory>();
         using var first = factory.Create(1, Player(CharacterClass.Sorceress), Difficulty.Normal);
-        // (Stage 46: a Druid, as the Barbarian has a build of his own since.)
-        using var second = factory.Create(2, Player(CharacterClass.Druid), Difficulty.Hell);
+        // (Stage 46: a Druid, as the Barbarian has a build of his own since; stage 48: an Assassin, as the Druid has one.)
+        using var second = factory.Create(2, Player(CharacterClass.Assassin), Difficulty.Hell);
         Assert.NotSame(first.Character, second.Character);
         Assert.Equal("Test build", first.Profile.Build);
-        Assert.Equal(CharacterClass.Druid, second.Profile.Class);
+        Assert.Equal(CharacterClass.Assassin, second.Profile.Class);
         Assert.Null(second.Profile.Plan);
     }
 
