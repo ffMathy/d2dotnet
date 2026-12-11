@@ -1834,3 +1834,7 @@ static D2Dotnet.Automation.Combat.TacticResult.operator !=(D2Dotnet.Automation.C
 static D2Dotnet.Automation.Combat.TacticResult.operator ==(D2Dotnet.Automation.Combat.TacticResult left, D2Dotnet.Automation.Combat.TacticResult right) -> bool
 ~override D2Dotnet.Automation.Combat.TacticResult.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Combat.TacticResult.ToString() -> string
+D2Dotnet.Automation.Combat.LightningDodge
+D2Dotnet.Automation.Combat.LightningDodge.LightningDodge(D2Dotnet.Automation.Combat.HazardService! hazards) -> void
+D2Dotnet.Automation.Combat.LightningDodge.Order.get -> int
+D2Dotnet.Automation.Combat.LightningDodge.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
