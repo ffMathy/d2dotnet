@@ -3731,6 +3731,58 @@ flowchart TB
     the Slaughter, Travel East, Respec, Rewards and Waypoints into `Quests.Act1`, on L3 verbs.
     *Working:* the catalogue mixes moved and adapted quests. *Verify:* a live Act 1 with a quest-done screenshot for
     each.
+    Done: `Quests.ClearAreaQuest` (the SampleBot's ClearAreaQuest moved verbatim: to the area, the boss or the named super
+    unique where the level places it, the level explored until it is in sight, the fight, back to the giver for the quest
+    log) and Act 1's classes of its shape, `Quests.Act1.DenOfEvil`, `SistersBurialGrounds`, `ForgottenTower` and
+    `SistersToTheSlaughter` (the list's arguments); `Quests.Act1.SearchForCain` (moved verbatim: the stones first without
+    scroll or key, the tree, a new game when it gives nothing, Akara, the stones in rounds, the portal, Cain's cage; the
+    stones' file through `IQuestProgressStore`; `EnterTristram` for the levelling); `Quests.Act1.ToolsOfTheTrade` on the
+    quest shapes (`Travel`, `FetchFrom` the Malus, `DeliverTo` Charsi, its stop a stop through `FailingWith`);
+    `Quests.TravelEast` (TravelEastQuest moved verbatim, for every act's way on: the guide's menu, Tyrael's portal, the
+    cinematics); `Activities.RespecActivity` (RespecQuest moved verbatim, `Wanted` with it; Enter is `VirtualKeys.Return`),
+    `Activities.RewardsActivity` (RewardsQuest moved verbatim: which rewards wait, the act's town, the talk, which anvil;
+    `Imbuable`; the items judged by the `IItemEvaluator`, the library's GearEvaluator) and
+    `Activities.CollectWaypointsActivity` (WaypointsQuest moved verbatim); `Quests.Act1.Act1Quests.All`, the act's own part of
+    the list in its order. Seam: `Migration.ILegacyActQuests` (the game's data, the difficulty, the profile, the menus, the
+    level's NPC presets in the world, a walk without a fight, an object clicked by its unit, a new game, the acts she has
+    been in, the cinematics, the NPC menu's options, a key, the dialog's close, the failure's screenshot, the quest log's
+    picture, the waypoints and their activation, and the anvil's clicks), implemented by `Bot` (Bot.Quests.cs, each member
+    the call the old quests made, to the L3 services the bot holds: `Session.NewGame`, `Cinematics`, `Shops.ChooseOption`,
+    the `WaypointRegistry` and `WaypointTraveler`), with `Bot.QuestServices` (the bot, the clock, an `EquipmentService` over
+    the `WieldFileStore`, the logger). The SampleBot's `ClearAreaQuest`, `SearchForCainQuest`, `ToolsOfTheTradeQuest`,
+    `TravelEastQuest`, `RespecQuest`, `RewardsQuest` and `WaypointsQuest` stay in `QuestRunner.Quests` as forwarders that make
+    the library's quest anew round the bot (as the stage 52 forwarders do), keeping what the quests kept between runs (the
+    rewards and waypoints given up, as sets the activities take): the catalogue mixes moved quests and adapted ones (Acts 2
+    to 5), and the golden `QuestRunner_next` and the selector's order are unchanged. Departures, and why: on the L3 verbs
+    through a seam, not the services themselves, since those are built round the bot until the GameAgent of stage 59 (the
+    seam names the verbs; the bot forwards to the services); Respec, Rewards and Waypoints are in `Activities` (section 3's
+    `RespecActivity`, `RewardsActivity`, `CollectWaypointsActivity`), not `Quests.Act1`, since the rewards and waypoints are
+    every act's and the respec an errand, not a quest; `ClearAreaQuest` and `TravelEast` are in `Quests`, shapes every act
+    uses (the later acts reach them through the forwarders until their stages); the anvil's clicks (the worn item taken off,
+    the panel's drop and button) stay the SampleBot's behind `ILegacyActQuests.Anvil` until the equipment's clicks move;
+    Tools of the Trade's fetch is `FetchFrom`'s (a fight within 15 after the click and the pick-up within 15, the bot's
+    default reach, as every fetch; its lines "<quest>: the HoradricMalus from the Malus in Barracks." and "<quest>: got the
+    HoradricMalus."; the "at the Malus" screenshot as before) and Charsi `DeliverTo`'s (her own town, the Rogue
+    Encampment, where `bot.Town` was the act she stood in); the Cairn Stones' catch of a stop moved with the quest into the
+    library (listed in `NoSwallowedInterruptsTests` under Quests/Act1/SearchForCain.cs). Tests: `Act1QuestsTests` (25, over
+    the quest shapes' fake, now `QuestFakes.cs`, with the act quests' seam: the Den explored and Akara, met on the way
+    without a talk; Blood Raven where placed, fought, Kashya; a quest log that does not move on; the Countess where the map
+    places her, a super unique no preset places, an unknown name; the Search for Cain with the scroll, without scroll or
+    key (the stones, the tree, a new game, Akara, the stones), the tree failing twice, the stones opened before, in
+    Tristram; Tools of the Trade fetched and delivered, carried, never dropped; Travel East by the menu, by Tyrael's portal,
+    stuck, done once in the next act; the respec reset with Enter and marked, failed, not wanted; the rewards talked for and
+    the imbue on the anvil, a failure not tried again, `Imbuable`; the waypoints in order, one failing; `Act1Quests.All`'s
+    order), `DecisionGoldenTests.QuestRunner_next` and `GoalRunner_picks_in_QuestRunner_order` unchanged. Built and
+    unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run of Act 1 on a fresh character with a quest-done screenshot for each: "Act1DenOfEvil:
+    to DenOfEvil.", the den explored, "back to Akara", "Proof Act1DenOfEvil goal met"; Blood Raven ("BloodRaven is placed
+    at ...: going there.", her fight, Kashya); the Search for Cain (the tree's scroll, Akara, the Cairn Stones' rounds, the
+    portal, "Entering the portal to Tristram.", Cain's cage; cairn-stones-<character>.txt written); the Countess ("TheCountess
+    is placed at ..."); Tools of the Trade through FetchFrom ("Act1ToolsOfTheTrade: the HoradricMalus from the Malus in
+    Barracks.", the "at the Malus" and "got the HoradricMalus" screenshots, Charsi); Andariel and Akara; the respec when the
+    build asks for it (respec-used.txt, the points spent again); the rewards (Kashya's, Charsi's imbue on the anvil, the quest
+    log pictured); the act's waypoints; Warriv east through the cinematic to Lut Gholein; the panel naming each quest as
+    before; no new Idle or Slow lines.
 
 55. **Act 2.** Radament, the Horadric Staff (FetchFrom), Tainted Sun, Arcane Sanctuary, the Summoner, the Seven
     Tombs (PlaceStaff, EnterLair). *Verify:* a live Act 2.
