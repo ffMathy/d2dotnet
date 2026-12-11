@@ -190,7 +190,7 @@ internal static class GameSession
     }
 
     private static string ChosenFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "difficulty.txt");
+        BotFiles.Folder, "difficulty.txt");
 
     /// <summary>
     /// From the character selection (after the end cinematic): Play on <paramref name="difficulty"/>, and waits until in

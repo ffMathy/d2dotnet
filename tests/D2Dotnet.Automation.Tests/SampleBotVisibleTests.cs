@@ -10,3 +10,14 @@ public sealed class SampleBotVisibleTests
     public void The_bot_is_visible_to_the_tests() =>
         Assert.Equal("SampleBot", typeof(Bot).Assembly.GetName().Name);
 }
+
+/// <summary>The tests keep off the live bot's files (<see cref="BotDataFolder"/>).</summary>
+public sealed class BotDataFolderTests
+{
+    [Fact]
+    public void The_bot_files_are_the_test_runs_own()
+    {
+        Assert.Equal(BotDataFolder.Folder, BotFiles.Folder);
+        Assert.True(File.Exists(Path.Combine(BotFiles.Folder, "known-sockets.txt")));
+    }
+}

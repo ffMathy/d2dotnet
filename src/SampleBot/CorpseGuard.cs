@@ -9,7 +9,7 @@ using D2Dotnet.Game;
 /// </summary>
 internal static class CorpseGuard
 {
-    private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet");
+    private static readonly string Folder = BotFiles.Folder;
     private static readonly string PendingFile = Path.Combine(Folder, "corpse-pending.txt");
     private static readonly string GearFile = Path.Combine(Folder, "gear.txt");
 

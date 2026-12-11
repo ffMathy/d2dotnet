@@ -555,7 +555,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     private readonly HashSet<AreaId> _failedWaypoints = [];
 
     private string WaypointsFile(string character) =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"waypoints-{character}{(reader.ReadMapContext()?.Difficulty is { } d and not Difficulty.Normal ? $"-{d}" : "")}.txt");
+        Path.Combine(BotFiles.Folder, $"waypoints-{character}{(reader.ReadMapContext()?.Difficulty is { } d and not Difficulty.Normal ? $"-{d}" : "")}.txt");
 
     private HashSet<AreaId> KnownWaypoints(MainPlayer player)
     {
@@ -4964,7 +4964,7 @@ internal sealed class Bot(GameReader reader, GameDatabase data, MapGenerator map
     public string? Screenshot(string reason) => Save(ScreenshotFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true);
 
     private static readonly string ScreenshotFolder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "screenshots");
+        Path.Combine(BotFiles.Folder, "screenshots");
 
     // ---- The screenshot trail ----
 

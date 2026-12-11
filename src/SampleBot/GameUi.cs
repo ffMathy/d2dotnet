@@ -47,7 +47,7 @@ internal sealed class GameUi(Bot bot)
     private string CalibrationFile()
     {
         var (_, _, width, height) = bot.Window.ClientArea();
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"ui-{width}x{height}.txt");
+        return Path.Combine(BotFiles.Folder, $"ui-{width}x{height}.txt");
     }
 
     private void LoadCalibration()

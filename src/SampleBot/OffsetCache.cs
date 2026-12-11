@@ -7,7 +7,7 @@ using D2Dotnet.Memory;
 internal static class OffsetCache
 {
     private static readonly string Folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "offsets");
+        Path.Combine(BotFiles.Folder, "offsets");
 
     /// <summary>The cached offsets of the running build, or a fresh scan (saved for next time) when there are none.</summary>
     public static GameOffsets LoadOrScan(GameProcess process)

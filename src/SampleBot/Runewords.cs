@@ -20,7 +20,7 @@ internal sealed class Runewords(Bot bot)
     // Socket counts read at purchase or on the ground (a carried item's socket count does not always read), by the
     // item's fingerprint (its unit id changes with every game), kept in a file so a restart keeps its bases.
     private static readonly string SocketsFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "known-sockets.txt");
+        BotFiles.Folder, "known-sockets.txt");
 
     private static readonly Dictionary<string, int> KnownSockets = LoadSockets();
 

@@ -12,7 +12,7 @@ using D2Dotnet.Game;
 internal sealed class ClickTargets(Bot bot)
 {
     private static readonly string FilePath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "click-points.txt");
+        Path.Combine(BotFiles.Folder, "click-points.txt");
 
     private static readonly Dictionary<string, (int X, int Y)> Learned = Load();
 

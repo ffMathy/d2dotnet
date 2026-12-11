@@ -1359,10 +1359,15 @@ flowchart TB
    `BeltLayout` (each act's town, nothing done, all done and each poison or thawing boss next). Private members are
    called by reflection, so no visibility changed; a move renames the call, not the answer. The data is the installed
    game's (Blizzard's tables are never committed): where it is not installed (CI) the golden tests say so and pass, as
-   stage 2's live replay does. They take a minute. The decisions read what the bot has learned on this machine as the
-   bot does (`known-sockets.txt` for a base whose sockets do not read, `respec-used-*.txt`): the replaced name keeps the
-   files named by the character (waypoints, Cairn Stones) out, and a socket count a recorded item shows may be added to
-   `known-sockets.txt` as the bot would add it, until stage 13 makes these stores. The quest list is static and the
+   stage 2's live replay does. They take a minute. The decisions read what the bot has learned (`known-sockets.txt`
+   for a base whose sockets do not read, `respec-used-*.txt`, `too-hard-to-level.txt`), and a socket count a recorded
+   item shows is written to `known-sockets.txt` as the bot would write it: so the tests are kept off the live bot's
+   files. The bot's files are found through `BotFiles.Folder` (`%LOCALAPPDATA%\D2Dotnet`, or the folder
+   `D2DOTNET_DATA` names, read once); the test assembly's module initializer (`BotDataFolder`) points it at a new
+   folder of the test run holding a copy of `Golden/data` (those stores as they were when the answers were written),
+   so an answer changes only with the code or that committed copy, and what a test writes lands in the copy. The
+   replaced name keeps the files named by the character (waypoints, Cairn Stones) out. Stage 13 makes these stores.
+   The quest list is static and the
    Countess quest keeps its target and next round in it (a mutable static for `NoMutableStaticsTests`): the test resets
    them before each question. *Verify* (15 decisions changed by hand, one at a time, each test run, the change undone):
    Choose with a pack of 4 round the target instead of 3, StopsAtFirstHit with the pass-over skills inverted, CanHurt

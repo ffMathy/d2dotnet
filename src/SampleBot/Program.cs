@@ -254,7 +254,7 @@ Native.SetThreadExecutionState(Native.EsContinuous | Native.EsSystemRequired);
 // Pictures of the character selection (the trail starts only in a game), for checking the steps below.
 void StartShot(string moment)
 {
-    var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "screenshots",
+    var path = Path.Combine(BotFiles.Folder, "screenshots",
         $"{DateTime.Now:yyyyMMdd-HHmmss}-{moment}.jpg");
     try
     {
@@ -327,7 +327,7 @@ if (!planOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
 if (reader.ReadMapContext() is not { } context)
 {
     // A picture of what the game shows instead (a menu, an error), for seeing why.
-    var outside = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "screenshots",
+    var outside = Path.Combine(BotFiles.Folder, "screenshots",
         $"{DateTime.Now:yyyyMMdd-HHmmss}-not-in-a-game.jpg");
     try
     {

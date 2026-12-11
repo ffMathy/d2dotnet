@@ -16,7 +16,7 @@ internal static class Shop
 
     // The heights learned in earlier runs (%LOCALAPPDATA%\D2Dotnet	rade-heights.txt, "npc=height" lines).
     private static readonly string HeightsFile =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "trade-heights.txt");
+        Path.Combine(BotFiles.Folder, "trade-heights.txt");
 
     private static Dictionary<MonsterId, int> LoadHeights()
     {

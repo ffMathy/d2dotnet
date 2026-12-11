@@ -197,7 +197,7 @@ internal sealed class SearchForCainQuest : IQuest
     // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     private static string StonesFile(Bot bot) =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", $"cairn-stones-{bot.Player().Name}{(bot.Act.Difficulty == Difficulty.Normal ? "" : $"-{bot.Act.Difficulty}")}.txt");
+        Path.Combine(BotFiles.Folder, $"cairn-stones-{bot.Player().Name}{(bot.Act.Difficulty == Difficulty.Normal ? "" : $"-{bot.Act.Difficulty}")}.txt");
 
     private static bool StonesOpened(Bot bot) => File.Exists(StonesFile(bot));
 
@@ -604,7 +604,7 @@ internal sealed class QuestRunner(Bot bot)
     private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = LoadTooHard();
 
     private static readonly string TooHardFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "too-hard-to-level.txt");
+        BotFiles.Folder, "too-hard-to-level.txt");
 
     private static HashSet<(AreaId, int)> LoadTooHard()
     {
@@ -1202,7 +1202,7 @@ internal sealed class RespecQuest : IQuest
 
     // One per difficulty (Akara's reset after the Den of Evil is the difficulty's own). Normal's was used.
     private static string Marker(Bot bot) =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet",
+        Path.Combine(BotFiles.Folder,
             bot.Act.Difficulty == Difficulty.Normal ? "respec-used.txt" : $"respec-used-{bot.Act.Difficulty}.txt");
 
     public QuestId Id => QuestId.Act1DenOfEvil;

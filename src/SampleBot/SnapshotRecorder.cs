@@ -29,7 +29,7 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
 
     /// <summary>Where the recordings go.</summary>
     public static string Folder { get; } =
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "D2Dotnet", "recordings");
+        System.IO.Path.Combine(BotFiles.Folder, "recordings");
 
     // A read or an input handed over, with when and on which thread.
     private readonly record struct Entry(long Timestamp, int Thread, string? Read, object? Value, RecordedInput? Input);
