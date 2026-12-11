@@ -184,22 +184,93 @@ public sealed partial class HeartbeatTests
     [Fact]
     public async Task Delay_BeatsToo()
     {
-        var clock = BeatingClock(everyMs: 20);
-        var heartbeat = new CountingHeartbeat();
+        // (On the clock's own time: in real time a loaded test host starves the wait's continuations, which then run
+        // once, late, and beat once; what is pinned is the beat at each BeatEvery of the wait's time.)
+        var time = new TimerCountingTime();
+        var clock = new GameClock(time, options: new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(20) });
+        var heartbeat = new CountingHeartbeat(time);
         using var scope = clock.BeatOn(heartbeat);
         // (The safe point is the calling thread's, taken as the wait begins: the flow beats it wherever it goes on.)
-        await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Test");
-        Assert.True(heartbeat.Beats >= 2, $"{heartbeat.Beats} beats in a 150 ms delay");
+        var delay = clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Test").AsTask();
+        await Drive(time, delay);
+        // A beat after each 20 ms slice but the last (10 ms, too soon after the one at 140 ms for the closing beat).
+        Assert.Equal(7, heartbeat.Beats);
     }
 
     [Fact]
     public async Task Until_BeatsToo()
     {
-        var clock = BeatingClock(everyMs: 20);
-        var heartbeat = new CountingHeartbeat();
+        var time = new TimerCountingTime();
+        var clock = new GameClock(time, options: new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(20) });
+        var heartbeat = new CountingHeartbeat(time);
         using var scope = clock.BeatOn(heartbeat);
-        Assert.False(await clock.UntilAsync(() => false, TimeSpan.FromMilliseconds(150), "Test"));
-        Assert.True(heartbeat.Beats >= 2, $"{heartbeat.Beats} beats in a 150 ms poll");
+        var until = clock.UntilAsync(() => false, TimeSpan.FromMilliseconds(150), "Test").AsTask();
+        await Drive(time, until);
+        Assert.False(await until);
+        // A beat after each 25 ms poll (over BeatEvery apart): at 25, 50, 75, 100, 125 and 150 ms.
+        Assert.Equal(6, heartbeat.Beats);
+    }
+
+    // A fake clock counting the timers armed on it (each wait slice or poll is one), with the last one's due time.
+    // Task.Delay makes its timer unarmed and arms it after (Change): the count is of the arming, so the time is never
+    // moved on before the due time is set.
+    private sealed class TimerCountingTime : FakeTimeProvider
+    {
+        private int _armed;
+        private long _dueTicks;
+
+        public int Armed => Volatile.Read(ref _armed);
+
+        public TimeSpan Due => TimeSpan.FromTicks(Interlocked.Read(ref _dueTicks));
+
+        private void Arm(TimeSpan dueTime)
+        {
+            Interlocked.Exchange(ref _dueTicks, dueTime.Ticks);
+            Interlocked.Increment(ref _armed);
+        }
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = new CountedTimer(base.CreateTimer(callback, state, dueTime, period), this);
+            if (dueTime != Timeout.InfiniteTimeSpan)
+                Arm(dueTime);
+            return timer;
+        }
+
+        private sealed class CountedTimer(ITimer timer, TimerCountingTime time) : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                var changed = timer.Change(dueTime, period);
+                if (dueTime != Timeout.InfiniteTimeSpan)
+                    time.Arm(dueTime);
+                return changed;
+            }
+
+            public void Dispose() => timer.Dispose();
+
+            public ValueTask DisposeAsync() => timer.DisposeAsync();
+        }
+    }
+
+    // Moves the fake time on to each timer the wait arms in turn, the next once the wait has gone on from the last:
+    // its next timer armed, or the wait over.
+    private static async Task Drive(TimerCountingTime time, Task wait)
+    {
+        var took = Stopwatch.StartNew();
+        while (!wait.IsCompleted)
+        {
+            var armed = time.Armed;
+            time.Advance(time.Due);
+            var spin = new SpinWait();
+            while (!wait.IsCompleted && time.Armed == armed)
+            {
+                Assert.True(took.Elapsed < TimeSpan.FromSeconds(30), "The wait did not go on after its timer.");
+                spin.SpinOnce();
+            }
+        }
+
+        await wait;
     }
 
     [Fact]
