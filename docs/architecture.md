@@ -2194,6 +2194,39 @@ flowchart TB
     `PotionDrinker` (3992-4174 and `InventoryPanel.Drink` merged: one potion path), `TopUpMana` and `DrinkSpecial`.
     *Working:* the golden decisions are equal. *Verify:* live: potions mid-fight, a rejuvenation, an antidote, a
     retreat at 70% with an act boss; a screenshot of each.
+    *Done.* The old tree (`DrinkByTheOldTree`) and the shadow (`Bot.SurvivalShadow.cs`) are gone. `DrinkIfNeeded` keeps
+    its repair and mercenary parts and calls `SurvivalCheck.Check` (the ~12 call sites unchanged). In
+    `D2Dotnet.Automation.Survival`: `SurvivalCheck` evaluates the policy and does what the tree did around its decisions,
+    verbatim, with the same log lines: the life seen (`VitalsHistory`, the old `_lifeSeen`, also read by the Diablo
+    fight; nothing added while gold farming dry, as before), the big blow's line and proof, the states line (when the
+    tree would have reached it: past the ways out and the one-potion-a-second gate), each drink, the wait for mana, and
+    `LowLifeException`/`NeedTownException` thrown with the decision's reason; the potion asked for marks its time
+    (`Need`), a way out's rejuvenation clears the life seen, a flight from a fast fall marks its minute. `PotionDrinker` is
+    the one potion path: `DrinkFromBelt` (the column's key), `DrinkFromInventory` (`InventoryPanel.Drink` merged; that
+    stays as a forwarder), `Drink` (belt else inventory: `DrinkRejuvenation` and `DrinkSpecial` merged), and the times of
+    the last potions (`_lastPotion`, `_lastHealing`, `_lifeAtHealing`, `_lastMana`, `_lastRejuvenation`, `_lastAntidote`,
+    `_lastThawing`, `_lastFleeToTown`, out of `Bot`). `TopUpMana` stays on `Bot` (it fights and calls `DrinkIfNeeded`,
+    not moved) and drinks through the drinker. What the check still reads through the bot (the context's read, the
+    player, the enemies, a big blow's surroundings and proof) is the seam `Migration.ILegacySurvival`, implemented in
+    `Bot.SurvivalCheck.cs`. `LowLife` and `NeedTown` are now aliases of the library's `LowLifeException` and
+    `NeedTownException` (section 7.2, derived from `AutomationInterruptedException`; every catch of the SampleBot
+    filters `BotStopped` or names them, so none catches differently). `Bot.DangerousCurses` forwards to the policy's
+    table; `FleeWithoutPotions` went (the policy holds it). Departures, and why: a drink the policy chose that cannot be
+    drunk after all (the potion gone between the read and the drink, which the old tree answered by going on down its
+    branches) is decided again on a new read, up to three times, and a potion's time is marked only once it is acted on,
+    so the second decision sees the times the old tree's later branches saw; the log lines go through `[LoggerMessage]`
+    in the same words. `SurvivalSwitchGoldenTests` (the shadow test turned round) run the check over every recorded
+    moment at the same lives, manas and modes: the policy's decisions are the 1,496 pinned at stage 24 (unchanged
+    `Golden/Survival.txt`), and at every one the check acted on exactly that decision: the belt key of the potion's
+    column, or a right click in the inventory, or the interrupt with the decision's reason (1,496 of 1,496, about 3.5
+    min); `VitalsHistoryTests` pin the history. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run through fights (Act 1-2, then an act boss): potions drunk mid-fight from the
+    belt ("Life N%, mana M%: drinking from belt column C.") and from the inventory with a full belt; a rejuvenation as a
+    way out ("a rejuvenation potion (...)"); an antidote at Andariel or a poisoned spider ("poisoned: drinking an
+    antidote."); the retreat at 70% with an act boss through her standing portal (NeedTown "with a boss near"); a forced
+    low life leaving the game (LowLife, same message as before); a Sorceress's wait for mana; `TopUpMana` before
+    Mephisto's moat; a screenshot of each, the potion seen used in the belt, and the Idle and Slow lines unchanged against
+    the baseline (no new "DrinkIfNeeded" or "InventoryPanel.Drink" wait).
 
 26. **Session and death.** `GameSessionManager` (GameSession.cs) with **one** `NewGameAsync` path and
     `IGameLifecycleHandler`s (corpse pickup before leaving and after entering, rebinding) replacing the six direct
