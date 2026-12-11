@@ -17,6 +17,10 @@ using D2Dotnet.Files;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 
 [assembly: SupportedOSPlatform("windows")]
 
@@ -36,6 +40,37 @@ var recording = args.Contains("--record");
 args = [.. args.Where(a => a is not ("--plan" or "--check-input" or "--spend-points" or "--probe-trade" or "--new-game" or "--screenshot" or "--town" or "--walls" or "--trail" or "--quest-log" or "--record" or "--test-character-selection"))];
 var installPath = args.Length > 0 ? args[0] : @"C:\Program Files (x86)\Diablo II Resurrected";
 using var game = GameInstall.Open(installPath);
+
+// The composition root (docs/architecture.md, stage 14): the process singletons in one ServiceCollection. The
+// reporter, the input counts and the event bus are the instances Bot's static members forward to (BotDiagnostics), the
+// stores those of BotStores; the game's process, reader, window and input and the bot itself join below, once the game
+// is attached and entered, and the provider is built there. AddD2Automation adds (TryAdd) only what is not registered.
+var services = new ServiceCollection()
+    .AddSingleton(game)
+    .AddSingleton(game.Data)
+    .AddSingleton(game.Maps)
+    .AddSingleton(BotDiagnostics.Reporter)
+    .AddSingleton<IActivityReporter>(BotDiagnostics.Reporter)
+    .AddSingleton(BotDiagnostics.Inputs)
+    .AddSingleton(BotDiagnostics.Events)
+    .AddSingleton<IAutomationEvents>(BotDiagnostics.Events)
+    .AddSingleton(BotStores.Folder)
+    .AddSingleton(BotStores.Waypoints)
+    .AddSingleton(BotStores.Clicks)
+    .AddSingleton(BotStores.Sockets)
+    .AddSingleton(BotStores.Corpse)
+    .AddSingleton(BotStores.ChosenDifficulty)
+    .AddSingleton(BotStores.UiCalibration)
+    .AddSingleton(BotStores.QuestProgress)
+    .AddSingleton(BotStores.TooHardToLevel)
+    .AddSingleton(BotStores.Offsets)
+    .AddD2Automation();
+// The overlay shows each line logged but the screenshots' (Bot.Log publishes them; it called Overlay.Add before).
+using var overlayLog = BotDiagnostics.Events.Subscribe<LogWritten>(e =>
+{
+    if (!e.Message.StartsWith("Screenshot:", StringComparison.Ordinal))
+        Overlay.Add(e.Message);
+});
 StashPanel.LoadSlots(game.Files.ReadFile("data/global/ui/layouts/bankexpansionlayouthd.json"));
 
 if (Environment.GetEnvironmentVariable("D2_LAYOUT") is { Length: > 0 } layoutName)
@@ -364,12 +399,24 @@ if (reader.IsOnline() || !SavedCharacters.IsOffline(reader.ReadMainPlayer()?.Nam
     return 1;
 }
 
-var window = GameWindow.Of(process.ProcessId);
-IGameInput input = InputTo(window);
-if (recorder is not null)
-    input = new RecordedGameInput(input, recorder);
-var bot = new Bot(reader, game.Data, game.Maps, window, input);
-var quests = new QuestRunner(bot);
+// The game's process and reader, its window and the input to it, the bot and its quests: singletons of the provider.
+// (The bots above, for the title screen and the character selection, stay their own, each with a window of its own.)
+services
+    .AddSingleton(process)
+    .AddSingleton(reader)
+    .AddSingleton(_ => GameWindow.Of(process.ProcessId))
+    .AddSingleton(sp =>
+    {
+        IGameInput sent = InputTo(sp.GetRequiredService<GameWindow>());
+        return recorder is null ? sent : new RecordedGameInput(sent, recorder);
+    })
+    .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
+        sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>()))
+    .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()));
+using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+var window = provider.GetRequiredService<GameWindow>();
+var bot = provider.GetRequiredService<Bot>();
+var quests = provider.GetRequiredService<QuestRunner>();
 bot.StartWatchdog();
 bot.StartHangProbe();
 bot.StartIdleLog();
@@ -1808,6 +1855,15 @@ if (planOnly)
 Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background and unfocused, and you keep the mouse.");
 
 Thread.Sleep(3000);
+
+// D2_HANG=<seconds>: the bot stands that long sending and logging nothing, as a hang would, to prove the watchdog (after
+// 45 s), the hang probe (5 s without input among monsters, out of town) and the idle log still fire (stage 14's check
+// of the reporter and the input counts behind them). Debug only; she then plays on as usual.
+if (Environment.GetEnvironmentVariable("D2_HANG") is { Length: > 0 } hangFor && int.TryParse(hangFor, out var hangSeconds))
+{
+    Bot.Step = $"a hang provoked for {hangSeconds} s (D2_HANG)";
+    Thread.Sleep(TimeSpan.FromSeconds(hangSeconds));
+}
 
 try
 {

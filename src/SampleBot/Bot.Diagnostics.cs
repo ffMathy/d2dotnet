@@ -43,64 +43,35 @@ internal sealed partial class Bot
 
     public static void Log(string message)
     {
-        _lastLog = DateTime.UtcNow;
-        if (!message.StartsWith("Screenshot:", StringComparison.Ordinal))
-            Overlay.Add(message);
+        // (Stage 14: the time of the line is the reporter's, the overlay takes the line from the event bus.)
+        BotDiagnostics.Reporter.Logged();
+        BotDiagnostics.Events.Publish(new D2Dotnet.Automation.Diagnostics.LogWritten(message));
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
     }
 
-    private static DateTime _lastLog = DateTime.UtcNow;
+    // (A forwarder to the reporter from stage 14 until stage 69, as the members below.)
+    private static DateTime _lastLog
+    {
+        get => BotDiagnostics.Reporter.LastLogAt;
+        set => BotDiagnostics.Reporter.LastLogAt = value;
+    }
 
     /// <summary>What the bot is doing now, for the watchdog (see <see cref="StartWatchdog"/>).</summary>
-    public static string Step { get; set; } = "starting";
-
-    // Why she does what she does now: reasons nested as the work goes (the quest, a town trip in it, a chore in that).
-    private static readonly List<string> Reasons = [];
+    public static string Step
+    {
+        get => BotDiagnostics.Reporter.Step;
+        set => BotDiagnostics.Reporter.Step = value;
+    }
 
     /// <summary>Why she does what she does now: the innermost reason, and the outermost (the quest) when it is another.</summary>
-    public static string Why
-    {
-        get
-        {
-            lock (Reasons)
-                return Reasons.Count switch
-                {
-                    0 => "",
-                    1 => Reasons[0],
-                    _ => $"{Reasons[^1]}  ·  {Reasons[0]}",
-                };
-        }
-    }
+    public static string Why => BotDiagnostics.Reporter.Why;
 
     /// <summary>A reason for what follows, until the returned scope is disposed (see <see cref="Why"/>).</summary>
-    public static IDisposable Because(string why)
-    {
-        lock (Reasons)
-            Reasons.Add(why);
-        return new Reason(why);
-    }
-
-    private sealed class Reason(string why) : IDisposable
-    {
-        private bool _done;
-
-        public void Dispose()
-        {
-            if (_done)
-                return;
-            _done = true;
-            lock (Reasons)
-            {
-                var at = Reasons.LastIndexOf(why);
-                if (at >= 0)
-                    Reasons.RemoveRange(at, Reasons.Count - at);
-            }
-        }
-    }
+    public static IDisposable Because(string why) => BotDiagnostics.Reporter.Because(why);
 
     /// <summary>Inputs sent to the game so far, and when the last went (for the idle log: busy, or ignored).</summary>
-    public static int InputCount;
-    public static DateTime LastInputAt;
+    public static int InputCount => BotDiagnostics.Inputs.Count;
+    public static DateTime LastInputAt => BotDiagnostics.Inputs.LastAt;
 
     /// <summary>
     /// Logs, with a screenshot, when nothing was logged for <paramref name="seconds"/>: the step the bot is in and the
@@ -131,7 +102,11 @@ internal sealed partial class Bot
     private Timer? _watchdog;
 
     /// <summary>Where in the walk or the potion checks the bot is (for the hang probe: the step alone did not say).</summary>
-    public static string Where { get; set; } = "";
+    public static string Where
+    {
+        get => BotDiagnostics.Reporter.Where;
+        set => BotDiagnostics.Reporter.Where = value;
+    }
 
     /// <summary>
     /// Logs where the bot is when no input went out for 5 s with monsters within 12, out of town: she stood 24 s among

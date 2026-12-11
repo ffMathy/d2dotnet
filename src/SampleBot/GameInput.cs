@@ -209,8 +209,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     {
         var step = Bot.Step;
         Bot.Step = $"{step} (input at {aim})";
-        Bot.InputCount++;
-        Bot.LastInputAt = DateTime.UtcNow;
+        BotDiagnostics.Inputs.Record();
         _acting = aim;
         // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
         // reading the cursor again then. The hook gives the real cursor back when the bot stops.

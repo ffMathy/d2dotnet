@@ -24,6 +24,11 @@
     </ItemGroup>
 
     <ItemGroup>
+      <!-- The composition root (Program.cs, stage 14 of docs/architecture.md). -->
+      <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\D2Dotnet\D2Dotnet.csproj" />
       <ProjectReference Include="..\D2Dotnet.Automation\D2Dotnet.Automation.csproj" />
       <ProjectReference Include="..\D2Dotnet.Automation.Windows\D2Dotnet.Automation.Windows.csproj" />

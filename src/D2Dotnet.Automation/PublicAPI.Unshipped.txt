@@ -1,4 +1,63 @@
 #nullable enable
+D2Dotnet.Automation.Diagnostics.ActivityReporter
+D2Dotnet.Automation.Diagnostics.ActivityReporter.ActivityReporter(System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Because(string! reason) -> System.IDisposable!
+D2Dotnet.Automation.Diagnostics.ActivityReporter.LastLogAt.get -> System.DateTime
+D2Dotnet.Automation.Diagnostics.ActivityReporter.LastLogAt.set -> void
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Logged() -> void
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Reasons.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Step.get -> string!
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Step.set -> void
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Where.get -> string!
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Where.set -> void
+D2Dotnet.Automation.Diagnostics.ActivityReporter.Why.get -> string!
+D2Dotnet.Automation.Diagnostics.AutomationEvent
+abstract D2Dotnet.Automation.Diagnostics.AutomationEvent.<Clone>$() -> D2Dotnet.Automation.Diagnostics.AutomationEvent!
+D2Dotnet.Automation.Diagnostics.AutomationEvent.AutomationEvent() -> void
+D2Dotnet.Automation.Diagnostics.AutomationEvent.AutomationEvent(D2Dotnet.Automation.Diagnostics.AutomationEvent! original) -> void
+virtual D2Dotnet.Automation.Diagnostics.AutomationEvent.EqualityContract.get -> System.Type!
+virtual D2Dotnet.Automation.Diagnostics.AutomationEvent.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+override D2Dotnet.Automation.Diagnostics.AutomationEvent.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.AutomationEvent.GetHashCode() -> int
+virtual D2Dotnet.Automation.Diagnostics.AutomationEvent.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override D2Dotnet.Automation.Diagnostics.AutomationEvent.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.AutomationEvent.operator !=(D2Dotnet.Automation.Diagnostics.AutomationEvent? left, D2Dotnet.Automation.Diagnostics.AutomationEvent? right) -> bool
+static D2Dotnet.Automation.Diagnostics.AutomationEvent.operator ==(D2Dotnet.Automation.Diagnostics.AutomationEvent? left, D2Dotnet.Automation.Diagnostics.AutomationEvent? right) -> bool
+D2Dotnet.Automation.Diagnostics.AutomationEventBus
+D2Dotnet.Automation.Diagnostics.AutomationEventBus.AutomationEventBus() -> void
+D2Dotnet.Automation.Diagnostics.AutomationEventBus.Publish<TEvent>(TEvent! e) -> void
+D2Dotnet.Automation.Diagnostics.AutomationEventBus.Subscribe<TEvent>(System.Action<TEvent!>! handler) -> System.IDisposable!
+D2Dotnet.Automation.Diagnostics.IActivityReporter
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Because(string! reason) -> System.IDisposable!
+D2Dotnet.Automation.Diagnostics.IActivityReporter.LastLogAt.get -> System.DateTime
+D2Dotnet.Automation.Diagnostics.IActivityReporter.LastLogAt.set -> void
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Logged() -> void
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Reasons.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Step.get -> string!
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Step.set -> void
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Where.get -> string!
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Where.set -> void
+D2Dotnet.Automation.Diagnostics.IActivityReporter.Why.get -> string!
+D2Dotnet.Automation.Diagnostics.IAutomationEvents
+D2Dotnet.Automation.Diagnostics.IAutomationEvents.Publish<TEvent>(TEvent! e) -> void
+D2Dotnet.Automation.Diagnostics.IAutomationEvents.Subscribe<TEvent>(System.Action<TEvent!>! handler) -> System.IDisposable!
+D2Dotnet.Automation.Diagnostics.InputStats
+D2Dotnet.Automation.Diagnostics.InputStats.Count.get -> int
+D2Dotnet.Automation.Diagnostics.InputStats.InputStats(System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.Diagnostics.InputStats.LastAt.get -> System.DateTime
+D2Dotnet.Automation.Diagnostics.InputStats.Record() -> void
+D2Dotnet.Automation.Diagnostics.LogWritten
+override D2Dotnet.Automation.Diagnostics.LogWritten.<Clone>$() -> D2Dotnet.Automation.Diagnostics.LogWritten!
+D2Dotnet.Automation.Diagnostics.LogWritten.Deconstruct(out string! Message) -> void
+D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Automation.Diagnostics.LogWritten? other) -> bool
+override D2Dotnet.Automation.Diagnostics.LogWritten.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.LogWritten.GetHashCode() -> int
+D2Dotnet.Automation.Diagnostics.LogWritten.LogWritten(string! Message) -> void
+D2Dotnet.Automation.Diagnostics.LogWritten.Message.get -> string!
+D2Dotnet.Automation.Diagnostics.LogWritten.Message.init -> void
+override D2Dotnet.Automation.Diagnostics.LogWritten.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.LogWritten.operator !=(D2Dotnet.Automation.Diagnostics.LogWritten? left, D2Dotnet.Automation.Diagnostics.LogWritten? right) -> bool
+static D2Dotnet.Automation.Diagnostics.LogWritten.operator ==(D2Dotnet.Automation.Diagnostics.LogWritten? left, D2Dotnet.Automation.Diagnostics.LogWritten? right) -> bool
 D2Dotnet.Automation.Persistence.AreaDifficultyFileStore
 D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.AreaDifficultyFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
 D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.Load() -> System.Collections.Generic.IReadOnlyCollection<(D2Dotnet.AreaId Area, int Level)>!
@@ -17,9 +76,11 @@ D2Dotnet.Automation.Persistence.CorpseFileStore.RememberGear(string! gear) -> vo
 D2Dotnet.Automation.Persistence.CorpseFileStore.RememberedGear() -> string!
 D2Dotnet.Automation.Persistence.DataFolder
 D2Dotnet.Automation.Persistence.DataFolder.DataFolder(string! path) -> void
+static D2Dotnet.Automation.Persistence.DataFolder.DefaultPath() -> string!
 D2Dotnet.Automation.Persistence.DataFolder.Path.get -> string!
 D2Dotnet.Automation.Persistence.DataFolder.PathOf(D2Dotnet.Automation.Persistence.StoreKey key, string! extension) -> string!
 D2Dotnet.Automation.Persistence.DataFolder.PathOf(string! fileName) -> string!
+const D2Dotnet.Automation.Persistence.DataFolder.Variable = "D2DOTNET_DATA" -> string!
 D2Dotnet.Automation.Persistence.GameOffsetsFileStore
 D2Dotnet.Automation.Persistence.GameOffsetsFileStore.GameOffsetsFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
 D2Dotnet.Automation.Persistence.GameOffsetsFileStore.Load(uint build) -> D2Dotnet.Memory.GameOffsets?
@@ -86,9 +147,17 @@ D2Dotnet.Automation.Persistence.StoreKey.Character.get -> string?
 D2Dotnet.Automation.Persistence.StoreKey.Difficulty.get -> D2Dotnet.Difficulty
 D2Dotnet.Automation.Persistence.StoreKey.Equals(D2Dotnet.Automation.Persistence.StoreKey other) -> bool
 D2Dotnet.Automation.Persistence.StoreKey.FileStem.get -> string!
+static D2Dotnet.Automation.Persistence.StoreKey.ForCharacter(string! name, string! character) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.ForCharacterDifficulty(string! name, string! character, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.ForDifficulty(string! name, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.ForProcess(string! name) -> D2Dotnet.Automation.Persistence.StoreKey
+override D2Dotnet.Automation.Persistence.StoreKey.GetHashCode() -> int
 D2Dotnet.Automation.Persistence.StoreKey.Name.get -> string!
 D2Dotnet.Automation.Persistence.StoreKey.Scope.get -> D2Dotnet.Automation.Persistence.StoreScope
 D2Dotnet.Automation.Persistence.StoreKey.StoreKey() -> void
+override D2Dotnet.Automation.Persistence.StoreKey.ToString() -> string!
+static D2Dotnet.Automation.Persistence.StoreKey.operator !=(D2Dotnet.Automation.Persistence.StoreKey left, D2Dotnet.Automation.Persistence.StoreKey right) -> bool
+static D2Dotnet.Automation.Persistence.StoreKey.operator ==(D2Dotnet.Automation.Persistence.StoreKey left, D2Dotnet.Automation.Persistence.StoreKey right) -> bool
 D2Dotnet.Automation.Persistence.StoreScope
 D2Dotnet.Automation.Persistence.StoreScope.Character = 2 -> D2Dotnet.Automation.Persistence.StoreScope
 D2Dotnet.Automation.Persistence.StoreScope.CharacterDifficulty = 3 -> D2Dotnet.Automation.Persistence.StoreScope
@@ -97,6 +166,7 @@ D2Dotnet.Automation.Persistence.StoreScope.Process = 0 -> D2Dotnet.Automation.Pe
 D2Dotnet.Automation.Persistence.UiCalibration
 D2Dotnet.Automation.Persistence.UiCalibration.Deconstruct(out int ScaleIndex, out int InsideX, out int InsideY) -> void
 D2Dotnet.Automation.Persistence.UiCalibration.Equals(D2Dotnet.Automation.Persistence.UiCalibration other) -> bool
+override D2Dotnet.Automation.Persistence.UiCalibration.GetHashCode() -> int
 D2Dotnet.Automation.Persistence.UiCalibration.InsideX.get -> int
 D2Dotnet.Automation.Persistence.UiCalibration.InsideX.init -> void
 D2Dotnet.Automation.Persistence.UiCalibration.InsideY.get -> int
@@ -105,6 +175,8 @@ D2Dotnet.Automation.Persistence.UiCalibration.ScaleIndex.get -> int
 D2Dotnet.Automation.Persistence.UiCalibration.ScaleIndex.init -> void
 D2Dotnet.Automation.Persistence.UiCalibration.UiCalibration() -> void
 D2Dotnet.Automation.Persistence.UiCalibration.UiCalibration(int ScaleIndex, int InsideX, int InsideY) -> void
+static D2Dotnet.Automation.Persistence.UiCalibration.operator !=(D2Dotnet.Automation.Persistence.UiCalibration left, D2Dotnet.Automation.Persistence.UiCalibration right) -> bool
+static D2Dotnet.Automation.Persistence.UiCalibration.operator ==(D2Dotnet.Automation.Persistence.UiCalibration left, D2Dotnet.Automation.Persistence.UiCalibration right) -> bool
 D2Dotnet.Automation.Persistence.UiCalibrationFileStore
 D2Dotnet.Automation.Persistence.UiCalibrationFileStore.Load(int width, int height) -> D2Dotnet.Automation.Persistence.UiCalibration
 D2Dotnet.Automation.Persistence.UiCalibrationFileStore.Save(int width, int height, D2Dotnet.Automation.Persistence.UiCalibration calibration) -> void
@@ -113,19 +185,7 @@ D2Dotnet.Automation.Persistence.WaypointFileStore
 D2Dotnet.Automation.Persistence.WaypointFileStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
 D2Dotnet.Automation.Persistence.WaypointFileStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.AreaId>! areas) -> void
 D2Dotnet.Automation.Persistence.WaypointFileStore.WaypointFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
-const D2Dotnet.Automation.Persistence.DataFolder.Variable = "D2DOTNET_DATA" -> string!
-override D2Dotnet.Automation.Persistence.StoreKey.GetHashCode() -> int
-override D2Dotnet.Automation.Persistence.StoreKey.ToString() -> string!
-override D2Dotnet.Automation.Persistence.UiCalibration.GetHashCode() -> int
-static D2Dotnet.Automation.Persistence.DataFolder.DefaultPath() -> string!
-static D2Dotnet.Automation.Persistence.StoreKey.ForCharacter(string! name, string! character) -> D2Dotnet.Automation.Persistence.StoreKey
-static D2Dotnet.Automation.Persistence.StoreKey.ForCharacterDifficulty(string! name, string! character, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Persistence.StoreKey
-static D2Dotnet.Automation.Persistence.StoreKey.ForDifficulty(string! name, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Persistence.StoreKey
-static D2Dotnet.Automation.Persistence.StoreKey.ForProcess(string! name) -> D2Dotnet.Automation.Persistence.StoreKey
-static D2Dotnet.Automation.Persistence.StoreKey.operator !=(D2Dotnet.Automation.Persistence.StoreKey left, D2Dotnet.Automation.Persistence.StoreKey right) -> bool
-static D2Dotnet.Automation.Persistence.StoreKey.operator ==(D2Dotnet.Automation.Persistence.StoreKey left, D2Dotnet.Automation.Persistence.StoreKey right) -> bool
-static D2Dotnet.Automation.Persistence.UiCalibration.operator !=(D2Dotnet.Automation.Persistence.UiCalibration left, D2Dotnet.Automation.Persistence.UiCalibration right) -> bool
-static D2Dotnet.Automation.Persistence.UiCalibration.operator ==(D2Dotnet.Automation.Persistence.UiCalibration left, D2Dotnet.Automation.Persistence.UiCalibration right) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
 ~override D2Dotnet.Automation.Persistence.StoreKey.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Persistence.UiCalibration.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string

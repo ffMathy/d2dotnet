@@ -1,1 +1,3 @@
 #nullable enable
+D2Dotnet.Extensions.DependencyInjection.AutomationServiceCollectionExtensions
+static D2Dotnet.Extensions.DependencyInjection.AutomationServiceCollectionExtensions.AddD2Automation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

@@ -1,0 +1,43 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace D2Dotnet.Extensions.DependencyInjection;
+
+/// <summary>
+/// Registers D2Dotnet.Automation (docs/architecture.md, section 3.1). Everything is added with <c>TryAdd</c>, so what a
+/// bot registered first (its own store, its own reporter) is kept. So far: the process singletons of stage 14 (the
+/// clock, the reporter, the input counts, the event bus) and the persistent stores of stage 13; the layers join as
+/// they move into the library.
+/// </summary>
+public static class AutomationServiceCollectionExtensions
+{
+    /// <summary>Adds the automation's services not registered yet.</summary>
+    public static IServiceCollection AddD2Automation(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // Diagnostics: one each for the process.
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ActivityReporter>();
+        services.TryAddSingleton<IActivityReporter>(sp => sp.GetRequiredService<ActivityReporter>());
+        services.TryAddSingleton<InputStats>();
+        services.TryAddSingleton<AutomationEventBus>();
+        services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
+
+        // Persistence: the files of what the bot learns, in %LOCALAPPDATA%\D2Dotnet (or D2DOTNET_DATA).
+        services.TryAddSingleton(_ => new DataFolder(DataFolder.DefaultPath()));
+        services.TryAddSingleton<IWaypointStore, WaypointFileStore>();
+        services.TryAddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>()));
+        services.TryAddSingleton<ISocketCountStore, SocketCountFileStore>();
+        services.TryAddSingleton<ICorpseStore, CorpseFileStore>();
+        services.TryAddSingleton<IChosenDifficultyStore, ChosenDifficultyFileStore>();
+        services.TryAddSingleton<IUiCalibrationStore, UiCalibrationFileStore>();
+        services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
+        services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();
+        services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
+        return services;
+    }
+}
