@@ -45,7 +45,7 @@ internal sealed partial class Bot
                     continue;
                 }
 
-                var town = data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Healers.ContainsKey);
+                var town = data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Areas.IsTown);
                 Log($"{here} -> {town} by waypoint (on to {area}, in {targetAct}).");
                 if (!UseWaypoint(town))
                     throw new BotStopped($"The waypoint did not take her to {town}.");
@@ -569,7 +569,7 @@ internal sealed partial class Bot
     }
 
     /// <summary>The act's town.</summary>
-    public AreaId Town => Act.Levels.First(l => Healers.ContainsKey(l.Id)).Id;
+    public AreaId Town => Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <summary>Runs back to the act's town without fighting (low life and nothing to drink), and heals there.</summary>
     /// <summary>

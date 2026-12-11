@@ -550,7 +550,7 @@ internal sealed class QuestRunner(Bot bot)
         var player = bot.Player();
         var elsewhere = bot.Data.Levels
             .Where(l => l.Act != bot.Act.Act && l.Act is { } act && bot.HasBeenInAct(act) && bot.HasWaypoint(player, l.Id)
-                        && !Bot.Healers.ContainsKey(l.Id) && !NotForLevelling.Contains(l.Id))
+                        && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id))
             .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
             .OrderBy(l => l.Monsters)
@@ -588,7 +588,7 @@ internal sealed class QuestRunner(Bot bot)
         var below = tooHard.Select(Monsters).Where(m => m > 0).DefaultIfEmpty(characterLevel).Min();
         var player = bot.Player();
         return bot.Data.Levels
-            .Where(l => bot.HasBeenInAct(l.Act) && bot.HasWaypoint(player, l.Id) && !Bot.Healers.ContainsKey(l.Id)
+            .Where(l => bot.HasBeenInAct(l.Act) && bot.HasWaypoint(player, l.Id) && !l.Id.IsTown()
                         && !NotForLevelling.Contains(l.Id) && !_tooHardToLevel.Contains((l.Id, characterLevel)))
             .Select(l => (l.Id, Monsters: Monsters(l.Id)))
             .Where(l => l.Monsters > 0 && l.Monsters < below)

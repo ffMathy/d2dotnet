@@ -223,10 +223,10 @@ internal sealed partial class Bot
             Log($"Big blow: life {high}% -> {life}% within 2 s; states [{string.Join(", ", player.States)}]; {Surroundings(player.Position)}");
             Proof("big blow");
         }
-        if ((_retreating && (life < leaveBelow || fallingFast && life < 60)) && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any()
+        if ((_retreating && (life < leaveBelow || fallingFast && life < 60)) && !player.Area.IsTown() && Enemies(player.Position, 15).Any()
             && Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town"))
             return;
-        if (_retreating && life < leaveBelow && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).Any())
+        if (_retreating && life < leaveBelow && !player.Area.IsTown() && Enemies(player.Position, 15).Any())
             throw new LowLife($"Life is at {life}% on the way to town.");
         // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
         // her from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
@@ -239,7 +239,7 @@ internal sealed partial class Bot
             return;
         if (nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < 60 && nearBosses.Count > 0))
             throw new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal.");
-        if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
+        if (!_retreating && !player.Area.IsTown() && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {
             var crowd = about.Count(m => player.Position.DistanceTo(m.Position) <= 10) >= 5;
             var bossClose = about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion && player.Position.DistanceTo(m.Position) <= 5);
@@ -291,7 +291,7 @@ internal sealed partial class Bot
         }
 
         // One potion a second at most (the leaving above is checked every time). None in town: the healer heals.
-        if (DateTime.UtcNow - _lastPotion < TimeSpan.FromSeconds(1) || Healers.ContainsKey(player.Area))
+        if (DateTime.UtcNow - _lastPotion < TimeSpan.FromSeconds(1) || player.Area.IsTown())
             return;
 
         // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
@@ -358,7 +358,7 @@ internal sealed partial class Bot
         // Out of mana with nothing to drink for it: a caster cannot fight. With no monster near, mana comes back on its
         // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-            && mana < 5 && !_retreating && !Healers.ContainsKey(player.Area) && player.Class == CharacterClass.Sorceress
+            && mana < 5 && !_retreating && !player.Area.IsTown() && player.Class == CharacterClass.Sorceress
             // (One in the inventory is drunk below instead.)
             && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
         {
@@ -401,7 +401,7 @@ internal sealed partial class Bot
         if (potion is null)
         {
             // In town there is nothing to flee: the healer is the way out.
-            if (life < LeaveBelow && !_retreating && !Healers.ContainsKey(player.Area))
+            if (life < LeaveBelow && !_retreating && !player.Area.IsTown())
                 throw new LowLife($"Life is at {life}% and the belt has no healing potion left.");
             return;
         }

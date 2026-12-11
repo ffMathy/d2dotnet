@@ -277,7 +277,7 @@ internal sealed partial class Bot
         var player = Player();
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying.)
-        if (_usingObject || _retreating || Healers.ContainsKey(player.Area) || Enemies(player.Position, 8).Any())
+        if (_usingObject || _retreating || player.Area.IsTown() || Enemies(player.Position, 8).Any())
             return;
         var chests = !shrinesOnly && !Enemies(player.Position, 15).Any();
         var life = player.LifePercent ?? 100;

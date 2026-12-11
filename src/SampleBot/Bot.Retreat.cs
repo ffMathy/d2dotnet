@@ -53,7 +53,7 @@ internal sealed partial class Bot
     // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
     private void GoRepairWhenBroken(MainPlayer player)
     {
-        if (DateTime.UtcNow < _nextBrokenCheck || _retreating || Healers.ContainsKey(player.Area) || TownPortals() == 0)
+        if (DateTime.UtcNow < _nextBrokenCheck || _retreating || player.Area.IsTown() || TownPortals() == 0)
             return;
         _nextBrokenCheck = DateTime.UtcNow.AddSeconds(10);
         if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
@@ -76,7 +76,7 @@ internal sealed partial class Bot
 
     private void FleeWithoutPotions(MainPlayer player)
     {
-        if (_retreating || Healers.ContainsKey(player.Area))
+        if (_retreating || player.Area.IsTown())
             return;
         var life = player.LifePercent ?? 100;
         var mana = player.ManaPercent ?? 100;
@@ -101,7 +101,7 @@ internal sealed partial class Bot
         var twice = _lastRetreat is { } last && last.Area == leaving && DateTime.UtcNow - last.At < TimeSpan.FromMinutes(3);
         _lastRetreat = (leaving, DateTime.UtcNow);
         // (Not an act boss's level: going back and forth through a portal there is the way to wear the boss down.)
-        if (twice && !Healers.ContainsKey(leaving) && !HitAndRun.Contains(leaving))
+        if (twice && !leaving.IsTown() && !HitAndRun.Contains(leaving))
         {
             _avoided[leaving] = DateTime.UtcNow.AddMinutes(10);
             Log($"{leaving}: retreating from it twice in a row; avoiding it for ten minutes.");

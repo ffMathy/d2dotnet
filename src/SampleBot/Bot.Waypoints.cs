@@ -31,7 +31,7 @@ internal sealed partial class Bot
     public bool ActivateWaypoint(bool force)
     {
         var player = Player();
-        if (force && !Healers.ContainsKey(player.Area) && data.Levels.Find(player.Area) is { Waypoint: < 255 } && PresetWaypoint() is { } at)
+        if (force && !player.Area.IsTown() && data.Levels.Find(player.Area) is { Waypoint: < 255 } && PresetWaypoint() is { } at)
         {
             Log($"Activating the {player.Area} waypoint.");
             WalkTo(GridHere(), at, arriveWithin: 6, fight: true);
@@ -53,7 +53,7 @@ internal sealed partial class Bot
 
     private void ActivateWaypointHereOnce(MainPlayer player)
     {
-        if (_retreating || Healers.ContainsKey(player.Area) || HasWaypoint(player, player.Area)
+        if (_retreating || player.Area.IsTown() || HasWaypoint(player, player.Area)
             || data.Levels.Find(player.Area) is not { Waypoint: < 255 } || PresetWaypoint() is not { } spot)
             return;
         Log($"Activating the {player.Area} waypoint.");
@@ -105,7 +105,7 @@ internal sealed partial class Bot
 
     /// <summary>True when the character has the waypoint: in memory's list, or activated or used by the bot before.</summary>
     public bool HasWaypoint(MainPlayer player, AreaId area) =>
-        Healers.ContainsKey(area) || player.AvailableWaypoints.Contains(area) || KnownWaypoints(player).Contains(area);
+        area.IsTown() || player.AvailableWaypoints.Contains(area) || KnownWaypoints(player).Contains(area);
 
     /// <summary>
     /// True once she has been in the act: she stands in it or a later one, or the bot has a waypoint of it on record
@@ -116,12 +116,12 @@ internal sealed partial class Bot
 
     /// <summary>The waypoint areas of the act, its town's left out.</summary>
     public IReadOnlyList<AreaId> WaypointsOf(ActId act) =>
-        data.Levels.Where(l => l.Act == act && l.Waypoint < 255 && !Healers.ContainsKey(l.Id)).Select(l => l.Id).ToList();
+        data.Levels.Where(l => l.Act == act && l.Waypoint < 255 && !l.Id.IsTown()).Select(l => l.Id).ToList();
 
     /// <summary>Records the town she stands in (a town's waypoint is always active): she has been in its act.</summary>
     public void RememberTown()
     {
-        if (Player().Area is var area && Healers.ContainsKey(area))
+        if (Player().Area is var area && area.IsTown())
             RememberWaypoint(area);
     }
 
@@ -169,7 +169,7 @@ internal sealed partial class Bot
             return false;
         // Only a waypoint close enough for what it saves: 60 subtiles, and 60 more for each level saved past two (a
         // walk across a level to one, through its monsters, is no shortcut for one level). In town, any.
-        if (!Healers.ContainsKey(player.Area) && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
+        if (!player.Area.IsTown() && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
             return false;
 
         Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {walking} on foot).");
