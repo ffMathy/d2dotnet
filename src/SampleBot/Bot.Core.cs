@@ -95,62 +95,43 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     // ---- Reading ----
 
     /// <summary>The main player; stops the bot when End is pressed or the game is gone.</summary>
-    // When the player came into the level (for how long the first move takes after it).
-    private DateTime? _arrivedAt;
-
+    /// <remarks>
+    /// Stage 16 of docs/architecture.md cut its body, in order, into the heartbeat's guards (End, the death, the
+    /// arrival in an area, the stuck watchdog: <see cref="BotHeartbeat"/>) and its read into the cached game state. The
+    /// state is invalidated first, so each call still reads the player afresh, as it always did (callers read it again
+    /// in loops with no wait or input between, and golden tests change the replayed player between calls); the beat's
+    /// guards and the value returned share that one read (the beat's: another thread's wait may move the generation on
+    /// in between, and the player returned is still the one the guards checked).
+    /// </remarks>
     public MainPlayer Player()
     {
-        if (Native.IsKeyDown(Native.VkEnd))
-            throw new BotStopped("End pressed.");
-        var player = reader.ReadMainPlayer() ?? throw new BotStopped("Not in a game any more.");
-        if (!_respawning && (player.GetStat(StatId.Life) ?? 0) == 0) // a dead character has no life stat left, or 0
-        {
-            Proof("died");
-            throw new Died(player.Area, player.Position);
-        }
-
-        if (player.Area != _lastArea)
-        {
-            _lastArea = player.Area;
-            _arrivedAt = DateTime.UtcNow;
-            Proof($"arrived in {player.Area}");
-        }
-
-        WatchForStuck(player);
-        return player;
+        var heart = Heart;
+        heart.State.Invalidate();
+        var beat = heart.Heartbeat.NewContext();
+        heart.Heartbeat.Beat(beat);
+        return beat.Player;
     }
+
+    private BotHeartbeat? _heart;
+    private readonly Lock _heartLock = new();
+
+    /// <summary>The bot's game state, heartbeat, guards and trail (made on first use: they need the bot).</summary>
+    internal BotHeartbeat Heart
+    {
+        get
+        {
+            if (Volatile.Read(ref _heart) is { } heart)
+                return heart;
+            lock (_heartLock)
+                return _heart ??= new BotHeartbeat(this);
+        }
+    }
+
+    /// <summary>The area she was last seen in by <see cref="Player"/> (null before the first read).</summary>
+    public AreaId? LastArea => Heart.Arrival.LastArea;
 
     /// <summary>How long she may stay within the same 10 by 10 tiles (50 by 50 subtiles) before the bot stops.</summary>
     public static readonly TimeSpan StuckLimit = TimeSpan.FromMinutes(5);
-
-    private const int StuckBox = 25; // subtiles either way from where she settled: 10 tiles across
-    private (AreaId Area, Point At) _settled;
-    private DateTime _settledSince = DateTime.UtcNow;
-    private DateTime _lastSeen = DateTime.UtcNow;
-
-    // Stuck detection: within the same 10 by 10 tiles of one level for more than five minutes (a door that will not
-    // open, a warp that does not take her, a fight that goes nowhere), a screenshot and the bot stops, so the cause is
-    // fixed rather than retried for hours. Time out of a game (a new game being made) does not count.
-    private void WatchForStuck(MainPlayer player)
-    {
-        var now = DateTime.UtcNow;
-        var away = now - _lastSeen > TimeSpan.FromSeconds(30);
-        _lastSeen = now;
-        if (away || player.Area != _settled.Area
-            || Math.Abs(player.Position.X - _settled.At.X) > StuckBox || Math.Abs(player.Position.Y - _settled.At.Y) > StuckBox)
-        {
-            _settled = (player.Area, player.Position);
-            _settledSince = now;
-            return;
-        }
-
-        if (now - _settledSince <= StuckLimit)
-            return;
-        var message = $"Stuck: within 10 tiles of {_settled.At} in {player.Area} for {(now - _settledSince).TotalMinutes:F0} minutes (doing: {Step}).";
-        _settledSince = now; // (the screenshot below reads the player again)
-        Failure(message);
-        throw new BotStopped(message);
-    }
 
     private GameUi? _ui;
 

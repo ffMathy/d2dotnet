@@ -56,6 +56,7 @@ var services = new ServiceCollection()
     .AddSingleton(BotDiagnostics.Inputs)
     .AddSingleton(BotDiagnostics.Events)
     .AddSingleton<IAutomationEvents>(BotDiagnostics.Events)
+    .AddSingleton(Generation)
     .AddSingleton(Clock)
     .AddSingleton<IGameClock>(Clock)
     .AddSingleton(BotStores.Folder)
@@ -291,13 +292,14 @@ var hook = installed;
 // The input to the game: window messages, the aim told through the hook. Under --plan or beside a running bot (no
 // hook: it only reads) none, every send refused.
 // Whatever an earlier run left held down in the game is let go of first (see BackgroundInput.LetGoOfHeld).
+// Each send moves the game state's generation on (InstrumentedGameInput, stage 16).
 IGameInput InputTo(GameWindow to)
 {
     if (hook is null)
-        return new NoInput();
+        return new InstrumentedGameInput(new NoInput(), Generation);
     var input = new BackgroundInput(to, hook);
     input.LetGoOfHeld();
-    return input;
+    return new InstrumentedGameInput(input, Generation);
 }
 // Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
 // bot's waits do not stretch.
@@ -416,7 +418,10 @@ services
     })
     .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
         sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>()))
-    .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()));
+    .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
+    // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
+    .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
+    .AddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Bot>().Heart.Heartbeat);
 using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 var window = provider.GetRequiredService<GameWindow>();
 var bot = provider.GetRequiredService<Bot>();

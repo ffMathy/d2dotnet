@@ -10,3 +10,24 @@ public abstract record AutomationEvent;
 /// <summary>A line was logged (the bot's log: what the overlay's recent lines and events are made of).</summary>
 /// <param name="Message">The line, without its time.</param>
 public sealed record LogWritten(string Message) : AutomationEvent;
+
+/// <summary>She came into another area (the heartbeat's <c>AreaArrivalGuard</c>).</summary>
+/// <param name="Area">The area she is in now.</param>
+public sealed record AreaEntered(AreaId Area) : AutomationEvent;
+
+/// <summary>She died (the heartbeat's <c>DeathGuard</c>, just before its <c>CharacterDiedException</c>).</summary>
+/// <param name="Area">Where she died.</param>
+/// <param name="Position">Where in <paramref name="Area"/>, in subtiles.</param>
+public sealed record CharacterDied(AreaId Area, Point Position) : AutomationEvent;
+
+/// <summary>She stayed too long in one place (the heartbeat's <c>StuckWatchdog</c>, just before it stops).</summary>
+/// <param name="Message">What the stop says: where, for how long, and the step she was on.</param>
+public sealed record CharacterStuck(string Message) : AutomationEvent;
+
+/// <summary>
+/// A moment worth a picture (a boss found and killed, a quest done, a death...): the proof trail takes a screenshot
+/// named after it when one runs.
+/// </summary>
+/// <param name="Moment">The moment in a few words ("Duriel dead"), or empty for the trail's regular picture.</param>
+/// <param name="LogScreenshot">Whether the screenshot's path is logged.</param>
+public sealed record KeyMoment(string Moment, bool LogScreenshot = true) : AutomationEvent;

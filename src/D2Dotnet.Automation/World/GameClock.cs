@@ -18,19 +18,28 @@ namespace D2Dotnet.Automation.World;
 /// <item><see cref="UntilAsync"/> logs "Slow: waiting for Why took N ms." when it took over the threshold, and "Slow:
 /// waiting for Why gave up after N ms." on a timeout.</item>
 /// </list>
-/// The heartbeat at waits stays off until stage 23.
+/// Each wait moves the game state's <see cref="GameStateGeneration"/> on as it ends (stage 16). The heartbeat at
+/// waits stays off until stage 23.
 /// </summary>
 public sealed partial class GameClock : IGameClock
 {
     private readonly ILogger _logger;
+    private readonly GameStateGeneration? _generation;
     private readonly ConcurrentDictionary<int, ClockWait> _waits = new();
 
-    /// <summary>A clock on <paramref name="time"/> (the system's when none is given), logging to <paramref name="logger"/>.</summary>
-    public GameClock(TimeProvider? time = null, ILogger<GameClock>? logger = null)
+    /// <summary>
+    /// A clock on <paramref name="time"/> (the system's when none is given), logging to <paramref name="logger"/>; each
+    /// wait, as it ends, moves <paramref name="generation"/> on (stage 16: a read after a pause is fresh).
+    /// </summary>
+    public GameClock(TimeProvider? time = null, ILogger<GameClock>? logger = null, GameStateGeneration? generation = null)
     {
         Time = time ?? TimeProvider.System;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
+        _generation = generation;
     }
+
+    /// <summary>The generation of the game state each wait moves on as it ends, or null.</summary>
+    public GameStateGeneration? Generation => _generation;
 
     /// <inheritdoc />
     public TimeProvider Time { get; }
@@ -112,6 +121,8 @@ public sealed partial class GameClock : IGameClock
                 }
 
                 await Task.Delay(left < PollInterval ? left : PollInterval, Time, cancellationToken).ConfigureAwait(false);
+                // (Each poll is a wait: the game may have changed, so the next check reads afresh.)
+                _generation?.Advance();
             }
         }
         finally
@@ -155,6 +166,7 @@ public sealed partial class GameClock : IGameClock
         if (duration == TimeSpan.Zero)
         {
             Thread.Yield();
+            _generation?.Advance();
             return;
         }
 
@@ -187,9 +199,11 @@ public sealed partial class GameClock : IGameClock
         return wait;
     }
 
-    // Removes this wait only (an async wait may end on another thread, which may be in a wait of its own by then).
+    // Removes this wait only (an async wait may end on another thread, which may be in a wait of its own by then), and
+    // moves the game state's generation on: what was read before the wait is stale.
     private void End(ClockWait wait)
     {
+        _generation?.Advance();
         foreach (var entry in _waits)
             if (ReferenceEquals(entry.Value, wait))
             {

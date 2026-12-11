@@ -11,7 +11,8 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 /// <summary>
 /// Registers D2Dotnet.Automation (docs/architecture.md, section 3.1). Everything is added with <c>TryAdd</c>, so what a
 /// bot registered first (its own store, its own reporter) is kept. So far: the process singletons of stage 14 (the
-/// time, the reporter, the input counts, the event bus), the game clock of stage 15 and the persistent stores of
+/// time, the reporter, the input counts, the event bus), the game clock of stage 15, the game state's generation of
+/// stage 16 and the persistent stores of
 /// stage 13; the layers join as they move into the library.
 /// </summary>
 public static class AutomationServiceCollectionExtensions
@@ -29,8 +30,13 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton<AutomationEventBus>();
         services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
 
-        // The one wait (stage 15): on the registered TimeProvider, logging through ILogger<GameClock> when one is registered.
-        services.TryAddSingleton(sp => new GameClock(sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<GameClock>>()));
+        // The game state's generation (stage 16): moved on by every input sent and every clock wait.
+        services.TryAddSingleton<GameStateGeneration>();
+
+        // The one wait (stage 15): on the registered TimeProvider, logging through ILogger<GameClock> when one is
+        // registered, each wait moving the generation on.
+        services.TryAddSingleton(sp => new GameClock(sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<GameClock>>(),
+            sp.GetRequiredService<GameStateGeneration>()));
         services.TryAddSingleton<IGameClock>(sp => sp.GetRequiredService<GameClock>());
 
         // Persistence: the files of what the bot learns, in %LOCALAPPDATA%\D2Dotnet (or D2DOTNET_DATA).

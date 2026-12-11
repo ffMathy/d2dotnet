@@ -1,0 +1,58 @@
+namespace D2Dotnet.Automation.World;
+
+/// <summary>
+/// Something happened in the game that ends what the automation was doing (docs/architecture.md, principle 11 and
+/// section 7.2): thrown where it is noticed (a heartbeat guard, the survival check, a walk giving up), carrying the
+/// reason in plain words, and caught only where it is handled. A <c>catch (Exception</c> in automation code carries
+/// <c>when (e is not AutomationInterruptedException)</c>.
+/// </summary>
+public class AutomationInterruptedException : Exception
+{
+    /// <summary>An interrupt for <paramref name="reason"/>.</summary>
+    public AutomationInterruptedException(string reason)
+        : base(reason)
+    {
+    }
+
+    /// <summary>An interrupt for <paramref name="reason"/>, caused by <paramref name="inner"/>.</summary>
+    public AutomationInterruptedException(string reason, Exception inner)
+        : base(reason, inner)
+    {
+    }
+}
+
+/// <summary>
+/// The automation stops on purpose, with the reason: End was pressed, the game is gone, she is stuck. (The SampleBot's
+/// <c>BotStopped</c>, by that name there until the forwarders go.)
+/// </summary>
+public class AutomationStoppedException : AutomationInterruptedException
+{
+    /// <summary>A stop for <paramref name="reason"/>.</summary>
+    public AutomationStoppedException(string reason)
+        : base(reason)
+    {
+    }
+
+    /// <summary>A stop for <paramref name="reason"/>, caused by <paramref name="inner"/>.</summary>
+    public AutomationStoppedException(string reason, Exception inner)
+        : base(reason, inner)
+    {
+    }
+}
+
+/// <summary>The character died, here (thrown by <see cref="DeathGuard"/>; the SampleBot's <c>Died</c>).</summary>
+public sealed class CharacterDiedException : AutomationInterruptedException
+{
+    /// <summary>She died in <paramref name="area"/> at <paramref name="position"/>.</summary>
+    public CharacterDiedException(AreaId area, Point position)
+        : base($"Died in {area} at {position}.")
+    {
+        (Area, Position) = (area, position);
+    }
+
+    /// <summary>Where she died.</summary>
+    public AreaId Area { get; }
+
+    /// <summary>Where in <see cref="Area"/>, in subtiles.</summary>
+    public Point Position { get; }
+}

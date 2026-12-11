@@ -11,6 +11,18 @@ D2Dotnet.Automation.Diagnostics.ActivityReporter.Step.set -> void
 D2Dotnet.Automation.Diagnostics.ActivityReporter.Where.get -> string!
 D2Dotnet.Automation.Diagnostics.ActivityReporter.Where.set -> void
 D2Dotnet.Automation.Diagnostics.ActivityReporter.Why.get -> string!
+D2Dotnet.Automation.Diagnostics.AreaEntered
+override D2Dotnet.Automation.Diagnostics.AreaEntered.<Clone>$() -> D2Dotnet.Automation.Diagnostics.AreaEntered!
+D2Dotnet.Automation.Diagnostics.AreaEntered.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Diagnostics.AreaEntered.Area.init -> void
+D2Dotnet.Automation.Diagnostics.AreaEntered.AreaEntered(D2Dotnet.AreaId Area) -> void
+D2Dotnet.Automation.Diagnostics.AreaEntered.Deconstruct(out D2Dotnet.AreaId Area) -> void
+D2Dotnet.Automation.Diagnostics.AreaEntered.Equals(D2Dotnet.Automation.Diagnostics.AreaEntered? other) -> bool
+override D2Dotnet.Automation.Diagnostics.AreaEntered.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.AreaEntered.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.AreaEntered.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.AreaEntered.operator !=(D2Dotnet.Automation.Diagnostics.AreaEntered? left, D2Dotnet.Automation.Diagnostics.AreaEntered? right) -> bool
+static D2Dotnet.Automation.Diagnostics.AreaEntered.operator ==(D2Dotnet.Automation.Diagnostics.AreaEntered? left, D2Dotnet.Automation.Diagnostics.AreaEntered? right) -> bool
 D2Dotnet.Automation.Diagnostics.AutomationEvent
 abstract D2Dotnet.Automation.Diagnostics.AutomationEvent.<Clone>$() -> D2Dotnet.Automation.Diagnostics.AutomationEvent!
 D2Dotnet.Automation.Diagnostics.AutomationEvent.AutomationEvent() -> void
@@ -27,6 +39,32 @@ D2Dotnet.Automation.Diagnostics.AutomationEventBus
 D2Dotnet.Automation.Diagnostics.AutomationEventBus.AutomationEventBus() -> void
 D2Dotnet.Automation.Diagnostics.AutomationEventBus.Publish<TEvent>(TEvent! e) -> void
 D2Dotnet.Automation.Diagnostics.AutomationEventBus.Subscribe<TEvent>(System.Action<TEvent!>! handler) -> System.IDisposable!
+D2Dotnet.Automation.Diagnostics.CharacterDied
+override D2Dotnet.Automation.Diagnostics.CharacterDied.<Clone>$() -> D2Dotnet.Automation.Diagnostics.CharacterDied!
+D2Dotnet.Automation.Diagnostics.CharacterDied.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Diagnostics.CharacterDied.Area.init -> void
+D2Dotnet.Automation.Diagnostics.CharacterDied.CharacterDied(D2Dotnet.AreaId Area, D2Dotnet.Point Position) -> void
+D2Dotnet.Automation.Diagnostics.CharacterDied.Deconstruct(out D2Dotnet.AreaId Area, out D2Dotnet.Point Position) -> void
+D2Dotnet.Automation.Diagnostics.CharacterDied.Equals(D2Dotnet.Automation.Diagnostics.CharacterDied? other) -> bool
+override D2Dotnet.Automation.Diagnostics.CharacterDied.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.CharacterDied.GetHashCode() -> int
+D2Dotnet.Automation.Diagnostics.CharacterDied.Position.get -> D2Dotnet.Point
+D2Dotnet.Automation.Diagnostics.CharacterDied.Position.init -> void
+override D2Dotnet.Automation.Diagnostics.CharacterDied.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.CharacterDied.operator !=(D2Dotnet.Automation.Diagnostics.CharacterDied? left, D2Dotnet.Automation.Diagnostics.CharacterDied? right) -> bool
+static D2Dotnet.Automation.Diagnostics.CharacterDied.operator ==(D2Dotnet.Automation.Diagnostics.CharacterDied? left, D2Dotnet.Automation.Diagnostics.CharacterDied? right) -> bool
+D2Dotnet.Automation.Diagnostics.CharacterStuck
+override D2Dotnet.Automation.Diagnostics.CharacterStuck.<Clone>$() -> D2Dotnet.Automation.Diagnostics.CharacterStuck!
+D2Dotnet.Automation.Diagnostics.CharacterStuck.CharacterStuck(string! Message) -> void
+D2Dotnet.Automation.Diagnostics.CharacterStuck.Deconstruct(out string! Message) -> void
+D2Dotnet.Automation.Diagnostics.CharacterStuck.Equals(D2Dotnet.Automation.Diagnostics.CharacterStuck? other) -> bool
+override D2Dotnet.Automation.Diagnostics.CharacterStuck.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.CharacterStuck.GetHashCode() -> int
+D2Dotnet.Automation.Diagnostics.CharacterStuck.Message.get -> string!
+D2Dotnet.Automation.Diagnostics.CharacterStuck.Message.init -> void
+override D2Dotnet.Automation.Diagnostics.CharacterStuck.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.CharacterStuck.operator !=(D2Dotnet.Automation.Diagnostics.CharacterStuck? left, D2Dotnet.Automation.Diagnostics.CharacterStuck? right) -> bool
+static D2Dotnet.Automation.Diagnostics.CharacterStuck.operator ==(D2Dotnet.Automation.Diagnostics.CharacterStuck? left, D2Dotnet.Automation.Diagnostics.CharacterStuck? right) -> bool
 D2Dotnet.Automation.Diagnostics.IActivityReporter
 D2Dotnet.Automation.Diagnostics.IActivityReporter.Because(string! reason) -> System.IDisposable!
 D2Dotnet.Automation.Diagnostics.IActivityReporter.LastLogAt.get -> System.DateTime
@@ -46,6 +84,20 @@ D2Dotnet.Automation.Diagnostics.InputStats.Count.get -> int
 D2Dotnet.Automation.Diagnostics.InputStats.InputStats(System.TimeProvider? time = null) -> void
 D2Dotnet.Automation.Diagnostics.InputStats.LastAt.get -> System.DateTime
 D2Dotnet.Automation.Diagnostics.InputStats.Record() -> void
+D2Dotnet.Automation.Diagnostics.KeyMoment
+override D2Dotnet.Automation.Diagnostics.KeyMoment.<Clone>$() -> D2Dotnet.Automation.Diagnostics.KeyMoment!
+D2Dotnet.Automation.Diagnostics.KeyMoment.Deconstruct(out string! Moment, out bool LogScreenshot) -> void
+D2Dotnet.Automation.Diagnostics.KeyMoment.Equals(D2Dotnet.Automation.Diagnostics.KeyMoment? other) -> bool
+override D2Dotnet.Automation.Diagnostics.KeyMoment.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.KeyMoment.GetHashCode() -> int
+D2Dotnet.Automation.Diagnostics.KeyMoment.KeyMoment(string! Moment, bool LogScreenshot = true) -> void
+D2Dotnet.Automation.Diagnostics.KeyMoment.LogScreenshot.get -> bool
+D2Dotnet.Automation.Diagnostics.KeyMoment.LogScreenshot.init -> void
+D2Dotnet.Automation.Diagnostics.KeyMoment.Moment.get -> string!
+D2Dotnet.Automation.Diagnostics.KeyMoment.Moment.init -> void
+override D2Dotnet.Automation.Diagnostics.KeyMoment.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.KeyMoment.operator !=(D2Dotnet.Automation.Diagnostics.KeyMoment? left, D2Dotnet.Automation.Diagnostics.KeyMoment? right) -> bool
+static D2Dotnet.Automation.Diagnostics.KeyMoment.operator ==(D2Dotnet.Automation.Diagnostics.KeyMoment? left, D2Dotnet.Automation.Diagnostics.KeyMoment? right) -> bool
 D2Dotnet.Automation.Diagnostics.LogWritten
 override D2Dotnet.Automation.Diagnostics.LogWritten.<Clone>$() -> D2Dotnet.Automation.Diagnostics.LogWritten!
 D2Dotnet.Automation.Diagnostics.LogWritten.Deconstruct(out string! Message) -> void
@@ -185,18 +237,53 @@ D2Dotnet.Automation.Persistence.WaypointFileStore
 D2Dotnet.Automation.Persistence.WaypointFileStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
 D2Dotnet.Automation.Persistence.WaypointFileStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.AreaId>! areas) -> void
 D2Dotnet.Automation.Persistence.WaypointFileStore.WaypointFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
-override sealed D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
-~override D2Dotnet.Automation.Persistence.StoreKey.Equals(object obj) -> bool
-~override D2Dotnet.Automation.Persistence.UiCalibration.Equals(object obj) -> bool
-~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string
+D2Dotnet.Automation.World.AreaArrivalGuard
+D2Dotnet.Automation.World.AreaArrivalGuard.AreaArrivalGuard(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events) -> void
+D2Dotnet.Automation.World.AreaArrivalGuard.ArrivedAt.get -> System.DateTime?
+D2Dotnet.Automation.World.AreaArrivalGuard.ArrivedAt.set -> void
+D2Dotnet.Automation.World.AreaArrivalGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+const D2Dotnet.Automation.World.AreaArrivalGuard.DefaultOrder = 300 -> int
+D2Dotnet.Automation.World.AreaArrivalGuard.LastArea.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.World.AreaArrivalGuard.Order.get -> int
+D2Dotnet.Automation.World.AutomationInterruptedException
+D2Dotnet.Automation.World.AutomationInterruptedException.AutomationInterruptedException(string! reason) -> void
+D2Dotnet.Automation.World.AutomationInterruptedException.AutomationInterruptedException(string! reason, System.Exception! inner) -> void
+D2Dotnet.Automation.World.AutomationStoppedException
+D2Dotnet.Automation.World.AutomationStoppedException.AutomationStoppedException(string! reason) -> void
+D2Dotnet.Automation.World.AutomationStoppedException.AutomationStoppedException(string! reason, System.Exception! inner) -> void
+D2Dotnet.Automation.World.CachedGameState
+D2Dotnet.Automation.World.CachedGameState.CachedGameState(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.GameStateGeneration! generation) -> void
+D2Dotnet.Automation.World.CachedGameState.Generation.get -> long
+D2Dotnet.Automation.World.CachedGameState.Invalidate() -> void
+D2Dotnet.Automation.World.CachedGameState.Inventory.get -> D2Dotnet.Game.Inventory!
+D2Dotnet.Automation.World.CachedGameState.Menus.get -> D2Dotnet.Game.OpenMenus
+D2Dotnet.Automation.World.CachedGameState.Monsters.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.World.CachedGameState.Objects.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.GameObject!>!
+D2Dotnet.Automation.World.CachedGameState.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.World.CachedGameState.PlayerOrNull.get -> D2Dotnet.Game.MainPlayer?
+D2Dotnet.Automation.World.CachedGameState.Quests.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.QuestId, D2Dotnet.Game.QuestStatus>!
+D2Dotnet.Automation.World.CachedGameState.Snapshot.get -> D2Dotnet.Game.GameSnapshot!
+D2Dotnet.Automation.World.CharacterDiedException
+D2Dotnet.Automation.World.CharacterDiedException.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.World.CharacterDiedException.CharacterDiedException(D2Dotnet.AreaId area, D2Dotnet.Point position) -> void
+D2Dotnet.Automation.World.CharacterDiedException.Position.get -> D2Dotnet.Point
 D2Dotnet.Automation.World.ClockWait
 D2Dotnet.Automation.World.ClockWait.ClockWait(string! why, System.TimeSpan duration, System.DateTimeOffset startedAt) -> void
 D2Dotnet.Automation.World.ClockWait.Duration.get -> System.TimeSpan
 D2Dotnet.Automation.World.ClockWait.StartedAt.get -> System.DateTimeOffset
+override D2Dotnet.Automation.World.ClockWait.ToString() -> string!
 D2Dotnet.Automation.World.ClockWait.Why.get -> string!
+D2Dotnet.Automation.World.DeathGuard
+D2Dotnet.Automation.World.DeathGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.World.DeathGuard.DeathGuard(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events) -> void
+const D2Dotnet.Automation.World.DeathGuard.DefaultOrder = 200 -> int
+D2Dotnet.Automation.World.DeathGuard.Order.get -> int
+D2Dotnet.Automation.World.DeathGuard.Suspended.get -> bool
+D2Dotnet.Automation.World.DeathGuard.Suspended.set -> void
 D2Dotnet.Automation.World.GameClock
 D2Dotnet.Automation.World.GameClock.DelayAsync(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
-D2Dotnet.Automation.World.GameClock.GameClock(System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.GameClock!>? logger = null) -> void
+D2Dotnet.Automation.World.GameClock.GameClock(System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.GameClock!>? logger = null, D2Dotnet.Automation.World.GameStateGeneration? generation = null) -> void
+D2Dotnet.Automation.World.GameClock.Generation.get -> D2Dotnet.Automation.World.GameStateGeneration?
 D2Dotnet.Automation.World.GameClock.PollInterval.get -> System.TimeSpan
 D2Dotnet.Automation.World.GameClock.PollInterval.init -> void
 D2Dotnet.Automation.World.GameClock.Sleep(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
@@ -205,10 +292,80 @@ D2Dotnet.Automation.World.GameClock.SlowThreshold.init -> void
 D2Dotnet.Automation.World.GameClock.Time.get -> System.TimeProvider!
 D2Dotnet.Automation.World.GameClock.UntilAsync(System.Func<bool>! done, System.TimeSpan timeout, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 D2Dotnet.Automation.World.GameClock.WaitOn(int managedThreadId) -> D2Dotnet.Automation.World.ClockWait?
+D2Dotnet.Automation.World.GameStateGeneration
+D2Dotnet.Automation.World.GameStateGeneration.Advance() -> long
+D2Dotnet.Automation.World.GameStateGeneration.Current.get -> long
+D2Dotnet.Automation.World.GameStateGeneration.GameStateGeneration() -> void
+D2Dotnet.Automation.World.GameStateWaits
+static D2Dotnet.Automation.World.GameStateWaits.UntilAsync(this D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.World.IGameState! state, System.Func<D2Dotnet.Automation.World.IGameState!, bool>! done, System.TimeSpan timeout, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+D2Dotnet.Automation.World.Heartbeat
+D2Dotnet.Automation.World.Heartbeat.Beat() -> void
+D2Dotnet.Automation.World.Heartbeat.Beat(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.World.Heartbeat.Guards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.World.IHeartbeatGuard!>!
+D2Dotnet.Automation.World.Heartbeat.Heartbeat(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.World.IHeartbeatGuard!>! guards, D2Dotnet.Automation.World.IGameState! state, System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.World.Heartbeat.LastBeat.get -> System.DateTimeOffset
+D2Dotnet.Automation.World.Heartbeat.NewContext() -> D2Dotnet.Automation.World.HeartbeatContext!
+D2Dotnet.Automation.World.HeartbeatContext
+D2Dotnet.Automation.World.HeartbeatContext.HeartbeatContext(D2Dotnet.Automation.World.IGameState! state, System.DateTimeOffset now) -> void
+D2Dotnet.Automation.World.HeartbeatContext.Now.get -> System.DateTimeOffset
+D2Dotnet.Automation.World.HeartbeatContext.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.World.HeartbeatContext.State.get -> D2Dotnet.Automation.World.IGameState!
 D2Dotnet.Automation.World.IGameClock
 D2Dotnet.Automation.World.IGameClock.DelayAsync(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 D2Dotnet.Automation.World.IGameClock.Sleep(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 D2Dotnet.Automation.World.IGameClock.Time.get -> System.TimeProvider!
 D2Dotnet.Automation.World.IGameClock.UntilAsync(System.Func<bool>! done, System.TimeSpan timeout, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 D2Dotnet.Automation.World.IGameClock.WaitOn(int managedThreadId) -> D2Dotnet.Automation.World.ClockWait?
-override D2Dotnet.Automation.World.ClockWait.ToString() -> string!
+D2Dotnet.Automation.World.IGameState
+D2Dotnet.Automation.World.IGameState.Generation.get -> long
+D2Dotnet.Automation.World.IGameState.Invalidate() -> void
+D2Dotnet.Automation.World.IGameState.Inventory.get -> D2Dotnet.Game.Inventory!
+D2Dotnet.Automation.World.IGameState.Menus.get -> D2Dotnet.Game.OpenMenus
+D2Dotnet.Automation.World.IGameState.Monsters.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.World.IGameState.Objects.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.GameObject!>!
+D2Dotnet.Automation.World.IGameState.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.World.IGameState.Quests.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.QuestId, D2Dotnet.Game.QuestStatus>!
+D2Dotnet.Automation.World.IGameState.Snapshot.get -> D2Dotnet.Game.GameSnapshot!
+D2Dotnet.Automation.World.IHeartbeat
+D2Dotnet.Automation.World.IHeartbeat.Beat() -> void
+D2Dotnet.Automation.World.IHeartbeat.LastBeat.get -> System.DateTimeOffset
+D2Dotnet.Automation.World.IHeartbeatGuard
+D2Dotnet.Automation.World.IHeartbeatGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.World.IHeartbeatGuard.Order.get -> int
+D2Dotnet.Automation.World.IStopKey
+D2Dotnet.Automation.World.IStopKey.IsPressed.get -> bool
+D2Dotnet.Automation.World.StopKeyGuard
+D2Dotnet.Automation.World.StopKeyGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+const D2Dotnet.Automation.World.StopKeyGuard.DefaultOrder = 100 -> int
+D2Dotnet.Automation.World.StopKeyGuard.Order.get -> int
+D2Dotnet.Automation.World.StopKeyGuard.Reason.get -> string!
+D2Dotnet.Automation.World.StopKeyGuard.Reason.init -> void
+D2Dotnet.Automation.World.StopKeyGuard.StopKeyGuard(D2Dotnet.Automation.World.IStopKey! key) -> void
+D2Dotnet.Automation.World.StuckWatchdog
+D2Dotnet.Automation.World.StuckWatchdog.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+const D2Dotnet.Automation.World.StuckWatchdog.DefaultOrder = 400 -> int
+D2Dotnet.Automation.World.StuckWatchdog.Order.get -> int
+D2Dotnet.Automation.World.StuckWatchdog.StuckWatchdog(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.StuckWatchdogOptions? options = null, System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.World.StuckWatchdogOptions
+D2Dotnet.Automation.World.StuckWatchdogOptions.<Clone>$() -> D2Dotnet.Automation.World.StuckWatchdogOptions!
+D2Dotnet.Automation.World.StuckWatchdogOptions.AwayGap.get -> System.TimeSpan
+D2Dotnet.Automation.World.StuckWatchdogOptions.AwayGap.init -> void
+D2Dotnet.Automation.World.StuckWatchdogOptions.Box.get -> int
+D2Dotnet.Automation.World.StuckWatchdogOptions.Box.init -> void
+D2Dotnet.Automation.World.StuckWatchdogOptions.Equals(D2Dotnet.Automation.World.StuckWatchdogOptions? other) -> bool
+override D2Dotnet.Automation.World.StuckWatchdogOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.World.StuckWatchdogOptions.GetHashCode() -> int
+D2Dotnet.Automation.World.StuckWatchdogOptions.Limit.get -> System.TimeSpan
+D2Dotnet.Automation.World.StuckWatchdogOptions.Limit.init -> void
+D2Dotnet.Automation.World.StuckWatchdogOptions.StuckWatchdogOptions() -> void
+override D2Dotnet.Automation.World.StuckWatchdogOptions.ToString() -> string!
+static D2Dotnet.Automation.World.StuckWatchdogOptions.operator !=(D2Dotnet.Automation.World.StuckWatchdogOptions? left, D2Dotnet.Automation.World.StuckWatchdogOptions? right) -> bool
+static D2Dotnet.Automation.World.StuckWatchdogOptions.operator ==(D2Dotnet.Automation.World.StuckWatchdogOptions? left, D2Dotnet.Automation.World.StuckWatchdogOptions? right) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.AreaEntered.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.CharacterDied.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.CharacterStuck.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.KeyMoment.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+~override D2Dotnet.Automation.Persistence.StoreKey.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Persistence.UiCalibration.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string

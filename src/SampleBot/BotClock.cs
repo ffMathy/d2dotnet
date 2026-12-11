@@ -11,8 +11,15 @@ using Microsoft.Extensions.Logging;
 /// </summary>
 internal static class BotClock
 {
+    // (Before Clock: static fields start in the order they are written.)
+    /// <summary>
+    /// The game state's generation (stage 16): moved on by every wait of <see cref="Clock"/> and every input sent
+    /// (<see cref="InstrumentedGameInput"/>); the bots' <see cref="D2Dotnet.Automation.World.CachedGameState"/>s cache by it.
+    /// </summary>
+    public static GameStateGeneration Generation { get; } = new();
+
     /// <summary>The bot's clock, on the system's time, logging its Slow lines to the bot's log.</summary>
-    public static GameClock Clock { get; } = new(TimeProvider.System, new BotLogger<GameClock>());
+    public static GameClock Clock { get; } = new(TimeProvider.System, new BotLogger<GameClock>(), Generation);
 }
 
 /// <summary>

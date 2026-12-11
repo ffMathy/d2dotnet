@@ -1,0 +1,94 @@
+using D2Dotnet;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Golden;
+
+/// <summary>
+/// Bot.Player() after stage 16 of docs/architecture.md (the heartbeat and the cached state) against what it did before,
+/// over every recorded moment: it returns the moment's player from one read of the game per call (each call still
+/// reads afresh), notes the area she came into and publishes it, and a dead player throws <c>Died</c> (now the
+/// library's <see cref="CharacterDiedException"/>) with the same message, after a "died" key moment, unless she is
+/// being brought back to life. The old exception names are the library's types.
+/// </summary>
+public sealed class PlayerHeartbeatGoldenTests
+{
+    [Fact]
+    public void TheOldExceptionNames_AreTheLibrarysInterrupts()
+    {
+        // (BotStopped and Died are aliases of the SampleBot's, seen only there: Stuck, its own, derives from the stop.)
+        Assert.Equal(typeof(AutomationStoppedException), typeof(Stuck).BaseType);
+        Assert.Equal($"Died in {AreaId.BloodMoor} at {new Point(1, 2)}.", new CharacterDiedException(AreaId.BloodMoor, new Point(1, 2)).Message);
+    }
+
+    [GoldenFact]
+    public void Player_ReadsOnceACall_AndNotesTheArea_OverEveryMoment()
+    {
+        foreach (var moment in GoldenMoments.All)
+        {
+            var test = TestBot.At(moment);
+            var entered = new List<AreaEntered>();
+            test.Bot.Heart.Events.Subscribe<AreaEntered>(entered.Add);
+            var dead = (moment.Player.GetStat(StatId.Life) ?? 0) == 0;
+            if (dead)
+            {
+                Assert.Throws<CharacterDiedException>(() => test.Bot.Player());
+                continue;
+            }
+
+            var player = test.Bot.Player();
+            Assert.Same(moment.Player, player);
+            Assert.Equal(1, test.Source.Reads["MainPlayer"]);
+            Assert.Equal(moment.Player.Area, test.Bot.LastArea);
+            Assert.Equal([new AreaEntered(moment.Player.Area)], entered);
+
+            // A second call reads again (the player replayed may have changed between), and enters nothing new.
+            test.Source.Player = moment.Player with { Position = new Point(moment.Player.Position.X + 1, moment.Player.Position.Y) };
+            Assert.Equal(moment.Player.Position.X + 1, test.Bot.Player().Position.X);
+            Assert.Equal(2, test.Source.Reads["MainPlayer"]);
+            Assert.Single(entered);
+        }
+    }
+
+    [GoldenFact]
+    public void Player_WhenDead_ThrowsDiedAfterTheMoment_UnlessComingBack()
+    {
+        var moment = GoldenMoments.All[0];
+        var test = TestBot.At(moment);
+        var seen = new List<AutomationEvent>();
+        test.Bot.Heart.Events.Subscribe<AutomationEvent>(seen.Add);
+        var player = moment.Player;
+        test.Source.Player = player with { Stats = StatList.Empty, BaseStats = StatList.Empty };
+        var died = Assert.Throws<CharacterDiedException>(() => test.Bot.Player());
+        Assert.Equal($"Died in {player.Area} at {player.Position}.", died.Message);
+        Assert.Equal((player.Area, player.Position), (died.Area, died.Position));
+        Assert.Equal([new CharacterDied(player.Area, player.Position)], seen);
+
+        test.Bot.Heart.Death.Suspended = true;
+        Assert.Equal(player.Area, test.Bot.Player().Area);
+    }
+
+    [GoldenFact]
+    public void Player_WithoutAGame_StopsAsBefore()
+    {
+        var test = TestBot.At(GoldenMoments.All[0]);
+        test.Source.Player = null;
+        // (A null in the source falls back to the moment's player: a moment with none stands for no game.)
+        test.Source.Moment = test.Source.Moment with { Snapshot = test.Source.Moment.Snapshot with { Player = null } };
+        var stop = Assert.Throws<AutomationStoppedException>(() => test.Bot.Player());
+        Assert.Equal("Not in a game any more.", stop.Message);
+    }
+
+    [GoldenFact]
+    public void Proof_WithoutATrail_TakesNothing()
+    {
+        var test = TestBot.At(GoldenMoments.All[0]);
+        var moments = new List<KeyMoment>();
+        test.Bot.Heart.Events.Subscribe<KeyMoment>(moments.Add);
+        test.Bot.Proof("Duriel dead");
+        test.Bot.Proof("", log: false);
+        Assert.Equal([new KeyMoment("Duriel dead"), new KeyMoment("", false)], moments);
+        Assert.Null(test.Bot.TrailFolder);
+    }
+}

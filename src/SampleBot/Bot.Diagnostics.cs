@@ -35,10 +35,10 @@ internal sealed partial class Bot
     // The time from arriving in an area to her first move there (a walk step or a teleport), logged once an area.
     private void NoteFirstMove(AreaId area, string how)
     {
-        if (_arrivedAt is not { } arrived)
+        if (Heart.Arrival.ArrivedAt is not { } arrived)
             return;
         Log($"Moving ({how}) {(DateTime.UtcNow - arrived).TotalSeconds:F1} s after arriving in {area}.");
-        _arrivedAt = null;
+        Heart.Arrival.ArrivedAt = null;
     }
 
     public static void Log(string message)
@@ -222,55 +222,26 @@ internal sealed partial class Bot
     /// </summary>
     public string? Screenshot(string reason) => Save(ScreenshotFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true);
 
-    private static readonly string ScreenshotFolder =
+    internal static readonly string ScreenshotFolder =
         Path.Combine(BotFiles.Folder, "screenshots");
 
     // ---- The screenshot trail ----
 
     /// <summary>The folder of this run's screenshot trail, or null when there is none (see <see cref="StartTrail"/>).</summary>
-    public string? TrailFolder { get; private set; }
-
-    private int _trailCount;
-    private Timer? _trailTimer;
+    public string? TrailFolder => Heart.Trail.Folder;
 
     /// <summary>
     /// Starts a trail of screenshots for this run, as proof of what happened: one every <paramref name="seconds"/>, and
-    /// one at each moment <see cref="Proof"/> is called (a boss found and killed, a quest done, a death...). They go in a
-    /// folder of their own under screenshots/trail, numbered in order; trails older than two days are deleted, and the
-    /// screenshots never take more than <see cref="ScreenshotBudget"/> (the oldest go first).
+    /// one at each moment <see cref="Proof"/> is called (see <see cref="ProofTrail.Start"/>).
     /// </summary>
-    public void StartTrail(int seconds)
-    {
-        var root = Path.Combine(ScreenshotFolder, "trail");
-        Directory.CreateDirectory(root);
-        foreach (var old in new DirectoryInfo(root).GetDirectories().Where(d => d.CreationTimeUtc < DateTime.UtcNow.AddDays(-2)))
-        {
-            try
-            {
-                old.Delete(recursive: true);
-            }
-            catch (IOException)
-            {
-            }
-        }
+    public void StartTrail(int seconds) => Heart.Trail.Start(seconds);
 
-        KeepWithinBudget();
-
-        TrailFolder = Path.Combine(root, $"{DateTime.Now:yyyyMMdd-HHmmss}");
-        Directory.CreateDirectory(TrailFolder);
-        Log($"Screenshot trail: {TrailFolder} (every {seconds} s and at each key moment).");
-        _trailTimer = new Timer(_ => Proof("", log: false), null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
-    }
-
-    /// <summary>A screenshot in the trail, named after the moment (nothing when no trail is running).</summary>
-    public void Proof(string moment, bool log = true)
-    {
-        if (TrailFolder is not { } folder)
-            return;
-        var number = Interlocked.Increment(ref _trailCount);
-        var area = _lastArea is { } a ? a.ToString() : "";
-        Save(folder, $"{number:D4}-{DateTime.Now:HHmmss}-{area}", moment, log);
-    }
+    /// <summary>
+    /// A screenshot in the trail, named after the moment (nothing when no trail is running): published as a
+    /// <see cref="D2Dotnet.Automation.Diagnostics.KeyMoment"/> on the bot's events, which the <see cref="ProofTrail"/> takes.
+    /// </summary>
+    public void Proof(string moment, bool log = true) =>
+        Heart.Events.Publish(new D2Dotnet.Automation.Diagnostics.KeyMoment(moment, log));
 
     /// <summary>Opens the quest log, pictures it in the trail (or as a plain screenshot without one), and closes it: proof of a quest's state.</summary>
     public void ProofQuestLog(string moment)
@@ -285,7 +256,6 @@ internal sealed partial class Bot
         ClosePanels();
     }
 
-    private AreaId? _lastArea;
     private readonly object _captureLock = new();
     private readonly object _savingLock = new();
     private Task _saving = Task.CompletedTask;
@@ -346,7 +316,7 @@ internal sealed partial class Bot
         }
     }
 
-    private string? Save(string folder, string prefix, string reason, bool log)
+    internal string? Save(string folder, string prefix, string reason, bool log)
     {
         try
         {

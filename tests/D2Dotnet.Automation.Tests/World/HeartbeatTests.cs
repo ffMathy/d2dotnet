@@ -1,0 +1,348 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Time.Testing;
+
+namespace D2Dotnet.Automation.Tests.World;
+
+/// <summary>
+/// The game state and the heartbeat of stage 16 of docs/architecture.md: the state caches each part for one generation
+/// (moved on by a clock wait, an input sent, an invalidation); the heartbeat runs its guards in order on one read of
+/// the player; each guard does what its part of Bot.Player() did (End, the death, the arrival, the stuck watchdog,
+/// whose rule is checked against Bot.cs's WatchForStuck, kept verbatim here).
+/// </summary>
+public sealed class HeartbeatTests
+{
+    // The parts of the game a test sets, counting the reads that reach it.
+    private sealed class PartsSource : IGameReadSource
+    {
+        public MainPlayer? Player { get; set; }
+
+        public OpenMenus Menus { get; set; }
+
+        public Dictionary<string, int> Reads { get; } = new(StringComparer.Ordinal);
+
+        public T Read<T>(string read)
+        {
+            Reads[read] = Reads.GetValueOrDefault(read) + 1;
+            object? value = read switch
+            {
+                "MainPlayer" => Player,
+                "Menus" => Menus,
+                "Monsters" => (IReadOnlyList<Monster>)[],
+                "Objects" => (IReadOnlyList<GameObject>)[],
+                "Quests" => (IReadOnlyDictionary<QuestId, QuestStatus>)new Dictionary<QuestId, QuestStatus>(),
+                "Inventory" => new Inventory(),
+                "Snapshot" => new GameSnapshot { Player = Player, Menus = Menus },
+                _ => throw new InvalidOperationException($"No {read} in this test."),
+            };
+            return (T)value!;
+        }
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => false;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class Key : IStopKey
+    {
+        public bool IsPressed { get; set; }
+    }
+
+    private sealed class Probe(int order, List<string> ran, Action<HeartbeatContext>? check = null) : IHeartbeatGuard
+    {
+        public int Order => order;
+
+        public void Check(HeartbeatContext context)
+        {
+            ran.Add($"guard {order}");
+            check?.Invoke(context);
+        }
+    }
+
+    private static (CachedGameState State, PartsSource Source, GameStateGeneration Generation) NewState(MainPlayer? player = null)
+    {
+        var source = new PartsSource { Player = player };
+        // (The replayed parts never reach the game data: an empty one does.)
+        var data = (GameDatabase)RuntimeHelpers.GetUninitializedObject(typeof(GameDatabase));
+        var reader = new GameReader(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = source };
+        var generation = new GameStateGeneration();
+        return (new CachedGameState(reader, generation), source, generation);
+    }
+
+    private static MainPlayer Alive(AreaId area = AreaId.BloodMoor, int x = 100, int y = 100, int life = 50) =>
+        new() { Area = area, Position = new Point(x, y), Stats = new StatList([new Stat(StatId.Life, life)]) };
+
+    [Fact]
+    public void State_ReadsEachPartOnceAGeneration()
+    {
+        var (state, source, generation) = NewState(Alive());
+        _ = state.Player;
+        _ = state.Player;
+        _ = state.Menus;
+        _ = state.Menus;
+        Assert.Equal(1, source.Reads["MainPlayer"]);
+        Assert.Equal(1, source.Reads["Menus"]);
+
+        source.Player = Alive(x: 120);
+        Assert.Equal(100, state.Player.Position.X); // the same generation: the cached player
+        generation.Advance();
+        Assert.Equal(120, state.Player.Position.X);
+        Assert.Equal(2, source.Reads["MainPlayer"]);
+
+        state.Invalidate();
+        Assert.Equal(generation.Current, state.Generation);
+        _ = state.Player;
+        Assert.Equal(3, source.Reads["MainPlayer"]);
+        _ = state.Monsters;
+        _ = state.Objects;
+        _ = state.Quests;
+        _ = state.Inventory;
+        _ = state.Snapshot;
+        Assert.All(["Monsters", "Objects", "Quests", "Inventory", "Snapshot"], part => Assert.Equal(1, source.Reads[part]));
+    }
+
+    [Fact]
+    public void State_WithoutAGame_StopsAsBotPlayerDid()
+    {
+        var (state, _, _) = NewState(player: null);
+        var stop = Assert.Throws<AutomationStoppedException>(() => state.Player);
+        Assert.Equal("Not in a game any more.", stop.Message);
+        Assert.Null(state.PlayerOrNull);
+    }
+
+    [Fact]
+    public async Task ClockWaitsAndInputs_MoveTheGenerationOn()
+    {
+        var generation = new GameStateGeneration();
+        var clock = new GameClock(TimeProvider.System, generation: generation);
+        clock.Sleep(TimeSpan.Zero, "test");
+        Assert.Equal(1, generation.Current);
+        clock.Sleep(TimeSpan.FromMilliseconds(1), "test");
+        Assert.Equal(2, generation.Current);
+        await clock.DelayAsync(TimeSpan.FromMilliseconds(1), "test");
+        Assert.Equal(3, generation.Current);
+
+        var sent = new Golden.RecordingGameInput();
+        var input = new InstrumentedGameInput(sent, generation);
+        input.AimAt((10, 10));
+        Assert.Equal(3, generation.Current); // aiming sends nothing
+        input.LeftClick();
+        input.RightClick();
+        input.ShiftLeftClick();
+        input.RightClickStandingStill();
+        input.PressKey(0x41);
+        input.ShiftPressKey(0x31);
+        input.TypeText("5");
+        Assert.Equal(42, input.Peek((1, 1), () => 42));
+        Assert.Equal(11, generation.Current);
+        Assert.Equal(8, sent.Sent.Count);
+        Assert.Null(input.Hook);
+    }
+
+    [Fact]
+    public async Task UntilAsync_OverTheState_ChecksOnceAGenerationUntilMet()
+    {
+        var generation = new GameStateGeneration();
+        var clock = new GameClock(TimeProvider.System, generation: generation) { PollInterval = TimeSpan.FromMilliseconds(1) };
+        var (state, source, _) = NewState(Alive());
+        var shared = new CachedGameState(GetReader(state), generation);
+        var checks = 0;
+        var met = await clock.UntilAsync(shared, s =>
+        {
+            var there = s.Player.Area == AreaId.ColdPlains;
+            if (++checks == 2)
+                source.Player = Alive(AreaId.ColdPlains); // seen at the next generation, the next poll's
+            return there;
+        }, TimeSpan.FromSeconds(5), "the Cold Plains");
+        Assert.True(met);
+        Assert.Equal(3, checks);
+
+        var never = await clock.UntilAsync(shared, _ => false, TimeSpan.FromMilliseconds(20), "never");
+        Assert.False(never);
+    }
+
+    private static GameReader GetReader(CachedGameState state) =>
+        (GameReader)typeof(CachedGameState).GetField("_reader", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(state)!;
+
+    [Fact]
+    public void Heartbeat_RunsTheGuardsInOrder_OnOneReadOfThePlayer_UntilOneThrows()
+    {
+        var (state, source, _) = NewState(Alive());
+        var ran = new List<string>();
+        var heartbeat = new Heartbeat(
+        [
+            new Probe(300, ran, c => _ = c.Player),
+            new Probe(100, ran),
+            new Probe(200, ran, c => _ = c.Player),
+            new Probe(400, ran, _ => throw new AutomationStoppedException("stop")),
+            new Probe(500, ran),
+        ], state);
+        Assert.Equal(DateTimeOffset.MinValue, heartbeat.LastBeat);
+        state.Invalidate();
+        Assert.Throws<AutomationStoppedException>(heartbeat.Beat);
+        Assert.Equal(["guard 100", "guard 200", "guard 300", "guard 400"], ran);
+        Assert.Equal(1, source.Reads["MainPlayer"]);
+        Assert.NotEqual(DateTimeOffset.MinValue, heartbeat.LastBeat);
+    }
+
+    [Fact]
+    public void StopKey_StopsBeforeTheGameIsRead()
+    {
+        var (state, source, _) = NewState(Alive());
+        var key = new Key();
+        var heartbeat = new Heartbeat([new DeathGuard(new AutomationEventBus()), new StopKeyGuard(key)], state);
+        heartbeat.Beat();
+        key.IsPressed = true;
+        state.Invalidate();
+        var stop = Assert.Throws<AutomationStoppedException>(heartbeat.Beat);
+        Assert.Equal("End pressed.", stop.Message);
+        Assert.Equal(1, source.Reads["MainPlayer"]); // the second beat stopped before reading
+    }
+
+    [Fact]
+    public void DeathGuard_PublishesThenThrows_UnlessSuspended()
+    {
+        var (state, source, _) = NewState(Alive(life: 0));
+        var events = new AutomationEventBus();
+        var seen = new List<AutomationEvent>();
+        events.Subscribe<AutomationEvent>(seen.Add);
+        var guard = new DeathGuard(events);
+        var died = Assert.Throws<CharacterDiedException>(() => guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow)));
+        Assert.Equal(AreaId.BloodMoor, died.Area);
+        Assert.Equal(new Point(100, 100), died.Position);
+        Assert.Equal($"Died in {AreaId.BloodMoor} at {new Point(100, 100)}.", died.Message);
+        Assert.Equal([new CharacterDied(AreaId.BloodMoor, new Point(100, 100))], seen);
+
+        // No life stat at all is dead too (a dead character's list has none left).
+        source.Player = new MainPlayer { Area = AreaId.BloodMoor };
+        state.Invalidate();
+        Assert.Throws<CharacterDiedException>(() => guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow)));
+
+        guard.Suspended = true;
+        guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow));
+        source.Player = Alive(life: 1);
+        state.Invalidate();
+        guard.Suspended = false;
+        guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow));
+        Assert.Equal(2, seen.Count);
+    }
+
+    [Fact]
+    public void AreaArrival_PublishesOnceAnArea()
+    {
+        var (state, source, _) = NewState(Alive());
+        var events = new AutomationEventBus();
+        var seen = new List<AreaEntered>();
+        events.Subscribe<AreaEntered>(seen.Add);
+        var guard = new AreaArrivalGuard(events);
+        var at = new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+        Assert.Null(guard.LastArea);
+        guard.Check(new HeartbeatContext(state, at));
+        guard.Check(new HeartbeatContext(state, at.AddSeconds(1)));
+        Assert.Equal(AreaId.BloodMoor, guard.LastArea);
+        Assert.Equal(at.UtcDateTime, guard.ArrivedAt);
+        guard.ArrivedAt = null;
+        source.Player = Alive(AreaId.ColdPlains);
+        state.Invalidate();
+        guard.Check(new HeartbeatContext(state, at.AddSeconds(2)));
+        Assert.Equal([new AreaEntered(AreaId.BloodMoor), new AreaEntered(AreaId.ColdPlains)], seen);
+        Assert.Equal(at.AddSeconds(2).UtcDateTime, guard.ArrivedAt);
+    }
+
+    // Bot.cs's WatchForStuck before stage 16, verbatim but for the time (given) and its end (returned, not thrown).
+    private sealed class OldStuckRule(DateTime start, Func<string> step)
+    {
+        public static readonly TimeSpan StuckLimit = TimeSpan.FromMinutes(5);
+
+        private const int StuckBox = 25; // subtiles either way from where she settled: 10 tiles across
+        private (AreaId Area, Point At) _settled;
+        private DateTime _settledSince = start;
+        private DateTime _lastSeen = start;
+
+        public string? WatchForStuck(MainPlayer player, DateTime now)
+        {
+            var away = now - _lastSeen > TimeSpan.FromSeconds(30);
+            _lastSeen = now;
+            if (away || player.Area != _settled.Area
+                || Math.Abs(player.Position.X - _settled.At.X) > StuckBox || Math.Abs(player.Position.Y - _settled.At.Y) > StuckBox)
+            {
+                _settled = (player.Area, player.Position);
+                _settledSince = now;
+                return null;
+            }
+
+            if (now - _settledSince <= StuckLimit)
+                return null;
+            var message = $"Stuck: within 10 tiles of {_settled.At} in {player.Area} for {(now - _settledSince).TotalMinutes:F0} minutes (doing: {step()}).";
+            _settledSince = now; // (the screenshot below reads the player again)
+            return message;
+        }
+    }
+
+    [Fact]
+    public void StuckWatchdog_StopsWhenAndAsWatchForStuckDid()
+    {
+        var reporter = new ActivityReporter { Step = "opening the door to the Tower Cellar" };
+        var differing = new List<string>();
+        var stops = 0;
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var random = new Random(seed);
+            var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero));
+            var events = new AutomationEventBus();
+            var published = new List<string>();
+            events.Subscribe<CharacterStuck>(e => published.Add(e.Message));
+            var watchdog = new StuckWatchdog(events, reporter, time: time);
+            var old = new OldStuckRule(time.GetUtcNow().UtcDateTime, () => reporter.Step);
+            var (state, source, _) = NewState(Alive());
+            var (x, y, area) = (100, 100, AreaId.BloodMoor);
+            for (var beat = 0; beat < 400; beat++)
+            {
+                // Mostly small moves round one spot, now and then a step away, an area change or a long gap.
+                var roll = random.Next(100);
+                time.Advance(roll < 3 ? TimeSpan.FromSeconds(31 + random.Next(60)) : TimeSpan.FromSeconds(random.Next(1, 8)));
+                if (roll is >= 3 and < 5)
+                    (x, y) = (x + random.Next(-40, 41), y + random.Next(-40, 41));
+                else if (roll == 5)
+                    area = area == AreaId.BloodMoor ? AreaId.ColdPlains : AreaId.BloodMoor;
+                source.Player = Alive(area, x + random.Next(-14, 15), y + random.Next(-14, 15));
+                state.Invalidate();
+                var now = time.GetUtcNow();
+                var expected = old.WatchForStuck(source.Player, now.UtcDateTime);
+                string? got = null;
+                try
+                {
+                    watchdog.Check(new HeartbeatContext(state, now));
+                }
+                catch (AutomationStoppedException stop)
+                {
+                    got = stop.Message;
+                    Assert.Equal(stop.Message, published[^1]);
+                }
+
+                if (expected != got)
+                    differing.Add($"seed {seed}, beat {beat}: {expected ?? "no stop"} / {got ?? "no stop"}");
+                if (got is not null)
+                    stops++;
+            }
+        }
+
+        Assert.Empty(differing);
+        Assert.True(stops > 0, "no case reached the five minutes");
+    }
+}

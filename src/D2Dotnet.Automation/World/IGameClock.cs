@@ -30,7 +30,10 @@ public interface IGameClock
     /// Waits until <paramref name="done"/> holds, checking it at once and then every <see cref="GameClock.PollInterval"/>;
     /// false when <paramref name="timeout"/> passes first. A Slow line is logged when the wait took over 200 ms.
     /// </summary>
-    /// <remarks>Stage 16 adds the overload over <c>IGameState</c> that checks once per new generation of the game's state.</remarks>
+    /// <remarks>
+    /// <see cref="GameStateWaits.UntilAsync(IGameClock, IGameState, Func{IGameState, bool}, TimeSpan, string, CancellationToken)"/>
+    /// is the wait over the game state, checked once a generation.
+    /// </remarks>
     ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default);
 
     /// <summary>The wait running now on the thread with this managed id (null when it is not waiting through the clock).</summary>

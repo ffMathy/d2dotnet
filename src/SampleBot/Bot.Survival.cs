@@ -7,8 +7,6 @@ using D2Dotnet.Screen;
 
 internal sealed partial class Bot
 {
-    private bool _respawning;
-
     /// <summary>
     /// Dead: Esc pressed every 1.5 seconds (the death screen takes it only once the fall is over) until she is alive
     /// again in town, up to 30 seconds. True when she is alive.
@@ -16,7 +14,7 @@ internal sealed partial class Bot
     public bool ComeBackFromDeath()
     {
         CorpseGuard.Died(this, reader.ReadMainPlayer()?.Area ?? AreaId.None);
-        _respawning = true;
+        Heart.Death.Suspended = true;
         try
         {
             var deadline = DateTime.UtcNow.AddSeconds(30);
@@ -28,7 +26,7 @@ internal sealed partial class Bot
         }
         finally
         {
-            _respawning = false;
+            Heart.Death.Suspended = false;
         }
 
         return reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0;
