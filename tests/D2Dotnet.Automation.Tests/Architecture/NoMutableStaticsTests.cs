@@ -11,9 +11,9 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// <summary>
 /// Explicit lifetimes, no mutable statics (docs/architecture.md, principle 10 and section 8): every piece of state is a
 /// process singleton, character state, game-scoped or local to one call, never a static. An offence is a static field
-/// that is not readonly (a static auto-property with a setter, a static event, a cache), or a static readonly field of
-/// a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen collections and the
-/// read-only wrappers are fine). Constants, compiler-made fields (lambda caches, state machines) and the code of source
+/// that is not readonly (a static auto-property with a setter, a static field-like event, a cache), or a static
+/// readonly field of a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen
+/// collections and the read-only wrappers are fine). Constants, compiler-made fields (lambda caches, state machines) and the code of source
 /// generators are left out. Read over the compiled assemblies: the facts library, the SampleBot (where the automation
 /// code is until it moves) and each automation assembly once it exists. Report-only until stage 69.
 /// </summary>
@@ -53,6 +53,27 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
         }
     }
 
+    // A static field-like event is mutable state (its subscriber list); its backing field has the event's own name and
+    // is compiler-made, so it is told apart from the compiler's other fields by the event of that name.
+    [Fact]
+    public void A_static_event_and_a_static_auto_property_are_offences()
+    {
+        var found = Offences(typeof(Probe)).ToList();
+        Assert.Contains(found, o => o.Contains("Probe.Changed (event)", StringComparison.Ordinal));
+        Assert.Contains(found, o => o.Contains("Probe.Count (property)", StringComparison.Ordinal));
+        Assert.Equal(2, found.Count);
+    }
+
+    private static class Probe
+    {
+#pragma warning disable CS0067 // never raised: only its field is read
+        public static event Action? Changed;
+#pragma warning restore CS0067
+        public static int Count { get; set; }
+        public static readonly int Fixed = 1;
+        public static Func<int> Lambda => () => Fixed;
+    }
+
     private static IEnumerable<string> Offences(Assembly assembly)
     {
         Type[] types;
@@ -65,28 +86,30 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
             types = e.Types.Where(t => t is not null).ToArray()!;
         }
 
-        foreach (var type in types)
-        {
-            if (IsGenerated(type))
-                continue;
-            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-            foreach (var field in type.GetFields(flags))
-            {
-                if (field.IsLiteral)
-                    continue;
-                var name = field.Name;
-                var backing = BackingField.Match(name);
-                if (backing.Success)
-                    name = backing.Groups[1].Value + " (property)";
-                else if (field.IsDefined(typeof(CompilerGeneratedAttribute), false))
-                    continue;
+        return types.Where(t => !IsGenerated(t)).SelectMany(Offences);
+    }
 
-                var where = $"{TypeName(type)}.{name} ({TypeName(field.FieldType)})";
-                if (!field.IsInitOnly)
-                    yield return $"{where}: static and not readonly";
-                else if (IsMutableCollection(field.FieldType))
-                    yield return $"{where}: a static readonly mutable collection";
-            }
+    private static IEnumerable<string> Offences(Type type)
+    {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        foreach (var field in type.GetFields(flags))
+        {
+            if (field.IsLiteral)
+                continue;
+            var name = field.Name;
+            var backing = BackingField.Match(name);
+            if (backing.Success)
+                name = backing.Groups[1].Value + " (property)";
+            else if (type.GetEvent(field.Name, flags) is not null)
+                name += " (event)";
+            else if (field.IsDefined(typeof(CompilerGeneratedAttribute), false))
+                continue;
+
+            var where = $"{TypeName(type)}.{name} ({TypeName(field.FieldType)})";
+            if (!field.IsInitOnly)
+                yield return $"{where}: static and not readonly";
+            else if (IsMutableCollection(field.FieldType))
+                yield return $"{where}: a static readonly mutable collection";
         }
     }
 
