@@ -4134,6 +4134,55 @@ flowchart TB
     waits, and the stop key (End) honoured mid-walk.
 
 62. **Async: Combat and Survival.** The same. *Verify:* the boss run of stage 36.
+    *Done:* Combat: `IFightTactic.TryAsync` (a `ValueTask<TacticResult>`, as section 5.3 has it; `SummonerPriority` and
+    `CasterMeleeGiveUp`, which wait on nothing, answer at once with their verbatim bodies), `FightEngine.TickAsync` and
+    `FightAsync` (each tactic, the survival check and the mercenary's kind awaited in the same order), `IAttackStrategy.AttackAsync`
+    (`SkillTableAttack`: the select, the hook before the aim, the swing, the burst's 40 ms clicks, the staff's 250 ms and the
+    survival check inside a burst awaited), `IAttackTactics.BeforeAttackAsync` (`SorceressMeteorTactics`, `CorpseExplosionFollowUp`,
+    `FightBuffs`; `AttackTacticsChain` awaits them in turn, the first that casts ending it, as `Any` did), `IPackOpener.OpenOnPackAsync`,
+    `SkillCast.AtSelfAsync`/`AtSpotAsync`/`AtUnitAsync`/`HoldAsync`, `MeleeSwing.SwingAsync`, `WeaponSwapCast.AtUnitAsync`,
+    `IBuffStrategy.KeepUpAsync` and `ISummonStrategy.MaintainAsync` (as section 5.3 has them), `HazardService.StepOutOfFireAsync` and
+    `DodgeLightningAsync`, `IBossTactic.FightAsync` with `BossFighter.FightAsync` (still Boss.Fight's bool) and `AreaClearer.FightNearbyAsync`;
+    the caster's select, the hotkeys' binding, the moves, the escapes, the door and the walks up to a boss awaited instead of
+    bridged. Survival: `SurvivalCheck.CheckAsync` (the drinks and the wait for mana awaited; the throws the same, out of the
+    awaited task), `PotionDrinker.DrinkFromInventoryAsync` and `DrinkAsync` (the panel's opening and closing awaited),
+    `DeathRecovery.ComeBackAsync`/`RespawnAsync`/`RecoverAtStartAsync` and `CorpseRecovery.PickedUpAsync`. Each wait is
+    `await clock.DelayAsync` with the same duration and name, a token passed down; nothing else changed. Seams: `ILegacyCombat.FightAsync`,
+    `ILegacyFight.MoveToAsync` and `DrinkIfNeededAsync` (the bot's: the engine's fight, the walk's straight run, and the
+    repairs and mercenary before the awaited check), and `ILegacyWalk.FightNearbyAsync` and `MeteorAtAsync` (the bot's: the
+    clear and the pack opener), so the `Walker`, the `LevelExplorer` and the oncoming threat's and buffs' interjections await
+    the fights and casts on the way: the walk inside a walk through a synchronous caller that stage 61 noted no longer goes
+    through a fight. Callers above (`GameSessionManager`'s come-back) and the SampleBot's forwarders (`Bot.Fight`,
+    `FightNearby`, `DrinkIfNeeded`, `StepOutOfFire`, `DodgeLightning`, `ComeBackFromDeath`, `Respawn`, the corpse's pickup,
+    `TopUpMana`'s and `InventoryPanel.Drink`'s potion, the boss fights of the quests and farming, `RecoverAtStart` in
+    Program.cs) call them through `SyncBridge.Run`, one call each, until their own stages. Departures, and why: the act's
+    boss tactics (`CouncilTactic`, `MephistoMoatTactic`, `DiabloSealsTactic`, `AncientsTactic`, `BaalWavesTactic`) fight
+    through the bot's synchronous steps until the quests' stage (64): their `FightAsync` runs the verbatim `Fight` and
+    returns a completed task, and the quests that call `Fight` directly keep it; `Retreat.ToTown` and `CorpsePickupHandler`
+    stay synchronous, as they wait on nothing of their own (the portal home, the walk home, the healer and the corpse's pickup
+    are the bot's, turning asynchronous with Town, Interaction and Session at stage 63); the portal opened where a boss is
+    first seen stays an `Action` (the town portal is stage 63's); the belt's key press (`DrinkFromBelt`) waits on nothing and
+    stays synchronous; the attack keeps its members' shape of stage 36 (her as read, not a `FightContext`; the skill, not an
+    `AttackChoice`). Tests: the tactics', the engine's, the attack's, the hooks', the boss fighter's, the clear's, the death's
+    and the corpse's tests await the async members (`Assert.ThrowsAsync` where a throw is expected); the fakes of
+    `IFightTactic`, `IAttackStrategy`, `IAttackTactics`, `IBossTactic`, `ILegacyCombat`, `ILegacyFight` and `ILegacyWalk`
+    answer the async members; new: the tick hands the fight's token to each tactic it asks, a tactic that awaits ends the
+    tick before the next is asked, a cancelled fight ends at its tactics' first wait with no closing line, the hooks before
+    the aim are awaited in turn and the first that casts ends them, no pack opener casts nothing, and a cancelled come-back
+    from death ends at its first wait with the death guard on again. The automation tests pass (1055) but
+    `DecisionGoldenTests.Teleport_decisions`, which failed before this stage (stage 60's note). Built and unit-tested only,
+    as this run asked.
+    Deferred live check: the boss run of stage 36 under `--trail` (Blood Raven or Andariel: the walk up to her, "found",
+    the fight of 120 s rounds, the portal left standing in an act boss's level, "killed"), with a pack fought on the way
+    (the walk's `FightNearbyAsync`: the oncoming threat's fight, the pack where a hop lands with the Meteor first when
+    she has it, "a Meteor at ... then fighting them from here first"), the fight's tactics live (a lightning dodge or a
+    step out of fire, a kite, a clear shot, the attack's burst: the same casts per second and "Slow attack start" lines
+    no more often than before), a potion drunk from the belt and one from the inventory (the panel opened and closed),
+    the buffs and summons cast on arrival and before the boss for a class that has them, and a death (Esc, the new game, the
+    corpse picked up and "all her gear is back"); in the log no new Idle or Slow lines (an awaited wait is the same length:
+    compare "ClassCombat.Attack", "Fight", "DrinkIfNeeded", "ComeBackFromDeath" and "CorpseGuard.PickedUp" with stage 1's
+    baseline), the heartbeat's gap log silent during the fight's waits, the idle log naming those waits as the bot
+    thread's, and the stop key (End) honoured mid-fight.
 
 63. **Async: Town, Items, Interaction, Session.** The same. *Verify:* a full town visit and a death.
 
