@@ -4085,6 +4085,53 @@ flowchart TB
     ("Shop.Buy", "UseWaypoint", "StashPanel.ShowTab") as the bot thread's.
 
 61. **Async: Movement and Navigation.** The same. *Verify:* the travel run of stage 32.
+    *Done:* Movement: `IMobility.MoveToAsync` and `IMovement.MoveToAsync`/`EscapeAsync`/`MoveAsync` (the questions `Can`,
+    `Has` and `RequiredSkills` stay synchronous); `DefaultMovement` awaits each mobility in turn; `CastBlinkMobility.CastToAsync`
+    and `TimedHopAsync` (its cooldown, the animation's rest and the 60 ms polls awaited on the clock, the caster's
+    `SelectRightAsync` awaited, no longer bridged), `TeleportMobility.TeleportToAsync`/`TimedTeleportAsync`,
+    `LeapMobility.LeapToAsync`, `WalkMobility.FollowPathAsync` and `MoveToAsync` (the straight run's and the walk's 120 ms
+    awaited). Navigation: `IAreaTransitionWaiter.WaitWhileInAsync`/`WaitForAreaAsync`/`WaitWhileLoadingAsync`,
+    `Walker.WalkToAsync` (the interjections, the hops, the steps and the stuck chain awaited; the session given back in its
+    `finally` as before), `InterjectionRunner.RunAsync` and `IInterjection.RunAsync`, `StuckChain.ResolveAsync` and
+    `IStuckHandler.TryAsync` (the mercenary's 800 ms awaited), `DoorService.OpenBetweenAsync`, `WarpTraveler.TakeAsync`/
+    `EnterWarpAsync` and `IWarpObstacleHandler.ClearAsync` (the lever's 1.5 s, the cover's 500 ms), `SeamCrosser.CrossAsync`,
+    `LevelExplorer.ExploreAsync`, `WaypointTraveler.ActivateWaypointHereAsync`/`ActivateWaypointAsync`/
+    `TakeWaypointTowardsAsync`/`UseWaypointAsync` (the menu's `ChooseAsync` and `CloseIfOpenAsync` awaited, no longer
+    bridged), `ITravelLeg.TryTravelAsync`, `TravelState.TravelFirstToAsync` and `Traveler.TravelToAsync` (each leg awaited in
+    turn, the first that takes her on ending the hop, as `Any` did). Each wait is `await clock.DelayAsync` with the same
+    duration and name, a token passed down to it; nothing else changed. The seam's walk is `ILegacyMovement.WalkToAsync`,
+    the bot's a plain forward to the `Walker`'s. Callers above (Combat: `BossFighter`, `HazardService` and the tactics
+    that move; Interaction: `LootCollector`, `NpcInteractor`, `ObjectInteractor`; `MephistoMoatTactic`; `GameSessionManager`;
+    `DeathRecovery`; `TownPortalService`) and the SampleBot's forwarders (`Bot.WalkTo`, `FollowPath`, `MoveTo`,
+    `ExploreLevel`, `TravelTo`, `EnterWarp`, `WaitForArea`, `WaitWhileLoading`, `ActivateWaypointHere`, `ActivateWaypoint`,
+    `UseWaypoint`, `TeleportTo`, `TimedTeleport`) call them through `SyncBridge.Run`, one call each, until their own stages.
+    Departures, and why: an async method takes no `ref`, so the trip's time in casts a hop adds to is a `StrongBox<double>`
+    (`TimedHopAsync`, `TimedTeleportAsync`; the bot's `TimedTeleport` keeps its `ref` over it); `WalkMobility`'s straight run
+    is `MoveToAsync(Point, CancellationToken)` with no default token (the public API analyzer allows one overload with
+    optional parameters, and `MoveToAsync(MoveContext, Point, ...)` is the interface's); `DoorService.OpenInWay` and
+    `OpenBlocking` stay synchronous pass-throughs to the seam's object click (it waits in the bot, and turns asynchronous with
+    Interaction at stage 63), as do the town portal trips and the new game the travel legs call (stage 63); the
+    interjections, the door, give-up and portal-over-warp handlers and the legs that wait on nothing of their own implement
+    the async members by running their verbatim bodies and returning a completed task. A walk inside a walk that goes
+    through a synchronous caller (the pick-up on the way to a chest: the interjection, the seam, the bot's `LootCollector`,
+    then `SyncBridge.Run` of the inner walk) blocks the pool thread the outer walk resumed on for the inner walk's length;
+    safe (no `SynchronizationContext`, the flow's safe point beats the heartbeat), and gone when Combat, Interaction and Town
+    turn asynchronous (stages 62 and 63). Tests: the moves', walk's and journey's tests await the async members; the test
+    clock honours a cancelled token as the game clock does; new: a straight run, a step along a path and a teleport each end
+    at their first wait when their token is cancelled, the moves hand their token to the mobility that moves her, a
+    cancelled walk ends at its first step's wait and gives its session back, a leg that awaits ends the hop before the next
+    leg is tried and gets the journey's token (the travel flag cleared after). The automation tests pass (1048) but
+    `DecisionGoldenTests.Teleport_decisions`, which failed before this stage (stage 60's note). Built and unit-tested only,
+    as this run asked.
+    Deferred live check: the travel run of stage 32 under `--trail`: from town through a waypoint (the waypoint menu's tab
+    and row, `UseWaypoint`'s wait for the area), a walk across a level with Teleport (the hops and the trip's line "Teleported
+    N times ... a cast X s, between hops Y s" with the same times as before), a seam crossed (`CrossAsync`), a warp taken
+    (stairs, a cover or lever if met: "Pulling the lever", "Opening the ... over the warp"), a pick-up and a chest on the way
+    (the walk inside a walk, its session given back), a stall resolved (the mercenary's 800 ms or a side step), an explored
+    level (the rooms' lines) and the portal home; in the log no new Idle or Slow lines (an awaited wait is the same length:
+    compare the waits' lengths with stage 1's baseline), the heartbeat's gap log silent during the walk's waits, the idle
+    log naming "FollowPath", "TeleportTo", "TimedTeleport", "WaitForArea" and "WaitWhileLoading" as the bot thread's
+    waits, and the stop key (End) honoured mid-walk.
 
 62. **Async: Combat and Survival.** The same. *Verify:* the boss run of stage 36.
 
