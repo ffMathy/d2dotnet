@@ -96,7 +96,8 @@ public sealed class SorceressProfileTests
         Assert.Equal(OldSkills, build.Skills);
         Assert.NotNull(build.StrengthGoal);
         Assert.Equal(156, build.GearStrengthCap);
-        Assert.Equal([CharacterClass.Sorceress], CharacterBuild.ByClass.Keys);
+        // (Stage 44: and the new builds' classes, each with its plan.)
+        Assert.Equal(Profiles.Builtin.Where(p => p.Value.Plan is not null).Select(p => p.Key).Order(), CharacterBuild.ByClass.Keys.Order());
     }
 
     [Fact]
@@ -142,7 +143,8 @@ public sealed class SorceressProfileTests
     [MemberData(nameof(Classes))]
     public void Each_class_s_profile_gives_the_old_mercenary_belt_caster_flag_and_reserve(CharacterClass characterClass)
     {
-        var profile = CharacterProfileProvider.Default.For(characterClass);
+        // (Stage 44: a class with a new build of its own keeps the old answers in its generic profile.)
+        var profile = NewBuilds.OldAnswers(characterClass);
         Assert.Equal(characterClass, profile.Class);
         foreach (var difficulty in Difficulties)
             Assert.Equal(OldMercenary(characterClass), profile.Mercenary.For(difficulty));
@@ -157,7 +159,8 @@ public sealed class SorceressProfileTests
     [MemberData(nameof(Classes))]
     public void A_class_with_no_build_of_its_own_has_no_table_and_no_plan(CharacterClass characterClass)
     {
-        if (characterClass == CharacterClass.Sorceress)
+        // (Stage 44: nor one with a new build of its own, which its own tests cover.)
+        if (characterClass == CharacterClass.Sorceress || NewBuilds.Has(characterClass))
             return;
         var profile = CharacterProfileProvider.Default.For(characterClass);
         // (Old: no AttackSkills entry, the right skill; no CharacterBuild.ByClass entry, the points left unspent.)
@@ -174,7 +177,8 @@ public sealed class SorceressProfileTests
         var data = GoldenGame.Install!.Data;
         var old = new GearEvaluator(data, c => c == CharacterClass.Sorceress ? OldSkills : null, null, c => c == CharacterClass.Sorceress ? OldAttackSkills : []);
         var now = GearEvaluator.FromProfiles(data, CharacterProfileProvider.Default);
-        foreach (var characterClass in Enum.GetValues<CharacterClass>())
+        // (Stage 44: the classes with a new build of their own are weighed by it, which their own tests cover.)
+        foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !NewBuilds.Has(c)))
         {
             foreach (var difficulty in Difficulties)
             {
@@ -197,7 +201,7 @@ public sealed class SorceressProfileTests
         Assert.Same(blizzard, provider.For(CharacterClass.Sorceress));
         Assert.Same(blizzard, provider.For(Player(CharacterClass.Sorceress)));
         Assert.Same(Sorceress, CharacterProfileProvider.Default.For(CharacterClass.Sorceress));
-        Assert.Equal(("Paladin (no build of its own)", CharacterClass.Paladin), (provider.For(CharacterClass.Paladin).Build, provider.For(CharacterClass.Paladin).Class));
+        Assert.Equal(("Necromancer (no build of its own)", CharacterClass.Necromancer), (provider.For(CharacterClass.Necromancer).Build, provider.For(CharacterClass.Necromancer).Class));
     }
 
     // ---- The game scope ----

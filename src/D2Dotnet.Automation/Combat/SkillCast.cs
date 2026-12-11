@@ -76,6 +76,16 @@ public sealed class SkillCast
         return true;
     }
 
+    /// <summary>
+    /// Makes <paramref name="skill"/> the right skill by its key, without a click (an aura, up while it is held there);
+    /// false when it could not be selected. (Stage 44 of docs/architecture.md.)
+    /// </summary>
+    public bool Hold(MainPlayer player, SkillId skill)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Select(player, skill);
+    }
+
     private bool Select(MainPlayer player, SkillId skill)
     {
         if (!CanSelect(player, skill))

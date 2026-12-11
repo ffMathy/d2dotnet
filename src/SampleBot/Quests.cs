@@ -1157,16 +1157,17 @@ internal sealed class RespecQuest : IQuest
     // (Only the Den of Evil's reward is taken here: Akara's reset is the only one this quest knows.)
     public bool IsDone(Bot bot) =>
         Used(bot) || bot.Player() is not { } player
-        || !Wanted(bot.Profile, player, reward => bot.Reader.ReadQuests().GetValueOrDefault(reward).IsCompleted());
+        || !Wanted(bot.Profile, player, bot.Act.Difficulty, reward => bot.Reader.ReadQuests().GetValueOrDefault(reward).IsCompleted());
 
     /// <summary>
-    /// True when her build asks for the reset now: its trigger is the Den of Evil's reward, the points it no longer
-    /// spends are past the trigger's mark, and the reward's quest is completed (asked last, as before).
+    /// True when her build asks for the reset now: its trigger is the Den of Evil's reward, its rules hold on
+    /// <paramref name="difficulty"/> (the points it no longer spends past the trigger's mark; stage 44: her level reached,
+    /// the difficulty the one asked, the Hammerdin's 19 in Normal), and the reward's quest is completed (asked last, as before).
     /// </summary>
-    internal static bool Wanted(D2Dotnet.Automation.Characters.CharacterProfile profile, MainPlayer player, Func<QuestId, bool> completed) =>
+    internal static bool Wanted(D2Dotnet.Automation.Characters.CharacterProfile profile, MainPlayer player, Difficulty difficulty, Func<QuestId, bool> completed) =>
         profile.Plan?.Respec is { Reward: QuestId.Act1DenOfEvil } respec
         // Points the build no longer spends: Energy past a Sorceress's 35 (the guides put none there; 80 went in before).
-        && (player.BaseStats.GetValue(respec.Stat) ?? 0) > respec.Above
+        && respec.Holds(player, difficulty)
         && completed(respec.Reward);
 
     public void Run(Bot bot)

@@ -58,12 +58,28 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
 /// <summary>A stat raised to a value before the rest of the stats.</summary>
 /// <param name="Stat">The stat.</param>
 /// <param name="UpTo">The value (hard points) it is raised to.</param>
-public sealed record StatTarget(StatId Stat, int UpTo);
+public sealed record StatTarget(StatId Stat, int UpTo)
+{
+    // (Stage 44 of docs/architecture.md: the Hammerdin's Energy at levels 12 and 13, for Zeal's and Charge's mana.)
+
+    /// <summary>The level from which the target is spent on (before it, the points go on to the next ones).</summary>
+    public int FromLevel { get; init; } = 1;
+}
 
 /// <summary>A step of the skill plan: the skill raised to a level (hard points).</summary>
 /// <param name="Skill">The skill.</param>
 /// <param name="Level">The level it is raised to.</param>
-public sealed record SkillStep(SkillId Skill, int Level);
+public sealed record SkillStep(SkillId Skill, int Level)
+{
+    // (Stage 44 of docs/architecture.md: section 6.1's "save" entry, so two skills arrive together: the Hammerdin's
+    // points of levels 10 and 11 kept for Zeal and Charge at 12.)
+
+    /// <summary>
+    /// True when the points wait for this step while its skill cannot take one yet (her level is under the skill's), instead
+    /// of going on to the steps after it.
+    /// </summary>
+    public bool SavePoints { get; init; }
+}
 
 /// <summary>
 /// The Strength her gear asks for over one difficulty: from <paramref name="From"/> at level
@@ -89,9 +105,31 @@ public sealed record StrengthRamp(Difficulty Difficulty, int From, int To, int F
 /// <paramref name="Stat"/> (points the plan no longer spends there), the reward of <paramref name="Reward"/> is used.
 /// </summary>
 /// <param name="Reward">The quest whose reward resets the points (the Den of Evil's, Akara's).</param>
-/// <param name="Stat">The stat the plan no longer spends on.</param>
+/// <param name="Stat">The stat the plan no longer spends on (none: no stat rule, see <see cref="AtLevel"/>).</param>
 /// <param name="Above">The hard points in it from which the reset is worth it.</param>
-public sealed record RespecTrigger(QuestId Reward, StatId Stat, int Above);
+public sealed record RespecTrigger(QuestId Reward, StatId? Stat, int Above)
+{
+    // (Stage 44 of docs/architecture.md, section 6.1's RespecTrigger(Level, Difficulty): the Hammerdin's respec at 19 in
+    // Normal, from the leveling skills to the hammers. Init properties beside the Sorceress's stat rule, which is unchanged.)
+
+    /// <summary>The level from which the reset is asked for (none: any level).</summary>
+    public int? AtLevel { get; init; }
+
+    /// <summary>The only difficulty the reset is asked for on (none: each difficulty, once).</summary>
+    public Difficulty? OnlyOn { get; init; }
+
+    /// <summary>
+    /// True when the trigger's own rules hold for <paramref name="player"/> on <paramref name="difficulty"/>: the stat past
+    /// its mark, her level reached, the difficulty the one asked (each rule there is). The reward's quest is not asked here.
+    /// </summary>
+    public bool Holds(MainPlayer player, Difficulty difficulty)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return (Stat is not { } stat || (player.BaseStats.GetValue(stat) ?? 0) > Above)
+               && (AtLevel is not { } level || player.Level >= level)
+               && (OnlyOn is not { } only || only == difficulty);
+    }
+}
 
 /// <summary>
 /// Where a build spends its points: stats by targets, then the rest into one stat; skills by a plan of steps taken in
@@ -113,6 +151,27 @@ public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfThe
 
     /// <summary>The reset of points the build asks for, or none.</summary>
     public RespecTrigger? Respec { get; init; }
+
+    /// <summary>
+    /// The plan her points are spent by once the reset of <see cref="Respec"/> was used (none: this plan all along). (Stage
+    /// 44 of docs/architecture.md: section 6.1's After, the Hammerdin's hammers after her leveling skills.)
+    /// </summary>
+    public BuildPlan? AfterRespec { get; init; }
+
+    /// <summary>
+    /// The plan in force on <paramref name="played"/>: <see cref="AfterRespec"/> once the reset was used (on its only
+    /// difficulty, or a later one; else on the one played), else this one.
+    /// </summary>
+    /// <param name="played">The difficulty played.</param>
+    /// <param name="respecUsed">Whether the reset was used on a difficulty.</param>
+    public BuildPlan Current(Difficulty played, Func<Difficulty, bool> respecUsed)
+    {
+        ArgumentNullException.ThrowIfNull(respecUsed);
+        if (AfterRespec is not { } after || Respec is not { } respec)
+            return this;
+        var used = respec.OnlyOn is { } only ? played > only || respecUsed(only) : respecUsed(played);
+        return used ? after : this;
+    }
 
     /// <summary>The Strength <see cref="StrengthGoal"/> asks on <paramref name="difficulty"/> at <paramref name="level"/>, or null without one.</summary>
     public int? StrengthGoalAt(Difficulty difficulty, int level) =>
@@ -195,6 +254,15 @@ public sealed record ImmunityFallback(SkillId? Secondary = null, IReadOnlyList<S
     public static ImmunityFallback Default { get; } = new();
 }
 
+/// <summary>
+/// A later stage of a build's fighting: from the time she has points in <paramref name="When"/>, she stands and attacks
+/// as given (the Hammerdin's hammers after her respec, standing where they spiral, instead of Zeal's swings).
+/// </summary>
+/// <param name="When">The skill whose points start the stage.</param>
+/// <param name="Style">How she stands to fight in it.</param>
+/// <param name="Skills">Her attack skills in it.</param>
+public sealed record CombatPhase(SkillId When, CombatStyle Style, SkillTable Skills);
+
 /// <summary>A build as data (docs/architecture.md, section 6.1). The default roles read it; only unusual mechanics need code.</summary>
 public sealed record CharacterProfile
 {
@@ -250,7 +318,69 @@ public sealed record CharacterProfile
     /// <summary>What she does with a monster none of her attacks hurts (left alone by default, as before).</summary>
     public ImmunityFallback Immunity { get; init; } = ImmunityFallback.Default;
 
-    /// <summary>Every skill the build casts, to bind to keys.</summary>
+    // (Stage 44 of docs/architecture.md: the phases, the auras and the preview mark, for the Hammerdin.)
+
+    /// <summary>
+    /// The later stages of her fighting, in order (none: <see cref="Style"/> and <see cref="Skills"/> all along). The last
+    /// whose skill she has points in is the one she plays (<see cref="AsPlayed"/>).
+    /// </summary>
+    public IReadOnlyList<CombatPhase> Phases { get; init; } = [];
+
+    /// <summary>
+    /// The auras she holds on the right button when it is not casting something else, best first: the first she has
+    /// points in (a Paladin's Might, then Holy Fire, then Concentration).
+    /// </summary>
+    public IReadOnlyList<SkillId> Auras { get; init; } = [];
+
+    /// <summary>
+    /// True for a build not yet proven by a live run (section 6.2's [Preview]): it plays, and the log says it is new.
+    /// </summary>
+    public bool Preview { get; init; }
+
+    /// <summary>
+    /// The profile as <paramref name="player"/> plays it now: the style and attack skills of the last of
+    /// <see cref="Phases"/> whose skill she has points in, else this profile.
+    /// </summary>
+    public CharacterProfile AsPlayed(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        for (var i = Phases.Count - 1; i >= 0; i--)
+        {
+            if (HasPoints(player, Phases[i].When))
+                return PhaseVariants.GetValue(this, p => new PhaseCache(p)).Variant(i);
+        }
+
+        return this;
+    }
+
+    /// <summary>The aura she holds now: the first of <see cref="Auras"/> she has points in, or none.</summary>
+    public SkillId? AuraFor(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        foreach (var aura in Auras)
+        {
+            if (HasPoints(player, aura))
+                return aura;
+        }
+
+        return null;
+    }
+
+    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
+
+    // Each phase's profile, made once per profile (a record's own fields would take part in its equality).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CharacterProfile, PhaseCache> PhaseVariants = new();
+
+    private sealed class PhaseCache(CharacterProfile profile)
+    {
+        private readonly CharacterProfile?[] _variants = new CharacterProfile?[profile.Phases.Count];
+
+        public CharacterProfile Variant(int phase) =>
+            _variants[phase] ??= profile with { Style = profile.Phases[phase].Style, Skills = profile.Phases[phase].Skills };
+    }
+
+    /// <summary>Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, summons and auras.</summary>
     public IEnumerable<SkillId> SkillsToBind() =>
-        Skills.All.Concat(Buffs.Select(b => b.Skill)).Concat(Summons.Select(s => s.Skill));
+        Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(Summons.Select(s => s.Skill))
+            .Concat(Auras).Distinct();
 }

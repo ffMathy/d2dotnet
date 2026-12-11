@@ -254,8 +254,8 @@ public sealed class DefaultSurvivalPolicyTests
         var fight = Context(life: 60, mana: 10, belt: BeltOf(Potion(PotionType.Healing, 0), mana), enemies: [Foe(20)]);
         // A caster at 10% with life holding: mana before healing.
         Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(fight).Action);
-        // A Paladin: healing first.
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(fight with { Class = CharacterClass.Paladin }).Action);
+        // A Barbarian: healing first. (Stage 44: not the Paladin, whose Hammerdin lives on mana.)
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(fight with { Class = CharacterClass.Barbarian }).Action);
         // Not fighting: none (mana comes back on its own).
         Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(Context(mana: 10, belt: BeltOf(mana))).Action);
 

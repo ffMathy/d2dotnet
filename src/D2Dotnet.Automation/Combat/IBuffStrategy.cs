@@ -94,6 +94,25 @@ public sealed class ProfileBuffs : IBuffStrategy
             .ToList();
     }
 
+    /// <summary>
+    /// The aura <paramref name="profile"/> holds that is not held on <paramref name="player"/>: the best she has points in
+    /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not her right skill now, and one she can select now
+    /// (<paramref name="canSelect"/>: its key). Null when there is none to hold. (Stage 44 of docs/architecture.md: a
+    /// Paladin's aura is up only while it is the right skill, so it is held again after an attack took the button.)
+    /// </summary>
+    public static SkillId? AuraDue(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canSelect)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(canSelect);
+        if (profile.Auras.Count == 0 || player.Area.IsTown())
+            return null;
+        return profile.AuraFor(player) is { } aura && player.RightSkill != aura && canSelect(aura) ? aura : null;
+    }
+
+    private bool CanSelectNow(MainPlayer player, SkillId skill) =>
+        (!_notBefore.TryGetValue(skill, out var at) || _time.GetUtcNow() >= at) && _cast.CanSelect(player, skill);
+
     private bool CanCastNow(MainPlayer player, SkillId skill) =>
         (!_notBefore.TryGetValue(skill, out var at) || _time.GetUtcNow() >= at)
         && _fight.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
@@ -103,7 +122,8 @@ public sealed class ProfileBuffs : IBuffStrategy
     {
         ArgumentNullException.ThrowIfNull(player);
         var profile = _profiles.For(player);
-        return profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s)).Count > 0;
+        return (profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s)).Count > 0)
+               || AuraDue(profile, player, s => CanSelectNow(player, s)) is not null;
     }
 
     /// <inheritdoc/>
@@ -137,6 +157,34 @@ public sealed class ProfileBuffs : IBuffStrategy
                 _notBefore[buff.Skill] = _time.GetUtcNow() + RetryAfter;
                 CombatLog.Line(_logger, $"{name} cast ({Words(moment)}) but it did not show on her within {TakeHold.TotalMilliseconds:0} ms: not tried again for {RetryAfter.TotalSeconds:0} s.");
             }
+        }
+
+        // (Stage 44: the aura held last, after the buffs' casts took the right button.)
+        HoldAura(profile, moment);
+    }
+
+    // The aura last held, for one log line when it changes (not after every attack that took the button).
+    private SkillId? _auraHeld;
+
+    private void HoldAura(CharacterProfile profile, BuffMoment moment)
+    {
+        var me = _combat.Player();
+        if (AuraDue(profile, me, s => CanSelectNow(me, s)) is not { } aura)
+            return;
+        var name = SkillWords.Of(aura);
+        if (_reporter is not null)
+            _reporter.Step = $"holding {name}";
+        using var reason = _reporter?.Because($"{name} is her aura, up only while it is her right skill");
+        if (_cast.Hold(me, aura))
+        {
+            if (_auraHeld != aura)
+                CombatLog.Line(_logger, $"{name} held as her aura ({(moment == BuffMoment.Lapsed ? "it was off her right button" : Words(moment))}).");
+            _auraHeld = aura;
+        }
+        else
+        {
+            _notBefore[aura] = _time.GetUtcNow() + RetryAfter;
+            CombatLog.Line(_logger, $"{name} could not be made her right skill: not tried again for {RetryAfter.TotalSeconds:0} s.");
         }
     }
 

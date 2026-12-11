@@ -85,8 +85,10 @@ public sealed class GearEvaluator : IItemEvaluator
     public static GearEvaluator FromProfiles(GameDatabase data, ICharacterProfileProvider profiles, GearStrengthGoal? strength = null)
     {
         ArgumentNullException.ThrowIfNull(profiles);
-        return new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.Skills.Select(s => (s.Skill, s.Level))] : null,
-            strength, c => profiles.For(c).Skills.Attacks, profiles);
+        // (Stage 44 of docs/architecture.md: a build that changes on the way is weighed by where it goes: the plan after its
+        // respec and the attacks of its last phase, the Hammerdin's hammers; the Fire Sorceress has neither, as before.)
+        return new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. (plan.AfterRespec ?? plan).Skills.Select(s => (s.Skill, s.Level))] : null,
+            strength, c => profiles.For(c) is { Phases.Count: > 0 } phased ? phased.Phases[^1].Skills.Attacks : profiles.For(c).Skills.Attacks, profiles);
     }
 
     /// <summary>The Strength her gear asks for: what a clear upgrade kept out by Strength alone asked.</summary>

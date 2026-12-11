@@ -17,6 +17,15 @@ internal sealed record CharacterBuild(
     Func<Bot, MainPlayer, int>? StrengthGoal = null,
     int GearStrengthCap = 156)
 {
+    // (Stage 44 of docs/architecture.md: the Hammerdin's level a stat target starts at, and the skill steps the points are
+    // saved for; none for the Fire Sorceress, whose spending is unchanged.)
+
+    /// <summary>The level each stat target of <see cref="Stats"/> starts at (none: level 1 for every one).</summary>
+    public IReadOnlyList<int> StatsFromLevel { get; init; } = [];
+
+    /// <summary>Whether the points wait for each step of <see cref="Skills"/> while it cannot take one (none: no step waits).</summary>
+    public IReadOnlyList<bool> SavePoints { get; init; } = [];
+
     /// <summary>The builds per class: those of the built-in profiles with a plan.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } =
         D2Dotnet.Automation.Characters.Profiles.Builtin.Values.Where(p => p.Plan is not null).ToDictionary(p => p.Class, p => From(p.Plan!));
@@ -27,7 +36,11 @@ internal sealed record CharacterBuild(
         plan.RestOfTheStats,
         [.. plan.Skills.Select(s => (s.Skill, s.Level))],
         plan.StrengthGoal.Count == 0 ? null : (bot, player) => plan.StrengthGoalAt(bot.Act.Difficulty, player.Level)!.Value,
-        plan.GearStrengthCap);
+        plan.GearStrengthCap)
+    {
+        StatsFromLevel = [.. plan.Stats.Select(s => s.FromLevel)],
+        SavePoints = [.. plan.Skills.Select(s => s.SavePoints)],
+    };
 
     /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
     public static void SpendPoints(Bot bot, GameUi ui)
@@ -36,7 +49,8 @@ internal sealed record CharacterBuild(
         // (Stage 40: the plan of the profile she plays with in this game.)
         if (bot.Profile.Plan is not { } plan)
             return;
-        var build = From(plan);
+        // (Stage 44: the plan after the respec once it was used, the Hammerdin's hammers.)
+        var build = From(plan.Current(bot.Act.Difficulty, BotStores.QuestProgress.RespecUsed));
         if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
             return;
 
@@ -62,8 +76,11 @@ internal sealed record CharacterBuild(
 
     private StatId NextStat(Bot bot, MainPlayer player)
     {
-        foreach (var (stat, upTo) in Stats)
+        for (var i = 0; i < Stats.Count; i++)
         {
+            var (stat, upTo) = Stats[i];
+            if (i < StatsFromLevel.Count && player.Level < StatsFromLevel[i])
+                continue;
             var target = stat == StatId.Strength ? Math.Max(upTo, StrengthFor(bot, player, GearStrengthCap)) : upTo;
             if ((player.BaseStats.GetValue(stat) ?? 0) < target)
                 return stat;
@@ -90,12 +107,16 @@ internal sealed record CharacterBuild(
     // The first plan step not reached yet that can take a point now (or a skill it needs first).
     private SkillId? NextSkill(Bot bot, MainPlayer player)
     {
-        foreach (var (skill, level) in Skills)
+        for (var i = 0; i < Skills.Count; i++)
         {
+            var (skill, level) = Skills[i];
             if (Level(player, skill) >= level)
                 continue;
             if (Spendable(bot, player, skill) is { } now)
                 return now;
+            // (A step the points are saved for: none spent past it until it can take them.)
+            if (i < SavePoints.Count && SavePoints[i])
+                return null;
         }
 
         return null;

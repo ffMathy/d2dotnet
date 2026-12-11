@@ -96,6 +96,99 @@ public static class Profiles
     };
 
     /// <summary>
+    /// A Hammerdin, levelled as the guides have it (section 6.2's row, from Maxroll's Paladin leveling guide, read
+    /// 2026-12-10): Might, Sacrifice, then Holy Fire and Zeal with Charge, swinging in melee; at 19 in Normal the Den of
+    /// Evil's reset into Blessed Hammer with Concentration, Blessed Aim and Vigor, cast standing where the hammers spiral;
+    /// Holy Shield from 24. [Preview] until a live run proves it (stage 44's deferred check).
+    /// </summary>
+    /// <remarks>
+    /// (Stage 44 of docs/architecture.md. Departures from section 6.1's sketch, and why: the attack table is today's shape,
+    /// a list strongest first (the hammers have no points before the respec, Zeal and Sacrifice none after it, so the list
+    /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from her first point in Blessed
+    /// Hammer; the auras are a list held on the right button between attacks (the left skill cannot be set without the
+    /// screen yet, so Zeal and the hammers are cast with the right button and the aura is down while they are); she lives
+    /// on mana after the respec (a hammer costs 5 or more), so <see cref="CharacterProfile.UsesMana"/> is true and the belt
+    /// keeps two mana columns, not the sketch's false and 3/1; the plan's skill numbers at the respec are what level 19
+    /// allows (a skill can have at most her level less its own, plus one), the rest into Blessed Aim, so the reset's points
+    /// are spent at once; Charge is in the plan (Holy
+    /// Shield needs it) but is not a way of moving yet, she walks.)
+    /// </remarks>
+    public static CharacterProfile Hammerdin { get; } = new()
+    {
+        Class = CharacterClass.Paladin,
+        Build = "Hammerdin",
+        // Before the respec: in melee, swinging with Zeal (Sacrifice before it), at a reach of 3.
+        Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
+        Skills = new SkillTable([SkillId.Zeal, SkillId.Sacrifice]),
+        // After it (her first point in Blessed Hammer): standing where the hammers spiral round her onto the target
+        // (HammerPositioning), the hammers first; the ranged tactics are off for a stationary build.
+        Phases =
+        [
+            new CombatPhase(SkillId.BlessedHammer,
+                new CombatStyle(CombatKind.Stationary, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
+                new SkillTable([SkillId.BlessedHammer, SkillId.Zeal, SkillId.Sacrifice])),
+        ],
+        // The aura held between attacks, the best she has points in: Concentration after the respec, Holy Fire from 6,
+        // Might before it.
+        Auras = [SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
+        // Holy Shield from 24 (its level): defense, and a share of the hits blocked.
+        Buffs = [new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)],
+        Plan = new BuildPlan(
+            // Strength as the gear asks (25 is her start), Energy to 25 with the points of levels 12 and 13 (Zeal's and
+            // Charge's mana), the rest Vitality.
+            Stats: [new StatTarget(StatId.Strength, 25), new StatTarget(StatId.Energy, 25) { FromLevel = 12 }],
+            RestOfTheStats: StatId.Vitality,
+            // Might at 2, Sacrifice from 3 (her attack until Zeal), Holy Fire from 6 to 9 (a skill takes one point a
+            // level past its own), the points of 10 and 11 saved for Zeal and Charge at 12, then Holy Fire.
+            Skills:
+            [
+                new(SkillId.Might, 1), new(SkillId.Sacrifice, 3), new(SkillId.HolyFire, 4),
+                new(SkillId.Zeal, 1) { SavePoints = true }, new(SkillId.Charge, 1) { SavePoints = true },
+                new(SkillId.HolyFire, 20),
+            ])
+        {
+            // At 19 in Normal (before Mephisto, whom the leveling skills are too weak for): the Den of Evil's reset.
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 19, OnlyOn = Difficulty.Normal },
+            AfterRespec = new BuildPlan(
+                // 18 points of Strength at the respec (43), then as the gear asks; the rest Vitality.
+                Stats: [new StatTarget(StatId.Strength, 43)],
+                RestOfTheStats: StatId.Vitality,
+                // At 19: Blessed Hammer and Concentration 2 (their most at 19), Charge 1 and Vigor 2 (the skills they
+                // need come on the way), the rest into Blessed Aim (8 at most at 19, the hammers' synergy); Holy Shield at
+                // 24; then the hammers maxed, Vigor, Concentration and Blessed Aim after.
+                Skills:
+                [
+                    new(SkillId.BlessedHammer, 2), new(SkillId.Concentration, 2), new(SkillId.Charge, 1), new(SkillId.Vigor, 2),
+                    new(SkillId.BlessedAim, 8), new(SkillId.HolyShield, 1),
+                    new(SkillId.BlessedHammer, 20), new(SkillId.Vigor, 20), new(SkillId.Concentration, 20), new(SkillId.BlessedAim, 20),
+                ])
+            {
+                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 43 (the same shields
+                // and armour, a Spirit Monarch's 156 at the end, which the guides give the Hammerdin too).
+                StrengthGoal =
+                [
+                    new StrengthRamp(Difficulty.Normal, 43, 50, 19, 40),
+                    new StrengthRamp(Difficulty.Nightmare, 50, 90, 40, 65),
+                    new StrengthRamp(Difficulty.Hell, 90, 156, 65, 80),
+                ],
+                GearStrengthCap = 156,
+            },
+        },
+        // Magic immunes (the hammers' damage is magic) left to the mercenary.
+        Immunity = new ImmunityFallback(Mercenary: true),
+        // The Act 2 Might mercenary (offensive: Might in Nightmare), as today's KindFor gave a Paladin.
+        Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
+        Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
+        UsesMana = true,
+        // (GearEvaluator.NeedsOf's numbers for a Paladin: 3 life a point of Vitality, 1.5 mana a point of Energy.)
+        LifePerVitality = 3,
+        ManaPerEnergy = 1.5,
+        // No Teleport: no mana kept for one.
+        MobilityManaReserve = [],
+        Preview = true,
+    };
+
+    /// <summary>
     /// What a class with no profile of its own plays with: no attack table (the right skill), no build (its points left
     /// unspent), today's mercenary, belt and caster flag for the class.
     /// </summary>
@@ -158,5 +251,10 @@ public static class Profiles
 
     /// <summary>The built-in profile of each class that has one.</summary>
     public static IReadOnlyDictionary<CharacterClass, CharacterProfile> Builtin { get; } =
-        new Dictionary<CharacterClass, CharacterProfile> { [CharacterClass.Sorceress] = FireSorceress }.ToFrozenDictionary();
+        new Dictionary<CharacterClass, CharacterProfile>
+        {
+            [CharacterClass.Sorceress] = FireSorceress,
+            // (Stage 44.)
+            [CharacterClass.Paladin] = Hammerdin,
+        }.ToFrozenDictionary();
 }

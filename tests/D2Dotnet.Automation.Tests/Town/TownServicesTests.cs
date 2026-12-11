@@ -24,7 +24,8 @@ public sealed class TownServicesTests
     [InlineData(CharacterClass.Sorceress, "Healing Healing Mana Mana")]
     [InlineData(CharacterClass.Necromancer, "Healing Healing Mana Mana")]
     [InlineData(CharacterClass.Warlock, "Healing Healing Mana Mana")]
-    [InlineData(CharacterClass.Paladin, "Healing Healing Healing Mana")]
+    // (Stage 44: the Paladin's Hammerdin lives on mana, HammerdinProfileTests; the Druid has no build of his own yet.)
+    [InlineData(CharacterClass.Druid, "Healing Healing Healing Mana")]
     [InlineData(CharacterClass.Barbarian, "Healing Healing Healing Mana")]
     public void The_belt_gives_a_caster_two_mana_columns_and_the_others_one(CharacterClass characterClass, string layout)
     {
@@ -102,7 +103,8 @@ public sealed class TownServicesTests
             Items = Enumerable.Range(0, ProfileRestockPlan.SpareMana).Select(i => Carried(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, i % 10, i / 10)).ToList(),
         };
         Assert.False(plan.ManaMissing());
-        var (paladin, paladinGame, _) = Plan(CharacterClass.Paladin, AreaId.KurastDocks);
+        // (Stage 44: a Barbarian, as the Paladin's Hammerdin lives on mana.)
+        var (paladin, paladinGame, _) = Plan(CharacterClass.Barbarian, AreaId.KurastDocks);
         paladinGame.Inventory = new Inventory { Gold = 5000 };
         Assert.False(paladin.ManaMissing());
     }

@@ -51,7 +51,9 @@ public sealed class NewRolesTests
         var provider = new CharacterProfileProvider();
         Assert.Equal(CombatKind.Melee, provider.For((CharacterClass)99).Style.Kind);
         Assert.Same(Profiles.FireSorceress, provider.For(CharacterClass.Sorceress));
-        foreach (var known in Enum.GetValues<CharacterClass>().Where(c => c != CharacterClass.Sorceress))
+        // (Stage 44: and the Paladin his Hammerdin.)
+        Assert.Same(Profiles.Hammerdin, provider.For(CharacterClass.Paladin));
+        foreach (var known in Enum.GetValues<CharacterClass>().Where(c => !Profiles.Builtin.ContainsKey(c)))
             Assert.Equal(Profiles.Generic(known).Style, provider.For(known).Style);
     }
 
@@ -160,8 +162,10 @@ public sealed class NewRolesTests
     public void Every_built_in_profile_has_its_buffs_from_the_profile_only()
     {
         // (Stage 43's behaviour commit turns Frozen Armor on for the Fire Sorceress; nothing else casts a buff.)
-        foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => c != CharacterClass.Sorceress))
+        // (Stage 44: the Hammerdin's Holy Shield, from 24.)
+        foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !Profiles.Builtin.ContainsKey(c)))
             Assert.Empty(CharacterProfileProvider.Default.For(characterClass).Buffs);
+        Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)], Profiles.Hammerdin.Buffs);
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
         // Bound after her attacks, before Teleport and the tome.
         Assert.Equal([SkillId.FrozenArmor, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(3));
@@ -194,7 +198,8 @@ public sealed class NewRolesTests
     [Fact]
     public void An_immune_target_is_left_alone_by_every_built_in_profile_as_before()
     {
-        foreach (var characterClass in Enum.GetValues<CharacterClass>())
+        // (Stage 44: but the Hammerdin's, who leaves a magic immune to the mercenary: HammerdinProfileTests.)
+        foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => c != CharacterClass.Paladin))
         {
             var policy = new ProfileImmunityPolicy();
             Assert.Equal(ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Her, level: 30)), Foe(1, new Point(105, 100))));

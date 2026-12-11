@@ -32,7 +32,8 @@ internal sealed partial class Bot
         _gameScope = gameScopes.Create(reader);
         old?.Dispose();
         if (_gameScope?.Character is { } character)
-            Log($"Playing {character.Name} as a {character.Profile.Build} on {character.Difficulty}.");
+            // (Stage 44: a build not yet proven live says so.)
+            Log($"Playing {character.Name} as a {character.Profile.Build}{(character.Profile.Preview ? " (a new build, not yet proven in a live run)" : "")} on {character.Difficulty}.");
     }
 }
 

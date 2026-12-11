@@ -2546,14 +2546,11 @@ D2Dotnet.Automation.Characters.RespecTrigger
 D2Dotnet.Automation.Characters.RespecTrigger.<Clone>$() -> D2Dotnet.Automation.Characters.RespecTrigger!
 D2Dotnet.Automation.Characters.RespecTrigger.Above.get -> int
 D2Dotnet.Automation.Characters.RespecTrigger.Above.init -> void
-D2Dotnet.Automation.Characters.RespecTrigger.Deconstruct(out D2Dotnet.QuestId Reward, out D2Dotnet.StatId Stat, out int Above) -> void
 D2Dotnet.Automation.Characters.RespecTrigger.Equals(D2Dotnet.Automation.Characters.RespecTrigger? other) -> bool
 override D2Dotnet.Automation.Characters.RespecTrigger.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Characters.RespecTrigger.GetHashCode() -> int
-D2Dotnet.Automation.Characters.RespecTrigger.RespecTrigger(D2Dotnet.QuestId Reward, D2Dotnet.StatId Stat, int Above) -> void
 D2Dotnet.Automation.Characters.RespecTrigger.Reward.get -> D2Dotnet.QuestId
 D2Dotnet.Automation.Characters.RespecTrigger.Reward.init -> void
-D2Dotnet.Automation.Characters.RespecTrigger.Stat.get -> D2Dotnet.StatId
 D2Dotnet.Automation.Characters.RespecTrigger.Stat.init -> void
 override D2Dotnet.Automation.Characters.RespecTrigger.ToString() -> string!
 static D2Dotnet.Automation.Characters.RespecTrigger.operator !=(D2Dotnet.Automation.Characters.RespecTrigger? left, D2Dotnet.Automation.Characters.RespecTrigger? right) -> bool
@@ -2750,7 +2747,6 @@ D2Dotnet.Automation.Combat.MeleePositioning.ReachOf(D2Dotnet.Game.MainPlayer! pl
 D2Dotnet.Automation.Combat.MeleePositioning.SpotToAttackFrom(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.Maps.MapGrid! grid) -> D2Dotnet.Point?
 D2Dotnet.Automation.Combat.MeleeSwing
 D2Dotnet.Automation.Combat.MeleeSwing.MeleeSwing(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock) -> void
-D2Dotnet.Automation.Combat.MeleeSwing.Swing(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.SkillId? skill) -> void
 D2Dotnet.Automation.Combat.MeleeSwing.Swings.get -> int
 D2Dotnet.Automation.Combat.MoveIntoReach
 D2Dotnet.Automation.Combat.MoveIntoReach.MoveIntoReach(D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
@@ -2830,3 +2826,46 @@ static readonly D2Dotnet.Automation.Combat.MeleeSwing.Round -> System.TimeSpan
 static readonly D2Dotnet.Automation.Combat.ProfileBuffs.RetryAfter -> System.TimeSpan
 static readonly D2Dotnet.Automation.Combat.ProfileBuffs.TakeHold -> System.TimeSpan
 static readonly D2Dotnet.Automation.Combat.SkillCast.ClickSettle -> System.TimeSpan
+D2Dotnet.Automation.Characters.BuildPlan.AfterRespec.get -> D2Dotnet.Automation.Characters.BuildPlan?
+D2Dotnet.Automation.Characters.BuildPlan.AfterRespec.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.Current(D2Dotnet.Difficulty played, System.Func<D2Dotnet.Difficulty, bool>! respecUsed) -> D2Dotnet.Automation.Characters.BuildPlan!
+D2Dotnet.Automation.Characters.CharacterProfile.AsPlayed(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.CharacterProfile.AuraFor(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.Auras.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.CharacterProfile.Auras.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Phases.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.CombatPhase!>!
+D2Dotnet.Automation.Characters.CharacterProfile.Phases.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Preview.get -> bool
+D2Dotnet.Automation.Characters.CharacterProfile.Preview.init -> void
+D2Dotnet.Automation.Characters.CombatPhase
+D2Dotnet.Automation.Characters.CombatPhase.<Clone>$() -> D2Dotnet.Automation.Characters.CombatPhase!
+D2Dotnet.Automation.Characters.CombatPhase.CombatPhase(D2Dotnet.SkillId When, D2Dotnet.Automation.Characters.CombatStyle! Style, D2Dotnet.Automation.Characters.SkillTable! Skills) -> void
+D2Dotnet.Automation.Characters.CombatPhase.Deconstruct(out D2Dotnet.SkillId When, out D2Dotnet.Automation.Characters.CombatStyle! Style, out D2Dotnet.Automation.Characters.SkillTable! Skills) -> void
+D2Dotnet.Automation.Characters.CombatPhase.Equals(D2Dotnet.Automation.Characters.CombatPhase? other) -> bool
+D2Dotnet.Automation.Characters.CombatPhase.Skills.get -> D2Dotnet.Automation.Characters.SkillTable!
+D2Dotnet.Automation.Characters.CombatPhase.Skills.init -> void
+D2Dotnet.Automation.Characters.CombatPhase.Style.get -> D2Dotnet.Automation.Characters.CombatStyle!
+D2Dotnet.Automation.Characters.CombatPhase.Style.init -> void
+D2Dotnet.Automation.Characters.CombatPhase.When.get -> D2Dotnet.SkillId
+D2Dotnet.Automation.Characters.CombatPhase.When.init -> void
+D2Dotnet.Automation.Characters.RespecTrigger.AtLevel.get -> int?
+D2Dotnet.Automation.Characters.RespecTrigger.AtLevel.init -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Deconstruct(out D2Dotnet.QuestId Reward, out D2Dotnet.StatId? Stat, out int Above) -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Holds(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Characters.RespecTrigger.OnlyOn.get -> D2Dotnet.Difficulty?
+D2Dotnet.Automation.Characters.RespecTrigger.OnlyOn.init -> void
+D2Dotnet.Automation.Characters.RespecTrigger.RespecTrigger(D2Dotnet.QuestId Reward, D2Dotnet.StatId? Stat, int Above) -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Stat.get -> D2Dotnet.StatId?
+D2Dotnet.Automation.Characters.SkillStep.SavePoints.get -> bool
+D2Dotnet.Automation.Characters.SkillStep.SavePoints.init -> void
+D2Dotnet.Automation.Characters.StatTarget.FromLevel.get -> int
+D2Dotnet.Automation.Characters.StatTarget.FromLevel.init -> void
+D2Dotnet.Automation.Combat.MeleeSwing.Swing(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.SkillId? skill, D2Dotnet.SkillId? aura = null) -> void
+D2Dotnet.Automation.Combat.SkillCast.Hold(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> bool
+override D2Dotnet.Automation.Characters.CombatPhase.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.CombatPhase.GetHashCode() -> int
+override D2Dotnet.Automation.Characters.CombatPhase.ToString() -> string!
+static D2Dotnet.Automation.Characters.CombatPhase.operator !=(D2Dotnet.Automation.Characters.CombatPhase? left, D2Dotnet.Automation.Characters.CombatPhase? right) -> bool
+static D2Dotnet.Automation.Characters.CombatPhase.operator ==(D2Dotnet.Automation.Characters.CombatPhase? left, D2Dotnet.Automation.Characters.CombatPhase? right) -> bool
+static D2Dotnet.Automation.Characters.Profiles.Hammerdin.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+static D2Dotnet.Automation.Combat.ProfileBuffs.AuraDue(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canSelect) -> D2Dotnet.SkillId?

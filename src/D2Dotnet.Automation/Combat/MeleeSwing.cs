@@ -53,13 +53,16 @@ public sealed class MeleeSwing
     /// <summary>
     /// Swings at <paramref name="target"/> for a round: with <paramref name="skill"/> on the right button (made so by its
     /// key) or, without one, the left button; each click walks her into reach first. Ends when it dies or leaves, or the
-    /// round is over.
+    /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while she
+    /// swings (stage 44: a Paladin's Might or Holy Fire).
     /// </summary>
-    public void Swing(MainPlayer player, Monster target, SkillId? skill)
+    public void Swing(MainPlayer player, Monster target, SkillId? skill, SkillId? aura = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         var right = skill is { } chosen && Select(player, chosen);
+        if (!right && aura is { } auraSkill && player.RightSkill != auraSkill)
+            Select(player, auraSkill);
         var height = _legacy.AimHeightFor(target);
         var deadline = _time.GetUtcNow().AddTicks(Round.Ticks);
         Swings = 0;

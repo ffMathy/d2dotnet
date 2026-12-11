@@ -123,6 +123,8 @@ public sealed class SkillTableAttack : IAttackStrategy
     private static readonly HashSet<SkillId> PassOver =
     [
         SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.Lightning,
+        // (Stage 44: the Hammerdin's hammers spiral through everything round her.)
+        SkillId.BlessedHammer,
     ];
 
     // The element of each attack skill, by the resistance that stops it.
@@ -132,6 +134,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         [SkillId.IceBolt] = StatId.ColdResist, [SkillId.IceBlast] = StatId.ColdResist, [SkillId.GlacialSpike] = StatId.ColdResist,
         [SkillId.Blizzard] = StatId.ColdResist, [SkillId.FrozenOrb] = StatId.ColdResist,
         [SkillId.ChargedBolt] = StatId.LightningResist, [SkillId.Lightning] = StatId.LightningResist, [SkillId.ChainLightning] = StatId.LightningResist,
+        // (Stage 44: the Hammerdin's hammers are magic damage, which magic immunes stop.)
+        [SkillId.BlessedHammer] = StatId.MagicResist,
     };
 
     // Skills that hit everything round where they land.
@@ -169,10 +173,11 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 36: the Meteor at her own feet, else at the mercenary's pack, is the SorceressMeteorTactics'.)
         Tactics?.BeforeAttack(player);
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
-        if (_melee is not null && _profiles.For(player).Style.Kind == CombatKind.Melee)
+        // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
+        if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
         {
             _selected = skill;
-            _melee.Swing(player, target, skill);
+            _melee.Swing(player, target, skill, profile.AuraFor(player));
             return;
         }
 

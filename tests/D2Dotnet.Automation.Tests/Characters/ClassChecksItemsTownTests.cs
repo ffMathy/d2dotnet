@@ -44,7 +44,8 @@ public sealed class ClassChecksItemsTownTests
     [MemberData(nameof(Classes))]
     public void The_gear_s_needs_are_the_old_ones_for_every_class(CharacterClass characterClass)
     {
-        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        // (Stage 44: a class with a new build of its own keeps the old answers in its generic profile.)
+        var gear = GearEvaluator.FromProfiles(Data, NewBuilds.OldProvider);
         var needs = gear.NeedsOf(characterClass);
         Assert.Equal(OldCaster(characterClass), needs.Caster);
         Assert.Equal(OldLifePerVitality(characterClass), needs.LifePerVitality);
@@ -105,7 +106,7 @@ public sealed class ClassChecksItemsTownTests
     [MemberData(nameof(Classes))]
     public void The_belt_is_the_old_layout_for_every_class_and_every_special_potion(CharacterClass characterClass)
     {
-        var belt = CharacterProfileProvider.Default.For(characterClass).Belt;
+        var belt = NewBuilds.OldAnswers(characterClass).Belt;
         foreach (var special in new PotionType?[] { null, PotionType.Antidote, PotionType.Thawing })
             Assert.Equal(OldBelt(characterClass, special), ProfileRestockPlan.LayoutOf(belt, special));
     }
@@ -128,7 +129,7 @@ public sealed class ClassChecksItemsTownTests
     [MemberData(nameof(Classes))]
     public void The_spares_are_the_old_numbers_for_every_class(CharacterClass characterClass)
     {
-        var belt = CharacterProfileProvider.Default.For(characterClass).Belt;
+        var belt = NewBuilds.OldAnswers(characterClass).Belt;
         Assert.Equal(ProfileRestockPlan.SpareHealing, belt.SpareHealing);
         Assert.Equal(ProfileRestockPlan.SpareMana, belt.SpareMana);
         Assert.Equal(6, belt.SpareHealing);
@@ -167,7 +168,9 @@ public sealed class ClassChecksItemsTownTests
                 // RespecQuest.IsDone before stage 42: done for any class but a Sorceress, at Energy <= 45, or with the Den of
                 // Evil not completed (the respec's use on disk aside).
                 var oldWanted = characterClass == CharacterClass.Sorceress && energy > 45 && completed;
-                Assert.Equal(oldWanted, RespecQuest.Wanted(profile, With(characterClass, energy), _ => completed));
+                // (Stage 44: the Hammerdin asks at 19 in Normal whatever her Energy; she is 30 here.)
+                var expected = characterClass == CharacterClass.Paladin ? completed : oldWanted;
+                Assert.Equal(expected, RespecQuest.Wanted(profile, With(characterClass, energy), Difficulty.Normal, _ => completed));
             }
         }
     }
@@ -176,9 +179,9 @@ public sealed class ClassChecksItemsTownTests
     public void The_respec_asks_the_reward_s_quest_and_only_past_the_mark()
     {
         QuestId? asked = null;
-        Assert.False(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 45), q => (asked = q) is not null));
+        Assert.False(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 45), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.True(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 46), q => (asked = q) is not null));
+        Assert.True(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 46), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 
