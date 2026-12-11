@@ -1940,6 +1940,34 @@ flowchart TB
 19. **No hook leak.** Remove `IGameInput.Hook`. Code that needs the hover takes `IUnitTargeter`; code that needs the
     aim or Shift takes `IInputHook`.
     *Working:* a pure refactor, kept apart from the move of stage 17. *Verify:* the live click list of stage 17.
+    *Done.* `IGameInput.Hook` is gone (from the interface, `InstrumentedGameInput`, `WindowMessageInput` and the
+    SampleBot's `RecordedGameInput`). `IInputHook` is section 5.2's shape: `Aim`, `Shift` and `Blocked` (a property,
+    the new `BlockedCalls` record struct in `Steps`, compared by value as `Quests`' log line needs). The writes into the
+    game go through `IProcessMemoryWriter` (`D2Dotnet.Memory`, the facts project, as section 3 places it), implemented
+    by `ProcessMemoryWriter` in `D2Dotnet.Automation.Windows`, which the hook makes over its own process handle
+    (`InputHook.Memory`: the same `WriteProcessMemory` and the same exception `InputHook.WriteGame` had, which is gone).
+    `HoveredUnitOverride` and `MemoryUnitTargeter` take the writer instead of the hook; `WindowMessageInput` takes
+    `IInputHook` (it needs only the aim and Shift); `AddUnitTargeting(services, hook, memory, playerPosition)` registers
+    the writer beside the hook and refuses a hook without one. In the SampleBot, `Bot` is given the installed hook
+    (`InputHook?`, after the targeter; `Program.cs` passes it to the provider's bot and to the title and selection
+    bots) and offers `Hook` (`IInputHook?`, for the blocked calls) and `Memory` (`IProcessMemoryWriter?`, for
+    `SkillBinder`'s writes, still none without the hook); its own targeter is made from it as before; `ClickTargets.Click`
+    clicks through memory when the targeter is the `MemoryUnitTargeter` (which it is exactly when the hook is in).
+    Departures, and why: `Release`, `AimOn` and `Calls()` leave the interface but stay public on `InputHook`: `Release`
+    has no caller outside the hook, and `AimOn`/`Calls()` are diagnostics (the hang probe's step stall line, `D2_HOOK`)
+    that belong to the Windows type, which the SampleBot keeps privately in `Bot`. The aim keeps its `(int X, int Y)`
+    tuple rather than section 5.2's `ScreenPoint`, which does not exist yet (it comes with the steps' own types, as for
+    `IGameInput`). `NoHookLeakTests` pin that no input has a `Hook`, `IInputHook`'s three members, that the hook writes
+    only through its writer (no `WriteGame`; `ProcessMemoryWriter` made by the hook alone), that no source reaches a
+    hook through an input, that `AddUnitTargeting` refuses a hook without its writer, the override's write of the held
+    unit through the writer, and `BlockedCalls`' value equality; `InputStackTests`, `UnitTargetingTests` and
+    `HeartbeatTests` follow. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run with the user on the mouse (the pointer never moves, the game never takes the
+    focus): stage 17's click list (a warp, an NPC, a chest, a waypoint destination, a shop buy and sell, the stash tabs,
+    the cube, a skill bind: "Bound <skill> to slot N", now written through `InputHook.Memory`); casts on a monster hold
+    the hover; Andariel's door opened through the memory click; the "Input hook: the game asked N times to move the
+    cursor..." line when the counts change; a stall's hang-probe line still with the game's reads and "aim told"; no new
+    Idle or Slow line against the baseline.
 
 20. **Casting and binding.** `SkillCaster` from the select-and-cast of `TeleportTo` and `CastTownPortal`
     (1878-1942, 3480-3529) and `Combat.Select/KeyFor` (186-203); `SkillBinder` becomes `SkillHotkeys` over
