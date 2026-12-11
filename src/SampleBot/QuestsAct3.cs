@@ -660,12 +660,13 @@ internal static class HoradricCube
         }
 
         // Packed column by column, the biggest first.
-        var used = new bool[Columns, Rows];
+        var cubeGrid = new ItemGrid(Columns, Rows, []);
         foreach (var input in inputs.OrderByDescending(i => Size(bot, i)))
         {
             var item = Carried(bot).FirstOrDefault(i => i.Class == input) ?? throw new Stuck($"No {input} in the inventory.");
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-            var cell = FreeCell(used, width, height) ?? throw new Stuck($"No room in the cube for {input}.");
+            var cell = cubeGrid.FreePlace(width, height) ?? throw new Stuck($"No room in the cube for {input}.");
+            cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
             ui.ClickRightPanel(InventoryPanel.CentreOf(item));
             Thread.Sleep(400);
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
@@ -756,34 +757,6 @@ internal static class HoradricCube
     }
 
     private static int Size(Bot bot, ItemId item) => bot.Data.Items.Find(item) is { } info ? info.InventoryWidth * info.InventoryHeight : 1;
-
-    private static (int X, int Y)? FreeCell(bool[,] used, int width, int height)
-    {
-        for (var x = 0; x + width <= Columns; x++)
-        {
-            for (var y = 0; y + height <= Rows; y++)
-            {
-                var free = true;
-                for (var dx = 0; dx < width && free; dx++)
-                {
-                    for (var dy = 0; dy < height && free; dy++)
-                        free = !used[x + dx, y + dy];
-                }
-
-                if (!free)
-                    continue;
-                for (var dx = 0; dx < width; dx++)
-                {
-                    for (var dy = 0; dy < height; dy++)
-                        used[x + dx, y + dy] = true;
-                }
-
-                return (x, y);
-            }
-        }
-
-        return null;
-    }
 
     private static List<Item> Carried(Bot bot) =>
         bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();

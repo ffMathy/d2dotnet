@@ -129,7 +129,7 @@ public sealed class ItemGridGoldenTests
     }
 
     /// <summary>
-    /// <c>HoradricCube</c>'s packing of a recipe's inputs into the 3 by 4 cube, the biggest first: where each goes, over
+    /// <c>HoradricCube</c>'s packing of a recipe's inputs (<c>FreeCell</c> before the move, an <see cref="ItemGrid"/> now) into the 3 by 4 cube, the biggest first: where each goes, over
     /// the recipes' sizes (Khalim's Will, the Horadric Staff, a rejuvenation, a rune upgrade) and every mix of sizes that
     /// fits the cube or overflows it.
     /// </summary>
@@ -156,10 +156,17 @@ public sealed class ItemGridGoldenTests
         var lines = new List<string>();
         foreach (var (name, inputs) in recipes)
         {
-            var used = new bool[3, 4];
-            var cells = inputs.OrderByDescending(i => i.Width * i.Height)
-                .Select(i => (i, TestBot.Call<(int X, int Y)?>(typeof(HoradricCube), "FreeCell", used, i.Width, i.Height)))
-                .Select(p => $"{p.i.Width}x{p.i.Height} {Place(p.Item2)}");
+            // (As HoradricCube packs them: the first free place, by column, taken in its turn.)
+            var cube = new ItemGrid(3, 4, []);
+            var cells = new List<string>();
+            foreach (var (width, height) in inputs.OrderByDescending(i => i.Width * i.Height))
+            {
+                var cell = cube.FreePlace(width, height);
+                if (cell is { } c)
+                    cube = cube.Occupy(c.X, c.Y, width, height);
+                cells.Add($"{width}x{height} {Place(cell)}");
+            }
+
             lines.Add($"{name}: {string.Join(", ", cells)}");
         }
 
