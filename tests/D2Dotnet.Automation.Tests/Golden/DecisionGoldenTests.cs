@@ -132,7 +132,9 @@ public sealed class DecisionGoldenTests
 
     /// <summary>
     /// <c>CanTeleportBy</c> over the subtiles round her (a 1280 by 720 window, and a 4:3 one), and <c>NextTeleport</c>
-    /// with the path it finds from each recorded moment in the field to the level warps and far points round her.
+    /// with the path it finds from each recorded moment in the field to the level warps and far points round her. (Stage
+    /// 28: both are the library's TeleportPlanner now, reached through the bot's TeleportPaths and its NextTeleport
+    /// forwarder; the answers stay as pinned.)
     /// </summary>
     [GoldenFact]
     public void Teleport_decisions()
@@ -143,7 +145,7 @@ public sealed class DecisionGoldenTests
         {
             lines.Add($"CanTeleportBy, half width {F(halfWidth)} (dy down, dx across, every 2 subtiles from -44 to 44):");
             for (var dy = -44; dy <= 44; dy += 2)
-                lines.Add("  " + string.Concat(Enumerable.Range(-22, 45).Select(i => TestBot.Call<bool>(any, "CanTeleportBy", i * 2, dy, halfWidth) ? '#' : '.')));
+                lines.Add("  " + string.Concat(Enumerable.Range(-22, 45).Select(i => any.TeleportPaths.CanTeleportBy(i * 2, dy, halfWidth) ? '#' : '.')));
         }
 
         foreach (var moment in Field)
@@ -157,7 +159,7 @@ public sealed class DecisionGoldenTests
                 var bot = TestBot.At(moment).Bot;
                 var grid = bot.GridHere();
                 var next = TestBot.Call<Point?>(bot, "NextTeleport", grid, target);
-                var path = (IReadOnlyList<Point>?)TestBot.Field(bot, "_teleportPath").GetValue(bot);
+                var path = bot.TeleportPaths.Path;
                 lines.Add($"{moment} at {here.X},{here.Y} to {target.X},{target.Y}: next {(next is { } n ? $"{n.X},{n.Y}" : "none")}, "
                           + $"path {(path is null ? "none" : string.Join(" ", path.Select(p => $"{p.X},{p.Y}")))}");
             }

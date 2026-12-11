@@ -420,7 +420,9 @@ services
         sp.GetRequiredService<D2Dotnet.Automation.Survival.ISurvivalPolicy>(),
         sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>(),
         sp.GetRequiredService<D2Dotnet.Automation.Session.NewGameFallbackBudget>(),
-        sp.GetRequiredService<D2Dotnet.Automation.Town.ArrivalOptions>()))
+        sp.GetRequiredService<D2Dotnet.Automation.Town.ArrivalOptions>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Movement.TeleportOptions>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Movement.CastTiming>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)

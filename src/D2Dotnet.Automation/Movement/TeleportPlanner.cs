@@ -1,0 +1,162 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Movement;
+
+// Stage 28 of docs/architecture.md: the SampleBot's Bot.Teleport.cs's CanTeleportBy and NextTeleport, with the teleport
+// path followed (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom), the target with no way by teleport
+// (_noTeleportPath) and the landings that did not move her (_badLandings), moved verbatim with their comments. The
+// numbers are TeleportOptions' (were TeleportReach, TeleportAcross and NextTeleport's literals). Departures: the times
+// come from the clock's TimeProvider (the system's in the bot, so the same); NextTeleport hands the walk the way ahead
+// (what was Bot._walkPath) through an out parameter; the Timed block's Slow line is logged here in the same words; and the
+// landing left out after a failed hop is RejectLanding (was Bot.Walk's two lines).
+
+/// <summary>
+/// The teleport path to a target (over walls, water and the void: the hops a cast reaches), followed landing by landing,
+/// and remembered for its level until the target or level changes.
+/// </summary>
+public sealed partial class TeleportPlanner
+{
+    private readonly ILegacyMovement _legacy;
+    private readonly IClientArea _window;
+    private readonly IGameClock _clock;
+    private readonly TeleportOptions _options;
+    private readonly ILogger _logger;
+
+    private IReadOnlyList<Point>? _teleportPath;
+    private Point _teleportTarget, _teleportFrom;
+    private AreaId _teleportArea;
+    private (Point Target, AreaId Area, DateTime At)? _noTeleportPath;
+    private readonly HashSet<(AreaId, Point)> _badLandings = [];
+
+    /// <summary>A planner of teleport paths in the window <paramref name="window"/> (how wide the screen is).</summary>
+    /// <param name="legacy">The player's read.</param>
+    /// <param name="window">The game window's client area: how far across a cast reaches, and where the bottom panel is.</param>
+    /// <param name="clock">The times.</param>
+    /// <param name="options">How far one Teleport reaches.</param>
+    /// <param name="logger">The log lines.</param>
+    public TeleportPlanner(ILegacyMovement legacy, IClientArea window, IGameClock clock, TeleportOptions options,
+        ILogger<TeleportPlanner>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(options);
+        (_legacy, _window, _clock, _options) = (legacy, window, clock, options);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>How far one Teleport reaches.</summary>
+    public TeleportOptions Options => _options;
+
+    /// <summary>The teleport path followed now (each landing, not where she stood), or null.</summary>
+    public IReadOnlyList<Point>? Path => _teleportPath;
+
+    /// <summary>The teleport path she follows now (where she stands first, then each landing), for the overlay.</summary>
+    public IReadOnlyList<Point> Route { get; private set; } = [];
+
+    /// <summary>When <see cref="Route"/> was set.</summary>
+    public DateTime RouteAt { get; private set; }
+
+    /// <summary>
+    /// True when a cast reaches a spot <paramref name="dx"/>, <paramref name="dy"/> subtiles from her: within
+    /// <see cref="TeleportOptions.Across"/> across the screen, and not over the bottom panel.
+    /// </summary>
+    /// <param name="dx">Subtiles east.</param>
+    /// <param name="dy">Subtiles south.</param>
+    /// <param name="halfWidth">Half the window's width, in reference pixels (720 high).</param>
+    public bool CanTeleportBy(int dx, int dy, double halfWidth)
+    {
+        var across = Math.Abs(dx - dy);
+        if (across > _options.Across)
+            return false;
+        // In reference pixels (720 high) from her: a subtile is 19.8 across and 9.9 down.
+        var down = (dx + dy) * 9.9;
+        // (With the cursor over the bottom panel, from 82% of the window's height to its bottom, she does not move: the
+        // panel's band kept out, with a margin.)
+        return !(down is >= 205 and <= 385 && across * 19.8 <= halfWidth + 30);
+    }
+
+    /// <summary>
+    /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
+    /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="target">Where she is going.</param>
+    /// <param name="walkSteps">The steps of the walking path she is on (for the log line).</param>
+    /// <param name="ahead">What lies ahead of her along the teleport path (monsters coming at her along it), when a landing was found; else null.</param>
+    public Point? NextTeleport(MapGrid grid, Point target, int walkSteps, out IReadOnlyList<Point>? ahead)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ahead = null;
+        var me = _legacy.Player();
+        var at = me.Position;
+        var next = -1;
+        if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)
+        {
+            if (at.DistanceTo(_teleportFrom) <= _options.AtLandingWithin)
+                next = 0;
+            else
+                for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
+                    if (at.DistanceTo(plan[i]) <= _options.AtLandingWithin)
+                        next = i + 1;
+        }
+
+        if (next < 0)
+        {
+            // (No way by teleport there: not looked for again for 10 s.)
+            if (_noTeleportPath is { } none && none.Target == target && none.Area == me.Area && Now() - none.At < _options.NoPathMemory)
+                return null;
+            var (_, _, width, height) = _window.ClientArea();
+            var halfWidth = 360.0 * width / Math.Max(1, height);
+            var area = me.Area;
+            IReadOnlyList<Point>? found;
+            var watch = _clock.Time.GetTimestamp();
+            // (Bot's Timed block: logged when it took over 100 ms, where the character idles.)
+            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)));
+            var tookMs = _clock.Time.GetElapsedTime(watch).TotalMilliseconds;
+            if (tookMs > 100)
+                Log(_logger, $"Slow: finding the teleport path to {target} took {tookMs:F0} ms.");
+            if (found is null)
+            {
+                _noTeleportPath = (target, area, Now());
+                Log(_logger, $"No teleport path from {at} to {target} (looked for {(long)tookMs} ms): walking.");
+                return null;
+            }
+
+            (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
+            Log(_logger, $"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
+                + $"{at.DistanceTo(target):F0} off as the crow flies, the walk {walkSteps} steps; found in {(long)tookMs} ms.");
+            next = 0;
+        }
+
+        var landings = _teleportPath!;
+        if (next >= landings.Count)
+            return null;
+        (Route, RouteAt) = ([at, .. landings.Skip(next)], Now());
+        // What lies ahead is the teleport path now (monsters coming at her along it).
+        ahead = MapGrid.Trace(at, landings.Skip(next).ToList());
+        // The last hop a short one: walked.
+        return next == landings.Count - 1 && at.DistanceTo(landings[next]) < _options.WalkLastHopUnder ? null : landings[next];
+    }
+
+    /// <summary>
+    /// A hop to <paramref name="landing"/> that did not move her: that landing is left out of the teleport path in
+    /// <paramref name="area"/> (never looked at again, as before), and the path is worked out again.
+    /// </summary>
+    public void RejectLanding(AreaId area, Point landing)
+    {
+        _badLandings.Add((area, landing));
+        _teleportPath = null;
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

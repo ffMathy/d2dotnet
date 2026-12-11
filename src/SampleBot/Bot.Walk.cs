@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -204,7 +205,7 @@ internal sealed partial class Bot
                 }
                 (_walkTarget, _walkPath) = (target, found);
                 var path = found ?? throw new Stuck($"No path from {Player().Position} to {target}.");
-                (Route, RouteAt) = (path, DateTime.UtcNow);
+                Walking.ShowRoute(path);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
                 if (path[^1].DistanceTo(Player().Position) <= 3)
@@ -271,8 +272,7 @@ internal sealed partial class Bot
                         continue;
                     }
 
-                    _badLandings.Add((Player().Area, landing));
-                    _teleportPath = null;
+                    TeleportPaths.RejectLanding(Player().Area, landing);
                     Log($"The teleport to {landing} did not move her: that landing is left out of the teleport path.");
                 }
 
@@ -378,11 +378,8 @@ internal sealed partial class Bot
         {
             if (hops > 0 && hopsSince is { } since)
             {
-                Log($"Teleported {hops} times on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
-                    + $"between hops {(hops > 1 ? _hopGapMs / (hops - 1) / 1000 : 0):F2} s, {_failedHops} casts that did not move her ({_failedHopMs / 1000:F1} s).");
-                _hopGapMs = _failedHopMs = 0;
-                _failedHops = 0;
-                _lastHopEnd = null;
+                // (Stage 28: the line and the telemetry are the TeleportMobility's.)
+                Teleporting.EndTrip(target, hops, teleportMs);
             }
         }
     }
@@ -420,7 +417,8 @@ internal sealed partial class Bot
     }
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
-    public const int TileSubtiles = 5;
+    // (Stage 28 of docs/architecture.md: the WalkMobility's.)
+    public const int TileSubtiles = WalkMobility.TileSubtiles;
 
     /// <summary>
     /// Walks along <paramref name="path"/> (from the player) to its point <paramref name="upTo"/> steps on: every move
@@ -428,116 +426,11 @@ internal sealed partial class Bot
     /// walls as the search found it) instead of the game's own way to a farther point. True when it got there, or at
     /// least nearer, within 2.5 seconds.
     /// </summary>
-    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null)
-    {
-        (Route, RouteAt) = (path, DateTime.UtcNow);
-        var last = Math.Min(upTo, path.Count - 1);
-        var goal = path[last];
-        var start = Player().Position;
-        var lifeAtStart = Player().GetStat(StatId.Life) ?? 0;
-        var stepStart = DateTime.UtcNow;
-        // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
-        // still asks for the cursor.)
-        var callsAtStart = hook?.Calls();
-        var deadline = DateTime.UtcNow.AddSeconds(2.5);
-        var at = 0;
-        // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
-        // (reached at 2, she stopped there each step: half a second idle each).
-        var reachedWithin = last < path.Count - 1 ? 4 : 2;
-        while (DateTime.UtcNow < deadline)
-        {
-            var player = Player();
-            if (player.Position.DistanceTo(goal) <= reachedWithin)
-            {
-                // Short of the path's end: one more move a step further on along it (in a straight line from her), so she
-                // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
-                // stopped there whenever the look took longer, half a second standing a step).
-                if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
-                    && GridHere().IsLineClear(player.Position, on))
-                {
-                    Aim(player.Position, on, aimHeight: 0);
-                    Press(Keys.ForceMove);
-                }
+    // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
+    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null) => Walking.FollowPath(path, upTo, interrupt);
 
-                return true;
-            }
-
-            // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
-            // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
-            // behind a wall in Tal Rasha's tomb.)
-            if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && Enemies(player.Position, 12).Any())
-                _hitWhileWalking = true;
-            // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
-            // walked to its end first (a second or two before the first cast).
-            Where = "walking: looking for a fight";
-            if (interrupt is not null && player.Position.DistanceTo(start) >= 2 && interrupt())
-                return true;
-
-            Where = "walking: potions";
-            DrinkIfNeeded(player);
-            Where = "walking: the next move";
-            // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
-            // wall at a bend does not count), and the point a tile on from there.
-            for (var i = at + 1; i <= Math.Min(last, at + 8); i++)
-            {
-                if (path[i].DistanceTo(player.Position) <= path[at].DistanceTo(player.Position))
-                    at = i;
-            }
-
-            NoteFirstMove(player.Area, "walking");
-
-            // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
-            // panel in the way of the keys), and the walk looks again.
-            if (DateTime.UtcNow - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
-            {
-                var panel = reader.ReadMenus().IsAnyPanelOpen;
-                // (Why she stood: logged to find the cause of these stalls.)
-                Log($"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
-                    + $"walkable {GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
-                    + $"monsters within 3: {Enemies(player.Position, 3).Count()}, objects within 3: "
-                    + $"{string.Join("/", reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
-                    + $"the game's flags on the way: {StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
-                Log($"Walk stalled: {StallInput(player, callsAtStart)}.");
-                if (panel)
-                    ClosePanels();
-                else
-                    // A panel the flags do not show (the mercenary's: open over the left half in Harrogath, the walk
-                    // stalled under it three times and the game was left): Space closes every panel, and does nothing
-                    // with none open.
-                    input.PressKey(0x20);
-                return false;
-            }
-
-            Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
-            Press(Keys.ForceMove);
-            Clock.Sleep(TimeSpan.FromMilliseconds(120), "FollowPath");
-        }
-
-        return Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
-    }
-
-    public bool MoveTo(Point point)
-    {
-        var start = Player().Position;
-        var began = DateTime.UtcNow;
-        var deadline = DateTime.UtcNow.AddSeconds(2.5);
-        while (DateTime.UtcNow < deadline)
-        {
-            var player = Player();
-            if (player.Position.DistanceTo(point) <= 3)
-                return true;
-            // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
-            // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
-            if (DateTime.UtcNow - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
-                return false;
-            DrinkIfNeeded(player);
-            Aim(player.Position, point, aimHeight: 0);
-            Press(Keys.ForceMove);
-            Clock.Sleep(TimeSpan.FromMilliseconds(120), "MoveTo");
-        }
-
-        return Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;
-    }
+    // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
+    public bool MoveTo(Point point) => Walking.MoveTo(point);
 
     // ---- Exploring ----
 

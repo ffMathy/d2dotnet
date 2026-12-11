@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
@@ -71,6 +72,11 @@ public static class AutomationServiceCollectionExtensions
         // Town portals (stage 27): the arrival's rules (today's ambush rule on the way back, and the step clear of the
         // portal).
         services.TryAddSingleton(new ArrivalOptions());
+
+        // Movement (stage 28): how far one Teleport reaches, and how long a cast's animation lasts (550 ms, the
+        // Sorceress's at 0% faster cast rate, until the profile's breakpoints).
+        services.TryAddSingleton(new TeleportOptions());
+        services.TryAddSingleton(new CastTiming());
         return services;
     }
 }

@@ -1,0 +1,655 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+
+namespace D2Dotnet.Automation.Tests.Movement;
+
+/// <summary>
+/// Stage 28 of docs/architecture.md: the movement moved out of the SampleBot (Bot.Teleport.cs's NextTeleport and
+/// CanTeleportBy into <see cref="TeleportPlanner"/>, TeleportTo and TimedTeleport into <see cref="TeleportMobility"/>,
+/// Bot.Walk.cs's FollowPath and MoveTo into <see cref="WalkMobility"/>), and the <see cref="DefaultMovement"/> stage 29
+/// swaps the copies of "teleport, else walk" for. The golden test of NextTeleport over the recorded moments is
+/// DecisionGoldenTests.Teleport_decisions (Golden/Teleport.txt, unchanged by the move).
+/// </summary>
+public sealed class MovementTests
+{
+    private const int ForceMoveKey = 0x46;
+
+    // ---- Options ----
+
+    [Fact]
+    public void The_options_are_the_bots_numbers()
+    {
+        var options = new TeleportOptions();
+        Assert.Equal((18, 40f, 34, 4, 8), (options.Hop, options.Reach, options.Across, options.AtLandingWithin, options.WalkLastHopUnder));
+        Assert.Equal(TimeSpan.FromSeconds(10), options.NoPathMemory);
+        Assert.Equal(TimeSpan.FromMilliseconds(550), new CastTiming().Cast);
+        Assert.Equal((5, 10), (WalkMobility.TileSubtiles, WalkMobility.StepLength));
+    }
+
+    // ---- TeleportPlanner ----
+
+    [Theory]
+    [InlineData(0, -20, true)] // straight up the screen
+    [InlineData(34, 0, true)] // as far across as a cast reaches
+    [InlineData(35, 0, false)] // further across: short
+    [InlineData(-18, 17, false)] // 35 across the other way
+    [InlineData(12, 12, false)] // down into the bottom panel's band (237 reference pixels below her)
+    [InlineData(8, 8, true)] // above the band (158)
+    [InlineData(20, 20, true)] // below the band (396)
+    public void A_cast_reaches_within_34_across_and_not_over_the_bottom_panel(int dx, int dy, bool reaches) =>
+        Assert.Equal(reaches, Planner().Planner.CanTeleportBy(dx, dy, halfWidth: 640));
+
+    [Fact]
+    public void The_bottom_panel_only_blocks_the_middle_of_the_screen()
+    {
+        // (24 down, 10 across: in the panel's band, 198 pixels across, within 640 + 30; with a half width of 150, beyond 180.)
+        var planner = Planner().Planner;
+        Assert.False(planner.CanTeleportBy(17, 7, halfWidth: 640));
+        Assert.True(planner.CanTeleportBy(17, 7, halfWidth: 150));
+    }
+
+    [Fact]
+    public void The_next_landing_is_the_first_hop_of_the_path_and_shows_the_route()
+    {
+        var (planner, legacy, clock, log) = Planner();
+        legacy.At = new Point(10, 100);
+        var next = planner.NextTeleport(Open(), new Point(150, 100), walkSteps: 140, out var ahead);
+        Assert.NotNull(next);
+        var path = planner.Path!;
+        Assert.True(path.Count >= 4);
+        Assert.Equal(path[0], next!.Value);
+        Assert.Equal(new Point(150, 100), path[^1]);
+        Assert.Equal(new[] { new Point(10, 100) }.Concat(path).ToList(), planner.Route.ToList());
+        Assert.Equal(clock.Time.GetUtcNow().UtcDateTime, planner.RouteAt);
+        Assert.NotNull(ahead);
+        Assert.Equal(new Point(10, 100), ahead![0]);
+        Assert.Equal(new Point(150, 100), ahead[^1]);
+        Assert.Single(log.Lines, l => l.StartsWith("Teleport path to", StringComparison.Ordinal));
+        Assert.Contains("the walk 140 steps", log.Lines[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void At_a_landing_the_path_is_followed_on_not_looked_for_again()
+    {
+        var (planner, legacy, _, log) = Planner();
+        legacy.At = new Point(10, 100);
+        var first = planner.NextTeleport(Open(), new Point(150, 100), 0, out _)!.Value;
+        var path = planner.Path;
+        legacy.At = new Point(first.X + 1, first.Y);
+        var second = planner.NextTeleport(Open(), new Point(150, 100), 0, out _);
+        Assert.Same(path, planner.Path);
+        Assert.Equal(path![1], second!.Value);
+        Assert.Single(log.Lines);
+    }
+
+    [Fact]
+    public void A_short_last_hop_is_walked()
+    {
+        var (planner, legacy, _, _) = Planner();
+        legacy.At = new Point(100, 100);
+        Assert.Null(planner.NextTeleport(Open(), new Point(106, 100), 0, out var ahead));
+        // (What lies ahead is still the teleport path.)
+        Assert.NotNull(ahead);
+    }
+
+    [Fact]
+    public void No_way_by_teleport_is_not_looked_for_again_for_10_seconds()
+    {
+        var (planner, legacy, clock, log) = Planner();
+        legacy.At = new Point(10, 100);
+        // (A wall 80 wide: no cast reaches over it.)
+        var grid = Walled(60, 140);
+        Assert.Null(planner.NextTeleport(grid, new Point(180, 100), 0, out var ahead));
+        Assert.Null(ahead);
+        Assert.Single(log.Lines, l => l.StartsWith("No teleport path from", StringComparison.Ordinal));
+        clock.Fake.Advance(TimeSpan.FromSeconds(9));
+        Assert.Null(planner.NextTeleport(grid, new Point(180, 100), 0, out _));
+        Assert.Single(log.Lines);
+        clock.Fake.Advance(TimeSpan.FromSeconds(2));
+        Assert.Null(planner.NextTeleport(grid, new Point(180, 100), 0, out _));
+        Assert.Equal(2, log.Lines.Count);
+    }
+
+    [Fact]
+    public void A_landing_that_did_not_move_her_is_left_out()
+    {
+        var (planner, legacy, _, _) = Planner();
+        legacy.At = new Point(10, 100);
+        var first = planner.NextTeleport(Open(), new Point(150, 100), 0, out _)!.Value;
+        planner.RejectLanding(AreaId.BloodMoor, first);
+        Assert.Null(planner.Path);
+        var again = planner.NextTeleport(Open(), new Point(150, 100), 0, out _);
+        Assert.NotNull(again);
+        Assert.DoesNotContain(first, planner.Path!);
+    }
+
+    // ---- TeleportMobility ----
+
+    [Fact]
+    public void No_teleport_in_town()
+    {
+        var (teleport, legacy, input, _) = Teleport();
+        legacy.Area = AreaId.RogueEncampment;
+        Assert.False(teleport.CanUse(new MoveContext(legacy.Player())));
+        Assert.False(teleport.TeleportTo(new Point(120, 100)));
+        Assert.Empty(input.Clicks);
+    }
+
+    [Fact]
+    public void No_teleport_without_the_mana_or_a_key()
+    {
+        var (teleport, legacy, input, log) = Teleport();
+        legacy.Mana = false;
+        Assert.False(teleport.CanUse(new MoveContext(legacy.Player())));
+        Assert.False(teleport.TeleportTo(new Point(120, 100)));
+        Assert.StartsWith("No Teleport: not the mana for it", log.Lines[^1], StringComparison.Ordinal);
+        legacy.Mana = true;
+        var (keyless, _, _, keylessLog) = Teleport(new Caster { Key = null });
+        Assert.False(keyless.TeleportTo(new Point(120, 100)));
+        Assert.Equal("No Teleport: it has no key.", keylessLog.Lines[^1]);
+        Assert.Empty(input.Clicks);
+    }
+
+    [Fact]
+    public void Fleeing_spends_the_fights_mana_too()
+    {
+        var (teleport, legacy, _, _) = Teleport();
+        legacy.Mana = false;
+        legacy.ManaFleeing = true;
+        Assert.False(teleport.CanUse(new MoveContext(legacy.Player())));
+        Assert.True(teleport.CanUse(new MoveContext(legacy.Player(), Fleeing: true)));
+    }
+
+    [Fact]
+    public void A_key_that_does_not_select_teleport_binds_the_keys_again()
+    {
+        var (teleport, legacy, input, _) = Teleport(new Caster { Selection = RightSkillSelection.NotSelected });
+        Assert.False(teleport.TeleportTo(new Point(120, 100)));
+        Assert.Contains("keys failed Teleport", legacy.Calls);
+        Assert.Empty(input.Clicks);
+    }
+
+    [Fact]
+    public void A_teleport_aims_and_right_clicks_and_is_done_once_she_moved()
+    {
+        var (teleport, legacy, input, _) = Teleport();
+        input.OnRightClick = () => legacy.At = new Point(118, 100);
+        Assert.True(teleport.TeleportTo(new Point(120, 100)));
+        Assert.Equal(["aim 120,100"], legacy.Calls);
+        Assert.Single(input.Clicks);
+        // (Raw: the cursor where the point is, as the window puts it.)
+        legacy.Calls.Clear();
+        input.OnRightClick = () => legacy.At = new Point(140, 100);
+        Assert.True(teleport.TeleportTo(new Point(140, 100), raw: true));
+        Assert.Equal(["screen 140,100"], legacy.Calls);
+    }
+
+    [Theory]
+    [InlineData(false, 1500)]
+    [InlineData(true, 840)]
+    public void A_cast_that_does_not_move_her_fails_after_the_wait(bool quick, int waitedMs)
+    {
+        var clock = new FakeClock();
+        var (teleport, _, _, log) = Teleport(clock: clock);
+        Assert.False(teleport.TeleportTo(new Point(120, 100), quick: quick));
+        Assert.StartsWith("No Teleport: cast at", log.Lines[^1], StringComparison.Ordinal);
+        // (60 ms at a time until the deadline: 1.5 s, or 0.8 s travelling.)
+        Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
+    }
+
+    [Fact]
+    public void The_next_hop_waits_out_the_last_casts_animation()
+    {
+        var clock = new FakeClock();
+        var (teleport, legacy, input, log) = Teleport(clock: clock);
+        input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
+        var ms = 0.0;
+        Assert.True(teleport.TimedTeleport(new Point(110, 100), ref ms));
+        Assert.DoesNotContain("TimedTeleport", clock.Waits);
+        Assert.True(teleport.TimedTeleport(new Point(120, 100), ref ms));
+        // (The first cast's 60 ms waited for her to move: 490 ms more of its animation.)
+        Assert.Contains("TimedTeleport", clock.Waits);
+        Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(60));
+        Assert.Equal(120, ms);
+        teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms);
+        Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.06:F2} s, between hops {0.49:F2} s, 0 casts that did not move her ({0.0:F1} s).", log.Lines[^1]);
+    }
+
+    // ---- WalkMobility ----
+
+    [Fact]
+    public void A_straight_run_reaches_the_spot()
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(3);
+        };
+        Assert.True(walk.MoveTo(new Point(110, 100)));
+        Assert.All(clock.Waits, w => Assert.Equal("MoveTo", w));
+        Assert.Contains("drink", legacy.Calls);
+    }
+
+    [Fact]
+    public void A_straight_run_that_does_not_move_gives_up_after_0_4_seconds()
+    {
+        var (walk, _, input, clock, _) = Walk();
+        Assert.False(walk.MoveTo(new Point(110, 100)));
+        Assert.Equal(4, input.Keys.Count);
+        Assert.Equal(TimeSpan.FromMilliseconds(480), clock.Time.GetUtcNow() - FakeClockStart);
+    }
+
+    [Fact]
+    public void Following_a_path_to_its_end_shows_it_as_the_route()
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(3);
+        };
+        var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.True(walk.FollowPath(path, 30));
+        Assert.Same(path, walk.Route);
+        Assert.Equal(FakeClockStart.UtcDateTime, walk.RouteAt);
+        Assert.Contains("first move walking", legacy.Calls);
+        Assert.All(clock.Waits, w => Assert.Equal("FollowPath", w));
+    }
+
+    [Fact]
+    public void A_fight_in_range_ends_the_step_once_she_moved()
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(2);
+        };
+        var path = Enumerable.Range(0, 41).Select(i => new Point(100 + i, 100)).ToList();
+        var asked = 0;
+        Assert.True(walk.FollowPath(path, 40, () => ++asked > 0));
+        Assert.True(legacy.At.X is >= 102 and < 140);
+    }
+
+    [Fact]
+    public void A_stalled_step_logs_why_and_presses_space()
+    {
+        var (walk, legacy, input, _, log) = Walk();
+        var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.False(walk.FollowPath(path, 20));
+        Assert.Equal(0x20, input.Keys[^1]);
+        Assert.StartsWith("Walk stalled at", log.Lines[^2], StringComparison.Ordinal);
+        Assert.Equal("Walk stalled: the input watched.", log.Lines[^1]);
+        Assert.Contains("watch input", legacy.Calls);
+    }
+
+    [Fact]
+    public void Hit_on_the_way_is_noted_for_the_walk()
+    {
+        var (walk, legacy, input, _, _) = Walk();
+        legacy.Enemy = true;
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+            {
+                legacy.Life = 80;
+                legacy.StepTowardAim(3);
+            }
+        };
+        var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.True(walk.FollowPath(path, 20));
+        Assert.Contains("hit while walking", legacy.Calls);
+    }
+
+    // ---- DefaultMovement ----
+
+    [Fact]
+    public void Already_there_nothing_moves()
+    {
+        var (movement, teleport, walk) = Movement(teleportUsable: true);
+        Assert.True(movement.MoveTo(new Point(102, 101)));
+        Assert.Empty(teleport.Moves);
+        Assert.Empty(walk.Moves);
+    }
+
+    [Fact]
+    public void A_teleport_when_one_can_be_cast_else_a_walk()
+    {
+        var (movement, teleport, walk) = Movement(teleportUsable: true);
+        Assert.True(movement.MoveTo(new Point(130, 100)));
+        Assert.Equal(["130,100 False"], teleport.Moves);
+        Assert.Empty(walk.Moves);
+
+        (movement, teleport, walk) = Movement(teleportUsable: false);
+        Assert.True(movement.MoveTo(new Point(130, 100)));
+        Assert.Empty(teleport.Moves);
+        Assert.Equal(["130,100 False"], walk.Moves);
+    }
+
+    [Fact]
+    public void A_teleport_that_does_not_move_her_is_walked()
+    {
+        var (movement, teleport, walk) = Movement(teleportUsable: true, teleportMoves: false);
+        Assert.True(movement.MoveTo(new Point(130, 100)));
+        Assert.Single(teleport.Moves);
+        Assert.Single(walk.Moves);
+    }
+
+    [Fact]
+    public void An_escape_is_fleeing()
+    {
+        var (movement, teleport, _) = Movement(teleportUsable: true);
+        Assert.True(movement.Escape(new Point(101, 100)));
+        Assert.Equal(["101,100 True"], teleport.Moves);
+    }
+
+    [Fact]
+    public void Can_tells_the_usable_kinds()
+    {
+        var (movement, _, _) = Movement(teleportUsable: true);
+        Assert.True(movement.Can(MobilityKind.Blink));
+        Assert.True(movement.Can(MobilityKind.Walk));
+        Assert.False(movement.Can(MobilityKind.Dash));
+        (movement, _, _) = Movement(teleportUsable: false);
+        Assert.False(movement.Can(MobilityKind.Blink));
+    }
+
+    [Fact]
+    public void The_mobilities_say_what_they_are()
+    {
+        var (teleport, _, _, _) = Teleport();
+        var (walk, _, _, _, _) = Walk();
+        Assert.Equal((MobilityKind.Blink, true), (teleport.Kind, teleport.CanCrossHiddenWalls));
+        Assert.Equal(new[] { SkillId.Teleport }, teleport.RequiredSkills);
+        Assert.Equal((MobilityKind.Walk, false), (walk.Kind, walk.CanCrossHiddenWalls));
+        Assert.Empty(walk.RequiredSkills);
+        var context = new MoveContext(FakeGame.Alive(AreaId.BloodMoor));
+        Assert.True(teleport.Score(context, default) > walk.Score(context, default));
+        Assert.True(walk.CanUse(context with { Player = FakeGame.Alive(AreaId.RogueEncampment) }));
+    }
+
+    // ---- Fixture ----
+
+    private static readonly DateTimeOffset FakeClockStart = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+
+    // An open level of 200 by 200 subtiles (40 by 40 tiles) at the world's origin.
+    private static MapGrid Open() => Walled(0, 0);
+
+    // The same with a wall from column <paramref name="from"/> to <paramref name="to"/> (exclusive), top to bottom.
+    private static MapGrid Walled(int from, int to)
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            for (var x = from; x < to; x++)
+                cells[y * 200 + x] = CollisionMap.BlockPlayer;
+        return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+    }
+
+    private static (TeleportPlanner Planner, Legacy Legacy, FakeClock Clock, ListLogger<TeleportPlanner> Log) Planner()
+    {
+        var legacy = new Legacy();
+        var clock = new FakeClock();
+        var log = new ListLogger<TeleportPlanner>();
+        return (new TeleportPlanner(legacy, new Window(), clock, new TeleportOptions(), log), legacy, clock, log);
+    }
+
+    private static (TeleportMobility Teleport, Legacy Legacy, Input Input, ListLogger<TeleportMobility> Log) Teleport(Caster? caster = null,
+        FakeClock? clock = null)
+    {
+        var legacy = new Legacy();
+        var input = new Input();
+        var log = new ListLogger<TeleportMobility>();
+        var teleport = new TeleportMobility(legacy, caster ?? new Caster(), input, Reads.Reader(legacy), clock ?? new FakeClock(), new CastTiming(), log);
+        return (teleport, legacy, input, log);
+    }
+
+    private static (WalkMobility Walk, Legacy Legacy, Input Input, FakeClock Clock, ListLogger<WalkMobility> Log) Walk()
+    {
+        var legacy = new Legacy();
+        var input = new Input();
+        var clock = new FakeClock();
+        var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
+        var log = new ListLogger<WalkMobility>();
+        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time), log);
+        return (walk, legacy, input, clock, log);
+    }
+
+    private static (DefaultMovement Movement, Mobility Teleport, Mobility Walk) Movement(bool teleportUsable, bool teleportMoves = true)
+    {
+        var legacy = new Legacy();
+        var teleport = new Mobility(MobilityKind.Blink, 2, teleportUsable, teleportMoves);
+        var walk = new Mobility(MobilityKind.Walk, 1, usable: true, moves: true);
+        return (new DefaultMovement(legacy, [walk, teleport]), teleport, walk);
+    }
+
+    private sealed class Mobility(MobilityKind kind, double score, bool usable, bool moves) : IMobility
+    {
+        public List<string> Moves { get; } = [];
+
+        public MobilityKind Kind => kind;
+
+        public IReadOnlyList<SkillId> RequiredSkills => [];
+
+        public bool CanCrossHiddenWalls => false;
+
+        public bool CanUse(MoveContext context) => usable;
+
+        public double Score(MoveContext context, Point to) => score;
+
+        public bool MoveTo(MoveContext context, Point to)
+        {
+            Moves.Add($"{to.X},{to.Y} {context.Fleeing}");
+            return moves;
+        }
+    }
+
+    internal sealed class Legacy : ILegacyMovement
+    {
+        public List<string> Calls { get; } = [];
+
+        public Point At { get; set; } = new(100, 100);
+
+        public AreaId Area { get; set; } = AreaId.BloodMoor;
+
+        public bool Mana { get; set; } = true;
+
+        public bool ManaFleeing { get; set; } = true;
+
+        public int Life { get; set; } = 100;
+
+        public bool Enemy { get; set; }
+
+        public Point Aimed { get; private set; }
+
+        public MainPlayer Player() => FakeGame.Alive(Area, Life) with { Position = At, RightSkill = SkillId.Teleport };
+
+        public void StepTowardAim(int by)
+        {
+            var (dx, dy) = (Math.Sign(Aimed.X - At.X), Math.Sign(Aimed.Y - At.Y));
+            At = new Point(At.X + dx * Math.Min(by, Math.Abs(Aimed.X - At.X)), At.Y + dy * Math.Min(by, Math.Abs(Aimed.Y - At.Y)));
+        }
+
+        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => fleeing ? ManaFleeing : Mana;
+
+        public void SkillKeyFailed(SkillId skill) => Calls.Add($"keys failed {skill}");
+
+        public (int X, int Y) Aim(Point player, Point target, int aimHeight)
+        {
+            Aimed = target;
+            if (Calls.Count == 0 || !Calls[^1].StartsWith("aim", StringComparison.Ordinal))
+                Calls.Add($"aim {target.X},{target.Y}");
+            return (target.X, target.Y);
+        }
+
+        public (int X, int Y) ToScreen(Point player, Point target)
+        {
+            Calls.Add($"screen {target.X},{target.Y}");
+            return (target.X, target.Y);
+        }
+
+        public void NoteFirstMove(AreaId area, string how)
+        {
+            if (!Calls.Contains($"first move {how}"))
+                Calls.Add($"first move {how}");
+        }
+
+        public void DrinkIfNeeded(MainPlayer player)
+        {
+            if (!Calls.Contains("drink"))
+                Calls.Add("drink");
+        }
+
+        public MapGrid GridHere() => Open();
+
+        public IEnumerable<Monster> Enemies(Point from, int range) =>
+            Enemy ? [new Monster { Id = new UnitId(7), Class = MonsterId.Zombie, Position = new Point(At.X + 1, At.Y) }] : [];
+
+        public void NoteHitWhileWalking()
+        {
+            if (!Calls.Contains("hit while walking"))
+                Calls.Add("hit while walking");
+        }
+
+        public string StallFlags(Point from, Point to) => "0 0";
+
+        public Func<MainPlayer, string> WatchInput()
+        {
+            Calls.Add("watch input");
+            return _ => "the input watched";
+        }
+
+        public void ClosePanels() => Calls.Add("close panels");
+
+        public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => Calls.Add($"walk to {target.X},{target.Y}");
+    }
+
+    private sealed class Caster : ISkillCaster
+    {
+        public int? Key { get; init; } = 0x74;
+
+        public RightSkillSelection Selection { get; init; } = RightSkillSelection.Selected;
+
+        public int? KeyFor(SkillId skill) => Key;
+
+        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => Selection;
+
+        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+    }
+
+    private sealed class Window : IClientArea
+    {
+        public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
+    }
+
+    internal sealed class Input : IGameInput
+    {
+        public List<int> Keys { get; } = [];
+
+        public List<(int X, int Y)> Clicks { get; } = [];
+
+        public Action<int>? OnKey { get; set; }
+
+        public Action? OnRightClick { get; set; }
+
+        private (int X, int Y) _aim;
+
+        public void AimAt((int X, int Y) screen) => _aim = screen;
+
+        public void LeftClick()
+        {
+        }
+
+        public void RightClick()
+        {
+            Clicks.Add(_aim);
+            OnRightClick?.Invoke();
+        }
+
+        public void ShiftLeftClick()
+        {
+        }
+
+        public void RightClickStandingStill()
+        {
+        }
+
+        public void PressKey(int virtualKey)
+        {
+            Keys.Add(virtualKey);
+            OnKey?.Invoke(virtualKey);
+        }
+
+        public void ShiftPressKey(int virtualKey) => PressKey(virtualKey);
+
+        public void TypeText(string text)
+        {
+        }
+
+        public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
+    }
+
+    // The reads the movement makes of the game: her, the hover, the panels and the objects.
+    private sealed class Reads(Legacy legacy) : IGameReadSource
+    {
+        public static GameReader Reader(Legacy legacy) =>
+            new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = new Reads(legacy) };
+
+        public T Read<T>(string read) => (T)(read switch
+        {
+            "MainPlayer" => legacy.Player(),
+            "Hover" => null,
+            "Menus" => default(OpenMenus),
+            "Objects" => (object)new List<GameObject>(),
+            "IsInGame" or "PlayerInWorld" => true,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+    }
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}
+
+/// <summary>The lines logged, kept.</summary>
+internal sealed class ListLogger<T> : ILogger<T>
+{
+    public List<string> Lines { get; } = [];
+
+    public IDisposable? BeginScope<TState>(TState state)
+        where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        Lines.Add(formatter(state, exception));
+}

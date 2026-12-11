@@ -1,0 +1,229 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Movement;
+
+// Stage 28 of docs/architecture.md: the SampleBot's Bot.Walk.cs's FollowPath and MoveTo, with the path walked last for
+// the overlay (Bot.Route and RouteAt) and the constants they use (Bot.TileSubtiles and StepLength), moved verbatim with
+// their comments. Departures: the times come from the clock's TimeProvider (the system's in the bot, so the same); the
+// place in the walk goes through IActivityReporter.Where, which Bot.Where already forwarded to; the log lines go through
+// [LoggerMessage] in the same words; and the game's reads of the input at a step's start are taken and told through the
+// seam's WatchInput (the hook's call counts and the window are the Windows project's).
+
+/// <summary>
+/// On foot (docs/architecture.md, section 6.4): always there. Along a path a tile ahead at a time (force move), or
+/// straight at a spot; a step that does not move her ends early.
+/// </summary>
+public sealed partial class WalkMobility : IMobility
+{
+    /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
+    public const int TileSubtiles = 5;
+
+    /// <summary>Subtiles between the points the bot moves to.</summary>
+    public const int StepLength = 10;
+
+    private readonly ILegacyMovement _legacy;
+    private readonly IGameInput _input;
+    private readonly Func<KeyBindings> _keys;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly IActivityReporter _reporter;
+    private readonly ILogger _logger;
+
+    /// <summary>Walks with the force-move key of <paramref name="keys"/>, aimed through the seam.</summary>
+    /// <param name="legacy">The player's read, the aim, the grid, the fights' reads, the potions and a stall's diagnostics.</param>
+    /// <param name="input">The keys.</param>
+    /// <param name="keys">The game's key bindings (read once, read again after binding skills).</param>
+    /// <param name="reader">The panels and objects at a stall.</param>
+    /// <param name="clock">The waits and the times.</param>
+    /// <param name="reporter">Where in the walk she is (for the hang probe).</param>
+    /// <param name="logger">The log lines.</param>
+    public WalkMobility(ILegacyMovement legacy, IGameInput input, Func<KeyBindings> keys, GameReader reader, IGameClock clock,
+        IActivityReporter reporter, ILogger<WalkMobility>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_legacy, _input, _keys, _reader, _clock, _reporter) = (legacy, input, keys, reader, clock, reporter);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public MobilityKind Kind => MobilityKind.Walk;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SkillId> RequiredSkills { get; } = [];
+
+    /// <inheritdoc/>
+    public bool CanCrossHiddenWalls => false;
+
+    /// <summary>The path walked last (for the overlay's trail).</summary>
+    public IReadOnlyList<Point> Route { get; private set; } = [];
+
+    /// <summary>When <see cref="Route"/> was set.</summary>
+    public DateTime RouteAt { get; private set; }
+
+    /// <summary>Always: walking needs nothing.</summary>
+    public bool CanUse(MoveContext context) => true;
+
+    /// <inheritdoc/>
+    public double Score(MoveContext context, Point to) => 1;
+
+    /// <summary>
+    /// Fleeing, a straight run at <paramref name="to"/> (<see cref="MoveTo(Point)"/>); else a walk along the level's paths
+    /// to within 2 of it, nothing fought on the way.
+    /// </summary>
+    public bool MoveTo(MoveContext context, Point to)
+    {
+        if (context.Fleeing)
+            return MoveTo(to);
+        _legacy.WalkTo(_legacy.GridHere(), to, arriveWithin: 2, fight: false);
+        return _legacy.Player().Position.DistanceTo(to) <= 2;
+    }
+
+    /// <summary>Shows <paramref name="path"/> as the path walked (the overlay's trail).</summary>
+    public void ShowRoute(IReadOnlyList<Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        (Route, RouteAt) = (path, Now());
+    }
+
+    /// <summary>
+    /// Walks along <paramref name="path"/> (from the player) to its point <paramref name="upTo"/> steps on: every move
+    /// aims one tile ahead of where the player is on the path, so the character keeps to the path (round corners and
+    /// walls as the search found it) instead of the game's own way to a farther point. True when it got there, or at
+    /// least nearer, within 2.5 seconds.
+    /// </summary>
+    /// <param name="path">The path, from her.</param>
+    /// <param name="upTo">How many steps along it this step goes.</param>
+    /// <param name="interrupt">A monster to fight in range: the step ends there once she has moved a little.</param>
+    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        (Route, RouteAt) = (path, Now());
+        var last = Math.Min(upTo, path.Count - 1);
+        var goal = path[last];
+        var start = _legacy.Player().Position;
+        var lifeAtStart = _legacy.Player().GetStat(StatId.Life) ?? 0;
+        var stepStart = Now();
+        // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
+        // still asks for the cursor.)
+        var stallInput = _legacy.WatchInput();
+        var deadline = Now().AddSeconds(2.5);
+        var at = 0;
+        // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
+        // (reached at 2, she stopped there each step: half a second idle each).
+        var reachedWithin = last < path.Count - 1 ? 4 : 2;
+        while (Now() < deadline)
+        {
+            var player = _legacy.Player();
+            if (player.Position.DistanceTo(goal) <= reachedWithin)
+            {
+                // Short of the path's end: one more move a step further on along it (in a straight line from her), so she
+                // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
+                // stopped there whenever the look took longer, half a second standing a step).
+                if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
+                    && _legacy.GridHere().IsLineClear(player.Position, on))
+                {
+                    _legacy.Aim(player.Position, on, aimHeight: 0);
+                    _input.Press(_keys().ForceMove);
+                }
+
+                return true;
+            }
+
+            // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
+            // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
+            // behind a wall in Tal Rasha's tomb.)
+            if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && _legacy.Enemies(player.Position, 12).Any())
+                _legacy.NoteHitWhileWalking();
+            // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
+            // walked to its end first (a second or two before the first cast).
+            _reporter.Where = "walking: looking for a fight";
+            if (interrupt is not null && player.Position.DistanceTo(start) >= 2 && interrupt())
+                return true;
+
+            _reporter.Where = "walking: potions";
+            _legacy.DrinkIfNeeded(player);
+            _reporter.Where = "walking: the next move";
+            // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
+            // wall at a bend does not count), and the point a tile on from there.
+            for (var i = at + 1; i <= Math.Min(last, at + 8); i++)
+            {
+                if (path[i].DistanceTo(player.Position) <= path[at].DistanceTo(player.Position))
+                    at = i;
+            }
+
+            _legacy.NoteFirstMove(player.Area, "walking");
+
+            // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
+            // panel in the way of the keys), and the walk looks again.
+            if (Now() - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
+            {
+                var panel = _reader.ReadMenus().IsAnyPanelOpen;
+                // (Why she stood: logged to find the cause of these stalls.)
+                Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
+                    + $"walkable {_legacy.GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
+                    + $"monsters within 3: {_legacy.Enemies(player.Position, 3).Count()}, objects within 3: "
+                    + $"{string.Join("/", _reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
+                    + $"the game's flags on the way: {_legacy.StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
+                Log(_logger, $"Walk stalled: {stallInput(player)}.");
+                if (panel)
+                    _legacy.ClosePanels();
+                else
+                    // A panel the flags do not show (the mercenary's: open over the left half in Harrogath, the walk
+                    // stalled under it three times and the game was left): Space closes every panel, and does nothing
+                    // with none open.
+                    _input.PressKey(0x20);
+                return false;
+            }
+
+            _legacy.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
+            _input.Press(_keys().ForceMove);
+            _clock.Sleep(TimeSpan.FromMilliseconds(120), "FollowPath");
+        }
+
+        return _legacy.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
+    }
+
+    /// <summary>
+    /// Runs straight at <paramref name="point"/> (force move) for up to 2.5 s: true once within 3 of it, or nearer; false
+    /// when not a subtile moved after 0.4 s.
+    /// </summary>
+    public bool MoveTo(Point point)
+    {
+        var start = _legacy.Player().Position;
+        var began = Now();
+        var deadline = Now().AddSeconds(2.5);
+        while (Now() < deadline)
+        {
+            var player = _legacy.Player();
+            if (player.Position.DistanceTo(point) <= 3)
+                return true;
+            // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
+            // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
+            if (Now() - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
+                return false;
+            _legacy.DrinkIfNeeded(player);
+            _legacy.Aim(player.Position, point, aimHeight: 0);
+            _input.Press(_keys().ForceMove);
+            _clock.Sleep(TimeSpan.FromMilliseconds(120), "MoveTo");
+        }
+
+        return _legacy.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}
