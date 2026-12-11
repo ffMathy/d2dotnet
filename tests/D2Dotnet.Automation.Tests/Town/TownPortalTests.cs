@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -215,7 +216,7 @@ public sealed class TownPortalTests
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
         var service = new TownPortalService(reader, clock, new NoCaster(), inventory, ui, new ActivityReporter(clock.Time), new PortalTracker(),
-            new ArrivalOptions(), retreat, legacy);
+            new ArrivalOptions(), retreat, new NoMovement(), legacy);
         return (service, legacy, game);
     }
 
@@ -304,11 +305,7 @@ public sealed class TownPortalTests
 
         public float MissileHalfWidth => 0.75f;
 
-        public bool CanCast(MainPlayer player, SkillId skill) => false;
-
         public bool TeleportTo(Point point, bool quick) => false;
-
-        public bool MoveTo(Point point) => false;
 
         public void Aim(Point player, Point target, int aimHeight)
         {
@@ -317,6 +314,17 @@ public sealed class TownPortalTests
         public void Failure(string message) => Calls.Add($"failure: {message}");
 
         public void Proof(string moment) => Calls.Add($"proof: {moment}");
+    }
+
+    private sealed class NoMovement : IMovement
+    {
+        public bool Can(MobilityKind kind) => false;
+
+        public bool MoveTo(Point to) => false;
+
+        public bool Escape(Point to) => false;
+
+        public MobilityKind? Move(MoveRequest request) => null;
     }
 
     private sealed class NoRetreat : ILegacyRetreat

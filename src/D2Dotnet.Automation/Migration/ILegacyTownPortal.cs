@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Migration;
 // (Bot.Clicks.Interact, ClickTargets, stage 69), the loading screen and the wait for an area (Bot.WaitWhileLoading,
 // WaitForArea, stage 31), the survival check's entry (Bot.DrinkIfNeeded), the cursor and the panels (Bot.ClearCursor,
 // ClosePanels), the fights and their reads (Bot.Enemies, FightNearby, GridHere, GroundFire, InFire, MissileHalfWidth,
-// stage 34), the movement (Bot.TeleportTo, MoveTo, CanCast, Aim, stage 28) and the diagnostics (Bot.Failure, Proof).
+// stage 34), the movement (Bot.TeleportTo and Aim, stage 28; the step clear of an arrival is IMovement since stage 29) and the diagnostics (Bot.Failure, Proof).
 // The SampleBot's Bot implements it; it goes when the last of these moves.
 
 /// <summary>What the town portals still borrow from the SampleBot's bot.</summary>
@@ -66,14 +66,8 @@ public interface ILegacyTownPortal
     /// <summary>Half the width of a missile's flight, for a clear line.</summary>
     float MissileHalfWidth { get; }
 
-    /// <summary>True when she can cast <paramref name="skill"/> now.</summary>
-    bool CanCast(MainPlayer player, SkillId skill);
-
     /// <summary>Teleports to <paramref name="point"/> (quick: no checks of the landing); true once there.</summary>
     bool TeleportTo(Point point, bool quick);
-
-    /// <summary>Walks to <paramref name="point"/>.</summary>
-    bool MoveTo(Point point);
 
     /// <summary>Aims the next click or key at <paramref name="target"/>.</summary>
     void Aim(Point player, Point target, int aimHeight);

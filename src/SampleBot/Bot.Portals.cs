@@ -19,7 +19,7 @@ internal sealed partial class Bot : ILegacyTownPortal
 
     /// <summary>Town portals: home by one, one left standing for a boss, back through the one she came home by.</summary>
     public TownPortalService TownPortal => _townPortals ??= new TownPortalService(reader, Clock, Caster, InventoryUi, Ui,
-        BotDiagnostics.Reporter, Portals, arrivalOptions ?? new ArrivalOptions { AmbushBosses = ActBosses }, Retreater, this,
+        BotDiagnostics.Reporter, Portals, arrivalOptions ?? new ArrivalOptions { AmbushBosses = ActBosses }, Retreater, Movement, this,
         new BotLogger<TownPortalService>());
 
     /// <summary>Forgets the way back through the town portal (it leads somewhere too dangerous).</summary>
@@ -71,8 +71,6 @@ internal sealed partial class Bot : ILegacyTownPortal
     bool ILegacyTownPortal.InFire(Point point, IReadOnlyList<Point> fire) => InFire(point, fire);
 
     float ILegacyTownPortal.MissileHalfWidth => MissileHalfWidth;
-
-    bool ILegacyTownPortal.CanCast(MainPlayer player, SkillId skill) => CanCast(player, skill);
 
     bool ILegacyTownPortal.TeleportTo(Point point, bool quick) => TeleportTo(point, quick);
 

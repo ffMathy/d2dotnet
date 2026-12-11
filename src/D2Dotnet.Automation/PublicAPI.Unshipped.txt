@@ -1018,7 +1018,6 @@ static D2Dotnet.Automation.Session.GameLifecycleContext.operator !=(D2Dotnet.Aut
 static D2Dotnet.Automation.Session.GameLifecycleContext.operator ==(D2Dotnet.Automation.Session.GameLifecycleContext? left, D2Dotnet.Automation.Session.GameLifecycleContext? right) -> bool
 D2Dotnet.Automation.Migration.ILegacyTownPortal
 D2Dotnet.Automation.Migration.ILegacyTownPortal.Aim(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight) -> void
-D2Dotnet.Automation.Migration.ILegacyTownPortal.CanCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> bool
 D2Dotnet.Automation.Migration.ILegacyTownPortal.ClearCursor() -> void
 D2Dotnet.Automation.Migration.ILegacyTownPortal.ClosePanels() -> void
 D2Dotnet.Automation.Migration.ILegacyTownPortal.DrinkIfNeeded(D2Dotnet.Game.MainPlayer! player) -> void
@@ -1030,7 +1029,6 @@ D2Dotnet.Automation.Migration.ILegacyTownPortal.GroundFire() -> System.Collectio
 D2Dotnet.Automation.Migration.ILegacyTownPortal.InFire(D2Dotnet.Point point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire) -> bool
 D2Dotnet.Automation.Migration.ILegacyTownPortal.Interact(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id, D2Dotnet.Point position) -> void
 D2Dotnet.Automation.Migration.ILegacyTownPortal.MissileHalfWidth.get -> float
-D2Dotnet.Automation.Migration.ILegacyTownPortal.MoveTo(D2Dotnet.Point point) -> bool
 D2Dotnet.Automation.Migration.ILegacyTownPortal.Player() -> D2Dotnet.Game.MainPlayer!
 D2Dotnet.Automation.Migration.ILegacyTownPortal.Proof(string! moment) -> void
 D2Dotnet.Automation.Migration.ILegacyTownPortal.RouteLength(D2Dotnet.AreaId from, D2Dotnet.AreaId to) -> int?
@@ -1090,7 +1088,6 @@ D2Dotnet.Automation.Town.TownPortalService.OwnPortalHere(D2Dotnet.Game.MainPlaye
 D2Dotnet.Automation.Town.TownPortalService.ReturnThroughPortal(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Town.TownPortalService.TakePortalBack(D2Dotnet.AreaId destination) -> bool
 D2Dotnet.Automation.Town.TownPortalService.TownPortalHome(string! why) -> bool
-D2Dotnet.Automation.Town.TownPortalService.TownPortalService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Town.PortalTracker! tracker, D2Dotnet.Automation.Town.ArrivalOptions! options, D2Dotnet.Automation.Survival.Retreat! retreat, D2Dotnet.Automation.Migration.ILegacyTownPortal! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownPortalService!>? logger = null) -> void
 D2Dotnet.Automation.Town.TownPortalService.Tracker.get -> D2Dotnet.Automation.Town.PortalTracker!
 static D2Dotnet.Automation.Town.TownPortalService.WorthTakingBack(D2Dotnet.AreaId there, D2Dotnet.AreaId destination, int fromThere, int fromTown, System.Collections.Generic.ISet<D2Dotnet.AreaId>! hitAndRunAreas, System.Func<bool>! portalStanding) -> bool
 D2Dotnet.Automation.Migration.ILegacyMovement
@@ -1248,3 +1245,4 @@ override D2Dotnet.Automation.Movement.MoveRequest.GetHashCode() -> int
 override D2Dotnet.Automation.Movement.MoveRequest.ToString() -> string!
 static D2Dotnet.Automation.Movement.MoveRequest.operator !=(D2Dotnet.Automation.Movement.MoveRequest? left, D2Dotnet.Automation.Movement.MoveRequest? right) -> bool
 static D2Dotnet.Automation.Movement.MoveRequest.operator ==(D2Dotnet.Automation.Movement.MoveRequest? left, D2Dotnet.Automation.Movement.MoveRequest? right) -> bool
+D2Dotnet.Automation.Town.TownPortalService.TownPortalService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Town.PortalTracker! tracker, D2Dotnet.Automation.Town.ArrivalOptions! options, D2Dotnet.Automation.Survival.Retreat! retreat, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Migration.ILegacyTownPortal! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownPortalService!>? logger = null) -> void

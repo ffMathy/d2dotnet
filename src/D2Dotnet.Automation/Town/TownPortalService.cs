@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
@@ -34,6 +35,7 @@ public sealed partial class TownPortalService
     private readonly PortalTracker _tracker;
     private readonly ArrivalOptions _options;
     private readonly Retreat _retreat;
+    private readonly IMovement _movement;
     private readonly ILegacyTownPortal _legacy;
     private readonly ILogger _logger;
 
@@ -47,11 +49,12 @@ public sealed partial class TownPortalService
     /// <param name="tracker">The area of the portal left standing in town.</param>
     /// <param name="options">The ambush rule and the step clear of an arrival.</param>
     /// <param name="retreat">The hit-and-run levels and the areas avoided.</param>
+    /// <param name="movement">The step clear of an arrival: a teleport, else a straight run.</param>
     /// <param name="legacy">What is still the SampleBot's (the moves, the fights, the clicks, the waits).</param>
     /// <param name="logger">The log lines.</param>
     public TownPortalService(GameReader reader, IGameClock clock, ISkillCaster caster, InventoryPanel inventory, GameUi ui,
-        IActivityReporter reporter, PortalTracker tracker, ArrivalOptions options, Retreat retreat, ILegacyTownPortal legacy,
-        ILogger<TownPortalService>? logger = null)
+        IActivityReporter reporter, PortalTracker tracker, ArrivalOptions options, Retreat retreat, IMovement movement,
+        ILegacyTownPortal legacy, ILogger<TownPortalService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -62,9 +65,10 @@ public sealed partial class TownPortalService
         ArgumentNullException.ThrowIfNull(tracker);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(retreat);
+        ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(legacy);
         (_reader, _clock, _caster, _inventory, _ui, _reporter) = (reader, clock, caster, inventory, ui, reporter);
-        (_tracker, _options, _retreat, _legacy) = (tracker, options, retreat, legacy);
+        (_tracker, _options, _retreat, _movement, _legacy) = (tracker, options, retreat, movement, legacy);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -389,9 +393,10 @@ public sealed partial class TownPortalService
         }
 
         _reporter.Step = "away from the portal";
-        var teleported = _legacy.CanCast(player, SkillId.Teleport) && _legacy.TeleportTo(to[^1], quick: true);
-        if (!teleported)
-            _legacy.MoveTo(to[Math.Min(to.Count - 1, _options.WalkSteps)]);
+        // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
+        // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
+        var teleported = _movement.Move(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
+            { CastTo = to[^1], Quick = true, Straight = true }) == MobilityKind.Blink;
         Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
         _legacy.Proof("away from the portal");
     }
