@@ -2312,6 +2312,46 @@ flowchart TB
     in this stage.
     *Working:* `Bot.TeleportTo/MoveTo/FollowPath` forward. *Verify:* the `NextTeleport` golden tests; live travel
     through Act 1, the Arcane Sanctuary and the Durance with hop telemetry equal to the baseline.
+    *Done.* In `D2Dotnet.Automation.Movement`: `TeleportPlanner` holds Bot.Teleport.cs's CanTeleportBy and NextTeleport with
+    the teleport path followed, the target with no way by teleport (`_noTeleportPath`) and the landings that did not move
+    her (`_badLandings`), moved verbatim with their comments; its numbers are `TeleportOptions` (Hop 18, Reach 40, Across
+    34, at a landing within 4, no path remembered 10 s, a last hop under 8 walked). `TeleportMobility` holds TeleportTo and
+    TimedTeleport with the hop telemetry and the trip's summing-up line (`EndTrip`, was in Bot.WalkToCore's `finally`);
+    `CastTiming.Cast` is the old `CastMs` (550 ms). `WalkMobility` holds FollowPath and MoveTo, the path walked last for the
+    overlay (`Route`, `RouteAt`, `ShowRoute`), `TileSubtiles` and `StepLength`. `IMobility` (Kind, RequiredSkills,
+    CanCrossHiddenWalls, CanUse, Score, MoveTo over a `MoveContext` of the player and whether she flees), `MobilityKind`,
+    `IMovement` (Can, MoveTo, Escape) and its default `DefaultMovement` (the best usable mobility by score, the next tried
+    when one does not move her; MoveTo is QuestsAct3's form, already within 3 or a teleport else a walk along the paths;
+    Escape the fight's, a teleport with the fight's mana too else a straight run) are ready for stage 29. What the movement
+    still borrows from the bot is the seam `Migration.ILegacyMovement` (the player, CanCast, SkillKeyFailed, Aim and the
+    window's ToScreen, NoteFirstMove, DrinkIfNeeded, GridHere, Enemies, the hit noted while walking, StallFlags, the input
+    watched at a step's start and told at a stall, ClosePanels, WalkTo), implemented in `Bot.Teleport.cs`, whose members
+    now forward (`TeleportTo`, `TimedTeleport`, `NextTeleport`, `TeleportRoute`, `TeleportHop`, and Bot.Walk.cs's
+    `FollowPath`, `MoveTo`, `Route`); `TeleportTravel` stays the bot's (it reads the retreat). `AddD2Automation` registers
+    `TeleportOptions` and `CastTiming`; Program passes them to the bot. Departures, and why: the steps stay synchronous like
+    every step round them (as `IUnitTargeter` did), so `IMovement` has `MoveTo`/`Escape` for section 5.3's
+    `MoveToAsync`/`EscapeAsync`, and `IMobility` has a one-go `MoveTo` instead of `Plan`/`StepAsync` (the per-hop planning
+    is the Walker's until stage 30); the class is `DefaultMovement`, not `Movement`, as a type named like its namespace is
+    ambiguous; NextTeleport hands the walk the way ahead (was its write of `_walkPath`) through an out parameter, which the
+    bot's forwarder writes; the hook's call counts and the window are the Windows project's, so the stall's input
+    diagnostics go through the seam's `WatchInput`; the times come from the clock's `TimeProvider` (the system's in the
+    bot, so the same), the `Timed` block's Slow line is logged by the planner in the same words, and the place in the walk
+    goes through `IActivityReporter.Where`, which `Bot.Where` already forwarded to. Tests: `MovementTests` (the options
+    against the bot's numbers, CanTeleportBy's reach and the bottom panel, NextTeleport's first landing, route, way ahead,
+    path followed on, short last hop, 10 s without a path and a rejected landing; TeleportMobility in town, without the
+    mana or a key, fleeing, the key bound again, the aim and the raw aim, the failed cast's 1.5/0.8 s, the animation waited
+    out and the trip's line; WalkMobility's run, its 0.4 s stall, a path followed to its end, a fight ending a step, the
+    stall's lines and Space, the hit noted; DefaultMovement's choices), green; `DecisionGoldenTests.Teleport_decisions`
+    (Golden/Teleport.txt) now asks the planner and is unchanged. Built and unit-tested only, as this run asked; no live
+    run yet.
+    Deferred live check: a `--trail` run of travel through Act 1 (the Cold Plains to the Tamoe Highland), the Arcane
+    Sanctuary and the Durance of Hate: "Teleport path to X: N hops (...)" and "Teleported N times on the way to X: a cast
+    N s, between hops N s, N casts that did not move her (N s)." with the cast and between-hop times equal to the
+    baseline's, no new "No Teleport: cast at ... but she did not move" or "The teleport to X did not move her" lines over
+    the baseline, a walk in town and a walk stall ("Walk stalled at ...", then "Walk stalled: the game's reads since the
+    step began: ...") logged as before, the overlay's walking and teleport routes still drawn; screenshots of a hop, a
+    landing past a wall and the Durance; the Idle and Slow lines unchanged against the baseline (no new wait named
+    TeleportTo, TimedTeleport, FollowPath or MoveTo, and "Slow: finding the teleport path" no more often).
 
 29. **One teleport-else-walk.** Replace the 7+ copies in Bot.cs and the one at QuestsAct3.cs:236-243 with
     `IMovement.MoveToAsync`/`EscapeAsync`, one copy per commit.
