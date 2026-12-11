@@ -13,6 +13,7 @@ using D2Dotnet.Game;
 // Stage 54: the moved quests of the acts (Quests.Act1, the ClearAreaQuest and TravelEast shapes, the rewards, waypoints
 // and respec activities) take what they borrow beyond these through ILegacyActQuests, and their steps from QuestServices.
 // Stage 55: Act 2's (Quests.Act2) add the act's map, a fight by unit, her portal, and the orifice's panels (ImbueUi).
+// Stage 56: Act 3's (Quests.Act3) add the mana topped up and a right click in the inventory (the Potion of Life).
 internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacyActQuests
 {
     private QuestServices? _questServices;
@@ -148,4 +149,8 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
     void ILegacyActQuests.ImbueDrop(string why) => ImbueUi.Drop(why);
 
     void ILegacyActQuests.ImbueAccept(string why) => ImbueUi.Accept(why);
+
+    bool ILegacyActQuests.TopUpMana(int percent) => TopUpMana(percent);
+
+    void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryPanel.CentreOf(item), right: true);
 }

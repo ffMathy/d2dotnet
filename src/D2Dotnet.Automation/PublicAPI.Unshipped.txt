@@ -3574,7 +3574,6 @@ D2Dotnet.Automation.Quests.Act2.TaintedSun.TaintedSun(D2Dotnet.Automation.Quests
 D2Dotnet.Automation.Quests.Act2.TheSummoner
 D2Dotnet.Automation.Quests.Act2.TheSummoner.TheSummoner(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
 D2Dotnet.Automation.Quests.FetchQuest
-D2Dotnet.Automation.Quests.FetchQuest.FetchQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, D2Dotnet.ObjectId container, D2Dotnet.ItemId item) -> void
 D2Dotnet.Automation.Quests.FetchQuest.Item.get -> D2Dotnet.ItemId
 override D2Dotnet.Automation.Quests.Act2.FetchHoradricCube.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
 override D2Dotnet.Automation.Quests.Act2.FetchHoradricCube.Title.get -> string!
@@ -3599,3 +3598,81 @@ D2Dotnet.Automation.Quests.Act2.HoradricStaff
 D2Dotnet.Automation.Quests.Act2.HoradricStaff.HoradricStaff(D2Dotnet.Automation.Quests.QuestServices! services) -> void
 override D2Dotnet.Automation.Quests.Act2.HoradricStaff.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
 override D2Dotnet.Automation.Quests.Act2.HoradricStaff.Quest.get -> D2Dotnet.QuestId
+D2Dotnet.Automation.Migration.ILegacyActQuests.RightClickInInventory(D2Dotnet.Game.Item! item) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.TopUpMana(int percent) -> bool
+D2Dotnet.Automation.Quests.Act3.Act3Quests
+D2Dotnet.Automation.Quests.Act3.BlackenedTemple
+D2Dotnet.Automation.Quests.Act3.BlackenedTemple.BlackenedTemple(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Quests.Act3.CouncilTactic! council) -> void
+D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion
+D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion.BladeOfTheOldReligion(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act3.CompellingOrb
+D2Dotnet.Automation.Quests.Act3.CompellingOrb.CompellingOrb(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act3.CouncilTactic
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.CanUse(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.CouncilTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.FightUntil(System.Func<bool>! until) -> void
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.Priority.get -> int
+D2Dotnet.Automation.Quests.Act3.FetchKhalimsBrain
+D2Dotnet.Automation.Quests.Act3.FetchKhalimsBrain.FetchKhalimsBrain(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.FetchKhalimsEye
+D2Dotnet.Automation.Quests.Act3.FetchKhalimsEye.FetchKhalimsEye(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.FetchKhalimsHeart
+D2Dotnet.Automation.Quests.Act3.FetchKhalimsHeart.FetchKhalimsHeart(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.GoldenBird
+D2Dotnet.Automation.Quests.Act3.GoldenBird.GoldenBird(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act3.HellGate
+D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act3.KhalimsFlail
+D2Dotnet.Automation.Quests.Act3.KhalimsFlail.KhalimsFlail(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act3.CouncilTactic! council) -> void
+D2Dotnet.Automation.Quests.Act3.KhalimsPart
+D2Dotnet.Automation.Quests.Act3.KhalimsPart.KhalimsPart(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.AreaId area, D2Dotnet.ItemId part) -> void
+D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress
+D2Dotnet.Automation.Quests.Act3.LamEsensTome
+D2Dotnet.Automation.Quests.Act3.LamEsensTome.LamEsensTome(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.CanUse(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.FightAtTheMoat(D2Dotnet.Automation.Combat.BossContext! context) -> D2Dotnet.Automation.Quests.Act3.MoatOutcome
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.MephistoMoatTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> void
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.Priority.get -> int
+D2Dotnet.Automation.Quests.Act3.MoatOutcome
+D2Dotnet.Automation.Quests.Act3.MoatOutcome.Fought = 1 -> D2Dotnet.Automation.Quests.Act3.MoatOutcome
+D2Dotnet.Automation.Quests.Act3.MoatOutcome.NotLured = 0 -> D2Dotnet.Automation.Quests.Act3.MoatOutcome
+D2Dotnet.Automation.Quests.Act3.TheGuardian
+D2Dotnet.Automation.Quests.Act3.TheGuardian.TheGuardian(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic! moat) -> void
+D2Dotnet.Automation.Quests.Act3.TransmuteKhalimsWill
+D2Dotnet.Automation.Quests.Act3.TransmuteKhalimsWill.TransmuteKhalimsWill(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.FetchQuest.FetchQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, D2Dotnet.ObjectId container, D2Dotnet.ItemId item, D2Dotnet.Automation.Quests.FetchOptions? options = null) -> void
+override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.BlackenedTemple.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act3.CompellingOrb.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.CompellingOrb.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.CompellingOrb.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act3.FetchKhalimsBrain.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act3.FetchKhalimsEye.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act3.FetchKhalimsHeart.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act3.GoldenBird.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.GoldenBird.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.HellGate.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.HellGate.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.HellGate.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act3.HellGate.WaitsForGuideLevel.get -> bool
+override D2Dotnet.Automation.Quests.Act3.KhalimsFlail.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.KhalimsFlail.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.KhalimsFlail.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act3.KhalimsPart.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.LamEsensTome.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.LamEsensTome.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act3.TheGuardian.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.TheGuardian.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.TheGuardian.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act3.TransmuteKhalimsWill.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act3.TransmuteKhalimsWill.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act3.TransmuteKhalimsWill.Title.get -> string!
+static D2Dotnet.Automation.Quests.Act3.Act3Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.OrbSmashed(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
+static D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.WillMade(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
+static D2Dotnet.Automation.Quests.Act3.TheGuardian.Mephisto(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!

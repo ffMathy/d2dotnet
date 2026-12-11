@@ -16,6 +16,8 @@ namespace D2Dotnet.Automation.Migration;
 // monster by its unit (the Summoner, Duriel), her town portal opened here and taken back (Duriel's lair), and the panels
 // the orifice's staff goes through (the inventory's, the ImbuePanel the bot holds, the panels closed and the cursor
 // cleared).
+// Stage 56 (Act 3, Quests.Act3) added the mana topped up before the moat's teleports (Bot.TopUpMana) and a right click on
+// an item of the inventory shown (the Potion of Life drunk).
 
 /// <summary>What the moved quests of the acts still borrow from the SampleBot, beyond <see cref="ILegacyQuestSteps"/>.</summary>
 public interface ILegacyActQuests
@@ -122,4 +124,13 @@ public interface ILegacyActQuests
 
     /// <summary>Presses that panel's button.</summary>
     void ImbueAccept(string why);
+
+    /// <summary>
+    /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the moat's teleports): potions
+    /// drunk, else waited for; true when it got there.
+    /// </summary>
+    bool TopUpMana(int percent);
+
+    /// <summary>Right-clicks <paramref name="item"/> in the inventory panel shown (a potion drunk).</summary>
+    void RightClickInInventory(Item item);
 }

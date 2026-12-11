@@ -10,6 +10,7 @@ namespace D2Dotnet.Automation.Quests;
 // 15, the bot's default reach, which PickUpNearby() was). Its lines are FetchFrom's ("<quest>: the <item> from the
 // <container> in <area>.", written on arrival rather than before the travel; "<quest>: got the <item>."), its failures
 // NavigationStuckExceptions (the old Stuck). Each fetch says when it is done itself, as the old list's lambdas did.
+// Stage 56: a fetch may say how FetchFrom reaches its container (Khalim's chests, placed as any of three classes).
 
 /// <summary>
 /// A quest item from a container at the end of a level (the Horadric Cube's chest, the Staff of Kings' chest, the Tainted
@@ -21,11 +22,13 @@ public abstract class FetchQuest : QuestActivity
     private readonly AreaId _area;
     private readonly ObjectId _container;
     private readonly ItemId _item;
+    private readonly FetchOptions? _options;
 
     /// <summary><paramref name="item"/> fetched for <paramref name="quest"/> from <paramref name="container"/> in <paramref name="area"/>.</summary>
-    protected FetchQuest(QuestServices services, QuestId quest, AreaId area, ObjectId container, ItemId item)
+    /// <remarks>FetchFrom reaches the container as <paramref name="options"/> say (its defaults when null).</remarks>
+    protected FetchQuest(QuestServices services, QuestId quest, AreaId area, ObjectId container, ItemId item, FetchOptions? options = null)
         : base(services) =>
-        (Quest, _area, _container, _item) = (quest, area, container, item);
+        (Quest, _area, _container, _item, _options) = (quest, area, container, item, options);
 
     /// <inheritdoc/>
     public override QuestId Quest { get; }
@@ -44,7 +47,7 @@ public abstract class FetchQuest : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         q.Steps.Travel(_area)
-            .FetchFrom(_container, _item)
+            .FetchFrom(_container, _item, _options)
             .Run();
     }
 }
