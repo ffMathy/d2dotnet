@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -60,6 +61,11 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton(new SurvivalOptions());
         services.TryAddSingleton<ISurvivalPolicy>(sp => new DefaultSurvivalPolicy(sp.GetRequiredService<SurvivalOptions>(),
             sp.GetRequiredService<GameDatabase>()));
+
+        // Session and death (stage 26): the retreat's rules (today's hit-and-run levels and avoidance window), and the one
+        // new game a process may start for want of a route (once per process, as Bot._newGameForRoute was).
+        services.TryAddSingleton(new RetreatOptions());
+        services.TryAddSingleton<NewGameFallbackBudget>();
         return services;
     }
 }

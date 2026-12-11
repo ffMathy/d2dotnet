@@ -18,15 +18,12 @@ internal sealed partial class Bot
         Proof("leaving the game");
         _portalArea = null;
         ClosePanels();
-        GameSession.NewGame(this);
+        Session.NewGame();
         HealInTown();
     }
 
-    private (AreaId Area, DateTime At)? _lastRetreat;
-    private readonly Dictionary<AreaId, DateTime> _avoided = [];
-
-    /// <summary>True while an area is avoided (the character had to leave it twice in a row).</summary>
-    public bool IsAvoided(AreaId area) => _avoided.TryGetValue(area, out var until) && DateTime.UtcNow < until;
+    /// <summary>True while an area is avoided (the character had to leave it twice in a row): the Retreat's (stage 26).</summary>
+    public bool IsAvoided(AreaId area) => Retreater.IsAvoided(area);
 
     /// <summary>
     /// By town portal to town, the loot sold (see <see cref="TownChores.SellingVisit"/>), and back through the same
@@ -52,7 +49,7 @@ internal sealed partial class Bot
     // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
     private void GoRepairWhenBroken(MainPlayer player)
     {
-        if (DateTime.UtcNow < _nextBrokenCheck || _retreating || player.Area.IsTown() || TownPortals() == 0)
+        if (DateTime.UtcNow < _nextBrokenCheck || Retreating || player.Area.IsTown() || TownPortals() == 0)
             return;
         _nextBrokenCheck = DateTime.UtcNow.AddSeconds(10);
         if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
@@ -73,47 +70,16 @@ internal sealed partial class Bot
         reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownChores.RepairFailedWithGold
         && !(GoldFarmQuest.Farming && TownChores.RepairFailedWithGold >= 0);
 
-    /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back.</summary>
-    public bool QuickReturn { get; set; }
-
-    public void Retreat(string reason)
+    /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back (the Retreat's).</summary>
+    public bool QuickReturn
     {
-        // A second retreat from the same area within three minutes: what is there is too much for now; the area is
-        // avoided for a while, and its portal not taken back.
-        var leaving = Player().Area;
-        var twice = _lastRetreat is { } last && last.Area == leaving && DateTime.UtcNow - last.At < TimeSpan.FromMinutes(3);
-        _lastRetreat = (leaving, DateTime.UtcNow);
-        // (Not an act boss's level: going back and forth through a portal there is the way to wear the boss down.)
-        if (twice && !leaving.IsTown() && !HitAndRun.Contains(leaving))
-        {
-            _avoided[leaving] = DateTime.UtcNow.AddMinutes(10);
-            Log($"{leaving}: retreating from it twice in a row; avoiding it for ten minutes.");
-        }
-
-        _retreating = true;
-        // Out of a hit-and-run fight to heal: a quick town visit, and straight back (a whole round of chores took 40 s).
-        QuickReturn = HitAndRun.Contains(leaving);
-        try
-        {
-            Log($"{reason} Leaving for town.");
-            if (Player().Area != Town && TownPortalHome(reason.TrimEnd('.')))
-            {
-                Log("Back in town through a town portal.");
-            }
-            else
-            {
-                // No way home on foot (Tal Rasha's tomb, the Arcane Sanctuary): out of the game instead.
-                if (Act.FindRoute(Player().Area, Town) is null)
-                    throw new LowLife($"{reason} No town portal, and no way to town on foot from {Player().Area}.");
-                Log($"{reason} Running back to town.");
-                TravelTo(Town, fight: false);
-            }
-        }
-        finally
-        {
-            _retreating = false;
-        }
-
-        HealInTown();
+        get => Retreater.QuickReturn;
+        set => Retreater.QuickReturn = value;
     }
+
+    /// <summary>
+    /// To town for <paramref name="reason"/>, by portal or on foot, and healed; a second retreat from the same area within
+    /// three minutes avoids it for ten (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.Retreat"/>).
+    /// </summary>
+    public void Retreat(string reason) => Retreater.ToTown(reason);
 }

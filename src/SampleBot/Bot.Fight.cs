@@ -31,7 +31,7 @@ internal sealed partial class Bot
         while (true)
         {
             Step = $"{outer} (looking for a fight)";
-            if (!_retreating && Player() is { Level: < DeadlyBelowLevel } me
+            if (!Retreating && Player() is { Level: < DeadlyBelowLevel } me
                 && Enemies(me.Position, 25).FirstOrDefault(IsDeadly) is { } deadly)
                 throw new TooDangerous($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous below level {DeadlyBelowLevel}.");
             var player = Player();

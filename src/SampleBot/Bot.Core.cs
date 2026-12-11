@@ -17,14 +17,15 @@ using D2Dotnet.Screen;
 /// </remarks>
 internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
     IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null,
-    D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null)
+    D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null, D2Dotnet.Automation.Survival.RetreatOptions? retreatOptions = null,
+    D2Dotnet.Automation.Session.NewGameFallbackBudget? newGameBudget = null)
     : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
 
-    // (The times of the last potions are the PotionDrinker's since stage 25: Bot.SurvivalCheck.)
-    private bool _retreating;
+    // (The times of the last potions are the PotionDrinker's since stage 25: Bot.SurvivalCheck; the retreat under way is
+    // the Retreat's since stage 26: Bot.Session.)
     private GeneratedAct? _act;
     private KeyBindings? _keys;
 
@@ -267,8 +268,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// </summary>
     public bool NoPotions { get; set; }
 
-    // A new game was started for want of a route (once a run: it starts in town).
-    private bool _newGameForRoute;
+    // A new game started for want of a route (once a process: it starts in town): the NewGameFallbackBudget (stage 26).
+    private readonly D2Dotnet.Automation.Session.NewGameFallbackBudget _newGameBudget = newGameBudget ?? new();
 
     /// <summary>The path walked last (for the overlay's trail) and when it was set.</summary>
     public IReadOnlyList<Point> Route { get; private set; } = [];

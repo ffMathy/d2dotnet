@@ -197,5 +197,5 @@ internal sealed partial class Bot
     private bool TeleportTravel(MainPlayer me) =>
         // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
         // drunk for teleporting.)
-        !_retreating && !me.Area.IsTown() && CanCast(me, SkillId.Teleport);
+        !Retreating && !me.Area.IsTown() && CanCast(me, SkillId.Teleport);
 }

@@ -1,0 +1,210 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Time.Testing;
+
+namespace D2Dotnet.Automation.Tests.Session;
+
+// Stage 26 of docs/architecture.md: fakes for the session's and the death's tests: a game read from settable parts, a
+// clock whose waits move a fake time on, the input kept, the corpse store in memory, and the seams recorded.
+
+/// <summary>A game whose reads are the parts set here (no process behind it).</summary>
+internal sealed class FakeGame : IGameReadSource
+{
+    public MainPlayer? Player { get; set; }
+
+    public List<PlayerUnit> Players { get; } = [];
+
+    public Inventory Inventory { get; set; } = new();
+
+    public OpenMenus Menus { get; set; }
+
+    public GameReader Reader { get; }
+
+    public FakeGame() =>
+        Reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
+
+    public T Read<T>(string read) => (T)(read switch
+    {
+        "MainPlayer" => Player,
+        "Players" => (object)Players.ToList(),
+        "Inventory" => Inventory,
+        "Menus" => Menus,
+        "IsInGame" or "PlayerInWorld" => Player is not null,
+        _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+    })!;
+
+    public static MainPlayer Alive(AreaId area, int life = 100) => new()
+    {
+        Area = area, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
+        Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]),
+    };
+
+    public static MainPlayer Dead(AreaId area) => Alive(area, life: 0);
+
+    public static PlayerUnit Corpse() => new() { Name = "Her", IsCorpse = true, Position = new Point(102, 100) };
+
+    public static Item Worn(ItemQuality quality, ItemId item) => new() { Class = item, Quality = quality, Location = ItemLocation.Equipped };
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}
+
+/// <summary>A clock whose waits move <see cref="Time"/> on by their length, at once.</summary>
+internal sealed class FakeClock : IGameClock
+{
+    public FakeTimeProvider Fake { get; } = new(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
+
+    public TimeProvider Time => Fake;
+
+    public List<string> Waits { get; } = [];
+
+    public Action? OnWait { get; set; }
+
+    public void Sleep(TimeSpan duration, string why, CancellationToken cancellationToken = default)
+    {
+        Waits.Add(why);
+        Fake.Advance(duration);
+        OnWait?.Invoke();
+    }
+
+    public ValueTask DelayAsync(TimeSpan duration, string why, CancellationToken cancellationToken = default)
+    {
+        Sleep(duration, why, cancellationToken);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(done());
+
+    public ClockWait? WaitOn(int managedThreadId) => null;
+
+    public IDisposable BeatOn(IHeartbeat heartbeat) => new Nothing();
+
+    private sealed class Nothing : IDisposable
+    {
+        public void Dispose()
+        {
+        }
+    }
+}
+
+/// <summary>The keys and clicks sent, kept in order; <see cref="OnKey"/> acts on a key (the game answering it).</summary>
+internal sealed class KeptInput : IGameInput
+{
+    public List<int> Keys { get; } = [];
+
+    public Action<int>? OnKey { get; set; }
+
+    public void AimAt((int X, int Y) screen)
+    {
+    }
+
+    public void LeftClick()
+    {
+    }
+
+    public void RightClick()
+    {
+    }
+
+    public void ShiftLeftClick()
+    {
+    }
+
+    public void RightClickStandingStill()
+    {
+    }
+
+    public void PressKey(int virtualKey)
+    {
+        Keys.Add(virtualKey);
+        OnKey?.Invoke(virtualKey);
+    }
+
+    public void ShiftPressKey(int virtualKey) => PressKey(virtualKey);
+
+    public void TypeText(string text)
+    {
+    }
+
+    public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
+}
+
+/// <summary>The corpse's marker and gear, in memory.</summary>
+internal sealed class MemoryCorpseStore : ICorpseStore
+{
+    public string? Marker { get; set; }
+
+    public string Gear { get; set; } = "";
+
+    public bool Pending => Marker is not null;
+
+    public IReadOnlyList<string> PendingLines() => Marker!.Split('\n');
+
+    public void MarkPending(string text) => Marker = text;
+
+    public void ClearPending() => Marker = null;
+
+    public string RememberedGear() => Gear;
+
+    public void RememberGear(string gear) => Gear = gear;
+}
+
+/// <summary>The death's seam, recorded: the pickups, the failures, the heals.</summary>
+internal sealed class RecordedDeath(FakeGame game) : ILegacyDeath
+{
+    public List<string> Calls { get; } = [];
+
+    public AreaId Town { get; set; } = AreaId.RogueEncampment;
+
+    public Action? OnPickUp { get; set; }
+
+    public MainPlayer Player() => game.Player ?? throw new AutomationStoppedException("Not in a game.");
+
+    public void PickUpCorpse()
+    {
+        Calls.Add("pick up");
+        OnPickUp?.Invoke();
+    }
+
+    public void HealInTown(int below) => Calls.Add($"heal below {below}");
+
+    public bool WaitForArea(AreaId area, int seconds)
+    {
+        Calls.Add($"wait for {area}");
+        return true;
+    }
+
+    public void Failure(string message) => Calls.Add($"failure: {message}");
+
+    public void Screenshot(string reason) => Calls.Add($"screenshot: {reason}");
+
+    public string Surroundings(Point at) => "near: nothing.";
+}

@@ -26,10 +26,10 @@ internal static class BotStores
     /// <summary>The socket counts read off items, by fingerprint (Runewords).</summary>
     public static ISocketCountStore Sockets { get; } = new SocketCountFileStore(Folder);
 
-    /// <summary>The corpse to pick up and the gear she wore (CorpseGuard).</summary>
+    /// <summary>The corpse to pick up and the gear she wore (CorpseRecovery).</summary>
     public static ICorpseStore Corpse { get; } = new CorpseFileStore(Folder);
 
-    /// <summary>The difficulty last chosen at the character selection (GameSession).</summary>
+    /// <summary>The difficulty last chosen at the character selection (GameEntry).</summary>
     public static IChosenDifficultyStore ChosenDifficulty { get; } = new ChosenDifficultyFileStore(Folder);
 
     /// <summary>The interface's calibration per window size (GameUi).</summary>

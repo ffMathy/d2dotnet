@@ -215,7 +215,7 @@ internal sealed partial class Bot
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         if (!fits && valuable
-            && !_retreating && (DateTime.UtcNow > _nextSellingTrip || NoPotions) && TownPortals() > 0)
+            && !Retreating && (DateTime.UtcNow > _nextSellingTrip || NoPotions) && TownPortals() > 0)
         {
             _nextSellingTrip = DateTime.UtcNow.AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
@@ -267,7 +267,7 @@ internal sealed partial class Bot
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
             DrinkIfNeeded(player);
-            if (!_retreating && Enemies(player.Position, 10).Any(m => !IsImmune(player, m)))
+            if (!Retreating && Enemies(player.Position, 10).Any(m => !IsImmune(player, m)))
                 return;
             var inventory = reader.ReadInventory();
             var item = inventory.Items

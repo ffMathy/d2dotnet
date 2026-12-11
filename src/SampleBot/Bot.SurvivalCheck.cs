@@ -50,7 +50,7 @@ internal sealed partial class Bot : ILegacySurvival
             States = player.States,
             LifeReplenishing = player.BaseStats.Contains(StatId.ReplenishLife),
             Difficulty = _act?.Difficulty,
-            Retreating = _retreating,
+            Retreating = this.Retreating,
             NoPotions = NoPotions,
             InHitAndRunLevel = hitAndRun,
             OwnPortalDistance = hitAndRun && OwnPortalHere(player, 400) is { } portal ? player.Position.DistanceTo(portal.Position) : null,

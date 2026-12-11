@@ -331,27 +331,17 @@ if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook, stashLayout: stashLayout);
-    var online = GameSession.LeaveForOnlineSelection(tester);
+    var online = tester.Session.LeaveForOnlineSelection();
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
 }
 
 // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
 if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
 {
+    // (Stage 26: the library's GameEntry, a key a second for up to two minutes.)
     var titleWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-    var titleInput = InputTo(titleWindow);
-    var titleDeadline = DateTime.UtcNow.AddMinutes(2);
-    while (DateTime.UtcNow < titleDeadline && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
-    {
-        titleInput.PressKey(Interop.VkSpace);
-        Clock.Sleep(TimeSpan.FromMilliseconds(1000), "Main");
-    }
-
-    if (reader.IsInCharacterSelection())
-    {
-        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Past the title screen: at the character selection.");
-        Clock.Sleep(TimeSpan.FromMilliseconds(4000), "Main");
-    }
+    new D2Dotnet.Automation.Session.GameEntry(reader, InputTo(titleWindow), titleWindow, Clock, BotStores.ChosenDifficulty,
+        logger: new BotLogger<D2Dotnet.Automation.Session.GameEntry>()).PassTitleScreen(TimeSpan.FromMinutes(2));
 }
 
 // At the character selection (a run stopped between Save and Exit and Play, or the game just started): into a game
@@ -364,8 +354,8 @@ if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook, stashLayout: stashLayout);
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
-        if (!GameSession.SelectOfflineCharacter(starter, SavedCharacters.LastPlayed())
-            && !GameSession.SelectOfflineCharacter(starter, null))
+        if (!starter.Entry.SelectOfflineCharacter(SavedCharacters.LastPlayed())
+            && !starter.Entry.SelectOfflineCharacter(null))
         {
             StartShot("no-offline-character-selected");
             Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadCharacterSelectionName()}\" is not an offline character of this computer, and no offline one could be selected: not starting a game. Choose the Offline tab and an offline character.");
@@ -377,7 +367,7 @@ if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
 
     try
     {
-        GameSession.EnterFromCharacterSelection(starter);
+        starter.Entry.EnterFromCharacterSelection();
     }
     catch (BotStopped e)
     {
@@ -427,7 +417,9 @@ services
     .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
         sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
         sp.GetRequiredService<IUnitTargeter>(), hook, sp.GetRequiredService<StashLayout>(),
-        sp.GetRequiredService<D2Dotnet.Automation.Survival.ISurvivalPolicy>()))
+        sp.GetRequiredService<D2Dotnet.Automation.Survival.ISurvivalPolicy>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Session.NewGameFallbackBudget>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
@@ -1905,7 +1897,7 @@ try
     }
     else if (newGame)
     {
-        GameSession.NewGame(bot);
+        bot.Session.NewGame();
     }
     else if (probeTrade)
     {
@@ -1918,8 +1910,8 @@ try
     else
     {
         // Her corpse first, wherever an earlier run left it.
-        CorpseGuard.Recover(bot);
-        CorpseGuard.RememberGear(bot);
+        bot.Death.RecoverAtStart();
+        bot.Corpses.RememberGear();
         quests.Run();
     }
 

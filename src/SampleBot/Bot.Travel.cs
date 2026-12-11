@@ -72,7 +72,7 @@ internal sealed partial class Bot
 
             ActivateWaypointHere();
             // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).
-            if (area == Town && !_retreating && (Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && TownPortals() >= 3)
+            if (area == Town && !Retreating && (Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && TownPortals() >= 3)
             {
                 Log($"{here} -> {area} by town portal.");
                 if (TownPortalHome($"to town from {here}: a portal is quicker than the walk"))
@@ -116,11 +116,10 @@ internal sealed partial class Bot
                 // home, else a new game, which starts in town.
                 if (here != Town && TakeWaypointTowards(Town))
                     continue;
-                if (here != Town && !_newGameForRoute)
+                if (here != Town && _newGameBudget.TryTake())
                 {
-                    _newGameForRoute = true;
                     Log($"No way from {here} to {area}, no portal and no waypoint: a new game, in town.");
-                    GameSession.NewGame(this);
+                    Session.NewGame();
                     continue;
                 }
 
@@ -470,7 +469,7 @@ internal sealed partial class Bot
     // is too much), and the monsters close by fought.
     private void ClearAround()
     {
-        if (_retreating)
+        if (Retreating)
             return;
         var me = Player();
         DrinkIfNeeded(me);

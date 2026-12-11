@@ -184,7 +184,7 @@ internal sealed class SearchForCainQuest : IQuest
             if (retried)
                 throw new BotStopped("Could not use the Tree of Inifuss, in a new game too.");
             Bot.Log("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.");
-            GameSession.NewGame(bot);
+            bot.Session.NewGame();
             FetchTheScroll(bot, retried: true);
             return;
         }
@@ -689,7 +689,7 @@ internal sealed class QuestRunner(Bot bot)
                 // The monsters of every levelling area are dead in this game: a new one brings them back.
                 if (bot.Player().Area != bot.Town)
                     bot.TravelTo(bot.Town, fight: false);
-                GameSession.NewGame(bot);
+                bot.Session.NewGame();
                 _explored.Clear();
                 continue;
             }
@@ -1077,8 +1077,8 @@ internal sealed class QuestRunner(Bot bot)
         var next = done + 1;
         Bot.Log($"{done} is done: on to {next}.");
         var started = TheEnd.Enter(bot)
-            ? GameSession.StartFromCharacterSelection(bot, next)
-            : GameSession.NewGameOn(bot, next);
+            ? bot.Session.StartFromCharacterSelection(next)
+            : bot.Session.NewGameOn(next);
         if (!started || bot.Act.Difficulty != next)
             throw new BotStopped($"Could not start a game on {next}: in a game on {bot.Act.Difficulty}.");
         bot.Proof($"{next} begun");

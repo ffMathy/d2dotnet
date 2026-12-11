@@ -8,58 +8,16 @@ using D2Dotnet.Screen;
 internal sealed partial class Bot
 {
     /// <summary>
-    /// Dead: Esc pressed every 1.5 seconds (the death screen takes it only once the fall is over) until she is alive
-    /// again in town, up to 30 seconds. True when she is alive.
+    /// Dead: Esc pressed every 1.5 seconds until she is alive again in town, up to 30 seconds. True when she is alive
+    /// (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
     /// </summary>
-    public bool ComeBackFromDeath()
-    {
-        CorpseGuard.Died(this, reader.ReadMainPlayer()?.Area ?? AreaId.None);
-        Heart.Death.Suspended = true;
-        try
-        {
-            var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (DateTime.UtcNow < deadline && reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
-            {
-                input.PressKey(Interop.VkEscape);
-                Clock.Sleep(TimeSpan.FromMilliseconds(1500), "ComeBackFromDeath");
-            }
-        }
-        finally
-        {
-            Heart.Death.Suspended = false;
-        }
-
-        return reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0;
-    }
+    public bool ComeBackFromDeath() => Death.ComeBack();
 
     /// <summary>
-    /// After a death: presses Esc to come back to life in the act's town, heals, and goes back for the corpse (clicking
-    /// it gives the character's items back).
+    /// After a death: Esc to come back to life in the act's town, a new game for the corpse to come to town, the corpse
+    /// picked up, and healed (stage 26: <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
     /// </summary>
-    public void Respawn(Died death)
-    {
-        Screenshot($"died in {death.Area}");
-        Log($"Died in {death.Area}. Pressing Esc to come back in town.");
-        // What was round her (a death from 68% in two seconds in the Flayer Jungle, beside big beasts, said nothing).
-        try
-        {
-            Log($"Round her at her death: {Surroundings(death.Position)}");
-        }
-        catch (Exception)
-        {
-            // (Read while the game shows the death: nothing this time.)
-        }
-        if (!ComeBackFromDeath() || reader.ReadMainPlayer() is not { } back)
-            throw new BotStopped("Pressing Esc did not bring the character back.");
-        WaitForArea(back.Area, seconds: 10);
-
-        // In a single player game a new game brings the corpse, with all its gear, to town (only the gold dropped is
-        // lost): quicker and safer than going back through what killed the character.
-        Log("A new game, for the corpse to come to town.");
-        GameSession.NewGame(this);
-        PickUpCorpse();
-        HealInTown(below: 100);
-    }
+    public void Respawn(Died death) => Death.Respawn(death);
 
     /// <summary>Picks up the character's corpse when one lies near (in town after a new game).</summary>
     public void PickUpCorpse()
@@ -72,7 +30,7 @@ internal sealed partial class Bot
                 if (attempt > 0)
                 {
                     Log("The corpse is picked up.");
-                    CorpseGuard.PickedUp(this);
+                    Corpses.PickedUp();
                 }
 
                 return;
@@ -118,7 +76,7 @@ internal sealed partial class Bot
         else
         {
             Log("The corpse is picked up.");
-            CorpseGuard.PickedUp(this);
+            Corpses.PickedUp();
         }
     }
 

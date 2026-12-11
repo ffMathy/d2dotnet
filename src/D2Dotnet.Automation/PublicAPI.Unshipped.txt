@@ -912,3 +912,107 @@ D2Dotnet.Automation.World.NeedTownException
 D2Dotnet.Automation.World.NeedTownException.NeedTownException(string! reason) -> void
 static D2Dotnet.Automation.Survival.VitalsHistory.Kept.get -> System.TimeSpan
 D2Dotnet.Automation.Survival.SurvivalCheck.Checks.get -> int
+D2Dotnet.Automation.Migration.ILegacySession
+D2Dotnet.Automation.Migration.ILegacySession.CloseDialog() -> void
+D2Dotnet.Automation.Migration.ILegacySession.Screenshot(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacySession.WaitWhileLoading() -> void
+D2Dotnet.Automation.Migration.ILegacyDeath
+D2Dotnet.Automation.Migration.ILegacyDeath.Failure(string! message) -> void
+D2Dotnet.Automation.Migration.ILegacyDeath.HealInTown(int below) -> void
+D2Dotnet.Automation.Migration.ILegacyDeath.PickUpCorpse() -> void
+D2Dotnet.Automation.Migration.ILegacyDeath.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyDeath.Screenshot(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacyRetreat
+D2Dotnet.Automation.Migration.ILegacyRetreat.HealInTown() -> void
+D2Dotnet.Automation.Migration.ILegacyRetreat.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyRetreat.TownPortalHome(string! why) -> bool
+D2Dotnet.Automation.Session.GameEntry
+D2Dotnet.Automation.Session.GameEntry.Click(int x, int y, double anchorY) -> void
+D2Dotnet.Automation.Session.GameEntry.ClickFromRight(int x, int y) -> void
+D2Dotnet.Automation.Session.GameEntry.EnterFromCharacterSelection() -> bool
+D2Dotnet.Automation.Session.GameEntry.GameEntry(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.IClientArea! window, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Persistence.IChosenDifficultyStore! difficulties, System.Action<string!>? screenshot = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Session.GameEntry!>? logger = null) -> void
+D2Dotnet.Automation.Session.GameEntry.PassTitleScreen(System.TimeSpan timeout) -> bool
+D2Dotnet.Automation.Session.GameEntry.SelectOfflineCharacter(string? name) -> bool
+D2Dotnet.Automation.Session.GameEntry.WaitForGame() -> bool
+D2Dotnet.Automation.Session.GameEntry.WaitForLoad(string! why) -> void
+D2Dotnet.Automation.Session.GameEntry.WaitUntil(System.Func<bool>! condition, int seconds) -> bool
+D2Dotnet.Automation.Session.GameEntryKind
+D2Dotnet.Automation.Session.GameEntryKind.FromCharacterSelection = 1 -> D2Dotnet.Automation.Session.GameEntryKind
+D2Dotnet.Automation.Session.GameEntryKind.NewGame = 0 -> D2Dotnet.Automation.Session.GameEntryKind
+D2Dotnet.Automation.Session.GameLifecycleContext
+D2Dotnet.Automation.Session.GameLifecycleContext.Difficulty.init -> void
+D2Dotnet.Automation.Session.GameLifecycleContext.Equals(D2Dotnet.Automation.Session.GameLifecycleContext? other) -> bool
+D2Dotnet.Automation.Session.GameLifecycleContext.Kind.get -> D2Dotnet.Automation.Session.GameEntryKind
+D2Dotnet.Automation.Session.GameLifecycleContext.Kind.init -> void
+D2Dotnet.Automation.Session.GameSessionManager
+D2Dotnet.Automation.Session.GameSessionManager.Entry.get -> D2Dotnet.Automation.Session.GameEntry!
+D2Dotnet.Automation.Session.GameSessionManager.GameSessionManager(D2Dotnet.Automation.Session.GameEntry! entry, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Survival.DeathRecovery! death, D2Dotnet.Automation.Migration.ILegacySession! legacy, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Session.IGameLifecycleHandler!>! handlers, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Session.GameSessionManager!>? logger = null) -> void
+D2Dotnet.Automation.Session.GameSessionManager.Handlers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Session.IGameLifecycleHandler!>!
+D2Dotnet.Automation.Session.GameSessionManager.LeaveForOnlineSelection() -> bool
+D2Dotnet.Automation.Session.GameSessionManager.SaveAndExit() -> void
+D2Dotnet.Automation.Session.IGameLifecycleHandler
+D2Dotnet.Automation.Session.IGameLifecycleHandler.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Session.IGameLifecycleHandler.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Session.IGameLifecycleHandler.Order.get -> int
+D2Dotnet.Automation.Session.NewGameFallbackBudget
+D2Dotnet.Automation.Session.NewGameFallbackBudget.NewGameFallbackBudget() -> void
+D2Dotnet.Automation.Session.NewGameFallbackBudget.TryTake() -> bool
+D2Dotnet.Automation.Session.NewGameFallbackBudget.Used.get -> bool
+D2Dotnet.Automation.Survival.CorpsePickupHandler
+D2Dotnet.Automation.Survival.CorpsePickupHandler.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Survival.CorpsePickupHandler.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Survival.CorpsePickupHandler.CorpsePickupHandler(D2Dotnet.Automation.Survival.CorpseRecovery! corpses, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Migration.ILegacyDeath! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.CorpsePickupHandler!>? logger = null) -> void
+D2Dotnet.Automation.Survival.CorpsePickupHandler.Order.get -> int
+const D2Dotnet.Automation.Survival.CorpsePickupHandler.DefaultOrder = 200 -> int
+D2Dotnet.Automation.Survival.CorpseRecovery
+D2Dotnet.Automation.Survival.CorpseRecovery.CorpseHere.get -> bool
+D2Dotnet.Automation.Survival.CorpseRecovery.CorpseRecovery(D2Dotnet.Automation.Persistence.ICorpseStore! store, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Migration.ILegacyDeath! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.CorpseRecovery!>? logger = null) -> void
+D2Dotnet.Automation.Survival.CorpseRecovery.ForgetPending() -> void
+D2Dotnet.Automation.Survival.CorpseRecovery.Pending.get -> bool
+D2Dotnet.Automation.Survival.CorpseRecovery.PendingDescription.get -> string!
+D2Dotnet.Automation.Survival.CorpseRecovery.PickedUp() -> void
+D2Dotnet.Automation.Survival.CorpseRecovery.PickUp() -> void
+D2Dotnet.Automation.Survival.CorpseRecovery.RememberGear() -> void
+D2Dotnet.Automation.Survival.DeathRecovery
+D2Dotnet.Automation.Survival.DeathRecovery.ComeBack() -> bool
+D2Dotnet.Automation.Survival.DeathRecovery.Corpses.get -> D2Dotnet.Automation.Survival.CorpseRecovery!
+D2Dotnet.Automation.Survival.DeathRecovery.DeathRecovery(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.World.DeathGuard! deathGuard, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, System.Func<D2Dotnet.Automation.Session.GameSessionManager!>! session, D2Dotnet.Automation.Migration.ILegacyDeath! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.DeathRecovery!>? logger = null) -> void
+D2Dotnet.Automation.Survival.DeathRecovery.RecoverAtStart() -> void
+D2Dotnet.Automation.Survival.DeathRecovery.Respawn(D2Dotnet.Automation.World.CharacterDiedException! death) -> void
+D2Dotnet.Automation.Survival.Retreat
+D2Dotnet.Automation.Survival.Retreat.Options.get -> D2Dotnet.Automation.Survival.RetreatOptions!
+D2Dotnet.Automation.Survival.Retreat.QuickReturn.get -> bool
+D2Dotnet.Automation.Survival.Retreat.QuickReturn.set -> void
+D2Dotnet.Automation.Survival.Retreat.Retreat(D2Dotnet.Automation.Survival.RetreatOptions! options, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Migration.ILegacyRetreat! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.Retreat!>? logger = null) -> void
+D2Dotnet.Automation.Survival.Retreat.Retreating.get -> bool
+D2Dotnet.Automation.Survival.Retreat.ToTown(string! reason) -> void
+D2Dotnet.Automation.Survival.RetreatOptions
+D2Dotnet.Automation.Survival.RetreatOptions.AvoidFor.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.RetreatOptions.AvoidFor.init -> void
+D2Dotnet.Automation.Survival.RetreatOptions.HitAndRunAreas.init -> void
+D2Dotnet.Automation.Survival.RetreatOptions.RepeatWithin.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.RetreatOptions.RepeatWithin.init -> void
+D2Dotnet.Automation.Survival.RetreatOptions.RetreatOptions() -> void
+D2Dotnet.Automation.Migration.ILegacyDeath.Surroundings(D2Dotnet.Point at) -> string!
+D2Dotnet.Automation.Migration.ILegacyDeath.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Migration.ILegacyDeath.WaitForArea(D2Dotnet.AreaId area, int seconds) -> bool
+D2Dotnet.Automation.Migration.ILegacyRetreat.HasRouteToTown(D2Dotnet.AreaId from) -> bool
+D2Dotnet.Automation.Migration.ILegacyRetreat.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Migration.ILegacyRetreat.TravelTo(D2Dotnet.AreaId area, bool fight) -> void
+D2Dotnet.Automation.Session.GameEntry.HighestOpen() -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Session.GameEntry.Play(D2Dotnet.Difficulty difficulty) -> void
+D2Dotnet.Automation.Session.GameLifecycleContext.<Clone>$() -> D2Dotnet.Automation.Session.GameLifecycleContext!
+D2Dotnet.Automation.Session.GameLifecycleContext.Deconstruct(out D2Dotnet.Automation.Session.GameEntryKind Kind, out D2Dotnet.Difficulty Difficulty) -> void
+D2Dotnet.Automation.Session.GameLifecycleContext.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Session.GameLifecycleContext.GameLifecycleContext(D2Dotnet.Automation.Session.GameEntryKind Kind, D2Dotnet.Difficulty Difficulty) -> void
+D2Dotnet.Automation.Session.GameSessionManager.NewGame(D2Dotnet.Difficulty? difficulty = null) -> void
+D2Dotnet.Automation.Session.GameSessionManager.NewGameOn(D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Session.GameSessionManager.StartFromCharacterSelection(D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Survival.CorpseRecovery.Died(D2Dotnet.AreaId area) -> void
+D2Dotnet.Automation.Survival.Retreat.IsAvoided(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Survival.RetreatOptions.HitAndRunAreas.get -> System.Collections.Generic.ISet<D2Dotnet.AreaId>!
+override D2Dotnet.Automation.Session.GameLifecycleContext.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Session.GameLifecycleContext.GetHashCode() -> int
+override D2Dotnet.Automation.Session.GameLifecycleContext.ToString() -> string!
+static D2Dotnet.Automation.Session.GameLifecycleContext.operator !=(D2Dotnet.Automation.Session.GameLifecycleContext? left, D2Dotnet.Automation.Session.GameLifecycleContext? right) -> bool
+static D2Dotnet.Automation.Session.GameLifecycleContext.operator ==(D2Dotnet.Automation.Session.GameLifecycleContext? left, D2Dotnet.Automation.Session.GameLifecycleContext? right) -> bool

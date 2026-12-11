@@ -608,7 +608,7 @@ internal sealed partial class Bot
             roomDone = DateTime.UtcNow;
 
             // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
-            if (LowestDurability() < 0.15 && !_retreating && DateTime.UtcNow > _nextRepairTrip
+            if (LowestDurability() < 0.15 && !Retreating && DateTime.UtcNow > _nextRepairTrip
                 && reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && RepairsAffordable())
             {
                 _nextRepairTrip = DateTime.UtcNow.AddMinutes(10);

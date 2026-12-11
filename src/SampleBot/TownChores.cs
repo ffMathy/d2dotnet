@@ -178,7 +178,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             MergeKeys();
             PackInventory();
             KeepReserve();
-            CorpseGuard.RememberGear(bot);
+            bot.Corpses.RememberGear();
             StashGold();
         }
         finally

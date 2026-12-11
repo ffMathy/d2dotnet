@@ -72,6 +72,6 @@ internal sealed class CountessRunesQuest : IQuest
             Bot.Log($"Countess runes: {RunsInARow} runs done; on with the game, three more in {Between.TotalMinutes:F0} minutes if still wanted.");
         }
 
-        GameSession.NewGame(bot);
+        bot.Session.NewGame();
     }
 }

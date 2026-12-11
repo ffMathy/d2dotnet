@@ -1,0 +1,28 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Survival;
+
+// Stage 26 of docs/architecture.md (section 5.8): the retreat's numbers, today's values (the SampleBot's Bot.Retreat and
+// its table Bot.HitAndRun).
+
+/// <summary>The retreat's rules (docs/architecture.md, section 5.8): the hit-and-run levels and the avoidance window.</summary>
+public sealed class RetreatOptions
+{
+    /// <summary>
+    /// The levels fought hit and run from her own standing portal (out through it when life runs low, back with the foes
+    /// still hurt, since a level with no player in it stands still): the act bosses' lairs, and Travincal, where the High
+    /// Council's fire killed her three times in a row at level 28. A retreat from one never avoids it, and the town visit
+    /// after it is a quick one.
+    /// </summary>
+    public ISet<AreaId> HitAndRunAreas { get; init; } = new HashSet<AreaId>
+    {
+        AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3, AreaId.ChaosSanctuary,
+        AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber, AreaId.Travincal,
+    };
+
+    /// <summary>A second retreat from the same area within this long avoids the area (3 minutes).</summary>
+    public TimeSpan RepeatWithin { get; init; } = TimeSpan.FromMinutes(3);
+
+    /// <summary>How long an area retreated from twice is avoided (10 minutes).</summary>
+    public TimeSpan AvoidFor { get; init; } = TimeSpan.FromMinutes(10);
+}

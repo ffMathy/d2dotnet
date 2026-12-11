@@ -82,7 +82,7 @@ internal sealed partial class Bot
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    WalkTo(GridHere(), preset, arriveWithin: 6, fight: !_retreating,
+                    WalkTo(GridHere(), preset, arriveWithin: 6, fight: !Retreating,
                         until: () => reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15));
                     continue;
                 }
@@ -97,16 +97,16 @@ internal sealed partial class Bot
                 var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
                 var side = sides[(attempt - 1) % sides.Length];
                 var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
-                WalkTo(grid, spot, arriveWithin: 1, fight: !_retreating);
+                WalkTo(grid, spot, arriveWithin: 1, fight: !Retreating);
             }
             else if (player.Position.DistanceTo(target.Position) > 5)
             {
                 // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
                 var grid = GridHere();
                 if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-                    WalkTo(grid, way[^1], arriveWithin: 1, fight: !_retreating);
+                    WalkTo(grid, way[^1], arriveWithin: 1, fight: !Retreating);
                 else if (player.Position.DistanceTo(target.Position) > 10)
-                    WalkTo(grid, target.Position, arriveWithin: 4, fight: !_retreating);
+                    WalkTo(grid, target.Position, arriveWithin: 4, fight: !Retreating);
             }
 
             // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
@@ -272,7 +272,7 @@ internal sealed partial class Bot
         var player = Player();
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying.)
-        if (_usingObject || _retreating || player.Area.IsTown() || Enemies(player.Position, 8).Any())
+        if (_usingObject || Retreating || player.Area.IsTown() || Enemies(player.Position, 8).Any())
             return;
         var chests = !shrinesOnly && !Enemies(player.Position, 15).Any();
         var life = player.LifePercent ?? 100;

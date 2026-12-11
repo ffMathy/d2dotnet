@@ -52,7 +52,7 @@ internal sealed partial class Bot
 
     private void ActivateWaypointHereOnce(MainPlayer player)
     {
-        if (_retreating || player.Area.IsTown() || HasWaypoint(player, player.Area)
+        if (Retreating || player.Area.IsTown() || HasWaypoint(player, player.Area)
             || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
             return;
         Log($"Activating the {player.Area} waypoint.");
@@ -131,7 +131,7 @@ internal sealed partial class Bot
     {
         var player = Player();
         var act = Act;
-        if (_retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
+        if (Retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
             return false;
         if (PresetWaypoint() is not { } waypoint)
             return false;
