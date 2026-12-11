@@ -3108,6 +3108,61 @@ flowchart TB
 44. **Paladin.** `Profiles.Hammerdin`; a fresh Paladin from level 1 to Blood Raven, then to the respec at 19.
     *Working:* the Sorceress run is untouched. *Verify:* the Paladin's own trail: melee kills, Holy Shield up, the
     respec, the first hammers.
+    Done: `Profiles.Hammerdin` is the Paladin's built-in profile (`Profiles.Builtin`, so the provider gives it to every
+    Paladin), marked `Preview` ("Playing <name> as a Hammerdin (a new build, not yet proven in a live run) on Normal.").
+    Before the respec she is `Melee` (reach 3, not a fallback) with the table Zeal, Sacrifice, swung through `MeleeSwing`
+    (the target held as the hovered unit); a `CombatPhase` from her first point in Blessed Hammer makes her `Stationary`
+    with Blessed Hammer first (`HammerPositioning` through `MoveIntoReach`, the ranged tactics off by `ForCombatKinds`,
+    the hammers cast in the attack's burst standing still). The provider's `For(player)` gives the phase she plays
+    (`CharacterProfile.AsPlayed`, each phase's profile made once), so every role that asks it by her follows the respec;
+    `For(class)` stays the first stage. Her `Auras` (Concentration, Holy Fire, Might: the best she has points in) are held
+    on the right button: `ProfileBuffs` holds the aura again at each step of a walk once an attack took the button
+    (`AuraDue`, `SkillCast.Hold`: a key, no click; "Holy Fire held as her aura (...)" once per change, "holding Holy Fire"
+    on the panel), and `MeleeSwing` holds it while she swings with the left button (no Zeal yet, or none affordable).
+    Holy Shield is her buff from 24. The plan: Strength as the gear asks, Energy to 25 with the points of 12 and 13
+    (`StatTarget.FromLevel`), the rest Vitality; Might 2, Sacrifice 3-5, Holy Fire 6-9, the points of 10 and 11 saved
+    (`SkillStep.SavePoints`) for Zeal and Charge at 12 (with Smite, which Charge needs), then Holy Fire. The respec is
+    `RespecTrigger(Den of Evil) { AtLevel = 19, OnlyOn = Normal }` (`Holds`; `RespecQuest.Wanted` takes the difficulty),
+    and `BuildPlan.AfterRespec` spends the reset's points (`BuildPlan.Current`: once the reset was used on its
+    difficulty, or on any later one): Strength 43 then the Sorceress's gear ramps from 43 to a Spirit Monarch's 156,
+    the rest Vitality; Blessed Hammer and Concentration 2 (their most at 19), Charge 1, Vigor 2, the rest Blessed Aim
+    (6 at 19, 8 at 21), Holy Shield at 24, then the hammers maxed, Vigor, Concentration, Blessed Aim. The gear weighs a
+    build by where it goes (`GearEvaluator.FromProfiles`: the plan after the respec, the last phase's attacks; the
+    Sorceress has neither). Blessed Hammer is magic (`SkillTableAttack`'s element table) and passes through monsters;
+    a magic immune is left to the mercenary (`ImmunityFallback(Mercenary: true)`). Mercenary Act 2 offensive (Might in
+    Nightmare) on every difficulty, belt 2/2, `UsesMana`, life 3 and mana 1.5 a point, no Teleport reserve.
+    Departures, and why: the attack table keeps today's list shape (strongest first, a skill without points never
+    chosen) with the respec's change of style as a `CombatPhase` keyed by a skill's points, not section 6.1's
+    `SkillTable.ByLevel` by level (the switch is the respec, whenever it comes); the left skill cannot be set without the
+    screen yet (SkillBinder's icon search), so Zeal and the hammers go on the right button and the aura is down while they
+    are cast, held again between attacks (section 6.1 has the hammers on the left, Concentration on the right);
+    `UsesMana` is true and the belt 2/2, not the sketch's false and 3/1, as a hammer costs 5 mana and more and she lives on
+    potions after the respec; the respec is asked from 19 in Normal by the quest runner (the respec quest comes early in
+    its list), not "before Act 3's Guardian" (it runs as soon as it is wanted, before any later quest); the reset's skill
+    numbers are those level 19 allows (a skill takes at most her level less its own plus one) so its points are spent at
+    once, a point the game refuses still waiting as before (no change to the Fire Sorceress's spending); Charge is in the
+    plan (Holy Shield and her leveling need it) but is not an `IMobility` (she walks; a charge as a way of moving needs its
+    own live proof); `Survival = SurvivalOptions.Melee` is not there (stage 40 left `Survival` out of the profile). The
+    tests that held "every class gives the old answers" hold them for the classes still on `Profiles.Generic`, the
+    Paladin's old answers read from `Profiles.Generic(Paladin)` (`NewBuilds`). Tests: `HammerdinProfileTests` (the
+    profile and its preview mark; the phase by her skills, the provider's, the ranged tactics off in both stages; the
+    aura by her points and when it is held again; Holy Shield from 24; the bind list of both stages, the shield and the
+    auras; belt, mercenary, immunity; the respec at 19 in Normal only, the Den of Evil asked last, the Sorceress's rule
+    unchanged; the plan after the respec; her skill points level by level from 2 to 30 with the game's skill table, the
+    reset at 19; her stats; the gear weighed by the hammers), and the old-answer tests above. Built and unit-tested only,
+    as this run asked. (The golden `Teleport_decisions` fails since stage 28 moved `NextTeleport` out of the bot, not
+    from this stage.)
+    Deferred live check: a fresh Paladin with `--trail` from level 1: "Playing <name> as a Hammerdin (a new build, not
+    yet proven in a live run) on Normal."; her points as the plan (Might at 2, Sacrifice 3 to 5, Holy Fire from 6, Zeal
+    and Charge at 12, Energy at 12 and 13); melee kills in the Blood Moor and the Den of Evil with Zeal swings (the
+    target held, she walks into reach; screenshots mid-swing), no "walking into reach" loops or "no place in reach";
+    "Holy Fire held as her aura" and the aura's ring round her in the screenshots between fights; Blood Raven killed;
+    at 19 in Normal "Respec at Akara" run once (respec-used.txt written), the points spent by the plan after it (Blessed
+    Hammer 2, Concentration 2, Blessed Aim 6), the keys bound again (Blessed Hammer, Concentration); then the first
+    hammers: she stands with the target on the spiral (`HammerPositioning`), hammers in the screenshots, kills; a magic
+    immune "left to the mercenary"; Holy Shield put on from 24 ("Holy Shield put on (on arrival)", its icon by the life
+    globe); mana potions drunk before healing while life holds; no new Idle or Slow lines (a held aura is one key press).
+    The Sorceress's run unchanged (no aura lines, no "preview").
 
 45. **Necromancer** (`BoneNecro`): Clay Golem, Bone Armor, the Corpse Explosion follow-up. *Verify:* a fresh
     character to Blood Raven and the Countess, with its trail.
