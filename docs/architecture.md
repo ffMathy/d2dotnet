@@ -2236,6 +2236,41 @@ flowchart TB
     process).
     *Working:* each old site calls the one path; clearing `_portalArea` on every path is a separate `behaviour:`
     commit. *Verify:* live: a death and corpse recovery, an exit-and-retry, a cold start.
+    *Done.* In `D2Dotnet.Automation.Session`: `GameSessionManager.NewGame` is the one new-game path (GameSession.NewGame
+    moved verbatim: Save and Exit with its 45 s of tries and the death while leaving, Play, the waits, the same log lines),
+    with `NewGameOn`, `StartFromCharacterSelection` and `LeaveForOnlineSelection`; `GameEntry` holds Play and the
+    difficulty choice, the clicks and waits, the offline character's selection, the start from the character selection
+    and Program.cs's title screen (`PassTitleScreen`); `IGameLifecycleHandler` (`Order`, `BeforeLeaving`,
+    `AfterEntering`, with a `GameLifecycleContext` of `GameEntryKind` and difficulty) and `NewGameFallbackBudget` (once per
+    process, as `_newGameForRoute` was). In `D2Dotnet.Automation.Survival`: `CorpseRecovery` (CorpseGuard over
+    `ICorpseStore`), `CorpsePickupHandler` (NewGame's two corpse checks, order 200, only around a new game as before),
+    `DeathRecovery` (`ComeBack`, `Respawn`, and CorpseGuard.Recover as `RecoverAtStart`), `Retreat` + `RetreatOptions`
+    (the hit-and-run levels, the 3 and 10 minute window; `_retreating`, `_lastRetreat`, `_avoided`, `QuickReturn` are its
+    state). Seams `ILegacySession`, `ILegacyDeath` and `ILegacyRetreat` are implemented in `Bot.Session.cs`; the SampleBot's
+    `SkillKeysOnEntry` handler (order 100) binds the skill keys again after every entry, as both old paths did. Every old
+    site calls the one path (the route's fallback, ExitAndRetry, Respawn, the corpse at the start, the Countess's runs,
+    gold farming, `--new-game`, the quests' and levelling's new games, the next difficulty); GameSession.cs and
+    CorpseGuard.cs are gone, their callers changed; Bot's `ComeBackFromDeath`, `Respawn`, `Retreat`, `IsAvoided` and
+    `QuickReturn` forward. `AddD2Automation` registers `RetreatOptions` and the budget. The `behaviour:` commit adds
+    `ForgetPortalOnNewGame` (order 0: the portal's area forgotten before leaving and after entering, on every path;
+    ExitAndRetry's own clearing goes; stage 27's `PortalTracker` takes it over). Departures, and why: the path is
+    synchronous (`NewGame`, not `NewGameAsync`): the async conversion of Session is stage 63's; `IDeathPolicy` and
+    `IRetreatPolicy` (section 5.4) are not made, since each has one policy today (principle 6: options first, an interface
+    with the second); the handlers are told how she came in (`GameEntryKind`), because the corpse checks ran only around
+    a new game and the key binding after both, and doing the corpse after a start from the character selection would
+    change behaviour; the log lines go through one `[LoggerMessage]` per class carrying the old words unchanged; the times
+    come from the clock's `TimeProvider` (the system's in the bot, so the same). Tests: `RetreatTests`,
+    `CorpseAndDeathTests`, `NewGameFallbackBudgetTests` (21, green). Built and unit-tested only, as this run asked; no
+    live run yet.
+    Deferred live check: a `--trail` run with a death (forced low in a level, or a boss): "Died in X. Pressing Esc...",
+    "A corpse to pick up (died in X)", "A new game, for the corpse to come to town.", "In a new game: seed ...", the
+    skill keys bound, the corpse picked up ("The corpse is picked up: all her gear is back (N items).") and a screenshot of
+    each; a LowLife exit-and-retry ("... Leaving the game to try again.") and the town visit after it with no portal back
+    to the old game's area looked for; a retreat by portal and a second one within 3 minutes avoiding the area ("X:
+    retreating from it twice in a row; avoiding it for ten minutes."); a cold start from the title screen and from the
+    character selection ("Past the title screen", "At the character selection: starting a game on D."), and the corpse at
+    the start (a run started dead or with corpse-pending.txt set); the Idle and Slow lines unchanged against the baseline
+    (no new wait named GameSession.*, ComeBackFromDeath or CorpseGuard.*).
 
 27. **Town portals.** `TownPortalService` (TownPortalHome, EnterTownPortal, OwnPortalHere, OpenPortalHere,
     ReturnThroughPortal, TakePortalBack), `PortalTracker`, `ArrivalOptions` (the ambush rule).
