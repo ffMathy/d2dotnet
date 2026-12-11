@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>
@@ -20,35 +21,13 @@ internal static class RuneUpgrades
     // The most transmutes in a town visit (each about 8 s; the first visit has the most to do).
     private const int MaxTransmutes = 60;
 
-    /// <summary>A recipe: three of <see cref="Main"/> (and the gem, if any) into <see cref="Output"/>.</summary>
-    public sealed record Recipe(ItemId Main, ItemId? Gem, ItemId Output)
-    {
-        public IReadOnlyList<ItemId> Inputs => Gem is { } gem ? [Main, Main, Main, gem] : [Main, Main, Main];
-    }
-
-    // Gem colours by their chipped grade (chipped, flawed, standard, flawless, perfect follow it).
-    private static readonly ItemId[] Colours =
-        [ItemId.ChippedAmethyst, ItemId.ChippedTopaz, ItemId.ChippedSapphire, ItemId.ChippedEmerald, ItemId.ChippedRuby, ItemId.ChippedDiamond, ItemId.ChippedSkull];
-
-    // The gem each rune from Thul to Lem wants with it (cubemain.txt).
-    private static readonly (ItemId Rune, ItemId Gem)[] RuneGems =
-    [
-        (ItemId.ThulRune, ItemId.ChippedTopaz), (ItemId.AmnRune, ItemId.ChippedAmethyst), (ItemId.SolRune, ItemId.ChippedSapphire),
-        (ItemId.ShaelRune, ItemId.ChippedRuby), (ItemId.DolRune, ItemId.ChippedEmerald), (ItemId.HelRune, ItemId.ChippedDiamond),
-        (ItemId.IoRune, ItemId.FlawedTopaz), (ItemId.LumRune, ItemId.FlawedAmethyst), (ItemId.KoRune, ItemId.FlawedSapphire),
-        (ItemId.FalRune, ItemId.FlawedRuby), (ItemId.LemRune, ItemId.FlawedEmerald),
-    ];
+    // The recipes moved to D2Dotnet.Data.CubeRecipes (stage 11): Recipes and IsGem forward to it.
 
     /// <summary>The recipes, runes (the lowest first: what each makes may round out the next) before gems.</summary>
-    public static readonly IReadOnlyList<Recipe> Recipes =
-    [
-        .. Enumerable.Range(0, ItemId.OrtRune - ItemId.ElRune + 1).Select(n => new Recipe(ItemId.ElRune + n, null, ItemId.ElRune + n + 1)),
-        .. RuneGems.Select(r => new Recipe(r.Rune, r.Gem, r.Rune + 1)),
-        .. Colours.SelectMany(c => Enumerable.Range(0, 4).Select(g => new Recipe(c + g, null, c + g + 1))),
-    ];
+    public static IReadOnlyList<CubeUpgrade> Recipes => CubeRecipes.Upgrades;
 
     /// <summary>A gem of any grade, skulls included.</summary>
-    public static bool IsGem(ItemId item) => Colours.Any(c => item >= c && item <= c + 4);
+    public static bool IsGem(ItemId item) => CubeRecipes.IsGem(item);
 
     /// <summary>The free cells of the stash's personal tab (of 100).</summary>
     public static int StashFreeCells(IEnumerable<Item> items) =>
@@ -58,7 +37,7 @@ internal static class RuneUpgrades
     /// The next recipe the runes and gems owned (by kind, carried and stashed) make, with <see cref="Reserve"/> of the
     /// main input left over; the gem a rune wants may be the last of its kind.
     /// </summary>
-    public static Recipe? Next(IReadOnlyDictionary<ItemId, int> owned, IReadOnlySet<Recipe>? skipped = null) =>
+    public static CubeUpgrade? Next(IReadOnlyDictionary<ItemId, int> owned, IReadOnlySet<CubeUpgrade>? skipped = null) =>
         Recipes.FirstOrDefault(r => skipped?.Contains(r) != true
             && owned.GetValueOrDefault(r.Main) >= Reserve + 3 && (r.Gem is not { } gem || owned.GetValueOrDefault(gem) >= 1));
 
@@ -77,7 +56,7 @@ internal static class RuneUpgrades
         var made = 0;
         // Recipes whose inputs could not be had (no room in the inventory to take them from the stash): left out, and
         // tried again once another has freed cells.
-        var skipped = new HashSet<Recipe>();
+        var skipped = new HashSet<CubeUpgrade>();
         while (made < MaxTransmutes)
         {
             var items = bot.Reader.ReadInventory().Items;

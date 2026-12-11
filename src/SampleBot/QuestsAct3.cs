@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>
@@ -78,7 +79,7 @@ internal sealed class TransmuteWillQuest : IQuest
     {
         Bot.Log("Khalim's Will: the four parts into the cube.");
         bot.TravelTo(bot.Town);
-        HoradricCube.Transmute(bot, [ItemId.KhalimsFlail, ItemId.KhalimsEye, ItemId.KhalimsBrain, ItemId.KhalimsHeart], ItemId.KhalimsWill);
+        HoradricCube.Transmute(bot, CubeRecipes.KhalimsWill.Inputs, CubeRecipes.KhalimsWill.Output);
         Bot.Log("Khalim's Will is made.");
         bot.Proof("Khalim's Will");
     }
@@ -448,9 +449,8 @@ internal sealed class GoldenBirdQuest : IQuest
 internal static class Act3
 {
     /// <summary>True once the quest's goal is met (the reward pending or granted, or the log says completed).</summary>
-    public static bool GoalMet(Bot bot, QuestId id) =>
-        bot.Reader.ReadQuests().GetValueOrDefault(id) is var status
-        && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0);
+    // (The rule moved to D2Dotnet.Game.QuestStatusExtensions.IsGoalMet, stage 11.)
+    public static bool GoalMet(Bot bot, QuestId id) => bot.Reader.ReadQuests().GetValueOrDefault(id).IsGoalMet();
 
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what

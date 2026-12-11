@@ -563,21 +563,23 @@ internal static class Shop
         for (var made = 0; made < Rejuvenations && WantsCubeRejuvenation(bot, toBuy: false); made++)
         {
             var carried = Carried(bot);
-            var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(3).ToList();
-            var mana = carried.Where(i => i.IsManaPotion).OrderBy(i => i.Class).Take(3).ToList();
+            var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationHealingPotions).ToList();
+            var mana = carried.Where(i => i.IsManaPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationManaPotions).ToList();
             var gem = carried.FirstOrDefault(i => i.IsChippedGem) ?? carried.First(i => i.IsStandardGem);
-            if (healing.Count < 3 || mana.Count < 3)
+            if (healing.Count < CubeRecipes.RejuvenationHealingPotions || mana.Count < CubeRecipes.RejuvenationManaPotions)
             {
                 Bot.Log($"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");
                 return;
             }
 
-            var output = gem.IsChippedGem ? ItemId.RejuvenationPotion : ItemId.FullRejuvenationPotion;
+            // (The recipe from D2Dotnet.Data.CubeRecipes, stage 11: a chipped gem makes a rejuvenation, a standard one a full one.)
+            var recipe = CubeRecipes.Rejuvenation(healing, mana, gem);
+            var output = recipe.Output;
             var before = RejuvenationsCarried(bot);
             Bot.Log($"The Horadric Cube: {string.Join(", ", healing.Concat(mana).Select(i => i.Class))} and a {gem.Class} into a {output}.");
             try
             {
-                HoradricCube.Transmute(bot, healing.Concat(mana).Select(i => i.Class).Append(gem.Class).ToList(), output);
+                HoradricCube.Transmute(bot, recipe.Inputs, output);
             }
             catch (Stuck stuck)
             {
@@ -603,7 +605,7 @@ internal static class Shop
     // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
     internal static int Thawings(Bot bot) => BossAhead(bot, QuestId.Act2TheSevenTombs, bot.Town == AreaId.LutGholein)
         && bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner) is var summoner
-        && (summoner.IsCompleted() || (summoner & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0) ? 4 : 0;
+        && summoner.IsGoalMet() ? 4 : 0;
 
     /// <summary>
     /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
@@ -641,8 +643,7 @@ internal static class Shop
         potion.IsPotionOf(type) || (type == PotionType.Healing && potion.IsRejuvenationPotion);
 
     private static bool BossAhead(Bot bot, QuestId quest, bool inItsAct) =>
-        inItsAct && bot.Reader.ReadQuests().GetValueOrDefault(quest) is var status && !status.IsCompleted()
-        && (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) == 0;
+        inItsAct && !bot.Reader.ReadQuests().GetValueOrDefault(quest).IsGoalMet();
 
     private static List<Item> Carried(Bot bot) => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

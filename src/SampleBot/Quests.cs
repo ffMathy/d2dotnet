@@ -38,8 +38,8 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
     public MonsterId[] RewardGivers => [giver];
 
     // The goal is met once the quest log has moved on to the reward (or the quest is done).
-    private static bool GoalMet(QuestStatus status) =>
-        status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0;
+    // (The rule moved to D2Dotnet.Game.QuestStatusExtensions.IsGoalMet, stage 11.)
+    private static bool GoalMet(QuestStatus status) => status.IsGoalMet();
 
     public void Run(Bot bot)
     {

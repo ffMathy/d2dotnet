@@ -66,14 +66,12 @@ internal sealed partial class Bot
     }
 
     /// <summary>The keys carried (the stacks' quantities).</summary>
-    public int KeysCarried() =>
-        reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.Key)
-            .Sum(i => i.GetStat(StatId.Quantity) ?? 1);
+    // (Counted by D2Dotnet.Game.InventoryExtensions.KeyCount, stage 11.)
+    public int KeysCarried() => reader.ReadInventory().KeyCount();
 
     /// <summary>The town portal scrolls carried: the Tome of Town Portal's charges and loose scrolls.</summary>
-    public int TownPortals() =>
-        reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)
-            .Sum(i => i.Class == ItemId.TomeOfTownPortal ? i.GetStat(StatId.Quantity) ?? 0 : i.Class == ItemId.ScrollOfTownPortal ? 1 : 0);
+    // (Counted by D2Dotnet.Game.InventoryExtensions.TownPortalCharges, stage 11.)
+    public int TownPortals() => reader.ReadInventory().TownPortalCharges();
 
     /// <summary>
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when

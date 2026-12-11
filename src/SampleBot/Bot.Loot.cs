@@ -140,13 +140,9 @@ internal sealed partial class Bot
     }
 
     /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
-    public double LowestDurability() =>
-        reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Equipped && i.IsBroken) ? 0 :
-        reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped && i.GetStat(StatId.Durability) is not null)
-            // (An item whose durability does not read is not counted as broken: heavy gloves read "/8", and the smith
-            // then has nothing to repair.)
-            .Select(i => (Now: i.GetStat(StatId.Durability) ?? 0, Max: i.GetStat(StatId.MaxDurability) ?? 0))
-            .Where(d => d.Max > 0).Select(d => (double)d.Now / d.Max).DefaultIfEmpty(1).Min();
+    // (Measured by D2Dotnet.Game.InventoryExtensions.LowestDurability over one read of the inventory, stage 11; it was
+    // read twice, once for a broken item and once for the rest.)
+    public double LowestDurability() => reader.ReadInventory().LowestDurability();
 
     /// <summary>True when the player carries an item of the class (inventory, belt or cursor).</summary>
     public bool HasItem(ItemId item) =>
