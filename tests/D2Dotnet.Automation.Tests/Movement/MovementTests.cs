@@ -479,6 +479,91 @@ public sealed class MovementTests
         return (new TeleportPlanner(legacy, new Window(), clock, new TeleportOptions(), log), legacy, clock, log);
     }
 
+    // ---- Stage 41: the Teleport branches as capability questions ----
+
+    [Fact]
+    public void With_teleport_a_blink_can_go_out_of_town_and_is_had_in_town_too()
+    {
+        var (movement, legacy, _) = Mover(teleport: true);
+        Assert.True(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player())));
+        Assert.Equal(new[] { SkillId.Teleport }, movement.RequiredSkills);
+        // In town nothing is cast, but she has it (the moat's question, asked before she leaves town).
+        legacy.Area = AreaId.KurastDocks;
+        Assert.False(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player())));
+        Assert.True(movement.Has(MobilityKind.Blink));
+        // Without the mana for a cast with the fight's kept: neither; fleeing, the fight's mana is spent too.
+        legacy.Area = AreaId.BloodMoor;
+        legacy.Mana = false;
+        Assert.False(movement.Has(MobilityKind.Blink));
+        Assert.False(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player())));
+        Assert.True(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player(), Fleeing: true)));
+    }
+
+    [Fact]
+    public void Without_teleport_no_blink_is_had_nor_bound_and_a_blink_only_move_does_nothing()
+    {
+        var (movement, legacy, input) = Mover(teleport: false);
+        Assert.False(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player(), Fleeing: true)));
+        Assert.False(movement.Has(MobilityKind.Blink));
+        Assert.True(movement.Has(MobilityKind.Walk));
+        Assert.Empty(movement.RequiredSkills);
+        // (The curse's and Diablo's beam's hops: only a blink, no walk after it.)
+        Assert.Null(movement.Move(new MoveRequest(new Point(110, 100)) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
+        Assert.Empty(input.Clicks);
+        Assert.Empty(input.Keys);
+    }
+
+    [Fact]
+    public void A_character_without_teleport_walks_the_route_one_without_the_mana_for_it_walks()
+    {
+        // The same move, by a Sorceress whose Teleport cannot be paid for and by a character with no Teleport at all.
+        var (withTeleport, noMana, noManaInput) = Mover(teleport: true);
+        noMana.Mana = noMana.ManaFleeing = false;
+        var (walkOnly, walker, walkerInput) = Mover(teleport: false);
+        foreach (var (legacy, input) in new[] { (noMana, noManaInput), (walker, walkerInput) })
+        {
+            input.OnKey = key =>
+            {
+                if (key == ForceMoveKey)
+                    legacy.StepTowardAim(3);
+            };
+        }
+
+        var request = new MoveRequest(new Point(112, 100)) { CastTo = new Point(130, 100), Straight = true };
+        Assert.Equal(MobilityKind.Walk, withTeleport.Move(request));
+        Assert.Equal(MobilityKind.Walk, walkOnly.Move(request));
+        Assert.Equal(noMana.At, walker.At);
+        Assert.Equal(noManaInput.Keys, walkerInput.Keys);
+        Assert.Equal(noMana.Aimed, walker.Aimed);
+        Assert.Empty(noManaInput.Clicks);
+    }
+
+    [Fact]
+    public void The_keys_bound_are_the_old_list_with_teleport_and_without_it_when_she_only_walks()
+    {
+        var (withTeleport, _, _) = Mover(teleport: true);
+        var (walkOnly, _, _) = Mover(teleport: false);
+        Assert.Equal(D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress),
+            D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, withTeleport.RequiredSkills));
+        var walking = D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, walkOnly.RequiredSkills);
+        Assert.DoesNotContain(SkillId.Teleport, walking);
+        Assert.Contains(SkillId.TomeOfTownPortal, walking);
+    }
+
+    // A movement over one legacy and one input: Teleport (when asked) and the walk, as the bot builds it.
+    private static (DefaultMovement Movement, Legacy Legacy, Input Input) Mover(bool teleport)
+    {
+        var legacy = new Legacy();
+        var input = new Input();
+        var clock = new FakeClock();
+        var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
+        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
+        IMobility[] mobilities = teleport
+            ? [new TeleportMobility(legacy, new Caster(), input, Reads.Reader(legacy), clock, new CastTiming()), walk]
+            : [walk];
+        return (new DefaultMovement(legacy, mobilities), legacy, input);
+    }
+
     private static (TeleportMobility Teleport, Legacy Legacy, Input Input, ListLogger<TeleportMobility> Log) Teleport(Caster? caster = null,
         FakeClock? clock = null)
     {

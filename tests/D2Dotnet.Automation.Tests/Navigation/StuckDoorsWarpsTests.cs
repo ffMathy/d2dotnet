@@ -96,6 +96,21 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
+    public void Without_teleport_at_all_no_wall_is_hopped_and_something_unseen_is_gone_round_the_same()
+    {
+        // (Stage 41: the hidden wall's handler asks for a mobility that crosses hidden walls; a character with none walks
+        // round as one without the mana for a teleport does.)
+        var f = new Fixture(teleport: false);
+        var grid = Corridor();
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 6 };
+        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.False(grid.IsWalkable(new Point(104, 100)));
+        Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.SideLines.Lines);
+        Assert.Empty(f.WallLines.Lines);
+        Assert.Empty(session.OverWalls);
+    }
+
+    [Fact]
     public void Her_mercenary_in_the_way_is_not_blocked_on_the_map()
     {
         var f = new Fixture();
@@ -389,7 +404,8 @@ public sealed class StuckDoorsWarpsTests
 
     private sealed class Fixture
     {
-        public Fixture()
+        // (Stage 41: teleport false, a character with no Teleport: no mobility that crosses hidden walls.)
+        public Fixture(bool teleport = true)
         {
             World = new NavWorld(Movement);
             var reader = World.Reader;
@@ -402,7 +418,7 @@ public sealed class StuckDoorsWarpsTests
             Chain = new StuckChain([
                 new GiveUpStuckHandler(Movement, Walk),
                 new SidestepStuckHandler(Movement, Walking, new Random(1), SideLines),
-                new HiddenWallStuckHandler(Movement, Walk, [Teleport], WallLines),
+                new HiddenWallStuckHandler(Movement, Walk, teleport ? [Teleport, Walking] : [Walking], WallLines),
                 new DoorStuckHandler(Doors, Movement, reader, BlockedLines),
                 new MercenaryInWayStuckHandler(Movement, reader, Walking, Clock, MercenaryLines),
             ]);
