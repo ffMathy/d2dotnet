@@ -95,10 +95,13 @@ internal sealed class FakeNavigation : ILegacyNavigation
         return OnUseObject(objectClass, only);
     }
 
+    /// <summary>What a click on a unit does; true (it was under the cursor) by default (stage 33's interaction tests).</summary>
+    public Func<UnitId, bool> OnClick { get; set; } = _ => true;
+
     public bool ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback)
     {
         Calls.Add($"click {key} {id.Value} at {position.X},{position.Y}");
-        return true;
+        return OnClick(id);
     }
 
     public void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Calls.Add($"interact {id.Value} aim {aim.X},{aim.Y}");

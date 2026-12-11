@@ -1,0 +1,967 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Navigation;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Tests.Interaction;
+
+/// <summary>
+/// Stage 33 of docs/architecture.md: the objects, the NPCs, the cinematics, the pick-up and its policy, the chests and
+/// shrines, and the town trips they start (Interaction.ObjectInteractor, NpcInteractor, Cinematics, LootCollector,
+/// DefaultPickupPolicy, ShrineUser; Town.TownTripCheck; Items.InventoryRoom), over a game read from settable parts, a
+/// clock whose waits move a fake time on and the seams recorded. Nothing walks: what is used stands beside her.
+/// </summary>
+public sealed class InteractionTests
+{
+    private static readonly Point Here = new(100, 100);
+
+    // ---- The room (Items.InventoryRoom) ----
+
+    [Fact]
+    public void The_room_is_the_ten_by_four_grid_with_a_two_by_four_block_kept()
+    {
+        Assert.Equal(40, InventoryRoom.FreeCellsOf([]));
+        Assert.True(InventoryRoom.HasReserve([]));
+        var allButBlock = Fill(except: Block(8, 0, 2, 4));
+        Assert.Equal(8, InventoryRoom.FreeCellsOf(allButBlock));
+        Assert.True(InventoryRoom.HasReserve(allButBlock));
+        Assert.True(InventoryRoom.Fits(allButBlock, 2, 2));
+        Assert.False(InventoryRoom.FitsKeepingReserve(allButBlock, 2, 2));
+        Assert.True(InventoryRoom.FitsKeepingReserve(Fill(except: [.. Block(8, 0, 2, 4), .. Block(0, 0, 1, 1)]), 1, 1));
+        Assert.False(InventoryRoom.HasReserve(Fill(except: Block(0, 0, 1, 1))));
+        Assert.Equal(12, InventoryRoom.LootRoom);
+    }
+
+    [Fact]
+    public void A_belt_column_holds_its_kind_and_healing_takes_rejuvenations()
+    {
+        Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion), PotionType.Healing));
+        Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion), PotionType.Healing));
+        Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Healing));
+        Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Mana));
+    }
+
+    // ---- The pick-up's policy (DefaultPickupPolicy, pure) ----
+
+    [Fact]
+    public void Gold_is_taken_while_worth_it_and_needs_no_room()
+    {
+        var rules = new Rules();
+        var policy = new DefaultPickupPolicy(rules);
+        var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1);
+        Assert.Equal(PickupVerdict.Take, policy.Decide(gold, Context(Fill())).Verdict);
+        rules.Worth = (_, _, _, _, _, _) => false;
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(gold, Context(Fill())).Verdict);
+    }
+
+    [Fact]
+    public void What_is_worth_it_is_asked_with_her_gold_carried_and_stashed_her_gear_and_her_mercenarys()
+    {
+        var rules = new Rules();
+        int? gold = null;
+        IReadOnlyList<Item>? worn = null, mercenaryWears = null;
+        Monster? mercenary = null;
+        rules.Worth = (_, _, equipped, total, merc, wears) =>
+        {
+            (gold, worn, mercenary, mercenaryWears) = (total, equipped, merc, wears);
+            return false;
+        };
+        var helm = new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Equipped };
+        var mercenaryHelm = new Item { Id = new UnitId(51), Class = ItemId.Cap, Location = ItemLocation.Mercenary };
+        var guard = new Monster { Id = new UnitId(9), Class = MonsterId.Guard };
+        var inventory = new Inventory { Items = [helm, mercenaryHelm], Gold = 300, StashGold = [1000, 0, 0, 0] };
+        Assert.Equal(PickupVerdict.Leave, new DefaultPickupPolicy(rules).Decide(Ground(ItemId.Cap, "helm", 2, 2), new PickupContext(Her(), inventory, guard)).Verdict);
+        Assert.Equal(1300, gold);
+        Assert.Equal([helm], worn);
+        Assert.Equal([mercenaryHelm], mercenaryWears);
+        Assert.Same(guard, mercenary);
+    }
+
+    [Fact]
+    public void A_loose_scroll_is_left()
+    {
+        var rules = new Rules { Loose = true };
+        Assert.Equal(PickupVerdict.Leave, new DefaultPickupPolicy(rules).Decide(Ground(ItemId.ScrollOfTownPortal, "tsc", 1, 1), Context([])).Verdict);
+    }
+
+    [Fact]
+    public void An_item_that_fits_keeping_the_block_is_taken_and_one_that_needs_the_block_only_when_valuable()
+    {
+        var policy = new DefaultPickupPolicy(new Rules());
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2), Context([])).Verdict);
+        var blockOnly = Fill(except: Block(8, 0, 2, 4));
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2), Context(blockOnly)).Verdict);
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2, ItemQuality.Magic), Context(blockOnly)).Verdict);
+        // (A really big item, 2 by 3 or more, may take the block.)
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.QuiltedArmor, "tors", 2, 3), Context(blockOnly)).Verdict);
+    }
+
+    [Fact]
+    public void A_small_item_takes_any_cell_once_the_block_is_gone()
+    {
+        var policy = new DefaultPickupPolicy(new Rules());
+        var oneCell = Fill(except: Block(0, 0, 1, 1));
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.SmallCharm, "scha", 1, 1), Context(oneCell)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.Cap, "helm", 1, 3), Context(Fill(except: Block(0, 0, 1, 3)))).Verdict);
+    }
+
+    [Fact]
+    public void A_valuable_item_with_no_room_needs_room_and_a_plain_one_is_left()
+    {
+        var policy = new DefaultPickupPolicy(new Rules());
+        Assert.Equal(PickupVerdict.NeedsRoom, policy.Decide(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare), Context(Fill())).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2), Context(Fill())).Verdict);
+    }
+
+    [Fact]
+    public void Gold_farming_takes_plain_gear_to_sell_while_it_fits_keeping_the_block()
+    {
+        var rules = new Rules { NoPotions = true };
+        var policy = new DefaultPickupPolicy(rules);
+        var axe = Ground(ItemId.HandAxe, "axe", 1, 3);
+        Assert.Equal(PickupVerdict.Take, policy.Decide(axe, Context([])).Verdict);
+        rules.Wearable = false;
+        // (Not wearable: the rest of the rules, and it fits keeping the block, so taken all the same.)
+        Assert.Equal(PickupVerdict.Take, policy.Decide(axe, Context([])).Verdict);
+    }
+
+    [Fact]
+    public void A_potion_goes_into_a_belt_column_of_its_kind_or_up_to_the_reserve_in_the_inventory()
+    {
+        var policy = new DefaultPickupPolicy(new Rules());
+        var healing = Ground(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1, 1);
+        // The belt has room and holds that potion: taken.
+        var belt = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] };
+        Assert.Equal(PickupVerdict.Take, policy.Decide(healing, Context(Fill(), belt)).Verdict);
+        // No room in the belt: into the inventory while fewer than the reserve are carried and more than LootRoom cells stay free.
+        var full = new Belt { Items = [.. Enumerable.Range(0, 4).Select(c => InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, c))] };
+        Assert.Equal(PickupVerdict.Take, policy.Decide(healing, Context([], full)).Verdict);
+        var reserve = Enumerable.Range(0, DefaultPickupPolicy.PotionReserve).Select(i => Carried(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, i % 10, i / 10)).ToList();
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(healing, Context(reserve, full)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(healing, Context(Fill(except: Block(0, 0, 10, 1)), full)).Verdict);
+    }
+
+    [Fact]
+    public void A_potion_that_would_take_a_column_beyond_its_kinds_in_the_layout_is_left()
+    {
+        var rules = new Rules { Layout = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Wearable = false };
+        var policy = new DefaultPickupPolicy(rules);
+        // Three columns of healing, full (no belt worn: one row), the fourth empty.
+        var belt = new Belt { Items = [.. Enumerable.Range(0, 3).Select(c => InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, c))] };
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], belt)).Verdict);
+        // (Gold farming: no potion into the inventory.)
+        rules.NoPotions = true;
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], belt)).Verdict);
+    }
+
+    // ---- The town trips (TownTripCheck) ----
+
+    [Fact]
+    public void A_valuable_find_with_no_room_goes_to_town_to_sell_and_back_once_in_five_minutes()
+    {
+        var f = new Fixture();
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare);
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Assert.True(f.Trips.NoRoomFor(ring));
+        Assert.Equal(["home: No room for the Rare Ring: to sell", "back towards BloodMoor"], f.Portals.Calls);
+        Assert.Equal(["selling visit"], f.Rules.Calls);
+        Assert.Contains("No room for the Rare Ring: to town to sell, and back by the portal.", f.TripLines.Lines);
+        Assert.Contains("Back in BloodMoor after selling: picking up on.", f.TripLines.Lines);
+        // Within five minutes: no trip, the find is left.
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        Assert.False(f.Trips.NoRoomFor(ring));
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(5.1));
+        Assert.True(f.Trips.NoRoomFor(ring));
+    }
+
+    [Fact]
+    public void No_selling_trip_on_a_retreat_or_without_a_scroll()
+    {
+        var f = new Fixture();
+        f.Navigation.Retreating = true;
+        Assert.False(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        f.Navigation.Retreating = false;
+        f.Portals.Scrolls = 0;
+        Assert.False(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Empty(f.Portals.Calls);
+    }
+
+    [Fact]
+    public void A_selling_trip_that_cannot_go_or_come_back_is_a_town_errand()
+    {
+        var f = new Fixture();
+        f.Portals.Home = false;
+        var e = Assert.Throws<NeedTownException>(() => f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Equal("No room for the Rare Ring: to town to sell.", e.Message);
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(6));
+        f.Portals.Home = true;
+        f.Portals.Back = false;
+        e = Assert.Throws<NeedTownException>(() => f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Equal("No room for the Rare Ring: sold, but the portal back to BloodMoor did not take her.", e.Message);
+    }
+
+    [Fact]
+    public void Gold_farming_sells_whenever_the_room_runs_out()
+    {
+        var f = new Fixture();
+        f.Rules.NoPotions = true;
+        f.Portals.Back = true;
+        Assert.True(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        // (At once again: no five minutes between the trips while gold farming.)
+        Assert.True(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Equal(4, f.Portals.Calls.Count);
+    }
+
+    [Fact]
+    public void In_town_there_is_no_selling_trip_to_make()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        Assert.False(f.Trips.SellingTrip("Full"));
+        Assert.Empty(f.Portals.Calls);
+    }
+
+    [Fact]
+    public void Gear_nearly_broken_sends_her_for_repairs_with_the_gold_once_in_ten_minutes()
+    {
+        var f = new Fixture();
+        f.Trips.RepairTripIfDue();
+        var worn = new Item { Id = new UnitId(60), Class = ItemId.Cap, Location = ItemLocation.Equipped, Stats = new StatList([new Stat(StatId.Durability, 1), new Stat(StatId.MaxDurability, 20)]) };
+        f.Scene.Inventory = new Inventory { Items = [worn], Gold = 100 };
+        f.Trips.RepairTripIfDue(); // (not the 200 gold a repair needs)
+        f.Scene.Inventory = new Inventory { Items = [worn], Gold = 500 };
+        var e = Assert.Throws<NeedTownException>(f.Trips.RepairTripIfDue);
+        Assert.StartsWith("Equipment is nearly broken (5", e.Message, StringComparison.Ordinal);
+        Assert.EndsWith("durability left): to town for repairs.", e.Message, StringComparison.Ordinal);
+        f.Trips.RepairTripIfDue();
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(11));
+        f.Rules.Affordable = false;
+        f.Trips.RepairTripIfDue();
+    }
+
+    [Fact]
+    public void Something_broken_sends_her_to_the_smith_once_per_item()
+    {
+        var f = new Fixture();
+        var broken = new Item { Id = new UnitId(61), Class = ItemId.Cap, Location = ItemLocation.Equipped, IsBroken = true };
+        f.Scene.Inventory = new Inventory { Items = [broken] };
+        var e = Assert.Throws<NeedTownException>(() => f.Trips.RepairWhenBroken(f.Movement.Player()));
+        Assert.Equal("Her Cap is broken: to town to repair it.", e.Message);
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(3));
+        f.Trips.RepairWhenBroken(f.Movement.Player());
+        // (Not in town, on a retreat or without a scroll.)
+        var other = broken with { Id = new UnitId(62) };
+        f.Scene.Inventory = new Inventory { Items = [other] };
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(3));
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Trips.RepairWhenBroken(f.Movement.Player());
+        f.Movement.Area = AreaId.BloodMoor;
+        Assert.Throws<NeedTownException>(() => f.Trips.RepairWhenBroken(f.Movement.Player()));
+    }
+
+    // ---- The pick-up (LootCollector) ----
+
+    [Fact]
+    public void Quest_items_go_first_then_the_nearest_and_each_picked_up_is_said()
+    {
+        var f = new Fixture();
+        var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(70), Position = new Point(101, 100) };
+        var staff = Ground(ItemId.StaffOfKings, ItemTypeCode.Quest, 1, 3) with { Id = new UnitId(71), Position = new Point(102, 101) };
+        f.Scene.Inventory = new Inventory { Items = [gold, staff] };
+        f.Navigation.OnClick = id =>
+        {
+            f.Scene.Inventory = f.Scene.Inventory with { Items = f.Scene.Inventory.Items.Where(i => i.Id != id).ToList() };
+            return true;
+        };
+        f.Loot.PickUpNearby();
+        Assert.Equal(["click Item 71 at 102,101", "click Item 70 at 101,100"], f.Navigation.Calls);
+        Assert.Equal(["make room 1x3 (kept too)"], f.Rules.Calls);
+        Assert.Equal(["Picked up StaffOfKings.", "Picked up Gold."], f.LootLines.Lines);
+    }
+
+    [Fact]
+    public void Nothing_is_picked_up_with_a_monster_close_that_she_can_hurt()
+    {
+        var f = new Fixture();
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(101, 100) }] };
+        f.Navigation.OnClick = _ =>
+        {
+            f.Scene.Inventory = new Inventory();
+            return true;
+        };
+        f.Movement.Enemy = true;
+        f.Loot.PickUpNearby();
+        Assert.Empty(f.Navigation.Calls);
+        f.Rules.Immune = true;
+        f.Loot.PickUpNearby();
+        Assert.Single(f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void An_item_that_stays_is_tried_three_times_then_left_for_good_and_a_quest_item_never()
+    {
+        var f = new Fixture();
+        var ring = Ground(ItemId.Ring, "ring", 1, 1) with { Id = new UnitId(80), Position = new Point(101, 100) };
+        f.Scene.Inventory = new Inventory { Items = [ring] };
+        f.Loot.PickUpNearby();
+        Assert.Equal(3, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
+        Assert.Contains(new UnitId(80), f.Loot.Ignored);
+        Assert.Contains($"failure: Could not pick up Ring at {new Point(101, 100)} (clicked, but it stayed).", f.Navigation.Calls);
+
+        var g = new Fixture();
+        var scroll = Ground(ItemId.ScrollOfInifuss, ItemTypeCode.Quest, 1, 1) with { Id = new UnitId(81), Position = new Point(101, 100) };
+        g.Scene.Inventory = new Inventory { Items = [scroll] };
+        g.Loot.PickUpNearby();
+        Assert.Empty(g.Loot.Ignored);
+        Assert.Contains($"failure: Could not pick up ScrollOfInifuss at {new Point(101, 100)}; trying again later.", g.Navigation.Calls);
+    }
+
+    [Fact]
+    public void Gold_never_under_the_cursor_gets_a_plain_low_click()
+    {
+        var f = new Fixture();
+        var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(90), Position = new Point(103, 100) };
+        f.Scene.Inventory = new Inventory { Items = [gold] };
+        f.Navigation.OnClick = _ => false;
+        f.Input.OnLeftClick = () => f.Scene.Inventory = new Inventory();
+        f.Loot.PickUpNearby();
+        Assert.Contains("aim 103,100", f.Movement.Calls);
+        Assert.Equal(1, f.Input.LeftClicks);
+    }
+
+    [Fact]
+    public void An_ignored_item_is_never_picked_up_and_a_full_find_sells_on_the_way()
+    {
+        var f = new Fixture();
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare) with { Id = new UnitId(91), Position = new Point(101, 100) };
+        f.Loot.Ignore(ring.Id);
+        f.Scene.Inventory = new Inventory { Items = [ring] };
+        f.Loot.PickUpNearby();
+        Assert.Empty(f.Navigation.Calls);
+
+        var g = new Fixture();
+        g.Scene.Inventory = new Inventory { Items = [.. Fill(), ring] };
+        g.Portals.Back = true;
+        g.Rules.OnSellingVisit = () => g.Scene.Inventory = new Inventory { Items = [ring] };
+        Assert.True(g.Loot.IsWanted(ring, g.Movement.Player(), g.Scene.Inventory));
+        Assert.Equal(["selling visit"], g.Rules.Calls);
+    }
+
+    [Fact]
+    public void Quest_items_lying_about_are_walked_to_and_picked_up()
+    {
+        var f = new Fixture();
+        var staff = Ground(ItemId.HoradricStaff, ItemTypeCode.Quest, 1, 4) with { Id = new UnitId(92), Position = new Point(101, 101) };
+        f.Scene.Inventory = new Inventory { Items = [staff] };
+        f.Navigation.OnClick = id =>
+        {
+            f.Scene.Inventory = new Inventory();
+            return true;
+        };
+        f.Loot.RecoverQuestItems();
+        Assert.Contains(ItemId.HoradricStaff, f.Loot.QuestItems);
+        Assert.Equal($"The HoradricStaff lies at {new Point(101, 101)}: picking it up.", f.LootLines.Lines[0]);
+        Assert.Contains("click Item 92 at 101,101", f.Navigation.Calls);
+    }
+
+    // ---- The objects (ObjectInteractor) ----
+
+    [Fact]
+    public void An_object_is_clicked_through_memory_and_what_it_should_do_waited_for()
+    {
+        var f = new Fixture();
+        var chest = new GameObject { Id = new UnitId(100), Class = ObjectId.LargeChestRight, Position = new Point(102, 100), IsSelectable = true };
+        f.Scene.Objects.Add(chest);
+        var opened = false;
+        f.Navigation.OnClick = _ =>
+        {
+            opened = true;
+            return true;
+        };
+        Assert.True(f.Objects.UseObject(ObjectId.LargeChestRight, until: () => opened));
+        Assert.Equal([$"click Object:{(int)ObjectId.LargeChestRight} 100 at 102,100"], f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void An_object_out_of_sight_with_no_preset_is_a_failure()
+    {
+        var f = new Fixture();
+        Assert.False(f.Objects.UseObject(ObjectId.LargeChestRight));
+        Assert.Equal(["failure: No LargeChestRight in sight."], f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void Of_two_objects_of_a_kind_the_one_asked_for_is_clicked()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(101), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(102), Class = ObjectId.LargeChestRight, Position = new Point(103, 100), IsSelectable = true });
+        Assert.True(f.Objects.UseObject(ObjectId.LargeChestRight, only: new UnitId(102)));
+        Assert.Equal([$"click Object:{(int)ObjectId.LargeChestRight} 102 at 103,100"], f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void The_preset_of_an_object_is_where_the_level_places_it()
+    {
+        var f = new Fixture();
+        Assert.Equal(f.Navigation.Act[AreaId.BloodMoor].ToWorld(new Point(5, 5)), f.Objects.PresetPosition(ObjectId.Act1WildernessWaypoint));
+        Assert.Null(f.Objects.PresetPosition(ObjectId.LargeChestRight));
+    }
+
+    // ---- The NPCs (NpcInteractor) ----
+
+    [Fact]
+    public void A_dialog_opens_on_the_click_and_closes_with_escape()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(110), Class = MonsterId.Akara, Position = new Point(103, 100) });
+        f.Navigation.OnClick = _ =>
+        {
+            f.Scene.Menus = f.Scene.Menus with { NpcInteract = true };
+            return true;
+        };
+        f.Input.OnKey = key =>
+        {
+            if (key == VirtualKeys.Escape)
+                f.Scene.Menus = default;
+        };
+        Assert.True(f.Npcs.TalkTo(MonsterId.Akara));
+        Assert.Equal([$"click Npc:{(int)MonsterId.Akara} 110 at 103,100"], f.Navigation.Calls);
+        Assert.Equal([VirtualKeys.Escape], f.Input.Keys);
+        Assert.Contains("TalkTo", f.Clock.Waits);
+    }
+
+    [Fact]
+    public void A_dialog_that_never_opens_is_a_failure_with_a_screenshot_each_try()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(111), Class = MonsterId.Kashya, Position = new Point(103, 100) });
+        // (Standing still beside her: each click is taken for a speech begun, so she clicks again from where she stands.)
+        f.Movement.Mode = 1;
+        Assert.False(f.Npcs.OpenDialog(MonsterId.Kashya));
+        Assert.Equal(4, f.Rules.Calls.Count(c => c == "proof Kashya-no-dialog"));
+        Assert.Contains("failure: Could not open Kashya's dialog.", f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void A_click_that_began_a_quest_speech_is_enough_when_asked()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Scene.Monsters.Add(new Monster { Id = new UnitId(112), Class = MonsterId.Akara, Position = new Point(102, 100) });
+        // (Standing still beside her with no menu after more than a second: her speech began.)
+        f.Movement.Mode = 1;
+        Assert.True(f.Npcs.OpenDialog(MonsterId.Akara, speechIsEnough: true));
+        Assert.Contains("Akara: the click began their speech; it is let run, not clicked through.", f.NpcLines.Lines);
+    }
+
+    [Fact]
+    public void Closing_a_dialog_presses_escape_while_a_menu_or_shop_is_open_three_times_at_most()
+    {
+        var f = new Fixture();
+        f.Scene.Menus = new OpenMenus { NpcShop = true };
+        f.Npcs.CloseDialog();
+        Assert.Equal([VirtualKeys.Escape, VirtualKeys.Escape, VirtualKeys.Escape], f.Input.Keys);
+        var g = new Fixture();
+        g.Npcs.CloseDialog();
+        Assert.Empty(g.Input.Keys);
+    }
+
+    // ---- The cinematics ----
+
+    [Fact]
+    public void A_cinematic_is_skipped_with_space_every_three_seconds_until_she_is_there()
+    {
+        var f = new Fixture();
+        f.Clock.OnWait = () =>
+        {
+            if (f.Input.Keys.Count == 3)
+                f.Movement.Area = AreaId.LutGholein;
+        };
+        Assert.True(f.Cinematics.WaitThroughCinematic(AreaId.LutGholein));
+        Assert.Equal([0x20, 0x20, 0x20], f.Input.Keys);
+    }
+
+    [Fact]
+    public void No_space_while_a_menu_or_the_loading_screen_is_up_and_a_cinematic_that_never_ends_times_out()
+    {
+        var f = new Fixture();
+        f.Scene.Menus = new OpenMenus { LoadingScreen = true };
+        Assert.False(f.Cinematics.WaitThroughCinematic(AreaId.LutGholein, seconds: 10));
+        Assert.Empty(f.Input.Keys);
+        Assert.True(f.Cinematics.WaitThroughCinematic(AreaId.LutGholein, seconds: 10, done: () => true));
+    }
+
+    [Fact]
+    public void The_arrival_cinematics_get_seven_spaces_two_seconds_apart()
+    {
+        var f = new Fixture();
+        f.Cinematics.SkipArrival();
+        Assert.Equal(7, f.Input.Keys.Count);
+        Assert.Equal(7, f.Clock.Waits.Count(w => w == "TravelEastQuest.Run"));
+    }
+
+    // ---- The chests and shrines (ShrineUser) ----
+
+    [Theory]
+    [InlineData(ShrineType.ExperienceShrine, 100, 100, null, true)]
+    [InlineData(ShrineType.ExperienceShrine, 100, 100, StateId.ShrineExperience, false)]
+    [InlineData(ShrineType.SkillShrine, 100, 100, null, true)]
+    [InlineData(ShrineType.SkillShrine, 100, 100, StateId.ShrineArmor, false)]
+    [InlineData(ShrineType.ManaRegenShrine, 100, 50, StateId.ShrineArmor, true)]
+    [InlineData(ShrineType.ManaRegenShrine, 100, 50, StateId.ShrineExperience, false)]
+    [InlineData(ShrineType.HealthShrine, 80, 100, null, false)]
+    [InlineData(ShrineType.HealthShrine, 70, 100, null, true)]
+    [InlineData(ShrineType.ManaShrine, 100, 70, null, true)]
+    [InlineData(ShrineType.RefillShrine, 100, 100, null, false)]
+    [InlineData(ShrineType.RefillShrine, 100, 60, null, true)]
+    [InlineData(ShrineType.GemShrine, 100, 100, StateId.ShrineExperience, true)]
+    [InlineData(ShrineType.FireShrine, 10, 10, null, false)]
+    [InlineData(ShrineType.MonsterShrine, 100, 100, null, false)]
+    public void A_shrine_is_used_only_when_it_helps_now(ShrineType shrine, int life, int mana, StateId? blessing, bool helps)
+    {
+        var her = FakeGame.Alive(AreaId.BloodMoor) with
+        {
+            Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]),
+            States = blessing is { } state ? [state] : [],
+        };
+        Assert.Equal(helps, ShrineUser.Helps(shrine, her));
+    }
+
+    [Fact]
+    public void An_experience_shrine_goes_before_a_nearer_chest_and_each_is_used_once()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(120), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(121), Class = ObjectId.Shrine, Position = new Point(104, 100), IsSelectable = true, Shrine = ShrineType.ExperienceShrine });
+        f.Shrines.UseNearbyObjects();
+        Assert.Equal("Using a Experience Shrine.", f.ShrineLines.Lines[0]);
+        f.Shrines.UseNearbyObjects();
+        f.Shrines.UseNearbyObjects();
+        Assert.Equal(2, f.Navigation.Calls.Count(c => c.StartsWith("click", StringComparison.Ordinal)));
+        Assert.Contains($"click Object:{(int)ObjectId.LargeChestRight} 120 at 101,100", f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void Chests_wait_for_quiet_locked_ones_for_a_key_and_nothing_is_used_on_a_retreat_or_in_town()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true, InteractType = InteractType.Locked });
+        f.Shrines.UseNearbyObjects();
+        Assert.Empty(f.Navigation.Calls);
+        f.Scene.Inventory = new Inventory { Items = [new Item { Id = new UnitId(123), Class = ItemId.Key, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 5)]) }] };
+        f.Shrines.UseNearbyObjects(shrinesOnly: true);
+        Assert.Empty(f.Navigation.Calls);
+        f.Navigation.Retreating = true;
+        f.Shrines.UseNearbyObjects();
+        Assert.Empty(f.Navigation.Calls);
+        f.Navigation.Retreating = false;
+        f.Movement.Enemy = true;
+        f.Shrines.UseNearbyObjects();
+        Assert.Empty(f.Navigation.Calls);
+        f.Movement.Enemy = false;
+        f.Shrines.UseNearbyObjects();
+        Assert.Single(f.Navigation.Calls);
+        Assert.Equal("Opening a locked LargeChestRight.", f.ShrineLines.Lines[0]);
+    }
+
+    // ---- Helpers ----
+
+    private static MainPlayer Her() => FakeGame.Alive(AreaId.BloodMoor) with { Position = Here };
+
+    private static PickupContext Context(IReadOnlyList<Item> carried, Belt? belt = null) =>
+        new(Her(), new Inventory { Items = carried, Belt = belt ?? new Belt { Equipped = ItemId.Sash } }, null);
+
+    private static ItemInfo Info(ItemId id, string type, int width, int height) => new(id, ItemKind.Misc, id.ToString(), "", "", "", "", "", type, width, height, 0, 0);
+
+    private static Item Ground(ItemId id, string type, int width, int height, ItemQuality quality = ItemQuality.Normal) =>
+        new() { Id = new UnitId(1000 + (uint)id), Class = id, Info = Info(id, type, width, height), Quality = quality, Location = ItemLocation.Ground, Position = Here };
+
+    private static Item Potion(ItemId id, string type) => Ground(id, type, 1, 1);
+
+    private static Item InBelt(ItemId id, string type, int column) =>
+        new() { Id = new UnitId(2000 + (uint)column), Class = id, Info = Info(id, type, 1, 1), Location = ItemLocation.Belt, Position = new Point(column, 0) };
+
+    private static Item Carried(ItemId id, string type, int x, int y) =>
+        new() { Id = new UnitId(3000 + (uint)(y * 10 + x)), Class = id, Info = Info(id, type, 1, 1), Location = ItemLocation.Inventory, Position = new Point(x, y) };
+
+    // The inventory filled with 1 by 1 gems, but for the cells given.
+    private static List<Item> Fill(IEnumerable<(int X, int Y)>? except = null)
+    {
+        var free = (except ?? []).ToHashSet();
+        return [.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 10) where !free.Contains((x, y)) select Carried(ItemId.ChippedRuby, "gem", x, y)];
+    }
+
+    private static IEnumerable<(int X, int Y)> Block(int x, int y, int width, int height) =>
+        from dy in Enumerable.Range(0, height) from dx in Enumerable.Range(0, width) select (x + dx, y + dy);
+
+    private static GeneratedAct Act() => new()
+    {
+        Act = ActId.Act1,
+        Levels =
+        [
+            new MapLevel { Id = AreaId.RogueEncampment, Bounds = new Rect(0, 0, 40, 40) },
+            new MapLevel
+            {
+                Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 400, 400),
+                Presets = [new PresetUnit(PresetKind.Object, (int)ObjectId.Act1WildernessWaypoint, new Point(5, 5))],
+            },
+        ],
+    };
+
+    /// <summary>The interaction's parts over the fakes, as the bot builds them (Bot.Interaction.cs).</summary>
+    private sealed class Fixture
+    {
+        public Fixture()
+        {
+            Navigation.Act = Act();
+            Scene = new Scene(Movement);
+            var reader = Scene.Reader;
+            var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
+            var reporter = new ActivityReporter(Clock.Time);
+            var moves = new MovementTests.Input();
+            var teleport = new TeleportMobility(Movement, new Caster(), moves, reader, Clock, new CastTiming());
+            var walking = new WalkMobility(Movement, moves, () => keys, reader, Clock, reporter);
+            var doors = new DoorService(Movement, Navigation, reader, Clock);
+            var walker = new Walker(Movement, new WalkSeam(), reader, Clock, reporter, new TeleportPlanner(Movement, new Window(), Clock, new TeleportOptions()),
+                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement, new WalkSeam())]));
+            var traveler = new Traveler(Movement, Navigation, []);
+            Objects = new ObjectInteractor(Movement, Navigation, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
+            Npcs = new NpcInteractor(Movement, Navigation, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
+            Cinematics = new Cinematics(reader, Input, Clock);
+            Trips = new TownTripCheck(Movement, Navigation, Rules, reader, Portals, Clock, TripLines);
+            Loot = new LootCollector(Movement, Navigation, Rules, walker, reader, Input, Clock, reporter, new DefaultPickupPolicy(Rules), Trips, LootLines);
+            Shrines = new ShrineUser(Movement, Navigation, Objects, Loot, reader, Clock, ShrineLines);
+        }
+
+        public Standing Movement { get; } = new();
+
+        public FakeNavigation Navigation { get; } = new();
+
+        public Rules Rules { get; } = new();
+
+        public FakeClock Clock { get; } = new();
+
+        public KeyInput Input { get; } = new();
+
+        public TravelerTests.Portals Portals { get; } = new();
+
+        public Scene Scene { get; }
+
+        public LogLines<ObjectInteractor> ObjectLines { get; } = new();
+
+        public LogLines<NpcInteractor> NpcLines { get; } = new();
+
+        public LogLines<TownTripCheck> TripLines { get; } = new();
+
+        public LogLines<LootCollector> LootLines { get; } = new();
+
+        public LogLines<ShrineUser> ShrineLines { get; } = new();
+
+        public ObjectInteractor Objects { get; }
+
+        public NpcInteractor Npcs { get; }
+
+        public Cinematics Cinematics { get; }
+
+        public TownTripCheck Trips { get; }
+
+        public LootCollector Loot { get; }
+
+        public ShrineUser Shrines { get; }
+    }
+
+    /// <summary>The game as the interaction reads it: her (the movement fake's), objects, monsters, the inventory and the menus.</summary>
+    private sealed class Scene(Standing movement) : IGameReadSource
+    {
+        public List<GameObject> Objects { get; } = [];
+
+        public List<Monster> Monsters { get; } = [];
+
+        public Inventory Inventory { get; set; } = new();
+
+        public OpenMenus Menus { get; set; }
+
+        public GameReader Reader => new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
+
+        public T Read<T>(string read) => (T)(read switch
+        {
+            "MainPlayer" => movement.Player(),
+            "Hover" => null,
+            "Menus" => Menus,
+            "Objects" => (object)Objects.ToList(),
+            "Monsters" => Monsters.ToList(),
+            "Inventory" => Inventory,
+            "IsInGame" or "PlayerInWorld" => true,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+    }
+
+    /// <summary>Her, the movement fake's, with her mode (1: standing still) settable.</summary>
+    private sealed class Standing : ILegacyMovement
+    {
+        private readonly MovementTests.Legacy _legacy = new();
+
+        public uint Mode { get; set; } = 2;
+
+        public AreaId Area
+        {
+            get => _legacy.Area;
+            set => _legacy.Area = value;
+        }
+
+        public bool Enemy
+        {
+            get => _legacy.Enemy;
+            set => _legacy.Enemy = value;
+        }
+
+        public List<string> Calls => _legacy.Calls;
+
+        public MainPlayer Player() => _legacy.Player() with { Mode = Mode };
+
+        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => _legacy.CanCast(player, skill, fleeing);
+
+        public void SkillKeyFailed(SkillId skill) => _legacy.SkillKeyFailed(skill);
+
+        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => _legacy.Aim(player, target, aimHeight);
+
+        public (int X, int Y) ToScreen(Point player, Point target) => _legacy.ToScreen(player, target);
+
+        public void NoteFirstMove(AreaId area, string how) => _legacy.NoteFirstMove(area, how);
+
+        public void DrinkIfNeeded(MainPlayer player) => _legacy.DrinkIfNeeded(player);
+
+        public MapGrid GridHere() => _legacy.GridHere();
+
+        public IEnumerable<Monster> Enemies(Point from, int range) => _legacy.Enemies(from, range);
+
+        public void NoteHitWhileWalking() => _legacy.NoteHitWhileWalking();
+
+        public string StallFlags(Point from, Point to) => _legacy.StallFlags(from, to);
+
+        public Func<MainPlayer, string> WatchInput() => _legacy.WatchInput();
+
+        public void ClosePanels() => _legacy.ClosePanels();
+
+        public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => _legacy.WalkTo(grid, target, arriveWithin, fight);
+    }
+
+    /// <summary>What the interaction borrows from the bot's rules, set by the test and recorded.</summary>
+    private sealed class Rules : ILegacyInteraction
+    {
+        public List<string> Calls { get; } = [];
+
+        public Func<Item, MainPlayer, IReadOnlyList<Item>, int, Monster?, IReadOnlyList<Item>, bool> Worth { get; set; } = (_, _, _, _, _, _) => true;
+
+        public bool Wearable { get; set; } = true;
+
+        public bool Loose { get; set; }
+
+        public IReadOnlyList<PotionType> Layout { get; set; } = [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
+
+        public bool NoPotions { get; set; }
+
+        public bool Immune { get; set; }
+
+        public bool Affordable { get; set; } = true;
+
+        public Action? OnSellingVisit { get; set; }
+
+        public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary, IReadOnlyList<Item> mercenaryWears) =>
+            Worth(item, player, equipped, totalGold, mercenary, mercenaryWears);
+
+        public bool IsWearable(Item item) => Wearable;
+
+        public bool IsLooseScroll(Item item, IEnumerable<Item> carried) => Loose;
+
+        public IReadOnlyList<PotionType> BeltLayout() => Layout;
+
+        public void MakeRoomFor(int width, int height, bool dropKept) => Calls.Add($"make room {width}x{height}{(dropKept ? " (kept too)" : "")}");
+
+        public bool IsImmune(MainPlayer player, Monster monster) => Immune;
+
+        public void SellingVisit()
+        {
+            Calls.Add("selling visit");
+            OnSellingVisit?.Invoke();
+        }
+
+        public bool RepairsAffordable() => Affordable;
+
+        public void Proof(string moment) => Calls.Add($"proof {moment}");
+    }
+
+    /// <summary>The keys and clicks sent; <see cref="OnKey"/> and <see cref="OnLeftClick"/> act as the game would.</summary>
+    private sealed class KeyInput : IGameInput
+    {
+        public List<int> Keys { get; } = [];
+
+        public int LeftClicks { get; private set; }
+
+        public Action<int>? OnKey { get; set; }
+
+        public Action? OnLeftClick { get; set; }
+
+        public void AimAt((int X, int Y) screen)
+        {
+        }
+
+        public void LeftClick()
+        {
+            LeftClicks++;
+            OnLeftClick?.Invoke();
+        }
+
+        public void RightClick()
+        {
+        }
+
+        public void ShiftLeftClick()
+        {
+        }
+
+        public void RightClickStandingStill()
+        {
+        }
+
+        public void PressKey(int virtualKey)
+        {
+            Keys.Add(virtualKey);
+            OnKey?.Invoke(virtualKey);
+        }
+
+        public void ShiftPressKey(int virtualKey) => PressKey(virtualKey);
+
+        public void TypeText(string text)
+        {
+        }
+
+        public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
+    }
+
+    /// <summary>The lines a part logs, in order.</summary>
+    internal sealed class LogLines<T> : Microsoft.Extensions.Logging.ILogger<T>
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Lines.Add(formatter(state, exception));
+    }
+
+    // The walk's seam: nothing asked of it here.
+    private sealed class WalkSeam : ILegacyWalk
+    {
+        public string Describe(Point at) => "a spot";
+
+        public void ClearCursor()
+        {
+        }
+
+        public void NotePassing()
+        {
+        }
+
+        public bool TeleportTravel(MainPlayer me) => false;
+
+        public bool Travelling => false;
+
+        public int OncomingRange => 25;
+
+        public int FightRange => 18;
+
+        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => [];
+
+        public bool IsImmune(MainPlayer player, Monster monster) => false;
+
+        public bool GivenUp(UnitId id) => false;
+
+        public bool Hopeless(MainPlayer player, Monster monster) => false;
+
+        public bool GivesExperience(MainPlayer player, Monster monster) => true;
+
+        public void FightNearby(int range, Func<Monster, bool>? worth = null)
+        {
+        }
+
+        public bool MonsterToFight() => false;
+
+        public bool MeteorAt(MainPlayer player, Point at) => false;
+
+        public void PickUpNearby()
+        {
+        }
+
+        public void UseNearbyObjects(bool shrinesOnly)
+        {
+        }
+
+        public void RefillBeltWhenQuiet()
+        {
+        }
+
+        public void Screenshot(string why)
+        {
+        }
+    }
+
+    private sealed class Caster : ISkillCaster
+    {
+        public int? KeyFor(SkillId skill) => 0x74;
+
+        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.Selected;
+
+        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+    }
+
+    private sealed class Window : IClientArea
+    {
+        public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
+    }
+
+    // No game files but an objects table with no rows (the object click asks a kind's selection box).
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => path.EndsWith("objects.txt", StringComparison.OrdinalIgnoreCase);
+
+        public byte[]? ReadFile(string path) => Exists(path) ? "*ID\tName\n"u8.ToArray() : null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}
