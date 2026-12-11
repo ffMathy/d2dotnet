@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -159,7 +160,9 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
             && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
         // life near 70% she drank healing, walked up to the High Council without a spell, and died).
-        var caster = c.Class is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+        // (Stage 42 of docs/architecture.md: a build that lives on mana, her profile's UsesMana, the class's built-in
+        // profile when the context does not say; was a Sorceress, a Necromancer or a Warlock.)
+        var caster = c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana;
         // A mana potion fills over a few seconds too: not another in the first 3. (Not its ManaPotion state: that stays
         // on long after, and with it no mana potion was drunk at 1% before the High Council.)
         var manaWorks = now - c.Timers.LastMana < TimeSpan.FromSeconds(3);
@@ -177,7 +180,7 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
             // (Stage 41 of docs/architecture.md: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
-            && mana < 5 && !c.Retreating && !isTown && (c.UsesMana ?? caster)
+            && mana < 5 && !c.Retreating && !isTown && caster
             // (One in the inventory is drunk below instead.)
             && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
         {

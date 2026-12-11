@@ -1152,11 +1152,22 @@ internal sealed class RespecQuest : IQuest
 
     public int MinimumLevel => 1;
 
+    // Stage 42 of docs/architecture.md: the gate is her profile's RespecTrigger (the Fire Sorceress's: the Den of Evil's
+    // reward, Energy above 45), not a Sorceress's Energy alone; a build without one never respecs, as no other class did.
+    // (Only the Den of Evil's reward is taken here: Akara's reset is the only one this quest knows.)
     public bool IsDone(Bot bot) =>
-        Used(bot) || bot.Player() is not { Class: CharacterClass.Sorceress } player
+        Used(bot) || bot.Player() is not { } player
+        || !Wanted(bot.Profile, player, reward => bot.Reader.ReadQuests().GetValueOrDefault(reward).IsCompleted());
+
+    /// <summary>
+    /// True when her build asks for the reset now: its trigger is the Den of Evil's reward, the points it no longer
+    /// spends are past the trigger's mark, and the reward's quest is completed (asked last, as before).
+    /// </summary>
+    internal static bool Wanted(D2Dotnet.Automation.Characters.CharacterProfile profile, MainPlayer player, Func<QuestId, bool> completed) =>
+        profile.Plan?.Respec is { Reward: QuestId.Act1DenOfEvil } respec
         // Points the build no longer spends: Energy past a Sorceress's 35 (the guides put none there; 80 went in before).
-        || (player.BaseStats.GetValue(StatId.Energy) ?? 0) <= 45
-        || !bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1DenOfEvil).IsCompleted();
+        && (player.BaseStats.GetValue(respec.Stat) ?? 0) > respec.Above
+        && completed(respec.Reward);
 
     public void Run(Bot bot)
     {

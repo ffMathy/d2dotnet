@@ -37,7 +37,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     /// <summary>The mercenary: his kind, the hire, his gear (TownChores' mercenary, moved).</summary>
     public MercenaryService Mercenaries => _mercenaries ??= new MercenaryService(reader, Clock, input, () => Keys, Shops, Gold, InventoryUi, Items,
-        TownRoutine.State, this, this, new BotLogger<MercenaryService>());
+        TownRoutine.State, this, this, new BotLogger<MercenaryService>(), ProfileProvider);
 
     /// <summary>The look over the shops and the hunt for runeword bases (TownChores.InspectShops and HuntBases, moved).</summary>
     public BaseHunter BaseHunter => _baseHunter ??= new BaseHunter(reader, Clock, data, Shops, Items, Runewords, Mercenaries, this, this,
@@ -51,7 +51,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
     public ShopService Shops => _shops ??= new ShopService(DialogUi, VendorUi, VendorOn, this);
 
     /// <summary>What to buy (Shop.cs's decisions, moved).</summary>
-    public IRestockPlan RestockPlan => _restockPlan ??= new ProfileRestockPlan(reader, this);
+    public IRestockPlan RestockPlan => _restockPlan ??= new ProfileRestockPlan(reader, this, ProfileProvider);
 
     /// <summary>The town's purchases (Shop.BuyPotions, BuyKeysAtKeyVendor, CubeRejuvenations, moved).</summary>
     public RestockService Restock => _restock ??= new RestockService(reader, Clock, Shops, RestockPlan, Cube, this, new BotLogger<RestockService>());

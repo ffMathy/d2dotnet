@@ -25,7 +25,8 @@ namespace D2Dotnet.Automation.Town;
 // are the game's clock with their old names and the times its TimeProvider (the system's in the bot, as DateTime.UtcNow
 // was). What is still the bot's is ILegacyTownServices (the player, the town, the dialog's and panels' close, Failure,
 // Proof) and ILegacyMercenary (travel, the acts reached, the difficulty, gold farming, the cursor's stow). The log lines
-// go through [LoggerMessage] in the same words.
+// go through [LoggerMessage] in the same words. Stage 42: the kind is her class's profile's MercenaryPlan on the difficulty
+// played (KindFor's table is Profiles.Generic's, the Fire Sorceress's plan the same Act 2 Defensive guard throughout).
 
 /// <summary>
 /// What the town visits and the field keep of the mercenary between visits: whether he is of the class's kind, since
@@ -82,6 +83,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     private readonly ILegacyTownServices _legacy;
     private readonly ILegacyMercenary _bot;
     private readonly ILogger _logger;
+    private readonly ICharacterProfileProvider _profiles;
 
     // Items the mercenary would not wear (its affixes ask a higher level than the base item's), and the kinds of them at
     // his level: not offered again, nor bought for him. The items by their unit id, which is the game's: game-scoped,
@@ -103,9 +105,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     /// <param name="legacy">What the town services still borrow of the bot.</param>
     /// <param name="bot">What the mercenary still borrows of the bot.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her class's profile, whose mercenary plan names his kind (the built-in ones when null).</param>
     public MercenaryService(GameReader reader, IGameClock clock, IGameInput input, Func<KeyBindings> keys, ShopService shops, GoldService gold,
         InventoryPanel inventory, GearEvaluator rules, MercenaryState state, ILegacyTownServices legacy, ILegacyMercenary bot,
-        ILogger<MercenaryService>? logger = null)
+        ILogger<MercenaryService>? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -121,6 +124,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
         (_reader, _clock, _input, _keys, _shops, _gold, _inventory, _rules, State, _legacy, _bot) =
             (reader, clock, input, keys, shops, gold, inventory, rules, state, legacy, bot);
         _logger = logger ?? (ILogger)NullLogger.Instance;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
     /// <summary>What the visits and the field keep of him.</summary>
@@ -158,11 +162,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
 
     // The guides (icy-veins fireball sorceress, gameslikefinder's mercenary guide, maxroll; read 2026-11-30): the Act 2
     // mercenary for nearly every build; Holy Freeze (Defensive, Nightmare) the safe choice for a caster who stays back,
-    // Might (Offensive) for those who fight up close.
-    /// <summary>The kind of mercenary a class takes.</summary>
-    public static MercenaryKind KindFor(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer
-        ? MercenaryKind.Act2Defensive
-        : MercenaryKind.Act2Offensive;
+    // Might (Offensive) for those who fight up close. (Stage 42 of docs/architecture.md: the profile's MercenaryPlan holds
+    // it, Profiles.Generic the old class table: a Sorceress or a Necromancer the Defensive guard, the others the Offensive.)
+    /// <summary>The kind of mercenary her class's profile takes on <paramref name="difficulty"/>.</summary>
+    public MercenaryKind KindFor(CharacterClass characterClass, Difficulty difficulty) => _profiles.For(characterClass).Mercenary.For(difficulty);
 
     // True when the mercenary by her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
     // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
@@ -197,7 +200,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             State.MercenaryBesideSince = UtcNow;
         if (UtcNow - State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
             return;
-        var kind = KindFor(player.Class);
+        var kind = KindFor(player.Class, _bot.Difficulty);
         // No Act 2 aura on her at all (stunned, or his aura not reached her yet: "states Stunned, Warmth, FireMastery,
         // Alignment" judged one wrong and he was swapped, his gear lost): not judged now.
         if (_bot.Difficulty != Difficulty.Nightmare
@@ -241,7 +244,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     public bool HireMercenary(GameUi ui)
     {
         var inventory = _reader.ReadInventory();
-        var kind = KindFor(_legacy.Player().Class);
+        var kind = KindFor(_legacy.Player().Class, _bot.Difficulty);
         var total = inventory.Gold + inventory.StashGold.Sum();
         // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
         // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).

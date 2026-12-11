@@ -660,8 +660,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         // up to 6 healing and 5 mana kept, the strongest of each (more filled every cell, and nothing could be picked up
         // to sell or to give the mercenary).
         // (Gold farming, no potions drunk: none kept in the inventory but two rejuvenations; the cells are for loot.)
-        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(bot.NoPotions ? 0 : Shop.SpareHealing));
-        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(bot.NoPotions ? 0 : Shop.SpareMana));
+        // (Stage 42 of docs/architecture.md: the spares are her profile's, the same 6 and 14 as Shop's.)
+        toSell.AddRange(Carried().Where(i => i.IsHealingPotion).OrderByDescending(i => i.Class).Skip(bot.NoPotions ? 0 : bot.RestockPlan.SpareHealing));
+        toSell.AddRange(Carried().Where(i => i.IsManaPotion).OrderByDescending(i => i.Class).Skip(bot.NoPotions ? 0 : bot.RestockPlan.SpareMana));
         if (bot.NoPotions)
             toSell.AddRange(Carried().Where(i => i.IsRejuvenationPotion).Skip(2));
         // Loose scrolls beside their tome: they only take cells.

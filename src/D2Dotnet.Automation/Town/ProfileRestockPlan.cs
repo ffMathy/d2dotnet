@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
@@ -9,17 +10,19 @@ namespace D2Dotnet.Automation.Town;
 // Antidotes, Thawings, BeltLayout, Surplus, the rejuvenations carried and wanted, and the numbers SpareHealing, SpareMana,
 // MinimumSpareMana, MinKeys and Rejuvenations), moved verbatim with their comments. The caster predicate (Sorceress,
 // Necromancer, Warlock: Shop.cs's three copies) is UsesMana here, until the profile's UsesMana (stage 42). The purse is the
-// VendorPanel's (carried and stashed), read the same way.
+// VendorPanel's (carried and stashed), read the same way. Stage 42: UsesMana is her class's profile's, the belt's columns
+// its BeltLayout (a boss's special potions taking the last column, a mana column kept) and the spares its SpareHealing
+// and SpareMana; the constants below are the numbers the built-in profiles carry.
 
-/// <summary>The default restock plan: today's belt layout and potion numbers, by her class and what lies ahead.</summary>
+/// <summary>The default restock plan: her profile's belt layout and potion numbers, by what lies ahead.</summary>
 public sealed class ProfileRestockPlan : IRestockPlan
 {
-    /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
+    /// <summary>How many healing potions to carry in the inventory besides the belt (the built-in profiles' number).</summary>
     public const int SpareHealing = 6;
 
     /// <summary>
     /// How many mana potions a caster carries in the inventory besides the belt. (5 were drunk before the last of the
-    /// three Ancients, who are whole again once she leaves for more.)
+    /// three Ancients, who are whole again once she leaves for more.) The built-in profiles' number.
     /// </summary>
     public const int SpareMana = 14;
 
@@ -37,20 +40,26 @@ public sealed class ProfileRestockPlan : IRestockPlan
 
     private readonly GameReader _reader;
     private readonly ILegacyTownServices _legacy;
+    private readonly ICharacterProfileProvider _profiles;
 
     /// <summary>The plan over what <paramref name="reader"/> reads of her and her quests.</summary>
     /// <param name="reader">The inventory, the belt and the quests.</param>
     /// <param name="legacy">What is still the SampleBot's (the player, the town, gold farming's switch, what she carries).</param>
-    public ProfileRestockPlan(GameReader reader, ILegacyTownServices legacy)
+    /// <param name="profiles">Her class's profile: the belt, the spares, the caster flag (the built-in ones when null).</param>
+    public ProfileRestockPlan(GameReader reader, ILegacyTownServices legacy, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(legacy);
         (_reader, _legacy) = (reader, legacy);
+        _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
-    int IRestockPlan.SpareHealing => SpareHealing;
+    // Her profile (the class's, read from her each time: a new character may be of another class).
+    private CharacterProfile Profile() => _profiles.For(_legacy.Player());
 
-    int IRestockPlan.SpareMana => SpareMana;
+    int IRestockPlan.SpareHealing => Profile().Belt.SpareHealing;
+
+    int IRestockPlan.SpareMana => Profile().Belt.SpareMana;
 
     int IRestockPlan.MinimumSpareMana => MinimumSpareMana;
 
@@ -58,8 +67,8 @@ public sealed class ProfileRestockPlan : IRestockPlan
 
     int IRestockPlan.Rejuvenations => Rejuvenations;
 
-    /// <summary>A caster: a Sorceress, a Necromancer or a Warlock (Shop.cs's predicate).</summary>
-    public bool UsesMana(CharacterClass characterClass) => characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+    /// <summary>A caster: her class's profile's <see cref="CharacterProfile.UsesMana"/> (stage 42; was Shop.cs's predicate, a Sorceress, a Necromancer or a Warlock).</summary>
+    public bool UsesMana(CharacterClass characterClass) => _profiles.For(characterClass).UsesMana;
 
     /// <summary>
     /// The potions to buy: the belt's free slots, and the spare healing potions to carry in the inventory, for when a
@@ -74,7 +83,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
         // (Half the loot room, as for mana, and before it: with the loot room whole, the mana spares took the cells and
         // she went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
         var free = InventoryRoom.FreeCellsOf(carried) - LootRoom / 2;
-        var spare = Math.Max(0, Math.Min(SpareHealing - carried.Count(i => i.IsHealingPotion), free));
+        var spare = Math.Max(0, Math.Min(Profile().Belt.SpareHealing - carried.Count(i => i.IsHealingPotion), free));
         return (Math.Max(0, room), spare);
     }
 
@@ -84,7 +93,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
         // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
         // five times in 18 minutes of Baal's waves.)
         && Purse() >= 500
-        && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion) < SpareMana;
+        && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion) < Profile().Belt.SpareMana;
 
     /// <summary>Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.</summary>
     public int Antidotes() =>
@@ -102,16 +111,27 @@ public sealed class ProfileRestockPlan : IRestockPlan
     /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
     /// or two (a caster lives on it: two, the others one); a boss ahead whose blows poison (Andariel, Radament) gets the
     /// last column for antidotes, Duriel for thawing potions, so they are drunk with a key, not from the inventory.
+    /// (Stage 42: the columns are her profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
+    /// the others' three and one, as before.)
     /// </summary>
-    public PotionType[] BeltLayout()
+    public PotionType[] BeltLayout() => LayoutOf(Profile().Belt, Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
+
+    /// <summary>
+    /// The belt's four columns of <paramref name="belt"/>, with <paramref name="special"/> (antidotes, thawing potions)
+    /// in the last column when a boss ahead asks for it. A mana column stays then: the column before the special one
+    /// holds mana when the layout has mana and the first three columns hold none (healing, healing, mana, the special
+    /// one, for every layout of today, as before).
+    /// </summary>
+    public static PotionType[] LayoutOf(BeltLayout belt, PotionType? special)
     {
-        var caster = UsesMana(_legacy.Player().Class);
-        PotionType? special = Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null;
-        return special is { } kind
-            ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, kind]
-            : caster
-                ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana]
-                : [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
+        ArgumentNullException.ThrowIfNull(belt);
+        var columns = belt.Columns().Concat(Enumerable.Repeat(PotionType.Healing, 4)).Take(4).ToArray();
+        if (special is not { } kind)
+            return columns;
+        if (belt.ManaColumns > 0 && !columns[..3].Contains(PotionType.Mana))
+            columns[2] = PotionType.Mana;
+        columns[3] = kind;
+        return columns;
     }
 
     /// <summary>

@@ -7,7 +7,8 @@ namespace D2Dotnet.Automation.Characters;
 // the build plan today's stat targets and skill steps with the Strength that follows the gear (the SampleBot's
 // CharacterBuild), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
 // layout (ProfileRestockPlan.BeltLayout), the mana kept for the attack after a Teleport today's Fire Ball and Meteor
-// (Bot.CanCast), her own fire on the ground today's OwnFire (HazardService, stage 41). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and
+// (Bot.CanCast), her own fire on the ground today's OwnFire (HazardService, stage 41), the life and mana a point of
+// Vitality and Energy gives today's GearEvaluator.NeedsOf numbers, the spares today's ProfileRestockPlan's (stage 42). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and
 // quest) come with the first profile that uses them (stages 43 to 50), so nothing here is a table nobody reads.
 
 /// <summary>How a build fights.</summary>
@@ -127,12 +128,25 @@ public sealed record MercenaryPlan(MercenaryKind Normal, MercenaryKind Nightmare
     };
 }
 
-/// <summary>What the belt's four columns hold when nothing special lies ahead.</summary>
+/// <summary>What the belt's four columns hold when nothing special lies ahead, and the potions carried beside it.</summary>
 /// <param name="HealingColumns">Columns of healing potions (the first ones).</param>
 /// <param name="ManaColumns">Columns of mana potions.</param>
 /// <param name="RejuvenationColumns">Columns of rejuvenation potions.</param>
 public sealed record BeltLayout(int HealingColumns, int ManaColumns, int RejuvenationColumns)
 {
+    // (Stage 42 of docs/architecture.md: the spares of ProfileRestockPlan's SpareHealing and SpareMana, the same numbers
+    // for every class, as before.)
+
+    /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
+    public int SpareHealing { get; init; } = 6;
+
+    /// <summary>
+    /// How many mana potions to carry in the inventory besides the belt (bought for a build that lives on mana, kept by
+    /// every build when selling). (5 were drunk before the last of the three Ancients, who are whole again once she
+    /// leaves for more.)
+    /// </summary>
+    public int SpareMana { get; init; } = 14;
+
     /// <summary>The columns' potions, left to right.</summary>
     public IReadOnlyList<PotionType> Columns() =>
     [
@@ -184,8 +198,18 @@ public sealed record CharacterProfile
     /// <summary>Her belt.</summary>
     public required BeltLayout Belt { get; init; }
 
-    /// <summary>True for a build that lives on mana (the one caster flag).</summary>
+    /// <summary>
+    /// True for a build that lives on mana (the one caster flag): her gear weighs cast rate and mana, the belt keeps two
+    /// mana columns and spares of it are bought, mana is drunk before healing while life holds, and out of it she waits
+    /// or leaves.
+    /// </summary>
     public bool UsesMana { get; init; }
+
+    /// <summary>Life a point of Vitality gives her, as her gear is weighed.</summary>
+    public double LifePerVitality { get; init; } = 2;
+
+    /// <summary>Mana a point of Energy gives her, as her gear is weighed.</summary>
+    public double ManaPerEnergy { get; init; } = 2;
 
     /// <summary>The skills whose mana a Teleport leaves for the fight after it (unless fleeing).</summary>
     public IReadOnlyList<SkillId> MobilityManaReserve { get; init; } = [];

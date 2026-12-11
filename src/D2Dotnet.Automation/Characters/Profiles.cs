@@ -7,7 +7,8 @@ namespace D2Dotnet.Automation.Characters;
 // the attack skills from SkillTableAttack's AttackSkills (was Combat.cs's), the build from the SampleBot's
 // CharacterBuild.ByClass[Sorceress] with SorceressStrength, the respec from RespecQuest.IsDone, the mercenary from
 // MercenaryService.KindFor, the belt from ProfileRestockPlan.BeltLayout, the caster flag from the three copies of the
-// caster predicate, the mana kept after a Teleport from Bot.CanCast, her own fire on the ground from HazardService's OwnFire (stage 41). SorceressProfileTests hold them equal. The comments
+// caster predicate, the mana kept after a Teleport from Bot.CanCast, her own fire on the ground from HazardService's OwnFire (stage 41),
+// the life and mana a point of Vitality and Energy gives from GearEvaluator.NeedsOf (stage 42). SorceressProfileTests hold them equal. The comments
 // moved with the tables.
 //
 // Generic is what every other class plays with today, per class, so that a profile asked for any class gives the old
@@ -79,6 +80,9 @@ public static class Profiles
         // Healing in the first two columns, mana in the last two (a caster lives on it).
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // (GearEvaluator.NeedsOf's numbers for a Sorceress: 2 life a point of Vitality, 2 mana a point of Energy.)
+        LifePerVitality = 2,
+        ManaPerEnergy = 2,
         // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
         // Diablo at 2%.
         MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
@@ -92,7 +96,9 @@ public static class Profiles
     /// </summary>
     public static CharacterProfile Generic(CharacterClass characterClass)
     {
-        // (The caster predicate of Shop.cs, ProfileRestockPlan.UsesMana; the mercenary of MercenaryService.KindFor.)
+        // (The caster predicate of Shop.cs, ProfileRestockPlan.UsesMana, GearEvaluator.NeedsOf and DefaultSurvivalPolicy:
+        // the one copy left since stage 42, which made those read the profile; the mercenary of MercenaryService.KindFor,
+        // which reads the profile's MercenaryPlan since then.)
         var caster = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
         var mercenary = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer
             ? MercenaryKind.Act2Defensive
@@ -107,6 +113,10 @@ public static class Profiles
             Mercenary = new MercenaryPlan(mercenary, mercenary, mercenary, AreaId.LutGholein),
             Belt = caster ? new BeltLayout(2, 2, 0) : new BeltLayout(3, 1, 0),
             UsesMana = caster,
+            // (GearEvaluator.NeedsOf's class tables, stage 42: Barbarian, Paladin and Druid 3 life a point of Vitality,
+            // the others 2; Sorceress, Necromancer and Druid 2 mana a point of Energy, the others 1.5.)
+            LifePerVitality = characterClass is CharacterClass.Barbarian or CharacterClass.Paladin or CharacterClass.Druid ? 3 : 2,
+            ManaPerEnergy = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Druid ? 2 : 1.5,
             // (Bot.CanCast keeps the Fire Ball and Meteor mana after a Teleport whatever the class.)
             MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
             // (HazardService left a sorceress's own fire out whatever her build.)

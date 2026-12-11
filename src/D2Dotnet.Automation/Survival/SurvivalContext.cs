@@ -61,7 +61,7 @@ public sealed record SurvivalContext
 
     /// <summary>
     /// True for a build that lives on mana (her profile's <c>UsesMana</c>, stage 41 of docs/architecture.md); null: not
-    /// known, the class's caster predicate decides.
+    /// known, the class's built-in profile decides (stage 42).
     /// </summary>
     public bool? UsesMana { get; init; }
 

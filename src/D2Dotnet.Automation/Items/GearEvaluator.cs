@@ -15,7 +15,9 @@ namespace D2Dotnet.Automation.Items;
 // skills are SkillTableAttack.AttackSkillsOf, as before (ClassCombat forwarded there). Runeword bases are told by
 // IsRunewordBase, set by the bot to the RunewordPlanner, as before. Stage 40: given an ICharacterProfileProvider, the
 // build's skills are the profile's plan (Profiles.FireSorceress.Plan, the same steps as CharacterBuild's) and the attack
-// skills its table.
+// skills its table. Stage 42: the class checks of NeedsOf read her class's profile (UsesMana for the caster, its
+// LifePerVitality and ManaPerEnergy), and her spell element is her build's main attacks' (SkillTraits), with the skill
+// pages they are on for a "+1 to the element's skills".
 
 /// <summary>
 /// What the bot thinks of items: which slot an item is for, whether the character can wear it, how good it is for the
@@ -55,6 +57,7 @@ public sealed class GearEvaluator : IItemEvaluator
     private readonly GameDatabase _data;
     private readonly Func<CharacterClass, IReadOnlyList<(SkillId Skill, int Level)>?> _buildSkills;
     private readonly Func<CharacterClass, IReadOnlyList<SkillId>> _attackSkills;
+    private readonly ICharacterProfileProvider _profiles;
     private readonly Dictionary<(CharacterClass, Difficulty), GearNeeds> _needs = [];
 
     /// <summary>The gear rules over the game's tables.</summary>
@@ -62,14 +65,17 @@ public sealed class GearEvaluator : IItemEvaluator
     /// <param name="buildSkills">The (skill, level) steps of the class's build, or null for a class with none.</param>
     /// <param name="strength">The Strength her gear asks for (a new one when null).</param>
     /// <param name="attackSkills">The attack skills of the class, strongest first (the built-in profiles' when null).</param>
+    /// <param name="profiles">The profile of each class: the caster flag, life and mana a point (the built-in ones when null).</param>
     public GearEvaluator(GameDatabase data, Func<CharacterClass, IReadOnlyList<(SkillId Skill, int Level)>?> buildSkills,
-        GearStrengthGoal? strength = null, Func<CharacterClass, IReadOnlyList<SkillId>>? attackSkills = null)
+        GearStrengthGoal? strength = null, Func<CharacterClass, IReadOnlyList<SkillId>>? attackSkills = null,
+        ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(buildSkills);
         (_data, _buildSkills) = (data, buildSkills);
         Strength = strength ?? new GearStrengthGoal();
         _attackSkills = attackSkills ?? SkillTableAttack.AttackSkillsOf;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
     /// <summary>The gear rules over the game's tables, the build and attack skills of each class from its profile.</summary>
@@ -80,7 +86,7 @@ public sealed class GearEvaluator : IItemEvaluator
     {
         ArgumentNullException.ThrowIfNull(profiles);
         return new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.Skills.Select(s => (s.Skill, s.Level))] : null,
-            strength, c => profiles.For(c).Skills.Attacks);
+            strength, c => profiles.For(c).Skills.Attacks, profiles);
     }
 
     /// <summary>The Strength her gear asks for: what a clear upgrade kept out by Strength alone asked.</summary>
@@ -146,7 +152,9 @@ public sealed class GearEvaluator : IItemEvaluator
     /// </summary>
     public GearNeeds NeedsOf(CharacterClass characterClass)
     {
-        var caster = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+        // (Stage 42 of docs/architecture.md: her profile's UsesMana; was a Sorceress, a Necromancer or a Warlock.)
+        var profile = _profiles.For(characterClass);
+        var caster = profile.UsesMana;
         var skills = new Dictionary<SkillId, double>();
         if (_buildSkills(characterClass) is { } build)
         {
@@ -170,19 +178,46 @@ public sealed class GearEvaluator : IItemEvaluator
             }
         }
 
+        var (element, elementTabs) = SpellElementOf(characterClass, skills);
         return new GearNeeds
         {
             Class = characterClass,
             Caster = caster,
             Skills = skills,
             SkillTabs = tabs,
-            SpellElement = characterClass == CharacterClass.Sorceress ? Element.Fire : null,
-            // (Her fire page: +3 to Fire Skills on Leaf counted for Teleport and Charged Bolt too.)
-            ElementSkills = characterClass == CharacterClass.Sorceress ? tabs.GetValueOrDefault((int)characterClass * 3) : 0,
+            // (Stage 42: her build's element, Fire for the Fire Sorceress; was Fire for any Sorceress.)
+            SpellElement = element,
+            // (Her fire page: +3 to Fire Skills on Leaf counted for Teleport and Charged Bolt too.) (Stage 42: the pages of
+            // her main attacks of the element, the Fire Sorceress's fire page; was a Sorceress's first page.)
+            ElementSkills = elementTabs.Sum(tabs.GetValueOrDefault),
             Difficulty = Difficulty,
-            LifePerVitality = characterClass is CharacterClass.Barbarian or CharacterClass.Paladin or CharacterClass.Druid ? 3 : 2,
-            ManaPerEnergy = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Druid ? 2 : 1.5,
+            // (Stage 42: her profile's; were the class tables, which Profiles.Generic keeps.)
+            LifePerVitality = profile.LifePerVitality,
+            ManaPerEnergy = profile.ManaPerEnergy,
         };
+    }
+
+    // Her spell element (stage 42 of docs/architecture.md): the element (SkillTraits, skills.txt's EType) of the main
+    // attacks of her build, the maxed ones she casts all the time (weighed 12 above), the one most of them share (the
+    // first of the build's order on a tie); none without a build, or when they have no element. With it, the skill tabs
+    // those attacks are on (class × 3 + page − 1), whose levels a "+1 to the element's skills" raises.
+    private (Element? Element, IReadOnlyList<int> Tabs) SpellElementOf(CharacterClass characterClass, Dictionary<SkillId, double> skills)
+    {
+        var main = skills.Where(s => s.Value >= 12)
+            .Select(s => (Skill: s.Key, Element: _data.SkillTraits.Find(s.Key)?.Element))
+            .Where(s => s.Element is not null)
+            .ToList();
+        if (main.Count == 0)
+            return (null, []);
+        var element = main.GroupBy(s => s.Element!.Value).OrderByDescending(g => g.Count()).First().Key;
+        var tabs = main.Where(s => s.Element == element)
+            .Select(s => _data.Skills.Find(s.Skill) is { } info && _data.SkillDescriptions.Find(info.Description) is { Page: > 0 } description
+                ? (int)characterClass * 3 + description.Page - 1
+                : -1)
+            .Where(t => t >= 0)
+            .Distinct()
+            .ToList();
+        return (element, tabs);
     }
 
     private GearNeeds Needs(CharacterClass characterClass) =>
