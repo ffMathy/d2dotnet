@@ -18,6 +18,10 @@ namespace D2Dotnet.Automation.Migration;
 // cleared).
 // Stage 56 (Act 3, Quests.Act3) added the mana topped up before the moat's teleports (Bot.TopUpMana) and a right click on
 // an item of the inventory shown (the Potion of Life drunk).
+// Stage 58 (Act 5, Quests.Act5) added every placement of an object in a level (the Frigid Highlands' cages), a fight that
+// passes some monsters over (Baal on his throne), the enemies about a spot, the nearest open ground of the level she is in,
+// the inputs sent so far (a fight going on), whether she is in a game or at the character selection, the end cinematic
+// skipped, and a game started on the next difficulty (TheEnd, NextDifficulty).
 
 /// <summary>What the moved quests of the acts still borrow from the SampleBot, beyond <see cref="ILegacyQuestSteps"/>.</summary>
 public interface ILegacyActQuests
@@ -133,4 +137,34 @@ public interface ILegacyActQuests
 
     /// <summary>Right-clicks <paramref name="item"/> in the inventory panel shown (a potion drunk).</summary>
     void RightClickInInventory(Item item);
+
+    /// <summary>Every place <paramref name="area"/> (a level of the act she is in) puts an object of <paramref name="objectClass"/>, in the world.</summary>
+    IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass);
+
+    /// <summary>Fights the monsters within <paramref name="range"/> of her that <paramref name="worth"/> picks.</summary>
+    void FightNearby(int range, Func<Monster, bool> worth);
+
+    /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, the nearest first (no safe point).</summary>
+    IReadOnlyList<Monster> Enemies(Point from, int range);
+
+    /// <summary>The open ground of the level she is in nearest <paramref name="target"/>, within <paramref name="within"/>; null when none.</summary>
+    Point? NearestWalkable(Point target, int within);
+
+    /// <summary>The inputs sent to the game so far (one more each click or key).</summary>
+    int InputCount { get; }
+
+    /// <summary>True while she is in a game.</summary>
+    bool IsInGame();
+
+    /// <summary>True while the character selection is shown.</summary>
+    bool IsInCharacterSelection();
+
+    /// <summary>The end cinematic skipped (Esc, out of the game), for up to <paramref name="limit"/>.</summary>
+    void SkipEndCinematic(TimeSpan limit);
+
+    /// <summary>From the character selection, a game on <paramref name="difficulty"/> started; false when none was.</summary>
+    bool StartFromCharacterSelection(Difficulty difficulty);
+
+    /// <summary>Leaves the game and starts a new one on <paramref name="difficulty"/>; false when none was.</summary>
+    bool NewGameOn(Difficulty difficulty);
 }

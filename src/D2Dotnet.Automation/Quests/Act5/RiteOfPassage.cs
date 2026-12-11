@@ -1,0 +1,50 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Quests.Act5;
+
+// Stage 58 of docs/architecture.md: the SampleBot's RiteOfPassageQuest (QuestsAct5.cs) moved verbatim onto QuestActivity,
+// its altar and the Ancients' fight the AncientsTactic beside it; IsDone (Act3.GoalMet) QuestActivity's default.
+
+/// <summary>
+/// Rite of Passage: the Altar of the Heavens on Arreat Summit touched, and the three Ancients it wakes (Talic, Madawc,
+/// Korlic) fought until all are dead (<see cref="AncientsTactic"/>).
+/// </summary>
+public sealed class RiteOfPassage : QuestActivity
+{
+    /// <summary>The three Ancients: Talic, Madawc and Korlic.</summary>
+    public static readonly IReadOnlyList<MonsterId> Ancients = [MonsterId.AncientBarbarian, MonsterId.AncientBarbarian2, MonsterId.AncientBarbarian3];
+
+    private readonly AncientsTactic _ancients;
+
+    /// <summary>The quest through <paramref name="services"/>, the altar and the Ancients by <paramref name="ancients"/>.</summary>
+    public RiteOfPassage(QuestServices services, AncientsTactic ancients)
+        : base(services)
+    {
+        ArgumentNullException.ThrowIfNull(ancients);
+        _ancients = ancients;
+    }
+
+    /// <inheritdoc/>
+    public override QuestId Quest => QuestId.Act5RiteOfPassage;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.QualKehk];
+
+    /// <summary>The Ancients, as the altar's tactic tells them.</summary>
+    public static BossContext TheAncients(MainPlayer player) =>
+        new(m => Ancients.Contains(m.Class), "the Ancients", player);
+
+    /// <inheritdoc/>
+    protected override void RunQuest(QuestContext q)
+    {
+        ArgumentNullException.ThrowIfNull(q);
+        var bot = Services.Bot;
+        q.Log("Rite of Passage: to the Ancients on Arreat Summit.");
+        bot.TravelTo(AreaId.ArreatSummit);
+        _ancients.Fight(TheAncients(bot.Player()));
+        Services.Clock.Sleep(TimeSpan.FromMilliseconds(2000), "RiteOfPassageQuest.Run");
+        bot.Proof(IsDone(q.Context) ? "the Ancients beaten" : "the Ancients not beaten");
+        q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
+    }
+}

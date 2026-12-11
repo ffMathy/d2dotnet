@@ -14,6 +14,9 @@ using D2Dotnet.Game;
 // and respec activities) take what they borrow beyond these through ILegacyActQuests, and their steps from QuestServices.
 // Stage 55: Act 2's (Quests.Act2) add the act's map, a fight by unit, her portal, and the orifice's panels (ImbueUi).
 // Stage 56: Act 3's (Quests.Act3) add the mana topped up and a right click in the inventory (the Potion of Life).
+// Stage 58: Act 5's (Quests.Act5) add a level's placements (the cages), a fight passing some over (Baal on his throne), the
+// enemies about a spot, the nearest open ground, the inputs sent, the game's and the character selection's reads, the end
+// cinematic skipped, and a game on the next difficulty (TheEnd, NextDifficulty).
 internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacyActQuests
 {
     private QuestServices? _questServices;
@@ -153,4 +156,29 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
     bool ILegacyActQuests.TopUpMana(int percent) => TopUpMana(percent);
 
     void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryPanel.CentreOf(item), right: true);
+
+    IReadOnlyList<Point> ILegacyActQuests.PresetPositions(AreaId area, ObjectId objectClass)
+    {
+        var level = Act[area];
+        return level.Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)objectClass)
+            .Select(p => level.ToWorld(p.Position)).ToList();
+    }
+
+    void ILegacyActQuests.FightNearby(int range, Func<Monster, bool> worth) => FightNearby(range, worth);
+
+    IReadOnlyList<Monster> ILegacyActQuests.Enemies(Point from, int range) => Enemies(from, range).ToList();
+
+    Point? ILegacyActQuests.NearestWalkable(Point target, int within) => GridHere().NearestWalkable(target, within);
+
+    int ILegacyActQuests.InputCount => InputCount;
+
+    bool ILegacyActQuests.IsInGame() => reader.IsInGame();
+
+    bool ILegacyActQuests.IsInCharacterSelection() => reader.IsInCharacterSelection();
+
+    void ILegacyActQuests.SkipEndCinematic(TimeSpan limit) => Cinematics.SkipEnd(limit);
+
+    bool ILegacyActQuests.StartFromCharacterSelection(Difficulty difficulty) => Session.StartFromCharacterSelection(difficulty);
+
+    bool ILegacyActQuests.NewGameOn(Difficulty difficulty) => Session.NewGameOn(difficulty);
 }

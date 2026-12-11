@@ -32,7 +32,7 @@ internal interface IQuest
 // Stage 54 of docs/architecture.md: moved verbatim to the library's Quests.ClearAreaQuest; Act 1's are its Quests.Act1
 // classes (DenOfEvil, SistersBurialGrounds, ForgottenTower, SistersToTheSlaughter), the later acts' the shape with this
 // list's arguments until their stages (stage 55: Act 2's Radament is Quests.Act2.RadamentsLair; stage 57: Act 4's Izual is
-// Quests.Act4.TheFallenAngel). A forwarder until stage 69
+// Quests.Act4.TheFallenAngel; stage 58: Act 5's Shenk is Quests.Act5.SiegeOnHarrogath). A forwarder until stage 69
 // (its place, its id and its title are the list's).
 internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, MonsterId giver, MonsterId? boss = null, string? superUnique = null) : IQuest
 {
@@ -47,7 +47,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
 
     public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
 
-    // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1, 2 and 4's by its class, the others by the shape.
+    // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1, 2, 4 and 5's by its class, the others by the shape.
     private D2Dotnet.Automation.Quests.ClearAreaQuest RunOf(Bot bot) => id switch
     {
         QuestId.Act1DenOfEvil => new D2Dotnet.Automation.Quests.Act1.DenOfEvil(bot.QuestServices, bot),
@@ -56,6 +56,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
         QuestId.Act1SistersToTheSlaughter => new D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter(bot.QuestServices, bot),
         QuestId.Act2RadamentsLair => new D2Dotnet.Automation.Quests.Act2.RadamentsLair(bot.QuestServices, bot),
         QuestId.Act4TheFallenAngel => new D2Dotnet.Automation.Quests.Act4.TheFallenAngel(bot.QuestServices, bot),
+        QuestId.Act5SiegeOnHarrogath => new D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath(bot.QuestServices, bot),
         _ => new D2Dotnet.Automation.Quests.ClearAreaQuest(bot.QuestServices, bot, id, area, minimumLevel, giver, boss, superUnique),
     };
 }
@@ -515,22 +516,9 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         Bot.Log($"Every quest the bot knows is done ({string.Join(", ", Quests.Select(q => q.Id))}).");
 
         // The difficulty's end: Tyrael and his red portal, then the next difficulty (Normal, Nightmare, Hell), from its
-        // first quest.
-        var done = bot.Act.Difficulty;
-        if (done == Difficulty.Hell)
-        {
-            Bot.Log("Hell is done: there is no difficulty beyond it.");
+        // first quest. (Stage 58: the library's Quests.Act5.NextDifficulty, moved verbatim; Hell's end returns.)
+        if (!new D2Dotnet.Automation.Quests.Act5.NextDifficulty(bot.QuestServices, bot, Activities(bot)).Advance())
             return;
-        }
-
-        var next = done + 1;
-        Bot.Log($"{done} is done: on to {next}.");
-        var started = TheEnd.Enter(bot)
-            ? bot.Session.StartFromCharacterSelection(next)
-            : bot.Session.NewGameOn(next);
-        if (!started || bot.Act.Difficulty != next)
-            throw new BotStopped($"Could not start a game on {next}: in a game on {bot.Act.Difficulty}.");
-        bot.Proof($"{next} begun");
         Run();
     }
 }

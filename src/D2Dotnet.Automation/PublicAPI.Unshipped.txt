@@ -3694,3 +3694,63 @@ override D2Dotnet.Automation.Quests.Act4.TerrorsEnd.Quest.get -> D2Dotnet.QuestI
 static D2Dotnet.Automation.Quests.Act4.Act4Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
 static D2Dotnet.Automation.Quests.Act4.TerrorsEnd.Diablo(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
 static readonly D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Seals -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ObjectId>!
+D2Dotnet.Automation.Migration.ILegacyActQuests.Enemies(D2Dotnet.Point from, int range) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Migration.ILegacyActQuests.FightNearby(int range, System.Func<D2Dotnet.Game.Monster!, bool>! worth) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.InputCount.get -> int
+D2Dotnet.Automation.Migration.ILegacyActQuests.IsInCharacterSelection() -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.IsInGame() -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.NearestWalkable(D2Dotnet.Point target, int within) -> D2Dotnet.Point?
+D2Dotnet.Automation.Migration.ILegacyActQuests.NewGameOn(D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.PresetPositions(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.Migration.ILegacyActQuests.SkipEndCinematic(System.TimeSpan limit) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.StartFromCharacterSelection(D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Quests.Act5.Act5Quests
+D2Dotnet.Automation.Quests.Act5.AncientsTactic
+D2Dotnet.Automation.Quests.Act5.AncientsTactic.AncientsTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act5.AncientsTactic.CanUse(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act5.AncientsTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act5.AncientsTactic.Priority.get -> int
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.BaalWavesTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.CanUse(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.Priority.get -> int
+D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath
+D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.BetrayalOfHarrogath(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.EveOfDestruction
+D2Dotnet.Automation.Quests.Act5.EveOfDestruction.EveOfDestruction(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act5.BaalWavesTactic! waves) -> void
+D2Dotnet.Automation.Quests.Act5.NextDifficulty
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.Advance() -> bool
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.LogName.get -> string!
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.NextDifficulty(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! quests) -> void
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.Title.get -> string!
+D2Dotnet.Automation.Quests.Act5.PrisonOfIce
+D2Dotnet.Automation.Quests.Act5.PrisonOfIce.PrisonOfIce(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat
+D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat.RescueOnMountArreat(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act5.RiteOfPassage
+D2Dotnet.Automation.Quests.Act5.RiteOfPassage.RiteOfPassage(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act5.AncientsTactic! ancients) -> void
+D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath
+D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath.SiegeOnHarrogath(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act5.TheEnd
+D2Dotnet.Automation.Quests.Act5.TheEnd.Enter() -> bool
+D2Dotnet.Automation.Quests.Act5.TheEnd.TheEnd(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act5.EveOfDestruction.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act5.PrisonOfIce.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act5.PrisonOfIce.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act5.PrisonOfIce.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act5.RiteOfPassage.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+static D2Dotnet.Automation.Quests.Act5.Act5Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act5.EveOfDestruction.Baal(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
+static D2Dotnet.Automation.Quests.Act5.RiteOfPassage.TheAncients(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
+static readonly D2Dotnet.Automation.Quests.Act5.RiteOfPassage.Ancients -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
