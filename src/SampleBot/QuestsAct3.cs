@@ -235,13 +235,9 @@ internal sealed class MephistoQuest : IQuest
     }
 
     // A teleport there (across the water when need be), else a walk.
-    private static void MoveTo(Bot bot, Point spot)
-    {
-        if (bot.Player().Position.DistanceTo(spot) <= 3)
-            return;
-        if (!bot.TeleportTo(spot))
-            bot.WalkTo(bot.GridHere(), spot, arriveWithin: 2, fight: false);
-    }
+    // (Stage 29 of docs/architecture.md: the one IMovement.MoveTo, which is this: already within 3 nothing, a teleport
+    // there, else a walk along the paths to within 2, nothing fought.)
+    private static void MoveTo(Bot bot, Point spot) => bot.Movement.MoveTo(spot);
 }
 
 /// <summary>To Act 4 through the Hell Gate that opens by Mephisto's bridge once he is dead.</summary>
