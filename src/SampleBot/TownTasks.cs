@@ -11,6 +11,8 @@ using static ChoresTask;
 // (HuntBasesTask), all as long-lived as the bot (the statics' process); the mercenary's kind and death are the routine's
 // TownVisitState. One TownChores is made per visit (its _mercenaryWantsGold is the visit's, as it was), with the GameUi
 // the caller gave, as the six callers of new TownChores(...).Run() did; the tasks reach it through Current.
+// Stage 38: the tasks of the town's services call them (Bot.Shops, Restock, Stash, Gold, Repairs, Identifier, Cube and
+// CubeUpgrades, the library's Town), clicking through the visit's GameUi where the old methods clicked through theirs.
 
 /// <summary>One visit's TownChores and the panels it clicks through.</summary>
 internal sealed record TownVisit(TownChores Chores, GameUi Ui);
@@ -50,7 +52,7 @@ internal class ChoresTask(TownTasks town, string name, Func<TownVisit, TownTaskR
 
 /// <summary>Repairs at the town's smith (TownChores.Repair), with what the last failure left.</summary>
 // (Stage 38: the state is the library's RepairService's, Bot.Repairs; these stay as forwarders until stage 69.)
-internal sealed class RepairTask(TownTasks town) : ChoresTask(town, Names.Repair, Do(v => v.Chores.Repair()))
+internal sealed class RepairTask(TownTasks town) : ChoresTask(town, Names.Repair, Do(v => town.Bot.Repairs.Repair(v.Ui)))
 {
     private readonly Bot _bot = town.Bot;
 
@@ -114,8 +116,8 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.LogCarried, Do(v => v.Chores.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do(_ => bot.RecoverQuestItems())),
             new ChoresTask(this, Names.LogMakeableRunewords, Do(_ => bot.Runewords.LogMakeable())),
-            new ChoresTask(this, Names.Identify, Do(v => v.Chores.Identify())),
-            new ChoresTask(this, Names.TakeStashedUpgrades, Do(_ => StashPanel.TakeUpgrades(bot))),
+            new ChoresTask(this, Names.Identify, Do(v => bot.Identifier.Identify(v.Ui))),
+            new ChoresTask(this, Names.TakeStashedUpgrades, Do(_ => bot.Stash.TakeUpgrades())),
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
             new ChoresTask(this, Names.WearOldWeapon, Do(_ => Act3.WearOldWeapon(bot)), _ => Act3.OrbSmashed(bot),
                 "the Compelling Orb is smashed: Khalim's Will is done with", "the Compelling Orb still stands"),
@@ -123,8 +125,8 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.WearUpgrades, Do(v => v.Chores.WearUpgrades())),
             new ChoresTask(this, Names.WearSetGroup, Changes(v => v.Chores.WearSetGroup())),
             new ChoresTask(this, Names.GearMercenary, Do(v => v.Chores.GearMercenary())),
-            new ChoresTask(this, Names.CubeUpgrades, Do(_ => RuneUpgrades.Run(bot))),
-            new ChoresTask(this, Names.StoreTreasures, Do(_ => StashPanel.StoreTreasures(bot))),
+            new ChoresTask(this, Names.CubeUpgrades, Do(_ => bot.CubeUpgrades.Run())),
+            new ChoresTask(this, Names.StoreTreasures, Do(_ => bot.Stash.StoreTreasures())),
             new ChoresTask(this, Names.FreeBeltForHealing, Do(v => v.Chores.FreeBeltForHealing())),
             HireMercenary,
             new ChoresTask(this, Names.RefillBelt, Do(v => InventoryPanel.RefillBelt(bot, v.Ui))),
@@ -137,17 +139,17 @@ internal sealed class TownTasks
             HuntBases,
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
             new ChoresTask(this, Names.MakeRunewords, Changes(_ => bot.Runewords.MakeAll())),
-            new ChoresTask(this, Names.BuyPotions, Do(v => Shop.BuyPotions(bot, v.Ui))),
-            new ChoresTask(this, Names.BuyKeys, Do(v => Shop.BuyKeysAtKeyVendor(bot, v.Ui))),
+            new ChoresTask(this, Names.BuyPotions, Do(v => bot.Restock.BuyPotions(v.Ui))),
+            new ChoresTask(this, Names.BuyKeys, Do(v => bot.Restock.BuyKeysAtKeyVendor(v.Ui))),
             new ChoresTask(this, Names.IdentifyLeftovers, Do(v => v.Chores.IdentifyLeftovers()), v => v.Chores.HasLeftoversToIdentify(),
                 "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
-            new ChoresTask(this, Names.CubeRejuvenations, Do(_ => Shop.CubeRejuvenations(bot))),
+            new ChoresTask(this, Names.CubeRejuvenations, Do(_ => bot.Restock.CubeRejuvenations())),
             new ChoresTask(this, Names.PackInventory, Do(v => v.Chores.PackInventory())),
             new ChoresTask(this, Names.KeepReserve, Do(v => v.Chores.KeepReserve())),
             new ChoresTask(this, Names.RememberGear, Do(_ => bot.Corpses.RememberGear())),
-            new ChoresTask(this, Names.StashGold, Do(v => v.Chores.StashGold())),
+            new ChoresTask(this, Names.StashGold, Do(v => bot.Gold.StashGold(v.Ui))),
             new ChoresTask(this, Names.AnnounceQuickVisit, Do(v => v.Chores.AnnounceQuickVisit())),
-            new ChoresTask(this, Names.RepairBroken, Do(v => v.Chores.Repair()), v => v.Chores.WearsBroken(),
+            new ChoresTask(this, Names.RepairBroken, Do(v => bot.Repairs.Repair(v.Ui)), v => v.Chores.WearsBroken(),
                 "something she wears is broken", "nothing she wears is broken"),
             new ChoresTask(this, Names.ReplaceBroken, Do(v => v.Chores.WearUpgrades()), v => v.Chores.WearsBroken(),
                 "something she wears is still broken: another for the slot", "nothing she wears is broken"),

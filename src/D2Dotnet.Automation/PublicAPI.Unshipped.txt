@@ -2174,7 +2174,6 @@ D2Dotnet.Automation.Town.RepairService.NoRepairUntil.get -> System.DateTime
 D2Dotnet.Automation.Town.RepairService.NoRepairUntil.set -> void
 D2Dotnet.Automation.Town.RepairService.Repair(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> void
 D2Dotnet.Automation.Town.RepairService.RepairService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Town.GoldService! gold, D2Dotnet.Automation.Migration.ILegacyTownServices! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.RepairService!>? logger = null) -> void
-D2Dotnet.Automation.Town.RepairService.Wanted(double lowest, bool broken, int gold, System.DateTime now) -> bool
 D2Dotnet.Automation.Town.RestockService
 D2Dotnet.Automation.Town.RestockService.BuyKeysAtKeyVendor(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> void
 D2Dotnet.Automation.Town.RestockService.BuyPotions(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> void
@@ -2222,3 +2221,4 @@ static D2Dotnet.Automation.Town.ShopService.PotionVendor(D2Dotnet.AreaId town) -
 static D2Dotnet.Automation.Town.ShopService.ScrollVendor(D2Dotnet.AreaId town) -> D2Dotnet.MonsterId
 static D2Dotnet.Automation.Town.ShopService.SmithIn(D2Dotnet.AreaId town) -> D2Dotnet.MonsterId
 static D2Dotnet.Automation.Town.StashService.FreePlace(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! stashed, int width, int height) -> (int X, int Y)?
+static D2Dotnet.Automation.Town.RepairService.Wanted(double lowest, bool broken, int gold, System.DateTime now, System.DateTime noRepairUntil, int failedWithGold) -> bool

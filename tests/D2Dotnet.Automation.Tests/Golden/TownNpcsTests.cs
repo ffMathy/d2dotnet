@@ -152,10 +152,14 @@ public sealed class TownNpcsTests
     public void The_Cains_equal_TownChores_Cains_and_CainOf()
     {
         Assert.Equal(OldCains.Order(), TownNpcs.DeckardCains.Order());
-        Assert.Equal(OldCains.Order(), TestBot.Field<HashSet<MonsterId>>(typeof(TownChores), "Cains").Order());
+        // (Stage 38: the Cains moved with Identify to the library's Town.IdentifyService; TownChores.CainIn forwards to it.)
+        Assert.Equal(OldCains.Order(), TestBot.Field<HashSet<MonsterId>>(typeof(D2Dotnet.Automation.Town.IdentifyService), "Cains").Order());
         foreach (var area in AllAreas)
             foreach (var freed in new[] { false, true })
+            {
                 Assert.Equal(OldCainOf(area, freed), TestBot.Call<MonsterId?>(typeof(TownChores), "CainIn", area, freed));
+                Assert.Equal(OldCainOf(area, freed), D2Dotnet.Automation.Town.IdentifyService.CainIn(area, freed));
+            }
     }
 
     [Fact]

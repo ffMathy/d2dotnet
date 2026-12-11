@@ -58,11 +58,12 @@ public sealed partial class RepairService
 
     /// <summary>
     /// Whether to repair: something worn below half its durability, gold for it, not within the half hour after the smith
-    /// asked nothing (unless something is broken), and more gold than when the smith last did not repair.
+    /// asked nothing (unless something is broken: <paramref name="noRepairUntil"/>), and more gold than when the smith
+    /// last did not repair (<paramref name="failedWithGold"/>).
     /// </summary>
-    public bool Wanted(double lowest, bool broken, int gold, DateTime now) =>
+    public static bool Wanted(double lowest, bool broken, int gold, DateTime now, DateTime noRepairUntil, int failedWithGold) =>
         // (Not again with no more gold than when the smith last did not: the second try of a visit failed the same way.)
-        !(lowest >= 0.5 || gold < 100 || (now < NoRepairUntil && !broken) || gold <= FailedWithGold);
+        !(lowest >= 0.5 || gold < 100 || (now < noRepairUntil && !broken) || gold <= failedWithGold);
 
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
     public void Repair(GameUi ui)
@@ -71,7 +72,7 @@ public sealed partial class RepairService
         var lowest = _legacy.LowestDurability();
         var broken = Equipped().Any(i => i.IsBroken);
         var gold = _reader.ReadInventory().Gold + _reader.ReadInventory().StashGold.Sum();
-        if (!Wanted(lowest, broken, gold, Now()))
+        if (!Wanted(lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold))
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         if (_reader.ReadInventory().Gold < ShopService.RepairReserve)

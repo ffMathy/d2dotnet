@@ -1,0 +1,405 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Tests.Town;
+
+/// <summary>
+/// Stage 38 of docs/architecture.md: the town's services moved into <c>D2Dotnet.Automation.Town</c> (Shop.cs,
+/// StashPanel.cs, TownChores' gold, repair and identify, HoradricCube and RuneUpgrades, verbatim). The decisions they
+/// make without a click are pinned here: what the restock plan wants (the belt's layout by class and the boss ahead, the
+/// spares, the mana missing, the antidotes and thawings, the surplus column, a rejuvenation to make), the gold moved at
+/// the stash and the gold a purchase needs, when a repair is tried, the next rune upgrade and the stash's room, what is
+/// identified and where Cain is, and that the SampleBot's old members forward to the moved ones with the same numbers.
+/// </summary>
+public sealed class TownServicesTests
+{
+    // ---- ProfileRestockPlan ----
+
+    [Theory]
+    [InlineData(CharacterClass.Sorceress, "Healing Healing Mana Mana")]
+    [InlineData(CharacterClass.Necromancer, "Healing Healing Mana Mana")]
+    [InlineData(CharacterClass.Warlock, "Healing Healing Mana Mana")]
+    [InlineData(CharacterClass.Paladin, "Healing Healing Healing Mana")]
+    [InlineData(CharacterClass.Barbarian, "Healing Healing Healing Mana")]
+    public void The_belt_gives_a_caster_two_mana_columns_and_the_others_one(CharacterClass characterClass, string layout)
+    {
+        var (plan, _, _) = Plan(characterClass, AreaId.KurastDocks);
+        Assert.Equal(layout, string.Join(" ", plan.BeltLayout()));
+        Assert.Equal(characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock, plan.UsesMana(characterClass));
+    }
+
+    [Fact]
+    public void Andariel_ahead_gives_the_last_column_to_antidotes_and_four_of_them()
+    {
+        var (plan, _, _) = Plan(CharacterClass.Sorceress, AreaId.RogueEncampment);
+        Assert.Equal(4, plan.Antidotes());
+        Assert.Equal(0, plan.Thawings());
+        Assert.Equal("Healing Healing Mana Antidote", string.Join(" ", plan.BeltLayout()));
+    }
+
+    [Fact]
+    public void Andariel_dead_is_two_antidotes_and_the_class_s_layout()
+    {
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.RogueEncampment);
+        game.Quests[QuestId.Act1SistersToTheSlaughter] = QuestStatus.UpdateQuestLogCompleted;
+        Assert.Equal(2, plan.Antidotes());
+        Assert.Equal("Healing Healing Mana Mana", string.Join(" ", plan.BeltLayout()));
+    }
+
+    [Fact]
+    public void Duriel_next_gives_the_last_column_to_thawings_and_four_of_them()
+    {
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.LutGholein);
+        game.Quests[QuestId.Act2RadamentsLair] = QuestStatus.UpdateQuestLogCompleted;
+        // (Not before the Summoner is done: carried for all of Act 2 they took a column and four cells.)
+        Assert.Equal(0, plan.Thawings());
+        game.Quests[QuestId.Act2TheSummoner] = QuestStatus.UpdateQuestLogCompleted;
+        Assert.Equal(4, plan.Thawings());
+        Assert.Equal("Healing Healing Mana Thawing", string.Join(" ", plan.BeltLayout()));
+    }
+
+    [Fact]
+    public void The_potions_wanted_are_the_belt_s_free_slots_and_the_spares_the_loot_room_leaves()
+    {
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        game.Inventory = new Inventory
+        {
+            Belt = new Belt { Equipped = ItemId.Belt, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] },
+            Items = [Carried(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0, 0)],
+        };
+        // A belt of 3 rows (12 slots) with one potion; 39 cells free, 6 of the loot room kept: 5 spares (6 less the one carried).
+        Assert.Equal((11, 5), plan.PotionsWanted());
+    }
+
+    [Fact]
+    public void No_spares_when_the_inventory_is_short_of_the_loot_room()
+    {
+        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        // 36 cells taken of 40: 4 free, less half the loot room (6), leaves none.
+        game.Inventory = new Inventory { Items = Enumerable.Range(0, 36).Select(i => Carried(ItemId.Key, "key", i % 10, i / 10)).ToList() };
+        Assert.Equal(0, plan.PotionsWanted().Spare);
+    }
+
+    [Fact]
+    public void A_caster_short_of_mana_potions_with_gold_has_mana_missing()
+    {
+        var (plan, game, legacy) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        game.Inventory = new Inventory { Gold = 400, StashGold = [100, 0, 0, 0] };
+        Assert.True(plan.ManaMissing());
+        legacy.NoPotions = true;
+        Assert.False(plan.ManaMissing());
+        legacy.NoPotions = false;
+        game.Inventory = new Inventory { Gold = 499 };
+        Assert.False(plan.ManaMissing());
+        game.Inventory = new Inventory
+        {
+            Gold = 5000,
+            Items = Enumerable.Range(0, ProfileRestockPlan.SpareMana).Select(i => Carried(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, i % 10, i / 10)).ToList(),
+        };
+        Assert.False(plan.ManaMissing());
+        var (paladin, paladinGame, _) = Plan(CharacterClass.Paladin, AreaId.KurastDocks);
+        paladinGame.Inventory = new Inventory { Gold = 5000 };
+        Assert.False(paladin.ManaMissing());
+    }
+
+    [Fact]
+    public void A_column_of_healing_beyond_the_layout_is_the_surplus_the_shortest_first()
+    {
+        var (plan, _, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        // Healing in all four columns (the layout plans two): the shortest column's bottom potion.
+        var belt = new Belt
+        {
+            Equipped = ItemId.Belt,
+            Items =
+            [
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0), InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 4),
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1), InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 5),
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 2),
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 3), InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 7),
+            ],
+        };
+        Assert.Equal(2, plan.Surplus(belt, PotionType.Healing)!.Position.X);
+        Assert.Null(plan.Surplus(belt, PotionType.Mana));
+        var planned = new Belt { Equipped = ItemId.Belt, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] };
+        Assert.Null(plan.Surplus(planned, PotionType.Healing));
+    }
+
+    [Fact]
+    public void A_rejuvenation_is_wanted_with_the_cube_a_gem_and_room()
+    {
+        var (plan, game, legacy) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        game.Inventory = new Inventory { Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0)] };
+        Assert.False(plan.WantsCubeRejuvenation());
+        legacy.Carried.Add(ItemId.HoradricCube);
+        Assert.True(plan.WantsCubeRejuvenation());
+        game.Inventory = new Inventory
+        {
+            Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0), .. Enumerable.Range(0, 3).Select(i => Carried(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 1 + i, 0))],
+        };
+        Assert.Equal(3, plan.RejuvenationsCarried());
+        Assert.False(plan.WantsCubeRejuvenation());
+        game.Inventory = new Inventory { Items = [Carried(ItemId.Key, "key", 0, 0)] };
+        Assert.False(plan.WantsCubeRejuvenation());
+    }
+
+    [Fact]
+    public void The_plan_s_numbers_are_the_old_shop_s()
+    {
+        IRestockPlan plan = Plan(CharacterClass.Sorceress, AreaId.KurastDocks).Plan;
+        Assert.Equal((6, 14, 4, 6, 3), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
+        Assert.Equal((6, 14, 4, 6, 3, 3000, 12), (Shop.SpareHealing, Shop.SpareMana, Shop.MinimumSpareMana, Shop.MinKeys, Shop.Rejuvenations,
+            Shop.RepairReserve, Shop.LootRoom));
+        Assert.Equal(12_000, TownChores.CarryFloat);
+        Assert.Equal((2, 12), (RuneUpgrades.Reserve, RuneUpgrades.FullBelow));
+    }
+
+    // ---- GoldService ----
+
+    [Theory]
+    [InlineData(5_000, 100_000, -7_000)]
+    [InlineData(5_000, 3_000, -3_000)]
+    [InlineData(5_000, 0, 0)]
+    [InlineData(12_000, 50_000, 0)]
+    [InlineData(20_000, 0, 8_000)]
+    public void At_the_stash_the_gold_over_the_float_goes_in_and_what_she_lacks_comes_out(int carried, int stashed, int movement) =>
+        Assert.Equal(movement, GoldService.Movement(carried, stashed));
+
+    [Theory]
+    [InlineData(0, false, false, 1.0, 0)]
+    [InlineData(10, false, false, 1.0, 1_000 + 3_000)]
+    [InlineData(0, true, false, 1.0, 14 * 300 + 3_000)]
+    [InlineData(0, false, true, 1.0, 500 + 3_000)]
+    [InlineData(0, false, false, 0.4, 3_000 + 3_000)]
+    public void A_purchase_needs_its_cost_and_the_repair_reserve(int potions, bool mana, bool tomes, double durability, int needed) =>
+        Assert.Equal(needed, GoldService.NeededForPurchases(potions, mana, tomes, durability, ProfileRestockPlan.SpareMana));
+
+    // ---- RepairService ----
+
+    [Theory]
+    [InlineData(0.4, false, 5_000, 0, -1, true)]
+    [InlineData(0.5, false, 5_000, 0, -1, false)]
+    [InlineData(0.4, false, 99, 0, -1, false)]
+    [InlineData(0.4, false, 5_000, 10, -1, false)]
+    [InlineData(0.4, true, 5_000, 10, -1, true)]
+    [InlineData(0.4, false, 5_000, 0, 5_000, false)]
+    [InlineData(0.4, false, 5_001, 0, 5_000, true)]
+    public void A_repair_is_tried_below_half_with_gold_not_locked_and_more_gold_than_at_the_last_failure(double lowest, bool broken, int gold,
+        int lockedMinutes, int failedWithGold, bool wanted)
+    {
+        var now = new DateTime(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(wanted, RepairService.Wanted(lowest, broken, gold, now, now.AddMinutes(lockedMinutes), failedWithGold));
+    }
+
+    // ---- CubeUpgrades ----
+
+    [Fact]
+    public void The_next_upgrade_keeps_the_reserve_and_skips_what_could_not_be_had()
+    {
+        var owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 5, [ItemId.ThulRune] = 5, [ItemId.ChippedTopaz] = 1, [ItemId.ChippedRuby] = 5 };
+        Assert.Equal(new CubeUpgrade(ItemId.TalRune, null, ItemId.RalRune), CubeUpgrades.Next(owned));
+        Assert.Equal(RuneUpgrades.Next(owned), CubeUpgrades.Next(owned));
+        Assert.Equal(new CubeUpgrade(ItemId.ThulRune, ItemId.ChippedTopaz, ItemId.AmnRune),
+            CubeUpgrades.Next(owned, new HashSet<CubeUpgrade> { CubeUpgrades.Next(owned)! }));
+        owned[ItemId.TalRune] = 4;
+        owned[ItemId.ThulRune] = 4;
+        owned[ItemId.ChippedRuby] = 4;
+        Assert.Null(CubeUpgrades.Next(owned));
+    }
+
+    [Fact]
+    public void The_stash_s_free_cells_count_the_personal_tab_only()
+    {
+        var items = new[]
+        {
+            Stashed(ItemId.Cap, "helm", 2, 2, ItemLocation.Stash), Stashed(ItemId.ElRune, "rune", 1, 1, ItemLocation.Stash),
+            Stashed(ItemId.TalRune, "rune", 1, 1, ItemLocation.StackedStash), Stashed(ItemId.Key, "key", 1, 1, ItemLocation.Inventory),
+        };
+        Assert.Equal(95, CubeUpgrades.StashFreeCells(items));
+        Assert.Equal(RuneUpgrades.StashFreeCells(items), CubeUpgrades.StashFreeCells(items));
+    }
+
+    // ---- StashService ----
+
+    [Fact]
+    public void The_stash_s_free_place_is_the_first_by_column_of_its_10_by_10_grid()
+    {
+        Assert.Equal((0, 0), StashService.FreePlace([], 2, 3));
+        var full = Enumerable.Range(0, 10).Select(x => Stashed(ItemId.Cap, "helm", 1, 10, ItemLocation.Stash) with { Position = new Point(x, 0) }).ToList();
+        Assert.Null(StashService.FreePlace(full, 1, 1));
+        Assert.Equal(StashPanel.FreePlace(full.Take(3).ToList(), 2, 2), StashService.FreePlace(full.Take(3).ToList(), 2, 2));
+    }
+
+    // ---- IdentifyService ----
+
+    [Fact]
+    public void Magic_rare_set_and_unique_items_not_identified_are_identified()
+    {
+        var items = new[]
+        {
+            new Item { Id = new UnitId(1), Class = ItemId.Cap, Quality = ItemQuality.Magic },
+            new Item { Id = new UnitId(2), Class = ItemId.Cap, Quality = ItemQuality.Rare, IsIdentified = true },
+            new Item { Id = new UnitId(3), Class = ItemId.Cap, Quality = ItemQuality.Normal },
+            new Item { Id = new UnitId(4), Class = ItemId.Cap, Quality = ItemQuality.Unique },
+            new Item { Id = new UnitId(5), Class = ItemId.Cap, Quality = ItemQuality.Set },
+        };
+        Assert.Equal([1u, 4u, 5u], IdentifyService.Unknown(items).Select(i => i.Id.Value));
+    }
+
+    [Fact]
+    public void Cain_is_in_every_town_and_in_the_Rogue_Encampment_once_freed()
+    {
+        Assert.Null(IdentifyService.CainIn(AreaId.RogueEncampment, cainFreed: false));
+        Assert.Equal(TownNpcs.Of(AreaId.RogueEncampment)?.Cain, IdentifyService.CainIn(AreaId.RogueEncampment, cainFreed: true));
+        Assert.Equal(TownNpcs.Of(AreaId.LutGholein)?.Cain, IdentifyService.CainIn(AreaId.LutGholein, cainFreed: false));
+    }
+
+    // ---- ShopService ----
+
+    [Fact]
+    public void The_sellers_are_the_town_s_and_the_old_shop_forwards_to_them()
+    {
+        foreach (var town in new[] { AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath, AreaId.BloodMoor })
+        {
+            Assert.Equal(Shop.PotionVendor(town), ShopService.PotionVendor(town));
+            Assert.Equal(Shop.ScrollVendor(town), ShopService.ScrollVendor(town));
+            Assert.Equal(Shop.KeyVendor(town), ShopService.KeyVendor(town));
+            Assert.Equal(TownNpcs.Of(town)?.Smith ?? MonsterId.Larzuk, ShopService.SmithIn(town));
+        }
+
+        Assert.Equal(MonsterId.Akara, ShopService.PotionVendor(AreaId.BloodMoor));
+        Assert.Equal(MonsterId.Hratli, ShopService.KeyVendor(AreaId.KurastDocks));
+    }
+
+    // ---- The seams ----
+
+    [Fact]
+    public void The_bot_lends_the_services_what_has_not_moved_yet()
+    {
+        Assert.True(typeof(ILegacyTownServices).IsAssignableFrom(typeof(Bot)));
+        Assert.True(typeof(ILegacyItems).IsAssignableFrom(typeof(Bot)));
+    }
+
+    // ---- Fixture ----
+
+    private static (ProfileRestockPlan Plan, TownGame Game, TownLegacy Legacy) Plan(CharacterClass characterClass, AreaId town)
+    {
+        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Her" } };
+        var legacy = new TownLegacy(game) { Town = town };
+        return (new ProfileRestockPlan(game.Reader, legacy), game, legacy);
+    }
+
+    private static ItemInfo Info(ItemId id, string type, int width, int height) => new(id, ItemKind.Misc, id.ToString(), "", "", "", "", "", type, width, height, 0, 0);
+
+    private static Item InBelt(ItemId id, string type, int slot) =>
+        new() { Id = new UnitId(2000 + (uint)slot), Class = id, Info = Info(id, type, 1, 1), Location = ItemLocation.Belt, Position = new Point(slot, slot / 4) };
+
+    private static Item Carried(ItemId id, string type, int x, int y) =>
+        new() { Id = new UnitId(3000 + (uint)(y * 10 + x)), Class = id, Info = Info(id, type, 1, 1), Location = ItemLocation.Inventory, Position = new Point(x, y) };
+
+    private static Item Stashed(ItemId id, string type, int width, int height, ItemLocation location) =>
+        new() { Id = new UnitId(4000 + (uint)id), Class = id, Info = Info(id, type, width, height), Location = location };
+
+    /// <summary>A game of settable parts: the player, the inventory and the quests.</summary>
+    private sealed class TownGame : IGameReadSource
+    {
+        public MainPlayer? Player { get; set; }
+
+        public Inventory Inventory { get; set; } = new();
+
+        public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
+
+        public GameReader Reader { get; }
+
+        public TownGame() =>
+            Reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
+
+        public T Read<T>(string read) => (T)(read switch
+        {
+            "MainPlayer" => Player,
+            "Inventory" => Inventory,
+            "Quests" => (object)new Dictionary<QuestId, QuestStatus>(Quests),
+            "Monsters" => new List<Monster>(),
+            "IsInGame" or "PlayerInWorld" => Player is not null,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+
+        private sealed class NoFiles : IGameFileProvider
+        {
+            public bool Exists(string path) => false;
+
+            public byte[]? ReadFile(string path) => null;
+
+            public IEnumerable<string> EnumerateFiles(string directory) => [];
+        }
+
+        private sealed class NoMemory : IProcessMemory
+        {
+            public uint ProcessId => 0;
+
+            public nuint ModuleBaseAddress => 0;
+
+            public uint ModuleSize => 0;
+
+            public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    /// <summary>The town services' seam over the fake game: the player and town, what she carries, the calls kept.</summary>
+    private sealed class TownLegacy(TownGame game) : ILegacyTownServices
+    {
+        public List<string> Calls { get; } = [];
+
+        public HashSet<ItemId> Carried { get; } = [];
+
+        public AreaId Town { get; set; } = AreaId.RogueEncampment;
+
+        public bool NoPotions { get; set; }
+
+        public MainPlayer Player() => game.Player!;
+
+        public bool HasItem(ItemId item) => Carried.Contains(item);
+
+        public int KeysCarried() => 0;
+
+        public int TownPortals() => 0;
+
+        public void CloseDialog() => Calls.Add("close dialog");
+
+        public void ClosePanels() => Calls.Add("close panels");
+
+        public void StowCursorAndClosePanels(GameUi ui) => Calls.Add("stow and close");
+
+        public void ClearCursor() => Calls.Add("clear cursor");
+
+        public bool UseObject(ObjectId objectClass, Func<bool> until)
+        {
+            Calls.Add($"use {objectClass}");
+            return false;
+        }
+
+        public void MakeRoomFor(int width, int height, bool dropKept) => Calls.Add($"room {width}x{height}");
+
+        public void PickUpNearby(int range) => Calls.Add($"pick up {range}");
+
+        public void IgnoreItem(UnitId id) => Calls.Add($"ignore {id}");
+
+        public double LowestDurability() => 1;
+
+        public bool MercenaryDead() => false;
+
+        public int SellLootToSmith(GameUi ui) => 0;
+
+        public void Failure(string message) => Calls.Add($"failure: {message}");
+
+        public void Proof(string moment) => Calls.Add($"proof: {moment}");
+    }
+}
