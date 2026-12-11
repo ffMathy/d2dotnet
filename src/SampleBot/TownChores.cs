@@ -1221,24 +1221,37 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     private static DateTime _noHireUntil = DateTime.MinValue;
 
-    // The gold she had (carried and stashed) when the mercenary was last not resurrected; -1 after one was.
-    private static int _resurrectFailedWithGold = -1;
+    // This visit's HireMercenary left her without a mercenary for want of gold (too little for any, or the resurrection
+    // not paid for): the visit's sale may bring it.
+    private bool _mercenaryWantsGold;
 
     /// <summary>
-    /// A resurrection the gold did not reach, tried again once the sale brought more than she had then: the mercenary
+    /// Whether her mercenary is dead (null: not known yet), for the rows of a hireling's menu (Resurrect above Hire):
+    /// set when he dies, when one is seen alive, when a resurrection fails or succeeds, and when the hireling's list
+    /// opens on the Resurrect row's place (none dead).
+    /// </summary>
+    public static bool? MercenaryDead { get; set; }
+
+    /// <summary>
+    /// A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost: the mercenary
     /// is seen to before the sale, which is where her gold comes from (run2612: "Could not resurrect the mercenary at
     /// Kashya (gold 9513)", then 35,846 gold from the sale at Charsi 14 s later, and the ten minutes of no hiring after
-    /// the failure ahead of her). The ten minutes are for a try that would fail the same way; with more gold, it is a
-    /// new one.
+    /// the failure ahead of her). Measured against the resurrection's top price (<see cref="ResurrectionCostAtMost"/>,
+    /// above any hire's), not against the gold at the failure: any gain over that sent her back for a try that failed
+    /// the same way. Both of this visit's ways of going without for want of gold (too little for any; the resurrection
+    /// not paid for), and only this visit's.
     /// </summary>
     private void HireWithSaleGold()
     {
-        var inventory = bot.Reader.ReadInventory();
-        if (_resurrectFailedWithGold < 0 || inventory.Gold + inventory.StashGold.Sum() <= _resurrectFailedWithGold || Hired())
+        if (!_mercenaryWantsGold)
+            return;
+        _mercenaryWantsGold = false;
+        if (Shop.Purse(bot) < ResurrectionCostAtMost() || Hired())
             return;
         _noHireUntil = DateTime.MinValue;
         HireMercenary();
     }
+
     private const int VkUp = 0x26;
 
     /// <summary>The kind of mercenary a class takes, kept all game long.</summary>
@@ -1322,6 +1335,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
         // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
         var hired = HiredSettled();
+        _mercenaryWantsGold = false;
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
         // Never one who wears gear: a new one comes bare, and his armour, helm and polearm were bought again each time
@@ -1331,6 +1345,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (!hired && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
+            _mercenaryWantsGold = true;
             GoldFarmQuest.Request("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
             return;
         }
@@ -1368,7 +1383,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                     Wait(() => bot.Reader.ReadInventory().Gold != before, 1);
                     var paid = before - bot.Reader.ReadInventory().Gold;
                     (_rightKind, _besideSince) = (null, DateTime.MaxValue);
-                    _resurrectFailedWithGold = -1;
+                    MercenaryDead = false;
                     Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
                     bot.Proof("resurrected the mercenary");
                     return;
@@ -1376,10 +1391,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
                 var noneDead = ListOpen();
                 bot.CloseDialog();
+                if (noneDead)
+                    MercenaryDead = false;
                 if (!noneDead)
                 {
                     var purse = bot.Reader.ReadInventory();
-                    _resurrectFailedWithGold = purse.Gold + purse.StashGold.Sum();
+                    (MercenaryDead, _mercenaryWantsGold) = (true, true);
                     bot.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
                     // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
                     GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
@@ -1417,6 +1434,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             if (Hired())
             {
                 _nextEntry = entry + 1;
+                MercenaryDead = false;
                 (_rightKind, _besideSince) = (null, DateTime.MaxValue);
                 Bot.Log($"Hired a mercenary at Greiz (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
                 bot.Proof("hired a mercenary");
@@ -1447,6 +1465,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Thread.Sleep(250);
         }
 
+        MercenaryDead = false;
         return true;
     }
 
@@ -1497,6 +1516,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         bot.CloseDialog();
         if (Hired())
         {
+            MercenaryDead = false;
             Bot.Log($"Hired a mercenary at {at} (Greiz not reached yet).");
             bot.Proof("hired a mercenary");
         }
