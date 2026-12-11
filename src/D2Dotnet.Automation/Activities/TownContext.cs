@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Town;
+
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 37 of docs/architecture.md: one visit's context (section 5.4), the state the visit keeps between visits
@@ -42,23 +44,7 @@ public sealed class TownContext
 /// <remarks>
 /// TownChores' statics <c>_rightKind</c>, <c>_besideSince</c>, <c>_nextEntry</c> and <c>MercenaryDead</c>, moved at
 /// stage 37. They lived as long as the process; one instance a bot keeps that (section 8.3 makes it game-scoped once the
-/// game scope exists, stage 40, a behaviour change of its own).
+/// game scope exists, stage 40, a behaviour change of its own). Stage 39: the members are the L3 Town.MercenaryState's,
+/// which the MercenaryService keeps; this is one, so the routine and the service share it.
 /// </remarks>
-public sealed class TownVisitState
-{
-    /// <summary>What the field showed of the mercenary's kind (null: not looked at yet since he was hired or brought back).</summary>
-    public bool? RightMercenaryKind { get; set; }
-
-    /// <summary>Since when the mercenary stands beside her (<see cref="DateTime.MaxValue"/>: not beside her).</summary>
-    public DateTime MercenaryBesideSince { get; set; } = DateTime.MaxValue;
-
-    /// <summary>The next entry of Greiz's list to hire when the kind was wrong, and how many were tried (at most four).</summary>
-    public int NextHireEntry { get; set; }
-
-    /// <summary>
-    /// Whether her mercenary is dead (null: not known yet), for the rows of a hireling's menu (Resurrect above Hire):
-    /// set when he dies, when one is seen alive, when a resurrection fails or succeeds, and when the hireling's list
-    /// opens on the Resurrect row's place (none dead).
-    /// </summary>
-    public bool? MercenaryDead { get; set; }
-}
+public sealed class TownVisitState : MercenaryState;

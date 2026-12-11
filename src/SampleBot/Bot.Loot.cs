@@ -61,13 +61,13 @@ internal sealed partial class Bot
         var player = Player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var grid = ItemGrid.Inventory(inventory.Items);
-        bool Droppable(Item i) => !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion) && !Items.IsGoodCharm(i, player);
+        bool Droppable(Item i) => !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion) && !Selling.IsGoodCharm(i, player);
         ((int X, int Y) Cell, Item Out)? best = null;
         foreach (var (x, y) in grid.Positions(width, height))
         {
             var under = grid.Covering(x, y, width, height);
             if (under is [var only] && Droppable(only)
-                && (best is null || (Items.IsToSell(only, player, equipped) && !Items.IsToSell(best.Value.Out, player, equipped))))
+                && (best is null || (Selling.IsToSell(only, player, equipped) && !Selling.IsToSell(best.Value.Out, player, equipped))))
                 best = ((x, y), only);
         }
 
@@ -101,9 +101,9 @@ internal sealed partial class Bot
                 : i.IsRuneword || (!dropKept && ItemRules.IsKept(i)) ? null
                 : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
                 : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
-                : Items.IsGoodCharm(i, player) ? 25
+                : Selling.IsGoodCharm(i, player) ? 25
                 : ItemRules.IsKept(i) ? 30
-                : Items.IsToSell(i, player, equipped) ? 1
+                : Selling.IsToSell(i, player, equipped) ? 1
                 : keepPotions && i.IsPotion ? null
                 : i.IsRejuvenationPotion ? 20
                 : i.IsPotion ? 3 : 2;

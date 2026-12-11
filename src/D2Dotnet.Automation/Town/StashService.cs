@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -13,8 +14,8 @@ namespace D2Dotnet.Automation.Town;
 // Stage 38 of docs/architecture.md: the SampleBot's StashPanel.cs, what goes in the stash and what comes out
 // (TakeUpgrades, Take, StoreTreasures, StoreStacked, Open, FreePlace, SwapOutWorse and the treasures to sell), moved
 // verbatim with its comments. The panel's geometry, tabs and slots are the library's Steps.Panels.StashPanel (stage 21);
-// what an item is worth and to whom is still the SampleBot's ItemRules (ILegacyItems, until stage 39's GearEvaluator and
-// IStashPolicy). The statics _summarized and ToSell are this service's state (one bot, one service: as long-lived).
+// what an item is worth and to whom is the stash policy (Items.IStashPolicy, stage 39: the seam ILegacyItems before, over
+// the SampleBot's ItemRules). The statics _summarized and ToSell are this service's state (one bot, one service: as long-lived).
 
 /// <summary>
 /// The stash: unique and set items of no use now kept in the personal tab (never sold or dropped), runes and gems on
@@ -28,7 +29,7 @@ public sealed partial class StashService
     private readonly InventoryPanel _inventory;
     private readonly GameUi _ui;
     private readonly ILegacyTownServices _legacy;
-    private readonly ILegacyItems _items;
+    private readonly IStashPolicy _items;
     private readonly ILogger _logger;
     private bool _summarized;
 
@@ -39,10 +40,10 @@ public sealed partial class StashService
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="ui">The panels' clicks (the bot's own).</param>
     /// <param name="legacy">What is still the SampleBot's (the player, the object click, the panels, the cursor, the diagnostics).</param>
-    /// <param name="items">What an item is worth and to whom (the SampleBot's item rules).</param>
+    /// <param name="items">What an item is worth and to whom (the stash policy over the gear rules).</param>
     /// <param name="logger">The log lines.</param>
     public StashService(GameReader reader, IGameClock clock, LibraryStashPanel panel, InventoryPanel inventory, GameUi ui,
-        ILegacyTownServices legacy, ILegacyItems items, ILogger<StashService>? logger = null)
+        ILegacyTownServices legacy, IStashPolicy items, ILogger<StashService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);

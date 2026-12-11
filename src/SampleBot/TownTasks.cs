@@ -13,6 +13,8 @@ using static ChoresTask;
 // the caller gave, as the six callers of new TownChores(...).Run() did; the tasks reach it through Current.
 // Stage 38: the tasks of the town's services call them (Bot.Shops, Restock, Stash, Gold, Repairs, Identifier, Cube and
 // CubeUpgrades, the library's Town), clicking through the visit's GameUi where the old methods clicked through theirs.
+// Stage 39: the runewords are made by the library's RunewordCrafter (Bot.RunewordCrafter); the HireMercenary,
+// InspectShops and HuntBases tasks' state is the MercenaryService's and the BaseHunter's (the tasks forward to it).
 
 /// <summary>One visit's TownChores and the panels it clicks through.</summary>
 internal sealed record TownVisit(TownChores Chores, GameUi Ui);
@@ -76,24 +78,45 @@ internal sealed class RepairTask(TownTasks town) : ChoresTask(town, Names.Repair
 }
 
 /// <summary>The mercenary hired, or brought back (TownChores.HireMercenary), with when a failed hire is tried again.</summary>
+// (Stage 39: the state is the library's MercenaryService's, Bot.Mercenaries; a forwarder until stage 69.)
 internal sealed class HireMercenaryTask(TownTasks town) : ChoresTask(town, Names.HireMercenary, Do(v => v.Chores.HireMercenary()))
 {
+    private readonly Bot _bot = town.Bot;
+
     /// <summary>No hire tried before this (after one failed).</summary>
-    public DateTime NoHireUntil { get; set; } = DateTime.MinValue;
+    public DateTime NoHireUntil
+    {
+        get => _bot.Mercenaries.NoHireUntil;
+        set => _bot.Mercenaries.NoHireUntil = value;
+    }
 }
 
 /// <summary>The shops looked over for something better to wear (TownChores.InspectShops), once a game.</summary>
+// (Stage 39: the state is the library's BaseHunter's, Bot.BaseHunter; a forwarder until stage 69.)
 internal sealed class InspectShopsTask(TownTasks town) : ChoresTask(town, Names.InspectShops, Changes(v => v.Chores.InspectShops()))
 {
+    private readonly Bot _bot = town.Bot;
+
     /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
-    public uint? LookedOverIn { get; set; }
+    public uint? LookedOverIn
+    {
+        get => _bot.BaseHunter.LookedOverIn;
+        set => _bot.BaseHunter.LookedOverIn = value;
+    }
 }
 
 /// <summary>Every reached town's shops looked over for a runeword's base (TownChores.HuntBases), every 30 minutes.</summary>
+// (Stage 39: the state is the library's BaseHunter's, Bot.BaseHunter; a forwarder until stage 69.)
 internal sealed class HuntBasesTask(TownTasks town) : ChoresTask(town, Names.HuntBases, Changes(v => v.Chores.HuntBases()))
 {
+    private readonly Bot _bot = town.Bot;
+
     /// <summary>No hunt before this.</summary>
-    public DateTime NextHunt { get; set; } = DateTime.MinValue;
+    public DateTime NextHunt
+    {
+        get => _bot.BaseHunter.NextHunt;
+        set => _bot.BaseHunter.NextHunt = value;
+    }
 }
 
 /// <summary>The bot's town tasks and its <see cref="TownRoutine"/>; a visit is made through <see cref="Visit"/>.</summary>
@@ -138,7 +161,7 @@ internal sealed class TownTasks
             InspectShops,
             HuntBases,
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
-            new ChoresTask(this, Names.MakeRunewords, Changes(_ => bot.Runewords.MakeAll())),
+            new ChoresTask(this, Names.MakeRunewords, Changes(_ => bot.RunewordCrafter.MakeAll())),
             new ChoresTask(this, Names.BuyPotions, Do(v => bot.Restock.BuyPotions(v.Ui))),
             new ChoresTask(this, Names.BuyKeys, Do(v => bot.Restock.BuyKeysAtKeyVendor(v.Ui))),
             new ChoresTask(this, Names.IdentifyLeftovers, Do(v => v.Chores.IdentifyLeftovers()), v => v.Chores.HasLeftoversToIdentify(),

@@ -14,7 +14,7 @@ using D2Dotnet.Game;
 /// (860, 232, 196x392), rings (344, 770) and (718, 770) (98x98), belt (483, 769, 196x98), feet (859, 672, 196x196),
 /// gloves (107, 672, 196x196). A shop's goods (vendorpanellayouthd, a left panel) are from (91, 233).
 /// </remarks>
-internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
+internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.GearEvaluator rules)
 {
     private const int GridX = 93, GridY = 897, Cell = 98, Columns = 10, Rows = 4;
 
@@ -402,156 +402,30 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         return bought;
     }
 
-    // (Stage 37: the game the shops were last looked over in is the InspectShops task's state, InspectShopsTask.LookedOverIn.)
+    // Stage 39 of docs/architecture.md: the look over the shops and the hunt for runeword bases are the library's
+    // Items.BaseHunter (Bot.BaseHunter), with the tasks' state (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt);
+    // these stay as one-line forwarders until stage 69.
+
+    /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
+    public const int InspectFromGold = D2Dotnet.Automation.Items.BaseHunter.InspectFromGold;
 
     /// <summary>
-    /// With 10,000 gold or more (at most every ten minutes): the smith's and the potion seller's goods (staves, wands
-    /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
-    /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
+    /// With 10,000 gold or more (once a game): the town's shops looked over for what she or the mercenary would wear
+    /// instead of theirs, clearly better, and for runeword bases. True when bought.
     /// </summary>
-    /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
-    public const int InspectFromGold = 10_000;
-
-    public bool InspectShops(bool now = false)
-    {
-        var inventory = bot.Reader.ReadInventory();
-        // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
-        // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
-        // takes a minute or more.
-        if ((!now && bot.TownTasks.InspectShops.LookedOverIn == bot.Act.Seed) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
-            return false;
-        bot.TownTasks.InspectShops.LookedOverIn = bot.Act.Seed;
-        // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
-        // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
-        // mercenary took 106,496 of 157,000, and he died the same hour.)
-        var purseBefore = Shop.Purse(bot);
-        var budget = ShopBudget(purseBefore);
-        bool BudgetLeft() => purseBefore - Shop.Purse(bot) < budget;
-        Bot.Log($"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
-        var bought = false;
-        foreach (var vendor in GearVendors())
-        {
-            var open = vendor == Shop.PotionVendor(bot.Town) ? Shop.OpenPotionShop(bot, ui, vendor) : Shop.OpenTrade(bot, vendor);
-            if (!open)
-                continue;
-            try
-            {
-                Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops");
-                var goods = Shop.AllGoods(bot, ui);
-                var player = bot.Player();
-                var equipped = Equipped();
-                var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-                var wears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-                // What the worn set gains with it (resistances counted up to the cap over the whole set, skills only the
-                // build's), clearly: 8 or more, about 8 life's worth. The best for each slot.
-                var forHer = goods.Where(g => rules.IsUpgrade(g, player, equipped, margin: ShopGain))
-                    .GroupBy(g => rules.SlotOf(g)).Select(s => s.MaxBy(g => rules.Gain(g, player, equipped) ?? 0)!)
-                    .OrderByDescending(g => rules.Gain(g, player, equipped) ?? 0).ToList();
-                // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
-                // at each visit, 11,500 gold in 40 minutes.)
-                double HisWorn(Slot slot) => wears.Where(w => mercenary is not null && rules.MercenarySlotOf(w, mercenary.Class) == slot)
-                    .Select(w => rules.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Min();
-                var forMercenary = mercenary is null
-                    ? []
-                    : goods.Where(g => rules.IsMercenaryUpgrade(g, mercenary, wears)
-                                       && !_refusedKinds.Contains((g.Class, mercenary.GetStat(StatId.Level) ?? 0))
-                                       && (rules.MercenaryScore(g) ?? 0) >= HisWorn(rules.MercenarySlotOf(g, mercenary.Class)) + 5)
-                        .GroupBy(g => rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => rules.MercenaryScore(g) ?? 0)!);
-                // A base for the best runeword her runes make, unless one as good is carried already.
-                var carriedPlan = bot.Runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0))
-                    .Max(p => (double?)p.Gain) ?? 0;
-                var basePlan = bot.Runewords.BestFor(goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && Runewords.Sockets(g) is > 0))
-                    .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
-                if (basePlan is not null)
-                {
-                    Runewords.RememberSockets(basePlan.Base);
-                    if (BudgetLeft() && Shop.Purse(bot) >= Shop.RepairReserve * 2
-                        && Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
-                        && Shop.BuyThis(bot, ui, basePlan.Base))
-                    {
-                        bought = true;
-                        Bot.Log($"From {vendor}'s shop: a base for {basePlan}.");
-                    }
-                }
-
-                foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
-                {
-                    if (!BudgetLeft() || Shop.Purse(bot) < Shop.RepairReserve * 2
-                        || !Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
-                        break;
-                    if (Shop.BuyThis(bot, ui, item))
-                    {
-                        bought = true;
-                        Bot.Log(forHer.Contains(item)
-                            ? $"From {vendor}'s shop: {item.Quality} {item.Class} for her (the set {rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)})."
-                            : $"From {vendor}'s shop: {item.Quality} {item.Class} for the mercenary (score {rules.MercenaryScore(item):F0}: {Describe(item)}).");
-                    }
-                }
-            }
-            finally
-            {
-                bot.CloseDialog();
-            }
-        }
-
-        if (bought)
-            bot.Proof("bought from the shops");
-
-        return bought;
-    }
+    public bool InspectShops(bool now = false) => bot.BaseHunter.InspectShops(ui, now);
 
     /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
-    public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
+    public static int ShopBudget(int totalGold) => D2Dotnet.Automation.Items.BaseHunter.ShopBudget(totalGold);
 
     /// <summary>What the worn set must gain from an item bought (about this much life's worth).</summary>
-    public const double ShopGain = 8;
-
-    // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
-    // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
-    // (Stage 37: when the next hunt may be is the HuntBases task's state, HuntBasesTask.NextHunt.)
+    public const double ShopGain = D2Dotnet.Automation.Items.BaseHunter.ShopGain;
 
     /// <summary>
-    /// The runeword bases worth having (see <see cref="Runewords.Wanted"/>: clearly better than what she or the mercenary
-    /// wears, and than the best base carried) looked for in the shops of every other town she has reached, by waypoint,
-    /// at most every 30 minutes; then back to this town. True when something was bought.
+    /// The runeword bases worth having looked for in the shops of every other town she has reached, at most every 30
+    /// minutes; then back to this town. True when something was bought.
     /// </summary>
-    public bool HuntBases()
-    {
-        var inventory = bot.Reader.ReadInventory();
-        if (DateTime.UtcNow < bot.TownTasks.HuntBases.NextHunt || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
-            return false;
-        bot.TownTasks.HuntBases.NextHunt = DateTime.UtcNow.AddMinutes(30);
-        var weighing = System.Diagnostics.Stopwatch.StartNew();
-        var carriedBest = bot.Runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && Runewords.Sockets(i) is > 0))
-            .Max(p => (double?)p.Gain) ?? 0;
-        var worth = bot.Runewords.Wanted().Where(p => p.Gain >= ShopGain && p.Gain > carriedBest + 1).ToList();
-        if (worth.Count == 0)
-            return false;
-        Bot.Log($"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
-        var home = bot.Town;
-        var bought = false;
-        AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
-        foreach (var town in towns.Where(t => t != home && bot.Data.Levels.Find(t)?.Act is { } act && bot.HasBeenInAct(act)))
-        {
-            bot.TravelTo(town);
-            bought |= InspectShops(now: true);
-        }
-
-        if (bot.Town != home)
-            bot.TravelTo(home);
-        return bought;
-    }
-
-    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(bot.Town);
-
-    // A forwarder to TownNpcs (out of town, as the old switch's default: the smith and the potion seller).
-    private static IEnumerable<MonsterId> GearVendorsIn(AreaId town) =>
-        TownNpcs.Of(town)?.GearShops ?? new[] { SmithIn(town), Shop.PotionVendor(town) }.Distinct();
-
-    // An item's stats in a line, for the log.
-    private static string Describe(Item item) =>
-        string.Join(", ", item.Stats.Where(s => s.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity))
-            .Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
+    public bool HuntBases() => bot.BaseHunter.HuntBases(ui);
 
     private MonsterId Smith() => SmithIn(bot.Town);
 
@@ -689,82 +563,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
     }
 
-    // The mercenary's panel (hirelinginventorypanelhd.json, a left panel): its slots for the head, the torso, the weapon
-    // hand and the shield hand.
-    private static readonly Dictionary<Slot, (int X, int Y, int Width, int Height)> MercenarySlotRects = new()
-    {
-        [Slot.Head] = (481, 193, 196, 196), [Slot.Torso] = (481, 433, 196, 294),
-        [Slot.Weapon] = (108, 336, 196, 392), [Slot.Shield] = (861, 336, 196, 392),
-    };
+    // Stage 39: the mercenary's gear is the library's Town.MercenaryService (Bot.Mercenaries), with the items he refused
+    // (once the statics _refusedByMercenary and _refusedKinds); a forwarder until stage 69.
 
     /// <summary>
     /// Gives the mercenary the carried items it would do better with than with its own (a polearm, a helm, armour no use
-    /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
-    /// it wore comes back to the cursor and goes where the item was (sold later).
+    /// to the player).
     /// </summary>
-    // Items the mercenary would not wear (its affixes ask a higher level than the base item's), and the kinds of them at
-    // his level: not offered again, nor bought for him.
-    private static readonly HashSet<UnitId> _refusedByMercenary = [];
-    private static readonly HashSet<(ItemId, int)> _refusedKinds = [];
-
-    public void GearMercenary()
-    {
-        for (var round = 0; round < 4; round++)
-        {
-            if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } mercenary)
-                return;
-            var inventory = bot.Reader.ReadInventory();
-            var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-            var player = bot.Player();
-            var equipped = Equipped();
-            var upgrade = Carried()
-                .Where(i => rules.IsMercenaryUpgrade(i, mercenary, wears) && !rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id))
-                .MaxBy(i => rules.MercenaryScore(i) ?? 0);
-            if (upgrade is null)
-                return;
-
-            var slot = rules.MercenarySlotOf(upgrade, mercenary.Class);
-            var rect = MercenarySlotRects[slot];
-            bot.ClosePanels();
-            bot.Press(bot.Keys.MercenaryScreen);
-            Wait(() => bot.Reader.IsWidgetShown("HirelingInventoryPanel"), 2);
-            OpenInventory();
-            ui.ClickRightPanel(CentreOf(upgrade));
-            if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))
-            {
-                bot.Failure($"Could not pick up {upgrade.Class} for the mercenary.");
-                return;
-            }
-
-            ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            if (!Wait(() => bot.Reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2))
-            {
-                // (A magic item's affixes raise its level requirement past the base item's, which is all that is read:
-                // not offered to him again.)
-                bot.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
-                _refusedByMercenary.Add(upgrade.Id);
-                _refusedKinds.Add((upgrade.Class, mercenary.GetStat(StatId.Level) ?? 0));
-                StowCursorItem();
-                ClosePanels();
-                return;
-            }
-
-            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary");
-            if (OnCursor() is { } off)
-            {
-                ui.ClickRightPanel(CentreOf(upgrade));
-                Wait(() => OnCursor() is null, 2);
-                Bot.Log($"The mercenary wears {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
-            }
-            else
-            {
-                Bot.Log($"The mercenary wears {upgrade.Quality} {upgrade.Class}.");
-            }
-
-            bot.Proof($"the mercenary wears {upgrade.Class}");
-            ClosePanels();
-        }
-    }
+    public void GearMercenary() => bot.Mercenaries.GearMercenary(ui);
 
     // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
     // as its body location (7 for the left hand), else the first slot.
@@ -793,7 +599,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var equipped = Equipped();
         var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
         var mercenaryWears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var loot = Carried().Where(i => rules.IsToSell(i, player, equipped)
+        var loot = Carried().Where(i => bot.Selling.IsToSell(i, player, equipped)
                                         && (mercenary is null || !rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))).ToList();
         if (loot.Count == 0)
             return 0;
@@ -805,305 +611,30 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     // ---- The mercenary ----
 
-    // (Stage 37: no hire until a time after one failed is the HireMercenary task's state, HireMercenaryTask.NoHireUntil.)
+    // Stage 39 of docs/architecture.md: the mercenary is the library's Town.MercenaryService (Bot.Mercenaries): KindFor,
+    // IsKind, CheckMercenaryKind, the hire with its resurrection and Greiz's list, the HireMercenary task's NoHireUntil.
+    // What stays here is the visit's: whether this visit's hire went without for want of gold (one TownChores a visit).
+    // These are one-line forwarders until stage 69.
 
     // This visit's HireMercenary left her without a mercenary for want of gold (too little for any, or the resurrection
     // not paid for): the visit's sale may bring it.
     private bool _mercenaryWantsGold;
 
-    // (Stage 37: whether her mercenary is dead is the town visits' state, TownVisitState.MercenaryDead.)
-
-    /// <summary>
-    /// A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost: the mercenary
-    /// is seen to before the sale, which is where her gold comes from (run2612: "Could not resurrect the mercenary at
-    /// Kashya (gold 9513)", then 35,846 gold from the sale at Charsi 14 s later, and the ten minutes of no hiring after
-    /// the failure ahead of her). Measured against the resurrection's top price (<see cref="ResurrectionCostAtMost"/>,
-    /// above any hire's), not against the gold at the failure: any gain over that sent her back for a try that failed
-    /// the same way. Both of this visit's ways of going without for want of gold (too little for any; the resurrection
-    /// not paid for), and only this visit's.
-    /// </summary>
+    /// <summary>A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost.</summary>
     public void HireWithSaleGold()
     {
         if (!_mercenaryWantsGold)
             return;
         _mercenaryWantsGold = false;
-        if (Shop.Purse(bot) < ResurrectionCostAtMost() || Hired())
-            return;
-        bot.TownTasks.HireMercenary.NoHireUntil = DateTime.MinValue;
-        HireMercenary();
+        _mercenaryWantsGold = bot.Mercenaries.HireWithSaleGold(ui);
     }
 
-    private const int VkUp = 0x26;
+    /// <summary>Out of town, with the mercenary beside her for two seconds: whether he is of the class's kind.</summary>
+    public static void CheckMercenaryKind(Bot bot) => bot.Mercenaries.CheckMercenaryKind();
 
-    /// <summary>The kind of mercenary a class takes, kept all game long.</summary>
-    private enum MercenaryKind
-    {
-        // Act 2 Defensive: Defiance in Normal and Hell, Holy Freeze in Nightmare.
-        Act2Defensive,
+    /// <summary>A mercenary when none follows her (resurrected, or hired), of one kind all game long.</summary>
+    public void HireMercenary() => _mercenaryWantsGold = bot.Mercenaries.HireMercenary(ui);
 
-        // Act 2 Offensive: Blessed Aim in Normal and Hell, Might in Nightmare.
-        Act2Offensive,
-    }
-
-    // The guides (icy-veins fireball sorceress, gameslikefinder's mercenary guide, maxroll; read 2026-11-30): the Act 2
-    // mercenary for nearly every build; Holy Freeze (Defensive, Nightmare) the safe choice for a caster who stays back,
-    // Might (Offensive) for those who fight up close.
-    private static MercenaryKind KindFor(CharacterClass c) => c is CharacterClass.Sorceress or CharacterClass.Necromancer
-        ? MercenaryKind.Act2Defensive
-        : MercenaryKind.Act2Offensive;
-
-    // True when the mercenary by her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
-    // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
-    // were hired in a row there, each "not of the kind", none with any aura).
-    private static bool IsKind(Bot bot, MainPlayer player, MercenaryKind kind)
-    {
-        var nightmare = bot.Act.Difficulty == Difficulty.Nightmare;
-        return kind switch
-        {
-            MercenaryKind.Act2Defensive => nightmare ? !player.HasState(StateId.Might) && !player.HasState(StateId.Thorns) : player.HasState(StateId.Defiance),
-            _ => player.HasState(nightmare ? StateId.Might : StateId.BlessedAim),
-        };
-    }
-
-    // (Stage 37: what the field showed of the mercenary's kind, since when he stands beside her, and the next entry of
-    // Greiz's list to hire are the town visits' state: TownVisitState.RightMercenaryKind, MercenaryBesideSince and
-    // NextHireEntry.)
-
-    /// <summary>
-    /// Out of town, with the mercenary beside her (within 6) for two seconds: whether he is of the class's kind, read
-    /// from her aura states and kept until the next hire (the town visit swaps a wrong one). Cheap; called often.
-    /// </summary>
-    public static void CheckMercenaryKind(Bot bot)
-    {
-        if (bot.TownRoutine.State.RightMercenaryKind is not null || bot.Reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
-            return;
-        if (!bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 6))
-        {
-            bot.TownRoutine.State.MercenaryBesideSince = DateTime.MaxValue;
-            return;
-        }
-
-        if (bot.TownRoutine.State.MercenaryBesideSince == DateTime.MaxValue)
-            bot.TownRoutine.State.MercenaryBesideSince = DateTime.UtcNow;
-        if (DateTime.UtcNow - bot.TownRoutine.State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
-            return;
-        var kind = KindFor(player.Class);
-        // No Act 2 aura on her at all (stunned, or his aura not reached her yet: "states Stunned, Warmth, FireMastery,
-        // Alignment" judged one wrong and he was swapped, his gear lost): not judged now.
-        if (bot.Act.Difficulty != Difficulty.Nightmare
-            && !player.HasState(StateId.Defiance) && !player.HasState(StateId.Prayer) && !player.HasState(StateId.BlessedAim))
-            return;
-        bot.TownRoutine.State.RightMercenaryKind = IsKind(bot, player, kind);
-        Bot.Log(bot.TownRoutine.State.RightMercenaryKind.Value
-            ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
-            : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit only if he wears nothing.");
-    }
-
-    /// <summary>
-    /// A mercenary when none follows her, of one kind all game long (see <see cref="KindFor"/>; hired in every act's
-    /// town before, a new kind each act). A dead one is first resurrected, at any town's hireling NPC, so its gear is
-    /// kept; with too little gold for that, gold farming is asked for, and no new one hired over it (that loses the
-    /// gear). A new one only at the Act 2 town (Greiz), checked by its aura, up to four from his list.
-    /// </summary>
-    public void HireMercenary()
-    {
-        var inventory = bot.Reader.ReadInventory();
-        var kind = KindFor(bot.Player().Class);
-        var total = inventory.Gold + inventory.StashGold.Sum();
-        // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
-        // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
-        var hired = HiredSettled();
-        _mercenaryWantsGold = false;
-        // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
-        // field), up to four tries, with 10,000 gold or more.
-        // Never one who wears gear: a new one comes bare, and his armour, helm and polearm were bought again each time
-        // (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day). His aura matters far less.
-        var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
-        var swap = hired && bot.TownRoutine.State.RightMercenaryKind == false && !geared && bot.TownRoutine.State.NextHireEntry < 4 && total >= 10_000 && bot.HasBeenInAct(ActId.Act2);
-        if (!hired && total < 3_000)
-        {
-            // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
-            _mercenaryWantsGold = true;
-            GoldFarmQuest.Request("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
-            return;
-        }
-        if ((hired && !swap) || DateTime.UtcNow < bot.TownTasks.HireMercenary.NoHireUntil)
-            return;
-        if (swap)
-            Bot.Log($"The mercenary is not {kind}: Greiz's entry {bot.TownRoutine.State.NextHireEntry + 1} instead.");
-
-        // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
-        WithdrawGold();
-
-        var home = bot.Town;
-        if (Hireling(home) is null && !bot.HasBeenInAct(ActId.Act2))
-            return;
-        try
-        {
-            // A town with no hireling (Act 4's: Tyrael resurrects none, his menu is Talk and Cancel): Lut Gholein's
-            // Greiz, for the resurrection first (a dead one was replaced there at once, his gear lost).
-            if (Hireling(home) is null || (swap && home != AreaId.LutGholein))
-            {
-                Bot.Log(swap ? $"To Lut Gholein for another {kind} one." : "No mercenary: to Lut Gholein, to bring him back or hire one.");
-                bot.TravelTo(AreaId.LutGholein);
-            }
-
-            // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
-            // Hire (which opens the list: none dead).
-            if (!swap && Hireling(bot.Town) is { } here)
-            {
-                var before = bot.Reader.ReadInventory().Gold;
-                Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
-                if (Hired())
-                {
-                    // (The gold goes down a moment after he stands there: run2613 logged "for 0 gold", the panel
-                    // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
-                    Wait(() => bot.Reader.ReadInventory().Gold != before, 1);
-                    var paid = before - bot.Reader.ReadInventory().Gold;
-                    (bot.TownRoutine.State.RightMercenaryKind, bot.TownRoutine.State.MercenaryBesideSince) = (null, DateTime.MaxValue);
-                    bot.TownRoutine.State.MercenaryDead = false;
-                    Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
-                    bot.Proof("resurrected the mercenary");
-                    return;
-                }
-
-                var noneDead = ListOpen();
-                bot.CloseDialog();
-                if (noneDead)
-                    bot.TownRoutine.State.MercenaryDead = false;
-                if (!noneDead)
-                {
-                    var purse = bot.Reader.ReadInventory();
-                    (bot.TownRoutine.State.MercenaryDead, _mercenaryWantsGold) = (true, true);
-                    bot.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
-                    // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
-                    GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
-                    bot.TownTasks.HireMercenary.NoHireUntil = DateTime.UtcNow.AddMinutes(10);
-                    return;
-                }
-            }
-
-            // A new one: before Act 2, the first of the town's list (Kashya's rogues); else of the class's kind, from Greiz.
-            if (bot.Town != AreaId.LutGholein)
-            {
-                if (!bot.HasBeenInAct(ActId.Act2))
-                {
-                    HireFirst(Hireling(bot.Town));
-                    return;
-                }
-
-                bot.TravelTo(AreaId.LutGholein);
-            }
-
-            // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
-            var entry = swap ? bot.TownRoutine.State.NextHireEntry : 0;
-            if (Shop.ChooseOptionByKeys(bot, MonsterId.Greiz, ListOpen, settle: 2, option: 1))
-            {
-                for (var i = 0; i < entry; i++)
-                {
-                    bot.Input.PressKey(Interop.VkDown);
-                    Clock.Sleep(TimeSpan.FromMilliseconds(150), "TownChores.HireMercenary");
-                }
-
-                Confirm();
-            }
-
-            bot.CloseDialog();
-            if (Hired())
-            {
-                bot.TownRoutine.State.NextHireEntry = entry + 1;
-                bot.TownRoutine.State.MercenaryDead = false;
-                (bot.TownRoutine.State.RightMercenaryKind, bot.TownRoutine.State.MercenaryBesideSince) = (null, DateTime.MaxValue);
-                Bot.Log($"Hired a mercenary at Greiz (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
-                bot.Proof("hired a mercenary");
-            }
-            else
-            {
-                bot.Failure($"Could not hire a mercenary at Greiz (gold {bot.Reader.ReadInventory().Gold}).");
-                bot.TownTasks.HireMercenary.NoHireUntil = DateTime.UtcNow.AddMinutes(20);
-                GoldFarmQuest.Request("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
-            }
-        }
-        finally
-        {
-            bot.CloseDialog();
-            if (bot.Town != home)
-                bot.TravelTo(home);
-        }
-    }
-
-    // Hired, looked at for up to 5 s (true as soon as he is seen).
-    private bool HiredSettled()
-    {
-        var until = DateTime.UtcNow.AddSeconds(5);
-        while (!Hired())
-        {
-            if (DateTime.UtcNow >= until)
-                return false;
-            Clock.Sleep(TimeSpan.FromMilliseconds(250), "TownChores.HiredSettled");
-        }
-
-        bot.TownRoutine.State.MercenaryDead = false;
-        return true;
-    }
-
-    // The most resurrecting the mercenary can cost: the game's min(int(level * level / 2) * 15, 50,000) at his level,
-    // which is never above hers (9,180 at 35, 9,720 at 36, 10,830 at 38, 22,680 at 55: the logs and Kashya's menu). The
-    // last price paid, the measure before, was learnt only once one was paid, and from the carried gold, which the game
-    // spares by drawing on the stash ("for 0 gold"): the farm stopped at 12,000 and the visit failed on "You do not
-    // have enough gold for that" with 10,254 against 22,680 (run2107 and run2254, Kashya).
-    private int ResurrectionCostAtMost()
-    {
-        var level = bot.Player().Level;
-        return Math.Min(level * level / 2 * 15, 50_000);
-    }
-
-    private bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-
-    private bool ListOpen() => bot.Reader.IsWidgetShown("HireMenuPanel");
-
-    // A forwarder to TownNpcs.
-    private static MonsterId? Hireling(AreaId town) => TownNpcs.Of(town)?.Hireling;
-
-    // Return on the selected entry hires it; over a living one, "This mercenary will replace your current one." comes
-    // with No selected: Up to Yes, Return.
-    private void Confirm()
-    {
-        var had = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.Id;
-        bool New() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Id != had);
-        bot.Input.PressKey(Interop.VkReturn);
-        if (!Wait(New, 1.5))
-        {
-            bot.Input.PressKey(VkUp);
-            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.Confirm");
-            bot.Input.PressKey(Interop.VkReturn);
-            Wait(New, 3);
-        }
-    }
-
-    // Before Act 2: the first of the town's list (Kashya's rogues), until Greiz can be reached.
-    private void HireFirst(MonsterId? npc)
-    {
-        if (npc is not { } at || !Shop.ChooseOptionByKeys(bot, at, ListOpen, settle: 2, option: 1))
-        {
-            bot.CloseDialog();
-            return;
-        }
-
-        Confirm();
-        bot.CloseDialog();
-        if (Hired())
-        {
-            bot.TownRoutine.State.MercenaryDead = false;
-            Bot.Log($"Hired a mercenary at {at} (Greiz not reached yet).");
-            bot.Proof("hired a mercenary");
-        }
-        else
-        {
-            bot.Failure($"Could not hire a mercenary at {at}.");
-            bot.TownTasks.HireMercenary.NoHireUntil = DateTime.UtcNow.AddMinutes(20);
-        }
-    }
 
     // ---- Selling ----
 
@@ -1120,10 +651,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var inventory = bot.Reader.ReadInventory();
         var total = inventory.Gold + inventory.StashGold.Sum();
         var equipped = Equipped();
-        var toSell = Carried().Where(i => rules.IsToSell(i, player, equipped)).ToList();
+        var toSell = Carried().Where(i => bot.Selling.IsToSell(i, player, equipped)).ToList();
         // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
         foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && bot.Items.SlotOf(i) != Slot.None && !i.IsQuestItem && _whyLogged.Add(i.Id)))
-            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {rules.IsGoodCharm(kept, player)}, kept {ItemRules.IsKept(kept)}, supply {ItemRules.IsSupply(kept)}, to sell {rules.IsToSell(kept, player, equipped)}, location {kept.Location}, quest item {kept.IsQuestItem}.");
+            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {bot.Selling.IsGoodCharm(kept, player)}, kept {ItemRules.IsKept(kept)}, supply {ItemRules.IsSupply(kept)}, to sell {bot.Selling.IsToSell(kept, player, equipped)}, location {kept.Location}, quest item {kept.IsQuestItem}.");
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
         // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):

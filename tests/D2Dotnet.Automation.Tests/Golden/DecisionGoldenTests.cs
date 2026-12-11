@@ -285,8 +285,8 @@ public sealed class DecisionGoldenTests
                 var carried = item with { Location = ItemLocation.Inventory };
                 lines.Add($"{Describe(item)} (seen at {moment.Index}): score {(bot.Items.Score(item, moment.Player.Class) is { } score ? F(score) : "none")}, "
                           + $"gain {(bot.Items.Gain(item, moment.Player, equipped) is { } gain ? F(gain) : "none")}, "
-                          + $"upgrade {bot.Items.IsUpgrade(item, moment.Player, equipped)}, to sell {bot.Items.IsToSell(item, moment.Player, equipped)}, "
-                          + $"carried to sell {bot.Items.IsToSell(carried, moment.Player, equipped)}");
+                          + $"upgrade {bot.Items.IsUpgrade(item, moment.Player, equipped)}, to sell {bot.Selling.IsToSell(item, moment.Player, equipped)}, "
+                          + $"carried to sell {bot.Selling.IsToSell(carried, moment.Player, equipped)}");
             }
         }
 
@@ -303,7 +303,7 @@ public sealed class DecisionGoldenTests
                 {
                     var better = item with { Id = new UnitId(0xFFFF_0002), Location = ItemLocation.Inventory, Stats = With(item.Stats, stat, (item.GetStat(stat) ?? 0) + more) };
                     return $"+{more} gains {(firstBot.Items.Gain(better, first.Player, worn) is { } gain ? F(gain) : "none")}: "
-                           + $"{(firstBot.Items.IsUpgrade(better, first.Player, worn) ? "upgrade" : firstBot.Items.IsToSell(better, first.Player, worn) ? "sold" : "kept")}";
+                           + $"{(firstBot.Items.IsUpgrade(better, first.Player, worn) ? "upgrade" : firstBot.Selling.IsToSell(better, first.Player, worn) ? "sold" : "kept")}";
                 });
                 lines.Add($"worn {Describe(item)} with more {stat}: {string.Join(", ", answers)}");
             }

@@ -1,14 +1,18 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Town;
 
 // Stage 38 of docs/architecture.md: the town's services are the library's (Town.ShopService, RestockService with the
 // ProfileRestockPlan, StashService, GoldService, RepairService, IdentifyService, HoradricCube and CubeUpgrades), built here
 // over the bot's panels; Shop, StashPanel, RuneUpgrades, HoradricCube and TownChores' gold, repair and identify members
-// forward to them until stage 69. What the services still borrow from the bot is the seam ILegacyTownServices, and what
-// the stash asks of the item rules ILegacyItems (stage 39), both implemented here.
-internal sealed partial class Bot : ILegacyTownServices, ILegacyItems
+// forward to them until stage 69. What the services still borrow from the bot is the seam ILegacyTownServices,
+// implemented here. Stage 39: the items and the mercenary are the library's too (Items.GearEvaluator, SellPolicy,
+// GearStashPolicy for the stash, RunewordPlanner, RunewordCrafter, BaseHunter; Town.MercenaryService), built here; what
+// the mercenary and the base hunt still borrow is the seam ILegacyMercenary (the seam ILegacyItems went: the stash asks
+// the IStashPolicy).
+internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 {
     private ShopService? _shops;
     private IRestockPlan? _restockPlan;
@@ -19,6 +23,29 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyItems
     private RepairService? _repairs;
     private IdentifyService? _identifier;
     private CubeUpgrades? _cubeUpgrades;
+    private SellPolicy? _selling;
+    private IStashPolicy? _stashPolicy;
+    private MercenaryService? _mercenaries;
+    private BaseHunter? _baseHunter;
+    private RunewordCrafter? _runewordCrafter;
+
+    /// <summary>What gear is sold, and what a good charm is (ItemRules.IsToSell, IsCharm, IsGoodCharm, moved).</summary>
+    public SellPolicy Selling => _selling ??= new SellPolicy(data, Items);
+
+    /// <summary>What the stash asks of the item rules (the seam ILegacyItems before).</summary>
+    public IStashPolicy StashPolicy => _stashPolicy ??= new GearStashPolicy(Items, Selling);
+
+    /// <summary>The mercenary: his kind, the hire, his gear (TownChores' mercenary, moved).</summary>
+    public MercenaryService Mercenaries => _mercenaries ??= new MercenaryService(reader, Clock, input, () => Keys, Shops, Gold, InventoryUi, Items,
+        TownRoutine.State, this, this, new BotLogger<MercenaryService>());
+
+    /// <summary>The look over the shops and the hunt for runeword bases (TownChores.InspectShops and HuntBases, moved).</summary>
+    public BaseHunter BaseHunter => _baseHunter ??= new BaseHunter(reader, Clock, data, Shops, Items, Runewords, Mercenaries, this, this,
+        new BotLogger<BaseHunter>());
+
+    /// <summary>The runewords made in the bases carried (Runewords.MakeAll, moved).</summary>
+    public RunewordCrafter RunewordCrafter => _runewordCrafter ??= new RunewordCrafter(reader, Clock, Runewords, Stash, InventoryUi, Ui, this,
+        new BotLogger<RunewordCrafter>());
 
     /// <summary>The shops: the purse, the trade opened, the buys (Shop.cs, moved).</summary>
     public ShopService Shops => _shops ??= new ShopService(DialogUi, VendorUi, VendorOn, this);
@@ -34,7 +61,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyItems
         _cube ??= new D2Dotnet.Automation.Town.HoradricCube(reader, data, CubeUi, InventoryUi, this, new BotLogger<D2Dotnet.Automation.Town.HoradricCube>());
 
     /// <summary>The stash: treasures, runes and gems in, upgrades out (StashPanel.cs, moved).</summary>
-    public StashService Stash => _stash ??= new StashService(reader, Clock, StashUi, InventoryUi, Ui, this, this, new BotLogger<StashService>());
+    public StashService Stash => _stash ??= new StashService(reader, Clock, StashUi, InventoryUi, Ui, this, StashPolicy, new BotLogger<StashService>());
 
     /// <summary>Gold at the stash (TownChores' StashGold, WithdrawGold, WithdrawForPotions, moved).</summary>
     public GoldService Gold => _gold ??= new GoldService(reader, Clock, GoldUi, StashUi, InventoryUi, RestockPlan, this, new BotLogger<GoldService>());
@@ -99,20 +126,16 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyItems
 
     void ILegacyTownServices.Proof(string moment) => Proof(moment);
 
-    bool ILegacyItems.IsTreasure(Item item) => ItemRules.IsTreasure(item);
+    void ILegacyMercenary.TravelTo(AreaId area) => TravelTo(area);
 
-    bool ILegacyItems.IsCharm(Item item) => Items.IsCharm(item);
+    bool ILegacyMercenary.HasBeenInAct(ActId act) => HasBeenInAct(act);
 
-    bool ILegacyItems.IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => Items.IsUpgrade(item, player, equipped);
+    Difficulty ILegacyMercenary.Difficulty => Act.Difficulty;
 
-    bool ILegacyItems.IsMercenaryUpgrade(Item item, Monster mercenary, IReadOnlyList<Item> mercenaryWears) =>
-        Items.IsMercenaryUpgrade(item, mercenary, mercenaryWears);
+    uint ILegacyMercenary.GameSeed => Act.Seed;
 
-    int ILegacyItems.SlotOf(Item item) => (int)Items.SlotOf(item);
+    void ILegacyMercenary.RequestGold(string why, int until) => GoldFarmQuest.Request(why, until);
 
-    int ILegacyItems.MercenarySlotOf(Item item, MonsterId mercenary) => (int)Items.MercenarySlotOf(item, mercenary);
-
-    double? ILegacyItems.Score(Item item, CharacterClass characterClass) => Items.Score(item, characterClass);
-
-    double? ILegacyItems.MercenaryScore(Item item) => Items.MercenaryScore(item);
+    // TownChores.StowCursorItem of the visit clicking through this ui.
+    bool ILegacyMercenary.StowCursorItem(GameUi ui) => ChoresOn(ui).StowCursorItem();
 }

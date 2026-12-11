@@ -51,8 +51,10 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     // (Stage 36 of docs/architecture.md: the class's attack is the library's IAttackStrategy, SkillTableAttack, built in
     // Bot.Combat.cs.)
 
-    /// <summary>What the bot thinks of items.</summary>
-    public ItemRules Items { get; } = new(data);
+    /// <summary>What the bot thinks of items (stage 39: the library's GearEvaluator, the build's skills from CharacterBuild).</summary>
+    public D2Dotnet.Automation.Items.GearEvaluator Items { get; } =
+        new(data, c => CharacterBuild.ByClass.TryGetValue(c, out var build) ? build.Skills : null,
+            new D2Dotnet.Automation.Items.GearStrengthGoal(new BotLogger<D2Dotnet.Automation.Items.GearStrengthGoal>()));
 
     /// <summary>The key bindings, read once.</summary>
     public KeyBindings Keys => _keys ??= reader.ReadKeyBindings();
@@ -166,10 +168,12 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
     public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
 
-    private Runewords? _runewords;
+    private D2Dotnet.Automation.Items.RunewordPlanner? _runewords;
 
-    /// <summary>The runewords her runes make, and the bases for them.</summary>
-    public Runewords Runewords => _runewords ??= new Runewords(this);
+    /// <summary>The runewords her runes make, and the bases for them (stage 39: the library's RunewordPlanner).</summary>
+    public D2Dotnet.Automation.Items.RunewordPlanner Runewords =>
+        _runewords ??= new D2Dotnet.Automation.Items.RunewordPlanner(reader, data, Items, BotStores.Sockets, this, Clock.Time,
+            new BotLogger<D2Dotnet.Automation.Items.RunewordPlanner>());
 
     /// <summary>
     /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by

@@ -962,9 +962,9 @@ if (Environment.GetEnvironmentVariable("D2_RUNEWORDS") == "1")
     foreach (var runeword in runewords.Makeable(owned))
     {
         var bases = game.Data.Items.Where(i => i.Type.Length > 0 && i.RequiredLevel <= gearPlayer.Level && i.Code == i.NormalCode)
-            .Select(i => Runewords.Planned(i, runeword.Runes.Count))
+            .Select(i => D2Dotnet.Automation.Items.RunewordPlanner.Planned(i, runeword.Runes.Count))
             .Where(b => runewords.Fits(runeword, b)).ToList();
-        var plans = bases.Select(b => runewords.BestFor(b, owned)).OfType<Runewords.Plan>().OrderByDescending(p => p.Gain).ToList();
+        var plans = bases.Select(b => runewords.BestFor(b, owned)).OfType<D2Dotnet.Automation.Items.RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
         if (hireling is not null && bases.FirstOrDefault(b => bot.Items.MercenarySlotOf(b, hireling.Class) != Slot.None) is { } forHim)
         {
             var made = runewords.Made(runeword, forHim);
@@ -1826,7 +1826,7 @@ if (Environment.GetEnvironmentVariable("D2_SOCKETS") == "1")
     // ground): the NumSockets stat as read, what the bot takes it for, and the fingerprint it is remembered by.
     foreach (var i in reader.ReadInventory().Items.Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && i.TypeCode is not null
                  && i.Info?.InventoryHeight >= 2 && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Ground or ItemLocation.Mercenary or ItemLocation.Equipped))
-        Console.WriteLine($"{i.Location} {i.Quality} {i.Class} {i.Id.Value}: NumSockets read {i.GetStat(StatId.NumSockets)?.ToString() ?? "none"}, taken as {Runewords.Sockets(i)}, socketed flag {i.IsSocketed}; {Runewords.Fingerprint(i)}");
+        Console.WriteLine($"{i.Location} {i.Quality} {i.Class} {i.Id.Value}: NumSockets read {i.GetStat(StatId.NumSockets)?.ToString() ?? "none"}, taken as {bot.Runewords.Sockets(i)}, socketed flag {i.IsSocketed}; {D2Dotnet.Automation.Items.RunewordPlanner.Fingerprint(i)}");
     return 0;
 }
 

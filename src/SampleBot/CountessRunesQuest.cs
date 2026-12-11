@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 /// <summary>
 /// Runes from the Countess for a runeword worth having: when a runeword her runes do not make yet would be clearly
 /// better than what she or the mercenary wears (in its best base kind), and every rune it still needs is one the
-/// Countess drops often at this difficulty (see <see cref="Runewords.CountessTarget"/>: Normal up to Ral, Nightmare up
+/// Countess drops often at this difficulty (see <see cref="D2Dotnet.Automation.Items.RunewordPlanner.CountessTarget"/>: Normal up to Ral, Nightmare up
 /// to Io, Hell up to Ist, the low ones far the likeliest), three Countess runs, a new game each; then the game goes on
 /// for 20 minutes before three more. The base is bought by the shop hunt, the runeword made by the town chores.
 /// </summary>
@@ -19,7 +19,7 @@ internal sealed class CountessRunesQuest : IQuest
 
     private int _runsLeft = RunsInARow;
     private DateTime _nextRound = DateTime.MinValue;
-    private Runewords.CountessPlan? _target;
+    private D2Dotnet.Automation.Items.CountessRunewordPlan? _target;
     private DateTime _targetAt = DateTime.MinValue;
 
     // (The Forgotten Tower's id: her runs are in its cellar. It is done by its own quest; this one is never "done".)

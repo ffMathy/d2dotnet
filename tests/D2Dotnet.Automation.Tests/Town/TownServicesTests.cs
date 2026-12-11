@@ -281,7 +281,7 @@ public sealed class TownServicesTests
     public void The_bot_lends_the_services_what_has_not_moved_yet()
     {
         Assert.True(typeof(ILegacyTownServices).IsAssignableFrom(typeof(Bot)));
-        Assert.True(typeof(ILegacyItems).IsAssignableFrom(typeof(Bot)));
+        Assert.True(typeof(ILegacyMercenary).IsAssignableFrom(typeof(Bot))); // (stage 39: ILegacyItems went: the stash asks the IStashPolicy)
     }
 
     // ---- Fixture ----

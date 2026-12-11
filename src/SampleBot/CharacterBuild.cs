@@ -104,7 +104,7 @@ internal sealed record CharacterBuild(
 
     /// <summary>
     /// The Strength her gear asks for ("enough for gear"): the most any worn item needs, and what a clear upgrade she
-    /// could not wear for Strength alone asked for (<see cref="ItemRules.StrengthWanted"/>), at most 156 (a Monarch,
+    /// could not wear for Strength alone asked for (<see cref="D2Dotnet.Automation.Items.GearStrengthGoal.StrengthWanted"/>), at most 156 (a Monarch,
     /// for Spirit: the most a guide asks of her).
     /// </summary>
     public static int StrengthFor(Bot bot, MainPlayer player) =>
