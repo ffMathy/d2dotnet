@@ -135,6 +135,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             bot.CloseDialog();
             using (Bot.Because("worn items lose durability: repaired with the sale's gold"))
                 RepairWithSaleGold();
+            using (Bot.Because("a mercenary wanted at her side: brought back with the sale's gold"))
+                HireWithSaleGold();
             // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
             using (Bot.Because("empty gear slots: filled from the smith's goods"))
                 if (BuyMissingGear())
@@ -1201,6 +1203,25 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     // ---- The mercenary ----
 
     private static DateTime _noHireUntil = DateTime.MinValue;
+
+    // The gold she had (carried and stashed) when the mercenary was last not resurrected; -1 after one was.
+    private static int _resurrectFailedWithGold = -1;
+
+    /// <summary>
+    /// A resurrection the gold did not reach, tried again once the sale brought more than she had then: the mercenary
+    /// is seen to before the sale, which is where her gold comes from (run2612: "Could not resurrect the mercenary at
+    /// Kashya (gold 9513)", then 35,846 gold from the sale at Charsi 14 s later, and the ten minutes of no hiring after
+    /// the failure ahead of her). The ten minutes are for a try that would fail the same way; with more gold, it is a
+    /// new one.
+    /// </summary>
+    private void HireWithSaleGold()
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (_resurrectFailedWithGold < 0 || inventory.Gold + inventory.StashGold.Sum() <= _resurrectFailedWithGold || Hired())
+            return;
+        _noHireUntil = DateTime.MinValue;
+        HireMercenary();
+    }
     private const int VkUp = 0x26;
 
     /// <summary>The kind of mercenary a class takes, kept all game long.</summary>
@@ -1327,6 +1348,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 {
                     var paid = before - bot.Reader.ReadInventory().Gold;
                     (_rightKind, _besideSince) = (null, DateTime.MaxValue);
+                    _resurrectFailedWithGold = -1;
                     Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
                     bot.Proof("resurrected the mercenary");
                     return;
@@ -1336,7 +1358,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 bot.CloseDialog();
                 if (!noneDead)
                 {
-                    bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
+                    var purse = bot.Reader.ReadInventory();
+                    _resurrectFailedWithGold = purse.Gold + purse.StashGold.Sum();
+                    bot.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
                     // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
                     GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
                     _noHireUntil = DateTime.UtcNow.AddMinutes(10);
