@@ -3937,6 +3937,57 @@ flowchart TB
 58. **Act 5 and the end.** Siege on Harrogath, Rescue on Mount Arreat, Prison of Ice, Betrayal of Harrogath, Rite of
     Passage with `AncientsTactic`, Eve of Destruction with `BaalWavesTactic`, and `NextDifficulty` (TheEnd.Enter).
     *Verify:* a live Act 5 and the entry into Nightmare.
+    *Done:* `Quests.Act5`, moved verbatim onto `QuestActivity` (the bot's calls the seams', `Boss.Fight` the
+    `ILegacyQuestSteps.FightBoss`, the walk with its fight on the way the seam's `WalkTo`, `bot.TravelTo(town, fight: true)`
+    its `TravelTo`, `Bot.Log` the quest's logger, `Stuck` a `NavigationStuckException`, `BotStopped` the
+    `AutomationStoppedException`, `Clock.Sleep` and `DateTime.UtcNow` the services' clock with their old names):
+    `SiegeOnHarrogath` (Shenk, "Siege Boss", the `ClearAreaQuest` shape with the list's arguments, as Izual);
+    `RescueOnMountArreat` (the cages the highlands place, nearest first, each gone to, its guards fought and opened by
+    its unit, then Qual-Kehk and the quest log's picture); `PrisonOfIce` (Anya seen, Malah's potion, Anya thawed, the
+    scroll; done only once the scroll is read, as before); `BetrayalOfHarrogath` (Anya's red portal, Nihlathak, Anya);
+    `RiteOfPassage` holding `AncientsTactic` (an `IBossTactic`, priority 20, `CanUse` on Arreat Summit, `Fight` the altar
+    walked to and touched when the Ancients are not awake, the 20 s wake, then the rounds of the nearest Ancient until the
+    quest log says the goal is met or 20 s pass with none to fight; true when it is); `EveOfDestruction` holding
+    `BaalWavesTactic` (an `IBossTactic`, priority 20, `CanUse` in the Throne of Destruction or the Worldstone Chamber,
+    `Fight` the waves fought from beside the throne until his portal is open, every branch of the old loop as it was, the
+    portal taken, then Baal found and fought; the old static `_wavesBegunAt` the tactic's own state, as section 7's
+    table has it); `TheEnd` (Enter verbatim); `NextDifficulty` (an `IActivity`: the difficulty's end of
+    `QuestRunner.Run`, Hell the last, else `TheEnd.Enter` then a game on the next difficulty from the character
+    selection or by a new game, the stop when none starts, the "<difficulty> begun" picture; `Advance` says whether it
+    went on; `Readiness` Ready only once every quest it is given is done, section 9's rule; `Title` "On to Nightmare",
+    as a player says it); `Act5Quests.All` (the Siege, the Rescue, the Prison, the Betrayal, the Rite, the act's rewards
+    and waypoints, the Eve). The seam `ILegacyActQuests` gained a level's placements of an object (the cages), a fight
+    that passes some monsters over (Baal on his throne), the enemies about a spot, the nearest open ground, the inputs sent
+    so far, the game's and the character selection's reads, the end cinematic skipped, and a game started from the
+    character selection or anew on a difficulty; `Bot` implements them with the calls the old code made. The SampleBot's
+    Act 5 quests and `TheEnd` stay as forwarders, its `ClearAreaQuest` forwarder makes `SiegeOnHarrogath` for Shenk
+    (types, ids, titles and reward givers unchanged), and `QuestRunner.Run` ends with `NextDifficulty.Advance` (then runs
+    itself again, as before) until the `CompleteGame` goal of stage 59 has it among its candidates. Departures, and why:
+    both tactics are held and asked by their quests, not registered in the `BossFighter`'s chain, as the tactics of
+    stages 56 and 57 (the Ancients are three, woken by the altar; Baal is placed nowhere the chain's walk could reach until
+    the waves are beaten); the forwarder of Eve of Destruction (one, in the static quest list) keeps its bot's
+    `BaalWavesTactic`, so the waves stay begun over a trip to town and back as the static did; the travel into the
+    throne stays in the quest and the waves in the tactic, the "to Baal's throne" line before the travel as before; the
+    catch of the stop as the red portal's click is checked moved with `TheEnd` (`NoSwallowedInterruptsTests`' list
+    entry moved with it). Tests: `Act5QuestsTests` (26, over the act quests' fake, which gains the stage's seam members:
+    the Siege's shape; the cages nearest first and Qual-Kehk, the cage that met the goal; Anya seen, the potion, the thaw
+    and the scroll, Anya by Drehya's start, no potion, no Anya; the red portal, Nihlathak and Anya, the halls explored,
+    no portal; the altar and the Ancients nearest first, awake already, not waking, no altar, the tactic's `CanUse` and
+    test; the waves beside the throne, the portal and Baal, the chamber straight for Baal, the waves kept begun for the
+    same tactic and not for a new one, the portal not opening, the tactic's `CanUse`; the end with Tyrael and the red
+    portal, outside the chamber and with no portal; the next difficulty from the selection and by a new game, nothing
+    beyond Hell, a game not started, its readiness; `Act5Quests.All`'s order); the quest, activity, goal and
+    architecture tests green. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run of Act 5 with a quest-done screenshot for each: Shenk ("Act5SiegeOnHarrogath: to
+    BloodyFoothills for Siege Boss.", his fight, Larzuk); the Rescue ("Rescue on Mount Arreat: 15 cages in the Frigid
+    Highlands.", each cage nearest first, the "cage N opened" screenshots, Qual-Kehk, the quest log's picture); the Prison
+    of Ice ("Prison of Ice: Anya is placed at ...", Malah's potion, the "Anya thawed" screenshot, the scroll from Malah
+    and read in town); the Betrayal (Anya's red portal, "Nihlathak killed" screenshot, Anya's personalizing); the Rite
+    of Passage (the altar, the "the Ancients" and "the Ancients beaten" screenshots); the Eve of Destruction (her place
+    beside the throne, the waves, "the waves beaten" screenshot, the portal, the "Baal killed" screenshot, "the goal is
+    met"); then the end: "Normal is done: on to Nightmare.", Tyrael, the "the red portal" screenshot, the end cinematic
+    skipped, "The end: at the character selection.", the "Nightmare begun" screenshot and the first Nightmare quest
+    chosen; the panel naming each quest as before; no new Idle or Slow lines.
 
 59. **GameAgent.** The facade and its easy methods (`Travel.ToAsync`, `Npcs.TalkToAsync`, `Acts.CompleteAsync`,
     `Runewords.ObtainAsync/ObtainBestAsync`, `agent.RunAsync`), and `Goals.CompleteGame/CompleteAct/ReachLevel/ObtainRuneword`.
