@@ -149,16 +149,20 @@ internal sealed partial class Bot
 
     /// <summary>
     /// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
-    /// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting.
+    /// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting. Since stage
+    /// 15 the line also names the clock's waits the bot's thread (the one that starts the log) stood in meanwhile, with
+    /// the method that waited and how long it asked for ("waits: Shop.ChooseOption, 300 ms").
     /// </summary>
     public void StartIdleLog()
     {
+        var botThread = Environment.CurrentManagedThreadId;
         var thread = new Thread(() =>
         {
             DateTime? since = null;
             var inTown = false;
             var areaAtStart = default(AreaId);
             var steps = new List<string>();
+            var waits = new List<D2Dotnet.Automation.World.ClockWait>();
             var inputsAtStart = 0;
             while (true)
             {
@@ -180,18 +184,35 @@ internal sealed partial class Bot
                     var step = Step;
                     if (steps.Count == 0 || steps[^1] != step)
                         steps.Add(step);
+                    if (Clock.WaitOn(botThread) is { } wait && !waits.Contains(wait)) // (each wait once: its own instance)
+                        waits.Add(wait);
                     continue;
                 }
 
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
                     Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
+                        + IdleWaits(waits)
                         + $" [{InputCount - inputsAtStart} inputs in it{(InputCount > inputsAtStart ? $", the first {(LastInputAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
                 since = null;
                 steps.Clear();
+                waits.Clear();
             }
         }) { IsBackground = true, Name = "Idle log" };
         thread.Start();
+    }
+
+    // The clock's waits seen in an idle stretch, for its line: " (waits: Shop.ChooseOption, 300 ms; TalkTo, 50 ms x4)",
+    // the same reason and length counted together, the three most frequent named; empty when there were none.
+    internal static string IdleWaits(IReadOnlyCollection<D2Dotnet.Automation.World.ClockWait> waits)
+    {
+        if (waits.Count == 0)
+            return "";
+        var named = waits.GroupBy(w => (w.Why, w.Duration))
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Count() > 1 ? $"{g.First()} x{g.Count()}" : g.First().ToString())
+            .ToList();
+        return $" (waits: {string.Join("; ", named.Take(3))}{(named.Count > 3 ? $"; {named.Count - 3} more" : "")})";
     }
 
     /// <summary>
