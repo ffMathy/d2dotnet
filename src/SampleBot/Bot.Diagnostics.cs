@@ -41,13 +41,9 @@ internal sealed partial class Bot
         Heart.Arrival.ArrivedAt = null;
     }
 
-    public static void Log(string message)
-    {
-        // (Stage 14: the time of the line is the reporter's, the overlay takes the line from the event bus.)
-        BotDiagnostics.Reporter.Logged();
-        BotDiagnostics.Events.Publish(new D2Dotnet.Automation.Diagnostics.LogWritten(message));
-        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
-    }
+    // (Stage 69: the body moved verbatim to the library's Diagnostics.ActivityLog, the instance the game's provider
+    // registers; a static forwarder while the town and quest files log through it.)
+    public static void Log(string message) => BotDiagnostics.Log.Write(message);
 
     // (A forwarder to the reporter from stage 14 until stage 69, as the members below. Stage 65: _lastLog went with the
     // watchdog, which reads the reporter's LastLogAt.)

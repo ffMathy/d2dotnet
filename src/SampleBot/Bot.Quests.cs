@@ -92,10 +92,8 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     OpenMenus ILegacyActQuests.ReadMenus() => reader.ReadMenus();
 
-    IReadOnlyList<(int ClassId, Point Position)> ILegacyActQuests.NpcPresets() =>
-        Act[Player().Area] is { } here
-            ? here.Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Npc).Select(p => (p.ClassId, here.ToWorld(p.Position))).ToList()
-            : [];
+    // (Stage 69: NpcPresets, LevelPlaces, PresetPositions and NearestWalkable are the library's ActMapCache and WorldGrid.)
+    IReadOnlyList<(int ClassId, Point Position)> ILegacyActQuests.NpcPresets() => ActMap.NpcPresets(Player().Area);
 
     async Task ILegacyActQuests.WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) =>
         await Walker.WalkToAsync(GridHere(), target, arriveWithin, fight: false, until, cancellationToken: cancellationToken);
@@ -135,9 +133,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     ActId ILegacyActQuests.CurrentAct => Act.Act;
 
-    bool ILegacyActQuests.LevelPlaces(AreaId area, ObjectId objectClass) =>
-        Act.Find(area) is { } level
-        && level.Presets.Any(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)objectClass);
+    bool ILegacyActQuests.LevelPlaces(AreaId area, ObjectId objectClass) => ActMap.LevelPlaces(area, objectClass);
 
     async Task ILegacyActQuests.FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken) => await FightAsync(monster, seconds, cancellationToken: cancellationToken);
 
@@ -163,18 +159,13 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryPanel.CentreOf(item), right: true);
 
-    IReadOnlyList<Point> ILegacyActQuests.PresetPositions(AreaId area, ObjectId objectClass)
-    {
-        var level = Act[area];
-        return level.Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)objectClass)
-            .Select(p => level.ToWorld(p.Position)).ToList();
-    }
+    IReadOnlyList<Point> ILegacyActQuests.PresetPositions(AreaId area, ObjectId objectClass) => ActMap.PresetPositions(area, objectClass);
 
     async Task ILegacyActQuests.FightNearbyAsync(int range, Func<Monster, bool> worth, CancellationToken cancellationToken) => await FightNearbyAsync(range, worth, cancellationToken: cancellationToken);
 
     IReadOnlyList<Monster> ILegacyActQuests.Enemies(Point from, int range) => Enemies(from, range).ToList();
 
-    Point? ILegacyActQuests.NearestWalkable(Point target, int within) => GridHere().NearestWalkable(target, within);
+    Point? ILegacyActQuests.NearestWalkable(Point target, int within) => Grid.NearestWalkable(Player().Area, target, within);
 
     int ILegacyActQuests.InputCount => InputCount;
 

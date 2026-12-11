@@ -438,3 +438,32 @@ D2Dotnet.Automation.Migration.ILegacyFight.DrinkIfNeededAsync(D2Dotnet.Game.Main
 D2Dotnet.Automation.Migration.ILegacyCombat.FightAsync(D2Dotnet.Game.UnitId id, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyWalk.FightNearbyAsync(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyWalk.MeteorAtAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Point at, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Diagnostics.ActivityLog
+D2Dotnet.Automation.Diagnostics.ActivityLog.ActivityLog(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.IO.TextWriter! output) -> void
+D2Dotnet.Automation.Diagnostics.ActivityLog.Write(string! message) -> void
+D2Dotnet.Automation.Diagnostics.ActivityLoggerProvider
+D2Dotnet.Automation.Diagnostics.ActivityLoggerProvider.ActivityLoggerProvider(D2Dotnet.Automation.Diagnostics.ActivityLog! log) -> void
+D2Dotnet.Automation.Diagnostics.ActivityLoggerProvider.CreateLogger(string! categoryName) -> Microsoft.Extensions.Logging.ILogger!
+D2Dotnet.Automation.Diagnostics.ActivityLoggerProvider.Dispose() -> void
+D2Dotnet.Automation.Steps.KeyBindingsCache
+D2Dotnet.Automation.Steps.KeyBindingsCache.KeyBindingsCache(D2Dotnet.Memory.GameReader! reader) -> void
+D2Dotnet.Automation.Steps.KeyBindingsCache.Keys.get -> D2Dotnet.Game.KeyBindings!
+D2Dotnet.Automation.Steps.KeyBindingsCache.Refresh() -> void
+D2Dotnet.Automation.World.ActMapCache
+D2Dotnet.Automation.World.ActMapCache.Act.get -> D2Dotnet.Maps.GeneratedAct!
+D2Dotnet.Automation.World.ActMapCache.ActMapCache(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Maps.MapGenerator! maps) -> void
+D2Dotnet.Automation.World.ActMapCache.Generated -> System.Action<D2Dotnet.Maps.GeneratedAct!>?
+D2Dotnet.Automation.World.ActMapCache.HasRouteToTown(D2Dotnet.AreaId from, D2Dotnet.AreaId town) -> bool
+D2Dotnet.Automation.World.ActMapCache.KnownAct.get -> D2Dotnet.Maps.GeneratedAct?
+D2Dotnet.Automation.World.ActMapCache.LevelPlaces(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> bool
+D2Dotnet.Automation.World.ActMapCache.NpcPresets(D2Dotnet.AreaId area) -> System.Collections.Generic.IReadOnlyList<(int ClassId, D2Dotnet.Point Position)>!
+D2Dotnet.Automation.World.ActMapCache.PresetMonster(D2Dotnet.AreaId area, D2Dotnet.MonsterId monster) -> D2Dotnet.Point?
+D2Dotnet.Automation.World.ActMapCache.PresetPositions(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.World.ActMapCache.RouteLength(D2Dotnet.AreaId from, D2Dotnet.AreaId to) -> int?
+D2Dotnet.Automation.World.ActMapCache.Use(D2Dotnet.Maps.GeneratedAct! act) -> void
+D2Dotnet.Automation.World.WorldGrid
+D2Dotnet.Automation.World.WorldGrid.GridHere(D2Dotnet.AreaId here) -> D2Dotnet.Maps.MapGrid!
+D2Dotnet.Automation.World.WorldGrid.KnownGrid.get -> D2Dotnet.Maps.MapGrid?
+D2Dotnet.Automation.World.WorldGrid.NearestWalkable(D2Dotnet.AreaId here, D2Dotnet.Point target, int within) -> D2Dotnet.Point?
+D2Dotnet.Automation.World.WorldGrid.StallFlags(D2Dotnet.AreaId here, D2Dotnet.Point from, D2Dotnet.Point to) -> string!
+D2Dotnet.Automation.World.WorldGrid.WorldGrid(D2Dotnet.Automation.World.ActMapCache! maps, D2Dotnet.Memory.GameReader! reader, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.WorldGrid!>? logger = null) -> void

@@ -120,7 +120,7 @@ internal sealed partial class Bot
     /// the blows are harder (in Nightmare the Smith took her from 26% to dead before the next read, the Tower's archers
     /// from 48% to 2% in 5 s).
     /// </summary>
-    public int LeaveBelow => _act?.Difficulty switch { Difficulty.Hell => 50, Difficulty.Nightmare => 40, _ => LeaveBelowLife };
+    public int LeaveBelow => ActMap.KnownAct?.Difficulty switch { Difficulty.Hell => 50, Difficulty.Nightmare => 40, _ => LeaveBelowLife };
 
     /// <summary>The repairs, the mercenary and the survival check, the check awaited.</summary>
     public async Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)

@@ -60,7 +60,7 @@ internal sealed partial class Bot : ILegacyTownPortal
 
     MainPlayer ILegacyTownPortal.Player() => Player();
 
-    int? ILegacyTownPortal.RouteLength(AreaId from, AreaId to) => Act.FindRoute(from, to)?.Count;
+    int? ILegacyTownPortal.RouteLength(AreaId from, AreaId to) => ActMap.RouteLength(from, to);
 
     // (Stage 63: the object click, the click through memory, the fight and the teleport awaited by the portals.)
     Task<bool> ILegacyTownPortal.UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken) =>

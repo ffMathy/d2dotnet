@@ -4,7 +4,9 @@ using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using D2Dotnet.Screen;
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
+using Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
 /// What every task of the bot uses: reading the game, aiming, walking, travelling between levels, fighting with the
@@ -16,21 +18,44 @@ using D2Dotnet.Automation.World;
 /// (the game must be in front, and the bot pauses while it is not). It stops when End is pressed, when life is low with
 /// no potion left, or when it is stuck.
 /// </remarks>
-internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
+internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWindow window, IGameInput input,
     IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null,
     D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null, D2Dotnet.Automation.Survival.RetreatOptions? retreatOptions = null,
     D2Dotnet.Automation.Session.NewGameFallbackBudget? newGameBudget = null, D2Dotnet.Automation.Town.ArrivalOptions? arrivalOptions = null,
     D2Dotnet.Automation.Movement.TeleportOptions? teleportOptions = null, D2Dotnet.Automation.Movement.CastTiming? castTiming = null,
-    D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Extensions.DependencyInjection.GameScopeFactory? gameScopes = null)
+    D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Extensions.DependencyInjection.GameScopeFactory? gameScopes = null,
+    IServiceProvider? services = null)
     : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
+    // The game's provider (stage 69 of docs/architecture.md): the roles registered in AddD2Automation are resolved from
+    // it, and Bot's members that moved into them forward there (the provider's singletons, one per process as Bot was).
+    private readonly IServiceProvider _services = services ?? throw new ArgumentNullException(nameof(services));
+
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = D2Dotnet.Automation.Movement.WalkMobility.StepLength; // subtiles between the points the bot moves to (stage 28: the WalkMobility's)
 
     // (The times of the last potions are the PotionDrinker's since stage 25: Bot.SurvivalCheck; the retreat under way is
-    // the Retreat's since stage 26: Bot.Session.)
-    private GeneratedAct? _act;
-    private KeyBindings? _keys;
+    // the Retreat's since stage 26: Bot.Session. Stage 69: the act's map and _act are the ActMapCache's, the key bindings
+    // and _keys the KeyBindingsCache's.)
+
+    /// <summary>The act's generated map, generated again on a new act, seed or difficulty (stage 69: the library's).</summary>
+    public ActMapCache ActMap => field ??= _services.GetRequiredService<ActMapCache>();
+
+    /// <summary>The walkable grid of her level, with the game's live collision over it (stage 69: the library's).</summary>
+    public WorldGrid Grid => field ??= _services.GetRequiredService<WorldGrid>();
+
+    /// <summary>The game's key bindings, read once (stage 69: the library's).</summary>
+    public KeyBindingsCache KeyCache => field ??= _services.GetRequiredService<KeyBindingsCache>();
+
+    /// <summary>
+    /// What the Act getter set when it generated an act (stage 69: the composition subscribes it to
+    /// <see cref="ActMapCache.Generated"/>): the gear evaluator's difficulty and its runeword bases.
+    /// </summary>
+    public void ActGenerated(GeneratedAct act)
+    {
+        Items.Difficulty = act.Difficulty;
+        Items.IsRunewordBase ??= item => Runewords.IsWorthyBase(item);
+    }
 
     public GameReader Reader => reader;
 
@@ -62,10 +87,10 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
             new D2Dotnet.Automation.Items.GearStrengthGoal(new BotLogger<D2Dotnet.Automation.Items.GearStrengthGoal>()));
 
     /// <summary>The key bindings, read once.</summary>
-    public KeyBindings Keys => _keys ??= reader.ReadKeyBindings();
+    public KeyBindings Keys => KeyCache.Keys;
 
     /// <summary>Reads the key bindings again (after binding skills).</summary>
-    public void RefreshKeys() => _keys = null;
+    public void RefreshKeys() => KeyCache.Refresh();
 
     private SkillHotkeys? _hotkeys;
     private SkillCaster? _caster;
@@ -110,22 +135,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     }
 
     /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
-    public GeneratedAct Act
-    {
-        get
-        {
-            var context = reader.ReadMapContext() ?? throw new BotStopped("Not in a game any more.");
-            var act = data.Levels.Find(context.Area)?.Act ?? throw new BotStopped($"{context.Area} is in no act.");
-            if (_act is null || _act.Act != act || _act.Seed != context.Seed || _act.Difficulty != context.Difficulty)
-            {
-                _act = maps.Generate(context.Seed, context.Difficulty, act);
-                Items.Difficulty = context.Difficulty;
-                Items.IsRunewordBase ??= item => Runewords.IsWorthyBase(item);
-            }
-
-            return _act;
-        }
-    }
+    public GeneratedAct Act => ActMap.Act;
 
     // ---- Reading ----
 

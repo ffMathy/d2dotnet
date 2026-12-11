@@ -2,10 +2,12 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,7 +20,8 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 /// bot registered first (its own store, its own reporter) is kept. So far: the process singletons of stage 14 (the
 /// time, the reporter, the input counts, the event bus), the game clock of stage 15 (and its options of stage 23), the game state's generation of
 /// stage 16 and the persistent stores of
-/// stage 13; the layers join as they move into the library.
+/// stage 13; the log, the logger provider, <see cref="Lazy{T}"/>, the act map, the grid and the key bindings of
+/// stage 69; the layers join as they move into the library.
 /// </summary>
 public static class AutomationServiceCollectionExtensions
 {
@@ -34,6 +37,17 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton<InputStats>();
         services.TryAddSingleton<AutomationEventBus>();
         services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
+
+        // The log (stage 69): each line noted by the reporter, published on the events and written to the console as
+        // "[HH:mm:ss] message"; the library's ILogger lines go to it (Information and up), as the bot's own lines do.
+        services.TryAddSingleton(sp => new ActivityLog(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
+            Console.Out));
+        services.AddLogging();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, ActivityLoggerProvider>(sp =>
+            new ActivityLoggerProvider(sp.GetRequiredService<ActivityLog>())));
+
+        // A construction cycle between two roles is closed with Lazy<T> (stage 69): the service resolved on first use.
+        services.TryAddTransient(typeof(Lazy<>), typeof(LazyService<>));
 
         // The game state's generation (stage 16): moved on by every input sent and every clock wait.
         services.TryAddSingleton<GameStateGeneration>();
@@ -77,6 +91,17 @@ public static class AutomationServiceCollectionExtensions
         // Sorceress's at 0% faster cast rate, until the profile's breakpoints).
         services.TryAddSingleton(new TeleportOptions());
         services.TryAddSingleton(new CastTiming());
+
+        // The world's maps (stage 69): the act's generated map, generated again on a new act, seed or difficulty, and the
+        // walkable grid of her level with the game's live collision laid over it. They need the game's reader, data and
+        // generator, which the host registers once the game is attached.
+        services.TryAddSingleton(sp => new ActMapCache(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
+            sp.GetRequiredService<MapGenerator>()));
+        services.TryAddSingleton(sp => new WorldGrid(sp.GetRequiredService<ActMapCache>(), sp.GetRequiredService<GameReader>(),
+            sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<WorldGrid>>()));
+
+        // The game's key bindings, read once and again after skills are bound (stage 69).
+        services.TryAddSingleton(sp => new KeyBindingsCache(sp.GetRequiredService<GameReader>()));
         return services;
     }
 }

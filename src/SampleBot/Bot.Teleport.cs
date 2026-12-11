@@ -115,7 +115,7 @@ internal sealed partial class Bot : ILegacyMovement
 
     void ILegacyMovement.NoteHitWhileWalking() => Walker.NoteHitWhileWalking();
 
-    string ILegacyMovement.StallFlags(Point from, Point to) => StallFlags(from, to);
+    string ILegacyMovement.StallFlags(Point from, Point to) => Grid.StallFlags(Player().Area, from, to);
 
     Func<MainPlayer, string> ILegacyMovement.WatchInput()
     {

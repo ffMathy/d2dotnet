@@ -175,11 +175,11 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 
     GeneratedAct ILegacyCombat.Act => Act;
 
-    GeneratedAct? ILegacyCombat.KnownAct => _act;
+    GeneratedAct? ILegacyCombat.KnownAct => ActMap.KnownAct;
 
     MapGrid ILegacyCombat.GridHere() => GridHere();
 
-    MapGrid? ILegacyCombat.KnownGrid => _grid;
+    MapGrid? ILegacyCombat.KnownGrid => Grid.KnownGrid;
 
     bool ILegacyCombat.Retreating => Retreating;
 

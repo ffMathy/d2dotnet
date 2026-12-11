@@ -70,18 +70,9 @@ internal sealed partial class Bot
     // verbatim to the library's Navigation.LevelExplorer; the forwarders went at stage 69.)
 
     /// <summary>The walkable grid of the player's level, made once per level.</summary>
-    public MapGrid GridHere()
-    {
-        var level = Act[Player().Area];
-        if (_grid?.Levels[0] != level)
-        {
-            _grid = new MapGrid(level);
-            _liveRead = DateTime.MinValue;
-        }
-
-        OverlayLiveCollision(_grid);
-        return _grid;
-    }
+    // (Stage 69: GridHere, _grid, the live collision (_liveRead, _liveLogged, OverlayLiveCollision) and StallFlags moved
+    // verbatim to the library's World.WorldGrid; a forwarder while the seams call it.)
+    public MapGrid GridHere() => Grid.GridHere(Player().Area);
 
     // What the game makes of the bot's input while a walk stalls (mode 5 for 40 s after a swap, every move key ignored
     // until a new game, cause not yet known): its reads of the cursor and keys since the step began, what it hovers,
@@ -105,41 +96,6 @@ internal sealed partial class Bot
                + $"{(hover is { } it ? $"{it.Type} {it.Id}" : "nothing")}; {peeked}; force move key 0x{KeyOf(Keys.ForceMove):X2}; "
                + $"window foreground {Interop.GetForegroundWindow() == window.Handle}, minimized {Interop.IsIconic(window.Handle)}, "
                + $"client {window.ClientArea()}";
-    }
-
-    // The game's collision flags (hex) from one subtile to another, a subtile at a time (why a walk the map holds open
-    // stalls).
-    private string StallFlags(Point from, Point to)
-    {
-        var grid = GridHere();
-        var steps = Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
-        return string.Join(" ", Enumerable.Range(0, steps + 1)
-            .Select(i => new Point(from.X + (to.X - from.X) * i / Math.Max(1, steps), from.Y + (to.Y - from.Y) * i / Math.Max(1, steps)))
-            .Select(p => grid.LiveFlags(p) is { } f ? f.ToString("X") : "?"));
-    }
-
-    private MapGrid? _grid;
-    private DateTime _liveRead = DateTime.MinValue;
-    private readonly HashSet<(AreaId, Rect)> _liveLogged = [];
-
-    // The game's own collision of the rooms loaded round her laid over the generated map (twice a second at most):
-    // where the generator is wrong (a row of the Durance of Hate's first level the map holds open is a wall in the
-    // game; she walked into it for five minutes) the walk goes by what is really there. A room that differs is logged
-    // once, with the subtiles.
-    private void OverlayLiveCollision(MapGrid grid)
-    {
-        if (DateTime.UtcNow - _liveRead < TimeSpan.FromMilliseconds(500))
-            return;
-        _liveRead = DateTime.UtcNow;
-        foreach (var room in reader.ReadRoomCollisions())
-        {
-            if (!grid.Levels.Any(l => l.Id == room.Area))
-                continue;
-            var differ = grid.Overlay(room.Bounds, room.Cells);
-            if (differ.Count > 0 && _liveLogged.Add((room.Area, room.Bounds)))
-                Log($"The game's collision differs from the map in {differ.Count} subtiles of {room.Area}'s room at {room.Bounds.X},{room.Bounds.Y} ({room.Bounds.Width}x{room.Bounds.Height}): " +
-                    string.Join(" ", differ.Take(40).Select(p => $"{p.X},{p.Y}:{(grid.IsWalkable(p) ? "open" : "wall")}")) + (differ.Count > 40 ? " ..." : ""));
-        }
     }
 
     // How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).

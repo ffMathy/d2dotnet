@@ -1,9 +1,11 @@
 using System.Reflection;
 using System.Windows.Forms;
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Automation.Tests.Golden;
 
@@ -145,14 +147,17 @@ internal sealed class TestBot
         var source = new ReplaySource(moment);
         var reader = new GameReader(new GameProcess(new NoMemory()), game.Data, default(GameOffsets)) { Source = source };
         var input = new RecordingGameInput();
-        var bot = new Bot(reader, game.Data, game.Maps, _window.Value, input);
+        // (Stage 69: the bot over a provider of its own, as the GoalHost's; the act generated anew is handled as there.)
+        var services = GoldenServices.For(reader, input, _window.Value, game);
+        var bot = new Bot(reader, game.Data, _window.Value, input, services: services);
+        services.GetRequiredService<ActMapCache>().Generated += bot.ActGenerated;
         if (moment.Snapshot.Map is { } map && game.Data.Levels.Find(map.Area)?.Act is { } act)
         {
             lock (Acts)
             {
                 if (!Acts.TryGetValue((map.Seed, map.Difficulty, act), out var generated))
                     Acts[(map.Seed, map.Difficulty, act)] = generated = game.Maps.Generate(map.Seed, map.Difficulty, act);
-                Field(bot, "_act").SetValue(bot, generated);
+                bot.ActMap.Use(generated);
             }
 
             // (What the Act getter sets when it generates the act.)

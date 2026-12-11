@@ -54,7 +54,8 @@ internal sealed partial class Bot
 
     /// <summary>Where the level places a monster of the class (a boss's preset), or null.</summary>
     // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
-    public Point? PresetMonster(MonsterId monster) => Act[Player().Area].FindPreset(monster);
+    // (Stage 69: the ActMapCache's; a forwarder while the seams call it.)
+    public Point? PresetMonster(MonsterId monster) => ActMap.PresetMonster(Player().Area, monster);
 
     // ---- Calibration ----
 

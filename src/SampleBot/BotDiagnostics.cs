@@ -18,6 +18,12 @@ internal static class BotDiagnostics
     public static AutomationEventBus Events { get; } = new();
 
     /// <summary>
+    /// The bot's log (stage 69: the library's ActivityLog, Bot.Log's body): the reporter's and the events' above, the
+    /// console's lines.
+    /// </summary>
+    public static ActivityLog Log { get; } = new(Reporter, Events, Console.Out);
+
+    /// <summary>
     /// The overlay's last frame (stage 68: was the static Overlay.Frame()), laid over the screenshots, which the game's
     /// capture takes without it.
     /// </summary>

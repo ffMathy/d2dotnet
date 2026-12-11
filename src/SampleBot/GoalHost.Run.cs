@@ -54,6 +54,8 @@ internal sealed partial class GoalHost
             .AddSingleton(BotDiagnostics.Inputs)
             .AddSingleton(BotDiagnostics.Events)
             .AddSingleton<IAutomationEvents>(BotDiagnostics.Events)
+            // (Stage 69: the log Bot.Log forwards to, so the library's ILogger lines and the bot's own are one log.)
+            .AddSingleton(BotDiagnostics.Log)
             .AddSingleton(Generation)
             .AddSingleton(Clock)
             .AddSingleton<IGameClock>(Clock)
@@ -172,11 +174,31 @@ internal sealed partial class GoalHost
         if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
         {
             var startWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-            var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook, stashLayout: stashLayout);
+            // (Stage 69: the library's GameEntry made here, as Bot.Entry made it, rather than a Bot of its own; its failure
+            // screenshots are taken here at once, named and logged as Bot.Screenshot named them: no play waits on them.)
+            void EntryShot(string reason)
+            {
+                var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
+                var prefix = $"{DateTime.Now:yyyyMMdd-HHmmss}";
+                var path = Path.Combine(Bot.ScreenshotFolder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+                try
+                {
+                    Directory.CreateDirectory(Bot.ScreenshotFolder);
+                    D2Dotnet.Screen.GameScreen.Capture(startWindow.Handle).SaveJpeg(path, quality: 80);
+                    Bot.Log($"Screenshot: {path}");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    Bot.Log($"No screenshot: {e.Message}");
+                }
+            }
+
+            var entry = new D2Dotnet.Automation.Session.GameEntry(reader, InputTo(startWindow), startWindow, Clock, BotStores.ChosenDifficulty,
+                EntryShot, new BotLogger<D2Dotnet.Automation.Session.GameEntry>());
             if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
             {
-                if (!await starter.Entry.SelectOfflineCharacterAsync(SavedCharacters.LastPlayed(), cancellationToken: cancellationToken)
-                    && !await starter.Entry.SelectOfflineCharacterAsync(null, cancellationToken: cancellationToken))
+                if (!await entry.SelectOfflineCharacterAsync(SavedCharacters.LastPlayed(), cancellationToken: cancellationToken)
+                    && !await entry.SelectOfflineCharacterAsync(null, cancellationToken: cancellationToken))
                 {
                     StartShot("no-offline-character-selected");
                     Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadCharacterSelectionName()}\" is not an offline character of this computer, and no offline one could be selected: not starting a game. Choose the Offline tab and an offline character.");
@@ -188,7 +210,7 @@ internal sealed partial class GoalHost
 
             try
             {
-                await starter.Entry.EnterFromCharacterSelectionAsync(cancellationToken: cancellationToken);
+                await entry.EnterFromCharacterSelectionAsync(cancellationToken: cancellationToken);
             }
             catch (BotStopped e)
             {
@@ -221,7 +243,7 @@ internal sealed partial class GoalHost
         }
 
         // The game's process and reader, its window and the input to it, the bot and its quests: singletons of the provider.
-        // (The bots above, for the title screen and the character selection, stay their own, each with a window of its own.)
+        // (The title screen and the character selection above have their own GameEntry, each with a window of its own.)
         services
             .AddSingleton(process)
             .AddSingleton(reader)
@@ -235,8 +257,8 @@ internal sealed partial class GoalHost
             // player read as the bot reads her.
             .AddUnitTargeting(hook, hook?.Memory, sp => () => sp.GetRequiredService<Bot>().Player().Position)
             .AddSingleton<Microsoft.Extensions.Logging.ILogger<ScreenSearchTargeter>>(new BotLogger<ScreenSearchTargeter>())
-            .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
-                sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
+            .AddSingleton(sp => NewBot(sp, new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
+                sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
                 sp.GetRequiredService<IUnitTargeter>(), hook, sp.GetRequiredService<StashLayout>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Survival.ISurvivalPolicy>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>(),
@@ -245,7 +267,7 @@ internal sealed partial class GoalHost
                 sp.GetRequiredService<D2Dotnet.Automation.Movement.TeleportOptions>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Movement.CastTiming>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Characters.ICharacterProfileProvider>(),
-                sp.GetRequiredService<GameScopeFactory>()))
+                sp.GetRequiredService<GameScopeFactory>(), sp)))
             .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
             // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
             .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
@@ -388,5 +410,13 @@ internal sealed partial class GoalHost
             Console.WriteLine($"Stopped: {low.Message}");
             return 2;
         }
+    }
+
+    // The bot over the game's provider (stage 69): what the act map's getter did when it generated an act (the gear
+    // evaluator's difficulty and runeword bases) done in its Generated.
+    private static Bot NewBot(IServiceProvider services, Bot bot)
+    {
+        services.GetRequiredService<ActMapCache>().Generated += bot.ActGenerated;
+        return bot;
     }
 }

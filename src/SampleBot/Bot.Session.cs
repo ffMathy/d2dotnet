@@ -80,7 +80,7 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
 
     MainPlayer ILegacyRetreat.Player() => Player();
 
-    bool ILegacyRetreat.HasRouteToTown(AreaId from) => Act.FindRoute(from, Town) is not null;
+    bool ILegacyRetreat.HasRouteToTown(AreaId from) => ActMap.HasRouteToTown(from, Town);
 
     async Task ILegacyRetreat.HealInTownAsync(CancellationToken cancellationToken) => await HealInTownAsync(cancellationToken: cancellationToken);
 

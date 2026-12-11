@@ -50,7 +50,7 @@ internal sealed partial class Bot : ILegacySurvival
             UsesMana = (_gameScope?.Profile ?? ProfileProvider.For(player)).UsesMana,
             States = player.States,
             LifeReplenishing = player.BaseStats.Contains(StatId.ReplenishLife),
-            Difficulty = _act?.Difficulty,
+            Difficulty = ActMap.KnownAct?.Difficulty,
             Retreating = this.Retreating,
             NoPotions = NoPotions,
             InHitAndRunLevel = hitAndRun,
