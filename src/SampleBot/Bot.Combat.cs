@@ -10,7 +10,12 @@ using D2Dotnet.Maps;
 // TargetBlacklist; Combat.HazardService, AreaClearer with its SummonersFirstSelector, RangedPositioning; ClassCombat
 // holds a Combat.MonsterMotionTracker), moved verbatim. The bot's members forward to them (deleted at stage 69); what
 // they still borrow from the bot is the seam ILegacyCombat, implemented below.
-internal sealed partial class Bot : ILegacyCombat
+//
+// Stage 35: the fight of one monster (Bot.Fight) is the library's Combat.FightEngine, its first rules tactics in the
+// old order (LightningDodge, FireStep, ImmuneTarget, CurseEvasion, SummonerPriority, BossKite, DiabloBeamDodge,
+// AvoidRetaliation), the rest of the old loop the bot's LegacyFightTail (Bot.Fight.cs, until stage 36); what they
+// borrow from the bot is the seam ILegacyFight, implemented below.
+internal sealed partial class Bot : ILegacyCombat, ILegacyFight
 {
     private MonsterQueries? _monsterQueries;
     private TargetBlacklist? _blacklist;
@@ -38,6 +43,22 @@ internal sealed partial class Bot : ILegacyCombat
     public AreaClearer Clearer => _clearer ??= new AreaClearer(MonsterQueries, Blacklist, new SummonersFirstSelector(MonsterQueries), this,
         BotDiagnostics.Reporter);
 
+    private FightEngine? _fights;
+
+    /// <summary>The fight of one monster: the tactics in order each tick, the rest of the old loop last.</summary>
+    public FightEngine Fights => _fights ??= new FightEngine(reader, data, MonsterQueries, Blacklist, this, this, BotDiagnostics.Reporter, Clock,
+    [
+        new LightningDodge(Hazards),
+        new FireStep(Hazards),
+        new ImmuneTarget(MonsterQueries),
+        new CurseEvasion(MonsterQueries, Hazards, this, this, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
+        new SummonerPriority(MonsterQueries, Blacklist, this),
+        new BossKite(MonsterQueries, Movement, this, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
+        new DiabloBeamDodge(Hazards, Vitals, this, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
+        new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()),
+        new LegacyFightTail(this),
+    ], new BotLogger<FightEngine>());
+
     // ---- ILegacyCombat ----
 
     MainPlayer ILegacyCombat.Player() => Player();
@@ -62,4 +83,22 @@ internal sealed partial class Bot : ILegacyCombat
     bool ILegacyCombat.CanHurt(MainPlayer player, Monster monster) => Combat.CanHurt(this, player, monster);
 
     void ILegacyCombat.Fight(UnitId id, int seconds) => Fight(id, seconds);
+
+    // ---- ILegacyFight ----
+
+    bool ILegacyFight.CanCast(MainPlayer player, SkillId skill, bool fleeing) => CanCast(player, skill, fleeing);
+
+    bool ILegacyFight.TeleportTo(Point point, bool quick, bool fleeing) => TeleportTo(point, quick, fleeing: fleeing);
+
+    bool ILegacyFight.MoveTo(Point point) => MoveTo(point);
+
+    void ILegacyFight.Proof(string moment, bool log) => Proof(moment, log);
+
+    void ILegacyFight.Screenshot(string reason) => Screenshot(reason);
+
+    void ILegacyFight.DrinkIfNeeded(MainPlayer player) => DrinkIfNeeded(player);
+
+    void ILegacyFight.CheckMercenaryKind() => TownChores.CheckMercenaryKind(this);
+
+    SkillId? ILegacyFight.SelectedAttack => (Combat as ClassCombat)?.Selected;
 }

@@ -66,538 +66,287 @@ internal sealed partial class Bot
         Positioning.WayToClearShot(grid, target, enemies, castRange);
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
-    public void Fight(UnitId id, int seconds = 12)
+    // (Stage 35 of docs/architecture.md: the loop is the library's Combat.FightEngine, its first rules the tactics
+    // LightningDodge, FireStep, ImmuneTarget, CurseEvasion, SummonerPriority, BossKite, DiabloBeamDodge and
+    // AvoidRetaliation (Bot.Combat.cs); the rest of the loop is LegacyFightTail below, until stage 36.)
+    public void Fight(UnitId id, int seconds = 12) => Fights.Fight(id, seconds);
+
+    /// <summary>The rest of the old fight loop, after the moved tactics: one tactic, last of the chain (stage 36 splits it).</summary>
+    private sealed class LegacyFightTail(Bot bot) : IFightTactic
     {
-        var deadline = DateTime.UtcNow.AddSeconds(seconds);
-        var started = DateTime.UtcNow;
-        double? firstCast = null; // ms from the fight's start to its first cast (reaction time)
-        var attacks = 0;
-        var repositions = 0;
-        var castsWithoutDamage = 0;
-        var movesWithoutAttack = 0;
-        var shockSteps = 0;
-        Point? kiteFrom = null; // where the last step back started
-        Point? shockFrom = null; // where the last step off a lightning thrower started
-        var fireSteps = 0;
-        var lightningDodges = 0;
-        var kites = 0;
-        var drainerKites = 0;
-        var lastKite = DateTime.MinValue;
-        var bossKites = 0;
-        var beamDodges = 0;
-        var lastBeamDodge = DateTime.MinValue;
-        var lastLife = int.MaxValue;
-        var startMana = Player().GetStat(StatId.Mana) ?? 0;
-        int? startLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;
-        _modesSeen.Clear();
-        var first = reader.ReadMonsters().FirstOrDefault(m => m.Id == id);
-        var name = first?.Class.ToString() ?? "?";
+        public int Order => 10_000;
+
+        public TacticResult Try(FightContext context) => bot.FightTail(context);
+    }
+
+    // Bot.Fight's loop from the monster pressing her on (moved as it was: each continue is Handled, each break with an
+    // outcome an End; the loop's locals the FightSession's).
+    private TacticResult FightTail(FightContext context)
+    {
+        var session = context.Session;
+        var (player, monster, grid) = (context.Player, context.Target, context.Grid);
+        var (id, name) = (session.Id, session.Name);
+        // Hit at arm's length by another (a pack pinning her in a doorway while she moved for a shot at a shaman
+        // behind it, her mana full and her life going): the one beside her first, before any walking for the target.
+        if (player.Position.DistanceTo(monster.Position) > 3
+            && Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !IsImmune(player, m)) is { } pressing)
+        {
+            session.FirstCast ??= (DateTime.UtcNow - session.Started).TotalMilliseconds;
+            Combat.Attack(this, player, pressing);
+            session.Attacks++;
+            return TacticResult.Handled;
+        }
+
+        // A closed door on the line (the walking grid counts doors in sight as open): opened first, if it opens,
+        // else the line is blocked (bolts burst on it: 19 casts at a ghoul behind one emptied her mana).
+        var closedDoor = ClosedDoorOnLine(player.Position, monster.Position);
+        // Or one beside her while her moves get no shot: the walk to a clear shot goes through its doorway (the
+        // grid counts doors in sight as open) without the door being on the straight line (Tal Rasha's tombs: half
+        // a minute pressed against it).
+        if (closedDoor is null && session.MovesWithoutAttack >= 1)
+            closedDoor = reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && o.Position.DistanceTo(player.Position) <= 5)
+                .MinBy(o => o.Position.DistanceTo(player.Position));
+        if (closedDoor is not null && Doors.CanTry(player.Area, closedDoor))
+        {
+            // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's.)
+            Doors.OpenBetween(closedDoor, name, player.Area, grid);
+            return TacticResult.Handled;
+        }
+
+        // A wall between them: to the nearest spot with a clear shot from a distance, not up to the monster (in
+        // cluttered ground the line only clears right next to it); with none near, round the wall towards it.
+        // After a few such moves without a cast (the wide check too strict among rocks and bushes), the thin line
+        // is enough.
+        var blocked = closedDoor is not null || (session.MovesWithoutAttack < 4
+            ? !grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth)
+            : !grid.IsLineClear(player.Position, monster.Position));
+        if (blocked)
+        {
+            session.MovesWithoutAttack++;
+            if (session.MovesWithoutAttack <= 4 && WayToClearShot(grid, monster, Enemies(player.Position, 40).ToList()) is { Count: > 1 } shot)
+            {
+                Step = $"fighting {name} {id.Value} (to a clear shot)";
+                // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
+                // straight to the spot with the shot.
+                // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport.)
+                if (Movement.Move(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true })
+                    == MobilityKind.Blink)
+                    Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
+                return TacticResult.Handled;
+            }
+
+            if (grid.FindPath(player.Position, monster.Position) is not { Count: > 1 } path)
+            {
+                return TacticResult.End("no way to it");
+            }
+
+            // Never round the wall into a crowd: where the walk leads (8 steps on) with three or more monsters
+            // within 8 of it, the target is given up and the fight comes to her (round a wall in the River of Flame
+            // she walked into a pack of World Killers, poisoned and stunned to 55%).
+            var ahead = path[Math.Min(8, path.Count - 1)];
+            var crowd = Enemies(ahead, 8).Count(m => m.Id != id);
+            if (crowd >= 2 || Enemies(ahead, 4).Any(m => m.Id != id))
+            {
+                Log($"Round the wall to {name}: {crowd + 1} monsters where the way leads ({ahead}); not walking into them.");
+                return TacticResult.End("no shot");
+            }
+
+            Step = $"fighting {name} {id.Value} (round the wall)";
+            // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport along the
+            // path when it has a landing past the walk's spot.)
+            var hop = path.Take(Math.Min(TeleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
+            if (Movement.Move(new MoveRequest(path[Math.Min(4, path.Count - 1)])
+                    { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }) == MobilityKind.Blink)
+                Log($"Could not walk round the wall to {name}: teleported to {hop}.");
+            return TacticResult.Handled;
+        }
+
+        // Too far for a bolt to reach (summoners are gone for from further than the fight range, and an aim off
+        // the screen is pulled in): walk closer first.
+        if (player.Position.DistanceTo(monster.Position) > CastRange
+            && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
+        {
+            // Only as far as casting range: the first point of the path within it, at most 6 steps on.
+            // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
+            var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
+            Step = $"fighting {name} {id.Value} (closer, out of range)";
+            var before = player.Position;
+            var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
+            // Never closer into a crowd either: three or more others within 8 of where the walk leads, or a unique or
+            // champion within 10 of it, and the target is given up for the fight to come to her (a unique Guardian,
+            // fast and with an aura, was not walked to round a wall, but a plain one beside it was walked to: 68% to
+            // dead in three seconds, Claw Viper Temple, Nightmare).
+            var others = Enemies(closer, 10).Where(m => m.Id != id).ToList();
+            if (others.Count(m => m.Position.DistanceTo(closer) <= 8) >= 3
+                || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
+            {
+                Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
+                return TacticResult.End("no shot");
+            }
+
+            MoveTo(closer);
+            // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
+            // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
+            if (Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
+            {
+                if (session.ApproachFailures == 2 && CanCast(Player(), SkillId.Teleport)
+                    && nearer.Take(Math.Min(TeleportHop, nearer.Count)).Where(grid.IsWalkable)
+                        .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default && TeleportTo(hopTo, quick: true))
+                {
+                    Log($"Could not walk closer to {name}: teleported to {hopTo}.");
+                    return TacticResult.Handled;
+                }
+
+                Log($"Could not get closer to {name} ({Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
+                return TacticResult.End("no shot");
+            }
+
+            return TacticResult.Handled;
+        }
+
+        // A monster at arm's length hits every second while the target is cast at (and a bolt cast past it may hit
+        // it instead): it goes first.
+        // A monster at arm's length: step back out of reach first (a few times a fight), then deal with it.
+        // A caster keeps monsters that drain mana away (closer than 8, not only at arm's length): their hits take
+        // the mana the spells need.
+        // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
+        // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
+        // (Within 8, kept off at 12, up to 8 times a fight: at 12, 14 and 20 times she stepped back more than she cast.)
+        var drainerClose = AttackUsesMana(player) && Enemies(player.Position, 8).Any(DrainsMana);
+        var fire = GroundFire();
+        // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
+        // player fights a melee boss such as the Smith; the others only when they are a danger.
+        // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
+        // (By the strongest at arm's length, not only the target: Andariel beside her while she casts at a shaman.)
+        // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
+        var bossNear = Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
+        var atArm = Enemies(player.Position, 4).ToList();
+        var strongest = atArm.Concat(bossNear).Append(monster)
+            .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
+        // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
+        // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
+        var canHop = CanCast(player, SkillId.Teleport) && player.Area != Town;
+        // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
+        // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
+        var bossAbout = Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
+        var kiteLimit = strongest.Type switch
+        {
+            MonsterType.Unique or MonsterType.SuperUnique => 40,
+            MonsterType.Champion => 10,
+            _ => canHop ? bossAbout ? 20 : 6 : 3,
+        };
+        // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while her life
+        // is under 70%. One ordinary monster beside her at good health is killed where she stands (the Meteor at her
+        // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
+        var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count >= 2
+                     || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && FlinchedLately(player)));
+        var rested = bossNear.Count > 0 || DateTime.UtcNow - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
+        // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
+        if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
+        {
+            Log($"The last step back from {name} got her nowhere: fighting from here instead.");
+            session.Kites = kiteLimit;
+            session.KiteFrom = null;
+        }
+
+        if ((session.Kites < kiteLimit && danger && rested || session.DrainerKites < 8 && drainerClose)
+            && Enemies(player.Position, 30).ToList() is var near
+            && grid.FindPathTo(player.Position, p => near.All(m => p.DistanceTo(m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
+                && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && !InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
+        {
+            if (drainerClose)
+                session.DrainerKites++;
+            else
+                session.Kites++;
+            session.LastKite = DateTime.UtcNow;
+            session.KiteFrom = drainerClose ? null : player.Position;
+            Step = $"fighting {name} {id.Value} (stepping back)";
+            // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
+            // slow); it lands where the cursor points, within its reach.
+            var stepWatch = System.Diagnostics.Stopwatch.StartNew();
+            // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
+            // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
+            var hopped = Movement.Move(new MoveRequest(away[^1])
+                { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }) == MobilityKind.Blink;
+            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Select(m => m.Class).Distinct()))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
+            return TacticResult.Handled;
+        }
+
+        if (Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id) is { } close)
+        {
+            session.FirstCast ??= (DateTime.UtcNow - session.Started).TotalMilliseconds;
+            Combat.Attack(this, player, close);
+            session.Attacks++;
+            return TacticResult.Handled;
+        }
+
+        // Another monster in the line (Blood Raven's zombies, a shaman's Fallen): a bolt would hit it instead. Step
+        // to where the line is free; with no such place near, or after a few tries, clear the way by hitting the
+        // one in front.
+        if (Combat.StopsAtFirstHit(this, player)
+            && Enemies(player.Position, 40).ToList() is var around
+            && InTheWay(player.Position, monster, around) is { } blocker)
+        {
+            if (session.Repositions < 4 && WayToClearShot(grid, monster, around) is { Count: > 1 } way)
+            {
+                session.Repositions++;
+                Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
+                Step = $"fighting {name} {id.Value} (past one in the way)";
+                MoveTo(way[Math.Min(8, way.Count - 1)]);
+                return TacticResult.Handled;
+            }
+
+            session.FirstCast ??= (DateTime.UtcNow - session.Started).TotalMilliseconds;
+            Combat.Attack(this, player, blocker);
+            session.Attacks++;
+            return TacticResult.Handled;
+        }
+
+        // Casts that do nothing: something the map does not show is in the way (a low stone wall, a fence end).
+        // Walk a few steps towards the monster and try again from there.
+        if ((monster.LifePercent ?? 100) < session.LastLife)
+        {
+            (session.LastLife, session.CastsWithoutDamage) = (monster.LifePercent ?? 100, 0);
+            // Hurting it: keep at it a while longer (up to a minute and a half in all), not give up at 5%.
+            var later = DateTime.UtcNow.AddSeconds(6);
+            if (later > session.Deadline && later < session.Started.AddSeconds(90))
+                session.Deadline = later;
+        }
+        else if (session.CastsWithoutDamage >= 8 && grid.FindPath(player.Position, monster.Position) is { Count: > 3 } closer)
+        {
+            var others = Enemies(player.Position, 40).ToList();
+            Log($"{session.CastsWithoutDamage} attacks did not hurt {name}: moving closer. It is {player.Position.DistanceTo(monster.Position):F1} away at {monster.Position} (me {player.Position}), " +
+                $"line {(grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth) ? "clear" : "blocked")}, in the way {InTheWay(player.Position, monster, others)?.Class.ToString() ?? "nothing"}, " +
+                $"close {string.Join("/", Enemies(player.Position, 3).Select(m => m.Class))}, mana {player.GetStat(StatId.Mana)}, right skill {player.RightSkill}, " +
+                $"resistances fire {Resistance(monster, StatId.FireResist)} cold {Resistance(monster, StatId.ColdResist)} lightning {Resistance(monster, StatId.LightningResist)}, type {monster.Type}.");
+            session.CastsWithoutDamage = 0;
+            // Another spot with a clear shot (not this one), else a few steps closer.
+            var here = player.Position;
+            var elsewhere = grid.FindPathTo(here, p =>
+                p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
+                && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && InTheWay(p, monster, others) is null, maxLength: 12);
+            Step = $"fighting {name} {id.Value} (casts not hurting)";
+            MoveTo(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)]);
+            return TacticResult.Handled;
+        }
+
+        // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
+        // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
+        // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
+        if (_act?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && Combat.Melees(this, player, monster)
+            && Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
+        {
+            Log($"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
+            return TacticResult.End("gave up");
+        }
+
+        session.FirstCast ??= (DateTime.UtcNow - session.Started).TotalMilliseconds;
         Step = $"fighting {name} {id.Value}";
-        using var reason = Because(first is null ? "an enemy near"
-            : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
-              + $"{first.Position.DistanceTo(Player().Position):F0} away{(first.Position.DistanceTo(Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
-        // Bosses, uniques, champions and summoners are pictured: the start, every 5 seconds, and the end.
-        var notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || IsSummoner(first));
-        if (notable)
-        {
-            Proof($"fighting {name}");
-            Log($"{name} {id.Value} is {first!.Type}{(first.SuperUniqueId is { } su ? $" {su} ({data.SuperUniques.Find(su)?.Code})" : "")}, mods [{string.Join(", ", first.Mods)}].");
-        }
-        var nextPicture = DateTime.UtcNow.AddSeconds(5);
-        var (attacksSeen, lastAttackAt) = (0, DateTime.UtcNow);
-        var curseHops = 0;
-        var loopStarts = (DateTime.UtcNow - started).TotalMilliseconds; // after the picture of a notable one
-        string outcome;
-        var approachFailures = 0;
-        while (true)
-        {
-            if (notable && DateTime.UtcNow >= nextPicture)
-            {
-                Proof($"fighting {name}", log: false);
-                nextPicture = DateTime.UtcNow.AddSeconds(5);
-            }
-
-            if (DateTime.UtcNow >= deadline)
-            {
-                outcome = "gave up";
-                break;
-            }
-
-            // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
-            // swarm over a wall): given up for now, not stood at for the whole fight (30 s behind a tomb door; 14 s
-            // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
-            if (attacks != attacksSeen)
-                (attacksSeen, lastAttackAt) = (attacks, DateTime.UtcNow);
-            if (attacks == 0 ? DateTime.UtcNow - started > TimeSpan.FromSeconds(4)
-                    : !notable && DateTime.UtcNow - lastAttackAt > TimeSpan.FromSeconds(4))
-            {
-                outcome = "no shot";
-                break;
-            }
-
-            var player = Player();
-            DrinkIfNeeded(player);
-            if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
-                && reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (_modesSeen.Count == 0 || now.Mode != _modesSeen[^1]))
-                _modesSeen.Add(now.Mode);
-            if (reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
-            {
-                outcome = reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
-                break;
-            }
-
-            TownChores.CheckMercenaryKind(this);
-            // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
-            // Lightning coming at her: out of its way first (it hits very hard: Diablo's beam, Storm Casters).
-            if (lightningDodges < 40 && DodgeLightning(player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null))
-            {
-                lightningDodges++;
-                continue;
-            }
-
-            if (fireSteps < 30 && StepOutOfFire(player))
-            {
-                fireSteps++;
-                continue;
-            }
-
-            if (IsImmune(player, monster))
-            {
-                outcome = "immune to every attack";
-                break;
-            }
-
-            // A summoner come into reach goes first (FightNearby picks it next).
-            var grid = GridHere();
-
-            // Cursed with one that multiplies what she takes (the Oblivion Knights' Lower Resist, Amplify Damage and
-            // Decrepify: her resistances below zero, physical damage doubled): out of reach by Teleport and no casting
-            // until it wears off (up to 12 s a fight, 8 hops); without Teleport or the mana for it, the fight goes on.
-            // (One window per curse, not per fight: Lower Resist lasts long, and fight after fight of hops at 25% mana
-            // got nothing killed in the Chaos Sanctuary.)
-            if (player.States.Where(DangerousCurses.Contains).ToList() is { Count: > 0 } curses && player.Area != Town)
-            {
-                if (_cursedSince == DateTime.MinValue)
-                    _cursedSince = DateTime.UtcNow;
-                if (DateTime.UtcNow - _cursedSince < TimeSpan.FromSeconds(12))
-                {
-                    var closeBy = Enemies(player.Position, 14).ToList();
-                    if (closeBy.Count == 0)
-                    {
-                        Step = $"waiting out {string.Join(", ", curses)} (fighting {name} {id.Value})";
-                        (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
-                        Clock.Sleep(TimeSpan.FromMilliseconds(100), "Fight");
-                        continue;
-                    }
-
-                    if (curseHops < 8 && CanCast(player, SkillId.Teleport, fleeing: true)
-                        && Enemies(player.Position, 40).ToList() is var curseRing
-                        && grid.FindPathTo(player.Position, p => curseRing.All(m => p.DistanceTo(m.Position) >= 16) && !InFire(p, GroundFire()), maxLength: 35) is { Count: > 1 } safe)
-                    {
-                        curseHops++;
-                        Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
-                        Step = $"teleporting away from {string.Join(", ", curses)}";
-                        // (A hop reaches about 18 steps: the path's 30th step left her where she stood, half the time.)
-                        TeleportTo(safe[Math.Min(safe.Count - 1, 18)], quick: true, fleeing: true);
-                        (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
-                        continue;
-                    }
-                }
-            }
-            else if (_cursedSince != DateTime.MinValue)
-            {
-                Log($"The curse has worn off after {(DateTime.UtcNow - _cursedSince).TotalSeconds:F0} s: fighting again.");
-                _cursedSince = DateTime.MinValue;
-            }
-            // (Not a boss: a quest fights it again at once, and the two took turns, 0.1 s each, Izual at 15%.)
-            // Only a summoner she can shoot: none of the others in the line to him (her bolts burst on them, and the fight
-            // with him ends at once as no shot). Else she left each Flayer for a Flayer Shaman behind five of them, and
-            // fought nothing at all while they hit her: three times driven out of the Flayer Jungle.
-            if (!IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
-                && Enemies(player.Position, FightRange + SummonerReach).ToList() is var nearSummoners
-                && nearSummoners.Any(m => IsSummoner(m) && !GivenUp(m.Id) && !IsImmune(player, m) && grid.IsLineClear(player.Position, m.Position, MissileHalfWidth)
-                                          && InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))
-            {
-                outcome = "left for a summoner";
-                break;
-            }
-
-            // A boss within 7 (Andariel): away from it before anything else (the rules below would stand and trade blows
-            // beside it): to 11 from it with a clear line back at it, else anywhere 11 from it.
-            if (bossKites < 40
-                && Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList() is { Count: > 0 } bosses
-                && Enemies(player.Position, 30).ToList() is var all
-                && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? 11 : 6))
-                        && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 20)
-                    ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
-            {
-                bossKites++;
-                // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
-                // boss with a clear line back at it, else where the walk would have gone.
-                var far = grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 16)
-                        && p.DistanceTo(player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
-                var to = far is { Count: > 1 } ? far[^1] : escape[^1];
-                // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
-                // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
-                void Said(bool teleported) =>
-                    Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
-                var moved = Movement.Move(new MoveRequest(escape[^1])
-                {
-                    CastTo = to, Fleeing = true, Quick = false,
-                    Trying = m =>
-                    {
-                        if (m.Kind != MobilityKind.Walk)
-                            return;
-                        Said(teleported: false);
-                        Step = $"fighting {name} {id.Value} (away from the boss)";
-                    },
-                });
-                if (moved == MobilityKind.Blink)
-                    Said(teleported: true);
-
-                continue;
-            }
-
-            // Diablo's Red Lightning Hose: a beam along the line from him to her that takes most of her life in two
-            // seconds (76% to 24% in four, standing in it). When her life falls fast near him, a teleport sideways, off
-            // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
-            if (monster.Class == MonsterId.Diablo && beamDodges < 30 && DateTime.UtcNow - lastBeamDodge > TimeSpan.FromSeconds(1)
-                && player.Position.DistanceTo(monster.Position) <= 40 && CanCast(player, SkillId.Teleport)
-                && Vitals.Seen.Where(l => DateTime.UtcNow - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
-                    .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
-                && grid.FindPathTo(player.Position, p => FromRay(monster.Position, player.Position, p) >= 6
-                    && p.DistanceTo(monster.Position) is >= 14 and <= 24 && p.DistanceTo(player.Position) <= 22
-                    && !InFire(p, GroundFire()) && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
-            {
-                beamDodges++;
-                lastBeamDodge = DateTime.UtcNow;
-                var lost = Vitals.Seen.Max(l => l.Life) - (player.LifePercent ?? 100);
-                Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
-                Step = $"fighting {name} {id.Value} (out of his lightning)";
-                if (beamDodges == 1)
-                    Proof("out of Diablo's lightning");
-                TeleportTo(aside[^1], quick: true, fleeing: true);
-                continue;
-            }
-
-            // One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to
-            // 10 or more with a clear shot, so the bolts its hits let loose spread out before they reach her (at most 3
-            // times a fight: the beetles follow).
-            // Not when it cannot be done: pinned by others at arm's length, or the last step off did not get her anywhere
-            // (the narrow tunnels, monsters on every side: she stepped and stepped and was hit meanwhile): she fights
-            // from where she stands instead.
-            if (ShocksWhenHit(monster) && shockSteps < 3 && player.Position.DistanceTo(monster.Position) < 8
-                && (Enemies(player.Position, 3).Any(m => m.Id != monster.Id) || shockFrom is { } from && from.DistanceTo(player.Position) < 3))
-            {
-                Log($"{name} throws lightning when hit, but she cannot get off it ({(shockFrom is null ? "pinned by others" : "the last step got her nowhere")}): fighting from here.");
-                shockSteps = 3;
-            }
-
-            if (ShocksWhenHit(monster) && player.Position.DistanceTo(monster.Position) < 8 && shockSteps < 3
-                && grid.FindPathTo(player.Position, p => p.DistanceTo(monster.Position) >= 10 && p.DistanceTo(player.Position) <= 15
-                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 30) is { Count: > 1 } off)
-            {
-                shockSteps++;
-                shockFrom = player.Position;
-                Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
-                Step = $"fighting {name} {id.Value} (off a lightning thrower)";
-                MoveTo(off[^1]);
-                continue;
-            }
-
-            // Hit at arm's length by another (a pack pinning her in a doorway while she moved for a shot at a shaman
-            // behind it, her mana full and her life going): the one beside her first, before any walking for the target.
-            if (player.Position.DistanceTo(monster.Position) > 3
-                && Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !IsImmune(player, m)) is { } pressing)
-            {
-                firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
-                Combat.Attack(this, player, pressing);
-                attacks++;
-                continue;
-            }
-
-            // A closed door on the line (the walking grid counts doors in sight as open): opened first, if it opens,
-            // else the line is blocked (bolts burst on it: 19 casts at a ghoul behind one emptied her mana).
-            var closedDoor = ClosedDoorOnLine(player.Position, monster.Position);
-            // Or one beside her while her moves get no shot: the walk to a clear shot goes through its doorway (the
-            // grid counts doors in sight as open) without the door being on the straight line (Tal Rasha's tombs: half
-            // a minute pressed against it).
-            if (closedDoor is null && movesWithoutAttack >= 1)
-                closedDoor = reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && o.Position.DistanceTo(player.Position) <= 5)
-                    .MinBy(o => o.Position.DistanceTo(player.Position));
-            if (closedDoor is not null && Doors.CanTry(player.Area, closedDoor))
-            {
-                // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's.)
-                Doors.OpenBetween(closedDoor, name, player.Area, grid);
-                continue;
-            }
-
-            // A wall between them: to the nearest spot with a clear shot from a distance, not up to the monster (in
-            // cluttered ground the line only clears right next to it); with none near, round the wall towards it.
-            // After a few such moves without a cast (the wide check too strict among rocks and bushes), the thin line
-            // is enough.
-            var blocked = closedDoor is not null || (movesWithoutAttack < 4
-                ? !grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth)
-                : !grid.IsLineClear(player.Position, monster.Position));
-            if (blocked)
-            {
-                movesWithoutAttack++;
-                if (movesWithoutAttack <= 4 && WayToClearShot(grid, monster, Enemies(player.Position, 40).ToList()) is { Count: > 1 } shot)
-                {
-                    Step = $"fighting {name} {id.Value} (to a clear shot)";
-                    // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
-                    // straight to the spot with the shot.
-                    // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport.)
-                    if (Movement.Move(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true })
-                        == MobilityKind.Blink)
-                        Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
-                    continue;
-                }
-
-                if (grid.FindPath(player.Position, monster.Position) is not { Count: > 1 } path)
-                {
-                    outcome = "no way to it";
-                    break;
-                }
-
-                // Never round the wall into a crowd: where the walk leads (8 steps on) with three or more monsters
-                // within 8 of it, the target is given up and the fight comes to her (round a wall in the River of Flame
-                // she walked into a pack of World Killers, poisoned and stunned to 55%).
-                var ahead = path[Math.Min(8, path.Count - 1)];
-                var crowd = Enemies(ahead, 8).Count(m => m.Id != id);
-                if (crowd >= 2 || Enemies(ahead, 4).Any(m => m.Id != id))
-                {
-                    Log($"Round the wall to {name}: {crowd + 1} monsters where the way leads ({ahead}); not walking into them.");
-                    outcome = "no shot";
-                    break;
-                }
-
-                Step = $"fighting {name} {id.Value} (round the wall)";
-                // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport along the
-                // path when it has a landing past the walk's spot.)
-                var hop = path.Take(Math.Min(TeleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
-                if (Movement.Move(new MoveRequest(path[Math.Min(4, path.Count - 1)])
-                        { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }) == MobilityKind.Blink)
-                    Log($"Could not walk round the wall to {name}: teleported to {hop}.");
-                continue;
-            }
-
-            // Too far for a bolt to reach (summoners are gone for from further than the fight range, and an aim off
-            // the screen is pulled in): walk closer first.
-            if (player.Position.DistanceTo(monster.Position) > CastRange
-                && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
-            {
-                // Only as far as casting range: the first point of the path within it, at most 6 steps on.
-                // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
-                var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
-                Step = $"fighting {name} {id.Value} (closer, out of range)";
-                var before = player.Position;
-                var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
-                // Never closer into a crowd either: three or more others within 8 of where the walk leads, or a unique or
-                // champion within 10 of it, and the target is given up for the fight to come to her (a unique Guardian,
-                // fast and with an aura, was not walked to round a wall, but a plain one beside it was walked to: 68% to
-                // dead in three seconds, Claw Viper Temple, Nightmare).
-                var others = Enemies(closer, 10).Where(m => m.Id != id).ToList();
-                if (others.Count(m => m.Position.DistanceTo(closer) <= 8) >= 3
-                    || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
-                {
-                    Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
-                    outcome = "no shot";
-                    break;
-                }
-
-                MoveTo(closer);
-                // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
-                // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
-                if (Player().Position.DistanceTo(before) < 1 && ++approachFailures >= 2)
-                {
-                    if (approachFailures == 2 && CanCast(Player(), SkillId.Teleport)
-                        && nearer.Take(Math.Min(TeleportHop, nearer.Count)).Where(grid.IsWalkable)
-                            .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default && TeleportTo(hopTo, quick: true))
-                    {
-                        Log($"Could not walk closer to {name}: teleported to {hopTo}.");
-                        continue;
-                    }
-
-                    Log($"Could not get closer to {name} ({Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
-                    outcome = "no shot";
-                    break;
-                }
-
-                continue;
-            }
-
-            // A monster at arm's length hits every second while the target is cast at (and a bolt cast past it may hit
-            // it instead): it goes first.
-            // A monster at arm's length: step back out of reach first (a few times a fight), then deal with it.
-            // A caster keeps monsters that drain mana away (closer than 8, not only at arm's length): their hits take
-            // the mana the spells need.
-            // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
-            // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
-            // (Within 8, kept off at 12, up to 8 times a fight: at 12, 14 and 20 times she stepped back more than she cast.)
-            var drainerClose = AttackUsesMana(player) && Enemies(player.Position, 8).Any(DrainsMana);
-            var fire = GroundFire();
-            // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
-            // player fights a melee boss such as the Smith; the others only when they are a danger.
-            // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
-            // (By the strongest at arm's length, not only the target: Andariel beside her while she casts at a shaman.)
-            // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
-            var bossNear = Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
-            var atArm = Enemies(player.Position, 4).ToList();
-            var strongest = atArm.Concat(bossNear).Append(monster)
-                .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
-            // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
-            // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
-            var canHop = CanCast(player, SkillId.Teleport) && player.Area != Town;
-            // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
-            // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
-            var bossAbout = Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
-            var kiteLimit = strongest.Type switch
-            {
-                MonsterType.Unique or MonsterType.SuperUnique => 40,
-                MonsterType.Champion => 10,
-                _ => canHop ? bossAbout ? 20 : 6 : 3,
-            };
-            // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while her life
-            // is under 70%. One ordinary monster beside her at good health is killed where she stands (the Meteor at her
-            // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
-            var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count >= 2
-                         || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && FlinchedLately(player)));
-            var rested = bossNear.Count > 0 || DateTime.UtcNow - lastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
-            // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
-            if (kiteFrom is { } kitedFrom && kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
-            {
-                Log($"The last step back from {name} got her nowhere: fighting from here instead.");
-                kites = kiteLimit;
-                kiteFrom = null;
-            }
-
-            if ((kites < kiteLimit && danger && rested || drainerKites < 8 && drainerClose)
-                && Enemies(player.Position, 30).ToList() is var near
-                && grid.FindPathTo(player.Position, p => near.All(m => p.DistanceTo(m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
-                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && !InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
-            {
-                if (drainerClose)
-                    drainerKites++;
-                else
-                    kites++;
-                lastKite = DateTime.UtcNow;
-                kiteFrom = drainerClose ? null : player.Position;
-                Step = $"fighting {name} {id.Value} (stepping back)";
-                // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
-                // slow); it lands where the cursor points, within its reach.
-                var stepWatch = System.Diagnostics.Stopwatch.StartNew();
-                // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
-                // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
-                var hopped = Movement.Move(new MoveRequest(away[^1])
-                    { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }) == MobilityKind.Blink;
-                Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Select(m => m.Class).Distinct()))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? drainerKites : kites)} this fight.");
-                continue;
-            }
-
-            if (Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id) is { } close)
-            {
-                firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
-                Combat.Attack(this, player, close);
-                attacks++;
-                continue;
-            }
-
-            // Another monster in the line (Blood Raven's zombies, a shaman's Fallen): a bolt would hit it instead. Step
-            // to where the line is free; with no such place near, or after a few tries, clear the way by hitting the
-            // one in front.
-            if (Combat.StopsAtFirstHit(this, player)
-                && Enemies(player.Position, 40).ToList() is var around
-                && InTheWay(player.Position, monster, around) is { } blocker)
-            {
-                if (repositions < 4 && WayToClearShot(grid, monster, around) is { Count: > 1 } way)
-                {
-                    repositions++;
-                    Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
-                    Step = $"fighting {name} {id.Value} (past one in the way)";
-                    MoveTo(way[Math.Min(8, way.Count - 1)]);
-                    continue;
-                }
-
-                firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
-                Combat.Attack(this, player, blocker);
-                attacks++;
-                continue;
-            }
-
-            // Casts that do nothing: something the map does not show is in the way (a low stone wall, a fence end).
-            // Walk a few steps towards the monster and try again from there.
-            if ((monster.LifePercent ?? 100) < lastLife)
-            {
-                (lastLife, castsWithoutDamage) = (monster.LifePercent ?? 100, 0);
-                // Hurting it: keep at it a while longer (up to a minute and a half in all), not give up at 5%.
-                var later = DateTime.UtcNow.AddSeconds(6);
-                if (later > deadline && later < started.AddSeconds(90))
-                    deadline = later;
-            }
-            else if (castsWithoutDamage >= 8 && grid.FindPath(player.Position, monster.Position) is { Count: > 3 } closer)
-            {
-                var others = Enemies(player.Position, 40).ToList();
-                Log($"{castsWithoutDamage} attacks did not hurt {name}: moving closer. It is {player.Position.DistanceTo(monster.Position):F1} away at {monster.Position} (me {player.Position}), " +
-                    $"line {(grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth) ? "clear" : "blocked")}, in the way {InTheWay(player.Position, monster, others)?.Class.ToString() ?? "nothing"}, " +
-                    $"close {string.Join("/", Enemies(player.Position, 3).Select(m => m.Class))}, mana {player.GetStat(StatId.Mana)}, right skill {player.RightSkill}, " +
-                    $"resistances fire {Resistance(monster, StatId.FireResist)} cold {Resistance(monster, StatId.ColdResist)} lightning {Resistance(monster, StatId.LightningResist)}, type {monster.Type}.");
-                castsWithoutDamage = 0;
-                // Another spot with a clear shot (not this one), else a few steps closer.
-                var here = player.Position;
-                var elsewhere = grid.FindPathTo(here, p =>
-                    p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
-                    && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && InTheWay(p, monster, others) is null, maxLength: 12);
-                Step = $"fighting {name} {id.Value} (casts not hurting)";
-                MoveTo(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)]);
-                continue;
-            }
-
-            // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
-            // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
-            // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
-            if (_act?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && Combat.Melees(this, player, monster)
-                && Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
-            {
-                Log($"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
-                outcome = "gave up";
-                break;
-            }
-
-            firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
-            Step = $"fighting {name} {id.Value}";
-            Combat.Attack(this, player, monster);
-            attacks++;
-            castsWithoutDamage++;
-            movesWithoutAttack = 0;
-        }
-
-        var endLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
-        if (outcome is "gave up" or "no shot")
-        {
-            // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
-            Blacklist.GiveUp(id, TimeSpan.FromMinutes(1));
-            Screenshot($"gave up on {name}");
-            if (first is not null && endLife >= (startLife ?? 100))
-            {
-                var key = (Player().Area, first.Class);
-                if (Blacklist.NoteUnhurt(key.Area, key.Class) == 3)
-                    Log($"{name}: given up on unhurt three times in {key.Item1}: left alone here until one is killed.");
-            }
-        }
-        // (One of the kind killed: it can be hit here after all.)
-        if (outcome == "killed" && first is not null)
-        {
-            Blacklist.NoteKilled(Player().Area, first.Class);
-        }
-        if (notable)
-            Proof($"{name} {outcome}");
-        Log($"{name} {id.Value}: {outcome} after {(DateTime.UtcNow - started).TotalSeconds:F1} s, {attacks} attacks"
-            + (firstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
-            + ((Combat as ClassCombat)?.Selected is { } used ? $" with {used}" : "") + ", " +
-            $"mana {startMana} -> {Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
-            // (A river stalker's modes, to tell when it hides under water.)
-            + (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead ? $" Modes seen: {string.Join(", ", _modesSeen)}." : ""));
+        Combat.Attack(this, player, monster);
+        session.Attacks++;
+        session.CastsWithoutDamage++;
+        session.MovesWithoutAttack = 0;
+        return TacticResult.Handled;
     }
 
     // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
@@ -607,8 +356,7 @@ internal sealed partial class Bot
         + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => at.DistanceTo(m.Position) <= 12)
             .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {at.DistanceTo(m.Position):F0}")) + ".";
 
-    // The target's animation modes seen during a fight, in order (a river stalker's).
-    private readonly List<uint> _modesSeen = [];
+    // (Stage 35: the target's animation modes seen during a fight are the FightSession's ModesSeen.)
 
     /// <summary>The skill's mana cost at her level of it (0 when unknown).</summary>
     public double ManaCostOf(MainPlayer player, SkillId skill) =>

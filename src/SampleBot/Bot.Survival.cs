@@ -103,13 +103,11 @@ internal sealed partial class Bot
         InventoryPanel.RefillBelt(this, Ui);
     }
 
-    /// <summary>
-    /// The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
-    /// (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on
-    /// her 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
-    /// </summary>
-    // When the dangerous curse on her now first showed (MinValue: none on her).
-    private DateTime _cursedSince = DateTime.MinValue;
+    // The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
+    // (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on
+    // her 24 times in the runs of 2026-12-01 (Weaken and Life Tap too, which do not hurt a caster).
+    // (Stage 35 of docs/architecture.md: when the dangerous curse on her first showed, _cursedSince, is the library's
+    // Combat.CurseEvasion's.)
 
     // ---- Potions ----
 
