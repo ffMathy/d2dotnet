@@ -30,7 +30,7 @@ public sealed class ArmsLengthAttacker : IFightTactic
     public int Order => 1350;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -38,7 +38,7 @@ public sealed class ArmsLengthAttacker : IFightTactic
         if (_monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id) is { } close)
         {
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-            _attack.Attack(player, close);
+            await _attack.AttackAsync(player, close, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;
             return TacticResult.Handled;
         }

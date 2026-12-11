@@ -19,11 +19,11 @@ public sealed class FireStep : IFightTactic
     public int Order => 200;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
-        if (session.FireSteps < 30 && _hazards.StepOutOfFire(context.Player))
+        if (session.FireSteps < 30 && (await _hazards.StepOutOfFireAsync(context.Player, cancellationToken: cancellationToken).ConfigureAwait(false)))
         {
             session.FireSteps++;
             return TacticResult.Handled;

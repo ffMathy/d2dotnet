@@ -19,6 +19,8 @@ namespace D2Dotnet.Automation.Combat;
 // The bot's Bot.Log is the logger; the times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
 // Stage 40: the table per class is the profile's (Profiles.FireSorceress.Skills, the same list), asked of the
 // ICharacterProfileProvider by her class; a class with no table (an empty one now) attacks as before.
+// Stage 62: AttackAsync, the select, the hook before the aim, the swing, the burst's clicks and the survival check in a
+// burst awaited, a token passed down; nothing else changed.
 
 /// <summary>
 /// Attacks with the best skill the character has and can pay for, from a table per class (strongest first): the skill
@@ -238,7 +240,7 @@ public sealed class SkillTableAttack : IAttackStrategy
     public bool StopsAtFirstHit(MainPlayer player) => Choose(player) is not { } skill || !PassOver.Contains(skill);
 
     /// <inheritdoc/>
-    public void Attack(MainPlayer player, Monster target)
+    public async Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
@@ -257,20 +259,21 @@ public sealed class SkillTableAttack : IAttackStrategy
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
         // (Stage 36: the Meteor at her own feet, else at the mercenary's pack, is the SorceressMeteorTactics'.)
-        Tactics?.BeforeAttack(player);
+        if (Tactics is { } before)
+            await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
         // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
         if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
         {
             _selected = skill;
-            _melee.Swing(player, target, skill, profile.AuraFor(player));
+            await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
             return;
         }
 
         _legacy.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
-            Select(_caster, _legacy, player, chosen);
+            await SelectAsync(_caster, _legacy, player, chosen, cancellationToken).ConfigureAwait(false);
             _selected = chosen;
             // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
             // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes
@@ -288,7 +291,7 @@ public sealed class SkillTableAttack : IAttackStrategy
             while (true)
             {
                 _input.RightClickStandingStill();
-                _clock.Sleep(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
                 if (Cooldowns.ContainsKey(chosen))
@@ -304,7 +307,7 @@ public sealed class SkillTableAttack : IAttackStrategy
                 // burst left her idle about 250 ms, some 2,000 times a night.)
                 if (Now() >= deadline && (!me.IsIdle || Now() >= deadline.AddMilliseconds(600)))
                     return;
-                _fight.DrinkIfNeeded(me);
+                await _fight.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
@@ -316,15 +319,15 @@ public sealed class SkillTableAttack : IAttackStrategy
         }
 
         _input.LeftClick();
-        _clock.Sleep(TimeSpan.FromMilliseconds(250), "ClassCombat.Attack");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
     }
 
     // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms). (Stage 20
     // of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.InFight.)
-    internal static void Select(ISkillCaster caster, ILegacyAttack legacy, MainPlayer player, SkillId chosen)
+    internal static async Task SelectAsync(ISkillCaster caster, ILegacyAttack legacy, MainPlayer player, SkillId chosen, CancellationToken cancellationToken)
     {
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
-        if (SyncBridge.Run(() => caster.SelectRightAsync(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select")) is RightSkillSelection.NotSelected)
+        if (await caster.SelectRightAsync(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select", cancellationToken).ConfigureAwait(false) is RightSkillSelection.NotSelected)
             legacy.SkillKeyFailed(chosen);
     }
 

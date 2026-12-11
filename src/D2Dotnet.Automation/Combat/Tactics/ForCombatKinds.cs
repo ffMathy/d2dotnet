@@ -41,9 +41,9 @@ public sealed class ForCombatKinds : IFightTactic
     }
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return AppliesTo(_profiles.For(context.Player)) ? Inner.Try(context) : TacticResult.Pass;
+        return AppliesTo(_profiles.For(context.Player)) ? await Inner.TryAsync(context, cancellationToken).ConfigureAwait(false) : TacticResult.Pass;
     }
 }

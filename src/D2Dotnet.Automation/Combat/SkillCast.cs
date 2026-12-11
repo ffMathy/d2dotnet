@@ -11,6 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 // (SkillTableAttack.Select's), a unit held as the game's hovered unit while the click goes (CLAUDE.md: units targeted
 // through memory), the aim, a right click standing still, then the click's settle. Departure: a class here, not a member
 // of ISkillCaster, as the aim and the hover are still the bot's (the ILegacyAttack seam).
+// (Stage 62: the casts are asynchronous, the select and the click's settle awaited, a token passed down.)
 
 /// <summary>One cast of a skill at herself, a unit or a spot.</summary>
 public sealed class SkillCast
@@ -41,17 +42,18 @@ public sealed class SkillCast
     }
 
     /// <summary>Casts <paramref name="skill"/> on herself (a buff: aimed at her feet); false when it could not be selected.</summary>
-    public bool AtSelf(MainPlayer player, SkillId skill, string why) => AtSpot(player, player.Position, skill, why);
+    public Task<bool> AtSelfAsync(MainPlayer player, SkillId skill, string why, CancellationToken cancellationToken = default) =>
+        AtSpotAsync(player, player.Position, skill, why, cancellationToken);
 
     /// <summary>Casts <paramref name="skill"/> at the ground at <paramref name="spot"/> (a summon, a trap); false when it could not be selected.</summary>
-    public bool AtSpot(MainPlayer player, Point spot, SkillId skill, string why)
+    public async Task<bool> AtSpotAsync(MainPlayer player, Point spot, SkillId skill, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (!Select(player, skill))
+        if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
         _legacy.Aim(player.Position, spot, 0);
         _input.RightClickStandingStill();
-        _clock.Sleep(ClickSettle, why);
+        await _clock.DelayAsync(ClickSettle, why, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -59,18 +61,18 @@ public sealed class SkillCast
     /// Casts <paramref name="skill"/> at <paramref name="target"/>, held as the game's hovered unit while the click goes (a
     /// curse); false when it could not be selected.
     /// </summary>
-    public bool AtUnit(MainPlayer player, Monster target, SkillId skill, string why)
+    public async Task<bool> AtUnitAsync(MainPlayer player, Monster target, SkillId skill, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        if (!Select(player, skill))
+        if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
         var height = _legacy.AimHeightFor(target);
         using (_legacy.HoldHover(target.Id))
         {
             _legacy.Aim(player.Position, target.Position, height);
             _input.RightClickStandingStill();
-            _clock.Sleep(ClickSettle, why);
+            await _clock.DelayAsync(ClickSettle, why, cancellationToken).ConfigureAwait(false);
         }
 
         return true;
@@ -80,18 +82,18 @@ public sealed class SkillCast
     /// Makes <paramref name="skill"/> the right skill by its key, without a click (an aura, up while it is held there);
     /// false when it could not be selected. (Stage 44 of docs/architecture.md.)
     /// </summary>
-    public bool Hold(MainPlayer player, SkillId skill)
+    public Task<bool> HoldAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return Select(player, skill);
+        return SelectAsync(player, skill, cancellationToken);
     }
 
-    private bool Select(MainPlayer player, SkillId skill)
+    private async Task<bool> SelectAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken)
     {
         if (!CanSelect(player, skill))
             return false;
         // (SkillTableAttack.Select's: a key that selected something else rebinds the keys.)
-        var selected = SyncBridge.Run(() => _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "SkillCast.Select"));
+        var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "SkillCast.Select", cancellationToken).ConfigureAwait(false);
         if (selected is RightSkillSelection.NotSelected)
             _legacy.SkillKeyFailed(skill);
         return selected is RightSkillSelection.Selected;

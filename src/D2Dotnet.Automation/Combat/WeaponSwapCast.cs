@@ -14,6 +14,7 @@ namespace D2Dotnet.Automation.Combat;
 // monster her javelins do not hurt: the swap key pressed (a window message, as every key), the charges' skill read in her
 // skill list once the wand is in her hands, bound to a free key through the game's memory if it has none, cast at the
 // monster held as the hovered unit (SkillCast.AtUnit), and the swap key pressed again until it is gone from the list.
+// (Stage 62: the swap's cast is asynchronous, AtUnitAsync, the waits for the hands, the binding and the cast awaited.)
 
 /// <summary>A skill cast from the weapon swap's charges: the hands swapped, the cast, the hands swapped back.</summary>
 public sealed partial class WeaponSwapCast
@@ -67,12 +68,12 @@ public sealed partial class WeaponSwapCast
     /// <paramref name="skill"/> cast at <paramref name="target"/> from the weapon swap: the level it was cast at, or null
     /// when it was not (the swap showed no such skill, or it could not be selected). Her own hands are back either way.
     /// </summary>
-    public int? AtUnit(Monster target, SkillId skill, string why)
+    public async Task<int?> AtUnitAsync(Monster target, SkillId skill, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(target);
         var swap = _reader.ReadKeyBindings().SwapWeapons;
         _input.Press(swap);
-        if (!WaitFor(p => Level(p, skill) > 0))
+        if (!await WaitForAsync(p => Level(p, skill) > 0, cancellationToken).ConfigureAwait(false))
         {
             // The swap showed no such skill: her hands are swapped back if they were swapped (nothing she had is missing).
             LogNoSkill(_logger, SkillWords.Of(skill));
@@ -84,20 +85,20 @@ public sealed partial class WeaponSwapCast
         {
             var swapped = _her.Player();
             if (_caster.KeyFor(skill) is null)
-                SyncBridge.Run(() => _hotkeys.EnsureBoundAsync([skill]));
-            return _cast.AtUnit(_her.Player(), target, skill, why) ? Level(swapped, skill) : null;
+                await _hotkeys.EnsureBoundAsync([skill], cancellationToken).ConfigureAwait(false);
+            return await _cast.AtUnitAsync(_her.Player(), target, skill, why, cancellationToken).ConfigureAwait(false) ? Level(swapped, skill) : null;
         }
         finally
         {
             _input.Press(swap);
-            if (!WaitFor(p => Level(p, skill) == 0))
+            if (!await WaitForAsync(p => Level(p, skill) == 0, cancellationToken).ConfigureAwait(false))
                 LogNotBack(_logger, SkillWords.Of(skill));
         }
     }
 
     private static int Level(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
 
-    private bool WaitFor(Func<MainPlayer, bool> done)
+    private async Task<bool> WaitForAsync(Func<MainPlayer, bool> done, CancellationToken cancellationToken)
     {
         var deadline = _clock.Time.GetUtcNow() + SwapWait;
         while (true)
@@ -106,7 +107,7 @@ public sealed partial class WeaponSwapCast
                 return true;
             if (_clock.Time.GetUtcNow() >= deadline)
                 return false;
-            _clock.Sleep(TimeSpan.FromMilliseconds(30), "WeaponSwapCast");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "WeaponSwapCast", cancellationToken).ConfigureAwait(false);
         }
     }
 

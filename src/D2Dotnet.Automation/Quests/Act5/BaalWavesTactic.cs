@@ -48,6 +48,13 @@ public sealed class BaalWavesTactic : IBossTactic
         return context.Player.Area is AreaId.ThroneOfDestruction or AreaId.WorldstoneChamber;
     }
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
+    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
+    /// </remarks>
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
+
     /// <summary>
     /// Out of the Worldstone Chamber: the waves fought until Baal's portal is open, and the portal taken. Then the boss the
     /// context tells (Baal) found and fought; true when he was killed.

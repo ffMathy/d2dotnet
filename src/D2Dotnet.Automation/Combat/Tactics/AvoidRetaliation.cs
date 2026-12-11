@@ -40,7 +40,7 @@ public sealed class AvoidRetaliation : IFightTactic
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -69,7 +69,7 @@ public sealed class AvoidRetaliation : IFightTactic
             session.ShockFrom = player.Position;
             Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
             _reporter.Step = $"fighting {name} {id.Value} (off a lightning thrower)";
-            _legacy.MoveTo(off[^1]);
+            await _legacy.MoveToAsync(off[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 

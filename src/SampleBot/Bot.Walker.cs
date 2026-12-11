@@ -55,11 +55,13 @@ internal sealed partial class Bot : ILegacyWalk
 
     bool ILegacyWalk.GivesExperience(MainPlayer player, Monster monster) => GivesExperience(player, monster);
 
-    void ILegacyWalk.FightNearby(int range, Func<Monster, bool>? worth) => FightNearby(range, worth);
+    Task ILegacyWalk.FightNearbyAsync(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken) =>
+        Clearer.FightNearbyAsync(range, worth, cancellationToken);
 
     bool ILegacyWalk.MonsterToFight() => MonsterToFight();
 
-    bool ILegacyWalk.MeteorAt(MainPlayer player, Point at) => PackOpener.OpenOnPack(player, at);
+    Task<bool> ILegacyWalk.MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken) =>
+        PackOpener.OpenOnPackAsync(player, at, cancellationToken);
 
     void ILegacyWalk.PickUpNearby() => PickUpNearby();
 

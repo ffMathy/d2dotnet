@@ -13,6 +13,7 @@ namespace D2Dotnet.Automation.Combat;
 // attack, here BeforeAttack), MeteorAt (ICombat.MeteorAt, the walk's Meteor where a teleport lands: here the IPackOpener),
 // CastMeteor and MeteorBurning. The motion tracker is the attack's (SkillTableAttack.Motion), as ClassCombat held one for
 // both. The times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
+// (Stage 62: BeforeAttackAsync and OpenOnPackAsync, the Meteor's select and its wait for the cast awaited.)
 
 /// <summary>
 /// The Sorceress's Meteor round the skill table's attack: only at a pack standing still, at her own feet when monsters
@@ -100,17 +101,18 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
 
     /// <inheritdoc/>
     /// <remarks>A Meteor at her own feet, else at her mercenary's pack.</remarks>
-    public bool BeforeAttack(MainPlayer player)
+    public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return MeteorOnHerself(player) || MeteorAtMercenary(player);
+        return await MeteorOnHerselfAsync(player, cancellationToken).ConfigureAwait(false)
+               || await MeteorAtMercenaryAsync(player, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Monsters at arm's length (within 3, one not resisting fire almost fully): a Meteor at her own feet, at most one
     /// every 3 s. Her own Meteor does not hurt her, and those hitting her stand where it lands a second later.
     /// </summary>
-    private bool MeteorOnHerself(MainPlayer player)
+    private async Task<bool> MeteorOnHerselfAsync(MainPlayer player, CancellationToken cancellationToken)
     {
         if (Now() - _lastSelfMeteor < TimeSpan.FromSeconds(3)
             || MeteorBurning()
@@ -124,7 +126,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
             || (player.RightSkill != SkillId.Meteor && KeyFor(SkillId.Meteor) is null)
             || _monsters.Enemies(player.Position, 3).Where(m => _monsters.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: > 0 } close)
             return false;
-        CastMeteor(player, player.Position);
+        await CastMeteorAsync(player, player.Position, cancellationToken).ConfigureAwait(false);
         Log($"Meteor at her own feet: {string.Join(", ", close.Select(m => m.Class))} at arm's length.");
         return true;
     }
@@ -133,7 +135,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     /// A pack round her mercenary (three or more within 4 of him, not resisting fire almost fully, within 25 of her): a
     /// Meteor in their midst, as at her own feet (it does not hurt him). At most one every 3 s, shared with hers.
     /// </summary>
-    private bool MeteorAtMercenary(MainPlayer player)
+    private async Task<bool> MeteorAtMercenaryAsync(MainPlayer player, CancellationToken cancellationToken)
     {
         if (Now() - _lastSelfMeteor < TimeSpan.FromSeconds(3)
             || MeteorBurning()
@@ -145,34 +147,34 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
             || _monsters.Enemies(mercenary.Position, 4).Where(m => _monsters.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: >= 3 } pack)
             return false;
         var centre = new Point((int)Math.Round(pack.Average(m => m.Position.X)), (int)Math.Round(pack.Average(m => m.Position.Y)));
-        CastMeteor(player, centre);
+        await CastMeteorAsync(player, centre, cancellationToken).ConfigureAwait(false);
         Log($"Meteor at the mercenary's pack: {string.Join(", ", pack.Select(m => m.Class))} round him.");
         return true;
     }
 
     /// <inheritdoc/>
     /// <remarks>A Meteor at the spot (a pack where a teleport would land), when she has it; false when none was cast.</remarks>
-    public bool OpenOnPack(MainPlayer player, Point at)
+    public async Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (MeteorBurning() || !CanCast(player, SkillId.Meteor)
             || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
             || (player.RightSkill != SkillId.Meteor && KeyFor(SkillId.Meteor) is null))
             return false;
-        CastMeteor(player, at);
+        await CastMeteorAsync(player, at, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
-    private void CastMeteor(MainPlayer player, Point at)
+    private async Task CastMeteorAsync(MainPlayer player, Point at, CancellationToken cancellationToken)
     {
         _lastSelfMeteor = Now();
-        SkillTableAttack.Select(_caster, _legacy, player, SkillId.Meteor);
+        await SkillTableAttack.SelectAsync(_caster, _legacy, player, SkillId.Meteor, cancellationToken).ConfigureAwait(false);
         _legacy.Aim(player.Position, at, 0);
         _input.RightClickStandingStill();
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
         var castBy = Now().AddMilliseconds(400);
         while (Now() < castBy && _combat.Player().IsIdle)
-            _clock.Sleep(TimeSpan.FromMilliseconds(15), "ClassCombat.CastMeteor");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

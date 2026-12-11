@@ -21,14 +21,14 @@ public sealed class LightningDodge : IFightTactic
     public int Order => 100;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         var monster = context.Target;
         // Standing in fire (a fire wall, burning ground): out of it before anything else, a few times a fight.
         // Lightning coming at her: out of its way first (it hits very hard: Diablo's beam, Storm Casters).
-        if (session.LightningDodges < 40 && _hazards.DodgeLightning(context.Player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null))
+        if (session.LightningDodges < 40 && (await _hazards.DodgeLightningAsync(context.Player, monster.Type is MonsterType.Unique or MonsterType.SuperUnique ? monster : null, cancellationToken: cancellationToken).ConfigureAwait(false)))
         {
             session.LightningDodges++;
             return TacticResult.Handled;

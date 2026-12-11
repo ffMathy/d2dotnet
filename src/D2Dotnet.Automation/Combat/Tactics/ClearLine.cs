@@ -51,7 +51,7 @@ public sealed class ClearLine : IFightTactic
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -69,12 +69,12 @@ public sealed class ClearLine : IFightTactic
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
                 _reporter.Step = $"fighting {name} {id.Value} (past one in the way)";
-                _legacy.MoveTo(way[Math.Min(8, way.Count - 1)]);
+                await _legacy.MoveToAsync(way[Math.Min(8, way.Count - 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
                 return TacticResult.Handled;
             }
 
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-            _attack.Attack(player, blocker);
+            await _attack.AttackAsync(player, blocker, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;
             return TacticResult.Handled;
         }

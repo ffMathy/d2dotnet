@@ -107,14 +107,14 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
 
     /// <inheritdoc/>
     /// <remarks>A corpse among living monsters blown up, when she has the skill, its mana and its key.</remarks>
-    public bool BeforeAttack(MainPlayer player)
+    public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (Usable(player) is not { } skill || PickFor(player, skill, near: null) is not { } pick)
             return false;
         if (_reporter is not null)
             _reporter.Step = $"a {SkillWords.Of(skill)} among the monsters";
-        if (!_cast.AtUnit(player, pick.Corpse, skill, "CorpseExplosionFollowUp"))
+        if (!await _cast.AtUnitAsync(player, pick.Corpse, skill, "CorpseExplosionFollowUp", cancellationToken).ConfigureAwait(false))
             return false;
         CombatLog.Line(_logger, $"{SkillWords.Of(skill)} on a dead {pick.Corpse.Class}: {string.Join(", ", pick.Caught.Select(m => m.Class))} round it.");
         return true;
@@ -189,5 +189,15 @@ public sealed class AttackTacticsChain : IAttackTactics
     public bool Allows(SkillId skill, Monster? target) => _tactics.All(t => t.Allows(skill, target));
 
     /// <inheritdoc/>
-    public bool BeforeAttack(MainPlayer player) => _tactics.Any(t => t.BeforeAttack(player));
+    /// <remarks>(Stage 62: awaited in turn, the first that casts ending it, as Any did.)</remarks>
+    public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        foreach (var tactic in _tactics)
+        {
+            if (await tactic.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false))
+                return true;
+        }
+
+        return false;
+    }
 }

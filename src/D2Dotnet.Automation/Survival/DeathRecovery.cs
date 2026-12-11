@@ -14,6 +14,9 @@ namespace D2Dotnet.Automation.Survival;
 // corpse at the start of a run), moved verbatim. After a death: back to life with Esc, then a new game, which brings the
 // corpse to town (the default of section 5.4's IDeathPolicy, the only one today: the policy waits for a second, by
 // principle 6).
+// Stage 62: ComeBackAsync, RespawnAsync and RecoverAtStartAsync, the Esc's waits, the wait for the area and the loading
+// screen's awaited, a token passed down; the new game, the pickup and the healer are still the bot's, synchronous (the
+// Session, Interaction and Town stage, 63).
 
 /// <summary>
 /// After a death (docs/architecture.md, section 5.4): Esc until she is alive again in town, then a new game, which brings
@@ -65,7 +68,7 @@ public sealed partial class DeathRecovery
     /// Dead: Esc pressed every 1.5 seconds (the death screen takes it only once the fall is over) until she is alive
     /// again in town, up to 30 seconds. True when she is alive.
     /// </summary>
-    public bool ComeBack()
+    public async Task<bool> ComeBackAsync(CancellationToken cancellationToken = default)
     {
         _corpses.Died(_reader.ReadMainPlayer()?.Area ?? AreaId.None);
         _deathGuard.Suspended = true;
@@ -75,7 +78,7 @@ public sealed partial class DeathRecovery
             while (Now() < deadline && _reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
             {
                 _input.PressKey(VirtualKeys.Escape);
-                _clock.Sleep(TimeSpan.FromMilliseconds(1500), "ComeBackFromDeath");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "ComeBackFromDeath", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -90,7 +93,7 @@ public sealed partial class DeathRecovery
     /// After a death: presses Esc to come back to life in the act's town, then a new game for the corpse to come to
     /// town, the corpse picked up, and healed.
     /// </summary>
-    public void Respawn(CharacterDiedException death)
+    public async Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(death);
         _legacy.Screenshot($"died in {death.Area}");
@@ -104,9 +107,9 @@ public sealed partial class DeathRecovery
         {
             // (Read while the game shows the death: nothing this time.)
         }
-        if (!ComeBack() || _reader.ReadMainPlayer() is not { } back)
+        if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false) || _reader.ReadMainPlayer() is not { } back)
             throw new AutomationStoppedException("Pressing Esc did not bring the character back.");
-        SyncBridge.Run(() => _transitions.WaitForAreaAsync(back.Area, seconds: 10));
+        await _transitions.WaitForAreaAsync(back.Area, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // In a single player game a new game brings the corpse, with all its gear, to town (only the gold dropped is
         // lost): quicker and safer than going back through what killed the character.
@@ -122,18 +125,18 @@ public sealed partial class DeathRecovery
     /// (<see cref="AutomationStoppedException"/>) when the corpse cannot be got back rather than playing on without the
     /// gear.
     /// </summary>
-    public void RecoverAtStart()
+    public async Task RecoverAtStartAsync(CancellationToken cancellationToken = default)
     {
         // A game still loading first (started during a new game's load, the old game's corpse still read: "could
         // not be picked up", and the bot stopped).
         var loading = Now().AddSeconds(120);
         while (_reader.ReadMenus().LoadingScreen && Now() < loading)
-            _clock.Sleep(TimeSpan.FromMilliseconds(250), "CorpseGuard.Recover");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "CorpseGuard.Recover", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Log(_logger, "Dead at the start: back to life first.");
             _corpses.Died(dead.Area);
-            if (!ComeBack())
+            if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false))
                 throw new AutomationStoppedException("Dead at the start, and Esc did not bring her back.");
         }
 

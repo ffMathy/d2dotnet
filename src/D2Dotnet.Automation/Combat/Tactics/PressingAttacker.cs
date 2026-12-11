@@ -28,7 +28,7 @@ public sealed class PressingAttacker : IFightTactic
     public int Order => 900;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -39,7 +39,7 @@ public sealed class PressingAttacker : IFightTactic
             && _monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !_monsters.IsImmune(player, m)) is { } pressing)
         {
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-            _attack.Attack(player, pressing);
+            await _attack.AttackAsync(player, pressing, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;
             return TacticResult.Handled;
         }

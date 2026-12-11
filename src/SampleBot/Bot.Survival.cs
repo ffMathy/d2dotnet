@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -11,13 +12,13 @@ internal sealed partial class Bot
     /// Dead: Esc pressed every 1.5 seconds until she is alive again in town, up to 30 seconds. True when she is alive
     /// (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
     /// </summary>
-    public bool ComeBackFromDeath() => Death.ComeBack();
+    public bool ComeBackFromDeath() => SyncBridge.Run(() => Death.ComeBackAsync());
 
     /// <summary>
     /// After a death: Esc to come back to life in the act's town, a new game for the corpse to come to town, the corpse
     /// picked up, and healed (stage 26: <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
     /// </summary>
-    public void Respawn(Died death) => Death.Respawn(death);
+    public void Respawn(Died death) => SyncBridge.Run(() => Death.RespawnAsync(death));
 
     /// <summary>Picks up the character's corpse when one lies near (in town after a new game).</summary>
     public void PickUpCorpse()
@@ -30,7 +31,7 @@ internal sealed partial class Bot
                 if (attempt > 0)
                 {
                     Log("The corpse is picked up.");
-                    Corpses.PickedUp();
+                    SyncBridge.Run(() => Corpses.PickedUpAsync());
                 }
 
                 return;
@@ -76,7 +77,7 @@ internal sealed partial class Bot
         else
         {
             Log("The corpse is picked up.");
-            Corpses.PickedUp();
+            SyncBridge.Run(() => Corpses.PickedUpAsync());
         }
     }
 
@@ -121,7 +122,12 @@ internal sealed partial class Bot
     /// </summary>
     public int LeaveBelow => _act?.Difficulty switch { Difficulty.Hell => 50, Difficulty.Nightmare => 40, _ => LeaveBelowLife };
 
-    public void DrinkIfNeeded(MainPlayer player)
+    // (Stage 62: the survival check is asynchronous, DrinkIfNeededAsync for the fight to await; the bot's own callers wait
+    // for it here until their own stages.)
+    public void DrinkIfNeeded(MainPlayer player) => SyncBridge.Run(() => DrinkIfNeededAsync(player));
+
+    /// <summary>The repairs, the mercenary and the survival check, the check awaited.</summary>
+    public async Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         var outer = Where;
         Where = $"{outer} / repair";
@@ -131,7 +137,7 @@ internal sealed partial class Bot
         Where = $"{outer} / her potions";
         // Stage 25: the library's survival check decides (the policy, DrinkIfNeeded's old tree) and acts: a potion through
         // the PotionDrinker, a wait for mana, LowLife or NeedTown thrown (Bot.SurvivalCheck).
-        SurvivalCheck.Check(player);
+        await SurvivalCheck.CheckAsync(player, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -156,7 +162,7 @@ internal sealed partial class Bot
                     Log($"Mana {player.ManaPercent}%: a mana potion from belt column {potion.Position.X + 1}, for what comes.");
                     Drinker.DrinkFromBelt(potion);
                 }
-                else if (Drinker.DrinkFromInventory(PotionType.Mana))
+                else if (SyncBridge.Run(() => Drinker.DrinkFromInventoryAsync(PotionType.Mana)))
                     Log($"Mana {player.ManaPercent}%: a mana potion from the inventory, for what comes.");
             }
 

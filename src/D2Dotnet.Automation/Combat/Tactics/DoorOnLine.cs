@@ -51,7 +51,7 @@ public sealed class DoorOnLine : IFightTactic
     }
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
@@ -59,7 +59,7 @@ public sealed class DoorOnLine : IFightTactic
         if (closedDoor is not null && _doors.CanTry(player.Area, closedDoor))
         {
             // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's.)
-            SyncBridge.Run(() => _doors.OpenBetweenAsync(closedDoor, context.Session.Name, player.Area, context.Grid));
+            await _doors.OpenBetweenAsync(closedDoor, context.Session.Name, player.Area, context.Grid, cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 

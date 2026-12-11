@@ -16,6 +16,8 @@ namespace D2Dotnet.Automation.Combat;
 // the tick ends it (the old continue), one that ends the fight gives its outcome (the old break). The loop's locals are
 // the FightSession's, the time the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's Fight
 // forwards here.
+// Stage 62: TickAsync and FightAsync, each tactic, the survival check and the mercenary's kind awaited in the same order,
+// a token passed down; nothing else changed.
 
 /// <summary>Fights one monster: its tactics, in order, each tick, until it dies, leaves, or the time is up.</summary>
 public sealed class FightEngine
@@ -78,12 +80,12 @@ public sealed class FightEngine
     /// Asks the tactics in order, until one handles the tick or ends the fight; the one that did and what it made of
     /// the tick (none, and <see cref="TacticResult.Pass"/>, when all passed).
     /// </summary>
-    public (IFightTactic? By, TacticResult Result) Tick(FightContext context)
+    public async Task<(IFightTactic? By, TacticResult Result)> TickAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         foreach (var tactic in Tactics)
         {
-            var result = tactic.Try(context);
+            var result = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
             if (result.Verdict != TacticVerdict.Pass)
                 return (tactic, result);
         }
@@ -92,7 +94,7 @@ public sealed class FightEngine
     }
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
-    public void Fight(UnitId id, int seconds = 12)
+    public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default)
     {
         var started = Now();
         var startMana = _combat.Player().GetStat(StatId.Mana) ?? 0;
@@ -144,7 +146,7 @@ public sealed class FightEngine
             }
 
             var player = _combat.Player();
-            _legacy.DrinkIfNeeded(player);
+            await _legacy.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
                 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
                 session.ModesSeen.Add(now.Mode);
@@ -155,7 +157,7 @@ public sealed class FightEngine
             }
 
             _legacy.CheckMercenaryKind();
-            var (_, result) = Tick(new FightContext(session, player, monster, _combat.GridHere));
+            var (_, result) = await TickAsync(new FightContext(session, player, monster, _combat.GridHere), cancellationToken).ConfigureAwait(false);
             if (result.Verdict == TacticVerdict.End)
             {
                 outcome = result.Outcome ?? "gave up";

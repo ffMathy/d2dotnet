@@ -144,7 +144,7 @@ public sealed class LevelExplorer
 
         _passed = null;
         if (until?.Invoke() != true)
-            _walk.FightNearby(range: 30);
+            await _walk.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The middle of <paramref name="room"/>, in subtiles from the level's corner.</summary>

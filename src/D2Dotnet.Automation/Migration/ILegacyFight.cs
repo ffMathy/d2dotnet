@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Migration;
 // pictures (Bot.Proof, Screenshot), the survival check with its repairs and mercenary (Bot.DrinkIfNeeded), the
 // mercenary's kind (TownChores.CheckMercenaryKind, the Town stages) and the skill the class's combat chose last
 // (ClassCombat.Selected; since stage 36 the bot's IAttackStrategy, SkillTableAttack.Selected). The SampleBot's Bot implements it; it goes when the last of these
-// moves.
+// moves. (Stage 62: the walk and the survival check are asynchronous, MoveToAsync and DrinkIfNeededAsync, for the fight's
+// tactics and the attack's burst to await.)
 
 /// <summary>What the fight of one monster and its tactics still borrow from the SampleBot's bot.</summary>
 public interface ILegacyFight
@@ -22,7 +23,7 @@ public interface ILegacyFight
     bool CanCast(MainPlayer player, SkillId skill, bool fleeing);
 
     /// <summary>Walks to <paramref name="point"/>; true when she got there, or nearer.</summary>
-    bool MoveTo(Point point);
+    Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken = default);
 
     /// <summary>A picture in the trail, named after the moment (logged unless <paramref name="log"/> is false).</summary>
     void Proof(string moment, bool log);
@@ -31,7 +32,7 @@ public interface ILegacyFight
     void Screenshot(string reason);
 
     /// <summary>The survival check (with the repairs and the mercenary before it), at each tick of a fight.</summary>
-    void DrinkIfNeeded(MainPlayer player);
+    Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default);
 
     /// <summary>Checks the mercenary is of the kind she keeps (TownChores.CheckMercenaryKind).</summary>
     void CheckMercenaryKind();

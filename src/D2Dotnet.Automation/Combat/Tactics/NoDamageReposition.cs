@@ -49,7 +49,7 @@ public sealed class NoDamageReposition : IFightTactic
     private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -79,7 +79,7 @@ public sealed class NoDamageReposition : IFightTactic
                 p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
                 && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
             _reporter.Step = $"fighting {name} {id.Value} (casts not hurting)";
-            _legacy.MoveTo(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)]);
+            await _legacy.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 

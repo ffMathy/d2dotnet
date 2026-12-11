@@ -12,7 +12,8 @@ namespace D2Dotnet.Automation.Migration;
 // and the walk under way (the Traveler's Travelling, the Walker's Current: L3, which the L1 reads may not use), the
 // class's attack (CanHurt: the bot's IAttackStrategy, the SkillTableAttack it builds since stage 36) and the fight of one monster (Bot.Fight,
 // which forwards to the library's FightEngine since stage 35: the clear asks it here until the composition root hands
-// the clear its engine). The SampleBot's Bot implements it; it goes when the last of these moves.
+// the clear its engine). The SampleBot's Bot implements it; it goes when the last of these moves. (Stage 62: the fight is
+// asynchronous, FightAsync, the engine's.)
 
 /// <summary>What the monster reads, the hazards and the clear of an area still borrow from the SampleBot's bot.</summary>
 public interface ILegacyCombat
@@ -48,5 +49,5 @@ public interface ILegacyCombat
     bool CanHurt(MainPlayer player, Monster monster);
 
     /// <summary>Attacks one monster until it dies, leaves, or <paramref name="seconds"/> pass (Bot.Fight).</summary>
-    void Fight(UnitId id, int seconds);
+    Task FightAsync(UnitId id, int seconds, CancellationToken cancellationToken = default);
 }

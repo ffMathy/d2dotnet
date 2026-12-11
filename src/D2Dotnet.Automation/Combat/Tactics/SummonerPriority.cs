@@ -30,7 +30,10 @@ public sealed class SummonerPriority : IFightTactic
     public int Order => 500;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    /// <remarks>(Stage 62: it waits on nothing; the answer is ready when it returns.)</remarks>
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
+    private TacticResult Try(FightContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;

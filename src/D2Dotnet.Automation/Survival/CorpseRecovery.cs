@@ -12,6 +12,7 @@ namespace D2Dotnet.Automation.Survival;
 // pickup), moved verbatim over the ICorpseStore (corpse-pending.txt and gear.txt, still one for the bot, not per
 // character: that fix is its own behaviour: commit, section 8.2). The recovery at the start of a run is DeathRecovery's
 // (it needs the new game); the pickup itself is still the SampleBot's (Bot.PickUpCorpse: a walk and a click).
+// Stage 62: PickedUpAsync, its wait for the gear to show awaited.
 
 /// <summary>
 /// Never losing the gear on her corpse (docs/architecture.md, section 5.4). A death leaves a marker on disk (when, where,
@@ -80,11 +81,11 @@ public sealed partial class CorpseRecovery
     }
 
     /// <summary>The corpse picked up: her gear checked against what she wore before dying, and the marker gone.</summary>
-    public void PickedUp()
+    public async Task PickedUpAsync(CancellationToken cancellationToken = default)
     {
         if (!Pending)
             return;
-        _clock.Sleep(TimeSpan.FromMilliseconds(1000), "CorpseGuard.PickedUp");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "CorpseGuard.PickedUp", cancellationToken: cancellationToken).ConfigureAwait(false);
         var before = _store.PendingLines().Skip(1).Where(l => l.Length > 0).ToList();
         var now = Gear();
         var missing = before.ToList();

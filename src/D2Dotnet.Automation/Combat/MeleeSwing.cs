@@ -11,6 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 // build swings through this instead: the target held as the game's hovered unit for the swing (CLAUDE.md: never aimed by
 // screen position), the click not standing still so the game walks her into reach of it, the skill on the right button
 // when the table chose one (Zeal, Bash), else the left one. Proven live on the Paladin first (stage 44).
+// (Stage 62: the swings are asynchronous, SwingAsync, the select and the click's wait awaited, a token passed down.)
 
 /// <summary>A melee build's swings at one target: walks into reach and swings, the target held as the hovered unit.</summary>
 public sealed class MeleeSwing
@@ -56,13 +57,13 @@ public sealed class MeleeSwing
     /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while she
     /// swings (stage 44: a Paladin's Might or Holy Fire).
     /// </summary>
-    public void Swing(MainPlayer player, Monster target, SkillId? skill, SkillId? aura = null)
+    public async Task SwingAsync(MainPlayer player, Monster target, SkillId? skill, SkillId? aura = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        var right = skill is { } chosen && Select(player, chosen);
+        var right = skill is { } chosen && await SelectAsync(player, chosen, cancellationToken).ConfigureAwait(false);
         if (!right && aura is { } auraSkill && player.RightSkill != auraSkill)
-            Select(player, auraSkill);
+            await SelectAsync(player, auraSkill, cancellationToken).ConfigureAwait(false);
         var height = _legacy.AimHeightFor(target);
         var deadline = _time.GetUtcNow().AddTicks(Round.Ticks);
         Swings = 0;
@@ -78,7 +79,7 @@ public sealed class MeleeSwing
             else
                 _input.LeftClick();
             Swings++;
-            _clock.Sleep(ClickEvery, "MeleeSwing.Swing");
+            await _clock.DelayAsync(ClickEvery, "MeleeSwing.Swing", cancellationToken).ConfigureAwait(false);
             if (_time.GetUtcNow() >= deadline)
                 return;
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
@@ -88,11 +89,11 @@ public sealed class MeleeSwing
         }
     }
 
-    private bool Select(MainPlayer player, SkillId skill)
+    private async Task<bool> SelectAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken)
     {
         if (player.RightSkill != skill && _caster.KeyFor(skill) is null)
             return false;
-        var selected = SyncBridge.Run(() => _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "MeleeSwing.Select"));
+        var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "MeleeSwing.Select", cancellationToken).ConfigureAwait(false);
         if (selected is RightSkillSelection.NotSelected)
             _legacy.SkillKeyFailed(skill);
         return selected is RightSkillSelection.Selected;

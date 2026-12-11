@@ -55,7 +55,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     void ILegacyQuestSteps.FightNearby(int range) => FightNearby(range);
 
-    bool ILegacyQuestSteps.FightBoss(Func<Monster, bool> isBoss, string name) => Bosses.Fight(isBoss, name);
+    bool ILegacyQuestSteps.FightBoss(Func<Monster, bool> isBoss, string name) => D2Dotnet.Automation.World.SyncBridge.Run(() => Bosses.FightAsync(isBoss, name));
 
     bool ILegacyQuestSteps.UseObject(ObjectId objectClass, Func<bool>? until) => UseObject(objectClass, until);
 

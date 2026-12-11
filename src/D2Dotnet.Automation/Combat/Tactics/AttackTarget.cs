@@ -30,13 +30,13 @@ public sealed class AttackTarget : IFightTactic
     public int Order => 1700;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
         _reporter.Step = $"fighting {session.Name} {session.Id.Value}";
-        _attack.Attack(context.Player, context.Target);
+        await _attack.AttackAsync(context.Player, context.Target, cancellationToken: cancellationToken).ConfigureAwait(false);
         session.Attacks++;
         session.CastsWithoutDamage++;
         session.MovesWithoutAttack = 0;

@@ -15,6 +15,7 @@ namespace D2Dotnet.Automation.Combat;
 // Hers are told by the monsters the skill brings (SummonSpec.Units) among the player summons (Monster.IsPet), which no
 // target selector ever takes (Monster.IsEnemy leaves them out). Departures, and why: synchronous (stage 28's departure),
 // so Maintain, not MaintainAsync, with the moment it is asked at; Wants beside it for the interjection's question.
+// (Stage 62: MaintainAsync, as section 5.3 has it, with the moment it is asked at: the casts awaited, a token passed down.)
 
 /// <summary>Keeps the profile's summons up and tells them apart.</summary>
 public interface ISummonStrategy
@@ -23,7 +24,7 @@ public interface ISummonStrategy
     bool Wants(MainPlayer player, BuffMoment moment);
 
     /// <summary>Casts the summons that are missing and can be cast now.</summary>
-    void Maintain(BuffMoment moment);
+    Task MaintainAsync(BuffMoment moment, CancellationToken cancellationToken = default);
 
     /// <summary>True when <paramref name="monster"/> is one of her summons.</summary>
     bool IsOwn(Monster monster);
@@ -110,7 +111,7 @@ public sealed class ProfileSummons : ISummonStrategy
     }
 
     /// <inheritdoc/>
-    public void Maintain(BuffMoment moment)
+    public async Task MaintainAsync(BuffMoment moment, CancellationToken cancellationToken = default)
     {
         var player = _combat.Player();
         var profile = _profile = _profiles.For(player);
@@ -127,7 +128,7 @@ public sealed class ProfileSummons : ISummonStrategy
             {
                 var me = _combat.Player();
                 // At her side, a step towards where she faces: two subtiles off.
-                if (!CanCastNow(me, spec.Skill) || !_cast.AtSpot(me, new Point(me.Position.X + 2, me.Position.Y + 2), spec.Skill, "ProfileSummons.Maintain"))
+                if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, new Point(me.Position.X + 2, me.Position.Y + 2), spec.Skill, "ProfileSummons.Maintain", cancellationToken).ConfigureAwait(false))
                     break;
             }
 

@@ -18,6 +18,9 @@ namespace D2Dotnet.Automation.Combat;
 // the outcome is Boss.Fight's bool (dead, or not), not a FightOutcome, as nothing asks more; the context holds the
 // boss's test and name, not a Monster, because Boss.Fight finds the boss itself (and again after it is lost); the
 // mobility's CanUse is not asked, as neither tactic needs one.
+// Stage 62: FightAsync, as section 5.3 has it (still Boss.Fight's bool): the buffs, the summons, the walks up to the boss and
+// the fights of it awaited, a token passed down; the opening where the boss is first seen stays an Action (the town portal
+// is the Town stage's).
 
 /// <summary>A boss to fight: how it is told from the others, its name, and her as read when the fight began.</summary>
 public sealed class BossContext
@@ -51,7 +54,7 @@ public interface IBossTactic
     bool CanUse(BossContext context);
 
     /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
-    bool Fight(BossContext context);
+    Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default);
 }
 
 /// <summary>A boss fought until dead, by the first of its tactics that can be used.</summary>
@@ -86,13 +89,15 @@ public sealed class BossFighter
     /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
     /// False when it is still alive (or never seen).
     /// </summary>
-    public bool Fight(Func<Monster, bool> isBoss, string name)
+    public async Task<bool> FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default)
     {
         // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
-        _buffs?.KeepUp(BuffMoment.BeforeBoss);
-        _summons?.Maintain(BuffMoment.BeforeBoss);
+        if (_buffs is not null)
+            await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
+        if (_summons is not null)
+            await _summons.MaintainAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         var context = new BossContext(isBoss, name, _combat.Player());
-        return For(context) is { } tactic && tactic.Fight(context);
+        return For(context) is { } tactic && await tactic.FightAsync(context, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -118,10 +123,10 @@ public sealed class PlainBossTactic : IBossTactic
     public bool CanUse(BossContext context) => true;
 
     /// <inheritdoc/>
-    public bool Fight(BossContext context)
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.Fight(context, whenFound: null);
+        return _rounds.FightAsync(context, whenFound: null, cancellationToken);
     }
 }
 
@@ -166,17 +171,17 @@ public sealed class PortalFirstBossTactic : IBossTactic
     }
 
     /// <inheritdoc/>
-    public bool Fight(BossContext context)
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.Fight(context, whenFound: () =>
+        return _rounds.FightAsync(context, whenFound: () =>
         {
             // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
             // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
             // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
             if (_portals.OpenPortalHere())
                 CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
-        });
+        }, cancellationToken);
     }
 }
 
@@ -204,7 +209,7 @@ internal sealed class BossRounds
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    public bool Fight(BossContext context, Action? whenFound)
+    public async Task<bool> FightAsync(BossContext context, Action? whenFound, CancellationToken cancellationToken)
     {
         var name = context.Name;
         bool IsBoss(Monster m) => context.IsBoss(m);
@@ -226,8 +231,8 @@ internal sealed class BossRounds
                 lastSeen = found.Position;
                 if (_combat.Player().Position.DistanceTo(found.Position) > 25)
                 {
-                    SyncBridge.Run(() => _walker.WalkToAsync(_combat.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _combat.Player().Position.DistanceTo(b.Position) <= 20));
+                    await _walker.WalkToAsync(_combat.GridHere(), found.Position, arriveWithin: 20, fight: true,
+                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _combat.Player().Position.DistanceTo(b.Position) <= 20, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -242,11 +247,11 @@ internal sealed class BossRounds
                     return false;
                 }
 
-                _combat.Fight(found.Id, seconds: 120);
+                await _combat.FightAsync(found.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else if (lastSeen is { } spot)
             {
-                SyncBridge.Run(() => _walker.WalkToAsync(_combat.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss)));
+                await _walker.WalkToAsync(_combat.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;
             }

@@ -859,7 +859,7 @@ internal static class InventoryPanel
     /// Drinks a potion of the kind from the inventory (a right click on it); false when there is none. (Stage 25: the
     /// library's PotionDrinker drinks, its one potion path; every caller passed the bot's own panels' clicks.)
     /// </summary>
-    public static bool Drink(Bot bot, GameUi ui, PotionType type) => bot.Drinker.DrinkFromInventory(type);
+    public static bool Drink(Bot bot, GameUi ui, PotionType type) => D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Drinker.DrinkFromInventoryAsync(type));
 
     /// <summary>
     /// Moves potions from the inventory into the belt's free slots (a shift click on each): healing potions first, a

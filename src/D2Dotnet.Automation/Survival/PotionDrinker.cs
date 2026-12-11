@@ -11,6 +11,8 @@ namespace D2Dotnet.Automation.Survival;
 // right click in the opened inventory) and the times of the last potion of each kind (Bot.Core's _lastPotion,
 // _lastHealing, _lastMana, _lastAntidote, _lastThawing, _lifeAtHealing; Bot.Survival's _lastRejuvenation; Bot.Retreat's
 // _lastFleeToTown), verbatim.
+// Stage 62: the drinks from the inventory are asynchronous (DrinkFromInventoryAsync, DrinkAsync), the panel's opening and
+// closing and the click's wait awaited; the belt's key press waits on nothing and stays synchronous.
 
 /// <summary>Drinks potions (from the belt with its key, else from the inventory) and keeps when each kind was last drunk.</summary>
 public sealed class PotionDrinker
@@ -105,15 +107,15 @@ public sealed class PotionDrinker
     }
 
     /// <summary>Drinks a potion of the kind from the inventory (a right click on it); false when there is none.</summary>
-    public bool DrinkFromInventory(PotionType type)
+    public async Task<bool> DrinkFromInventoryAsync(PotionType type, CancellationToken cancellationToken = default)
     {
         var potion = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
         if (potion is null)
             return false;
-        SyncBridge.Run(() => _inventory.OpenAsync());
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _ui.ClickRightPanel(_inventory.CentreOf(potion), right: true);
-        _clock.Sleep(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink");
-        SyncBridge.Run(() => _inventory.CloseAsync());
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -121,7 +123,7 @@ public sealed class PotionDrinker
     /// A potion of the kind: from its belt column (a key) when it has one, else from the inventory; false with none.
     /// (The SampleBot's DrinkRejuvenation and DrinkSpecial, one path.)
     /// </summary>
-    public bool Drink(PotionType type)
+    public async Task<bool> DrinkAsync(PotionType type, CancellationToken cancellationToken = default)
     {
         if (_reader.ReadInventory().Belt.FindPotion(type) is { } potion)
         {
@@ -129,6 +131,6 @@ public sealed class PotionDrinker
             return true;
         }
 
-        return DrinkFromInventory(type);
+        return await DrinkFromInventoryAsync(type, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -15,6 +15,7 @@ namespace D2Dotnet.Automation.Combat;
 // The way out is the movement's Escape (stage 29), the step the reporter's, the times the clock's (the system's in the
 // bot, so the same as DateTime.UtcNow). The bot's members forward here. Stage 41: her own fire (OwnFire, and the class
 // check that it is a sorceress's) is her profile's OwnGroundFire, the same names, matched ignoring case as before.
+// Stage 62: StepOutOfFireAsync and DodgeLightningAsync, the escape awaited, a token passed down.
 
 /// <summary>The combat's log lines, as the SampleBot logged them.</summary>
 internal static partial class CombatLog
@@ -115,7 +116,7 @@ public sealed class HazardService
     /// Out of fire on the ground when she stands within 2 of it: to the nearest spot 4 or more from any (walked, else
     /// teleported). True when she moved.
     /// </summary>
-    public bool StepOutOfFire(MainPlayer player)
+    public async Task<bool> StepOutOfFireAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         var fire = GroundFire();
@@ -128,7 +129,7 @@ public sealed class HazardService
         _reporter.Step = "out of the fire";
         // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
         // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        SyncBridge.Run(() => _movement.EscapeAsync(way[^1]));
+        await _movement.EscapeAsync(way[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -138,7 +139,7 @@ public sealed class HazardService
     /// <paramref name="from"/>, off the line from it to her (a beam goes on along it); by Teleport when she can. At
     /// most once every 0.6 s. True when she moved.
     /// </summary>
-    public bool DodgeLightning(MainPlayer player, Monster? from = null)
+    public async Task<bool> DodgeLightningAsync(MainPlayer player, Monster? from = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (Now() - _lastLightningDodge < TimeSpan.FromMilliseconds(600))
@@ -165,7 +166,7 @@ public sealed class HazardService
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
         _reporter.Step = "out of the lightning";
         // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        SyncBridge.Run(() => _movement.EscapeAsync(way[^1]));
+        await _movement.EscapeAsync(way[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 }

@@ -9,6 +9,7 @@ namespace D2Dotnet.Automation.Combat;
 // The choice of the next monster is the ITargetSelector's (SummonersFirstSelector, the same order), the reads the
 // MonsterQueries', the monsters given up on the TargetBlacklist's; the fight of one monster is still the bot's
 // (ILegacyCombat.Fight, stage 35's FightEngine). The bot's FightNearby forwards here.
+// Stage 62: FightNearbyAsync, each fight of one monster awaited, a token passed down.
 
 /// <summary>Clears the enemies near her: summoners first, then those in a clear line, then those she can walk to.</summary>
 public sealed class AreaClearer
@@ -46,7 +47,7 @@ public sealed class AreaClearer
     /// Raven: what makes more monsters), from a little further; then those a missile can reach in a straight line, then
     /// the others the player can walk to within twice the range.
     /// </summary>
-    public void FightNearby(int range, Func<Monster, bool>? worth = null)
+    public async Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
     {
         var skipped = new HashSet<UnitId>();
         var outer = Step;
@@ -78,7 +79,7 @@ public sealed class AreaClearer
                 continue;
             }
 
-            _legacy.Fight(target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12);
+            await _legacy.FightAsync(target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12, cancellationToken: cancellationToken).ConfigureAwait(false);
             skipped.Add(target.Id); // one fight each per round: one that ended at once ("no way to it") is not picked again
         }
     }

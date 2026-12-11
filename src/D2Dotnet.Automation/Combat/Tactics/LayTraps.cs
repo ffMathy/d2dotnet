@@ -52,7 +52,7 @@ public sealed class LayTraps : IFightTactic
     public static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(150);
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var profile = _profiles.For(context.Player);
@@ -70,7 +70,7 @@ public sealed class LayTraps : IFightTactic
         {
             _reporter.Step = $"laying {name} traps by the {session.Name}";
             var laid = 0;
-            while (laid < missing && _cast.AtSpot(player, spot, trap, "LayTraps"))
+            while (laid < missing && (await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false)))
                 laid++;
             // (Stage 49: none laid, the cast refused: the attack's own rules, not an attack counted for nothing, fight after
             // fight.)
@@ -88,7 +88,7 @@ public sealed class LayTraps : IFightTactic
         else
         {
             _reporter.Step = $"waiting by her {name} traps while they hit the {session.Name}";
-            _clock.Sleep(Wait, "LayTraps");
+            await _clock.DelayAsync(Wait, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;

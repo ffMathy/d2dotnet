@@ -59,22 +59,17 @@ public sealed class BuffInterjection : IInterjection
     }
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; the errand waits on nothing of its own, and is done when it returns.)</remarks>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
-    {
-        Run(context);
-        return Task.CompletedTask;
-    }
-
-    private void Run(InterjectionContext context)
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the buffs' and the summons' casts awaited.)</remarks>
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var moment = Moment;
         _arrived = false;
         using (new SlowTimer(_time, _logger, "putting her buffs back on"))
         {
-            _buffs.KeepUp(moment);
-            _summons?.Maintain(moment);
+            await _buffs.KeepUpAsync(moment, cancellationToken).ConfigureAwait(false);
+            if (_summons is not null)
+                await _summons.MaintainAsync(moment, cancellationToken).ConfigureAwait(false);
         }
     }
 }

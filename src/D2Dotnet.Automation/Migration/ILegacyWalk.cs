@@ -13,6 +13,8 @@ namespace D2Dotnet.Automation.Migration;
 // are the library's LootCollector and ShrineUser, which the bot forwards to; the walk still reaches them through this
 // seam, since they walk.)
 // The SampleBot's Bot implements it; it goes when the last of these moves.
+// (Stage 62: the fight on the way and the Meteor where a hop lands are asynchronous, FightNearbyAsync and MeteorAtAsync,
+// for the walk, the explorer and the oncoming threat's errand to await.)
 
 /// <summary>What the walk still borrows from the SampleBot's bot.</summary>
 public interface ILegacyWalk
@@ -54,13 +56,13 @@ public interface ILegacyWalk
     bool GivesExperience(MainPlayer player, Monster monster);
 
     /// <summary>Fights the monsters within <paramref name="range"/> (those <paramref name="worth"/> picks, when given).</summary>
-    void FightNearby(int range, Func<Monster, bool>? worth = null);
+    Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default);
 
     /// <summary>A monster she would fight now (what ends a walk step early).</summary>
     bool MonsterToFight();
 
     /// <summary>A Meteor at <paramref name="at"/>, when her class has one; false when none was cast.</summary>
-    bool MeteorAt(MainPlayer player, Point at);
+    Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default);
 
     /// <summary>Picks up what is worth it nearby.</summary>
     void PickUpNearby();

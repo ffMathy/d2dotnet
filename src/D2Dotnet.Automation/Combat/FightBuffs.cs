@@ -72,7 +72,7 @@ public sealed class FightBuffs : IAttackTactics
 
     /// <inheritdoc/>
     /// <remarks>The first fight buff due cast on herself; the attack's own skill is selected again after it.</remarks>
-    public bool BeforeAttack(MainPlayer player)
+    public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         var now = _time.GetUtcNow();
@@ -84,7 +84,7 @@ public sealed class FightBuffs : IAttackTactics
             _reporter.Step = $"putting on {name}";
         using var reason = _reporter?.Because($"{name} is not round her, and the fight is on");
         _notBefore[buff.Skill] = now + RetryAfter;
-        if (!_cast.AtSelf(player, buff.Skill, "FightBuffs.BeforeAttack"))
+        if (!await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", cancellationToken).ConfigureAwait(false))
             return false;
         CombatLog.Line(_logger, $"{name} cast as the fight is on.");
         return true;

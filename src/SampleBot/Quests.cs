@@ -544,7 +544,7 @@ internal static class Boss
     /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
     /// False when it is still alive (or never seen).
     /// </summary>
-    public static bool Fight(Bot bot, Func<Monster, bool> isBoss, string name) => bot.Bosses.Fight(isBoss, name);
+    public static bool Fight(Bot bot, Func<Monster, bool> isBoss, string name) => D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Bosses.FightAsync(isBoss, name));
 }
 
 /// <summary>

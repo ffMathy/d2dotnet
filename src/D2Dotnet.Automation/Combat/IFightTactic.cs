@@ -7,6 +7,8 @@ namespace D2Dotnet.Automation.Combat;
 // the FightEngine in Order each tick; the first that handles the tick ends it. Synchronous like every step round them
 // (stage 28's departure), so Try, not TryAsync; AppliesTo(CharacterProfile) comes with the profiles (stage 40), as every
 // tactic applies to the one class played today.
+// Stage 62: TryAsync, as section 5.3 has it (a ValueTask: most ticks pass without a wait); the tactics that wait await
+// their moves, casts and waits, the others answer at once with their verbatim bodies.
 
 /// <summary>One rule of the fight loop.</summary>
 /// <remarks>
@@ -23,7 +25,7 @@ public interface IFightTactic
     int Order { get; }
 
     /// <summary>Handles the tick (it acted: the next tick follows), ends the fight with an outcome, or passes.</summary>
-    TacticResult Try(FightContext context);
+    ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default);
 }
 
 /// <summary>What a tactic made of a tick.</summary>

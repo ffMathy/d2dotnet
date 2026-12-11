@@ -42,7 +42,7 @@ public sealed class ImmuneTarget : IFightTactic
     public int Order => 300;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (!_monsters.IsImmune(context.Player, context.Target))
@@ -61,9 +61,9 @@ public sealed class ImmuneTarget : IFightTactic
                 // monster's resistances count lower while it holds.)
                 int? level;
                 if (plan.OnSwap)
-                    level = _swap?.AtUnit(context.Target, skill, "ImmuneTarget");
+                    level = _swap is null ? null : await _swap.AtUnitAsync(context.Target, skill, "ImmuneTarget", cancellationToken).ConfigureAwait(false);
                 else
-                    level = _cast.AtUnit(context.Player, plan.Corpse ?? context.Target, skill, "ImmuneTarget")
+                    level = await _cast.AtUnitAsync(context.Player, plan.Corpse ?? context.Target, skill, "ImmuneTarget", cancellationToken: cancellationToken).ConfigureAwait(false)
                         ? context.Player.Skills.TryGetValue(skill, out var points) ? points.Level : 1
                         : null;
                 if (level is not { } castAt)

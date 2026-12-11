@@ -42,6 +42,13 @@ public sealed class CouncilTactic : IBossTactic
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
+    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
+    /// </remarks>
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
+
+    /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
     public bool Fight(BossContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

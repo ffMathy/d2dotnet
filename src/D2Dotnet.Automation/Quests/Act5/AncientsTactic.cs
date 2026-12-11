@@ -42,6 +42,13 @@ public sealed class AncientsTactic : IBossTactic
         return context.Player.Area == AreaId.ArreatSummit;
     }
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
+    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
+    /// </remarks>
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
+
     /// <summary>
     /// On Arreat Summit: the altar touched (when the Ancients the context tells are not awake), then each fought, the
     /// nearest next, until the Rite of Passage's goal is met (or 20 s pass with none to fight); true when it is.

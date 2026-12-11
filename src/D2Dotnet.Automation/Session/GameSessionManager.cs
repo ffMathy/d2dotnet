@@ -152,7 +152,7 @@ public sealed partial class GameSessionManager
             {
                 // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)
                 Log(_logger, "Dead while leaving the game: back in town first.");
-                _death.ComeBack();
+                SyncBridge.Run(() => _death.ComeBackAsync());
                 _clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
             }
 

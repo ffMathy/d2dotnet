@@ -14,6 +14,7 @@ namespace D2Dotnet.Automation.Combat;
 // synchronous like every step round it (stage 28's departure), so KeepUp, not KeepUpAsync; Wants beside it, for the
 // interjection's question at each step without a cast. A cast whose state does not show is not tried again for 10
 // seconds (a skill the game refuses where she stands is not clicked at every step).
+// (Stage 62: KeepUpAsync, as section 5.3 has it: the casts and the wait for the state awaited, a token passed down.)
 
 /// <summary>When the buffs are looked at.</summary>
 public enum BuffMoment
@@ -35,7 +36,7 @@ public interface IBuffStrategy
     bool Wants(MainPlayer player);
 
     /// <summary>Casts each buff that is missing and can be cast now.</summary>
-    void KeepUp(BuffMoment moment);
+    Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The profile's buffs, each cast on herself when its state is missing.</summary>
@@ -127,7 +128,7 @@ public sealed class ProfileBuffs : IBuffStrategy
     }
 
     /// <inheritdoc/>
-    public void KeepUp(BuffMoment moment)
+    public async Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default)
     {
         var player = _combat.Player();
         var profile = _profiles.For(player);
@@ -143,11 +144,11 @@ public sealed class ProfileBuffs : IBuffStrategy
                 _ => $"{name} wore off",
             });
             var me = _combat.Player();
-            if (!_cast.AtSelf(me, buff.Skill, "ProfileBuffs.KeepUp"))
+            if (!await _cast.AtSelfAsync(me, buff.Skill, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false))
                 continue;
             var deadline = _time.GetUtcNow() + TakeHold;
             while (!(me = _combat.Player()).HasState(buff.State) && _time.GetUtcNow() < deadline)
-                _clock.Sleep(TimeSpan.FromMilliseconds(30), "ProfileBuffs.KeepUp");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false);
             if (me.HasState(buff.State))
             {
                 CombatLog.Line(_logger, $"{name} put on ({Words(moment)}).");
@@ -160,13 +161,13 @@ public sealed class ProfileBuffs : IBuffStrategy
         }
 
         // (Stage 44: the aura held last, after the buffs' casts took the right button.)
-        HoldAura(profile, moment);
+        await HoldAuraAsync(profile, moment, cancellationToken).ConfigureAwait(false);
     }
 
     // The aura last held, for one log line when it changes (not after every attack that took the button).
     private SkillId? _auraHeld;
 
-    private void HoldAura(CharacterProfile profile, BuffMoment moment)
+    private async Task HoldAuraAsync(CharacterProfile profile, BuffMoment moment, CancellationToken cancellationToken)
     {
         var me = _combat.Player();
         if (AuraDue(profile, me, s => CanSelectNow(me, s)) is not { } aura)
@@ -175,7 +176,7 @@ public sealed class ProfileBuffs : IBuffStrategy
         if (_reporter is not null)
             _reporter.Step = $"holding {name}";
         using var reason = _reporter?.Because($"{name} is her aura, up only while it is her right skill");
-        if (_cast.Hold(me, aura))
+        if (await _cast.HoldAsync(me, aura, cancellationToken).ConfigureAwait(false))
         {
             if (_auraHeld != aura)
                 CombatLog.Line(_logger, $"{name} held as her aura ({(moment == BuffMoment.Lapsed ? "it was off her right button" : Words(moment))}).");

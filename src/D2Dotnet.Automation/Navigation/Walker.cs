@@ -265,7 +265,7 @@ public sealed class Walker
                     {
                         fightThrough++;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
-                        _legacy.FightNearby(12);
+                        await _legacy.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
                         continue;
                     }
                 }
@@ -295,9 +295,9 @@ public sealed class Walker
                     var middle = there.Count > 0
                         ? new Point((int)Math.Round(there.Average(m => m.Position.X)), (int)Math.Round(there.Average(m => m.Position.Y)))
                         : hopEnd;
-                    var meteor = middle.DistanceTo(Player().Position) <= 25 && _legacy.MeteorAt(Player(), middle);
+                    var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _legacy.MeteorAtAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
-                    _legacy.FightNearby(TeleportHop + 12);
+                    await _legacy.FightNearbyAsync(TeleportHop + 12, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

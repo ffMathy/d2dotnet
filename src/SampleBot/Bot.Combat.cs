@@ -192,19 +192,19 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 
     bool ILegacyCombat.CanHurt(MainPlayer player, Monster monster) => Combat.CanHurt(player, monster);
 
-    void ILegacyCombat.Fight(UnitId id, int seconds) => Fight(id, seconds);
+    Task ILegacyCombat.FightAsync(UnitId id, int seconds, CancellationToken cancellationToken) => Fights.FightAsync(id, seconds, cancellationToken);
 
     // ---- ILegacyFight ----
 
     bool ILegacyFight.CanCast(MainPlayer player, SkillId skill, bool fleeing) => CanCast(player, skill, fleeing);
 
-    bool ILegacyFight.MoveTo(Point point) => MoveTo(point);
+    Task<bool> ILegacyFight.MoveToAsync(Point point, CancellationToken cancellationToken) => Walking.MoveToAsync(point, cancellationToken);
 
     void ILegacyFight.Proof(string moment, bool log) => Proof(moment, log);
 
     void ILegacyFight.Screenshot(string reason) => Screenshot(reason);
 
-    void ILegacyFight.DrinkIfNeeded(MainPlayer player) => DrinkIfNeeded(player);
+    Task ILegacyFight.DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken) => DrinkIfNeededAsync(player, cancellationToken);
 
     void ILegacyFight.CheckMercenaryKind() => TownChores.CheckMercenaryKind(this);
 

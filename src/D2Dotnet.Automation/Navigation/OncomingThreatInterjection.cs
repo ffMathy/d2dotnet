@@ -35,14 +35,8 @@ public sealed class OncomingThreatInterjection : IInterjection
     public bool Wants(InterjectionContext context) => true;
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; the errand waits on nothing of its own, and is done when it returns.)</remarks>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
-    {
-        Run(context);
-        return Task.CompletedTask;
-    }
-
-    private void Run(InterjectionContext context)
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the fights awaited.)</remarks>
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var walker = context.Walker;
@@ -66,14 +60,14 @@ public sealed class OncomingThreatInterjection : IInterjection
             if (oncoming.Count > 0)
             {
                 NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
-                _legacy.FightNearby(_legacy.OncomingRange, m => oncoming.Contains(m.Id));
+                await _legacy.FightNearbyAsync(_legacy.OncomingRange, m => oncoming.Contains(m.Id), cancellationToken: cancellationToken).ConfigureAwait(false);
                 me = _movement.Player();
             }
 
             if (!_legacy.Travelling || hemmed)
-                _legacy.FightNearby(_legacy.Travelling && me.LifePercent >= 75 ? 8 : _legacy.FightRange);
+                await _legacy.FightNearbyAsync(_legacy.Travelling && me.LifePercent >= 75 ? 8 : _legacy.FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (!_legacy.TeleportTravel(me))
-                _legacy.FightNearby(_legacy.FightRange, m => _legacy.GivesExperience(me, m));
+                await _legacy.FightNearbyAsync(_legacy.FightRange, m => _legacy.GivesExperience(me, m), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 }

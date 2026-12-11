@@ -42,7 +42,8 @@ public interface IAttackStrategy
     bool Melees(MainPlayer player, Monster target);
 
     /// <summary>Attacks <paramref name="target"/> once (a burst of casts, or a swing).</summary>
-    void Attack(MainPlayer player, Monster target);
+    /// <remarks>(Stage 62: asynchronous, as section 5.3 has it; the burst's and the swing's waits awaited.)</remarks>
+    Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default);
 
     /// <summary>The skill selected last, for the log.</summary>
     SkillId? Selected { get; }
@@ -53,14 +54,14 @@ public interface IAttackStrategy
 public interface IPackOpener
 {
     /// <summary>Opens on the pack at <paramref name="at"/>; false when nothing was cast.</summary>
-    bool OpenOnPack(MainPlayer player, Point at);
+    Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Opens on no pack (a class without a skill for it).</summary>
 public sealed class NoPackOpener : IPackOpener
 {
     /// <inheritdoc/>
-    public bool OpenOnPack(MainPlayer player, Point at) => false;
+    public Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(false);
 }
 
 /// <summary>
@@ -78,5 +79,5 @@ public interface IAttackTactics
     bool Allows(SkillId skill, Monster? target);
 
     /// <summary>Before the aim of an attack: a cast of its own (true), or nothing (false).</summary>
-    bool BeforeAttack(MainPlayer player);
+    Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default);
 }

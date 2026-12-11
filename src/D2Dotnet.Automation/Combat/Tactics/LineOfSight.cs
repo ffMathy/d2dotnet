@@ -47,7 +47,7 @@ public sealed class LineOfSight : IFightTactic
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -71,7 +71,7 @@ public sealed class LineOfSight : IFightTactic
             // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
             // straight to the spot with the shot.
             // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport.)
-            if (SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }))
+            if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
                 == MobilityKind.Blink)
                 Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
             return TacticResult.Handled;
@@ -97,8 +97,8 @@ public sealed class LineOfSight : IFightTactic
         // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport along the
         // path when it has a landing past the walk's spot.)
         var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
-        if (SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])
-                { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true })) == MobilityKind.Blink)
+        if ((await _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])
+                { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) == MobilityKind.Blink)
             Log($"Could not walk round the wall to {name}: teleported to {hop}.");
         return TacticResult.Handled;
     }

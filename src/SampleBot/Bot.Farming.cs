@@ -35,7 +35,7 @@ internal sealed partial class Bot : ILegacyFarming
 
     void ILegacyFarming.PickUpNearby(int range) => PickUpNearby(range);
 
-    bool ILegacyFarming.FightBoss(Func<Monster, bool> isBoss, string name) => Bosses.Fight(isBoss, name);
+    bool ILegacyFarming.FightBoss(Func<Monster, bool> isBoss, string name) => D2Dotnet.Automation.World.SyncBridge.Run(() => Bosses.FightAsync(isBoss, name));
 
     void ILegacyFarming.VisitTown() => VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, NewUi());
 

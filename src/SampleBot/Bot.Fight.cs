@@ -28,7 +28,8 @@ internal sealed partial class Bot
     /// Fights the enemies within <paramref name="range"/> until none is left: summoners first, from a little further;
     /// then those a missile can reach in a straight line, then the others the player can walk to within twice the range.
     /// </summary>
-    public void FightNearby(int range, Func<Monster, bool>? worth = null) => Clearer.FightNearby(range, worth);
+    // (Stage 62: the clear is asynchronous; the bot's callers wait for it here until their own stages.)
+    public void FightNearby(int range, Func<Monster, bool>? worth = null) => D2Dotnet.Automation.World.SyncBridge.Run(() => Clearer.FightNearbyAsync(range, worth));
 
     // How far a bolt is cast from, in subtiles.
     private const int CastRange = RangedPositioning.CastRange;
@@ -55,10 +56,10 @@ internal sealed partial class Bot
     private static bool InFire(Point p, IReadOnlyList<Point> fire) => HazardService.InFire(p, fire);
 
     /// <summary>Out of fire on the ground when she stands within 2 of it. True when she moved.</summary>
-    public bool StepOutOfFire(MainPlayer player) => Hazards.StepOutOfFire(player);
+    public bool StepOutOfFire(MainPlayer player) => D2Dotnet.Automation.World.SyncBridge.Run(() => Hazards.StepOutOfFireAsync(player));
 
     /// <summary>Enemy lightning within 6 of her: out of its way at once, at most once every 0.6 s. True when she moved.</summary>
-    public bool DodgeLightning(MainPlayer player, Monster? from = null) => Hazards.DodgeLightning(player, from);
+    public bool DodgeLightning(MainPlayer player, Monster? from = null) => D2Dotnet.Automation.World.SyncBridge.Run(() => Hazards.DodgeLightningAsync(player, from));
 
     /// <summary>The way to the nearest place from which the target can be shot, at most 15 steps; null when there is none.</summary>
     public IReadOnlyList<Point>? WayToClearShot(MapGrid grid, Monster target, IReadOnlyList<Monster> enemies, int castRange = CastRange - 1) =>
@@ -69,7 +70,8 @@ internal sealed partial class Bot
     // order (Bot.Combat.cs); stage 36 split the rest of the loop, the LegacyFightTail that was here, into PressingAttacker,
     // DoorOnLine, LineOfSight, Approach, Kite, ArmsLengthAttacker, ClearLine, NoDamageReposition, CasterMeleeGiveUp and
     // AttackTarget.)
-    public void Fight(UnitId id, int seconds = 12) => Fights.Fight(id, seconds);
+    // (Stage 62: the engine's fight is asynchronous; the bot's callers wait for it here until their own stages.)
+    public void Fight(UnitId id, int seconds = 12) => D2Dotnet.Automation.World.SyncBridge.Run(() => Fights.FightAsync(id, seconds));
 
     // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
     private string Surroundings(Point at) =>

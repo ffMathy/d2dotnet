@@ -54,7 +54,7 @@ public sealed class DiabloBeamDodge : IFightTactic
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -80,7 +80,7 @@ public sealed class DiabloBeamDodge : IFightTactic
             _reporter.Step = $"fighting {name} {id.Value} (out of his lightning)";
             if (session.BeamDodges == 1)
                 _legacy.Proof("out of Diablo's lightning", log: true);
-            SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
+            await _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 

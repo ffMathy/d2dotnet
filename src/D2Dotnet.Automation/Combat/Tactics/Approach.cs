@@ -52,7 +52,7 @@ public sealed class Approach : IFightTactic
     private const int CastRange = RangedPositioning.CastRange;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -81,7 +81,7 @@ public sealed class Approach : IFightTactic
                 return TacticResult.End("no shot");
             }
 
-            _legacy.MoveTo(closer);
+            await _legacy.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
             // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
             if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
@@ -89,7 +89,7 @@ public sealed class Approach : IFightTactic
                 if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_combat.Player()))
                     && nearer.Take(Math.Min(_teleportHop, nearer.Count)).Where(grid.IsWalkable)
                         .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default
-                    && SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true })) is not null)
+                    && (await _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
                 {
                     Log($"Could not walk closer to {name}: teleported to {hopTo}.");
                     return TacticResult.Handled;

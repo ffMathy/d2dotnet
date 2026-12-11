@@ -1921,14 +1921,14 @@ try
     {
         // A script over the library's GameAgent (stage 59): D2_RUN="act 2" completes Act 2 through the goal runner, her
         // corpse first as below.
-        bot.Death.RecoverAtStart();
+        D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Death.RecoverAtStartAsync());
         bot.Corpses.RememberGear();
         return AgentScript.Run(quests.Agent, runSpec);
     }
     else
     {
         // Her corpse first, wherever an earlier run left it.
-        bot.Death.RecoverAtStart();
+        D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Death.RecoverAtStartAsync());
         bot.Corpses.RememberGear();
         quests.Run();
     }

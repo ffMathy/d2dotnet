@@ -12,6 +12,8 @@ namespace D2Dotnet.Automation.Survival;
 // PotionDrinker with the old log line and the old times marked, the wait for mana, and LowLife and NeedTown thrown. A
 // drink the policy chose and that could not be drunk after all (the potion gone between the read and the drink, which
 // the old tree answered by going on down its branches) is decided again on a new read.
+// Stage 62: CheckAsync, the drinks from the inventory and the wait for mana awaited, a token passed down; the throws are
+// the same, out of the awaited task.
 
 /// <summary>
 /// A survival check (docs/architecture.md, section 7.1): evaluates the <see cref="ISurvivalPolicy"/> and acts on its
@@ -78,7 +80,7 @@ public sealed partial class SurvivalCheck
     /// The check: decides and acts. Throws <see cref="LowLifeException"/> to leave the game and
     /// <see cref="NeedTownException"/> to go to town by portal.
     /// </summary>
-    public void Check(MainPlayer player)
+    public async Task CheckAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         Checks++;
@@ -105,7 +107,7 @@ public sealed partial class SurvivalCheck
             var decision = _policy.Evaluate(full);
             if (attempt == 0 && !farming && PastThePotionGate(decision, full))
                 LogStates(player, full);
-            if (Act(decision, full))
+            if (await ActAsync(decision, full, cancellationToken).ConfigureAwait(false))
                 return;
             // The potion was not there after all: decided again on a new read of the belt, the inventory and the monsters.
             context = _legacy.ReadSurvival(player);
@@ -113,7 +115,7 @@ public sealed partial class SurvivalCheck
     }
 
     // Acts on the decision; false when the potion it chose could not be drunk.
-    private bool Act(SurvivalDecision decision, SurvivalContext c)
+    private async Task<bool> ActAsync(SurvivalDecision decision, SurvivalContext c, CancellationToken cancellationToken)
     {
         var (now, life, mana) = (c.Now, c.Life, c.Mana);
         switch (decision.Action)
@@ -135,17 +137,17 @@ public sealed partial class SurvivalCheck
             case SurvivalAction.WaitForMana:
                 AskedFor(decision, c);
                 LastDecision = decision;
-                WaitForMana(decision, c);
+                await WaitForManaAsync(decision, c, cancellationToken).ConfigureAwait(false);
                 return true;
             case SurvivalAction.DrinkAntidote:
-                if (!_drinker.Drink(PotionType.Antidote))
+                if (!(await _drinker.DrinkAsync(PotionType.Antidote, cancellationToken: cancellationToken).ConfigureAwait(false)))
                     return false;
                 LogAntidote(_logger, life, decision.Reason);
                 _drinker.AntidoteDrunk(now);
                 LastDecision = decision;
                 return true;
             case SurvivalAction.DrinkThawing:
-                if (!_drinker.Drink(PotionType.Thawing))
+                if (!(await _drinker.DrinkAsync(PotionType.Thawing, cancellationToken: cancellationToken).ConfigureAwait(false)))
                     return false;
                 LogThawing(_logger, life, decision.Reason);
                 _drinker.ThawingDrunk(now);
@@ -156,7 +158,7 @@ public sealed partial class SurvivalCheck
         // A rejuvenation as a way out: from the belt (a key) when one is there, else from the inventory.
         if (decision.Emergency)
         {
-            if (!_drinker.Drink(PotionType.Rejuvenation))
+            if (!(await _drinker.DrinkAsync(PotionType.Rejuvenation, cancellationToken: cancellationToken).ConfigureAwait(false)))
                 return false;
             AskedFor(decision, c);
             const string fallingFast = "falling fast with ";
@@ -182,7 +184,7 @@ public sealed partial class SurvivalCheck
         }
 
         // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
-        if (!_drinker.DrinkFromInventory(KindOf(decision.Action)))
+        if (!(await _drinker.DrinkFromInventoryAsync(KindOf(decision.Action), cancellationToken: cancellationToken).ConfigureAwait(false)))
             return false;
         AskedFor(decision, c);
         LogInventoryDrink(_logger, life, mana, decision.Need ?? KindOf(decision.Action));
@@ -202,7 +204,7 @@ public sealed partial class SurvivalCheck
     }
 
     // Out of mana with nothing to drink for it and no monster near: mana comes back on its own; she waits for it.
-    private void WaitForMana(SurvivalDecision decision, SurvivalContext c)
+    private async Task WaitForManaAsync(SurvivalDecision decision, SurvivalContext c, CancellationToken cancellationToken)
     {
         // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
         // in this wait 24 s among them, 55% to dead, no potion drunk.
@@ -210,7 +212,7 @@ public sealed partial class SurvivalCheck
         LogWaitForMana(_logger, decision.Reason ?? $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.");
         while (Now() < deadline && _legacy.Player() is var now && (now.ManaPercent ?? 100) < 50
                && (now.LifePercent ?? 100) >= c.Life && !_legacy.Enemies(now.Position, 20).Any())
-            _clock.Sleep(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded", cancellationToken: cancellationToken).ConfigureAwait(false);
         _drinker.Drank(Now());
     }
 

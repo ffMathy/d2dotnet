@@ -54,7 +54,7 @@ public sealed class MoveIntoReach : IFightTactic
     };
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (PositioningFor(_profiles.For(context.Player).Style.Kind) is not { } positioning)
@@ -70,7 +70,7 @@ public sealed class MoveIntoReach : IFightTactic
 
         _reporter.Step = $"walking into reach of the {session.Name}";
         var before = player.Position;
-        SyncBridge.Run(() => _movement.MoveToAsync(spot));
+        await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).
         if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
         {

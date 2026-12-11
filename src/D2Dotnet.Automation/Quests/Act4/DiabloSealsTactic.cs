@@ -52,6 +52,13 @@ public sealed class DiabloSealsTactic : IBossTactic
         return context.Player.Area == AreaId.ChaosSanctuary;
     }
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
+    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
+    /// </remarks>
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
+
     /// <summary>
     /// In the Chaos Sanctuary: the seals opened and their bosses fought, then the boss the context tells (Diablo) waited
     /// for and fought; true when he was killed.

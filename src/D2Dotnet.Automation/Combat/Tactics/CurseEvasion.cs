@@ -66,7 +66,7 @@ public sealed class CurseEvasion : IFightTactic
     private AreaId Town => _combat.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <inheritdoc/>
-    public TacticResult Try(FightContext context)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -88,7 +88,7 @@ public sealed class CurseEvasion : IFightTactic
                 {
                     _reporter.Step = $"waiting out {string.Join(", ", curses)} (fighting {name} {id.Value})";
                     (session.LastAttackAt, session.Started) = (Now(), session.Attacks == 0 ? Now() : session.Started);
-                    _clock.Sleep(TimeSpan.FromMilliseconds(100), "Fight");
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Fight", cancellationToken: cancellationToken).ConfigureAwait(false);
                     return TacticResult.Handled;
                 }
 
@@ -101,7 +101,7 @@ public sealed class CurseEvasion : IFightTactic
                     Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
                     _reporter.Step = $"teleporting away from {string.Join(", ", curses)}";
                     // (A hop reaches about 18 steps: the path's 30th step left her where she stood, half the time.)
-                    SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(safe[Math.Min(safe.Count - 1, 18)]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
+                    await _movement.MoveAsync(new MoveRequest(safe[Math.Min(safe.Count - 1, 18)]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
                     (session.LastAttackAt, session.Started) = (Now(), session.Attacks == 0 ? Now() : session.Started);
                     return TacticResult.Handled;
                 }
