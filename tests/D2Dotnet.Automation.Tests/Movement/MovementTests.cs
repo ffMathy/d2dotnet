@@ -337,6 +337,113 @@ public sealed class MovementTests
         Assert.Equal([SkillId.Leap], movement.RequiredSkills);
     }
 
+    // ---- BladeWarpMobility (stage 50) ----
+
+    [Fact]
+    public void Blade_warp_is_a_blink_below_teleport_that_crosses_no_hidden_wall()
+    {
+        var (warp, legacy, _, _) = BladeWarp();
+        var to = new Point(120, 100);
+        Assert.Equal(MobilityKind.Blink, warp.Kind);
+        Assert.False(warp.CanCrossHiddenWalls);
+        Assert.Equal([SkillId.BladeWarp], warp.RequiredSkills);
+        Assert.Equal(SkillId.BladeWarp, warp.Skill);
+        // skills.txt's localdelay of 20 frames.
+        Assert.Equal(TimeSpan.FromMilliseconds(800), warp.Cooldown);
+        // Below Teleport (which crosses walls and has no cooldown), above the walk and a leap.
+        var (teleport, _, _, _) = Teleport();
+        var context = new MoveContext(legacy.Player());
+        Assert.True(warp.Score(context, to) < teleport.Score(context, to));
+        Assert.True(warp.Score(context, to) > Walk().Walk.Score(context, to));
+        Assert.True(warp.Score(new MoveContext(legacy.Player(), Fleeing: true), to) > Leap().Leap.Score(new MoveContext(legacy.Player(), Fleeing: true), to));
+        Assert.Equal(TimeSpan.Zero, teleport.Cooldown);
+    }
+
+    [Fact]
+    public void Blade_warp_needs_its_mana_a_melee_weapon_and_to_be_out_of_town()
+    {
+        var weapon = true;
+        var (warp, legacy, input, log) = BladeWarp(weaponCasts: s => s != SkillId.BladeWarp || weapon);
+        Assert.True(warp.CanUse(new MoveContext(legacy.Player())));
+        Assert.True(warp.Has(legacy.Player()));
+        // No melee weapon in her hand (a bow): neither.
+        weapon = false;
+        Assert.False(warp.CanUse(new MoveContext(legacy.Player())));
+        Assert.False(warp.Has(legacy.Player()));
+        weapon = true;
+        legacy.Mana = false;
+        Assert.False(warp.CanUse(new MoveContext(legacy.Player())));
+        Assert.True(warp.CanUse(new MoveContext(legacy.Player(), Fleeing: true)));
+        Assert.False(warp.CastTo(new Point(120, 100)));
+        Assert.StartsWith("No Blade Warp: not the mana for it", log.Lines[^1], StringComparison.Ordinal);
+        legacy.Mana = true;
+        legacy.Area = AreaId.RogueEncampment;
+        Assert.False(warp.CanUse(new MoveContext(legacy.Player())));
+        Assert.True(warp.Has(legacy.Player()));
+        Assert.False(warp.CastTo(new Point(120, 100)));
+        Assert.Empty(input.Clicks);
+    }
+
+    [Fact]
+    public void A_blade_warp_aims_right_clicks_and_waits_out_its_cooldown_before_the_next()
+    {
+        var clock = new FakeClock();
+        var (warp, legacy, input, log) = BladeWarp(clock: clock);
+        input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
+        Assert.True(warp.CastTo(new Point(110, 100)));
+        Assert.Equal(["aim 110,100"], legacy.Calls);
+        Assert.DoesNotContain("BladeWarpMobility.Cooldown", clock.Waits);
+        // At once again: the rest of the 0.8 s cooldown waited out first.
+        Assert.True(warp.CastTo(new Point(120, 100)));
+        Assert.Contains("BladeWarpMobility.Cooldown", clock.Waits);
+        Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(800));
+        // On a trip, a hop waits out the cooldown (longer than the cast's animation), and the trip's line says she warped.
+        var ms = 0.0;
+        Assert.True(warp.TimedHop(new Point(130, 100), ref ms));
+        Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(1600));
+        Assert.Contains("first move warping", legacy.Calls);
+        warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms);
+        Assert.StartsWith("Warped 1 times on the way to", log.Lines[^1], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, 2040)]
+    [InlineData(true, 1320)]
+    public void A_blade_warp_that_does_not_move_her_fails_after_its_longer_wait(bool quick, int waitedMs)
+    {
+        var clock = new FakeClock();
+        var (warp, _, _, log) = BladeWarp(clock: clock);
+        Assert.False(warp.CastTo(new Point(120, 100), quick: quick));
+        Assert.StartsWith("No Blade Warp: cast at", log.Lines[^1], StringComparison.Ordinal);
+        // (The blade flies before she warps: 2 s, or 1.3 s travelling, 60 ms at a time.)
+        Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
+    }
+
+    [Fact]
+    public void Without_teleport_the_blinks_are_blade_warps_and_the_keys_bound_have_it()
+    {
+        var (warp, legacy, input, _) = BladeWarp();
+        var clock = new FakeClock();
+        var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
+        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
+        var movement = new DefaultMovement(legacy, [warp, walk]);
+        Assert.True(movement.Can(MobilityKind.Blink));
+        Assert.Equal([SkillId.BladeWarp], movement.RequiredSkills);
+        input.OnRightClick = () => legacy.At = new Point(118, 100);
+        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(120, 100)) { Only = MobilityKind.Blink, Quick = true }));
+        Assert.Single(input.Clicks);
+    }
+
+    private static (BladeWarpMobility Warp, Legacy Legacy, Input Input, ListLogger<BladeWarpMobility> Log) BladeWarp(
+        Func<SkillId, bool>? weaponCasts = null, FakeClock? clock = null)
+    {
+        var legacy = new Legacy();
+        var input = new Input();
+        var log = new ListLogger<BladeWarpMobility>();
+        var warp = new BladeWarpMobility(legacy, new Caster(), input, Reads.Reader(legacy), clock ?? new FakeClock(), new CastTiming(), weaponCasts, log);
+        return (warp, legacy, input, log);
+    }
+
     private static System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints> LeapPoints(int points) =>
         System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new Dictionary<SkillId, SkillPoints> { [SkillId.Leap] = new((ushort)points, 0, 0) });
 

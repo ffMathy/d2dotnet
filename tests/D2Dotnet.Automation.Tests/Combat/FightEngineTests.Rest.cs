@@ -331,10 +331,12 @@ public sealed partial class FightEngineTests
         Assert.Equal([SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor], SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Take(3));
         // (Stage 46: the Barbarian has his War Cry Barbarian's table; a class still without a build has none.)
         Assert.Equal([SkillId.WarCry, SkillId.Bash], SkillTableAttack.AttackSkillsOf(CharacterClass.Barbarian));
-        // (Stage 48: the Druid has his Wind Druid's; stage 49: the Assassin her Trap Assassin's; the Warlock none yet.)
+        // (Stage 48: the Druid has his Wind Druid's; stage 49: the Assassin her Trap Assassin's; stage 50: the Warlock his
+        // Abyss Warlock's; a class the library has no name for none.)
         Assert.Equal([SkillId.Firestorm, SkillId.MoltenBoulder], SkillTableAttack.AttackSkillsOf(CharacterClass.Druid));
         Assert.Equal([SkillId.FireBlast], SkillTableAttack.AttackSkillsOf(CharacterClass.Assassin));
-        Assert.Empty(SkillTableAttack.AttackSkillsOf(CharacterClass.Warlock));
+        Assert.Equal([SkillId.MiasmaBolt], SkillTableAttack.AttackSkillsOf(CharacterClass.Warlock));
+        Assert.Empty(SkillTableAttack.AttackSkillsOf((CharacterClass)8));
     }
 
     // (Stage 49: the trap Assassin.)
@@ -364,6 +366,38 @@ public sealed partial class FightEngineTests
         Assert.Null(attack.Choose(f.Legacy.Her, foe));
         Assert.True(attack.CanHurt(f.Legacy.Her, fireImmune));
         Assert.False(attack.CanHurt(f.Legacy.Her, foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.LightningResist, 100)]) }));
+    }
+
+    // (Stage 50: the Abyss Warlock.)
+    [GoldenFact]
+    public void Abyss_is_cast_once_then_miasma_chains_while_it_cools_down_and_a_magic_immune_is_not_hurt()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Fight.OnlyHers = true;
+        f.Legacy.Her = f.Legacy.Her with
+        {
+            Class = CharacterClass.Warlock,
+            Skills = new Dictionary<SkillId, SkillPoints>
+            {
+                [SkillId.MiasmaBolt] = new(11, 0, 0), [SkillId.MiasmaChains] = new(20, 0, 0), [SkillId.Abyss] = new(10, 0, 0),
+            }.ToFrozenDictionary(),
+        };
+        var (attack, input) = AttackOf(f);
+        var foe = Foe(1, new Point(110, 100), type: MonsterType.Champion);
+        f.World.Monsters.Add(foe);
+        Assert.Equal(SkillId.Abyss, attack.Choose(f.Legacy.Her, foe));
+        Assert.Equal(StatId.MagicResist, attack.ResistanceAgainst(f.Legacy.Her));
+        // One cast, not a burst: the clicks after it would do nothing while it cools down.
+        attack.Attack(f.Legacy.Her, foe);
+        Assert.Equal(1, input.RightClicks);
+        // Cooling down: Miasma Chains; 1.2 s after the cast, Abyss again.
+        Assert.Equal(SkillId.MiasmaChains, attack.Choose(f.Legacy.Her, foe));
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(1200));
+        Assert.Equal(SkillId.Abyss, attack.Choose(f.Legacy.Her, foe));
+        // A magic immune: nothing of hers hurts it.
+        var immune = foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MagicResist, 100)]) };
+        Assert.False(attack.CanHurt(f.Legacy.Her, immune));
+        Assert.Null(attack.Choose(f.Legacy.Her, immune));
     }
 
     [Fact]
