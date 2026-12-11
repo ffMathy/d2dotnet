@@ -1535,8 +1535,15 @@ flowchart TB
    main player flag at the inventory's `+0x70` is a pointer, it was `0x2BCADD40000`, and d2go's 16-bit read of it was
    0; it is read as 8 bytes now (`PlayerTests`, `docs/memory.md`). (b) Started again in the field (by the swap, in the
    Pit), the bot skipped the town chores and went to Khalim's Will with no mercenary, and died at the High Council; a
-   run that starts out of town now goes to town first. Still open, as in stage 1: the 30 s and more "across a load" at
-   the waypoints (stages 22 and 37) and the Teleport casts at the Council that do not move her (stage 28).
+   run that starts out of town now goes to town first: by town portal, else (no tome or scroll, or a portal that does
+   not take her) said in the log and by the act's way (a waypoint, the walk, else a new game), and the start counts as
+   checked only once she is in town. (c) Started again in the Tower Cellar after a run stopped mid-fight (run2600), no
+   click on a unit took (every portal, the warp up) for two minutes: the stopped run had left the left button down in
+   the game, which then keeps its hovered unit; one button up sent beside the bot and she was through at once. The bot
+   now lets go of both buttons and Shift at its start; a swap with a button down left in the game on purpose (run2604,
+   the Black Marsh) took her home through the portal at the first click. Still open, as in stage 1: the 30 s and more
+   "across a load" at the waypoints (stages 22 and 37) and the Teleport casts at the Council that do not move her
+   (stage 28); and, seen in runs 2601 to 2603, walks to Ormus and Akara that stall where the NPC stands.
 
 8. **One distance, one town test.** Replace `Bot.Distance` with `Point.DistanceTo` (about 200 sites, mechanical) and
    `Healers.ContainsKey(area)` with `area.IsTown()` (24 sites).
