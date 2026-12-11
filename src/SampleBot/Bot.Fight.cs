@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -383,13 +384,23 @@ internal sealed partial class Bot
                 var far = grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 16)
                         && p.DistanceTo(player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
                 var to = far is { Count: > 1 } ? far[^1] : escape[^1];
-                var teleported = TeleportTo(to, fleeing: true);
-                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
-                if (!teleported)
+                // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
+                // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
+                void Said(bool teleported) =>
+                    Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
+                var moved = Movement.Move(new MoveRequest(escape[^1])
                 {
-                    Step = $"fighting {name} {id.Value} (away from the boss)";
-                    MoveTo(escape[^1]);
-                }
+                    CastTo = to, Fleeing = true, Quick = false,
+                    Trying = m =>
+                    {
+                        if (m.Kind != MobilityKind.Walk)
+                            return;
+                        Said(teleported: false);
+                        Step = $"fighting {name} {id.Value} (away from the boss)";
+                    },
+                });
+                if (moved == MobilityKind.Blink)
+                    Said(teleported: true);
 
                 continue;
             }
