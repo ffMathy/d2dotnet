@@ -136,12 +136,18 @@ public sealed record Monster
     public bool IsMercenary => Class is MonsterId.Guard or MonsterId.Act5Hireling1Hand or MonsterId.Act5Hireling2Hand
         or MonsterId.IronWolf or MonsterId.Rogue2;
 
-    /// <summary>A player summon: druid summons and spirits, necromancer golems and skeletons, valkyrie, shadows.</summary>
+    /// <summary>
+    /// A player summon: druid summons and spirits, necromancer golems and skeletons, valkyrie, shadows, and the
+    /// Warlock's demons (Summon Goatman, Summon Tainted, Summon Defiler: skills.txt's <c>summon</c> column names
+    /// monstats.txt's <c>wargoatman</c>, <c>warbighead</c> and its Defiler). A monster the Warlock binds (Bind Demon)
+    /// keeps its own class and is not told apart here.
+    /// </summary>
     public bool IsPet => Class is MonsterId.DruHawk or MonsterId.DruSpiritWolf or MonsterId.DruFenris or MonsterId.HeartOfWolverine
         or MonsterId.OakSage or MonsterId.DruBear or MonsterId.DruPlaguePoppy or MonsterId.VineCreature
         or MonsterId.DruCycleOfLife or MonsterId.ClayGolem or MonsterId.BloodGolem or MonsterId.IronGolem
         or MonsterId.FireGolem or MonsterId.NecroSkeleton or MonsterId.NecroMage or MonsterId.Valkyrie
-        or MonsterId.ShadowWarrior or MonsterId.ShadowMaster;
+        or MonsterId.ShadowWarrior or MonsterId.ShadowMaster
+        or MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler;
 
     /// <summary>A friendly NPC: town NPCs and the like.</summary>
     public bool IsFriendlyNpc => FriendlyNpcs.Contains(Class);

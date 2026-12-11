@@ -29,7 +29,9 @@ public partial class D2GoGameOracleTests
     private static readonly Dictionary<string, Func<long, bool>> Members = new()
     {
         ["IsMerc"] = v => new Monster { Class = (MonsterId)v }.IsMercenary,
-        ["IsPet"] = v => new Monster { Class = (MonsterId)v }.IsPet,
+        // The Warlock's summons (Reign of the Warlock, monstats rows 742 to 744) are not in d2go.
+        ["IsPet"] = v => (MonsterId)v is not (MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler)
+                         && new Monster { Class = (MonsterId)v }.IsPet,
         ["IsGoodNPC"] = v => new Monster { Class = (MonsterId)v }.IsFriendlyNpc,
         ["IsMonsterRaiser"] = v => new Monster { Class = (MonsterId)v }.IsMonsterRaiser,
         // d2go skips the Water Watcher's limb and head always; D2Dotnet only while they are submerged (the sequence
