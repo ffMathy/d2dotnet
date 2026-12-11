@@ -133,6 +133,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             using (Bot.Because("loot of no use to her: sold for gold, room made"))
                 Sell();
             bot.CloseDialog();
+            using (Bot.Because("worn items lose durability: repaired with the sale's gold"))
+                RepairWithSaleGold();
             // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
             using (Bot.Because("empty gear slots: filled from the smith's goods"))
                 if (BuyMissingGear())
@@ -1178,6 +1180,22 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             _noRepairUntil = DateTime.UtcNow.AddMinutes(30);
         }
         bot.CloseDialog();
+    }
+
+    /// <summary>
+    /// A repair the smith did not make for want of gold, tried again once the sale brought more than she had then: the
+    /// repairs come before the sale, which is where her gold comes from (run2611: "Could not repair at Charsi (gold
+    /// 1,809)", the game's "You do not have enough gold for that", then 15,115 gold from the sale at Charsi a few
+    /// seconds later, and off to the quest with the armour at 39%). The half hour of no repairs after a failure is for a
+    /// smith who asked nothing; with more gold than at the failure, the try is a new one.
+    /// </summary>
+    private void RepairWithSaleGold()
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (RepairFailedWithGold < 0 || inventory.Gold + inventory.StashGold.Sum() <= RepairFailedWithGold)
+            return;
+        _noRepairUntil = DateTime.MinValue;
+        Repair();
     }
 
     // ---- The mercenary ----
