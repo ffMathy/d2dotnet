@@ -1855,3 +1855,7 @@ D2Dotnet.Automation.Combat.SummonerPriority
 D2Dotnet.Automation.Combat.SummonerPriority.Order.get -> int
 D2Dotnet.Automation.Combat.SummonerPriority.SummonerPriority(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.Migration.ILegacyCombat! combat) -> void
 D2Dotnet.Automation.Combat.SummonerPriority.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
+D2Dotnet.Automation.Combat.BossKite
+D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.BossKite.Order.get -> int
+D2Dotnet.Automation.Combat.BossKite.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult

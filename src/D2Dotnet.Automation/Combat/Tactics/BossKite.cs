@@ -1,0 +1,90 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 35 of docs/architecture.md: the boss's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
+// comments; the move is the IMovement's (stage 29).
+
+/// <summary>A boss within 7: away from it before anything else, up to 40 times a fight.</summary>
+public sealed class BossKite : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly IMovement _movement;
+    private readonly ILegacyCombat _combat;
+    private readonly IActivityReporter _reporter;
+    private readonly ILogger _logger;
+
+    /// <summary>Moves away from a boss through <paramref name="movement"/>.</summary>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="movement">The move away: a teleport far off, else a walk.</param>
+    /// <param name="combat">Her read (the mana in the log line).</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="logger">The log lines.</param>
+    public BossKite(MonsterQueries monsters, IMovement movement, ILegacyCombat combat, IActivityReporter reporter, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_monsters, _movement, _combat, _reporter) = (monsters, movement, combat, reporter);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 600;
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    /// <inheritdoc/>
+    public TacticResult Try(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = context.Session;
+        var player = context.Player;
+        var (id, name) = (session.Id, session.Name);
+        // A boss within 7 (Andariel): away from it before anything else (the rules below would stand and trade blows
+        // beside it): to 11 from it with a clear line back at it, else anywhere 11 from it.
+        if (session.BossKites < 40
+            && _monsters.Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList() is { Count: > 0 } bosses
+            && _monsters.Enemies(player.Position, 30).ToList() is var all
+            && context.Grid is var grid
+            && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? 11 : 6))
+                    && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 20)
+                ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
+        {
+            session.BossKites++;
+            // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
+            // boss with a clear line back at it, else where the walk would have gone.
+            var far = grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 16)
+                    && p.DistanceTo(player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 40);
+            var to = far is { Count: > 1 } ? far[^1] : escape[^1];
+            // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
+            // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
+            void Said(bool teleported) =>
+                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_combat.Player().GetStat(StatId.Mana)}).");
+            var moved = _movement.Move(new MoveRequest(escape[^1])
+            {
+                CastTo = to, Fleeing = true, Quick = false,
+                Trying = m =>
+                {
+                    if (m.Kind != MobilityKind.Walk)
+                        return;
+                    Said(teleported: false);
+                    _reporter.Step = $"fighting {name} {id.Value} (away from the boss)";
+                },
+            });
+            if (moved == MobilityKind.Blink)
+                Said(teleported: true);
+
+            return TacticResult.Handled;
+        }
+
+        return TacticResult.Pass;
+    }
+}
