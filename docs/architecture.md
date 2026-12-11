@@ -2974,6 +2974,44 @@ flowchart TB
     `behaviour:` commit.
     *Working:* golden tests equal for the Sorceress. *Verify:* a live Sorceress run, unchanged; a test character
     with no Teleport walks the same route.
+    Done: `CharacterProfile.OwnGroundFire` holds HazardService's OwnFire (the same four names, matched ignoring case), so
+    `GroundFire` leaves out her profile's own fire instead of asking `Class == Sorceress` (the service takes the profile
+    provider; `Profiles.Generic(Sorceress)` keeps the names, the other classes have none). `Bot.CanCast`'s Teleport reserve
+    is the profile's `MobilityManaReserve`, kept for a skill one of her mobilities casts (Teleport), unless fleeing. The
+    Teleport branches ask the movement: `IMovement` gained `Can(kind, MoveContext)` (her as the caller read her, fleeing
+    or not), `Has(kind)` (the skill and the mana wherever she stands, in town too; `IMobility.Has`) and `RequiredSkills`;
+    `MoveRequest.Only` limits a move to one kind. The curse's hops, Diablo's beam dodge and the approach's hop are
+    `Can(Blink)` then `Move` with only a blink (no walk after, as before); the kite's `canHop` and the walk's
+    `TeleportTravel` are `Can(Blink, her)`; the moat asks `Has(Blink)` (the quest starts in town, where `Can` says no);
+    `HiddenWallStuckHandler` takes the mobilities and crosses with the first usable one that `CanCrossHiddenWalls`.
+    `ILegacyFight` lost `TeleportTo`; `Kite` and `CurseEvasion` no longer take the seam. The keys bound are the attack
+    skills, the movement's `RequiredSkills` and the tome (`ClassCombat.SkillsToBind(bot)`), the old list for the
+    Sorceress. Two `behaviour:` commits: `CastTiming.For(her)` waits her faster cast rate's breakpoint
+    (`MainPlayer.CastingFrames` at 40 ms a frame plus the 30 ms the old 550 held over 13 frames: 550 ms at 0% as before,
+    470 at 20%, 390 at 63%, 350 at 105%; `FromBreakpoints = false` the old time); and the out-of-mana rule of
+    `DefaultSurvivalPolicy` (Bot.cs:4060) asks the context's `UsesMana`, filled from her profile, so every build that
+    lives on mana waits for it or leaves, not only a Sorceress. Departures, and why: `OwnGroundFire` is a table on the
+    profile, not derived from her skills' missiles in missiles.txt as section 6.3 has it: two of the four (Fire Wall's,
+    Blaze's) come from skills not in her attack table, so a derivation from her table would change what she steps out of;
+    `SkillTraitsTests` still proves each is made by a Sorceress skill. The gates use `Can(kind, context)` beside section
+    5.3's `Can(kind)`, as each read her at its own moment (and fleeing or not); the walk's hops still go through
+    `TeleportMobility` and the planner (a second blink would need its own planning, which comes with the Warlock's
+    `BladeWarpMobility`). The D2_TELERANGE diagnostic keeps `CanCast(Teleport)`: it measures Teleport itself. The 7 caster
+    predicates, the belt, `KindFor` and the respec gate are stage 42's. Tests: `ClassChecksTests` (the fire and reserve
+    equal the old ones for every profile), `MovementTests` (with and without Teleport: `Can`, `Has`, `RequiredSkills`, a
+    blink-only move doing nothing, a character with no Teleport walking the same route, keys and aim as one without the
+    mana; the keys bound), `StuckDoorsWarpsTests` (no wall hopped without a wall-crossing mobility), `CastTimingTests`
+    (each Sorceress breakpoint), `DefaultSurvivalPolicyTests` (the mana rule by `UsesMana`); the fight tactics' golden
+    fake logs a blink in the old words, so `FightTactics.txt` is unchanged. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` Sorceress run through Act 1 and the Durance of Hate, unchanged against the baseline:
+    the keys bound as before (Teleport on its key after a new game), "Teleport path to X" and the hops as before, with
+    "Teleported N times ...: a cast N s" no slower (at 0% FCR 0.55 s a cast as before; with FCR gear on, the cast's wait
+    shorter and no new "No Teleport: cast at ... but she did not move" lines), her own Meteor flames and Fire Wall not
+    stepped out of (no "Fire on the ground: meteorfire"), the curse's "teleporting away" and a hidden wall's "Blocked:
+    teleported over it" still teleports, Mephisto's moat used (the moat quest's "to Mephisto, for the moat trick"),
+    screenshots of a hop, a fight and the moat; no new Idle or Slow lines. Then a character with no Teleport (a new
+    Paladin or Barbarian, or the Sorceress before level 18) walks the same route in Act 1: no Teleport bound, no "No
+    Teleport" lines, the walk's stuck chain going round a hidden wall, the curse's rule letting the fight go on.
 
 42. **Class checks out of items and town.** The 7 caster predicates become `Profile.UsesMana`; `SpellElement`,
     `ElementSkills` and `ManaPerEnergy` (ItemRules.cs:83-118) come from the profile and `SkillTraits`; belt and
