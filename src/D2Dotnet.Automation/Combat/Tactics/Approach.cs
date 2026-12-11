@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -9,7 +10,8 @@ namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of docs/architecture.md: the walk closer, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the walk and the teleport are the seam's (Bot.MoveTo and TeleportTo),
-// the cast range RangedPositioning's, the teleport's hop the planner's options.
+// the cast range RangedPositioning's, the teleport's hop the planner's options. Stage 41: the hop towards it is a blink of
+// the movement's (IMovement.Can(Blink), then Move with only a blink), no longer a Teleport asked of the seam by name.
 
 /// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move her.</summary>
 public sealed class Approach : IFightTactic
@@ -17,6 +19,7 @@ public sealed class Approach : IFightTactic
     private readonly MonsterQueries _monsters;
     private readonly ILegacyCombat _combat;
     private readonly ILegacyFight _legacy;
+    private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
     private readonly int _teleportHop;
     private readonly ILogger _logger;
@@ -24,17 +27,20 @@ public sealed class Approach : IFightTactic
     /// <summary>Walks closer through <paramref name="legacy"/>.</summary>
     /// <param name="monsters">The enemies where the walk leads.</param>
     /// <param name="combat">Her read after the walk.</param>
-    /// <param name="legacy">The walk, the teleport and its mana.</param>
+    /// <param name="legacy">The walk.</param>
+    /// <param name="movement">The blink towards it (a teleport) when two walks did not move her.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="teleportHop">How far one teleport goes along a path, in steps (the planner's <c>TeleportOptions.Hop</c>).</param>
     /// <param name="logger">The log lines.</param>
-    public Approach(MonsterQueries monsters, ILegacyCombat combat, ILegacyFight legacy, IActivityReporter reporter, int teleportHop, ILogger? logger = null)
+    public Approach(MonsterQueries monsters, ILegacyCombat combat, ILegacyFight legacy, IMovement movement, IActivityReporter reporter, int teleportHop,
+        ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _combat, _legacy, _reporter, _teleportHop) = (monsters, combat, legacy, reporter, teleportHop);
+        (_monsters, _combat, _legacy, _movement, _reporter, _teleportHop) = (monsters, combat, legacy, movement, reporter, teleportHop);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -80,9 +86,10 @@ public sealed class Approach : IFightTactic
             // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
             if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
             {
-                if (session.ApproachFailures == 2 && _legacy.CanCast(_combat.Player(), SkillId.Teleport, false)
+                if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_combat.Player()))
                     && nearer.Take(Math.Min(_teleportHop, nearer.Count)).Where(grid.IsWalkable)
-                        .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default && _legacy.TeleportTo(hopTo, true, false))
+                        .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default
+                    && _movement.Move(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }) is not null)
                 {
                     Log($"Could not walk closer to {name}: teleported to {hopTo}.");
                     return TacticResult.Handled;

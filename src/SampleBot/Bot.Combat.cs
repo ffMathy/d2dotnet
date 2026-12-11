@@ -40,7 +40,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     public ThreatTracker Threats => _threats ??= new ThreatTracker(MonsterQueries, Blacklist, this, Clock, RangedPositioning.MissileHalfWidth);
 
     /// <summary>The fire on the ground and the lightning.</summary>
-    public HazardService Hazards => _hazards ??= new HazardService(reader, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<HazardService>());
+    public HazardService Hazards => _hazards ??= new HazardService(reader, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<HazardService>(), ProfileProvider);
 
     /// <summary>Where she stands for a clear shot.</summary>
     public RangedPositioning Positioning => _positioning ??= new RangedPositioning(Hazards, this);
@@ -81,16 +81,16 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
         new LightningDodge(Hazards),
         new FireStep(Hazards),
         new ImmuneTarget(MonsterQueries),
-        new CurseEvasion(MonsterQueries, Hazards, this, this, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
+        new CurseEvasion(MonsterQueries, Hazards, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
         new SummonerPriority(MonsterQueries, Blacklist, this),
         new BossKite(MonsterQueries, Movement, this, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
-        new DiabloBeamDodge(Hazards, Vitals, this, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
+        new DiabloBeamDodge(Hazards, Vitals, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
         new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()),
         new PressingAttacker(MonsterQueries, Combat, Clock),
         new DoorOnLine(reader, Doors),
         new LineOfSight(MonsterQueries, Positioning, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<LineOfSight>()),
-        new Approach(MonsterQueries, this, this, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
-        new Kite(MonsterQueries, Hazards, Flinches, Movement, this, this, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
+        new Approach(MonsterQueries, this, this, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
+        new Kite(MonsterQueries, Hazards, Flinches, Movement, this, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
         new ArmsLengthAttacker(MonsterQueries, Combat, Clock),
         new ClearLine(MonsterQueries, Positioning, Combat, this, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
         new NoDamageReposition(MonsterQueries, this, BotDiagnostics.Reporter, Clock, new BotLogger<NoDamageReposition>()),
@@ -135,8 +135,6 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     // ---- ILegacyFight ----
 
     bool ILegacyFight.CanCast(MainPlayer player, SkillId skill, bool fleeing) => CanCast(player, skill, fleeing);
-
-    bool ILegacyFight.TeleportTo(Point point, bool quick, bool fleeing) => TeleportTo(point, quick, fleeing: fleeing);
 
     bool ILegacyFight.MoveTo(Point point) => MoveTo(point);
 

@@ -32,11 +32,20 @@ public sealed class DefaultMovement : IMovement
     public IReadOnlyList<IMobility> Mobilities => _mobilities;
 
     /// <inheritdoc/>
-    public bool Can(MobilityKind kind)
+    public bool Can(MobilityKind kind) => Can(kind, new MoveContext(_legacy.Player()));
+
+    /// <inheritdoc/>
+    public bool Can(MobilityKind kind, MoveContext context) => _mobilities.Any(m => m.Kind == kind && m.CanUse(context));
+
+    /// <inheritdoc/>
+    public bool Has(MobilityKind kind)
     {
-        var context = new MoveContext(_legacy.Player());
-        return _mobilities.Any(m => m.Kind == kind && m.CanUse(context));
+        var player = _legacy.Player();
+        return _mobilities.Any(m => m.Kind == kind && m.Has(player));
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SkillId> RequiredSkills => _mobilities.SelectMany(m => m.RequiredSkills).Distinct().ToList();
 
     /// <inheritdoc/>
     public bool MoveTo(Point to)
@@ -62,6 +71,8 @@ public sealed class DefaultMovement : IMovement
         foreach (var mobility in order.ToList())
         {
             if (!request.Cast && mobility.Kind != MobilityKind.Walk)
+                continue;
+            if (request.Only is { } only && mobility.Kind != only)
                 continue;
             // (Read again for each after the first: the failed move may have changed where she is, and whether the next
             // can be used is asked when it comes to it, as the copies asked CanCast only after the walk had failed.)

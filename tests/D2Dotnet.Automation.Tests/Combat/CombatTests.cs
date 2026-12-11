@@ -423,7 +423,13 @@ public sealed class CombatTests
     {
         public List<Point> Escapes { get; } = [];
 
+        public IReadOnlyList<SkillId> RequiredSkills => [SkillId.Teleport];
+
         public bool Can(MobilityKind kind) => true;
+
+        public bool Can(MobilityKind kind, MoveContext context) => true;
+
+        public bool Has(MobilityKind kind) => true;
 
         public bool MoveTo(Point to) => true;
 

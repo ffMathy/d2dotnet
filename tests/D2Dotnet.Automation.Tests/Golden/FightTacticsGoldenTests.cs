@@ -142,7 +142,7 @@ public sealed class FightTacticsGoldenTests
                 new CurseEvasion(monsters, hazards, of, this, Reporter, Clock),
                 new SummonerPriority(monsters, blacklist, of),
                 new BossKite(monsters, this, of, Reporter),
-                new DiabloBeamDodge(hazards, new VitalsHistory(), this, Reporter, Clock),
+                new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
                 new AvoidRetaliation(monsters, this, Reporter),
                 new Rest(),
             ]);
@@ -164,13 +164,13 @@ public sealed class FightTacticsGoldenTests
                 new CurseEvasion(monsters, hazards, of, this, Reporter, Clock),
                 new SummonerPriority(monsters, blacklist, of),
                 new BossKite(monsters, this, of, Reporter),
-                new DiabloBeamDodge(hazards, new VitalsHistory(), this, Reporter, Clock),
+                new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
                 new AvoidRetaliation(monsters, this, Reporter),
                 new PressingAttacker(monsters, this, Clock),
                 new KeptDoor(new DoorOnLine(reader, of.Doors), of.Doors, Moves),
                 new LineOfSight(monsters, positioning, this, Reporter, hop),
-                new Approach(monsters, of, this, Reporter, hop),
-                new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of, this, Reporter, Clock),
+                new Approach(monsters, of, this, this, Reporter, hop),
+                new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of, Reporter, Clock),
                 new ArmsLengthAttacker(monsters, this, Clock),
                 new ClearLine(monsters, positioning, this, this, Reporter, Clock),
                 new NoDamageReposition(monsters, this, Reporter, Clock),
@@ -204,7 +204,8 @@ public sealed class FightTacticsGoldenTests
 
         public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => bot.CanCast(player, skill, fleeing);
 
-        public bool TeleportTo(Point point, bool quick, bool fleeing)
+        // (Stage 41: the teleports are the movement's blinks, kept by Move in the same words.)
+        private bool TeleportTo(Point point, bool quick, bool fleeing)
         {
             Moves.Add($"teleport to {point}{(quick ? " quick" : "")}{(fleeing ? " fleeing" : "")}");
             return true;
@@ -232,6 +233,14 @@ public sealed class FightTacticsGoldenTests
 
         public bool Can(MobilityKind kind) => true;
 
+        // (Stage 41: a blink as the gates asked Teleport of the bot before, her as the caller read her.)
+        public bool Can(MobilityKind kind, MoveContext context) =>
+            kind != MobilityKind.Blink || bot.CanCast(context.Player, SkillId.Teleport, context.Fleeing);
+
+        public bool Has(MobilityKind kind) => true;
+
+        IReadOnlyList<SkillId> IMovement.RequiredSkills => [SkillId.Teleport];
+
         bool IMovement.MoveTo(Point to) => MoveTo(to);
 
         public bool Escape(Point to)
@@ -242,6 +251,8 @@ public sealed class FightTacticsGoldenTests
 
         public MobilityKind? Move(MoveRequest request)
         {
+            if (request.Only == MobilityKind.Blink)
+                return TeleportTo(request.To, request.Quick ?? request.Fleeing, request.Fleeing) ? MobilityKind.Blink : null;
             Moves.Add($"move to {request.To}{(request.CastTo is { } cast ? $" (cast to {cast})" : "")}{(request.Fleeing ? " fleeing" : "")}");
             return MobilityKind.Walk;
         }

@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// Stage 12 of docs/architecture.md: <see cref="SkillTraits"/>, read from the installed game's skills.txt and
 /// missiles.txt, says of the Sorceress's attack skills what <c>ClassCombat</c>'s hand tables say (the library's SkillTableAttack since stage 36) (<c>Elements</c>,
 /// <c>PassOver</c>, <c>AreaSkills</c>, over <c>AttackSkills</c>), and ties the ground fire the bot takes for her own
-/// (<c>Bot.OwnFire</c>) to her skills. The tables are read from the SampleBot itself, so a change to either shows here.
+/// (<c>Bot.OwnFire</c>, the profile's <c>OwnGroundFire</c> since stage 41) to her skills. The tables are read from the SampleBot itself, so a change to either shows here.
 /// </summary>
 public sealed class SkillTraitsTests
 {
@@ -56,8 +56,8 @@ public sealed class SkillTraitsTests
     public void HerOwnGroundFire_IsMadeByHerSkills()
     {
         var data = GoldenGame.Install!.Data;
-        // (Stage 34 moved Bot.OwnFire to the library's HazardService, a frozen set.)
-        var ownFire = TestBot.Field<IEnumerable<string>>(typeof(D2Dotnet.Automation.Combat.HazardService), "OwnFire");
+        // (Stage 34 moved Bot.OwnFire to the library's HazardService, a frozen set; stage 41 to the profile.)
+        var ownFire = D2Dotnet.Automation.Characters.Profiles.FireSorceress.OwnGroundFire;
         foreach (var missile in ownFire)
         {
             var owners = Traits.OwnersOf(missile);

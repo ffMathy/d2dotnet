@@ -402,7 +402,7 @@ public sealed class StuckDoorsWarpsTests
             Chain = new StuckChain([
                 new GiveUpStuckHandler(Movement, Walk),
                 new SidestepStuckHandler(Movement, Walking, new Random(1), SideLines),
-                new HiddenWallStuckHandler(Movement, Walk, Teleport, WallLines),
+                new HiddenWallStuckHandler(Movement, Walk, [Teleport], WallLines),
                 new DoorStuckHandler(Doors, Movement, reader, BlockedLines),
                 new MercenaryInWayStuckHandler(Movement, reader, Walking, Clock, MercenaryLines),
             ]);

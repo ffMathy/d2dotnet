@@ -91,6 +91,8 @@ internal sealed partial class Bot
     /// Not when <paramref name="fleeing"/>: the hop out of a danger (fire, lightning, a curse, a boss beside her) comes
     /// before the casts the reserve keeps the mana for (run2254: "No Teleport: not the mana for it (42)" three times
     /// beside a Council member, she walked away from it instead, and died).
+    /// (Stage 41 of docs/architecture.md: the skills whose mana is kept are her profile's MobilityManaReserve, Fire Ball
+    /// and Meteor for the Fire Sorceress, and they are kept for a skill one of her ways of moving casts, Teleport.)
     /// </summary>
     public bool CanCast(MainPlayer player, SkillId skill, bool fleeing = false)
     {
@@ -99,7 +101,9 @@ internal sealed partial class Bot
         if (!player.Skills.TryGetValue(skill, out var points))
             return false;
         var mana = player.GetStat(StatId.Mana) ?? 0;
-        var reserve = skill == SkillId.Teleport && !fleeing ? ManaCostOf(player, SkillId.FireBall) + ManaCostOf(player, SkillId.Meteor) : 0;
+        var reserve = !fleeing && Mobilities.Any(m => m.RequiredSkills.Contains(skill))
+            ? (_gameScope?.Profile ?? ProfileProvider.For(player)).MobilityManaReserve.Sum(s => ManaCostOf(player, s))
+            : 0;
         return data.Skills.Find(skill) is not { } info || mana >= info.ManaCost(Math.Max(1, (int)points.Level)) + reserve;
     }
 

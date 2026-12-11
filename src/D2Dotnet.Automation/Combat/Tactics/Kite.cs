@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 36 of docs/architecture.md: the step back, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the fire is the HazardService's, her flinches the FlinchWatch's
 // (Bot.FlinchedLately), the move the IMovement's (stage 29), the town the act's (as the Traveler's Town reads it), the
-// times the clock's.
+// times the clock's. Stage 41: whether a hop away is cheap is the movement's Can(Blink), not Teleport's mana by name.
 
 /// <summary>
 /// A danger at arm's length (a boss, a champion, two or more, or one while her life is low), or a mana drainer close:
@@ -24,7 +24,6 @@ public sealed class Kite : IFightTactic
     private readonly FlinchWatch _flinches;
     private readonly IMovement _movement;
     private readonly ILegacyCombat _combat;
-    private readonly ILegacyFight _legacy;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -33,13 +32,12 @@ public sealed class Kite : IFightTactic
     /// <param name="monsters">The enemies near her, the mana drainers.</param>
     /// <param name="hazards">The fire on the ground (not stepped into).</param>
     /// <param name="flinches">Her flinches lately.</param>
-    /// <param name="movement">The step back: a quick teleport for a longer way, else a straight run.</param>
+    /// <param name="movement">The step back: a quick teleport for a longer way, else a straight run; and whether a blink can go.</param>
     /// <param name="combat">The act (its town).</param>
-    /// <param name="legacy">The mana for a teleport.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The time between steps back.</param>
     /// <param name="logger">The log lines.</param>
-    public Kite(MonsterQueries monsters, HazardService hazards, FlinchWatch flinches, IMovement movement, ILegacyCombat combat, ILegacyFight legacy,
+    public Kite(MonsterQueries monsters, HazardService hazards, FlinchWatch flinches, IMovement movement, ILegacyCombat combat,
         IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
@@ -47,11 +45,10 @@ public sealed class Kite : IFightTactic
         ArgumentNullException.ThrowIfNull(flinches);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(combat);
-        ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _hazards, _flinches, _movement, _combat, _legacy, _reporter, _time) =
-            (monsters, hazards, flinches, movement, combat, legacy, reporter, clock.Time);
+        (_monsters, _hazards, _flinches, _movement, _combat, _reporter, _time) =
+            (monsters, hazards, flinches, movement, combat, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -92,7 +89,8 @@ public sealed class Kite : IFightTactic
             .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
         // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
         // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
-        var canHop = _legacy.CanCast(player, SkillId.Teleport, false) && player.Area != Town;
+        // (Stage 41: a blink of the movement's, not Teleport by name.)
+        var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
         // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
         // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
         var bossAbout = _monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);

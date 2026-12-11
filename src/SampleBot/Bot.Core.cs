@@ -91,7 +91,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public int BindSkillKeys()
     {
         RefreshKeys();
-        var bound = Hotkeys.EnsureBound(ClassCombat.SkillsToBind(Player().Class));
+        var bound = Hotkeys.EnsureBound(ClassCombat.SkillsToBind(this));
         RefreshKeys();
         return bound;
     }

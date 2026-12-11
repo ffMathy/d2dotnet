@@ -1356,7 +1356,6 @@ D2Dotnet.Automation.Navigation.GiveUpStuckHandler.GiveUpStuckHandler(D2Dotnet.Au
 D2Dotnet.Automation.Navigation.GiveUpStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.GiveUpStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler
-D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.HiddenWallStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! walk, D2Dotnet.Automation.Movement.TeleportMobility! teleport, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.HiddenWallStuckHandler!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.IAreaTransitionWaiter
@@ -1675,7 +1674,6 @@ D2Dotnet.Automation.Combat.AreaClearer.FightNearby(int range, System.Func<D2Dotn
 D2Dotnet.Automation.Combat.HazardService
 D2Dotnet.Automation.Combat.HazardService.DodgeLightning(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster? from = null) -> bool
 D2Dotnet.Automation.Combat.HazardService.GroundFire() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
-D2Dotnet.Automation.Combat.HazardService.HazardService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Migration.ILegacyCombat! legacy, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.HazardService!>? logger = null) -> void
 D2Dotnet.Automation.Combat.HazardService.StepOutOfFire(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.ITargetSelector
 D2Dotnet.Automation.Combat.ITargetSelector.Next(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! candidates) -> D2Dotnet.Game.Monster?
@@ -1825,7 +1823,6 @@ D2Dotnet.Automation.Migration.ILegacyFight.MoveTo(D2Dotnet.Point point) -> bool
 D2Dotnet.Automation.Migration.ILegacyFight.Proof(string! moment, bool log) -> void
 D2Dotnet.Automation.Migration.ILegacyFight.Screenshot(string! reason) -> void
 D2Dotnet.Automation.Migration.ILegacyFight.SelectedAttack.get -> D2Dotnet.SkillId?
-D2Dotnet.Automation.Migration.ILegacyFight.TeleportTo(D2Dotnet.Point point, bool quick, bool fleeing) -> bool
 override D2Dotnet.Automation.Combat.TacticResult.GetHashCode() -> int
 static D2Dotnet.Automation.Combat.TacticResult.End(string! outcome) -> D2Dotnet.Automation.Combat.TacticResult
 static D2Dotnet.Automation.Combat.TacticResult.Handled.get -> D2Dotnet.Automation.Combat.TacticResult
@@ -1847,7 +1844,6 @@ D2Dotnet.Automation.Combat.ImmuneTarget.ImmuneTarget(D2Dotnet.Automation.World.M
 D2Dotnet.Automation.Combat.ImmuneTarget.Order.get -> int
 D2Dotnet.Automation.Combat.ImmuneTarget.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
 D2Dotnet.Automation.Combat.CurseEvasion
-D2Dotnet.Automation.Combat.CurseEvasion.CurseEvasion(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.CurseEvasion.CursedSince.get -> System.DateTime
 D2Dotnet.Automation.Combat.CurseEvasion.Order.get -> int
 D2Dotnet.Automation.Combat.CurseEvasion.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
@@ -1860,7 +1856,6 @@ D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQu
 D2Dotnet.Automation.Combat.BossKite.Order.get -> int
 D2Dotnet.Automation.Combat.BossKite.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
 D2Dotnet.Automation.Combat.DiabloBeamDodge
-D2Dotnet.Automation.Combat.DiabloBeamDodge.DiabloBeamDodge(D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.DiabloBeamDodge.Order.get -> int
 D2Dotnet.Automation.Combat.DiabloBeamDodge.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
 D2Dotnet.Automation.Combat.AvoidRetaliation
@@ -1868,7 +1863,6 @@ D2Dotnet.Automation.Combat.AvoidRetaliation.AvoidRetaliation(D2Dotnet.Automation
 D2Dotnet.Automation.Combat.AvoidRetaliation.Order.get -> int
 D2Dotnet.Automation.Combat.AvoidRetaliation.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
 D2Dotnet.Automation.Combat.Approach
-D2Dotnet.Automation.Combat.Approach.Approach(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, int teleportHop, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.Approach.Order.get -> int
 D2Dotnet.Automation.Combat.Approach.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
 D2Dotnet.Automation.Combat.ArmsLengthAttacker
@@ -1928,7 +1922,6 @@ D2Dotnet.Automation.Combat.IBossTactic.Priority.get -> int
 D2Dotnet.Automation.Combat.IPackOpener
 D2Dotnet.Automation.Combat.IPackOpener.OpenOnPack(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Point at) -> bool
 D2Dotnet.Automation.Combat.Kite
-D2Dotnet.Automation.Combat.Kite.Kite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.Kite.Order.get -> int
 D2Dotnet.Automation.Combat.Kite.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
 D2Dotnet.Automation.Combat.LineOfSight
@@ -2651,3 +2644,23 @@ static D2Dotnet.Automation.Characters.SummonSpec.operator ==(D2Dotnet.Automation
 D2Dotnet.Automation.Combat.SkillTableAttack.SkillTableAttack(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Combat.IAttackTactics? tactics = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
 D2Dotnet.Automation.Items.GearEvaluator.GearEvaluator(D2Dotnet.Data.GameDatabase! data, System.Func<D2Dotnet.Game.CharacterClass, System.Collections.Generic.IReadOnlyList<(D2Dotnet.SkillId Skill, int Level)>?>! buildSkills, D2Dotnet.Automation.Items.GearStrengthGoal? strength = null, System.Func<D2Dotnet.Game.CharacterClass, System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!>? attackSkills = null) -> void
 static D2Dotnet.Automation.Items.GearEvaluator.FromProfiles(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Items.GearStrengthGoal? strength = null) -> D2Dotnet.Automation.Items.GearEvaluator!
+D2Dotnet.Automation.Characters.CharacterProfile.OwnGroundFire.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Characters.CharacterProfile.OwnGroundFire.init -> void
+D2Dotnet.Automation.Combat.Approach.Approach(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, int teleportHop, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.CurseEvasion.CurseEvasion(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.DiabloBeamDodge.DiabloBeamDodge(D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.HazardService.HazardService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Migration.ILegacyCombat! legacy, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.HazardService!>? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
+D2Dotnet.Automation.Combat.Kite.Kite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Movement.DefaultMovement.Can(D2Dotnet.Automation.Movement.MobilityKind kind, D2Dotnet.Automation.Movement.MoveContext context) -> bool
+D2Dotnet.Automation.Movement.DefaultMovement.Has(D2Dotnet.Automation.Movement.MobilityKind kind) -> bool
+D2Dotnet.Automation.Movement.DefaultMovement.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Movement.IMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Movement.IMovement.Can(D2Dotnet.Automation.Movement.MobilityKind kind, D2Dotnet.Automation.Movement.MoveContext context) -> bool
+D2Dotnet.Automation.Movement.IMovement.Has(D2Dotnet.Automation.Movement.MobilityKind kind) -> bool
+D2Dotnet.Automation.Movement.IMovement.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Movement.MoveRequest.Only.get -> D2Dotnet.Automation.Movement.MobilityKind?
+D2Dotnet.Automation.Movement.MoveRequest.Only.init -> void
+D2Dotnet.Automation.Movement.TeleportMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Movement.WalkMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.HiddenWallStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! walk, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Movement.IMobility!>! mobilities, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.HiddenWallStuckHandler!>? logger = null) -> void
+static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Game.CharacterClass characterClass, System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! mobilitySkills) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!

@@ -142,7 +142,9 @@ internal sealed class MephistoQuest : IQuest
 
     public void Run(Bot bot)
     {
-        if (!bot.CanCast(bot.Player(), SkillId.Teleport))
+        // (Stage 41 of docs/architecture.md: the moat needs a blink, asked of the movement, in town too: Teleport and the
+        // mana for it, as before; without one the plain fight, the quest's own fallback.)
+        if (!bot.Movement.Has(D2Dotnet.Automation.Movement.MobilityKind.Blink))
         {
             _plain.Run(bot);
             return;

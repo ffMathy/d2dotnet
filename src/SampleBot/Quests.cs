@@ -900,7 +900,7 @@ internal sealed class QuestRunner(Bot bot)
                 }
                 bot.HealInTown();
                 CharacterBuild.SpendPoints(bot, ui);
-                bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot.Player().Class));
+                bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot));
                 CollectRewards();
                 ReadBooks();
                 if (bot.Player().Area == bot.Town && !choresDone)

@@ -50,6 +50,12 @@ public interface IMobility
     /// <summary>True when it can be used now.</summary>
     bool CanUse(MoveContext context);
 
+    /// <summary>
+    /// True when she has what it takes to use it (its skills, the mana for one use) wherever she stands: a question asked
+    /// ahead of going somewhere, in a town too (where <see cref="CanUse"/> says no, as nothing is cast there).
+    /// </summary>
+    bool Has(MainPlayer player);
+
     /// <summary>How much it is preferred over the others to <paramref name="to"/> (the highest usable wins).</summary>
     double Score(MoveContext context, Point to);
 

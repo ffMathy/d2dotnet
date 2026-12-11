@@ -137,23 +137,28 @@ public sealed class DoorStuckHandler : IStuckHandler
 }
 
 /// <summary>
-/// A wall the map does not show: teleported over it along the path (every third failed step, with Teleport and the mana);
+/// A wall the map does not show: teleported over it along the path (every third failed step, with a mobility that crosses
+/// hidden walls, Teleport, and the mana for it);
 /// back at the same one, blocked on the map and another way looked for; a third time, the Stuck.
 /// </summary>
 public sealed class HiddenWallStuckHandler : IStuckHandler
 {
     private readonly ILegacyMovement _movement;
     private readonly ILegacyWalk _walk;
-    private readonly TeleportMobility _teleport;
+    private readonly IReadOnlyList<IMobility> _mobilities;
     private readonly ILogger _logger;
 
-    /// <summary>A handler that teleports over the wall with <paramref name="teleport"/>.</summary>
-    public HiddenWallStuckHandler(ILegacyMovement movement, ILegacyWalk walk, TeleportMobility teleport, ILogger<HiddenWallStuckHandler>? logger = null)
+    /// <summary>
+    /// A handler that crosses the wall with the first of <paramref name="mobilities"/> that crosses hidden walls and can be
+    /// used (stage 41 of docs/architecture.md: was Teleport by name; none, as for a class without Teleport, and the wall
+    /// is left to the handlers after it).
+    /// </summary>
+    public HiddenWallStuckHandler(ILegacyMovement movement, ILegacyWalk walk, IEnumerable<IMobility> mobilities, ILogger<HiddenWallStuckHandler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(walk);
-        ArgumentNullException.ThrowIfNull(teleport);
-        (_movement, _walk, _teleport) = (movement, walk, teleport);
+        ArgumentNullException.ThrowIfNull(mobilities);
+        (_movement, _walk, _mobilities) = (movement, walk, mobilities.Where(m => m.CanCrossHiddenWalls).ToList());
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -167,9 +172,12 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
     {
         ArgumentNullException.ThrowIfNull(context);
         var (grid, session, path) = (context.Grid, context.Session, context.Path);
-        if (!(context.Failures % 3 == 0 && _movement.CanCast(_movement.Player(), SkillId.Teleport, fleeing: false)
+        // (Stage 41: a mobility that crosses hidden walls and can be used, as Teleport with the mana for it was asked; its
+        // move a plain one, not quick, not fleeing, as TeleportTo(beyond) was.)
+        if (!(context.Failures % 3 == 0 && new MoveContext(_movement.Player()) is var move
+              && _mobilities.FirstOrDefault(m => m.CanUse(move)) is { } over
               && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
-              && _teleport.TeleportTo(beyond)))
+              && over.MoveTo(move, beyond)))
             return StuckResolution.NotMine;
         // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
         // walked into for five minutes): teleported over it, along the path.

@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
@@ -13,8 +13,8 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 34 of docs/architecture.md: the fire on the ground and the lightning (Bot.Fight.cs: OwnFire, _fireSeen,
 // GroundFire, FromRay, InFire, StepOutOfFire, _lastLightningDodge, DodgeLightning), moved verbatim with their comments.
 // The way out is the movement's Escape (stage 29), the step the reporter's, the times the clock's (the system's in the
-// bot, so the same as DateTime.UtcNow). The bot's members forward here. OwnFire is a frozen set (a static that cannot
-// change), the same names and comparer; it moves to the profile at stage 41.
+// bot, so the same as DateTime.UtcNow). The bot's members forward here. Stage 41: her own fire (OwnFire, and the class
+// check that it is a sorceress's) is her profile's OwnGroundFire, the same names, matched ignoring case as before.
 
 /// <summary>The combat's log lines, as the SampleBot logged them.</summary>
 internal static partial class CombatLog
@@ -32,10 +32,7 @@ public sealed class HazardService
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-
-    // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
-    private static readonly FrozenSet<string> OwnFire =
-        new[] { "firewall", "firewallmaker", "blaze", "meteorfire" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    private readonly ICharacterProfileProvider _profiles;
 
     private readonly HashSet<string> _fireSeen = [];
 
@@ -48,8 +45,9 @@ public sealed class HazardService
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The lightning dodge's pace.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her profile, whose own fire on the ground does not hurt her (the built-in ones without).</param>
     public HazardService(GameReader reader, ILegacyCombat legacy, IMovement movement, IActivityReporter reporter, IGameClock clock,
-        ILogger<HazardService>? logger = null)
+        ILogger<HazardService>? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(legacy);
@@ -58,6 +56,7 @@ public sealed class HazardService
         ArgumentNullException.ThrowIfNull(clock);
         (_reader, _legacy, _movement, _reporter, _time) = (reader, legacy, movement, reporter, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
     private void Log(string line) => CombatLog.Line(_logger, line);
@@ -66,12 +65,14 @@ public sealed class HazardService
 
     /// <summary>
     /// Where enemy fire lies on the ground within 20 of her (missiles.txt fire that stays where it is: fire walls,
-    /// burning ground); a sorceress's own is left out. Each kind is logged the first time it is seen.
+    /// burning ground); her own (her profile's <see cref="CharacterProfile.OwnGroundFire"/>) is left out. Each kind is
+    /// logged the first time it is seen.
     /// </summary>
     public IReadOnlyList<Point> GroundFire()
     {
         var player = _legacy.Player();
-        var own = player.Class == CharacterClass.Sorceress;
+        // (Stage 41: her profile's own fire, a sorceress's Fire Wall, Blaze and Meteor's flames; was the class check.)
+        var own = _profiles.For(player).OwnGroundFire;
         var fire = new List<Point>();
         foreach (var missile in _reader.ReadMissiles())
         {
@@ -80,7 +81,7 @@ public sealed class HazardService
             // (Every kind seen once in the log: proof the missiles are read, and what is about.)
             if (_fireSeen.Add("any " + (missile.Name ?? missile.Class.ToString())))
                 Log($"Missile seen: {missile.Name ?? $"class {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
-            if (!missile.IsGroundFire || (own && missile.Name is { } name && OwnFire.Contains(name)))
+            if (!missile.IsGroundFire || (missile.Name is { } name && own.Contains(name, StringComparer.OrdinalIgnoreCase)))
                 continue;
             if (_fireSeen.Add(missile.Name ?? missile.Class.ToString()))
                 Log($"Fire on the ground: {missile.Name ?? $"missile {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her).");

@@ -288,7 +288,7 @@ public sealed class WalkerTests
         var doors = new DoorService(movement, new FakeNavigation(), reader, clock);
         var stuck = new StuckChain([
             new DoorStuckHandler(doors, movement, reader),
-            new HiddenWallStuckHandler(movement, legacy, teleport),
+            new HiddenWallStuckHandler(movement, legacy, [teleport]),
             new MercenaryInWayStuckHandler(movement, reader, walk, clock),
             new SidestepStuckHandler(movement, walk),
             new GiveUpStuckHandler(movement, legacy),

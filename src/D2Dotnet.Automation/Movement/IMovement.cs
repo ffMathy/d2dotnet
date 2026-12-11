@@ -4,7 +4,9 @@ namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of docs/architecture.md: section 5.3's IMovement, synchronous like every step round it until the steps turn
 // asynchronous (MoveToAsync and EscapeAsync then). Stage 29 replaced the copies of "teleport, else walk" with it: the
-// quest's MoveTo and the fire and lightning dodges with MoveTo and Escape, the fight's other shapes with Move.
+// quest's MoveTo and the fire and lightning dodges with MoveTo and Escape, the fight's other shapes with Move. Stage 41
+// turned the Teleport branches into capability questions: Can(kind, context) for her as a rule read her (the fight's
+// gates, the walk's hops), Has for a question asked ahead (the moat, asked in town), RequiredSkills for the keys bound.
 
 /// <summary>
 /// Moves to a spot with the best usable mobility; replaces the copies of "teleport, else walk". <see cref="Escape"/> is
@@ -14,6 +16,21 @@ public interface IMovement
 {
     /// <summary>True when a mobility of <paramref name="kind"/> can be used now.</summary>
     bool Can(MobilityKind kind);
+
+    /// <summary>
+    /// True when a mobility of <paramref name="kind"/> can be used as <paramref name="context"/> has her (her as the
+    /// caller read her; fleeing: the fight's mana spent too).
+    /// </summary>
+    bool Can(MobilityKind kind, MoveContext context);
+
+    /// <summary>
+    /// True when she has a mobility of <paramref name="kind"/> (its skills and the mana for one use) wherever she stands:
+    /// asked ahead of going somewhere, in a town too, where nothing can be cast.
+    /// </summary>
+    bool Has(MobilityKind kind);
+
+    /// <summary>The skills her ways of moving cast, to bind to keys (Teleport); none when she only walks.</summary>
+    IReadOnlyList<SkillId> RequiredSkills { get; }
 
     /// <summary>Moves to <paramref name="to"/>: a teleport there (across water when need be), else a walk along the paths.</summary>
     bool MoveTo(Point to);

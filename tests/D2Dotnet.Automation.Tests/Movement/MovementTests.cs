@@ -519,11 +519,14 @@ public sealed class MovementTests
 
         public MobilityKind Kind => kind;
 
-        public IReadOnlyList<SkillId> RequiredSkills => [];
+        public IReadOnlyList<SkillId> RequiredSkills => kind == MobilityKind.Blink ? [SkillId.Teleport] : [];
 
-        public bool CanCrossHiddenWalls => false;
+        public bool CanCrossHiddenWalls => kind == MobilityKind.Blink;
 
         public bool CanUse(MoveContext context) => usable;
+
+        /// <summary>She has it wherever she stands (a town aside): as usable here.</summary>
+        public bool Has(MainPlayer player) => usable;
 
         public double Score(MoveContext context, Point to) => score;
 

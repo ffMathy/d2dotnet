@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Characters;
 // the build plan today's stat targets and skill steps with the Strength that follows the gear (the SampleBot's
 // CharacterBuild), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
 // layout (ProfileRestockPlan.BeltLayout), the mana kept for the attack after a Teleport today's Fire Ball and Meteor
-// (Bot.CanCast). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and
+// (Bot.CanCast), her own fire on the ground today's OwnFire (HazardService, stage 41). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and
 // quest) come with the first profile that uses them (stages 43 to 50), so nothing here is a table nobody reads.
 
 /// <summary>How a build fights.</summary>
@@ -189,6 +189,12 @@ public sealed record CharacterProfile
 
     /// <summary>The skills whose mana a Teleport leaves for the fight after it (unless fleeing).</summary>
     public IReadOnlyList<SkillId> MobilityManaReserve { get; init; } = [];
+
+    /// <summary>
+    /// The missiles (missiles.txt names) her own skills leave burning on the ground, which do not hurt her: left out of
+    /// the fire she steps out of.
+    /// </summary>
+    public IReadOnlyList<string> OwnGroundFire { get; init; } = [];
 
     /// <summary>Every skill the build casts, to bind to keys.</summary>
     public IEnumerable<SkillId> SkillsToBind() =>

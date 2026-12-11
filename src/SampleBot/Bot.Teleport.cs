@@ -15,6 +15,7 @@ internal sealed partial class Bot : ILegacyMovement
     private TeleportMobility? _teleporting;
     private WalkMobility? _walking;
     private DefaultMovement? _movement;
+    private IReadOnlyList<IMobility>? _mobilities;
 
     /// <summary>The teleport path to a target, followed landing by landing.</summary>
     public TeleportPlanner TeleportPaths => _teleportPlanner ??= new TeleportPlanner(this, window, Clock,
@@ -29,7 +30,13 @@ internal sealed partial class Bot : ILegacyMovement
         new BotLogger<WalkMobility>());
 
     /// <summary>Moves with the best usable mobility: a teleport, else a walk.</summary>
-    public IMovement Movement => _movement ??= new DefaultMovement(this, [Teleporting, Walking]);
+    public IMovement Movement => _movement ??= new DefaultMovement(this, Mobilities);
+
+    /// <summary>
+    /// Her ways of moving (stage 41 of docs/architecture.md: the one list the movement, the hidden wall's handler and the
+    /// keys bound read): Teleport and the walk.
+    /// </summary>
+    public IReadOnlyList<IMobility> Mobilities => _mobilities ??= [Teleporting, Walking];
 
     /// <summary>
     /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the
@@ -56,10 +63,11 @@ internal sealed partial class Bot : ILegacyMovement
     // exploring and levelling alike. (Levelling teleported only with no monster within 20, and walked most of each
     // trip; what is within reach of a fight is fought before every hop all the same, and what a landing shows is
     // gone after next.)
+    // (Stage 41 of docs/architecture.md: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
     private bool TeleportTravel(MainPlayer me) =>
         // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
         // drunk for teleporting.)
-        !Retreating && !me.Area.IsTown() && CanCast(me, SkillId.Teleport);
+        !Retreating && Movement.Can(MobilityKind.Blink, new MoveContext(me));
 
     // ---- ILegacyMovement ----
 

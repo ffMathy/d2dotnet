@@ -185,7 +185,7 @@ public sealed partial class FightEngineTests
         var tactic = f.Curse();
         var context = f.Context(f.World.Monsters[0]);
         Assert.Equal(TacticResult.Handled, tactic.Try(context));
-        var to = Assert.Single(f.Fight.Teleports);
+        var to = Assert.Single(f.Movement.Blinks);
         Assert.True(to.Point.DistanceTo(new Point(105, 100)) >= 16 || to.Point.DistanceTo(Here) >= 18);
         Assert.True(to.Quick && to.Fleeing);
         Assert.Contains("Cursed (LowerResist) with 1 monsters within 14: teleporting away until it wears off.", f.CurseLines.Lines);
@@ -193,7 +193,7 @@ public sealed partial class FightEngineTests
         context.Session.CurseHops = 8;
         Assert.Equal(TacticResult.Pass, tactic.Try(context));
         context.Session.CurseHops = 0;
-        f.Fight.Teleport = false;
+        f.Movement.Blink = false;
         Assert.Equal(TacticResult.Pass, tactic.Try(context));
     }
 
@@ -288,14 +288,14 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         var diablo = Foe(1, new Point(115, 100), kind: MonsterId.Diablo, type: MonsterType.SuperUnique);
-        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Reporter, f.Clock, f.Lines);
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Movement, f.Reporter, f.Clock, f.Lines);
         var context = f.Context(diablo);
         Assert.Equal(TacticResult.Pass, tactic.Try(context)); // (her life steady)
         f.Vitals.Add(f.Now, 100);
         f.Legacy.Her = f.Legacy.Her with { Stats = new StatList([new Stat(StatId.Life, 90), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
         context = f.Context(diablo);
         Assert.Equal(TacticResult.Handled, tactic.Try(context));
-        var hop = Assert.Single(f.Fight.Teleports);
+        var hop = Assert.Single(f.Movement.Blinks);
         Assert.True(HazardService.FromRay(diablo.Position, Here, hop.Point) >= 6);
         Assert.InRange(hop.Point.DistanceTo(diablo.Position), 14, 24);
         Assert.Equal(["out of Diablo's lightning"], f.Fight.Proofs);
@@ -314,7 +314,7 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         f.Vitals.Add(f.Now, 100);
         f.Legacy.Her = f.Legacy.Her with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
-        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Reporter, f.Clock, f.Lines);
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Movement, f.Reporter, f.Clock, f.Lines);
         Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(Foe(1, new Point(115, 100), kind: MonsterId.Mephisto, type: MonsterType.SuperUnique))));
     }
 
@@ -432,23 +432,37 @@ public sealed partial class FightEngineTests
         public FightEngine Engine(IEnumerable<IFightTactic> tactics) =>
             new(Reader, Data, Monsters, Blacklist, Legacy, Fight, Reporter, Clock, tactics, Lines);
 
-        public CurseEvasion Curse() => new(Monsters, Hazards, Legacy, Fight, Reporter, Clock, CurseLines);
+        public CurseEvasion Curse() => new(Monsters, Hazards, Legacy, Movement, Reporter, Clock, CurseLines);
 
         /// <summary>A first tick of a fight of <paramref name="target"/>.</summary>
         public FightContext Context(Monster target) =>
             new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Legacy.Her, target, Legacy.GridHere);
     }
 
-    /// <summary>The moves asked of the movement, each made as <see cref="Kind"/>.</summary>
+    /// <summary>
+    /// The moves asked of the movement, each made as <see cref="Kind"/>; a blink only (stage 41: the curse's, Diablo's
+    /// beam's and the approach's teleports) kept in <see cref="Blinks"/>, and only when <see cref="Blink"/>.
+    /// </summary>
     private sealed class Moving : IMovement
     {
         public List<Point> Escapes { get; } = [];
 
         public List<MoveRequest> Moves { get; } = [];
 
+        public List<(Point Point, bool Quick, bool Fleeing)> Blinks { get; } = [];
+
         public MobilityKind Kind { get; set; } = MobilityKind.Walk;
 
-        public bool Can(MobilityKind kind) => true;
+        /// <summary>A blink can be used (Teleport and the mana for it).</summary>
+        public bool Blink { get; set; } = true;
+
+        public IReadOnlyList<SkillId> RequiredSkills => Blink ? [SkillId.Teleport] : [];
+
+        public bool Can(MobilityKind kind) => kind == MobilityKind.Walk || Blink;
+
+        public bool Can(MobilityKind kind, MoveContext context) => Can(kind);
+
+        public bool Has(MobilityKind kind) => Can(kind);
 
         public bool MoveTo(Point to) => true;
 
@@ -460,6 +474,14 @@ public sealed partial class FightEngineTests
 
         public MobilityKind? Move(MoveRequest request)
         {
+            if (request.Only == MobilityKind.Blink)
+            {
+                if (!Blink)
+                    return null;
+                Blinks.Add((request.To, request.Quick ?? request.Fleeing, request.Fleeing));
+                return MobilityKind.Blink;
+            }
+
             Moves.Add(request);
             if (Kind == MobilityKind.Walk)
                 request.Trying?.Invoke(new Walking());
@@ -477,6 +499,8 @@ public sealed partial class FightEngineTests
 
             public bool CanUse(MoveContext context) => true;
 
+            public bool Has(MainPlayer player) => true;
+
             public double Score(MoveContext context, Point to) => 0;
 
             public bool MoveTo(MoveContext context, Point to) => true;
@@ -487,8 +511,6 @@ public sealed partial class FightEngineTests
     private sealed class FakeFight : ILegacyFight
     {
         public bool Teleport { get; set; } = true;
-
-        public List<(Point Point, bool Quick, bool Fleeing)> Teleports { get; } = [];
 
         public List<Point> Walks { get; } = [];
 
@@ -507,12 +529,6 @@ public sealed partial class FightEngineTests
 
         public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) =>
             (skill != SkillId.Teleport || Teleport) && (!OnlyHers || player.Skills.ContainsKey(skill));
-
-        public bool TeleportTo(Point point, bool quick, bool fleeing)
-        {
-            Teleports.Add((point, quick, fleeing));
-            return true;
-        }
 
         public bool MoveTo(Point point)
         {

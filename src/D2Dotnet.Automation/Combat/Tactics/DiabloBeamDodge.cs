@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -10,7 +11,8 @@ namespace D2Dotnet.Automation.Combat;
 
 // Stage 35 of docs/architecture.md: Diablo's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its comments.
 // How fast her life falls is the survival check's VitalsHistory (stage 25), read through it (section 8.3), the time the
-// clock's.
+// clock's. Stage 41: the dodge is a blink of the movement's (IMovement.Can(Blink), then Move with only a blink), not a
+// Teleport asked of the seam by name.
 
 /// <summary>Diablo's Red Lightning Hose: when her life falls fast near him, a teleport sideways off his line.</summary>
 public sealed class DiabloBeamDodge : IFightTactic
@@ -18,6 +20,7 @@ public sealed class DiabloBeamDodge : IFightTactic
     private readonly HazardService _hazards;
     private readonly VitalsHistory _vitals;
     private readonly ILegacyFight _legacy;
+    private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -25,19 +28,21 @@ public sealed class DiabloBeamDodge : IFightTactic
     /// <summary>Dodges Diablo's beam when <paramref name="vitals"/> shows her life falling fast.</summary>
     /// <param name="hazards">The fire on the ground (not landed in).</param>
     /// <param name="vitals">Her life of the last seconds.</param>
-    /// <param name="legacy">The mana for a teleport, the teleport and the picture.</param>
+    /// <param name="legacy">The picture.</param>
+    /// <param name="movement">The blink aside (a teleport) and whether she can.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The pace of the dodges.</param>
     /// <param name="logger">The log lines.</param>
-    public DiabloBeamDodge(HazardService hazards, VitalsHistory vitals, ILegacyFight legacy, IActivityReporter reporter, IGameClock clock,
-        ILogger? logger = null)
+    public DiabloBeamDodge(HazardService hazards, VitalsHistory vitals, ILegacyFight legacy, IMovement movement, IActivityReporter reporter,
+        IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(hazards);
         ArgumentNullException.ThrowIfNull(vitals);
         ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_hazards, _vitals, _legacy, _reporter, _time) = (hazards, vitals, legacy, reporter, clock.Time);
+        (_hazards, _vitals, _legacy, _movement, _reporter, _time) = (hazards, vitals, legacy, movement, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -60,7 +65,7 @@ public sealed class DiabloBeamDodge : IFightTactic
         // seconds (76% to 24% in four, standing in it). When her life falls fast near him, a teleport sideways, off
         // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
         if (monster.Class == MonsterId.Diablo && session.BeamDodges < 30 && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1)
-            && player.Position.DistanceTo(monster.Position) <= 40 && _legacy.CanCast(player, SkillId.Teleport, fleeing: false)
+            && player.Position.DistanceTo(monster.Position) <= 40 && _movement.Can(MobilityKind.Blink, new MoveContext(player))
             && _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
                 .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
             && context.Grid is var grid
@@ -75,7 +80,7 @@ public sealed class DiabloBeamDodge : IFightTactic
             _reporter.Step = $"fighting {name} {id.Value} (out of his lightning)";
             if (session.BeamDodges == 1)
                 _legacy.Proof("out of Diablo's lightning", log: true);
-            _legacy.TeleportTo(aside[^1], quick: true, fleeing: true);
+            _movement.Move(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true });
             return TacticResult.Handled;
         }
 

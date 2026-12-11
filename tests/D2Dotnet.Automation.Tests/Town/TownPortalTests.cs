@@ -320,6 +320,12 @@ public sealed class TownPortalTests
     {
         public bool Can(MobilityKind kind) => false;
 
+        public bool Can(MobilityKind kind, MoveContext context) => false;
+
+        public bool Has(MobilityKind kind) => false;
+
+        public IReadOnlyList<SkillId> RequiredSkills => [];
+
         public bool MoveTo(Point to) => false;
 
         public bool Escape(Point to) => false;

@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Characters;
 // the attack skills from SkillTableAttack's AttackSkills (was Combat.cs's), the build from the SampleBot's
 // CharacterBuild.ByClass[Sorceress] with SorceressStrength, the respec from RespecQuest.IsDone, the mercenary from
 // MercenaryService.KindFor, the belt from ProfileRestockPlan.BeltLayout, the caster flag from the three copies of the
-// caster predicate, the mana kept after a Teleport from Bot.CanCast. SorceressProfileTests hold them equal. The comments
+// caster predicate, the mana kept after a Teleport from Bot.CanCast, her own fire on the ground from HazardService's OwnFire (stage 41). SorceressProfileTests hold them equal. The comments
 // moved with the tables.
 //
 // Generic is what every other class plays with today, per class, so that a profile asked for any class gives the old
@@ -18,6 +18,10 @@ namespace D2Dotnet.Automation.Characters;
 /// <summary>The built-in profiles.</summary>
 public static class Profiles
 {
+    // (Stage 41 of docs/architecture.md: HazardService's OwnFire, the same names, matched ignoring case as before.
+    // First: the profiles below are built from it, and statics are set in the order they are written.)
+    private static readonly IReadOnlyList<string> SorceressGroundFire = ["firewall", "firewallmaker", "blaze", "meteorfire"];
+
     /// <summary>
     /// A Fire Ball Sorceress with Teleport, as the guides have it (read 2026-12-10: Icy Veins' Fireball Sorceress, its
     /// stats table "Strength: enough for gear, Dexterity: enough for gear, Vitality: everything else, Energy: none";
@@ -78,6 +82,8 @@ public static class Profiles
         // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
         // Diablo at 2%.
         MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
+        // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
+        OwnGroundFire = SorceressGroundFire,
     };
 
     /// <summary>
@@ -103,6 +109,8 @@ public static class Profiles
             UsesMana = caster,
             // (Bot.CanCast keeps the Fire Ball and Meteor mana after a Teleport whatever the class.)
             MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
+            // (HazardService left a sorceress's own fire out whatever her build.)
+            OwnGroundFire = characterClass == CharacterClass.Sorceress ? SorceressGroundFire : [],
         };
     }
 

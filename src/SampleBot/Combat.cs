@@ -17,4 +17,11 @@ internal static class ClassCombat
 
     /// <summary>The one list of skills the bot binds to hotkeys (SkillTableAttack.SkillsToBind).</summary>
     public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass) => SkillTableAttack.SkillsToBind(characterClass);
+
+    /// <summary>
+    /// The one list the bot binds (stage 41 of docs/architecture.md): her class's attack skills, the skills her ways of
+    /// moving cast (the movement's, Teleport) and the Tome of Town Portal.
+    /// </summary>
+    public static IReadOnlyList<SkillId> SkillsToBind(Bot bot) =>
+        SkillTableAttack.SkillsToBind(bot.Player().Class, bot.Movement.RequiredSkills);
 }

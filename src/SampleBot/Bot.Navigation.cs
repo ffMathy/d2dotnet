@@ -58,7 +58,7 @@ internal sealed partial class Bot : ILegacyNavigation
     /// <summary>The ways out of a stall of a walk, in their order.</summary>
     private StuckChain StuckHandlers() => new([
         new DoorStuckHandler(Doors, this, reader, new BotLogger<DoorStuckHandler>()),
-        new HiddenWallStuckHandler(this, this, Teleporting, new BotLogger<HiddenWallStuckHandler>()),
+        new HiddenWallStuckHandler(this, this, Mobilities, new BotLogger<HiddenWallStuckHandler>()),
         new MercenaryInWayStuckHandler(this, reader, Walking, Clock, new BotLogger<MercenaryInWayStuckHandler>()),
         new SidestepStuckHandler(this, Walking, logger: new BotLogger<SidestepStuckHandler>()),
         new GiveUpStuckHandler(this, this),

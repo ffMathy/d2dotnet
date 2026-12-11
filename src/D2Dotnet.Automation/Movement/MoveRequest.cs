@@ -33,6 +33,12 @@ public sealed record MoveRequest(Point To)
     public bool Cast { get; init; } = true;
 
     /// <summary>
+    /// Only mobilities of this kind are tried (stage 41: a blink out of a curse or Diablo's beam, with no walk after it as
+    /// before); null: any.
+    /// </summary>
+    public MobilityKind? Only { get; init; }
+
+    /// <summary>
     /// Told just before each mobility is tried (the step shown and the log line of the walk after a teleport that could
     /// not be cast, said before the walk as before).
     /// </summary>

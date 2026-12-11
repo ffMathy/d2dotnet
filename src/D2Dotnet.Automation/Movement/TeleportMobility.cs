@@ -76,6 +76,9 @@ public sealed partial class TeleportMobility : IMobility
     public bool CanUse(MoveContext context) =>
         !context.Player.Area.IsTown() && _legacy.CanCast(context.Player, SkillId.Teleport, context.Fleeing);
 
+    /// <summary>Teleport and the mana for a cast with the fight's kept (in a town too: asked ahead of a trip).</summary>
+    public bool Has(MainPlayer player) => _legacy.CanCast(player, SkillId.Teleport, false);
+
     /// <inheritdoc/>
     public double Score(MoveContext context, Point to) => 2;
 

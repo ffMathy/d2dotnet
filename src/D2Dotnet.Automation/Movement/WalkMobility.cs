@@ -76,6 +76,9 @@ public sealed partial class WalkMobility : IMobility
     public bool CanUse(MoveContext context) => true;
 
     /// <inheritdoc/>
+    public bool Has(MainPlayer player) => true;
+
+    /// <inheritdoc/>
     public double Score(MoveContext context, Point to) => 1;
 
     /// <summary>

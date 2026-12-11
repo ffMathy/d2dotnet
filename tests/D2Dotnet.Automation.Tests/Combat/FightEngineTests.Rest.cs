@@ -37,8 +37,8 @@ public sealed partial class FightEngineTests
             new PressingAttacker(f.Monsters, attack, f.Clock),
             new DoorOnLine(f.Reader, doors),
             new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18),
-            new Approach(f.Monsters, f.Legacy, f.Fight, f.Reporter, 18),
-            new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Fight, f.Reporter, f.Clock),
+            new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18),
+            new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock),
             new ArmsLengthAttacker(f.Monsters, attack, f.Clock),
             new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock),
             new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock),
@@ -178,7 +178,7 @@ public sealed partial class FightEngineTests
     public void Too_far_she_walks_closer_then_teleports_then_gives_it_up()
     {
         var f = new Fixture();
-        var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Reporter, 18);
+        var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18);
         var target = Foe(1, new Point(130, 100));
         var context = f.Context(target);
         Assert.Equal(TacticResult.Handled, tactic.Try(context));
@@ -187,7 +187,7 @@ public sealed partial class FightEngineTests
         Assert.Equal("fighting Zombie 1 (closer, out of range)", f.Reporter.Step);
         // (The fake never moves her.) The second walk that got her nowhere: a teleport towards it, 6 or more from it.
         Assert.Equal(TacticResult.Handled, tactic.Try(context));
-        var hop = Assert.Single(f.Fight.Teleports);
+        var hop = Assert.Single(f.Movement.Blinks);
         Assert.True(hop.Quick && !hop.Fleeing && hop.Point.DistanceTo(target.Position) >= 6);
         Assert.Equal(TacticResult.End("no shot"), tactic.Try(context));
         // In casting range: not this rule's tick.
@@ -198,7 +198,7 @@ public sealed partial class FightEngineTests
     public void Closer_is_never_walked_into_a_crowd_or_beside_a_champion()
     {
         var f = new Fixture();
-        var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Reporter, 18);
+        var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18);
         f.World.Monsters.Add(Foe(2, new Point(106, 103), type: MonsterType.Champion));
         Assert.Equal(TacticResult.End("no shot"), tactic.Try(f.Context(Foe(1, new Point(130, 100)))));
         Assert.Empty(f.Fight.Walks);
@@ -210,7 +210,7 @@ public sealed partial class FightEngineTests
     public void Two_at_arm_s_length_are_stepped_back_from_and_one_at_good_health_is_not()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Fight, f.Reporter, f.Clock);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock);
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.Add(target);
         Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(target)));
@@ -236,7 +236,7 @@ public sealed partial class FightEngineTests
     public void A_step_back_waits_a_second_and_a_half_between_steps()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Fight, f.Reporter, f.Clock);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock);
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         var context = f.Context(target);

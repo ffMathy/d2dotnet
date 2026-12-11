@@ -289,8 +289,17 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// Bot.BindSkillKeys, the quests' town visit and D2_BIND): the class's attack skills, Teleport (the one way of moving
     /// that needs a skill today) and the Tome of Town Portal. A skill she does not have is skipped when bound.
     /// </summary>
+    /// <remarks>Teleport here is the default movement's (Teleport and the walk); the bot asks with its own mobilities' skills.</remarks>
     public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass) =>
-        SkillHotkeys.BindList(AttackSkillsOf(characterClass), [SkillId.Teleport]);
+        SkillsToBind(characterClass, [SkillId.Teleport]);
+
+    /// <summary>
+    /// The one list of skills to bind (stage 41 of docs/architecture.md): the class's attack skills, the skills her ways
+    /// of moving cast (<paramref name="mobilitySkills"/>, the movement's RequiredSkills: Teleport only when a mobility
+    /// needs it, none when she only walks) and the Tome of Town Portal.
+    /// </summary>
+    public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass, IEnumerable<SkillId> mobilitySkills) =>
+        SkillHotkeys.BindList(AttackSkillsOf(characterClass), mobilitySkills);
 
     /// <inheritdoc/>
     public SkillId? Selected => _selected;
