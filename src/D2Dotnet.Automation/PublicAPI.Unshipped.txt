@@ -2759,7 +2759,6 @@ D2Dotnet.Automation.Combat.ProfileBuffs.ProfileBuffs(D2Dotnet.Automation.Migrati
 D2Dotnet.Automation.Combat.ProfileBuffs.Wants(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.ProfileImmunityPolicy
 D2Dotnet.Automation.Combat.ProfileImmunityPolicy.Plan(D2Dotnet.Automation.Combat.FightContext! context, D2Dotnet.Game.Monster! target) -> D2Dotnet.Automation.Combat.ImmunityPlan!
-D2Dotnet.Automation.Combat.ProfileImmunityPolicy.ProfileImmunityPolicy(System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>? canCast = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
 D2Dotnet.Automation.Combat.ProfileSummons
 D2Dotnet.Automation.Combat.ProfileSummons.IsOwn(D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.ProfileSummons.Maintain(D2Dotnet.Automation.Combat.BuffMoment moment) -> void
@@ -2869,3 +2868,25 @@ static D2Dotnet.Automation.Characters.CombatPhase.operator !=(D2Dotnet.Automatio
 static D2Dotnet.Automation.Characters.CombatPhase.operator ==(D2Dotnet.Automation.Characters.CombatPhase? left, D2Dotnet.Automation.Characters.CombatPhase? right) -> bool
 static D2Dotnet.Automation.Characters.Profiles.Hammerdin.get -> D2Dotnet.Automation.Characters.CharacterProfile!
 static D2Dotnet.Automation.Combat.ProfileBuffs.AuraDue(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canSelect) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.CorpseFollowUp.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.CharacterProfile.CorpseFollowUp.init -> void
+D2Dotnet.Automation.Characters.ImmunityFallback.AtCorpse.get -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Characters.ImmunityFallback.AtCorpse.init -> void
+D2Dotnet.Automation.Characters.ImmunityFallback.Skills.get -> System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Combat.AttackTacticsChain
+D2Dotnet.Automation.Combat.AttackTacticsChain.Allows(D2Dotnet.SkillId skill, D2Dotnet.Game.Monster? target) -> bool
+D2Dotnet.Automation.Combat.AttackTacticsChain.AttackTacticsChain(params System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Combat.IAttackTactics!>! tactics) -> void
+D2Dotnet.Automation.Combat.AttackTacticsChain.BeforeAttack(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.AttackTacticsChain.Tactics.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Combat.IAttackTactics!>!
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Allows(D2Dotnet.SkillId skill, D2Dotnet.Game.Monster? target) -> bool
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.BeforeAttack(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.CorpseExplosionFollowUp(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Diagnostics.IActivityReporter? reporter = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.TakeCorpseNear(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Combat.ImmunityPlan.Corpse.get -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Combat.ImmunityPlan.Corpse.init -> void
+D2Dotnet.Automation.Combat.ProfileImmunityPolicy.ProfileImmunityPolicy(System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>? canCast = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Game.Monster?>? corpseNear = null) -> void
+const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.DeadMode = 12 -> uint
+const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.MinimumCaught = 2 -> int
+static D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Pick(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! corpses, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! enemies, D2Dotnet.Point her, double radius, int castRange, System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! used, int minimum = 2, D2Dotnet.Game.Monster? near = null) -> (D2Dotnet.Game.Monster! Corpse, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! Caught)?
+static D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Radius(int level) -> double

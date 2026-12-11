@@ -9,6 +9,8 @@ namespace D2Dotnet.Automation.Combat;
 // strength on an immune monster is not read yet: one try, then the next answer); the new game for a required boss
 // immune to everything stays the boss fight's (BossRounds leaves it for another game, as before), as a fight's tick does
 // not know which monsters are required. Every built-in profile skips, as every class did before.
+// Stage 45: a skill at a corpse beside it (ImmunityFallback.AtCorpse, the Bone Necromancer's Corpse Explosion), after the
+// secondary skill: the plan names the corpse, which ImmuneTarget casts at instead of the target.
 
 /// <summary>What is done with a monster she cannot hurt.</summary>
 public enum ImmunityAction
@@ -29,6 +31,11 @@ public enum ImmunityAction
 /// <param name="IsCurse">True when the skill is a curse (cast once a fight), false for a secondary attack.</param>
 public sealed record ImmunityPlan(ImmunityAction Action, SkillId? Skill = null, bool IsCurse = false)
 {
+    // (Stage 45 of docs/architecture.md: the Bone Necromancer's Corpse Explosion, cast at a corpse beside the target.)
+
+    /// <summary>The corpse the skill is cast at (<see cref="ImmunityFallback.AtCorpse"/>), or none: at the target itself.</summary>
+    public Monster? Corpse { get; init; }
+
     /// <summary>Left alone.</summary>
     public static ImmunityPlan Skip { get; } = new(ImmunityAction.Skip);
 
@@ -43,19 +50,29 @@ public interface IImmunityPolicy
     ImmunityPlan Plan(FightContext context, Monster target);
 }
 
-/// <summary>The profile's <see cref="ImmunityFallback"/>, in order: a secondary skill, a curse not yet cast this fight, the mercenary, skip.</summary>
+/// <summary>
+/// The profile's <see cref="ImmunityFallback"/>, in order: a secondary skill, a skill at a corpse beside it, a curse not yet
+/// cast this fight, the mercenary, skip.
+/// </summary>
 public sealed class ProfileImmunityPolicy : IImmunityPolicy
 {
     private readonly ICharacterProfileProvider _profiles;
     private readonly Func<MainPlayer, SkillId, bool> _canCast;
+    private readonly Func<MainPlayer, Monster, Monster?> _corpseNear;
 
     /// <summary>Reads the profile of her class; a skill is used when <paramref name="canCast"/> says she can pay for it.</summary>
     /// <param name="canCast">Whether she has the skill's mana now (the bot's CanCast); none: always.</param>
     /// <param name="profiles">The profiles (the built-in ones when none is given).</param>
-    public ProfileImmunityPolicy(Func<MainPlayer, SkillId, bool>? canCast = null, ICharacterProfileProvider? profiles = null)
+    /// <param name="corpseNear">
+    /// A corpse beside the target to cast <see cref="ImmunityFallback.AtCorpse"/> at, taken (not offered again), or none
+    /// (<see cref="CorpseExplosionFollowUp.TakeCorpseNear"/>); none given: no corpse, the next answer.
+    /// </param>
+    public ProfileImmunityPolicy(Func<MainPlayer, SkillId, bool>? canCast = null, ICharacterProfileProvider? profiles = null,
+        Func<MainPlayer, Monster, Monster?>? corpseNear = null)
     {
         _canCast = canCast ?? ((_, _) => true);
         _profiles = profiles ?? CharacterProfileProvider.Default;
+        _corpseNear = corpseNear ?? ((_, _) => null);
     }
 
     /// <inheritdoc/>
@@ -68,6 +85,9 @@ public sealed class ProfileImmunityPolicy : IImmunityPolicy
         bool Usable(SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0 && _canCast(player, skill);
         if (fallback.Secondary is { } secondary && Usable(secondary))
             return new ImmunityPlan(ImmunityAction.Cast, secondary);
+        // (Stage 45: a corpse beside it blown up, the Bone Necromancer's Corpse Explosion at a magic immune.)
+        if (fallback.AtCorpse is { } atCorpse && Usable(atCorpse) && _corpseNear(player, target) is { } corpse)
+            return new ImmunityPlan(ImmunityAction.Cast, atCorpse) { Corpse = corpse };
         foreach (var curse in fallback.Curses ?? [])
         {
             if (!context.Session.ImmunityCurses.Contains(curse) && Usable(curse))

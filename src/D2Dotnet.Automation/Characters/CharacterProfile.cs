@@ -250,6 +250,19 @@ public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
 /// <param name="Mercenary">True when it is left to the mercenary (she goes on, he kills it); else, with nothing of the above to cast, it is left alone (what every build did before stage 43).</param>
 public sealed record ImmunityFallback(SkillId? Secondary = null, IReadOnlyList<SkillId>? Curses = null, bool Mercenary = false)
 {
+    // (Stage 45 of docs/architecture.md: section 5.9's "Corpse Explosion (magic immunes)" for the Bone Necromancer, whose
+    // Teeth and Bone Spear are magic. An init property beside the positional ones, so the profiles of before need no change.)
+
+    /// <summary>
+    /// A skill cast at a corpse beside it, not at it (the Necromancer's Corpse Explosion: the blast, half physical and half
+    /// fire, hurts what her attacks do not), tried after <see cref="Secondary"/> and before the curses; none: no such skill.
+    /// </summary>
+    public SkillId? AtCorpse { get; init; }
+
+    /// <summary>Every skill this fallback casts (to bind to keys): the secondary skill, the one cast at a corpse, the curses.</summary>
+    public IEnumerable<SkillId> Skills =>
+        new[] { Secondary, AtCorpse }.OfType<SkillId>().Concat(Curses ?? []);
+
     /// <summary>Left alone: the fight ends ("immune to every attack"), as before.</summary>
     public static ImmunityFallback Default { get; } = new();
 }
@@ -332,6 +345,14 @@ public sealed record CharacterProfile
     /// </summary>
     public IReadOnlyList<SkillId> Auras { get; init; } = [];
 
+    // (Stage 45 of docs/architecture.md: section 5.9's CorpseExplosionFollowUp, for the Bone Necromancer.)
+
+    /// <summary>
+    /// A skill cast at a corpse among living monsters before an attack (the Necromancer's Corpse Explosion: a kill's corpse
+    /// blown up in the pack round it), or none.
+    /// </summary>
+    public SkillId? CorpseFollowUp { get; init; }
+
     /// <summary>
     /// True for a build not yet proven by a live run (section 6.2's [Preview]): it plays, and the log says it is new.
     /// </summary>
@@ -379,8 +400,11 @@ public sealed record CharacterProfile
             _variants[phase] ??= profile with { Style = profile.Phases[phase].Style, Skills = profile.Phases[phase].Skills };
     }
 
-    /// <summary>Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, summons and auras.</summary>
+    /// <summary>
+    /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, summons and auras, then the one
+    /// cast at corpses and those its immunity fallback casts (stage 45: none for the builds before it).
+    /// </summary>
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(Summons.Select(s => s.Skill))
-            .Concat(Auras).Distinct();
+            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills).Distinct();
 }

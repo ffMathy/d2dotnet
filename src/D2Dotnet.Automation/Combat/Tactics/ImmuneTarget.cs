@@ -50,9 +50,11 @@ public sealed class ImmuneTarget : IFightTactic
             case ImmunityAction.Cast when plan.Skill is { } skill && _cast is not null:
                 if (plan.IsCurse)
                     session.ImmunityCurses.Add(skill);
-                if (!_cast.AtUnit(context.Player, context.Target, skill, "ImmuneTarget"))
+                // (Stage 45: a skill at a corpse beside it, Corpse Explosion, goes at the corpse the plan names.)
+                if (!_cast.AtUnit(context.Player, plan.Corpse ?? context.Target, skill, "ImmuneTarget"))
                     return TacticResult.End("immune to every attack");
-                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: {(plan.IsCurse ? "cursed with" : "hit with")} {SkillWords.Of(skill)}.");
+                CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: {(plan.IsCurse ? "cursed with" : "hit with")} {SkillWords.Of(skill)}"
+                    + (plan.Corpse is { } corpse ? $" (a dead {corpse.Class} beside it)." : "."));
                 if (!plan.IsCurse)
                 {
                     session.Attacks++;

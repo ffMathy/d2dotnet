@@ -58,6 +58,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 
     private FlinchWatch? _flinches;
     private SorceressMeteorTactics? _meteors;
+    private CorpseExplosionFollowUp? _corpseExplosions;
     private SkillTableAttack? _attack;
 
     /// <summary>When she last flinched from a hit.</summary>
@@ -73,7 +74,9 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     {
         var motion = new MonsterMotionTracker(Clock.Time);
         _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, this, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
-        return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion, _meteors,
+        // (Stage 45: the Necromancer's Corpse Explosion beside the Meteor; each does nothing for a build without its skill.)
+        return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion,
+            new AttackTacticsChain(_meteors, CorpseExplosions),
             new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, this, Caster, input, Clock));
     }
 
@@ -92,8 +95,13 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, this, this, SkillCast, BotDiagnostics.Reporter,
         new BotLogger<ProfileSummons>(), ProfileProvider);
 
+    /// <summary>A corpse among the monsters blown up before an attack, and beside one her attacks do not hurt (stage 45).</summary>
+    public CorpseExplosionFollowUp CorpseExplosions => _corpseExplosions ??= new CorpseExplosionFollowUp(reader, MonsterQueries, this, SkillCast,
+        BotDiagnostics.Reporter, new BotLogger<CorpseExplosionFollowUp>(), ProfileProvider);
+
     /// <summary>The Meteor at a pack where a teleport lands (ICombat.MeteorAt, moved).</summary>
-    public IPackOpener PackOpener => (TableAttack.Tactics as IPackOpener) ?? new NoPackOpener();
+    /// <remarks>(Stage 45: the attack's tactics are a chain now; the Meteor's are made with the attack.)</remarks>
+    public IPackOpener PackOpener => (TableAttack is not null ? _meteors : null) ?? (IPackOpener)new NoPackOpener();
 
     private FightEngine? _fights;
 
@@ -102,7 +110,8 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     [
         new LightningDodge(Hazards),
         new FireStep(Hazards),
-        new ImmuneTarget(MonsterQueries, new ProfileImmunityPolicy((player, skill) => CanCast(player, skill, false), ProfileProvider), SkillCast,
+        new ImmuneTarget(MonsterQueries, new ProfileImmunityPolicy((player, skill) => CanCast(player, skill, false), ProfileProvider,
+                CorpseExplosions.TakeCorpseNear), SkillCast,
             new BotLogger<ImmuneTarget>()),
         new CurseEvasion(MonsterQueries, Hazards, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
         new SummonerPriority(MonsterQueries, Blacklist, this),

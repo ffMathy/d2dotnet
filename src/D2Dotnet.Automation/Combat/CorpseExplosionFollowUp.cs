@@ -1,0 +1,193 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 45 of docs/architecture.md, sections 5.9 and 6.2: the Bone Necromancer's Corpse Explosion. New: no build cast at a
+// corpse before. Before each attack, a corpse among living monsters (two or more caught in its blast, or one elite) is
+// blown up: Bone Spear or Teeth kills one or two, the blast clears the pack round them (Maxroll's Necromancer leveling
+// guide, read 2026-12-11: "Bone Spear kills 1-2 monsters, then Corpse Explosion on their corpses clears the pack"). The
+// same lookup gives the immunity's corpse beside a magic immune (ImmunityFallback.AtCorpse). The corpse is targeted as the
+// game's hovered unit while the click goes (SkillCast.AtUnit; CLAUDE.md: units through memory), never by its place on
+// the screen. A hook of SkillTableAttack (IAttackTactics, beside the Sorceress's Meteor in an AttackTacticsChain), not a
+// decorator, as the plan's table named it: the hook is where a cast before the aim goes (stage 36's departure).
+//
+// The blast's radius is the skill's description, 2.6 yards at level 1 and a third of a yard more each level; a subtile is
+// two thirds of a yard, so 4 subtiles at level 1 and half a subtile more a level. Unproven live (the stage's deferred
+// check: the pack round the corpse dies).
+
+/// <summary>
+/// Blows up a corpse among living monsters before an attack (the profile's <see cref="CharacterProfile.CorpseFollowUp"/>,
+/// the Necromancer's Corpse Explosion), and finds the corpse beside a monster her attacks do not hurt.
+/// </summary>
+public sealed class CorpseExplosionFollowUp : IAttackTactics
+{
+    private readonly GameReader _reader;
+    private readonly MonsterQueries _monsters;
+    private readonly ILegacyFight _fight;
+    private readonly SkillCast _cast;
+    private readonly IActivityReporter? _reporter;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly ILogger _logger;
+
+    // The corpses blown up (or tried) in the area she is in: a corpse is cast at once.
+    private readonly HashSet<UnitId> _used = [];
+    private AreaId _usedIn;
+
+    /// <summary>Casts the profile's corpse skill through <paramref name="cast"/>.</summary>
+    /// <param name="reader">The corpses near her.</param>
+    /// <param name="monsters">The living enemies round a corpse.</param>
+    /// <param name="fight">Whether she has the skill's mana.</param>
+    /// <param name="cast">The cast at the corpse, held as the hovered unit.</param>
+    /// <param name="reporter">The step on the panel (none: not shown).</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her corpse skill (the built-in profiles when none is given).</param>
+    public CorpseExplosionFollowUp(GameReader reader, MonsterQueries monsters, ILegacyFight fight, SkillCast cast,
+        IActivityReporter? reporter = null, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(cast);
+        (_reader, _monsters, _fight, _cast, _reporter) = (reader, monsters, fight, cast, reporter);
+        _logger = logger ?? NullLogger.Instance;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+    }
+
+    /// <summary>The fewest living monsters a corpse's blast must catch to be worth a cast (one elite is enough).</summary>
+    public const int MinimumCaught = 2;
+
+    /// <summary>
+    /// The blast's radius round the corpse at <paramref name="level"/> (subtiles): skills.txt's 2.6 yards and a third of a
+    /// yard a level, a subtile being two thirds of a yard.
+    /// </summary>
+    public static double Radius(int level) => 4 + 0.5 * (Math.Max(1, level) - 1);
+
+    /// <summary>A dead monster's mode (monmode.txt: 12), a corpse lying still; one dying (0) is not cast at yet.</summary>
+    public const uint DeadMode = 12;
+
+    /// <summary>
+    /// The corpse to cast at: of <paramref name="corpses"/> within <paramref name="castRange"/> of her, lying still and
+    /// not in <paramref name="used"/>, the one whose blast (<paramref name="radius"/>) catches the most of
+    /// <paramref name="enemies"/> (nearest her on a tie), with at least <paramref name="minimum"/> caught or an elite among
+    /// them; with <paramref name="near"/> given, only a corpse whose blast catches that monster. Null when none does.
+    /// </summary>
+    public static (Monster Corpse, IReadOnlyList<Monster> Caught)? Pick(IEnumerable<Monster> corpses, IReadOnlyList<Monster> enemies, Point her,
+        double radius, int castRange, IReadOnlySet<UnitId> used, int minimum = MinimumCaught, Monster? near = null)
+    {
+        ArgumentNullException.ThrowIfNull(corpses);
+        ArgumentNullException.ThrowIfNull(enemies);
+        ArgumentNullException.ThrowIfNull(used);
+        (Monster Corpse, IReadOnlyList<Monster> Caught)? best = null;
+        foreach (var corpse in corpses)
+        {
+            if (corpse.Mode != DeadMode || used.Contains(corpse.Id) || corpse.IsPet || corpse.IsMercenary
+                || corpse.Position.DistanceTo(her) > castRange)
+                continue;
+            var caught = enemies.Where(m => m.Position.DistanceTo(corpse.Position) <= radius).ToList();
+            if (near is not null ? caught.All(m => m.Id != near.Id) : caught.Count < minimum && !caught.Any(m => m.IsElite))
+                continue;
+            if (best is not { } b || caught.Count > b.Caught.Count
+                || caught.Count == b.Caught.Count && corpse.Position.DistanceTo(her) < b.Corpse.Position.DistanceTo(her))
+                best = (corpse, caught);
+        }
+
+        return best;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Every skill of the table is allowed: the corpse skill is not one of her attacks.</remarks>
+    public bool Allows(SkillId skill, Monster? target) => true;
+
+    /// <inheritdoc/>
+    /// <remarks>A corpse among living monsters blown up, when she has the skill, its mana and its key.</remarks>
+    public bool BeforeAttack(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (Usable(player) is not { } skill || PickFor(player, skill, near: null) is not { } pick)
+            return false;
+        if (_reporter is not null)
+            _reporter.Step = $"a {SkillWords.Of(skill)} among the monsters";
+        if (!_cast.AtUnit(player, pick.Corpse, skill, "CorpseExplosionFollowUp"))
+            return false;
+        CombatLog.Line(_logger, $"{SkillWords.Of(skill)} on a dead {pick.Corpse.Class}: {string.Join(", ", pick.Caught.Select(m => m.Class))} round it.");
+        return true;
+    }
+
+    /// <summary>
+    /// A corpse beside <paramref name="target"/> (its blast catching it) for her corpse skill, taken: not offered again;
+    /// null when she cannot cast it now or no corpse is near enough. (The immunity's <see cref="ImmunityFallback.AtCorpse"/>.)
+    /// </summary>
+    public Monster? TakeCorpseNear(MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        var skill = _profiles.For(player).Immunity.AtCorpse ?? _profiles.For(player).CorpseFollowUp;
+        if (skill is not { } atCorpse || !HasPoints(player, atCorpse) || PickFor(player, atCorpse, target) is not { } pick)
+            return null;
+        _used.Add(pick.Corpse.Id);
+        return pick.Corpse;
+    }
+
+    private SkillId? Usable(MainPlayer player) =>
+        _profiles.For(player).CorpseFollowUp is { } skill && HasPoints(player, skill) && _fight.CanCast(player, skill, false) && _cast.CanSelect(player, skill)
+            ? skill
+            : null;
+
+    private (Monster Corpse, IReadOnlyList<Monster> Caught)? PickFor(MainPlayer player, SkillId skill, Monster? near)
+    {
+        if (player.Area != _usedIn)
+        {
+            _used.Clear();
+            _usedIn = player.Area;
+        }
+
+        var corpses = _reader.ReadCorpses();
+        if (corpses.Count == 0)
+            return null;
+        var level = player.Skills.TryGetValue(skill, out var points) ? points.Level : 1;
+        var range = _profiles.For(player).Style.CastRange;
+        var radius = Radius(level);
+        var enemies = _monsters.Enemies(player.Position, range + (int)Math.Ceiling(radius)).ToList();
+        if (enemies.Count == 0)
+            return null;
+        var pick = Pick(corpses, enemies, player.Position, radius, range, _used, near: near);
+        if (pick is { } chosen && near is null)
+            _used.Add(chosen.Corpse.Id);
+        return pick;
+    }
+
+    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
+}
+
+/// <summary>
+/// Several classes' own rules round the skill table's attack, as one (stage 45 of docs/architecture.md: the Sorceress's
+/// Meteor and the Necromancer's Corpse Explosion side by side, each doing nothing for a build without its skill): a skill
+/// is allowed when every one allows it, and the first that casts before the aim does.
+/// </summary>
+public sealed class AttackTacticsChain : IAttackTactics
+{
+    private readonly IReadOnlyList<IAttackTactics> _tactics;
+
+    /// <summary>The rules, asked in order.</summary>
+    public AttackTacticsChain(params IReadOnlyList<IAttackTactics> tactics)
+    {
+        ArgumentNullException.ThrowIfNull(tactics);
+        _tactics = tactics;
+    }
+
+    /// <summary>The rules, in order.</summary>
+    public IReadOnlyList<IAttackTactics> Tactics => _tactics;
+
+    /// <inheritdoc/>
+    public bool Allows(SkillId skill, Monster? target) => _tactics.All(t => t.Allows(skill, target));
+
+    /// <inheritdoc/>
+    public bool BeforeAttack(MainPlayer player) => _tactics.Any(t => t.BeforeAttack(player));
+}
