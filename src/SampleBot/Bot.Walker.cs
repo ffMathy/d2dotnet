@@ -22,7 +22,7 @@ internal sealed partial class Bot : ILegacyWalk
             new ShrineAndChestInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<ShrineAndChestInterjection>()),
             new BeltRefillInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<BeltRefillInterjection>()),
         ]),
-        Doors, StuckHandlers(), new BotLogger<Walker>());
+        Doors, StuckHandlers(), new BotLogger<Walker>(), Blinks);
 
     // ---- ILegacyWalk ----
 

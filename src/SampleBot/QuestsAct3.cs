@@ -144,7 +144,9 @@ internal sealed class MephistoQuest : IQuest
     {
         // (Stage 41 of docs/architecture.md: the moat needs a blink, asked of the movement, in town too: Teleport and the
         // mana for it, as before; without one the plain fight, the quest's own fallback.)
-        if (!bot.Movement.Has(D2Dotnet.Automation.Movement.MobilityKind.Blink))
+        // (Stage 50: a blink that crosses the water, as the hidden walls ask: the Warlock's Blade Warp is not proven to.)
+        var me = bot.Player();
+        if (!bot.Mobilities.Any(m => m.Kind == D2Dotnet.Automation.Movement.MobilityKind.Blink && m.CanCrossHiddenWalls && m.Has(me)))
         {
             _plain.Run(bot);
             return;

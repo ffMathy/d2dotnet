@@ -36,7 +36,10 @@ public sealed class Walker
     private readonly IGameClock _clock;
     private readonly IActivityReporter _reporter;
     private readonly TeleportPlanner _planner;
-    private readonly TeleportMobility _teleport;
+    private readonly CastBlinkMobility _teleport;
+    // (Stage 50 of docs/architecture.md: the blinks the walk hops with, the first she can use: Teleport, else the
+    // Warlock's Blade Warp. Teleport alone when none is given, as before.)
+    private readonly IReadOnlyList<CastBlinkMobility> _blinks;
     private readonly WalkMobility _walk;
     private readonly InterjectionRunner _interjections;
     private readonly DoorService _doors;
@@ -50,15 +53,18 @@ public sealed class Walker
     /// <param name="clock">The waits and the times.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="planner">The teleport path.</param>
-    /// <param name="teleport">The hops.</param>
+    /// <param name="teleport">The hops (Teleport).</param>
     /// <param name="walk">The steps on foot.</param>
     /// <param name="interjections">The chores at each step.</param>
     /// <param name="doors">The doors on the way.</param>
     /// <param name="stuck">The ways out of a stall.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="blinks">
+    /// The blinks the walk hops with, the first she can use (stage 50: Teleport, then Blade Warp); none: <paramref name="teleport"/> alone.
+    /// </param>
     public Walker(ILegacyMovement movement, ILegacyWalk legacy, GameReader reader, IGameClock clock, IActivityReporter reporter,
-        TeleportPlanner planner, TeleportMobility teleport, WalkMobility walk, InterjectionRunner interjections, DoorService doors,
-        StuckChain stuck, ILogger<Walker>? logger = null)
+        TeleportPlanner planner, CastBlinkMobility teleport, WalkMobility walk, InterjectionRunner interjections, DoorService doors,
+        StuckChain stuck, ILogger<Walker>? logger = null, IReadOnlyList<CastBlinkMobility>? blinks = null)
     {
         ArgumentNullException.ThrowIfNull(doors);
         ArgumentNullException.ThrowIfNull(stuck);
@@ -75,7 +81,12 @@ public sealed class Walker
         (_movement, _legacy, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
             (movement, legacy, reader, clock, reporter, planner, teleport, walk, interjections);
         _logger = logger ?? (ILogger)NullLogger.Instance;
+        _blinks = blinks is { Count: > 0 } ? blinks : [teleport];
     }
+
+    // (Stage 50: the blink to hop with now: the first she can use, else the first.)
+    private CastBlinkMobility Hopper() =>
+        _blinks.Count == 1 ? _blinks[0] : _blinks.FirstOrDefault(b => b.CanUse(new MoveContext(Player()))) ?? _blinks[0];
 
     /// <summary>The walk in progress (the innermost, when one is made inside another); null when she is not walking.</summary>
     public WalkSession? Current { get; private set; }
@@ -172,6 +183,8 @@ public sealed class Walker
         var hops = 0;
         var teleportMs = 0.0;
         DateTime? hopsSince = null;
+        // (Stage 50: the blink that hopped on this trip, whose line sums it up.)
+        var hopper = _teleport;
         try
         {
             while (Player().Position.DistanceTo(target) > arriveWithin && until?.Invoke() != true)
@@ -259,8 +272,9 @@ public sealed class Walker
                 // path's, which can lie elsewhere; she hopped into twenty Flayers the walking path did not pass. And on
                 // every hop, not the first three of a trip only: after three packs fought, the 31-hop trip through
                 // the Flayer Jungle checked none, and she landed in a pack (51% to 26% in two seconds).
+                // (Stage 50: a blink that crosses no wall (Blade Warp) hops along the walking path, not the teleport path.)
                 if (fight && _legacy.TeleportTravel(Player()) && path.Count > 8
-                    && (NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
+                    && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
                     && Enemies(Player().Position, TeleportHop + 12).Where(m => !_legacy.IsImmune(Player(), m) && !_legacy.GivenUp(m.Id))
                         .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= 8)) is var waiting && waiting >= 4
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
@@ -282,9 +296,12 @@ public sealed class Walker
 
                 // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that
                 // fails leaves that landing out, and the hop along the walking path is tried.
-                if (_legacy.TeleportTravel(Player()) && path.Count > 8 && NextTeleport(grid, session) is { } landing)
+                // (Stage 50: with the blink she can use now; one that crosses no wall (Blade Warp) skips the teleport path.)
+                CastBlinkMobility? blink = null;
+                if (_legacy.TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
                 {
-                    if (_teleport.TimedTeleport(landing, ref teleportMs, raw: true))
+                    hopper = blink;
+                    if (blink.TimedHop(landing, ref teleportMs, raw: true))
                     {
                         session.Failures = 0;
                         hops++;
@@ -298,8 +315,9 @@ public sealed class Walker
 
                 if (_legacy.TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
-                    && (_teleport.TimedTeleport(hop, ref teleportMs) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
-                    && nearer != default && _teleport.TimedTeleport(nearer, ref teleportMs))))
+                    && (hopper = blink ??= Hopper()) is not null
+                    && (hopper.TimedHop(hop, ref teleportMs) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
+                    && nearer != default && hopper.TimedHop(nearer, ref teleportMs))))
                 {
                     session.Failures = 0;
                     hops++;
@@ -328,8 +346,8 @@ public sealed class Walker
         {
             if (hops > 0 && hopsSince is not null)
             {
-                // (Stage 28: the line and the telemetry are the TeleportMobility's.)
-                _teleport.EndTrip(target, hops, teleportMs);
+                // (Stage 28: the line and the telemetry are the TeleportMobility's; stage 50: the blink's that hopped.)
+                hopper.EndTrip(target, hops, teleportMs);
             }
         }
     }

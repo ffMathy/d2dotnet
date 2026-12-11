@@ -1135,18 +1135,9 @@ D2Dotnet.Automation.Movement.MoveContext.MoveContext() -> void
 D2Dotnet.Automation.Movement.MoveContext.Player.get -> D2Dotnet.Game.MainPlayer!
 D2Dotnet.Automation.Movement.MoveContext.Player.init -> void
 D2Dotnet.Automation.Movement.TeleportMobility
-D2Dotnet.Automation.Movement.TeleportMobility.CanCrossHiddenWalls.get -> bool
-D2Dotnet.Automation.Movement.TeleportMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
-D2Dotnet.Automation.Movement.TeleportMobility.EndTrip(D2Dotnet.Point target, int hops, double teleportMs) -> void
-D2Dotnet.Automation.Movement.TeleportMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
-D2Dotnet.Automation.Movement.TeleportMobility.LastCastStart.get -> System.DateTime
-D2Dotnet.Automation.Movement.TeleportMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
-D2Dotnet.Automation.Movement.TeleportMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
-D2Dotnet.Automation.Movement.TeleportMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
 D2Dotnet.Automation.Movement.TeleportMobility.TeleportMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.TeleportMobility!>? logger = null) -> void
 D2Dotnet.Automation.Movement.TeleportMobility.TeleportTo(D2Dotnet.Point point, bool quick = false, bool raw = false, bool fleeing = false) -> bool
 D2Dotnet.Automation.Movement.TeleportMobility.TimedTeleport(D2Dotnet.Point to, ref double ms, bool raw = false) -> bool
-D2Dotnet.Automation.Movement.TeleportMobility.Timing.get -> D2Dotnet.Automation.Movement.CastTiming!
 D2Dotnet.Automation.Movement.TeleportOptions
 D2Dotnet.Automation.Movement.TeleportOptions.<Clone>$() -> D2Dotnet.Automation.Movement.TeleportOptions!
 D2Dotnet.Automation.Movement.TeleportOptions.Across.get -> int
@@ -1417,7 +1408,6 @@ D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.StuckResolution.Handled = 1 -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.StuckResolution.NotMine = 0 -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.WalkSession.OverWalls.get -> System.Collections.Generic.IList<D2Dotnet.Point>!
-D2Dotnet.Automation.Navigation.Walker.Walker(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Movement.TeleportPlanner! planner, D2Dotnet.Automation.Movement.TeleportMobility! teleport, D2Dotnet.Automation.Movement.WalkMobility! walk, D2Dotnet.Automation.Navigation.InterjectionRunner! interjections, D2Dotnet.Automation.Navigation.DoorService! doors, D2Dotnet.Automation.Navigation.StuckChain! stuck, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.Walker!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.WarpContext
 D2Dotnet.Automation.Navigation.WarpContext.AimAt.get -> D2Dotnet.Point
 D2Dotnet.Automation.Navigation.WarpContext.AimAt.set -> void
@@ -2651,7 +2641,6 @@ D2Dotnet.Automation.Movement.IMovement.Has(D2Dotnet.Automation.Movement.Mobility
 D2Dotnet.Automation.Movement.IMovement.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Movement.MoveRequest.Only.get -> D2Dotnet.Automation.Movement.MobilityKind?
 D2Dotnet.Automation.Movement.MoveRequest.Only.init -> void
-D2Dotnet.Automation.Movement.TeleportMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Movement.WalkMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.HiddenWallStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! walk, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Movement.IMobility!>! mobilities, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.HiddenWallStuckHandler!>? logger = null) -> void
 static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Game.CharacterClass characterClass, System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! mobilitySkills) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
@@ -2980,3 +2969,36 @@ D2Dotnet.Automation.Characters.CombatStyle.Traps.init -> void
 static D2Dotnet.Automation.Characters.Profiles.Trapsin.get -> D2Dotnet.Automation.Characters.CharacterProfile!
 static D2Dotnet.Automation.Combat.TrapPlacement.HasAttackBesides(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! table, System.Func<D2Dotnet.SkillId, bool>! usable) -> bool
 static D2Dotnet.Automation.Combat.TrapPlacement.Missing(D2Dotnet.SkillId skill, D2Dotnet.Point spot, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, int count) -> int
+D2Dotnet.Automation.Movement.BladeWarpMobility
+D2Dotnet.Automation.Movement.BladeWarpMobility.BladeWarpMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, System.Func<D2Dotnet.SkillId, bool>? weaponCasts = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.BladeWarpMobility!>? logger = null) -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility
+D2Dotnet.Automation.Movement.CastBlinkMobility.CastBlinkMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, Microsoft.Extensions.Logging.ILogger? logger) -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.CastTo(D2Dotnet.Point point, bool quick = false, bool raw = false, bool fleeing = false) -> bool
+D2Dotnet.Automation.Movement.CastBlinkMobility.EndTrip(D2Dotnet.Point target, int hops, double teleportMs) -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
+D2Dotnet.Automation.Movement.CastBlinkMobility.LastCastStart.get -> System.DateTime
+D2Dotnet.Automation.Movement.CastBlinkMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Movement.CastBlinkMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Movement.CastBlinkMobility.TimedHop(D2Dotnet.Point to, ref double ms, bool raw = false) -> bool
+D2Dotnet.Automation.Movement.CastBlinkMobility.Timing.get -> D2Dotnet.Automation.Movement.CastTiming!
+D2Dotnet.Automation.Navigation.Walker.Walker(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Movement.TeleportPlanner! planner, D2Dotnet.Automation.Movement.CastBlinkMobility! teleport, D2Dotnet.Automation.Movement.WalkMobility! walk, D2Dotnet.Automation.Navigation.InterjectionRunner! interjections, D2Dotnet.Automation.Navigation.DoorService! doors, D2Dotnet.Automation.Navigation.StuckChain! stuck, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.Walker!>? logger = null, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.CastBlinkMobility!>? blinks = null) -> void
+abstract D2Dotnet.Automation.Movement.CastBlinkMobility.CanCrossHiddenWalls.get -> bool
+abstract D2Dotnet.Automation.Movement.CastBlinkMobility.Moved.get -> string!
+abstract D2Dotnet.Automation.Movement.CastBlinkMobility.Moving.get -> string!
+abstract D2Dotnet.Automation.Movement.CastBlinkMobility.Name.get -> string!
+abstract D2Dotnet.Automation.Movement.CastBlinkMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
+abstract D2Dotnet.Automation.Movement.CastBlinkMobility.Skill.get -> D2Dotnet.SkillId
+override D2Dotnet.Automation.Movement.BladeWarpMobility.CanCrossHiddenWalls.get -> bool
+override D2Dotnet.Automation.Movement.BladeWarpMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
+override D2Dotnet.Automation.Movement.BladeWarpMobility.Cooldown.get -> System.TimeSpan
+override D2Dotnet.Automation.Movement.BladeWarpMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
+override D2Dotnet.Automation.Movement.BladeWarpMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
+override D2Dotnet.Automation.Movement.BladeWarpMobility.Skill.get -> D2Dotnet.SkillId
+override D2Dotnet.Automation.Movement.TeleportMobility.CanCrossHiddenWalls.get -> bool
+override D2Dotnet.Automation.Movement.TeleportMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
+override D2Dotnet.Automation.Movement.TeleportMobility.Skill.get -> D2Dotnet.SkillId
+static readonly D2Dotnet.Automation.Movement.BladeWarpMobility.SkillCooldown -> System.TimeSpan
+virtual D2Dotnet.Automation.Movement.CastBlinkMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
+virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Cooldown.get -> System.TimeSpan
+virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
+virtual D2Dotnet.Automation.Movement.CastBlinkMobility.MoveWait(bool quick) -> System.TimeSpan
