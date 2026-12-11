@@ -436,6 +436,9 @@ internal sealed partial class Bot
         var start = Player().Position;
         var lifeAtStart = Player().GetStat(StatId.Life) ?? 0;
         var stepStart = DateTime.UtcNow;
+        // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
+        // still asks for the cursor.)
+        var callsAtStart = input.Hook?.Calls();
         var deadline = DateTime.UtcNow.AddSeconds(2.5);
         var at = 0;
         // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
@@ -494,6 +497,7 @@ internal sealed partial class Bot
                     + $"monsters within 3: {Enemies(player.Position, 3).Count()}, objects within 3: "
                     + $"{string.Join("/", reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
                     + $"the game's flags on the way: {StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
+                Log($"Walk stalled: {StallInput(player, callsAtStart)}.");
                 if (panel)
                     ClosePanels();
                 else
@@ -642,6 +646,30 @@ internal sealed partial class Bot
 
         OverlayLiveCollision(_grid);
         return _grid;
+    }
+
+    // What the game makes of the bot's input while a walk stalls (mode 5 for 40 s after a swap, every move key ignored
+    // until a new game, cause not yet known): its reads of the cursor and keys since the step began, what it hovers,
+    // whether the aim reaches it (a town NPC near her peeked at), the move key, the window.
+    private string StallInput(MainPlayer player, (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)? callsAtStart)
+    {
+        var hover = reader.ReadHover();
+        var npc = reader.ReadMonsters().Where(m => player.Position.DistanceTo(m.Position) is > 2 and < 16)
+            .OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault();
+        var peeked = npc is null ? "no unit near to peek at"
+            : input.Peek(Aim(player.Position, npc.Position, window.AimHeight), reader.ReadHover) is { } h
+                ? $"peeking at {npc.Class} {npc.Id} hovers {h.Type} {h.Id}{(h.Id == npc.Id ? " (it)" : " (not it)")}"
+                : $"peeking at {npc.Class} {npc.Id} hovers nothing";
+        var reads = input.Hook is { } hook && callsAtStart is { } was && hook.Calls() is var now
+            ? $"the game's reads since the step began: cursor {now.Cursor - was.Cursor}, cursor info {now.CursorInfo - was.CursorInfo}, "
+              + $"message pos {now.MessagePos - was.MessagePos}, key state {now.KeyState - was.KeyState}, async key state "
+              + $"{now.AsyncKeyState - was.AsyncKeyState}, keyboard state {now.KeyboardState - was.KeyboardState}, raw input "
+              + $"{now.RawInput - was.RawInput}; aim told {hook.AimOn}"
+            : "no hook";
+        return $"{reads}; hovered "
+               + $"{(hover is { } it ? $"{it.Type} {it.Id}" : "nothing")}; {peeked}; force move key 0x{KeyOf(Keys.ForceMove):X2}; "
+               + $"window foreground {Native.GetForegroundWindow() == window.Handle}, minimized {Native.IsIconic(window.Handle)}, "
+               + $"client {window.ClientArea()}";
     }
 
     // The game's collision flags (hex) from one subtile to another, a subtile at a time (why a walk the map holds open

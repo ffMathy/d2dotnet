@@ -192,6 +192,9 @@ internal sealed class InputHook : IDisposable
         return (BitConverter.ToInt32(data, 0), BitConverter.ToInt32(data, 4), BitConverter.ToInt32(data, 8));
     }
 
+    /// <summary>Whether the game is told the bot's aim (else it sees the real cursor).</summary>
+    public bool AimOn => BitConverter.ToInt32(Read(_process, _page + CursorOn, 4)) != 0;
+
     // SetCursorPos / ClipCursor / SetForegroundWindow: success without acting while the guard is on (ClipCursor(NULL),
     // a release, passes on), else the original.
     private static byte[] BlockingCode(nint at, int calls, int original, bool passNull)
