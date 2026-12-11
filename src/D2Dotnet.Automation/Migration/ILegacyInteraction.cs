@@ -40,13 +40,13 @@ public interface ILegacyInteraction
     /// Drops carried items until an item of <paramref name="width"/> by <paramref name="height"/> fits (kept items too
     /// with <paramref name="dropKept"/>).
     /// </summary>
-    void MakeRoomFor(int width, int height, bool dropKept);
+    Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default);
 
     /// <summary>True when none of her skills hurts <paramref name="monster"/>.</summary>
     bool IsImmune(MainPlayer player, Monster monster);
 
     /// <summary>The selling visit in town: the loot sold, nothing else.</summary>
-    void SellingVisit();
+    Task SellingVisitAsync(CancellationToken cancellationToken = default);
 
     /// <summary>True when a trip for repairs could pay for them (more gold than when the smith last did not repair).</summary>
     bool RepairsAffordable();

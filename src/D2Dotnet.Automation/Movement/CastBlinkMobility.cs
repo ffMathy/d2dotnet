@@ -151,7 +151,7 @@ public abstract partial class CastBlinkMobility : IMobility
         if (await _caster.SelectRightAsync(player, Skill, SkillSelectTiming.Travel, "TeleportTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
             Log(_logger, $"No {Name}: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
-            _legacy.SkillKeyFailed(Skill);
+            await _legacy.SkillKeyFailedAsync(Skill, cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;
         }
 

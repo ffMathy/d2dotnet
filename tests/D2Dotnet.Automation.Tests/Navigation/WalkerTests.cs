@@ -58,10 +58,10 @@ public sealed class WalkerTests
         var log = new List<string>();
         var chest = new Errand("chests", 300, log);
         var runner = new InterjectionRunner([new Errand("oncoming", 100, log), chest, new Errand("belt", 400, log)]);
-        chest.Inside = () =>
+        chest.Inside = async () =>
         {
             Assert.True(runner.IsRunning(chest));
-            D2Dotnet.Automation.World.SyncBridge.Run(() => runner.RunAsync(Context()));
+            await runner.RunAsync(Context());
         };
         await runner.RunAsync(Context());
         Assert.Equal(["oncoming", "chests", "oncoming", "belt", "belt"], log);
@@ -174,13 +174,13 @@ public sealed class WalkerTests
         WalkSession? outer = null;
         var hitInside = false;
         // (A pick-up on the way: a walk to the item, then she stands 2 from the target, where the path ends.)
-        legacy.OnPickUp = () =>
+        legacy.OnPickUp = async () =>
         {
             outer = walker.Current;
             walker.NoteHitWhileWalking();
             legacy.OnPickUp = null;
-            // (The pick-up's callback is synchronous: the walk inside it bridged, as the bot's pick-up does.)
-            D2Dotnet.Automation.World.SyncBridge.Run(() => walker.WalkToAsync(Open(), movement.At, arriveWithin: 2, fight: false, what: "a Rare Ring on the ground"));
+            // (The pick-up's callback awaited, the walk inside it too, as the bot's pick-up is since stage 64.)
+            await walker.WalkToAsync(Open(), movement.At, arriveWithin: 2, fight: false, what: "a Rare Ring on the ground");
             hitInside = walker.HitWhileWalking;
             Assert.Same(outer, walker.Current);
             movement.At = new Point(target.X - 2, target.Y);
@@ -340,22 +340,18 @@ public sealed class WalkerTests
     {
         public bool Wanted { get; init; } = true;
 
-        public Action? Inside { get; set; }
+        // (Stage 64: awaited, an errand's run inside it asynchronous.)
+        public Func<Task>? Inside { get; set; }
 
         public int Priority => priority;
 
         public bool Wants(InterjectionContext context) => Wanted;
 
-        public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
-        {
-            Run(context);
-            return Task.CompletedTask;
-        }
-
-        public void Run(InterjectionContext context)
+        public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
         {
             log.Add(name);
-            Inside?.Invoke();
+            if (Inside is not null)
+                await Inside();
         }
     }
 
@@ -370,7 +366,8 @@ public sealed class WalkerTests
 
         public IReadOnlyList<Monster> OncomingNow { get; set; } = [];
 
-        public Action? OnPickUp { get; set; }
+        // (Stage 64: awaited, a walk inside it asynchronous.)
+        public Func<Task>? OnPickUp { get; set; }
 
         public Action? OnDescribe { get; set; }
 
@@ -381,6 +378,12 @@ public sealed class WalkerTests
             Calls.Add("describe");
             OnDescribe?.Invoke();
             return "Akara";
+        }
+
+        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+        {
+            ClearCursor();
+            return Task.CompletedTask;
         }
 
         public void ClearCursor() => Calls.Add("clear cursor");
@@ -419,16 +422,11 @@ public sealed class WalkerTests
 
         public bool MeteorAt(MainPlayer player, Point at) => false;
 
-        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
-        {
-            PickUpNearby();
-            return Task.CompletedTask;
-        }
-
-        public void PickUpNearby()
+        public async Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
         {
             Calls.Add("pick up");
-            OnPickUp?.Invoke();
+            if (OnPickUp is not null)
+                await OnPickUp();
         }
 
         public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
@@ -438,6 +436,12 @@ public sealed class WalkerTests
         }
 
         public void UseNearbyObjects(bool shrinesOnly) => Calls.Add(shrinesOnly ? "shrines only" : "chests and shrines");
+
+        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
+        {
+            RefillBeltWhenQuiet();
+            return Task.CompletedTask;
+        }
 
         public void RefillBeltWhenQuiet() => Calls.Add("refill belt");
 

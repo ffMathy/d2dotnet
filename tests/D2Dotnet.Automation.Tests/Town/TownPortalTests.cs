@@ -321,6 +321,12 @@ public sealed class TownPortalTests
         {
         }
 
+        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+        {
+            ClearCursor();
+            return Task.CompletedTask;
+        }
+
         public void ClearCursor() => Calls.Add("clear cursor");
 
         public void ClosePanels() => Calls.Add("close panels");
@@ -403,6 +409,12 @@ public sealed class TownPortalTests
 
         public void TravelTo(AreaId area, bool fight)
         {
+        }
+
+        public Task HealInTownAsync(CancellationToken cancellationToken = default)
+        {
+            HealInTown();
+            return Task.CompletedTask;
         }
 
         public void HealInTown()

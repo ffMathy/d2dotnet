@@ -13,14 +13,14 @@ internal sealed partial class Bot
     /// game, where the character starts again in town with the monsters back; quicker and safer than a portal, and the
     /// next try is more experience.
     /// </summary>
-    public void ExitAndRetry(string reason)
+    public async Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
     {
         Log($"{reason} Leaving the game to try again.");
         Proof("leaving the game");
         // (The portal of this game is forgotten by the new game itself: the PortalTracker, a lifecycle handler.)
         ClosePanels();
-        SyncBridge.Run(() => Session.NewGameAsync());
-        HealInTown();
+        await Session.NewGameAsync(cancellationToken: cancellationToken);
+        await HealInTownAsync(cancellationToken: cancellationToken);
     }
 
     /// <summary>True while an area is avoided (the character had to leave it twice in a row): the Retreat's (stage 26).</summary>
@@ -51,5 +51,5 @@ internal sealed partial class Bot
     /// To town for <paramref name="reason"/>, by portal or on foot, and healed; a second retreat from the same area within
     /// three minutes avoids it for ten (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.Retreat"/>).
     /// </summary>
-    public void Retreat(string reason) => SyncBridge.Run(() => Retreater.ToTownAsync(reason));
+    public Task RetreatAsync(string reason, CancellationToken cancellationToken = default) => Retreater.ToTownAsync(reason, cancellationToken: cancellationToken);
 }

@@ -23,7 +23,7 @@ public interface ILegacyWalk
     string Describe(Point at);
 
     /// <summary>Puts down whatever is on the cursor.</summary>
-    void ClearCursor();
+    Task ClearCursorAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Notes where she stands, for the rooms passed while exploring a level (nothing when she is not exploring).</summary>
     void NotePassing();
@@ -73,7 +73,7 @@ public interface ILegacyWalk
     Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default);
 
     /// <summary>Refills the belt from the inventory when no monster is near.</summary>
-    void RefillBeltWhenQuiet();
+    Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A screenshot of what went wrong, named <paramref name="why"/>.</summary>
     void Screenshot(string why);

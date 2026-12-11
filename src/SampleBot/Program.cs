@@ -26,6 +26,8 @@ using Microsoft.Extensions.DependencyInjection;
 [assembly: SupportedOSPlatform("windows")]
 
 
+// (Stage 64: the run is asynchronous to its top, Main awaiting it; nothing cancels it but the end of the process.)
+var cancellationToken = CancellationToken.None;
 var planOnly = args.Contains("--plan");
 var checkInput = args.Contains("--check-input");
 var spendPoints = args.Contains("--spend-points");
@@ -333,7 +335,7 @@ if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook, stashLayout: stashLayout);
-    var online = SyncBridge.Run(() => tester.Session.LeaveForOnlineSelectionAsync());
+    var online = await tester.Session.LeaveForOnlineSelectionAsync(cancellationToken: cancellationToken);
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
 }
 
@@ -344,7 +346,7 @@ if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
     var titleWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var title = new D2Dotnet.Automation.Session.GameEntry(reader, InputTo(titleWindow), titleWindow, Clock, BotStores.ChosenDifficulty,
         logger: new BotLogger<D2Dotnet.Automation.Session.GameEntry>());
-    SyncBridge.Run(() => title.PassTitleScreenAsync(TimeSpan.FromMinutes(2)));
+    await title.PassTitleScreenAsync(TimeSpan.FromMinutes(2), cancellationToken: cancellationToken);
 }
 
 // At the character selection (a run stopped between Save and Exit and Play, or the game just started): into a game
@@ -357,8 +359,8 @@ if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook, stashLayout: stashLayout);
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
-        if (!SyncBridge.Run(() => starter.Entry.SelectOfflineCharacterAsync(SavedCharacters.LastPlayed()))
-            && !SyncBridge.Run(() => starter.Entry.SelectOfflineCharacterAsync(null)))
+        if (!await starter.Entry.SelectOfflineCharacterAsync(SavedCharacters.LastPlayed(), cancellationToken: cancellationToken)
+            && !await starter.Entry.SelectOfflineCharacterAsync(null, cancellationToken: cancellationToken))
         {
             StartShot("no-offline-character-selected");
             Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadCharacterSelectionName()}\" is not an offline character of this computer, and no offline one could be selected: not starting a game. Choose the Offline tab and an offline character.");
@@ -370,7 +372,7 @@ if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
 
     try
     {
-        SyncBridge.Run(() => starter.Entry.EnterFromCharacterSelectionAsync());
+        await starter.Entry.EnterFromCharacterSelectionAsync(cancellationToken: cancellationToken);
     }
     catch (BotStopped e)
     {
@@ -653,7 +655,7 @@ if (Environment.GetEnvironmentVariable("D2_MOVE") is { Length: > 0 } moveSpec)
     {
         var c = spec.Split(',').Select(int.Parse).ToArray();
         var target = new Point(c[0], c[1]);
-        var reached = Environment.GetEnvironmentVariable("D2_TELE") == "1" ? bot.TeleportTo(target) : bot.MoveTo(target);
+        var reached = Environment.GetEnvironmentVariable("D2_TELE") == "1" ? await bot.TeleportToAsync(target, cancellationToken: cancellationToken) : await bot.MoveToAsync(target, cancellationToken: cancellationToken);
         Clock.Sleep(TimeSpan.FromMilliseconds(600), "Main");
         Console.WriteLine($"to {target}: at {reader.ReadMainPlayer()!.Position} (reached {reached})");
     }
@@ -681,14 +683,14 @@ if (Environment.GetEnvironmentVariable("D2_TELERANGE") == "1")
             var (a, b) = (sx * pixels / 19.8, sy * pixels / 9.9);
             var target = new Point(me.Position.X + (int)Math.Round((a + b) / 2), me.Position.Y + (int)Math.Round((b - a) / 2));
             var walkableThere = bot.GridHere().IsWalkable(target);
-            var moved = bot.TeleportTo(target, quick: true, raw: true);
+            var moved = await bot.TeleportToAsync(target, quick: true, raw: true, cancellationToken: cancellationToken);
             Clock.Sleep(TimeSpan.FromMilliseconds(300), "Main");
             var at = reader.ReadMainPlayer()!.Position;
             Console.WriteLine($"{pixels}px {name}: aimed {Math.Sqrt((target.X - me.Position.X) * (target.X - me.Position.X) + (target.Y - me.Position.Y) * (target.Y - me.Position.Y)):F1} at {target} "
                 + $"(walkable {walkableThere}, screen {window.ToScreen(me.Position, target)}, clickable {window.IsClickable(window.ToScreen(me.Position, target))}), moved {moved}, "
                 + $"landed {Math.Sqrt((at.X - me.Position.X) * (at.X - me.Position.X) + (at.Y - me.Position.Y) * (at.Y - me.Position.Y)):F1} off, {Math.Sqrt((at.X - target.X) * (at.X - target.X) + (at.Y - target.Y) * (at.Y - target.Y)):F1} from the aim");
             if (moved)
-                bot.TeleportTo(me.Position, quick: true);
+                await bot.TeleportToAsync(me.Position, quick: true, cancellationToken: cancellationToken);
         }
 
     Console.WriteLine($"window {window.ClientArea()}");
@@ -818,7 +820,7 @@ if (Environment.GetEnvironmentVariable("D2_TP") == "1")
 {
     // Opens a town portal and steps through it (the bot's own TownPortalHome), timed.
     var started = DateTime.UtcNow;
-    Console.WriteLine($"From {reader.ReadMainPlayer()!.Area}: home {bot.TownPortalHome("a test of the town portal")} after {(DateTime.UtcNow - started).TotalSeconds:F1} s.");
+    Console.WriteLine($"From {reader.ReadMainPlayer()!.Area}: home {await bot.TownPortalHomeAsync("a test of the town portal", cancellationToken: cancellationToken)} after {(DateTime.UtcNow - started).TotalSeconds:F1} s.");
     bot.FlushScreenshots();
     return 0;
 }
@@ -830,7 +832,7 @@ if (Environment.GetEnvironmentVariable("D2_TRAPDOOR") == "1")
     foreach (var o in reader.ReadObjects().Where(o => o.Position.DistanceTo(me.Position) < 20))
         Console.WriteLine($"  object {o.Class} {o.Id.Value} at {o.Position}, mode {o.Mode}, interact {o.InteractType}");
     var door = reader.ReadObjects().Where(o => o.OpensWarp).MinBy(o => o.Position.DistanceTo(me.Position))!;
-    bot.Clicks.Interact(UnitType.Object, door.Id, door.Position);
+    await bot.Clicks.InteractAsync(UnitType.Object, door.Id, door.Position, cancellationToken: cancellationToken);
     Clock.Sleep(TimeSpan.FromMilliseconds(5000), "Main");
     Console.WriteLine($"Now in {reader.ReadMainPlayer()!.Area} at {reader.ReadMainPlayer()!.Position}.");
     return 0;
@@ -846,11 +848,11 @@ if (Environment.GetEnvironmentVariable("D2_ENTER") is { Length: > 0 } enterName)
     if (Environment.GetEnvironmentVariable("D2_STEP") is { Length: > 0 } stepSpec)
     {
         var d = stepSpec.Split(',').Select(int.Parse).ToArray();
-        bot.MoveTo(new Point(me.Position.X + d[0], me.Position.Y + d[1]));
+        await bot.MoveToAsync(new Point(me.Position.X + d[0], me.Position.Y + d[1]), cancellationToken: cancellationToken);
         Console.WriteLine($"Stepped from {me.Position} to {reader.ReadMainPlayer()!.Position}.");
     }
 
-    bot.EnterWarp(level.ToWorld(exit.Position), destination);
+    await bot.EnterWarpAsync(level.ToWorld(exit.Position), destination, cancellationToken: cancellationToken);
     Console.WriteLine($"Now in {reader.ReadMainPlayer()!.Area}.");
     return 0;
 }
@@ -1001,8 +1003,8 @@ if (Environment.GetEnvironmentVariable("D2_MERCS") == "1")
 if (Environment.GetEnvironmentVariable("D2_CHORES") == "1")
 {
     // To town and the town chores only (hiring and dressing the mercenary among them), then what the mercenary wears.
-    bot.TravelTo(bot.Town);
-    bot.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, bot.Ui);
+    await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
+    await bot.VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, bot.Ui, cancellationToken: cancellationToken);
     var mercenary = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
     Console.WriteLine($"Mercenary: {mercenary?.Class.ToString() ?? "none"} (level {mercenary?.GetStat(StatId.Level)}, strength {mercenary?.GetStat(StatId.Strength)}, dexterity {mercenary?.GetStat(StatId.Dexterity)}); wears [{string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).Select(i => $"{i.Quality} {i.Class}"))}].");
     foreach (var item in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory))
@@ -1047,17 +1049,17 @@ if (Environment.GetEnvironmentVariable("D2_CURSOR") == "1")
 if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
 {
     // The orifice clicked: which widget opens, and a screenshot with the inventory open and the staff on the cursor.
-    bot.ClearCursor();
+    await bot.ClearCursorAsync(cancellationToken: cancellationToken);
     bot.ClosePanels();
-    bot.TravelTo(bot.Town);
-    bot.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, bot.Ui);
+    await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
+    await bot.VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, bot.Ui, cancellationToken: cancellationToken);
     for (var trip = 0; trip < 4; trip++)
     {
         try
         {
-            bot.TravelTo(Act2.TrueTomb(bot)!.Value);
-            bot.WalkTo(bot.GridHere(), bot.PresetPosition(ObjectId.HoradricOrifice)!.Value, arriveWithin: 5, fight: true);
-            bot.FightNearby(20);
+            await bot.TravelToAsync(Act2.TrueTomb(bot)!.Value, cancellationToken: cancellationToken);
+            await bot.WalkToAsync(bot.GridHere(), bot.PresetPosition(ObjectId.HoradricOrifice)!.Value, arriveWithin: 5, fight: true, cancellationToken: cancellationToken);
+            await bot.FightNearbyAsync(20, cancellationToken: cancellationToken);
             break;
         }
         catch (NeedTown) when (trip < 3)
@@ -1067,12 +1069,12 @@ if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
     }
 
     var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
-    Console.WriteLine($"Used: {bot.UseObject(ObjectId.HoradricOrifice, until: () => reader.ReadMenus().IsAnyPanelOpen)}");
+    Console.WriteLine($"Used: {await bot.UseObjectAsync(ObjectId.HoradricOrifice, until: () => reader.ReadMenus().IsAnyPanelOpen, cancellationToken: cancellationToken)}");
     Clock.Sleep(TimeSpan.FromMilliseconds(800), "Main");
     var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
     Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; menus {reader.ReadMenus()}.");
     bot.Screenshot("orifice-open");
-    InventoryPanel.Open(bot);
+    await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
     var staff = reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff);
     if (staff is not null)
     {
@@ -1088,8 +1090,8 @@ if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
 if (Environment.GetEnvironmentVariable("D2_RECOVER") == "1")
 {
     // To town, and the quest items lying there picked up.
-    bot.TravelTo(bot.Town);
-    bot.RecoverQuestItems();
+    await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
+    await bot.RecoverQuestItemsAsync(cancellationToken: cancellationToken);
     Console.WriteLine($"Horadric Staff carried: {bot.HasItem(ItemId.HoradricStaff)}.");
     return 0;
 }
@@ -1117,9 +1119,9 @@ if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
 {
     // The hireling NPC's menu and what its option opens: the widgets shown before and after, and screenshots.
     var npc = bot.Town == AreaId.LutGholein ? MonsterId.Greiz : MonsterId.Kashya;
-    bot.TravelTo(bot.Town);
+    await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
     var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
-    Console.WriteLine($"Mercenary now: {reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Class.ToString() ?? "none"}; dialog: {bot.OpenDialog(npc)}");
+    Console.WriteLine($"Mercenary now: {reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Class.ToString() ?? "none"}; dialog: {await bot.OpenDialogAsync(npc, cancellationToken: cancellationToken)}");
     Clock.Sleep(TimeSpan.FromMilliseconds(800), "Main");
     bot.Screenshot("hire-menu");
     var me = bot.Player();
@@ -1144,7 +1146,7 @@ if (Environment.GetEnvironmentVariable("D2_EMPTYCUBE") == "1")
 {
     // Takes everything out of the Horadric Cube (HoradricCube.EmptyCube), and lists what is left in it.
     Console.WriteLine($"In the cube: {string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class))}.");
-    Console.WriteLine($"Emptied: {HoradricCube.EmptyCube(bot)}.");
+    Console.WriteLine($"Emptied: {await HoradricCube.EmptyCubeAsync(bot, cancellationToken: cancellationToken)}.");
     Console.WriteLine($"Left in the cube: {string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class))}.");
     return 0;
 }
@@ -1328,7 +1330,7 @@ if (Environment.GetEnvironmentVariable("D2_STATES") == "1")
     }
 
     var snapshots = blocks.Select(x => BlockWords(x.At)).ToList();
-    Console.WriteLine($"Drank: {InventoryPanel.Drink(bot, bot.Ui, PotionType.Antidote)}; states read before: [{string.Join(", ", reader.ReadMainPlayer()!.States)}].");
+    Console.WriteLine($"Drank: {await InventoryPanel.DrinkAsync(bot, bot.Ui, PotionType.Antidote, cancellationToken: cancellationToken)}; states read before: [{string.Join(", ", reader.ReadMainPlayer()!.States)}].");
     Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
     for (var b = 0; b < blocks.Count; b++)
     {
@@ -1385,7 +1387,7 @@ if (Environment.GetEnvironmentVariable("D2_MOVES") == "1")
     foreach (var (dx, dy) in new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (4, 4), (-4, -4) })
     {
         var from = reader.ReadMainPlayer()!.Position;
-        var moved = bot.MoveTo(new Point(from.X + dx, from.Y + dy));
+        var moved = await bot.MoveToAsync(new Point(from.X + dx, from.Y + dy), cancellationToken: cancellationToken);
         Console.WriteLine($"({dx}, {dy}) from {from}: {(moved ? "moved" : "did not")}, now {reader.ReadMainPlayer()!.Position}, walkable target {bot.GridHere().IsWalkable(new Point(from.X + dx, from.Y + dy))}.");
     }
 
@@ -1407,7 +1409,7 @@ if (Environment.GetEnvironmentVariable("D2_OPENDOOR") == "1")
             var from = reader.ReadMainPlayer()!.Position;
             var to = new Point(from.X + dx, from.Y + dy);
             if (to.DistanceTo(door.Position) > from.DistanceTo(door.Position))
-                bot.MoveTo(to);
+                await bot.MoveToAsync(to, cancellationToken: cancellationToken);
         }
 
         me = reader.ReadMainPlayer()!;
@@ -1504,8 +1506,8 @@ if (Environment.GetEnvironmentVariable("D2_VISIT") is { Length: > 0 } visitSpec)
     try
     {
         if (parts.Length > 1)
-            bot.TravelTo(Enum.Parse<AreaId>(parts[1]));
-        bot.TravelTo(Enum.Parse<AreaId>(parts[0]));
+            await bot.TravelToAsync(Enum.Parse<AreaId>(parts[1]), cancellationToken: cancellationToken);
+        await bot.TravelToAsync(Enum.Parse<AreaId>(parts[0]), cancellationToken: cancellationToken);
         Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
         var grid = bot.GridHere();
         var level = grid.Levels[0];
@@ -1554,14 +1556,14 @@ if (Environment.GetEnvironmentVariable("D2_VISIT") is { Length: > 0 } visitSpec)
         Console.WriteLine($"Trouble: {e.Message}");
     }
 
-    bot.Retreat("Back from a visit.");
+    await bot.RetreatAsync("Back from a visit.", cancellationToken: cancellationToken);
     return 0;
 }
 
 if (Environment.GetEnvironmentVariable("D2_HOME") == "1")
 {
     // To town by portal and healed there (the bot's own retreat).
-    bot.Retreat("A probe.");
+    await bot.RetreatAsync("A probe.", cancellationToken: cancellationToken);
     Console.WriteLine($"In {reader.ReadMainPlayer()!.Area}, life {reader.ReadMainPlayer()!.LifePercent}%.");
     return 0;
 }
@@ -1573,9 +1575,9 @@ if (Environment.GetEnvironmentVariable("D2_GOTO") is { Length: > 0 } gotoSpec)
     var c = parts[1].Split(',').Select(int.Parse).ToArray();
     // (D2_VIA: an area to go to first, a waypoint's.)
     if (Environment.GetEnvironmentVariable("D2_VIA") is { Length: > 0 } via)
-        bot.TravelTo(Enum.Parse<AreaId>(via));
-    bot.TravelTo(Enum.Parse<AreaId>(parts[0]));
-    bot.WalkTo(bot.GridHere(), new Point(c[0], c[1]), arriveWithin: 3, fight: true);
+        await bot.TravelToAsync(Enum.Parse<AreaId>(via), cancellationToken: cancellationToken);
+    await bot.TravelToAsync(Enum.Parse<AreaId>(parts[0]), cancellationToken: cancellationToken);
+    await bot.WalkToAsync(bot.GridHere(), new Point(c[0], c[1]), arriveWithin: 3, fight: true, cancellationToken: cancellationToken);
     Console.WriteLine($"At {reader.ReadMainPlayer()!.Position} in {reader.ReadMainPlayer()!.Area}.");
     return 0;
 }
@@ -1755,7 +1757,7 @@ if (Environment.GetEnvironmentVariable("D2_ROOM") == "1")
 if (Environment.GetEnvironmentVariable("D2_PLAYERS") == "1")
 {
     if (bot.PresetPosition(ObjectId.Bank) is { } bank && bot.Player().Position.DistanceTo(bank) > 8)
-        bot.WalkTo(bot.GridHere(), bank, arriveWithin: 5, fight: false);
+        await bot.WalkToAsync(bot.GridHere(), bank, arriveWithin: 5, fight: false, cancellationToken: cancellationToken);
     foreach (var p in reader.ReadPlayers())
         Console.WriteLine($"  {p.Name} id {p.Id.Value} main {p.IsMainPlayer} corpse {p.IsCorpse} at {p.Position} in {p.Area}, bytes 0x1A0..0x1AF: " +
             string.Join(" ", process.ReadBytes(p.Address + 0x1A0, 16).Select(b => b.ToString("X2"))));
@@ -1775,9 +1777,9 @@ if (Environment.GetEnvironmentVariable("D2_INV") == "1")
         Console.WriteLine($"  {u.Class} {u.Id.Value} where {u.Where} owner {u.Owner} page {u.Page} flags 0x{u.Flags:X8} at {u.Position}");
     foreach (var group in inv.Items.GroupBy(i => i.Location))
         Console.WriteLine($"  {group.Key}: {group.Count()}");
-    InventoryPanel.Open(bot);
+    await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
     bot.Screenshot("inventory");
-    InventoryPanel.Close(bot);
+    await InventoryPanel.CloseAsync(bot, cancellationToken: cancellationToken);
     return 0;
 }
 
@@ -1786,7 +1788,7 @@ if (Environment.GetEnvironmentVariable("D2_STASHTABS") == "1")
     // The gems and runes tabs (Reign of the Warlock): every carried rune and gem put on its tab, the stacks read, then
     // one Eth (or whatever rune is stacked) taken back out by a click on its slot.
     if (!reader.ReadMainPlayer()!.Area.IsTown())
-        bot.TravelTo(bot.Town);
+        await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
     void Dump(string when)
     {
         Console.WriteLine($"-- {when}");
@@ -1805,12 +1807,12 @@ if (Environment.GetEnvironmentVariable("D2_STASHTABS") == "1")
             Console.WriteLine($"  data  {Convert.ToHexString(raw.Data)}");
             Console.WriteLine($"  stats {Convert.ToHexString(raw.StatsEx)}");
         }
-    if (!StashPanel.Open(bot))
+    if (!await StashPanel.OpenAsync(bot, cancellationToken: cancellationToken))
         return 1;
     var emerald = reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.SharedStash && i.Class == ItemId.Emerald);
     if (emerald is not null)
     {
-        StashPanel.ShowTab(bot, StashPanel.GemsTab);
+        await StashPanel.ShowTabAsync(bot, StashPanel.GemsTab, cancellationToken: cancellationToken);
         bot.Screenshot("gems tab");
         Console.WriteLine("Taking one Emerald out.");
         bot.Ui.ClickLeftPanel(StashPanel.SlotCentre(bot, emerald)!.Value);
@@ -1841,7 +1843,7 @@ if (Environment.GetEnvironmentVariable("D2_SOCKETS") == "1")
 if (Environment.GetEnvironmentVariable("D2_BIND") == "1")
 {
     // (Stage 20 of docs/architecture.md: the one bind list, so Teleport too, as the bot binds it.)
-    SyncBridge.Run(() => bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot)));
+    await bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot), cancellationToken: cancellationToken);
 }
 
 if (Environment.GetEnvironmentVariable("D2_KEYS") == "1" || Environment.GetEnvironmentVariable("D2_BIND") == "1")
@@ -1896,42 +1898,42 @@ try
 {
     if (checkInput)
     {
-        InputCheck.Run(bot);
+        await InputCheck.RunAsync(bot, cancellationToken: cancellationToken);
     }
     else if (town)
     {
         var ui = bot.NewUi();
         if (bot.Player().Area != bot.Town)
-            bot.TravelTo(bot.Town);
-        bot.HealInTown();
-        bot.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui);
+            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
+        await bot.HealInTownAsync(cancellationToken: cancellationToken);
+        await bot.VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
     }
     else if (newGame)
     {
-        SyncBridge.Run(() => bot.Session.NewGameAsync());
+        await bot.Session.NewGameAsync(cancellationToken: cancellationToken);
     }
     else if (probeTrade)
     {
-        Shop.ListGoods(bot);
+        await Shop.ListGoodsAsync(bot, cancellationToken: cancellationToken);
     }
     else if (spendPoints)
     {
-        CharacterBuild.SpendPoints(bot, bot.NewUi());
+        await CharacterBuild.SpendPointsAsync(bot, bot.NewUi(), cancellationToken: cancellationToken);
     }
     else if (Environment.GetEnvironmentVariable("D2_RUN") is { Length: > 0 } runSpec)
     {
         // A script over the library's GameAgent (stage 59): D2_RUN="act 2" completes Act 2 through the goal runner, her
         // corpse first as below.
-        D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Death.RecoverAtStartAsync());
+        await bot.Death.RecoverAtStartAsync(cancellationToken: cancellationToken);
         bot.Corpses.RememberGear();
-        return AgentScript.Run(quests.Agent, runSpec);
+        return await AgentScript.RunAsync(quests.Agent, runSpec, cancellationToken: cancellationToken);
     }
     else
     {
         // Her corpse first, wherever an earlier run left it.
-        D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Death.RecoverAtStartAsync());
+        await bot.Death.RecoverAtStartAsync(cancellationToken: cancellationToken);
         bot.Corpses.RememberGear();
-        quests.Run();
+        await quests.RunAsync(cancellationToken: cancellationToken);
     }
 
     return 0;

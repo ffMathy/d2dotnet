@@ -10,10 +10,8 @@ namespace D2Dotnet.Automation;
 
 // Stage 59 of docs/architecture.md, section 4.2: the facade a bot writer types "agent." into, grouped by noun. Each method
 // is a thin call into what the goal runner uses (the quests' steps, the catalogue's activities, the goals, the runeword
-// crafter), so a script does what the bot does. Departures from section 4.2, and why: the steps under it are synchronous
-// until stages 60 to 64 make them async, so each method runs on the caller's thread and its task is complete when it
-// returns (a throw is the task's, as an async method's; the token is looked at before the step, and the step itself is
-// stopped by the bot's stop as every step is until then); the facade is made round the SampleBot's seams (ILegacyQuestSteps,
+// crafter), so a script does what the bot does. Departures from section 4.2, and why: (stage 64) each method awaits the
+// step under it, the token looked at first and handed down (the synchronous steps' Step wrappers of stage 59 went); the facade is made round the SampleBot's seams (ILegacyQuestSteps,
 // ILegacyActQuests, ILegacyAgent) and its GoalRunner, not resolved from a game scope, until the host of stage 65 builds it;
 // a runeword is asked for by its name in runes.txt ("Insight"), the facts library having no runeword enum; the nouns with
 // nothing under them yet are left out (Npcs.ChooseAsync and Town.PortalBackAsync wait for the dialog's and the portal's
@@ -101,44 +99,32 @@ public sealed class GameAgent
     public Task<bool> RunAsync(IActivity activity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(activity);
-        return Step(() =>
-        {
-            _runner.Run(Goals.Goals.Only(activity), _context);
-            return activity.IsDone(_context);
-        }, cancellationToken);
+        return RunCoreAsync(activity, cancellationToken);
+    }
+
+    private async Task<bool> RunCoreAsync(IActivity activity, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _runner.RunAsync(Goals.Goals.Only(activity), _context, cancellationToken).ConfigureAwait(false);
+        return activity.IsDone(_context);
     }
 
     /// <summary><paramref name="goal"/> run by the goal runner until none of its activities is left; true when it is achieved.</summary>
     public Task<bool> RunGoalAsync(IGoal goal, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(goal);
-        return Step(() =>
-        {
-            _runner.Run(goal, _context);
-            return goal.IsAchieved(_context);
-        }, cancellationToken);
+        return RunGoalCoreAsync(goal, cancellationToken);
+    }
+
+    private async Task<bool> RunGoalCoreAsync(IGoal goal, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _runner.RunAsync(goal, _context, cancellationToken).ConfigureAwait(false);
+        return goal.IsAchieved(_context);
     }
 
     /// <summary>True when <paramref name="activity"/> is done.</summary>
     internal bool IsDone(IActivity activity) => activity.IsDone(_context);
-
-    // A synchronous step as a task: the token looked at first; the step's throw is the task's. (Stages 60 to 64 make the
-    // steps async; until then the task is complete when this returns.)
-    internal static async Task Step(Action step, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        step();
-        await Task.CompletedTask.ConfigureAwait(false);
-    }
-
-    /// <summary>A synchronous step with a result as a task (see <see cref="Step(Action, CancellationToken)"/>).</summary>
-    internal static async Task<T> Step<T>(Func<T> step, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var result = step();
-        await Task.CompletedTask.ConfigureAwait(false);
-        return result;
-    }
 }
 
 /// <summary>Pure reads of the game: no side effects.</summary>
@@ -176,20 +162,23 @@ public sealed class AgentTravel
     internal AgentTravel(ILegacyQuestSteps bot) => _bot = bot;
 
     /// <summary>To <paramref name="area"/>: by waypoint, portal, warps or walking, fighting what is in the way.</summary>
-    public Task ToAsync(AreaId area, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() => _bot.TravelTo(area), cancellationToken);
+    public async Task ToAsync(AreaId area, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _bot.TravelToAsync(area, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Up to <paramref name="who"/> (an NPC or a monster), where it is seen, else where the level places it. Throws an
     /// <see cref="InvalidOperationException"/> when it is neither seen nor placed here.
     /// </summary>
-    public Task WalkToAsync(MonsterId who, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() =>
-        {
-            var at = _bot.ReadMonsters().FirstOrDefault(m => m.Class == who)?.Position ?? _bot.PresetMonster(who)
-                ?? throw new InvalidOperationException($"{who} is neither in sight nor placed in {_bot.Player().Area}.");
-            _bot.WalkTo(at, arriveWithin: 5);
-        }, cancellationToken);
+    public async Task WalkToAsync(MonsterId who, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var at = _bot.ReadMonsters().FirstOrDefault(m => m.Class == who)?.Position ?? _bot.PresetMonster(who)
+            ?? throw new InvalidOperationException($"{who} is neither in sight nor placed in {_bot.Player().Area}.");
+        await _bot.WalkToAsync(at, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
 }
 
 /// <summary>The town's people.</summary>
@@ -206,13 +195,13 @@ public sealed class AgentNpcs
     /// A talk with <paramref name="npc"/>: to their town first when she is elsewhere, then up to them, their dialog opened
     /// and closed. True when the dialog opened.
     /// </summary>
-    public Task<bool> TalkToAsync(MonsterId npc, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() =>
-        {
-            if (TownNpcs.NpcTown(npc) is { } town && _bot.Player().Area != town)
-                _bot.TravelTo(town);
-            return _bot.TalkTo(npc, Speech);
-        }, cancellationToken);
+    public async Task<bool> TalkToAsync(MonsterId npc, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (TownNpcs.NpcTown(npc) is { } town && _bot.Player().Area != town)
+            await _bot.TravelToAsync(town, cancellationToken).ConfigureAwait(false);
+        return await _bot.TalkToAsync(npc, Speech, cancellationToken).ConfigureAwait(false);
+    }
 }
 
 /// <summary>Fights.</summary>
@@ -223,15 +212,21 @@ public sealed class AgentCombat
     internal AgentCombat(ILegacyQuestSteps bot) => _bot = bot;
 
     /// <summary>The monsters within <paramref name="radius"/> fought until none is left.</summary>
-    public Task ClearAreaAsync(int radius, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() => _bot.FightNearby(radius), cancellationToken);
+    public async Task ClearAreaAsync(int radius, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _bot.FightNearbyAsync(radius, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// <paramref name="monster"/> (in sight) fought until dead, by the boss tactic for it and her build; true when it is
     /// dead, false when it is still alive or never seen.
     /// </summary>
-    public Task<bool> KillAsync(MonsterId monster, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() => _bot.FightBoss(m => m.Class == monster, monster.ToString()), cancellationToken);
+    public async Task<bool> KillAsync(MonsterId monster, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return await _bot.FightBossAsync(m => m.Class == monster, monster.ToString(), cancellationToken).ConfigureAwait(false);
+    }
 }
 
 /// <summary>What lies on the ground.</summary>
@@ -242,8 +237,11 @@ public sealed class AgentItems
     internal AgentItems(ILegacyQuestSteps bot) => _bot = bot;
 
     /// <summary>What is worth taking within <paramref name="range"/> picked up.</summary>
-    public Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() => _bot.PickUpNearby(range), cancellationToken);
+    public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _bot.PickUpNearbyAsync(range, cancellationToken).ConfigureAwait(false);
+    }
 }
 
 /// <summary>The town visit and the way home.</summary>
@@ -257,7 +255,13 @@ public sealed class AgentTown
     public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
-        return GameAgent.Step(() => Legacy.VisitTown(profile), cancellationToken);
+        return VisitCoreAsync(profile, cancellationToken);
+    }
+
+    private async Task VisitCoreAsync(TownVisitProfile profile, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await Legacy.VisitTownAsync(profile, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>To town by town portal (cast, or one standing); true once in town.</summary>
@@ -358,6 +362,9 @@ public sealed class AgentSession
     internal AgentSession(ILegacyActQuests acts) => _acts = acts;
 
     /// <summary>Out of this game and into a new one on <paramref name="difficulty"/>; true once it has begun.</summary>
-    public Task<bool> NewGameAsync(Difficulty difficulty, CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() => _acts.NewGameOn(difficulty), cancellationToken);
+    public async Task<bool> NewGameAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return await _acts.NewGameOnAsync(difficulty, cancellationToken).ConfigureAwait(false);
+    }
 }

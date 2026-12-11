@@ -64,7 +64,7 @@ public sealed class SearchForCain : QuestActivity
     private void Log(string line) => QuestSteps.Log(Services.Logger, line);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         var bot = Services.Bot;
         Log($"{Quest}: status {bot.QuestState(Quest)} ({(ushort)bot.QuestState(Quest):X4}).");
@@ -79,8 +79,8 @@ public sealed class SearchForCain : QuestActivity
                 try
                 {
                     Log("Neither the scroll nor the key: trying the Cairn Stones without them first.");
-                    OpenThePortal();
-                    FreeCain();
+                    await OpenThePortalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await FreeCainAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                     return;
                 }
                 catch (AutomationStoppedException shut)
@@ -88,42 +88,42 @@ public sealed class SearchForCain : QuestActivity
                     Log($"{shut.Message} The scroll, then.");
                 }
 
-                FetchTheScroll();
+                await FetchTheScrollAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             if (bot.HasItem(ItemId.ScrollOfInifuss))
             {
                 Log("Taking the Scroll of Inifuss to Akara.");
-                bot.TravelTo(AreaId.RogueEncampment);
-                bot.TalkTo(MonsterId.Akara, speech: 4);
+                await bot.TravelToAsync(AreaId.RogueEncampment, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.TalkToAsync(MonsterId.Akara, speech: 4, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            OpenThePortal();
+            await OpenThePortalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        FreeCain();
+        await FreeCainAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    private void FetchTheScroll(bool retried = false)
+    private async Task FetchTheScrollAsync(CancellationToken cancellationToken, bool retried = false)
     {
         var bot = Services.Bot;
         Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
-        bot.TravelTo(AreaId.DarkWood);
+        await bot.TravelToAsync(AreaId.DarkWood, cancellationToken: cancellationToken).ConfigureAwait(false);
         var tree = bot.PresetPosition(ObjectId.InifussTree) ?? throw new AutomationStoppedException("The Dark Wood has no Tree of Inifuss.");
-        bot.WalkTo(tree, arriveWithin: 8);
-        bot.FightNearby(FightRange);
-        if (!bot.UseObject(ObjectId.InifussTree, until: () => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss)))
+        await bot.WalkToAsync(tree, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightNearbyAsync(FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await bot.UseObjectAsync(ObjectId.InifussTree, until: () => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss), cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             // The tree gives its scroll once a game (in Nightmare the scroll was gone after a try at the stones, and the
             // tree gave nothing more in that game): a new game, and the tree again.
             if (retried)
                 throw new AutomationStoppedException("Could not use the Tree of Inifuss, in a new game too.");
             Log("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.");
-            _acts.NewGame();
-            FetchTheScroll(retried: true);
+            await _acts.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await FetchTheScrollAsync(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
-        Services.Clock.Sleep(TimeSpan.FromMilliseconds(500), "SearchForCainQuest.FetchTheScroll");
-        bot.PickUpNearby(15);
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "SearchForCainQuest.FetchTheScroll", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.PickUpNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.ScrollOfInifuss))
             throw new AutomationStoppedException("The Scroll of Inifuss is not in the inventory.");
     }
@@ -138,20 +138,20 @@ public sealed class SearchForCain : QuestActivity
             $"{Services.Bot.QuestState(QuestId.Act1TheSearchForCain)}");
 
     /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>
-    public void EnterTristram()
+    public async Task EnterTristramAsync(CancellationToken cancellationToken = default)
     {
         if (Services.Bot.Player().Area != AreaId.Tristram)
-            OpenThePortal();
+            await OpenThePortalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    private void OpenThePortal()
+    private async Task OpenThePortalAsync(CancellationToken cancellationToken)
     {
         var bot = Services.Bot;
         Log("Opening the portal at the Cairn Stones.");
-        bot.TravelTo(AreaId.StonyField);
+        await bot.TravelToAsync(AreaId.StonyField, cancellationToken: cancellationToken).ConfigureAwait(false);
         var stones = bot.PresetPosition(ObjectId.CairnStoneAlpha) ?? throw new AutomationStoppedException("The Stony Field has no Cairn Stones.");
-        bot.WalkTo(stones, arriveWithin: 8);
-        bot.FightNearby(25); // Rakanishu and his pack guard the stones
+        await bot.WalkToAsync(stones, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false); // Rakanishu and his pack guard the stones
 
         // Touch every stone, in rounds, until the red portal stands among them.
         for (var round = 0; round < 3 && !bot.ReadObjects().Any(o => o.IsRedPortal); round++)
@@ -162,11 +162,11 @@ public sealed class SearchForCain : QuestActivity
             Log($"Cairn Stones, round {round + 1}: {string.Join(", ", modes.Select(m => $"{m.Key} {m.Value?.ToString() ?? "unseen"}"))}.");
             foreach (var stone in Stones.Where(c => modes[c] is null or 0))
             {
-                bot.UseObject(stone, until: () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 });
-                Services.Clock.Sleep(TimeSpan.FromMilliseconds(300), "SearchForCainQuest.OpenThePortal");
+                await bot.UseObjectAsync(stone, until: () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            Services.Clock.Sleep(TimeSpan.FromMilliseconds(1500), "SearchForCainQuest.OpenThePortal");
+            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!bot.ReadObjects().Any(o => o.IsRedPortal))
@@ -177,20 +177,20 @@ public sealed class SearchForCain : QuestActivity
         }
         MarkStonesOpened();
         Log("Entering the portal to Tristram.");
-        bot.UseObject(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.Tristram);
-        if (!bot.WaitForArea(AreaId.Tristram, seconds: 10))
+        await bot.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.Tristram, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await bot.WaitForAreaAsync(AreaId.Tristram, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The portal did not lead to Tristram.");
     }
 
-    private void FreeCain()
+    private async Task FreeCainAsync(CancellationToken cancellationToken)
     {
         var bot = Services.Bot;
         Log("Freeing Cain in Tristram.");
         var cage = bot.PresetPosition(ObjectId.CainGibbet) ?? throw new AutomationStoppedException("Tristram has no cage for Cain.");
-        bot.WalkTo(cage, arriveWithin: 8);
-        bot.FightNearby(25);
-        if (!bot.UseObject(ObjectId.CainGibbet, until: Done))
+        await bot.WalkToAsync(cage, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false))
             Log("Clicked Cain's cage, but the quest log has not moved on yet.");
-        bot.TravelTo(AreaId.RogueEncampment);
+        await bot.TravelToAsync(AreaId.RogueEncampment, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

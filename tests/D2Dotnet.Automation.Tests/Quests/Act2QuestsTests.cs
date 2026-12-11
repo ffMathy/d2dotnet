@@ -19,7 +19,7 @@ public sealed class Act2QuestsTests
     private static readonly ActivityContext Context = new(new ActivityReporter());
 
     [Fact]
-    public void Radament_is_found_where_the_sewers_place_him_and_Atma_told()
+    public async Task Radament_is_found_where_the_sewers_place_him_and_Atma_told()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
         bot.MonsterPresets[MonsterId.Radament] = new Point(1300, 1200);
@@ -29,7 +29,7 @@ public sealed class Act2QuestsTests
 
         Assert.Equal(1, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Atma], quest.RewardGivers);
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -41,7 +41,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void The_Horadric_Cube_is_fetched_from_its_chest_in_the_Halls_of_the_Dead()
+    public async Task The_Horadric_Cube_is_fetched_from_its_chest_in_the_Halls_of_the_Dead()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1200, 1300);
@@ -51,7 +51,7 @@ public sealed class Act2QuestsTests
         Assert.False(quest.IsDone(Context));
         Assert.Equal(QuestId.Act2TheHoradricStaff, quest.Quest);
         Assert.Equal(ItemId.HoradricCube, quest.Item);
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -67,14 +67,14 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void A_fetch_whose_level_has_no_container_or_gives_nothing_fails_stuck()
+    public async Task A_fetch_whose_level_has_no_container_or_gives_nothing_fails_stuck()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
-        var none = Assert.Throws<NavigationStuckException>(() => new TaintedSun(services).Run(Context));
+        var none = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TaintedSun(services).RunAsync(Context));
         Assert.Equal("ClawViperTempleLevel2 has no TaintedSunAltar.", none.Message);
 
         bot.Presets[ObjectId.TaintedSunAltar] = new Point(1100, 1100);
-        var nothing = Assert.Throws<NavigationStuckException>(() => new TaintedSun(services).Run(Context));
+        var nothing = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TaintedSun(services).RunAsync(Context));
         Assert.Equal("No AmuletOfTheViper after the TaintedSunAltar.", nothing.Message);
     }
 
@@ -112,7 +112,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void The_Horadric_Staff_is_the_shaft_and_the_amulet_transmuted_in_town()
+    public async Task The_Horadric_Staff_is_the_shaft_and_the_amulet_transmuted_in_town()
     {
         var (bot, services, log) = World(AreaId.FarOasis);
         bot.Carry(ItemId.HoradricCube);
@@ -121,7 +121,7 @@ public sealed class Act2QuestsTests
         var quest = new HoradricStaff(services);
 
         Assert.False(quest.IsDone(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(["TravelTo LutGholein", "Transmute StaffOfKings, AmuletOfTheViper into HoradricStaff", "Proof HoradricStaff"], bot.Calls);
         Assert.Equal(["Act2TheHoradricStaff: StaffOfKings, AmuletOfTheViper into the cube.", "HoradricStaff is made."], log.Lines);
@@ -130,25 +130,25 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void A_transmute_that_makes_no_staff_is_stuck()
+    public async Task A_transmute_that_makes_no_staff_is_stuck()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         bot.TransmuteFails = true;
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new HoradricStaff(services).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HoradricStaff(services).RunAsync(Context));
 
         Assert.Equal("No HoradricStaff after the transmute.", stuck.Message);
     }
 
     [Fact]
-    public void The_Summoner_is_killed_by_the_journal_whose_portal_leads_to_the_canyon_and_its_waypoint()
+    public async Task The_Summoner_is_killed_by_the_journal_whose_portal_leads_to_the_canyon_and_its_waypoint()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
         SanctuaryWorld(bot);
         var quest = new TheSummoner(services, bot);
 
         Assert.False(quest.IsDone(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -168,26 +168,26 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void In_the_sanctuary_already_she_goes_on_to_the_journal_and_without_it_she_is_stuck()
+    public async Task In_the_sanctuary_already_she_goes_on_to_the_journal_and_without_it_she_is_stuck()
     {
         var (bot, services, _) = World(AreaId.ArcaneSanctuary);
         SanctuaryWorld(bot);
-        new TheSummoner(services, bot).Run(Context);
+        await new TheSummoner(services, bot).RunAsync(Context);
         Assert.Equal(["ActivateWaypointHere", "WalkTo (1500, 1500) within 12"], bot.Calls.Take(2));
 
         var (empty, emptyServices, _) = World(AreaId.ArcaneSanctuary);
-        var stuck = Assert.Throws<NavigationStuckException>(() => new TheSummoner(emptyServices, empty).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TheSummoner(emptyServices, empty).RunAsync(Context));
         Assert.Equal("The Arcane Sanctuary has no journal.", stuck.Message);
     }
 
     [Fact]
-    public void A_journal_portal_that_does_not_take_her_is_stuck()
+    public async Task A_journal_portal_that_does_not_take_her_is_stuck()
     {
         var (bot, services, _) = World(AreaId.ArcaneSanctuary);
         SanctuaryWorld(bot);
         bot.PortalsTo.Remove(ObjectId.PermanentTownPortal);
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new TheSummoner(services, bot).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TheSummoner(services, bot).RunAsync(Context));
 
         Assert.Equal("Could not take the journal's portal to the Canyon of the Magi.", stuck.Message);
     }
@@ -203,7 +203,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void The_Seven_Tombs_put_the_staff_in_the_orifice_go_down_kill_Duriel_and_tell_Tyrael_and_Jerhyn()
+    public async Task The_Seven_Tombs_put_the_staff_in_the_orifice_go_down_kill_Duriel_and_tell_Tyrael_and_Jerhyn()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
         TombWorld(bot);
@@ -211,7 +211,7 @@ public sealed class Act2QuestsTests
         var quest = new SevenTombs(services, bot);
 
         Assert.False(quest.IsDone(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -232,13 +232,13 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void Without_the_canyon_s_waypoint_she_goes_through_the_sanctuary_first_leaving_the_Summoner()
+    public async Task Without_the_canyon_s_waypoint_she_goes_through_the_sanctuary_first_leaving_the_Summoner()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
         SanctuaryWorld(bot);
 
-        new SevenTombs(services, bot).Run(Context);
+        await new SevenTombs(services, bot).RunAsync(Context);
 
         Assert.Equal(["ReturnThroughPortal DurielsLair", "TravelTo PalaceCellarLevel3"], bot.Calls.Take(2));
         Assert.DoesNotContain("Proof the Summoner found", bot.Calls);
@@ -246,7 +246,7 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void The_staff_placed_before_she_walks_to_the_orifice_and_goes_down()
+    public async Task The_staff_placed_before_she_walks_to_the_orifice_and_goes_down()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
@@ -254,7 +254,7 @@ public sealed class Act2QuestsTests
         bot.SetItemsTo([]);
         bot.SetQuest(QuestId.Act2TheHoradricStaff, QuestStatus.RewardGranted | QuestStatus.InProgress7);
 
-        new SevenTombs(services, bot).Run(Context);
+        await new SevenTombs(services, bot).RunAsync(Context);
 
         Assert.DoesNotContain("UseObject HoradricOrifice", bot.Calls);
         Assert.Equal(
@@ -263,39 +263,39 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
-    public void Back_through_her_portal_she_fights_Duriel_where_she_left_him()
+    public async Task Back_through_her_portal_she_fights_Duriel_where_she_left_him()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
         bot.PortalBackTo = AreaId.DurielsLair;
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Duriel, new Point(1250, 1250), id: 12) });
 
-        new SevenTombs(services, bot).Run(Context);
+        await new SevenTombs(services, bot).RunAsync(Context);
 
         Assert.Equal(["ReturnThroughPortal DurielsLair", "OpenPortalHere", "Proof Duriel found", "Fight 12 180"], bot.Calls.Take(4));
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TravelTo TalRashas", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void From_another_act_she_goes_to_Lut_Gholein_first_and_with_no_tomb_placing_the_orifice_she_stops()
+    public async Task From_another_act_she_goes_to_Lut_Gholein_first_and_with_no_tomb_placing_the_orifice_she_stops()
     {
         var (bot, services, _) = World(AreaId.RogueEncampment);
         bot.Act = ActId.Act1;
 
-        var stop = Assert.Throws<AutomationStoppedException>(() => new SevenTombs(services, bot).Run(Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SevenTombs(services, bot).RunAsync(Context));
 
         Assert.Equal("No tomb of the act places the Horadric Orifice.", stop.Message);
         Assert.Equal(["TravelTo LutGholein"], bot.Calls);
     }
 
     [Fact]
-    public void An_orifice_whose_panel_does_not_open_and_a_lair_portal_that_never_shows_are_stuck()
+    public async Task An_orifice_whose_panel_does_not_open_and_a_lair_portal_that_never_shows_are_stuck()
     {
         var (bot, services, _) = World(AreaId.LutGholein);
         TombWorld(bot);
         bot.Have.Add(AreaId.CanyonOfTheMagi);
         bot.OnUse = null;
-        var shut = Assert.Throws<NavigationStuckException>(() => new SevenTombs(services, bot).Run(Context));
+        var shut = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new SevenTombs(services, bot).RunAsync(Context));
         Assert.Equal("The orifice's panel did not open.", shut.Message);
 
         var (placed, placedServices, _) = World(AreaId.LutGholein);
@@ -304,7 +304,7 @@ public sealed class Act2QuestsTests
         placed.SetItemsTo([]);
         placed.SetQuest(QuestId.Act2TheHoradricStaff, QuestStatus.UpdateQuestLogCompleted);
         placed.PortalsTo.Remove(ObjectId.DurielsLairPortal);
-        var down = Assert.Throws<NavigationStuckException>(() => new SevenTombs(placedServices, placed).Run(Context));
+        var down = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new SevenTombs(placedServices, placed).RunAsync(Context));
         Assert.Equal("Could not go down to Duriel.", down.Message);
         // (Fifteen seconds of looking for the way down, half a second at a time.)
         Assert.Equal(30, placed.Clock.Waits.Count(w => w == "SevenTombsQuest.EnterLair"));

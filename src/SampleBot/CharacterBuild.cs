@@ -44,7 +44,7 @@ internal sealed record CharacterBuild(
     };
 
     /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
-    public static void SpendPoints(Bot bot, GameUi ui)
+    public static async Task SpendPointsAsync(Bot bot, GameUi ui, CancellationToken cancellationToken = default)
     {
         var player = bot.Player();
         // (Stage 40: the plan of the profile she plays with in this game.)
@@ -59,19 +59,19 @@ internal sealed record CharacterBuild(
         {
             while ((bot.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
             {
-                if (!SyncBridge.Run(() => ui.SpendStatPointAsync(build.NextStat(bot, bot.Player()))))
+                if (!await ui.SpendStatPointAsync(build.NextStat(bot, bot.Player()), cancellationToken: cancellationToken))
                     break;
             }
 
             while ((bot.Player().GetStat(StatId.SkillPoints) ?? 0) > 0)
             {
-                if (build.NextSkill(bot, bot.Player()) is not { } skill || !SyncBridge.Run(() => ui.SpendSkillPointAsync(skill)))
+                if (build.NextSkill(bot, bot.Player()) is not { } skill || !await ui.SpendSkillPointAsync(skill, cancellationToken: cancellationToken))
                     break;
             }
         }
         finally
         {
-            SyncBridge.Run(() => ui.ClosePanelsAsync());
+            await ui.ClosePanelsAsync(cancellationToken: cancellationToken);
         }
     }
 

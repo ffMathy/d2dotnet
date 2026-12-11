@@ -177,7 +177,7 @@ public sealed class Walker
     {
         var target = session.Target;
         Step = session.Words;
-        _legacy.ClearCursor();
+        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _movement.ClosePanels();
         var near = 0;
         var fightThrough = 0;

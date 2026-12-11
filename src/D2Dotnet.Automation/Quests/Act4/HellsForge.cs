@@ -28,30 +28,30 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.MephistosSoulstone, ItemId.HellforgeHammer];
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         if (!bot.HasItem(ItemId.MephistosSoulstone))
         {
             q.Log("Hell's Forge: Mephisto's Soulstone from Cain.");
-            bot.TravelTo(bot.Town);
-            bot.TalkTo(MonsterId.DeckardCain4, speech: 6);
+            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.DeckardCain4, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!bot.HasItem(ItemId.MephistosSoulstone))
                 throw new NavigationStuckException("Cain gave no Mephisto's Soulstone.");
         }
 
         q.Log("Hell's Forge: to the Hellforge in the River of Flame.");
-        bot.TravelTo(AreaId.RiverOfFlame);
+        await bot.TravelToAsync(AreaId.RiverOfFlame, cancellationToken: cancellationToken).ConfigureAwait(false);
         var forge = bot.PresetPosition(ObjectId.HellForge) ?? throw new NavigationStuckException("The River of Flame has no Hellforge.");
-        bot.WalkTo(forge, arriveWithin: 8);
+        await bot.WalkToAsync(forge, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // Hephasto guards the forge; his hammer falls with him.
         for (var round = 0; round < 4 && !bot.HasItem(ItemId.HellforgeHammer); round++)
         {
-            bot.FightBoss(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto");
-            bot.FightNearby(30);
-            bot.PickUpNearby(30);
+            await bot.FightBossAsync(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!bot.HasItem(ItemId.HellforgeHammer))
@@ -59,27 +59,27 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         bot.Proof("got the Hellforge Hammer");
 
         // The stone onto the forge (a click with it carried), then the forge struck with the hammer in hand.
-        bot.WalkTo(forge, arriveWithin: 6);
-        bot.FightNearby(20);
+        await bot.WalkToAsync(forge, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.HasItem(ItemId.MephistosSoulstone))
-            bot.UseObject(ObjectId.HellForge, until: () => !bot.HasItem(ItemId.MephistosSoulstone));
-        q.Steps
+            await bot.UseObjectAsync(ObjectId.HellForge, until: () => !bot.HasItem(ItemId.MephistosSoulstone), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await q.Steps
             // (Act3.WearInHand: the old weapon remembered, here on disk too.)
             .Wield(ItemId.HellforgeHammer)
-            .Do(() =>
+            .Do(async _ =>
             {
                 for (var strike = 0; strike < 4 && !IsDone(q.Context); strike++)
                 {
-                    bot.UseObject(ObjectId.HellForge, until: () => IsDone(q.Context));
-                    Services.Clock.Sleep(TimeSpan.FromMilliseconds(1500), "HellForgeQuest.Run");
+                    await bot.UseObjectAsync(ObjectId.HellForge, until: () => IsDone(q.Context), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "HellForgeQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
             })
             // (Act3.WearOldWeapon.)
             .PutBackWeapon()
-            .Run();
+            .RunAsync(cancellationToken).ConfigureAwait(false);
 
         bot.Proof(IsDone(q.Context) ? "the soulstone smashed" : "the soulstone not smashed");
-        bot.PickUpNearby(20);
+        await bot.PickUpNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
             throw new NavigationStuckException("The Hellforge did not take the strike.");
         q.Log("Hell's Forge: the soulstone is smashed.");

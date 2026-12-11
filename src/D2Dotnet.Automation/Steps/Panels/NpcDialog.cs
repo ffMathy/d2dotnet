@@ -70,15 +70,32 @@ public sealed partial class NpcDialog
     /// <param name="settle">How long, in seconds, the option is given to do it.</param>
     /// <param name="option">The option's row, 0 the first.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> ChooseOptionAsync(MonsterId npc, Func<bool> done, double settle, int option = 1,
+    public Task<bool> ChooseOptionAsync(MonsterId npc, Func<bool> done, double settle, int option = 1,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(done);
-        if (await ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken).ConfigureAwait(false))
+        return ChooseOptionUntilAsync(npc, _ => Task.FromResult(done()), settle, option, cancellationToken);
+    }
+
+    /// <summary>
+    /// <see cref="ChooseOptionAsync(MonsterId, Func{bool}, double, int, CancellationToken)"/> with a check that waits (Warriv's
+    /// way east: done once she stands in the next act, the closing cinematic skipped while it is looked at), awaited.
+    /// </summary>
+    /// <param name="npc">The NPC whose menu it is.</param>
+    /// <param name="done">True once the option did what it does, awaited.</param>
+    /// <param name="settle">How long, in seconds, the option is given to do it.</param>
+    /// <param name="option">The option's row, 0 the first.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (Stage 64: the check that waits was the SampleBot's synchronous one, which the sync-over-async bridge let it be.)
+    public async Task<bool> ChooseOptionUntilAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        if (await ChooseOptionByKeysUntilAsync(npc, done, settle, option, cancellationToken).ConfigureAwait(false))
             return true;
         // A menu with no Talk row (Act 4's: Halbu's reads Trade/Repair, Cancel; Jamella's Trade, Gamble, Cancel): the row
         // above, by the keys too, before the clicks.
-        if (option > 0 && await ChooseOptionByKeysAsync(npc, done, settle, option - 1, cancellationToken).ConfigureAwait(false))
+        if (option > 0 && await ChooseOptionByKeysUntilAsync(npc, done, settle, option - 1, cancellationToken).ConfigureAwait(false))
             return true;
 
         // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
@@ -97,9 +114,9 @@ public sealed partial class NpcDialog
             _legacy.Aim(_player().Position, who.Position, height);
             _input.LeftClick();
             var deadline = Now().AddSeconds(settle);
-            while (Now() < deadline && !done())
+            while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
-            if (done())
+            if (await done(cancellationToken).ConfigureAwait(false))
             {
                 if (!_heights.TryGetTradeHeight(npc, out var before) || before != height)
                     _heights.SetTradeHeight(npc, height);
@@ -125,8 +142,21 @@ public sealed partial class NpcDialog
     /// <param name="settle">How long, in seconds, the option is given to do it.</param>
     /// <param name="option">The option's row, 0 the first.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option,
+    public Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        return ChooseOptionByKeysUntilAsync(npc, _ => Task.FromResult(done()), settle, option, cancellationToken);
+    }
+
+    /// <summary><see cref="ChooseOptionByKeysAsync(MonsterId, Func{bool}, double, int, CancellationToken)"/> with a check that waits, awaited.</summary>
+    /// <param name="npc">The NPC whose menu it is.</param>
+    /// <param name="done">True once the option did what it does, awaited.</param>
+    /// <param name="settle">How long, in seconds, the option is given to do it.</param>
+    /// <param name="option">The option's row, 0 the first.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> ChooseOptionByKeysUntilAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(done);
         for (var attempt = 0; attempt < 2; attempt++)
@@ -156,9 +186,9 @@ public sealed partial class NpcDialog
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             _input.PressKey(VirtualKeys.Return);
             deadline = Now().AddSeconds(settle);
-            while (Now() < deadline && !done())
+            while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
-            if (done())
+            if (await done(cancellationToken).ConfigureAwait(false))
                 return true;
             await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);

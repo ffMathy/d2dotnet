@@ -22,7 +22,7 @@ public sealed class Act4QuestsTests
     private static readonly Point Star = new(1500, 1500);
 
     [Fact]
-    public void Izual_is_found_where_the_plains_place_him_and_Tyrael_told()
+    public async Task Izual_is_found_where_the_plains_place_him_and_Tyrael_told()
     {
         var (bot, services, log) = World();
         bot.MonsterPresets[MonsterId.Izual] = new Point(1300, 1200);
@@ -32,7 +32,7 @@ public sealed class Act4QuestsTests
 
         Assert.Equal(1, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Tyrael2], quest.RewardGivers);
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -44,7 +44,7 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void Hell_s_Forge_gets_the_soulstone_from_Cain_the_hammer_from_Hephasto_and_strikes_it_with_the_hammer_in_hand()
+    public async Task Hell_s_Forge_gets_the_soulstone_from_Cain_the_hammer_from_Hephasto_and_strikes_it_with_the_hammer_in_hand()
     {
         var (bot, services, log) = World();
         ForgeWorld(bot);
@@ -58,7 +58,7 @@ public sealed class Act4QuestsTests
         Assert.Equal(QuestId.Act4HellForge, quest.Quest);
         Assert.Equal([MonsterId.DeckardCain4], quest.RewardGivers);
         Assert.False(quest.IsDone(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -80,13 +80,13 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void Hell_s_Forge_with_the_soulstone_carried_goes_straight_to_the_forge()
+    public async Task Hell_s_Forge_with_the_soulstone_carried_goes_straight_to_the_forge()
     {
         var (bot, services, log) = World();
         ForgeWorld(bot);
         bot.Carry(ItemId.MephistosSoulstone);
 
-        new HellsForge(services).Run(Context);
+        await new HellsForge(services).RunAsync(Context);
 
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TalkTo", StringComparison.Ordinal));
         Assert.Equal("TravelTo RiverOfFlame", bot.Calls[2]);
@@ -94,29 +94,29 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void Cain_giving_no_soulstone_and_a_river_with_no_forge_are_stuck()
+    public async Task Cain_giving_no_soulstone_and_a_river_with_no_forge_are_stuck()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.HellForge] = Forge;
 
         Assert.Equal("Cain gave no Mephisto's Soulstone.",
-            Assert.Throws<NavigationStuckException>(() => new HellsForge(services).Run(Context)).Message);
+            (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context))).Message);
         Assert.Equal("TalkTo DeckardCain4 6", bot.Calls[^1]);
 
         var (none, noneServices, _) = World();
         none.Carry(ItemId.MephistosSoulstone);
         Assert.Equal("The River of Flame has no Hellforge.",
-            Assert.Throws<NavigationStuckException>(() => new HellsForge(noneServices).Run(Context)).Message);
+            (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(noneServices).RunAsync(Context))).Message);
     }
 
     [Fact]
-    public void No_hammer_after_four_rounds_with_Hephasto_is_stuck()
+    public async Task No_hammer_after_four_rounds_with_Hephasto_is_stuck()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.HellForge] = Forge;
         bot.Carry(ItemId.MephistosSoulstone);
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new HellsForge(services).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context));
 
         Assert.Equal("No Hellforge Hammer after Hephasto.", stuck.Message);
         Assert.Equal(4, bot.Calls.Count(c => c == "FightBoss Hephasto"));
@@ -124,13 +124,13 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void A_forge_that_does_not_take_the_strike_is_stuck_with_her_weapon_worn_again()
+    public async Task A_forge_that_does_not_take_the_strike_is_stuck_with_her_weapon_worn_again()
     {
         var (bot, services, _) = World();
         ForgeWorld(bot, smashes: false);
         bot.Carry(ItemId.MephistosSoulstone);
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new HellsForge(services).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context));
 
         Assert.Equal("The Hellforge did not take the strike.", stuck.Message);
         // (The stone set, then four strikes.)
@@ -142,7 +142,7 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void The_seals_are_opened_nearest_first_their_bosses_fought_then_Diablo_at_the_star()
+    public async Task The_seals_are_opened_nearest_first_their_bosses_fought_then_Diablo_at_the_star()
     {
         var (bot, services, log) = World();
         SealsWorld(bot);
@@ -150,7 +150,7 @@ public sealed class Act4QuestsTests
         var quest = new TerrorsEnd(services, new DiabloSealsTactic(services, bot));
 
         Assert.Equal(QuestId.Act4TerrorsEnd, quest.Quest);
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -171,7 +171,7 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void A_seal_boss_not_met_at_its_seal_is_hunted_round_the_seals_and_Diablo_waited_for_again()
+    public async Task A_seal_boss_not_met_at_its_seal_is_hunted_round_the_seals_and_Diablo_waited_for_again()
     {
         var (bot, services, log) = World();
         SealsWorld(bot);
@@ -182,7 +182,7 @@ public sealed class Act4QuestsTests
             : new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
         var tactic = new DiabloSealsTactic(services, bot);
 
-        Assert.True(tactic.Fight(TerrorsEnd.Diablo(bot.Player())));
+        Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
         Assert.Contains("Diablo did not come: hunting the seal bosses still alive round the seals.", log.Lines);
         Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
@@ -193,13 +193,13 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void Diablo_not_coming_after_two_hunts_is_stuck()
+    public async Task Diablo_not_coming_after_two_hunts_is_stuck()
     {
         var (bot, services, _) = World();
         SealsWorld(bot);
         var tactic = new DiabloSealsTactic(services, bot);
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => tactic.Fight(TerrorsEnd.Diablo(bot.Player())));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
         Assert.Equal("Diablo did not come (a seal boss still alive?).", stuck.Message);
         Assert.Equal(3, bot.Calls.Count(c => c == "TopUpMana 70"));
@@ -207,11 +207,11 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
-    public void A_sanctuary_with_no_seals_is_stuck()
+    public async Task A_sanctuary_with_no_seals_is_stuck()
     {
         var (bot, services, _) = World();
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new TerrorsEnd(services, new DiabloSealsTactic(services, bot)).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TerrorsEnd(services, new DiabloSealsTactic(services, bot)).RunAsync(Context));
 
         Assert.Equal("The Chaos Sanctuary places no seals.", stuck.Message);
         Assert.Equal(["TravelTo ChaosSanctuary"], bot.Calls);

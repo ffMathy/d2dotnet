@@ -103,6 +103,8 @@ internal sealed class FakeNavigation : ILegacyNavigation
     /// <summary>What a click on a unit does; true (it was under the cursor) by default (stage 33's interaction tests).</summary>
     public Func<UnitId, bool> OnClick { get; set; } = _ => true;
 
+    public Task<bool> ClickUnitAsync(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback, CancellationToken cancellationToken = default) => Task.FromResult(ClickUnit(key, type, id, position, dataPoint, fallback));
+
     public bool ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback)
     {
         Calls.Add($"click {key} {id.Value} at {position.X},{position.Y}");
@@ -116,6 +118,12 @@ internal sealed class FakeNavigation : ILegacyNavigation
     }
 
     public void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Calls.Add($"interact {id.Value} aim {aim.X},{aim.Y}");
+
+    public Task ClearAroundAsync(CancellationToken cancellationToken = default)
+    {
+        ClearAround();
+        return Task.CompletedTask;
+    }
 
     public void ClearAround() => Calls.Add("clear around");
 

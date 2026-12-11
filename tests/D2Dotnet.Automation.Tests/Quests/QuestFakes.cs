@@ -116,6 +116,12 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
 
     public QuestStatus QuestState(QuestId quest) => Game.Snapshot.Quests.GetValueOrDefault(quest);
 
+    public Task TravelToAsync(AreaId area, CancellationToken cancellationToken = default)
+    {
+        TravelTo(area);
+        return Task.CompletedTask;
+    }
+
     public void TravelTo(AreaId area)
     {
         Calls.Add($"TravelTo {area}");
@@ -126,10 +132,22 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
 
     public Point? PresetMonster(MonsterId monster) => MonsterPresets.TryGetValue(monster, out var at) ? at : null;
 
+    public Task WalkToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        WalkTo(target, arriveWithin, until);
+        return Task.CompletedTask;
+    }
+
     public void WalkTo(Point target, int arriveWithin, Func<bool>? until = null)
     {
         Calls.Add($"WalkTo ({target.X}, {target.Y}) within {arriveWithin}");
         Put("MainPlayer", Her with { Position = target });
+    }
+
+    public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        GoTo(target, arriveWithin, until);
+        return Task.CompletedTask;
     }
 
     public void GoTo(Point target, int arriveWithin, Func<bool>? until = null)
@@ -139,10 +157,22 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
         OnGoTo?.Invoke();
     }
 
+    public Task ExploreLevelAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        ExploreLevel(until);
+        return Task.CompletedTask;
+    }
+
     public void ExploreLevel(Func<bool>? until = null)
     {
         Calls.Add("ExploreLevel");
         OnExplore?.Invoke();
+    }
+
+    public Task FightNearbyAsync(int range, CancellationToken cancellationToken = default)
+    {
+        FightNearby(range);
+        return Task.CompletedTask;
     }
 
     public void FightNearby(int range)
@@ -150,6 +180,8 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
         Calls.Add($"FightNearby {range}");
         OnFight?.Invoke(range);
     }
+
+    public Task<bool> FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) => Task.FromResult(FightBoss(isBoss, name));
 
     public bool FightBoss(Func<Monster, bool> isBoss, string name)
     {
@@ -159,6 +191,8 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
         Put("Monsters", ReadMonsters().Where(m => !isBoss(m)).ToList());
         return true;
     }
+
+    public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, CancellationToken cancellationToken = default) => Task.FromResult(UseObject(objectClass, until));
 
     public bool UseObject(ObjectId objectClass, Func<bool>? until = null)
     {
@@ -170,6 +204,12 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
         Put("Objects", ReadObjects().Select(o => o.Class == objectClass ? o with { Mode = 2 } : o).ToList());
         OnUse?.Invoke(objectClass);
         return until?.Invoke() ?? true;
+    }
+
+    public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default)
+    {
+        PickUpNearby(range);
+        return Task.CompletedTask;
     }
 
     public void PickUpNearby(int range)
@@ -184,6 +224,8 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
 
     public void KeepQuestItem(ItemId item) => Calls.Add($"KeepQuestItem {item}");
 
+    public Task<bool> TalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken = default) => Task.FromResult(TalkTo(npc, speech));
+
     public bool TalkTo(MonsterId npc, int speech)
     {
         Calls.Add($"TalkTo {npc} {speech}");
@@ -191,13 +233,27 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
         return true;
     }
 
+    public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Task.FromResult(WaitForArea(area, seconds));
+
     public bool WaitForArea(AreaId area, int seconds)
     {
         Calls.Add($"WaitForArea {area} {seconds}");
         return Her.Area == area;
     }
 
+    public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default)
+    {
+        ActivateWaypointHere();
+        return Task.CompletedTask;
+    }
+
     public void ActivateWaypointHere() => Calls.Add("ActivateWaypointHere");
+
+    public Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken = default)
+    {
+        Transmute(inputs, output);
+        return Task.CompletedTask;
+    }
 
     public void Transmute(IReadOnlyList<ItemId> inputs, ItemId output)
     {
@@ -210,6 +266,8 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
 
     public void Proof(string moment) => Calls.Add($"Proof {moment}");
 
+    public Task<UnitId?> WearInHandAsync(ItemId item, CancellationToken cancellationToken = default) => Task.FromResult(WearInHand(item));
+
     public UnitId? WearInHand(ItemId item)
     {
         Calls.Add($"WearInHand {item}");
@@ -220,6 +278,12 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
         SetItems(items.Select(i => i.Class == item ? i with { Location = ItemLocation.Equipped }
             : i == old ? i with { Location = ItemLocation.Inventory } : i).ToList());
         return old?.Id;
+    }
+
+    public Task WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken = default)
+    {
+        WearOldWeapon(instead, old);
+        return Task.CompletedTask;
     }
 
     public void WearOldWeapon(ItemId instead, UnitId? old)
@@ -305,16 +369,30 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public IReadOnlyList<(int ClassId, Point Position)> NpcPresets() => Npcs;
 
+    public Task WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        WalkWithoutFighting(target, arriveWithin, until);
+        return Task.CompletedTask;
+    }
+
     public void WalkWithoutFighting(Point target, int arriveWithin, Func<bool>? until = null)
     {
         Calls.Add($"WalkWithoutFighting ({target.X}, {target.Y}) within {arriveWithin}");
         OnWalkWithoutFighting?.Invoke();
     }
 
+    public Task<bool> UseObjectUnitAsync(ObjectId objectClass, UnitId only, Func<bool>? until = null, CancellationToken cancellationToken = default) => Task.FromResult(UseObjectUnit(objectClass, only, until));
+
     public bool UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until = null)
     {
         Calls.Add($"UseObjectUnit {objectClass} {only}");
         return until?.Invoke() ?? true;
+    }
+
+    public Task NewGameAsync(CancellationToken cancellationToken = default)
+    {
+        NewGame();
+        return Task.CompletedTask;
     }
 
     public void NewGame()
@@ -325,13 +403,29 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public bool HasBeenInAct(ActId act) => ActsBeen.Contains(act);
 
+    public Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Task.FromResult(WaitThroughCinematic(area, seconds));
+
     public bool WaitThroughCinematic(AreaId area, int seconds)
     {
         Calls.Add($"WaitThroughCinematic {area} {seconds}");
         return ReadPlayer()?.Area == area;
     }
 
+    public Task SkipArrivalAsync(CancellationToken cancellationToken = default)
+    {
+        SkipArrival();
+        return Task.CompletedTask;
+    }
+
     public void SkipArrival() => Calls.Add("SkipArrival");
+
+    // (Stage 64: the seam's check is awaited, TravelEast's waiting through the closing cinematic.)
+    public async Task<bool> ChooseOptionAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"ChooseOption {npc} {option} settle {settle}");
+        OnChoose?.Invoke(npc, option);
+        return await done(cancellationToken);
+    }
 
     public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option)
     {
@@ -339,6 +433,8 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         OnChoose?.Invoke(npc, option);
         return done();
     }
+
+    public Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) => Task.FromResult(ChooseOptionByKeys(npc, done, settle, option));
 
     public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option)
     {
@@ -360,6 +456,12 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         OnKey?.Invoke(virtualKey);
     }
 
+    public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+    {
+        CloseDialog();
+        return Task.CompletedTask;
+    }
+
     public void CloseDialog() => Calls.Add("CloseDialog");
 
     public void Failure(string message) => Calls.Add($"Failure {message}");
@@ -370,6 +472,8 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public bool HasWaypoint(MainPlayer player, AreaId area) => Have.Contains(area);
 
+    public Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) => Task.FromResult(ActivateWaypoint(force));
+
     public bool ActivateWaypoint(bool force)
     {
         Calls.Add("ActivateWaypoint");
@@ -378,6 +482,8 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         Have.Add(here);
         return true;
     }
+
+    public Task<bool> AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken = default) => Task.FromResult(Anvil(quest, giver, what, fits));
 
     public bool Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits)
     {
@@ -412,17 +518,27 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public bool LevelPlaces(AreaId area, ObjectId objectClass) => Placed.TryGetValue(area, out var placed) && placed == objectClass;
 
+    public Task FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken = default)
+    {
+        Fight(monster, seconds);
+        return Task.CompletedTask;
+    }
+
     public void Fight(UnitId monster, int seconds)
     {
         Calls.Add($"Fight {monster} {seconds}");
         Put("Monsters", ReadMonsters().Where(m => m.Id != monster).ToList());
     }
 
+    public Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenPortalHere());
+
     public bool OpenPortalHere()
     {
         Calls.Add("OpenPortalHere");
         return true;
     }
+
+    public Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default) => Task.FromResult(ReturnThroughPortal(area));
 
     public bool ReturnThroughPortal(AreaId area)
     {
@@ -433,6 +549,12 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         return true;
     }
 
+    public Task OpenInventoryAsync(CancellationToken cancellationToken = default)
+    {
+        OpenInventory();
+        return Task.CompletedTask;
+    }
+
     public void OpenInventory() => Calls.Add("OpenInventory");
 
     public void ClosePanels()
@@ -441,9 +563,21 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         ImbueOpen = false;
     }
 
+    public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+    {
+        ClearCursor();
+        return Task.CompletedTask;
+    }
+
     public void ClearCursor() => Calls.Add("ClearCursor");
 
     public bool ImbuePanelOpen() => ImbueOpen;
+
+    public Task ImbuePickUpAsync(Item item, string why, CancellationToken cancellationToken = default)
+    {
+        ImbuePickUp(item, why);
+        return Task.CompletedTask;
+    }
 
     public void ImbuePickUp(Item item, string why)
     {
@@ -452,12 +586,24 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         SetItems(Items.Select(i => i.Id == item.Id ? i with { Location = ItemLocation.Cursor } : i).ToList());
     }
 
+    public Task ImbueDropAsync(string why, CancellationToken cancellationToken = default)
+    {
+        ImbueDrop(why);
+        return Task.CompletedTask;
+    }
+
     public void ImbueDrop(string why)
     {
         Calls.Add($"ImbueDrop {why}");
         // (Into the orifice's slot: no longer hers.)
         if (OnCursor is { } held)
             SetItems(Items.Where(i => i.Id != held.Id).ToList());
+    }
+
+    public Task ImbueAcceptAsync(string why, CancellationToken cancellationToken = default)
+    {
+        ImbueAccept(why);
+        return Task.CompletedTask;
     }
 
     public void ImbueAccept(string why)
@@ -473,6 +619,8 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     /// <summary>What a right click on an item of the inventory does (the Potion of Life drunk: gone).</summary>
     public Action<Item>? OnRightClick { get; set; }
+
+    public Task<bool> TopUpManaAsync(int percent, CancellationToken cancellationToken = default) => Task.FromResult(TopUpMana(percent));
 
     public bool TopUpMana(int percent)
     {
@@ -509,6 +657,12 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass) => Placements.GetValueOrDefault((area, objectClass), []);
 
+    public Task FightNearbyAsync(int range, Func<Monster, bool> worth, CancellationToken cancellationToken = default)
+    {
+        FightNearby(range, worth);
+        return Task.CompletedTask;
+    }
+
     public void FightNearby(int range, Func<Monster, bool> worth)
     {
         Calls.Add($"FightNearbyWorth {range}");
@@ -526,13 +680,23 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public bool IsInCharacterSelection() => AtCharacterSelection;
 
+    public Task SkipEndCinematicAsync(TimeSpan limit, CancellationToken cancellationToken = default)
+    {
+        SkipEndCinematic(limit);
+        return Task.CompletedTask;
+    }
+
     public void SkipEndCinematic(TimeSpan limit) => Calls.Add($"SkipEndCinematic {limit.TotalMinutes}");
+
+    public Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default) => Task.FromResult(StartFromCharacterSelection(difficulty));
 
     public bool StartFromCharacterSelection(Difficulty difficulty)
     {
         Calls.Add($"StartFromCharacterSelection {difficulty}");
         return BeginGame(difficulty);
     }
+
+    public Task<bool> NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken = default) => Task.FromResult(NewGameOn(difficulty));
 
     public bool NewGameOn(Difficulty difficulty)
     {

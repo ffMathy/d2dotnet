@@ -43,23 +43,23 @@ public interface ILegacyLevelling
     bool IsAvoided(AreaId area);
 
     /// <summary>Travels to <paramref name="area"/>, fighting on the way when <paramref name="fight"/>.</summary>
-    void TravelTo(AreaId area, bool fight);
+    Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default);
 
     /// <summary>Into Tristram, through the Cairn Stones' portal (not on foot).</summary>
-    void EnterTristram();
+    Task EnterTristramAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Explores the level she is in, until <paramref name="until"/> holds or it is all seen.</summary>
-    void ExploreLevel(Func<bool>? until);
+    Task ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken = default);
 
     /// <summary>To town by portal for <paramref name="reason"/>.</summary>
-    void Retreat(string reason);
+    Task RetreatAsync(string reason, CancellationToken cancellationToken = default);
 
     /// <summary>The portal she left by forgotten (it leads back to the danger).</summary>
     void ForgetPortal();
 
     /// <summary>Out of the game and into a new one (its monsters back).</summary>
-    void NewGame();
+    Task NewGameAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Her stat and skill points spent.</summary>
-    void SpendPoints();
+    Task SpendPointsAsync(CancellationToken cancellationToken = default);
 }

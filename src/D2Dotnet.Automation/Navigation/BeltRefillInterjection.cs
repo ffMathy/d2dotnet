@@ -40,18 +40,12 @@ public sealed class BeltRefillInterjection : IInterjection
     }
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; the errand waits on nothing of its own, and is done when it returns.)</remarks>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
-    {
-        Run(context);
-        return Task.CompletedTask;
-    }
-
-    private void Run(InterjectionContext context)
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; stage 64: the refill, which opens the inventory, awaited.)</remarks>
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         _reporter.Step = $"{context.Session.Words} (refilling the belt)";
         using (new SlowTimer(_time, _logger, "refilling the belt on the way"))
-            _legacy.RefillBeltWhenQuiet();
+            await _legacy.RefillBeltWhenQuietAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

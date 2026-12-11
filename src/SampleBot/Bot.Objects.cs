@@ -28,22 +28,22 @@ internal sealed partial class Bot
     /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
     /// could not be clicked.
     /// </summary>
-    // (Stage 63: the ObjectInteractor's and NpcInteractor's members are asynchronous; the bot's own callers wait for them
-    // here until their stages.)
-    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null) => SyncBridge.Run(() => Objects.UseObjectAsync(objectClass, until, only));
+    // (Stage 63: the ObjectInteractor's and NpcInteractor's members are asynchronous; stage 64: the bot's own callers
+    // await them.)
+    public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default) => Objects.UseObjectAsync(objectClass, until, only, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Walks up to the NPC and talks to them: opens their dialog, lets any quest speech run for up to
     /// <paramref name="speech"/> seconds, and closes it with Esc. False when the NPC is not in sight or the dialog did
     /// not open.
     /// </summary>
-    public bool TalkTo(MonsterId npc, int speech = 2) => SyncBridge.Run(() => Npcs.TalkToAsync(npc, speech));
+    public Task<bool> TalkToAsync(MonsterId npc, int speech = 2, CancellationToken cancellationToken = default) => Npcs.TalkToAsync(npc, speech, cancellationToken: cancellationToken);
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    public bool OpenDialog(MonsterId npc, bool speechIsEnough = false) => SyncBridge.Run(() => Npcs.OpenDialogAsync(npc, speechIsEnough));
+    public Task<bool> OpenDialogAsync(MonsterId npc, bool speechIsEnough = false, CancellationToken cancellationToken = default) => Npcs.OpenDialogAsync(npc, speechIsEnough, cancellationToken: cancellationToken);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    public void CloseDialog() => SyncBridge.Run(() => Npcs.CloseDialogAsync());
+    public Task CloseDialogAsync(CancellationToken cancellationToken = default) => Npcs.CloseDialogAsync(cancellationToken: cancellationToken);
 
     // ---- Chests and shrines ----
 
@@ -52,5 +52,5 @@ internal sealed partial class Bot
     /// <see cref="ShrineReach"/> that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
     /// shrines alone). What a chest drops is picked up after.
     /// </summary>
-    public void UseNearbyObjects(bool shrinesOnly = false) => SyncBridge.Run(() => Shrines.UseNearbyObjectsAsync(shrinesOnly));
+    public Task UseNearbyObjectsAsync(bool shrinesOnly = false, CancellationToken cancellationToken = default) => Shrines.UseNearbyObjectsAsync(shrinesOnly, cancellationToken: cancellationToken);
 }

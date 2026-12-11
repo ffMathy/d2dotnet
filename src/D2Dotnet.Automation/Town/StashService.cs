@@ -135,7 +135,7 @@ public sealed partial class StashService
             if (!await WaitAsync(() => OnCursor() is { } held && (stacked ? held.Class == item.Class : held.Id == item.Id), 2, cancellationToken).ConfigureAwait(false))
             {
                 _legacy.Failure($"Could not pick up the stashed {item.Quality} {item.Class}.");
-                _legacy.ClearCursor();
+                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 all = false;
                 continue;
             }
@@ -152,7 +152,7 @@ public sealed partial class StashService
 
         _legacy.Proof("taken from the stash");
         _legacy.ClosePanels();
-        _legacy.ClearCursor();
+        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return all;
     }
 
@@ -224,7 +224,7 @@ public sealed partial class StashService
             if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
             {
                 _legacy.Failure($"Could not pick up the {item.Quality} {item.Class} to stash it.");
-                _legacy.ClearCursor();
+                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -234,13 +234,13 @@ public sealed partial class StashService
             else
             {
                 _legacy.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
-                _legacy.ClearCursor();
+                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
         _legacy.Proof("stashed");
         _legacy.ClosePanels();
-        _legacy.ClearCursor();
+        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -265,7 +265,7 @@ public sealed partial class StashService
             if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
             {
                 _legacy.Failure($"Could not pick up the {item.Class} to put it on its stash tab.");
-                _legacy.ClearCursor();
+                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -278,7 +278,7 @@ public sealed partial class StashService
                 _legacy.Failure($"The {item.Class} did not go on its stash tab; putting it back.");
                 if (fromStash)
                     await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
-                _legacy.ClearCursor();
+                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 

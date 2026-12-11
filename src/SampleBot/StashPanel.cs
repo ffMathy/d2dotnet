@@ -29,25 +29,25 @@ internal static class StashPanel
     public static int? StackTab(Item item) => D2Dotnet.Automation.Steps.Panels.StashPanel.StackTab(item);
 
     /// <summary>Clicks a stash tab (the stash open).</summary>
-    public static void ShowTab(Bot bot, int tab) => SyncBridge.Run(() => bot.StashUi.ShowTabAsync(tab));
+    public static Task ShowTabAsync(Bot bot, int tab, CancellationToken cancellationToken = default) => bot.StashUi.ShowTabAsync(tab, cancellationToken: cancellationToken);
 
     /// <summary>
     /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for
-    /// each slot), taken into the inventory for <see cref="TownChores.WearUpgrades"/> and the mercenary's gear.
+    /// each slot), taken into the inventory for <see cref="TownChores.WearUpgradesAsync"/> and the mercenary's gear.
     /// </summary>
-    public static void TakeUpgrades(Bot bot) => SyncBridge.Run(() => bot.Stash.TakeUpgradesAsync());
+    public static Task TakeUpgradesAsync(Bot bot, CancellationToken cancellationToken = default) => bot.Stash.TakeUpgradesAsync(cancellationToken: cancellationToken);
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
-    public static bool Take(Bot bot, IReadOnlyList<Item> wanted, string why) => SyncBridge.Run(() => bot.Stash.TakeAsync(wanted, why));
+    public static Task<bool> TakeAsync(Bot bot, IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default) => bot.Stash.TakeAsync(wanted, why, cancellationToken: cancellationToken);
 
     /// <summary>
     /// The carried unique and set items of no use now (not worn by her or the mercenary, not a charm, which works
     /// carried) put in the stash instead of being sold or dropped.
     /// </summary>
-    public static void StoreTreasures(Bot bot) => SyncBridge.Run(() => bot.Stash.StoreTreasuresAsync());
+    public static Task StoreTreasuresAsync(Bot bot, CancellationToken cancellationToken = default) => bot.Stash.StoreTreasuresAsync(cancellationToken: cancellationToken);
 
     // The stash opened on its personal tab, the inventory beside it.
-    internal static bool Open(Bot bot) => SyncBridge.Run(() => bot.Stash.OpenAsync());
+    internal static Task<bool> OpenAsync(Bot bot, CancellationToken cancellationToken = default) => bot.Stash.OpenAsync(cancellationToken: cancellationToken);
 
     /// <summary>The top-left cell of the first free place in the personal tab for an item of the size, or null.</summary>
     public static (int X, int Y)? FreePlace(IReadOnlyList<Item> stashed, int width, int height) =>

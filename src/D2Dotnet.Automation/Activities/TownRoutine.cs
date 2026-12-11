@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Activities;
 // runs its follow-ups; the visit ends, whatever happened, with the seam's EndVisit (the old finally: the dialog, the
 // panels and the cursor). What happens only in town (the full and quick visits; the selling one wherever she is) and the
 // full visit in place of the quick one with her corpse in town are TownChores.Run's first two checks, as they were.
-// Departure, and why: synchronous (Run, not RunAsync), like the tasks it runs.
+// Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited.
 
 /// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
 public sealed class TownRoutine
@@ -45,7 +45,7 @@ public sealed class TownRoutine
     /// </summary>
     /// <returns>The visit, with the steps as they went.</returns>
     /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
-    public TownContext Run(TownVisitProfile profile)
+    public async Task<TownContext> RunAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
         if (profile.InTownOnly && !_town.InTown)
@@ -59,11 +59,11 @@ public sealed class TownRoutine
         var context = new TownContext(profile, State);
         try
         {
-            RunSteps(profile.Steps, context, 0);
+            await RunStepsAsync(profile.Steps, context, 0, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            _town.EndVisit();
+            await _town.EndVisitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return context;
@@ -72,7 +72,7 @@ public sealed class TownRoutine
     private IEnumerable<string> Missing(IEnumerable<TownStep> steps) =>
         steps.SelectMany(s => Missing(s.IfChanged).Prepend(s.Task)).Where(t => !_tasks.ContainsKey(t));
 
-    private void RunSteps(IReadOnlyList<TownStep> steps, TownContext context, int depth)
+    private async Task RunStepsAsync(IReadOnlyList<TownStep> steps, TownContext context, int depth, CancellationToken cancellationToken)
     {
         foreach (var step in steps)
         {
@@ -85,10 +85,10 @@ public sealed class TownRoutine
                     continue;
                 }
 
-                var result = task.Run(context);
+                var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)
-                    RunSteps(step.IfChanged, context, depth + 1);
+                    await RunStepsAsync(step.IfChanged, context, depth + 1, cancellationToken).ConfigureAwait(false);
             }
         }
     }

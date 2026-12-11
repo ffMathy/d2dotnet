@@ -18,7 +18,7 @@ internal sealed class FetchQuestItem(QuestId id, ItemId item) : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 
     // The fetch made anew round the bot asking (it keeps nothing of its own), by the item it fetches.
     private D2Dotnet.Automation.Quests.FetchQuest RunOf(Bot bot) => item switch
@@ -41,7 +41,7 @@ internal sealed class TransmuteStaffQuest : IQuest
 
     public bool IsDone(Bot bot) => new D2Dotnet.Automation.Quests.Act2.HoradricStaff(bot.QuestServices).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => new D2Dotnet.Automation.Quests.Act2.HoradricStaff(bot.QuestServices).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new D2Dotnet.Automation.Quests.Act2.HoradricStaff(bot.QuestServices).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>The Arcane Sanctuary and the Summoner: see the library's <see cref="D2Dotnet.Automation.Quests.Act2.TheSummoner"/>.</summary>
@@ -57,7 +57,7 @@ internal sealed class SummonerQuest : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>The Seven Tombs: see the library's <see cref="D2Dotnet.Automation.Quests.Act2.SevenTombs"/>.</summary>
@@ -73,7 +73,7 @@ internal sealed class SevenTombsQuest : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>What the Act 2 quests share.</summary>

@@ -40,22 +40,22 @@ public interface ILegacyFarming
     CountessRunewordPlan? CountessTarget(Difficulty difficulty, double minGain);
 
     /// <summary>Travels to <paramref name="area"/>, fighting on the way when <paramref name="fight"/>.</summary>
-    void TravelTo(AreaId area, bool fight);
+    Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default);
 
     /// <summary>Explores the level she is in, until <paramref name="until"/> holds or it is all seen.</summary>
-    void ExploreLevel(Func<bool>? until);
+    Task ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken = default);
 
     /// <summary>Picks up what is worth it within <paramref name="range"/>.</summary>
-    void PickUpNearby(int range);
+    Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default);
 
     /// <summary>Fights the monster <paramref name="isBoss"/> picks until it is dead; false when it is not found.</summary>
-    bool FightBoss(Func<Monster, bool> isBoss, string name);
+    Task<bool> FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default);
 
     /// <summary>The full town visit (the loot sold, repairs, potions).</summary>
-    void VisitTown();
+    Task VisitTownAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Out of the game and into a new one (its monsters back).</summary>
-    void NewGame();
+    Task NewGameAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gold farming's way on (<paramref name="on"/>) or back to the usual one: no potions bought or drunk, chests within

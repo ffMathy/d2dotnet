@@ -271,6 +271,12 @@ public sealed class GoalsTests
 
         public IReadOnlyList<MonsterId> RewardGivers => [];
 
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
+
         public void Run(ActivityContext context)
         {
             Runs++;

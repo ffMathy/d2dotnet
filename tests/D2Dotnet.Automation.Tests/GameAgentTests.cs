@@ -178,6 +178,12 @@ public sealed class GameAgentTests
     {
         public List<string> Calls { get; } = [];
 
+        public Task VisitTownAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
+        {
+            VisitTown(profile);
+            return Task.CompletedTask;
+        }
+
         public void VisitTown(TownVisitProfile profile) => Calls.Add("visit");
 
         public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
@@ -205,7 +211,19 @@ public sealed class GameAgentTests
         {
         }
 
+        public Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default)
+        {
+            Prepare(activity, choresDone);
+            return Task.CompletedTask;
+        }
+
         public void Prepare(IActivity activity, bool choresDone) => Log.Add($"prepare {activity.Title}");
+
+        public Task LevelUpAsync(int level, CancellationToken cancellationToken = default)
+        {
+            LevelUp(level);
+            return Task.CompletedTask;
+        }
 
         public void LevelUp(int level) => Log.Add($"level up to {level}");
 
@@ -213,9 +231,27 @@ public sealed class GameAgentTests
 
         public void Completed(IActivity activity) => Log.Add($"done {activity.Title}");
 
+        public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            ExitAndRetry(reason);
+            return Task.CompletedTask;
+        }
+
         public void ExitAndRetry(string reason) => Log.Add($"exit: {reason}");
 
+        public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            Retreat(reason);
+            return Task.CompletedTask;
+        }
+
         public void Retreat(string reason) => Log.Add($"retreat: {reason}");
+
+        public Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default)
+        {
+            Respawn(death);
+            return Task.CompletedTask;
+        }
 
         public void Respawn(CharacterDiedException death) => Log.Add($"respawn: {death.Message}");
 

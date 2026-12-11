@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Migration;
 public interface ILegacyAgent
 {
     /// <summary>To town when she is out, healed, then the town visit of <paramref name="profile"/>.</summary>
-    void VisitTown(TownVisitProfile profile);
+    Task VisitTownAsync(TownVisitProfile profile, CancellationToken cancellationToken = default);
 
     /// <summary>To town by town portal (cast, or one standing); true once in town.</summary>
     /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>

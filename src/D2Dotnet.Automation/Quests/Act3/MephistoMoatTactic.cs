@@ -72,25 +72,18 @@ public sealed class MephistoMoatTactic : IBossTactic
         return _mobilities.Any(m => m.Kind == MobilityKind.Blink && m.CanCrossHiddenWalls && m.Has(me));
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
-    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
-    /// </remarks>
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
-
     /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
-    public bool Fight(BossContext context)
+    public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return FightAtTheMoat(context) == MoatOutcome.Fought && !_services.Bot.ReadMonsters().Any(context.IsBoss);
+        return await FightAtTheMoatAsync(context, cancellationToken).ConfigureAwait(false) == MoatOutcome.Fought && !_services.Bot.ReadMonsters().Any(context.IsBoss);
     }
 
     /// <summary>
     /// In his level: lured to the moat's far side and fought from there; <see cref="MoatOutcome.NotLured"/> when he would
     /// not follow in five rounds.
     /// </summary>
-    public MoatOutcome FightAtTheMoat(BossContext context)
+    public async Task<MoatOutcome> FightAtTheMoatAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var bot = _services.Bot;
@@ -107,42 +100,42 @@ public sealed class MephistoMoatTactic : IBossTactic
         else
         {
             // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
-            bot.WalkTo(ShortOfHim, arriveWithin: 25, until: Near);
-            _acts.TopUpMana(80);
+            await bot.WalkToAsync(ShortOfHim, arriveWithin: 25, until: Near, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _acts.TopUpManaAsync(80, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!Near())
-                bot.WalkTo(ShortOfHim, arriveWithin: 4, until: Near);
+                await bot.WalkToAsync(ShortOfHim, arriveWithin: 4, until: Near, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         for (var round = 0; round < 5 && !lured; round++)
         {
             if (round > 0)
-                _acts.TopUpMana(70);
-            MoveTo(Bait);
-            clock.Sleep(TimeSpan.FromMilliseconds(350), "MephistoQuest.Run");
+                await _acts.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await MoveToAsync(Bait, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await clock.DelayAsync(TimeSpan.FromMilliseconds(350), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             for (var wait = 0; wait < 20 && Mephisto() is null; wait++)
-                clock.Sleep(TimeSpan.FromMilliseconds(250), "MephistoQuest.Run");
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(250), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (Mephisto() is null)
                 throw new NavigationStuckException("Mephisto is not in sight from the moat.");
             foreach (var (spot, pause) in Round)
             {
-                MoveTo(spot);
+                await MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (spot != Stand)
                 {
-                    clock.Sleep(TimeSpan.FromMilliseconds(pause), "MephistoQuest.Run");
+                    await clock.DelayAsync(TimeSpan.FromMilliseconds(pause), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
                 // The way out cast while he is still coming round (not after, under his lightning), then he is waited
                 // for only until he is in reach.
                 var until = clock.Time.GetUtcNow().AddMilliseconds(pause);
-                if (_acts.OpenPortalHere())
+                if (await _acts.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
                     Log("A town portal standing at the moat.");
                 while (clock.Time.GetUtcNow() < until && !(Mephisto() is { } m && bot.Player().Position.DistanceTo(m.Position) <= 27))
-                    clock.Sleep(TimeSpan.FromMilliseconds(100), "MephistoQuest.Run");
+                    await clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            bot.FightNearby(10);
-            MoveTo(Stand);
+            await bot.FightNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await MoveToAsync(Stand, cancellationToken: cancellationToken).ConfigureAwait(false);
             lured = Mephisto() is { } him && bot.Player().Position.DistanceTo(him.Position) <= 27;
             Log(lured ? $"Mephisto lured to the moat (at {Mephisto()!.Position})." : $"Mephisto not lured (round {round + 1}).");
         }
@@ -151,13 +144,13 @@ public sealed class MephistoMoatTactic : IBossTactic
             return MoatOutcome.NotLured;
 
         bot.Proof("Mephisto at the moat");
-        if (_acts.OpenPortalHere())
+        if (await _acts.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             Log("A town portal standing for the fight with Mephisto.");
         for (var fight = 0; fight < 10 && Mephisto() is { } him && !(him.LifePercent == 0 && bot.Player().Position.DistanceTo(him.Position) <= 30); fight++)
         {
             if (bot.Player().Position.DistanceTo(Stand) > 3)
-                MoveTo(Stand);
-            _acts.Fight(him.Id, seconds: 60);
+                await MoveToAsync(Stand, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _acts.FightAsync(him.Id, seconds: 60, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (Mephisto() is null)
@@ -174,5 +167,5 @@ public sealed class MephistoMoatTactic : IBossTactic
     // A teleport there (across the water when need be), else a walk.
     // (Stage 29 of docs/architecture.md: the one IMovement.MoveTo, which is this: already within 3 nothing, a teleport
     // there, else a walk along the paths to within 2, nothing fought.)
-    private void MoveTo(Point spot) => SyncBridge.Run(() => _movement.MoveToAsync(spot));
+    private Task<bool> MoveToAsync(Point spot, CancellationToken cancellationToken) => _movement.MoveToAsync(spot, cancellationToken);
 }

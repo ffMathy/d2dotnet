@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests.Act1;
 // its fetch (to the Barracks, walked up to the Malus's stand within 8, fought round within 25, "at the Malus", clicked
 // until the Malus drops, half a second, the pick-up, stopped when it is not carried) is QuestSteps.FetchFrom, which
 // does those steps in that order, with a fight within 15 after the click as every fetch had, and the pick-up within 15
-// (the bot's default reach, which PickUpNearby() was), and its lines ("<quest>: the HoradricMalus from the Malus in
+// (the bot's default reach, which await PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false) was), and its lines ("<quest>: the HoradricMalus from the Malus in
 // Barracks.", "<quest>: got the HoradricMalus."); its stop stays a stop (FailingWith). Charsi is DeliverTo's: to her
 // town (the Rogue Encampment, where bot.Town was the act she stood in) and a talk through 5 seconds of speech.
 
@@ -29,7 +29,7 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var steps = q.Steps.FailingWith(reason => new AutomationStoppedException(reason));
@@ -40,8 +40,8 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
                 .FetchFrom(ObjectId.Malus, ItemId.HoradricMalus); // the Smith guards it
         }
 
-        steps.Say("Taking the Horadric Malus to Charsi.")
+        await steps.Say("Taking the Horadric Malus to Charsi.")
             .DeliverTo(MonsterId.Charsi, speech: 5)
-            .Run();
+            .RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

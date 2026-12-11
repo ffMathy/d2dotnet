@@ -13,6 +13,8 @@ namespace D2Dotnet.Automation.Goals;
 // the reasons go to the reporter. What the loop did round each try that has not moved yet (the first look at the game,
 // the town chores, the levelling, the proofs, the ways out) is the ILegacyGoalRunner seam's; the end of a difficulty
 // (the rewards, Tyrael's portal, the next difficulty) stays with QuestRunner.Run, which calls this once a difficulty.
+// Stage 64: asynchronous (RunAsync): the seam's steps, the activity, the handlers and the come-back awaited in the same
+// order, the token handed to each.
 
 /// <summary>
 /// Runs a goal: asks it for its activities, picks the next through the selector with a reason, runs it, and hands an
@@ -71,7 +73,7 @@ public sealed partial class GoalRunner
 
     // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
     // first (the quest checks read the player).
-    private ActivityChoice? NextAlive(IGoal goal, ActivityContext context)
+    private async Task<ActivityChoice?> NextAliveAsync(IGoal goal, ActivityContext context, CancellationToken cancellationToken)
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -83,7 +85,7 @@ public sealed partial class GoalRunner
             {
                 try
                 {
-                    _legacy.Respawn(death);
+                    await _legacy.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
                 }
                 catch (CharacterDiedException)
                 {
@@ -93,7 +95,7 @@ public sealed partial class GoalRunner
     }
 
     /// <summary>Runs <paramref name="goal"/>'s activities until none is left. A stop (and a fifth error in ten minutes) goes on.</summary>
-    public void Run(IGoal goal, ActivityContext context)
+    public async Task RunAsync(IGoal goal, ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(goal);
         ArgumentNullException.ThrowIfNull(context);
@@ -104,7 +106,7 @@ public sealed partial class GoalRunner
         var state = new GoalRunState();
         // The town chores just run for a quest they put another before (below): not run again for that one.
         var choresDone = false;
-        while (NextAlive(goal, context) is { } choice)
+        while (await NextAliveAsync(goal, context, cancellationToken).ConfigureAwait(false) is { } choice)
         {
             var activity = choice.Activity;
             // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and
@@ -119,7 +121,7 @@ public sealed partial class GoalRunner
 
             try
             {
-                _legacy.Prepare(activity, choresDone);
+                await _legacy.PrepareAsync(activity, choresDone, cancellationToken).ConfigureAwait(false);
                 choresDone = false;
                 // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
                 // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
@@ -135,13 +137,13 @@ public sealed partial class GoalRunner
                 if (_legacy.Level() < wanted)
                 {
                     using (_reporter.Because($"level {_legacy.Level()} is below the {wanted} wanted for {activity.Title}: levelling first"))
-                        _legacy.LevelUp(wanted);
+                        await _legacy.LevelUpAsync(wanted, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
                 _legacy.Starting(activity);
                 using (_reporter.Because(choice.Reason))
-                    activity.Run(context);
+                    await activity.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 state.StuckInRow = 0;
                 if (activity.IsDone(context))
                     _legacy.Completed(activity);
@@ -151,14 +153,14 @@ public sealed partial class GoalRunner
                 var interrupted = new InterruptContext(activity, context, state);
                 if (_handlers.FirstOrDefault(h => h.CanHandle(interrupt)) is not { } handler)
                     throw;
-                var resolution = handler.Handle(interrupt, interrupted);
+                var resolution = await handler.HandleAsync(interrupt, interrupted, cancellationToken).ConfigureAwait(false);
                 if (resolution.Kind == InterruptResolutionKind.Stop)
                     throw;
                 died = resolution.Died;
             }
             catch (Exception unexpected) when (unexpected is not AutomationInterruptedException)
             {
-                var resolution = _unexpected.Handle(unexpected, new InterruptContext(activity, context, state));
+                var resolution = await _unexpected.HandleAsync(unexpected, new InterruptContext(activity, context, state), cancellationToken).ConfigureAwait(false);
                 if (resolution.Kind == InterruptResolutionKind.Stop)
                     throw;
                 died = resolution.Died;
@@ -172,7 +174,7 @@ public sealed partial class GoalRunner
                     throw new AutomationStoppedException("The character died 30 times; stopping.");
                 try
                 {
-                    _legacy.Respawn(death);
+                    await _legacy.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
                 }
                 catch (CharacterDiedException again)
                 {
@@ -185,7 +187,7 @@ public sealed partial class GoalRunner
                 catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
                 {
                     // Hurt again after coming back: out of the game; the corpse waits in town.
-                    _legacy.ExitAndRetry(danger.Message);
+                    await _legacy.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
                 }
             }
         }

@@ -576,6 +576,12 @@ public sealed partial class FightEngineTests
 
         public double ManaCostOf(MainPlayer player, SkillId skill) => skill == SkillId.FireBolt ? 2 : 10;
 
+        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
+        {
+            SkillKeyFailed(skill);
+            return Task.CompletedTask;
+        }
+
         public void SkillKeyFailed(SkillId skill)
         {
         }

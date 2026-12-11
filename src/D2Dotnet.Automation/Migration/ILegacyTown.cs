@@ -17,5 +17,5 @@ public interface ILegacyTown
     bool CorpseInTown { get; }
 
     /// <summary>Ends a visit, whatever happened in it: the dialog closed, the panels closed, the cursor cleared.</summary>
-    void EndVisit();
+    Task EndVisitAsync(CancellationToken cancellationToken = default);
 }

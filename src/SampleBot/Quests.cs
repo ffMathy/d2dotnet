@@ -23,7 +23,8 @@ internal interface IQuest
     /// <summary>What the task is, for the log and the overlay (the bot's own tasks borrow a quest's id).</summary>
     string Title => Id.ToString();
 
-    void Run(Bot bot);
+    // (Stage 64: asynchronous, as the library's activities it runs are.)
+    Task RunAsync(Bot bot, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -46,7 +47,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
     // The giver has the reward once the goal is met (Tyrael's two skill points for Izual, Atma's for Radament).
     public MonsterId[] RewardGivers => [giver];
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 
     // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1, 2, 4 and 5's by its class, the others by the shape.
     private D2Dotnet.Automation.Quests.ClearAreaQuest RunOf(Bot bot) => id switch
@@ -84,10 +85,10 @@ internal sealed class SearchForCainQuest : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 
     /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>
-    public static void EnterTristram(Bot bot) => RunOf(bot).EnterTristram();
+    public static Task EnterTristramAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).EnterTristramAsync(cancellationToken);
 }
 
 /// <summary>Tools of the Trade: see the library's <see cref="D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade"/>.</summary>
@@ -101,7 +102,7 @@ internal sealed class ToolsOfTheTradeQuest : IQuest
 
     public bool IsDone(Bot bot) => new D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade(bot.QuestServices).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => new D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade(bot.QuestServices).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade(bot.QuestServices).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>To the next act once its last quest is done: see the library's <see cref="D2Dotnet.Automation.Quests.TravelEast"/>.</summary>
@@ -120,7 +121,7 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>
@@ -156,7 +157,7 @@ internal class LegacyQuestActivity(IQuest quest, Bot bot) : IQuestActivity
 
     public IReadOnlyList<MonsterId> RewardGivers => quest.RewardGivers;
 
-    public void Run(ActivityContext context) => quest.Run(bot);
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => quest.RunAsync(bot, cancellationToken);
 }
 
 /// <summary>The gold farming as an activity: put first while a purchase waits for gold (stage 52).</summary>
@@ -298,7 +299,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     ];
 
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
-    private void ReadBooks()
+    private async Task ReadBooksAsync(CancellationToken cancellationToken)
     {
         bot.QuestItems.UnionWith([ItemId.BookOfSkill, ItemId.HoradricCube, ItemId.StaffOfKings, ItemId.AmuletOfTheViper, ItemId.HoradricStaff,
             ItemId.KhalimsEye, ItemId.KhalimsBrain, ItemId.KhalimsHeart, ItemId.KhalimsFlail, ItemId.KhalimsWill, ItemId.ScrollOfResistance]);
@@ -307,10 +308,10 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
                 && i.Class is ItemId.BookOfSkill or ItemId.ScrollOfResistance) is not { } book)
             return;
         Bot.Log($"Reading the {book.Class}.");
-        InventoryPanel.Open(bot);
+        await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
         ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
-        Clock.Sleep(TimeSpan.FromMilliseconds(800), "QuestRunner.ReadBooks");
-        InventoryPanel.Close(bot);
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(800), "QuestRunner.ReadBooks", cancellationToken);
+        await InventoryPanel.CloseAsync(bot, cancellationToken: cancellationToken);
     }
 
     private bool _statesLogged;
@@ -322,7 +323,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     private readonly HashSet<QuestId> _rewardsAsked = [];
 
     /// <summary>Talks to the givers of the rewards the quest log says are waiting (in town only).</summary>
-    private void CollectRewards()
+    private async Task CollectRewardsAsync(CancellationToken cancellationToken)
     {
         if (bot.Player().Area != bot.Town)
             return;
@@ -335,7 +336,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
                 continue;
             Bot.Log($"{quest.Id}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
-                bot.TalkTo(giver, speech: 5);
+                await bot.TalkToAsync(giver, speech: 5, cancellationToken: cancellationToken);
             bot.ProofQuestLog($"{quest.Id} reward");
         }
     }
@@ -370,11 +371,11 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         }
     }
 
-    void ILegacyGoalRunner.Prepare(IActivity activity, bool choresDone)
+    async Task ILegacyGoalRunner.PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken)
     {
         if (!_calibrated)
         {
-            bot.CloseDialog(); // a dialog or shop left open by an earlier run
+            await bot.CloseDialogAsync(cancellationToken: cancellationToken); // a dialog or shop left open by an earlier run
             bot.Calibrate();
             _calibrated = true;
         }
@@ -393,10 +394,10 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         if (!_startChecked)
         {
             var startArea = bot.Player().Area;
-            if (startArea != bot.Town && !bot.TownPortalHome("started out of town: to town for the chores first"))
+            if (startArea != bot.Town && !await bot.TownPortalHomeAsync("started out of town: to town for the chores first", cancellationToken: cancellationToken))
             {
                 Bot.Log($"Started out of town in {startArea}, and no town portal took her: to {bot.Town} by waypoint or on foot for the town chores first.");
-                bot.TravelTo(bot.Town);
+                await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
             }
             if (bot.Player().Area != startArea)
                 Bot.Log($"Started out of town: in {bot.Player().Area} for the town chores first.");
@@ -404,7 +405,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         }
         if (bot.Player().Area == bot.Town)
         {
-            bot.PickUpCorpse(); // a corpse a new game brought to town
+            await bot.PickUpCorpseAsync(cancellationToken: cancellationToken); // a corpse a new game brought to town
             bot.RememberTown();
         }
 
@@ -441,17 +442,17 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
             Bot.Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(bot.HasBeenInAct)
                 .SelectMany(a => bot.WaypointsOf(a)).Where(w => !bot.HasWaypoint(bot.Player(), w))) + ".");
         }
-        bot.HealInTown();
-        CharacterBuild.SpendPoints(bot, ui);
-        SyncBridge.Run(() => bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot)));
-        CollectRewards();
-        ReadBooks();
+        await bot.HealInTownAsync(cancellationToken: cancellationToken);
+        await CharacterBuild.SpendPointsAsync(bot, ui, cancellationToken: cancellationToken);
+        await bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot), cancellationToken: cancellationToken);
+        await CollectRewardsAsync(cancellationToken: cancellationToken);
+        await ReadBooksAsync(cancellationToken: cancellationToken);
         if (bot.Player().Area == bot.Town && !choresDone)
-            bot.VisitTown(bot.QuickReturn ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui);
+            await bot.VisitTownAsync(bot.QuickReturn ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
         bot.QuickReturn = false;
     }
 
-    void ILegacyGoalRunner.LevelUp(int level) => _levelling.LevelUp(level);
+    async Task ILegacyGoalRunner.LevelUpAsync(int level, CancellationToken cancellationToken) => await _levelling.LevelUpAsync(level, cancellationToken: cancellationToken);
 
     void ILegacyGoalRunner.Starting(IActivity activity)
     {
@@ -462,11 +463,11 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     void ILegacyGoalRunner.Completed(IActivity activity) => bot.ProofQuestLog($"{IdOf(activity)} done");
 
-    void ILegacyGoalRunner.ExitAndRetry(string reason) => bot.ExitAndRetry(reason);
+    async Task ILegacyGoalRunner.ExitAndRetryAsync(string reason, CancellationToken cancellationToken) => await bot.ExitAndRetryAsync(reason, cancellationToken: cancellationToken);
 
-    void ILegacyGoalRunner.Retreat(string reason) => bot.Retreat(reason);
+    async Task ILegacyGoalRunner.RetreatAsync(string reason, CancellationToken cancellationToken) => await bot.RetreatAsync(reason, cancellationToken: cancellationToken);
 
-    void ILegacyGoalRunner.Respawn(Died death) => bot.Respawn(death);
+    async Task ILegacyGoalRunner.RespawnAsync(Died death, CancellationToken cancellationToken) => await bot.RespawnAsync(death, cancellationToken: cancellationToken);
 
     void ILegacyGoalRunner.ClearWalkBlocks() => bot.GridHere().ClearBlocks();
 
@@ -498,39 +499,39 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     bool ILegacyLevelling.IsAvoided(AreaId area) => bot.IsAvoided(area);
 
-    void ILegacyLevelling.TravelTo(AreaId area, bool fight) => bot.TravelTo(area, fight);
+    async Task ILegacyLevelling.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => await bot.TravelToAsync(area, fight, cancellationToken: cancellationToken);
 
-    void ILegacyLevelling.EnterTristram() => SearchForCainQuest.EnterTristram(bot);
+    async Task ILegacyLevelling.EnterTristramAsync(CancellationToken cancellationToken) => await SearchForCainQuest.EnterTristramAsync(bot, cancellationToken: cancellationToken);
 
-    void ILegacyLevelling.ExploreLevel(Func<bool>? until) => bot.ExploreLevel(until);
+    async Task ILegacyLevelling.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await bot.ExploreLevelAsync(until, cancellationToken: cancellationToken);
 
-    void ILegacyLevelling.Retreat(string reason) => bot.Retreat(reason);
+    async Task ILegacyLevelling.RetreatAsync(string reason, CancellationToken cancellationToken) => await bot.RetreatAsync(reason, cancellationToken: cancellationToken);
 
     void ILegacyLevelling.ForgetPortal() => bot.ForgetPortal();
 
-    void ILegacyLevelling.NewGame() => SyncBridge.Run(() => bot.Session.NewGameAsync());
+    Task ILegacyLevelling.NewGameAsync(CancellationToken cancellationToken) => bot.Session.NewGameAsync(cancellationToken: cancellationToken);
 
-    void ILegacyLevelling.SpendPoints() => CharacterBuild.SpendPoints(bot, ui);
+    async Task ILegacyLevelling.SpendPointsAsync(CancellationToken cancellationToken) => await CharacterBuild.SpendPointsAsync(bot, ui, cancellationToken: cancellationToken);
 
     // Whether the bot's place on the screen was measured in this run (a difficulty's), and whether the run's start out of
     // town was looked at (Prepare): QuestRunner.Run's locals, set again at each difficulty's run.
     private bool _calibrated;
     private bool _startChecked;
 
-    public void Run()
+    public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         _calibrated = false;
         _startChecked = false;
-        _runner.Run(_goal, _context);
+        await _runner.RunAsync(_goal, _context, cancellationToken: cancellationToken);
 
-        CollectRewards();
+        await CollectRewardsAsync(cancellationToken: cancellationToken);
         Bot.Log($"Every quest the bot knows is done ({string.Join(", ", Quests.Select(q => q.Id))}).");
 
         // The difficulty's end: Tyrael and his red portal, then the next difficulty (Normal, Nightmare, Hell), from its
         // first quest. (Stage 58: the library's Quests.Act5.NextDifficulty, moved verbatim; Hell's end returns.)
-        if (!new D2Dotnet.Automation.Quests.Act5.NextDifficulty(bot.QuestServices, bot, Activities(bot)).Advance())
+        if (!await new D2Dotnet.Automation.Quests.Act5.NextDifficulty(bot.QuestServices, bot, Activities(bot)).AdvanceAsync(cancellationToken))
             return;
-        Run();
+        await RunAsync(cancellationToken: cancellationToken);
     }
 }
 
@@ -544,7 +545,7 @@ internal static class Boss
     /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
     /// False when it is still alive (or never seen).
     /// </summary>
-    public static bool Fight(Bot bot, Func<Monster, bool> isBoss, string name) => D2Dotnet.Automation.World.SyncBridge.Run(() => bot.Bosses.FightAsync(isBoss, name));
+    public static Task<bool> FightAsync(Bot bot, Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) => bot.Bosses.FightAsync(isBoss, name, cancellationToken: cancellationToken);
 }
 
 /// <summary>
@@ -569,7 +570,7 @@ internal sealed class WaypointsQuest(ActId act) : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>
@@ -593,5 +594,5 @@ internal sealed class RespecQuest : IQuest
     internal static bool Wanted(D2Dotnet.Automation.Characters.CharacterProfile profile, MainPlayer player, Difficulty difficulty, Func<QuestId, bool> completed) =>
         RespecActivity.Wanted(profile, player, difficulty, completed);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }

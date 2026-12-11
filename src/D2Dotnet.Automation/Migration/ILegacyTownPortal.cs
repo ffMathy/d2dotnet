@@ -41,7 +41,7 @@ public interface ILegacyTownPortal
     Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default);
 
     /// <summary>Puts back an item held on the cursor.</summary>
-    void ClearCursor();
+    Task ClearCursorAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Closes the open panels (Escape, up to three times).</summary>
     void ClosePanels();

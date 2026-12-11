@@ -98,7 +98,7 @@ public sealed partial class RepairService
         // came back at every later visit that sold anything, with a walk to the smith and the half hour's lock cleared
         // (run2612: three failures in five minutes, the third after 88 gold from a key); the cost is not known, so no
         // gold measures a later try.
-        if (!repaired && _legacy.SellLootToSmith(ui) > 0)
+        if (!repaired && await _legacy.SellLootToSmithAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)
         {
             ui.ClickLeftPanel(RepairButton);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);

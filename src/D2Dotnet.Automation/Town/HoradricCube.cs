@@ -55,7 +55,7 @@ public sealed partial class HoradricCube
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
         // (Not for one rune out of three: the inputs leave the room it takes.)
         if (makeRoom)
-            _legacy.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
+            await _legacy.MakeRoomForAsync(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
         if (!await panel.OpenAsync(cube, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -83,7 +83,7 @@ public sealed partial class HoradricCube
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
             {
                 _legacy.ClosePanels();
-                _legacy.ClearCursor();
+                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 throw new NavigationStuckException($"The {input} for the cube was not picked up.");
             }
 
@@ -108,7 +108,7 @@ public sealed partial class HoradricCube
             await panel.PutInInventoryAsync(place, outWidth, outHeight, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         _legacy.ClosePanels();
-        _legacy.ClearCursor();
+        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _legacy.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!_legacy.HasItem(output))
             throw new NavigationStuckException($"No {output} after the transmute.");
@@ -146,7 +146,7 @@ public sealed partial class HoradricCube
             }
 
             _legacy.ClosePanels();
-            _legacy.ClearCursor();
+            await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             // Dropped for want of room: left there (picking it up again would only want a trip to town to sell).
             if (_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Ground))
                 _legacy.IgnoreItem(stray.Id);

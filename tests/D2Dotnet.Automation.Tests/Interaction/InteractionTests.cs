@@ -170,60 +170,60 @@ public sealed class InteractionTests
     // ---- The town trips (TownTripCheck) ----
 
     [Fact]
-    public void A_valuable_find_with_no_room_goes_to_town_to_sell_and_back_once_in_five_minutes()
+    public async Task A_valuable_find_with_no_room_goes_to_town_to_sell_and_back_once_in_five_minutes()
     {
         var f = new Fixture();
         var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare);
         f.Scene.Inventory = new Inventory { Items = Fill() };
         f.Portals.Back = true;
         f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
-        Assert.True(f.Trips.NoRoomFor(ring));
+        Assert.True(await f.Trips.NoRoomForAsync(ring));
         Assert.Equal(["home: No room for the Rare Ring: to sell", "back towards BloodMoor"], f.Portals.Calls);
         Assert.Equal(["selling visit"], f.Rules.Calls);
         Assert.Contains("No room for the Rare Ring: to town to sell, and back by the portal.", f.TripLines.Lines);
         Assert.Contains("Back in BloodMoor after selling: picking up on.", f.TripLines.Lines);
         // Within five minutes: no trip, the find is left.
         f.Scene.Inventory = new Inventory { Items = Fill() };
-        Assert.False(f.Trips.NoRoomFor(ring));
+        Assert.False(await f.Trips.NoRoomForAsync(ring));
         f.Clock.Fake.Advance(TimeSpan.FromMinutes(5.1));
-        Assert.True(f.Trips.NoRoomFor(ring));
+        Assert.True(await f.Trips.NoRoomForAsync(ring));
     }
 
     [Fact]
-    public void No_selling_trip_on_a_retreat_or_without_a_scroll()
+    public async Task No_selling_trip_on_a_retreat_or_without_a_scroll()
     {
         var f = new Fixture();
         f.Navigation.Retreating = true;
-        Assert.False(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         f.Navigation.Retreating = false;
         f.Portals.Scrolls = 0;
-        Assert.False(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         Assert.Empty(f.Portals.Calls);
     }
 
     [Fact]
-    public void A_selling_trip_that_cannot_go_or_come_back_is_a_town_errand()
+    public async Task A_selling_trip_that_cannot_go_or_come_back_is_a_town_errand()
     {
         var f = new Fixture();
         f.Portals.Home = false;
-        var e = Assert.Throws<NeedTownException>(() => f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        var e = await Assert.ThrowsAsync<NeedTownException>(async () => await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         Assert.Equal("No room for the Rare Ring: to town to sell.", e.Message);
         f.Clock.Fake.Advance(TimeSpan.FromMinutes(6));
         f.Portals.Home = true;
         f.Portals.Back = false;
-        e = Assert.Throws<NeedTownException>(() => f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        e = await Assert.ThrowsAsync<NeedTownException>(async () => await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         Assert.Equal("No room for the Rare Ring: sold, but the portal back to BloodMoor did not take her.", e.Message);
     }
 
     [Fact]
-    public void Gold_farming_sells_whenever_the_room_runs_out()
+    public async Task Gold_farming_sells_whenever_the_room_runs_out()
     {
         var f = new Fixture();
         f.Rules.NoPotions = true;
         f.Portals.Back = true;
-        Assert.True(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         // (At once again: no five minutes between the trips while gold farming.)
-        Assert.True(f.Trips.NoRoomFor(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         Assert.Equal(4, f.Portals.Calls.Count);
     }
 
@@ -358,7 +358,7 @@ public sealed class InteractionTests
         g.Scene.Inventory = new Inventory { Items = [.. Fill(), ring] };
         g.Portals.Back = true;
         g.Rules.OnSellingVisit = () => g.Scene.Inventory = new Inventory { Items = [ring] };
-        Assert.True(g.Loot.IsWanted(ring, g.Movement.Player(), g.Scene.Inventory));
+        Assert.True(await g.Loot.IsWantedAsync(ring, g.Movement.Player(), g.Scene.Inventory));
         Assert.Equal(["selling visit"], g.Rules.Calls);
     }
 
@@ -739,6 +739,12 @@ public sealed class InteractionTests
 
         public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => _legacy.CanCast(player, skill, fleeing);
 
+        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
+        {
+            SkillKeyFailed(skill);
+            return Task.CompletedTask;
+        }
+
         public void SkillKeyFailed(SkillId skill) => _legacy.SkillKeyFailed(skill);
 
         public (int X, int Y) Aim(Point player, Point target, int aimHeight) => _legacy.Aim(player, target, aimHeight);
@@ -806,9 +812,21 @@ public sealed class InteractionTests
 
         public IReadOnlyList<PotionType> BeltLayout() => Layout;
 
+        public Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default)
+        {
+            MakeRoomFor(width, height, dropKept);
+            return Task.CompletedTask;
+        }
+
         public void MakeRoomFor(int width, int height, bool dropKept) => Calls.Add($"make room {width}x{height}{(dropKept ? " (kept too)" : "")}");
 
         public bool IsImmune(MainPlayer player, Monster monster) => Immune;
+
+        public Task SellingVisitAsync(CancellationToken cancellationToken = default)
+        {
+            SellingVisit();
+            return Task.CompletedTask;
+        }
 
         public void SellingVisit()
         {
@@ -887,6 +905,12 @@ public sealed class InteractionTests
     {
         public string Describe(Point at) => "a spot";
 
+        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+        {
+            ClearCursor();
+            return Task.CompletedTask;
+        }
+
         public void ClearCursor()
         {
         }
@@ -947,6 +971,12 @@ public sealed class InteractionTests
 
         public void UseNearbyObjects(bool shrinesOnly)
         {
+        }
+
+        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
+        {
+            RefillBeltWhenQuiet();
+            return Task.CompletedTask;
         }
 
         public void RefillBeltWhenQuiet()

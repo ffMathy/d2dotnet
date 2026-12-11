@@ -23,7 +23,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
     private enum Mode { Steady, Falling, Afflicted }
 
     [GoldenFact]
-    public void The_check_acts_on_the_pinned_decisions_over_every_moment()
+    public async Task The_check_acts_on_the_pinned_decisions_over_every_moment()
     {
         var lines = new List<string>();
         var wrong = new List<string>();
@@ -45,7 +45,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                 {
                     // Seen at 90% a moment before (what that check did is not looked at).
                     test.Source.Player = With(moment.Player, 90, mana, mode);
-                    Run(bot, test.Source.Player);
+                    await RunAsync(bot, test.Source.Player);
                 }
 
                 var player = With(moment.Player, life, mana, mode);
@@ -64,7 +64,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                     test.Source.Menus = moment.Snapshot.Menus with { Inventory = true };
                 var checks = bot.SurvivalCheck.Checks;
                 var sent = test.Input.Sent.Count;
-                var thrown = Run(bot, player);
+                var thrown = await RunAsync(bot, player);
                 if (bot.SurvivalCheck.Checks == checks)
                 {
                     cutShort++;
@@ -128,11 +128,11 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
     }
 
     // Runs the check; the interrupt it threw, or null.
-    private static Exception? Run(Bot bot, MainPlayer player)
+    private static async Task<Exception?> RunAsync(Bot bot, MainPlayer player)
     {
         try
         {
-            bot.DrinkIfNeeded(player);
+            await bot.DrinkIfNeededAsync(player);
             return null;
         }
         catch (LowLifeException e)

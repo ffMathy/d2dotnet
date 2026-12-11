@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Items;
 // Hellforge Hammer replaced, worn again after the orb or the forge) becomes the WieldScope that EquipmentService.Wield
 // returns; the weapon's unit id is also kept in an IWieldStore, so a restart mid-quest still puts it back. The clicks
 // themselves (Act3.WearInHand, WearOldWeapon) stay the SampleBot's behind ILegacyEquipment until the Items stage moves
-// them.
+// them. Stage 64: asynchronous (the clicks open the inventory, an awaited panel): WieldAsync, PutBackAsync, and the scope
+// an IAsyncDisposable (an `await using` puts the old weapon back on every way out).
 
 /// <summary>Quest weapons worn for a moment (Khalim's Will at the Compelling Orb, the Hellforge Hammer at the forge).</summary>
 public sealed partial class EquipmentService
@@ -33,10 +34,10 @@ public sealed partial class EquipmentService
     /// replaced again. The replaced weapon is remembered on disk; when <paramref name="item"/> was already worn (a
     /// restart mid-quest), the one remembered is the one put back.
     /// </summary>
-    public WieldScope Wield(ItemId item)
+    public async Task<WieldScope> WieldAsync(ItemId item, CancellationToken cancellationToken = default)
     {
         var character = _bot.CharacterName;
-        if (_bot.WearInHand(item) is { } old)
+        if (await _bot.WearInHandAsync(item, cancellationToken).ConfigureAwait(false) is { } old)
             _store.RememberOldWeapon(character, old);
         return new WieldScope(this, item, _store.OldWeapon(character));
     }
@@ -46,11 +47,11 @@ public sealed partial class EquipmentService
     /// <see cref="WieldScope"/> does when disposed, and what a town chore does after a quest interrupted while the quest
     /// weapon was in hand. Nothing happens when <paramref name="instead"/> is not worn.
     /// </summary>
-    public void PutBack(ItemId instead)
+    public async Task PutBackAsync(ItemId instead, CancellationToken cancellationToken = default)
     {
         var character = _bot.CharacterName;
         var old = _store.OldWeapon(character);
-        _bot.WearOldWeapon(instead, old);
+        await _bot.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false);
         _store.ForgetOldWeapon(character);
         Log(_logger, $"The weapon {(old is { } id ? $"{id} " : "")}worn again instead of {instead}.");
     }
@@ -60,14 +61,14 @@ public sealed partial class EquipmentService
 }
 
 /// <summary>
-/// A quest weapon in hand (<see cref="EquipmentService.Wield"/>): disposing it wears the weapon it replaced again, once.
+/// A quest weapon in hand (<see cref="EquipmentService.WieldAsync"/>): disposing it wears the weapon it replaced again, once.
 /// </summary>
 /// <remarks>
-/// A <c>using</c> block puts the old weapon back on every way out, an interrupt's too (clicks while the goal runner waits
+/// An <c>await using</c> block puts the old weapon back on every way out, an interrupt's too (clicks while the goal runner waits
 /// to handle it); the quest steps (Quests.QuestSteps) dispose it only when their steps went through, and an interrupted quest
-/// leaves the weapon to <see cref="EquipmentService.PutBack"/> later, by the id kept on disk.
+/// leaves the weapon to <see cref="EquipmentService.PutBackAsync"/> later, by the id kept on disk.
 /// </remarks>
-public sealed class WieldScope : IDisposable
+public sealed class WieldScope : IAsyncDisposable
 {
     private readonly EquipmentService _service;
     private bool _disposed;
@@ -85,11 +86,11 @@ public sealed class WieldScope : IDisposable
     public bool IsDisposed => _disposed;
 
     /// <summary>Wears the replaced weapon again (once).</summary>
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         if (_disposed)
             return;
         _disposed = true;
-        _service.PutBack(Wielded);
+        await _service.PutBackAsync(Wielded).ConfigureAwait(false);
     }
 }

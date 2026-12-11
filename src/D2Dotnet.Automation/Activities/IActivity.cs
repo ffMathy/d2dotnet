@@ -3,8 +3,8 @@ using D2Dotnet.Automation.Diagnostics;
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 51 of docs/architecture.md, section 5.6: the unit of work the goal runner chooses. Departures from the plan's
-// shape, and why: synchronous (Run, not RunAsync), like every step round it (the walks, the fights, the town tasks);
-// Run returns nothing (the runner asks IsDone after it, as QuestRunner.Run asked the quest, so a check that throws does
+// shape, and why: RunAsync (asynchronous since stage 64, like every step round it: the walks, the fights, the town
+// tasks) returns no outcome (the runner asks IsDone after it, as QuestRunner.Run asked the quest, so a check that throws does
 // so where it did); a LogName beside the Title (the log's lines name a quest by its id: "Trying Act1DenOfEvil again.").
 // The context carries the reporter only for now: the difficulty, the act and the catalogue come with the activities
 // that read them (stages 52 to 58).
@@ -76,5 +76,5 @@ public interface IActivity
     IReadOnlyList<MonsterId> RewardGivers { get; }
 
     /// <summary>Runs it. May throw an <see cref="World.AutomationInterruptedException"/>, which the goal runner handles.</summary>
-    void Run(ActivityContext context);
+    Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default);
 }

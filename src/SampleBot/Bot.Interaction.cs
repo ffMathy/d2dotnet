@@ -50,11 +50,11 @@ internal sealed partial class Bot : ILegacyInteraction
 
     bool ILegacyInteraction.NoPotions => NoPotions;
 
-    void ILegacyInteraction.MakeRoomFor(int width, int height, bool dropKept) => MakeRoomFor(width, height, dropKept);
+    async Task ILegacyInteraction.MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken) => await MakeRoomForAsync(width, height, dropKept, cancellationToken: cancellationToken);
 
     bool ILegacyInteraction.IsImmune(MainPlayer player, Monster monster) => IsImmune(player, monster);
 
-    void ILegacyInteraction.SellingVisit() => VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Selling, NewUi());
+    async Task ILegacyInteraction.SellingVisitAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Selling, NewUi(), cancellationToken: cancellationToken);
 
     bool ILegacyInteraction.RepairsAffordable() => RepairsAffordable();
 

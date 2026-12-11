@@ -16,16 +16,16 @@ internal sealed partial class Bot
     // (Stage 33: the LootCollector's, a forwarder until stage 69.)
     public void IgnoreItem(UnitId id) => Loot.Ignore(id);
 
-    public void ClearCursor()
+    public async Task ClearCursorAsync(CancellationToken cancellationToken = default)
     {
         if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held)
             return;
         Log($"Holding {held.Class}: putting it back.");
-        InventoryPanel.Open(this);
+        await InventoryPanel.OpenAsync(this, cancellationToken: cancellationToken);
         if (InventoryPanel.FreePlace(reader.ReadInventory().Items, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1) is { } place)
         {
             Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "ClearCursor");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken);
         }
 
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
@@ -34,7 +34,7 @@ internal sealed partial class Bot
             && SwapPlace(held) is { } swap)
         {
             Ui.ClickRightPanel(InventoryPanel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "ClearCursor");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ClearCursor", cancellationToken);
             Log($"No room for {held.Class}: swapped it in for {swap.Out.Class}.");
             if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
             {
@@ -43,13 +43,13 @@ internal sealed partial class Bot
             }
         }
 
-        InventoryPanel.Close(this);
+        await InventoryPanel.CloseAsync(this, cancellationToken: cancellationToken);
         if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor))
         {
             // No room: drop it at the player's feet.
             Aim(Player().Position, Player().Position, aimHeight: 0);
             input.LeftClick();
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "ClearCursor");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken);
             Log($"No room for {held.Class}: dropped it.");
         }
     }
@@ -82,7 +82,7 @@ internal sealed partial class Bot
     /// with <paramref name="dropKept"/> kept items (runes, gems, keys) go too, dearly; without it (the free block kept
     /// for a big find) never (Tir, Ral, the Leaf staff itself and five Tal runes were dropped for that block).
     /// </summary>
-    public void MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false)
+    public async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
     {
         for (var dropped = 0; dropped < 8; dropped++)
         {
@@ -124,18 +124,18 @@ internal sealed partial class Bot
                 cheapestCost = total;
             }
 
-            var drop = cheapest?.OrderBy(i => Cost(i)).FirstOrDefault();
+            var drop = cheapest?.OrderBy(Cost).FirstOrDefault();
             if (drop is null)
                 return;
-            InventoryPanel.Open(this);
+            await InventoryPanel.OpenAsync(this, cancellationToken: cancellationToken);
             Ui.ClickRightPanel(InventoryPanel.CentreOf(drop));
             var deadline = DateTime.UtcNow.AddSeconds(2);
             while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Id == drop.Id && i.Location == ItemLocation.Cursor))
-                Clock.Sleep(TimeSpan.FromMilliseconds(100), "MakeRoomFor");
-            InventoryPanel.Close(this);
+                await Clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MakeRoomFor", cancellationToken);
+            await InventoryPanel.CloseAsync(this, cancellationToken: cancellationToken);
             Aim(Player().Position, Player().Position, aimHeight: 0);
             input.LeftClick();
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "MakeRoomFor");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "MakeRoomFor", cancellationToken);
             Loot.Ignore(drop.Id);
             Log($"Dropped {drop.Class} to make room for a {width}x{height} item.");
         }
@@ -163,7 +163,7 @@ internal sealed partial class Bot
     // the Town.TownTripCheck's, asked at the same moment (with _nextSellingTrip). Forwarders until stage 69.
 
     // What the bot picks up (the golden IsWanted tests ask it): the LootCollector's.
-    private bool IsWanted(Item item, MainPlayer player, Inventory inventory) => Loot.IsWanted(item, player, inventory);
+    private async Task<bool> IsWantedAsync(Item item, MainPlayer player, Inventory inventory, CancellationToken cancellationToken) => await Loot.IsWantedAsync(item, player, inventory, cancellationToken: cancellationToken);
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems => Loot.QuestItems;
@@ -172,8 +172,8 @@ internal sealed partial class Bot
     /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
     /// up: a quest item left lying is lost with the game.
     /// </summary>
-    public void RecoverQuestItems() => SyncBridge.Run(() => Loot.RecoverQuestItemsAsync());
+    public Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default) => Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken);
 
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
-    public void PickUpNearby(int range = 15) => SyncBridge.Run(() => Loot.PickUpNearbyAsync(range));
+    public Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default) => Loot.PickUpNearbyAsync(range, cancellationToken: cancellationToken);
 }

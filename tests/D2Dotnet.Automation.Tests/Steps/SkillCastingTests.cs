@@ -79,58 +79,58 @@ public sealed class SkillCastingTests
     }
 
     [Fact]
-    public void Nothing_is_pressed_when_the_skill_is_the_right_skill_already_or_has_no_key()
+    public async Task Nothing_is_pressed_when_the_skill_is_the_right_skill_already_or_has_no_key()
     {
         var (caster, input, _) = Caster(SkillId.Teleport);
         Assert.Equal(RightSkillSelection.Selected,
-            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.Teleport), SkillId.Teleport, SkillSelectTiming.InFight, "test")));
+            await caster.SelectRightAsync(Player(SkillId.Teleport), SkillId.Teleport, SkillSelectTiming.InFight, "test"));
         Assert.Equal(RightSkillSelection.NoKey,
-            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.Teleport), SkillId.Blizzard, SkillSelectTiming.InFight, "test")));
+            await caster.SelectRightAsync(Player(SkillId.Teleport), SkillId.Blizzard, SkillSelectTiming.InFight, "test"));
         Assert.Empty(input.Keys);
     }
 
     [Fact]
-    public void The_key_selects_the_skill_once_the_game_switches()
+    public async Task The_key_selects_the_skill_once_the_game_switches()
     {
         var (caster, input, game) = Caster(SkillId.FireBall);
         input.OnKey = key => game.Right = key == F2 ? SkillId.Meteor : game.Right;
         Assert.Equal(RightSkillSelection.Selected,
-            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test")));
+            await caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test"));
         Assert.Equal(new[] { F2 }, input.Keys);
     }
 
     [Fact]
-    public void In_a_fight_the_key_is_pressed_again_at_each_poll_of_the_last_75_ms()
+    public async Task In_a_fight_the_key_is_pressed_again_at_each_poll_of_the_last_75_ms()
     {
         // ClassCombat.Select: 150 ms from before the press, polled every 15 ms, the key again when under 75 ms are left
         // (60, 45, 30, 15 and 0): six presses in all.
         var (caster, input, _) = Caster(SkillId.FireBall);
         Assert.Equal(RightSkillSelection.NotSelected,
-            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test")));
+            await caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test"));
         Assert.Equal(6, input.Keys.Count);
     }
 
     [Fact]
-    public void Travelling_the_key_is_pressed_again_between_330_and_300_ms_left()
+    public async Task Travelling_the_key_is_pressed_again_between_330_and_300_ms_left()
     {
         // TeleportTo: 500 ms from the press, polled every 15 ms, the key again at 320 and 305 ms left: three presses.
         var (caster, input, clock) = Caster(SkillId.FireBall);
         var started = clock.Time.GetUtcNow();
         Assert.Equal(RightSkillSelection.NotSelected,
-            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Teleport, SkillSelectTiming.Travel, "test")));
+            await caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Teleport, SkillSelectTiming.Travel, "test"));
         Assert.Equal(3, input.Keys.Count);
         Assert.InRange((clock.Time.GetUtcNow() - started).TotalMilliseconds, 500, 515);
     }
 
     [Fact]
-    public void A_spammed_cast_presses_the_key_until_the_skill_is_selected_then_aims_and_clicks()
+    public async Task A_spammed_cast_presses_the_key_until_the_skill_is_selected_then_aims_and_clicks()
     {
         var (caster, input, _) = Caster(SkillId.FireBall);
         var aimed = 0;
-        Assert.False(SyncBridge.Run(() => caster.PressOrCastAsync(Player(SkillId.FireBall), SkillId.Teleport, F1, () => aimed++, "test")));
+        Assert.False(await caster.PressOrCastAsync(Player(SkillId.FireBall), SkillId.Teleport, F1, () => aimed++, "test"));
         Assert.Equal(new[] { F1 }, input.Keys);
         Assert.Equal(0, input.RightClicks);
-        Assert.True(SyncBridge.Run(() => caster.PressOrCastAsync(Player(SkillId.Teleport), SkillId.Teleport, F1, () => aimed++, "test")));
+        Assert.True(await caster.PressOrCastAsync(Player(SkillId.Teleport), SkillId.Teleport, F1, () => aimed++, "test"));
         Assert.Equal(1, aimed);
         Assert.Equal(1, input.RightClicks);
     }

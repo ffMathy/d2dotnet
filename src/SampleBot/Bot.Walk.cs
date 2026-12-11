@@ -55,10 +55,10 @@ internal sealed partial class Bot
     /// <summary>Walks along a path to <paramref name="target"/>, a few subtiles at a time, fighting on the way when asked.</summary>
     // (Stage 30 of docs/architecture.md: WalkTo and WalkToCore, with MonstersOnWay and Danger, moved verbatim to the
     // library's Navigation.Walker, the chores at each step to its interjections; a forwarder until stage 69.)
-    public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null) =>
-        SyncBridge.Run(() => Walker.WalkToAsync(grid, target, arriveWithin, fight, until, what));
+    public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default) =>
+        Walker.WalkToAsync(grid, target, arriveWithin, fight, until, what, cancellationToken: cancellationToken);
 
-    /// <summary>Where <see cref="WalkTo"/> is taking her now; null when she is not on her way anywhere.</summary>
+    /// <summary>Where <see cref="WalkToAsync"/> is taking her now; null when she is not on her way anywhere.</summary>
     public Point? WalkingTo => Walker.WalkingTo;
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
@@ -72,17 +72,17 @@ internal sealed partial class Bot
     /// least nearer, within 2.5 seconds.
     /// </summary>
     // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
-    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null) => SyncBridge.Run(() => Walking.FollowPathAsync(path, upTo, interrupt));
+    public Task<bool> FollowPathAsync(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null, CancellationToken cancellationToken = default) => Walking.FollowPathAsync(path, upTo, interrupt, cancellationToken: cancellationToken);
 
     // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
-    public bool MoveTo(Point point) => SyncBridge.Run(() => Walking.MoveToAsync(point, default));
+    public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken = default) => Walking.MoveToAsync(point, cancellationToken);
 
     // ---- Exploring ----
 
     // (Stage 31 of docs/architecture.md: ExploreLevel and RoomCentre, with the spots passed on the way (_passed), moved
     // verbatim to the library's Navigation.LevelExplorer; forwarders until stage 69.)
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public void ExploreLevel(Func<bool>? until = null) => SyncBridge.Run(() => Explorer.ExploreAsync(until));
+    public Task ExploreLevelAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) => Explorer.ExploreAsync(until, cancellationToken: cancellationToken);
 
     public static Point RoomCentre(MapLevel level, MapRoom room) => LevelExplorer.RoomCentre(level, room);
 
@@ -170,10 +170,10 @@ internal sealed partial class Bot
     /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
     /// a boss whose place the level gives.
     /// </summary>
-    public void GoTo(Point target, int arriveWithin, Func<bool>? until = null)
+    public async Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
         // (Stage 32: the travel flag is the Traveler's.)
         using (Traveler.AsTraveller())
-            WalkTo(GridHere(), target, arriveWithin, fight: true, until);
+            await WalkToAsync(GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
     }
 }

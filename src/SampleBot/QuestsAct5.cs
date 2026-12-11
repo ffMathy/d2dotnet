@@ -13,7 +13,7 @@ internal sealed class PrisonOfIceQuest : IQuest
 
     public MonsterId[] RewardGivers => [MonsterId.Malah];
 
-    public void Run(Bot bot) => new Act5.PrisonOfIce(bot.QuestServices, bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new Act5.PrisonOfIce(bot.QuestServices, bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>Betrayal of Harrogath: see the library's <see cref="D2Dotnet.Automation.Quests.Act5.BetrayalOfHarrogath"/>.</summary>
@@ -29,7 +29,7 @@ internal sealed class BetrayalOfHarrogathQuest : IQuest
 
     public MonsterId[] RewardGivers => [MonsterId.Drehya];
 
-    public void Run(Bot bot) => new Act5.BetrayalOfHarrogath(bot.QuestServices).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new Act5.BetrayalOfHarrogath(bot.QuestServices).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>Rite of Passage: see the library's <see cref="D2Dotnet.Automation.Quests.Act5.RiteOfPassage"/>.</summary>
@@ -47,7 +47,7 @@ internal sealed class RiteOfPassageQuest : IQuest
 
     public MonsterId[] RewardGivers => [MonsterId.QualKehk];
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>Eve of Destruction: see the library's <see cref="D2Dotnet.Automation.Quests.Act5.EveOfDestruction"/>.</summary>
@@ -72,7 +72,7 @@ internal sealed class EveOfDestructionQuest : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>Rescue on Mount Arreat: see the library's <see cref="D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat"/>.</summary>
@@ -88,7 +88,7 @@ internal sealed class RescueOnMountArreatQuest : IQuest
 
     public MonsterId[] RewardGivers => [MonsterId.QualKehk];
 
-    public void Run(Bot bot) => new Act5.RescueOnMountArreat(bot.QuestServices, bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new Act5.RescueOnMountArreat(bot.QuestServices, bot).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>The end of a difficulty: see the library's <see cref="D2Dotnet.Automation.Quests.Act5.TheEnd"/>.</summary>
@@ -97,5 +97,5 @@ internal sealed class RescueOnMountArreatQuest : IQuest
 internal static class TheEnd
 {
     /// <summary>True when the red portal took her out of the game to the character selection.</summary>
-    public static bool Enter(Bot bot) => new Act5.TheEnd(bot.QuestServices, bot).Enter();
+    public static Task<bool> EnterAsync(Bot bot, CancellationToken cancellationToken = default) => new Act5.TheEnd(bot.QuestServices, bot).EnterAsync(cancellationToken);
 }

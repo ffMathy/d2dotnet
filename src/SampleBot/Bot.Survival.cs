@@ -12,16 +12,16 @@ internal sealed partial class Bot
     /// Dead: Esc pressed every 1.5 seconds until she is alive again in town, up to 30 seconds. True when she is alive
     /// (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
     /// </summary>
-    public bool ComeBackFromDeath() => SyncBridge.Run(() => Death.ComeBackAsync());
+    public Task<bool> ComeBackFromDeathAsync(CancellationToken cancellationToken = default) => Death.ComeBackAsync(cancellationToken: cancellationToken);
 
     /// <summary>
     /// After a death: Esc to come back to life in the act's town, a new game for the corpse to come to town, the corpse
     /// picked up, and healed (stage 26: <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
     /// </summary>
-    public void Respawn(Died death) => SyncBridge.Run(() => Death.RespawnAsync(death));
+    public Task RespawnAsync(Died death, CancellationToken cancellationToken = default) => Death.RespawnAsync(death, cancellationToken: cancellationToken);
 
     /// <summary>Picks up the character's corpse when one lies near (in town after a new game).</summary>
-    public void PickUpCorpse()
+    public async Task PickUpCorpseAsync(CancellationToken cancellationToken = default)
     {
         var grid = GridHere();
         for (var attempt = 0; attempt < 7; attempt++)
@@ -31,7 +31,7 @@ internal sealed partial class Bot
                 if (attempt > 0)
                 {
                     Log("The corpse is picked up.");
-                    SyncBridge.Run(() => Corpses.PickedUpAsync());
+                    await Corpses.PickedUpAsync(cancellationToken: cancellationToken);
                 }
 
                 return;
@@ -46,7 +46,7 @@ internal sealed partial class Bot
             var here = Player().Position;
             if (here.DistanceTo(corpse.Position) is < 3 or > 5
                 && grid.FindPathTo(here, p => p.DistanceTo(corpse.Position) is >= 3 and <= 5 && (attempt == 0 || p.DistanceTo(here) >= 2), maxLength: 200) is { Count: > 1 } way)
-                WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
+                await WalkToAsync(grid, way[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken);
             // Still on it (no path found off it: 1.4 away for seven tries, the bot stopped twice): a plain step off, to a
             // walkable spot 4 to 6 away, another side each try.
             if (Player().Position.DistanceTo(corpse.Position) < 3)
@@ -58,8 +58,8 @@ internal sealed partial class Bot
                 if (off != default)
                 {
                     Log($"Standing on her corpse: stepping off to {off}.");
-                    MoveTo(off);
-                    Clock.Sleep(TimeSpan.FromMilliseconds(600), "PickUpCorpse");
+                    await MoveToAsync(off, cancellationToken: cancellationToken);
+                    await Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "PickUpCorpse", cancellationToken);
                 }
             }
 
@@ -68,8 +68,8 @@ internal sealed partial class Bot
             Log($"Corpse: try {attempt + 1}, {Player().Position.DistanceTo(corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {Player().LeftSkill}, right {Player().RightSkill}.");
             if (attempt == 0)
                 Log($"Corpse: players {string.Join("; ", reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
-            if (Clicks.Click("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15), onScreen: attempt == 4))
-                Clock.Sleep(TimeSpan.FromMilliseconds(1000), "PickUpCorpse");
+            if (await Clicks.ClickAsync("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15), onScreen: attempt == 4, cancellationToken: cancellationToken))
+                await Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "PickUpCorpse", cancellationToken);
         }
 
         if (reader.ReadPlayers().Any(p => p.IsCorpse))
@@ -77,14 +77,14 @@ internal sealed partial class Bot
         else
         {
             Log("The corpse is picked up.");
-            SyncBridge.Run(() => Corpses.PickedUpAsync());
+            await Corpses.PickedUpAsync(cancellationToken: cancellationToken);
         }
     }
 
     private DateTime _lastRefill = DateTime.MinValue;
 
     // Moves potions from the inventory to the belt when the belt has room and no monster is near (every 20 s at most).
-    private void RefillBeltWhenQuiet()
+    private async Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow - _lastRefill < TimeSpan.FromSeconds(8))
             return;
@@ -101,7 +101,7 @@ internal sealed partial class Bot
             return;
         if (Enemies(Player().Position, noHealing ? 12 : 25).Any())
             return;
-        InventoryPanel.RefillBelt(this, Ui);
+        await InventoryPanel.RefillBeltAsync(this, Ui, cancellationToken: cancellationToken);
     }
 
     // The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
@@ -122,10 +122,6 @@ internal sealed partial class Bot
     /// </summary>
     public int LeaveBelow => _act?.Difficulty switch { Difficulty.Hell => 50, Difficulty.Nightmare => 40, _ => LeaveBelowLife };
 
-    // (Stage 62: the survival check is asynchronous, DrinkIfNeededAsync for the fight to await; the bot's own callers wait
-    // for it here until their own stages.)
-    public void DrinkIfNeeded(MainPlayer player) => SyncBridge.Run(() => DrinkIfNeededAsync(player));
-
     /// <summary>The repairs, the mercenary and the survival check, the check awaited.</summary>
     public async Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
@@ -145,15 +141,15 @@ internal sealed partial class Bot
     /// trick): mana potions drunk 3 seconds apart (belt, else inventory), else waited for while no monster is within 15;
     /// up to 30 seconds. True when it got there.
     /// </summary>
-    public bool TopUpMana(int percent)
+    public async Task<bool> TopUpManaAsync(int percent, CancellationToken cancellationToken = default)
     {
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < deadline && (Player().ManaPercent ?? 100) < percent)
         {
             var player = Player();
-            DrinkIfNeeded(player);
+            await DrinkIfNeededAsync(player, cancellationToken: cancellationToken);
             if (Enemies(player.Position, 15).Any())
-                FightNearby(15);
+                await FightNearbyAsync(15, cancellationToken: cancellationToken);
             else if (DateTime.UtcNow - Drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
                 Drinker.ManaAsked(DateTime.UtcNow);
@@ -162,11 +158,11 @@ internal sealed partial class Bot
                     Log($"Mana {player.ManaPercent}%: a mana potion from belt column {potion.Position.X + 1}, for what comes.");
                     Drinker.DrinkFromBelt(potion);
                 }
-                else if (SyncBridge.Run(() => Drinker.DrinkFromInventoryAsync(PotionType.Mana)))
+                else if (await Drinker.DrinkFromInventoryAsync(PotionType.Mana, cancellationToken: cancellationToken))
                     Log($"Mana {player.ManaPercent}%: a mana potion from the inventory, for what comes.");
             }
 
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TopUpMana");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TopUpMana", cancellationToken);
         }
 
         return (Player().ManaPercent ?? 100) >= percent;
@@ -176,12 +172,12 @@ internal sealed partial class Bot
     /// In town, talks to the healer when life or mana is below <paramref name="below"/> percent: walks up to them, clicks
     /// them (talking heals), and closes the dialog with Esc.
     /// </summary>
-    public void HealInTown(int below = 90)
+    public async Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
     {
         var player = Player();
         if (!Healers.TryGetValue(player.Area, out var healer) || (player.LifePercent >= below && player.ManaPercent >= below))
             return;
-        if (TalkTo(healer, speech: 0))
+        if (await TalkToAsync(healer, speech: 0, cancellationToken: cancellationToken))
             Log($"Talked to {healer}: life {Player().LifePercent}%, mana {Player().ManaPercent}%.");
         else
             Failure($"Could not talk to {healer}; going on with life {Player().LifePercent}%.");

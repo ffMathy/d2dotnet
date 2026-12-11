@@ -304,6 +304,12 @@ public sealed class FightTacticsGoldenTests
 
         public double ManaCostOf(MainPlayer player, SkillId skill) => 0;
 
+        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
+        {
+            SkillKeyFailed(skill);
+            return Task.CompletedTask;
+        }
+
         public void SkillKeyFailed(SkillId skill)
         {
         }

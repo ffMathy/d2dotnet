@@ -41,19 +41,12 @@ public sealed class CouncilTactic : IBossTactic
         return context.Player.Area == AreaId.Travincal;
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
-    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
-    /// </remarks>
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
-
     /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
-    public bool Fight(BossContext context)
+    public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var bot = _services.Bot;
-        FightUntil(() => !bot.ReadMonsters().Any(context.IsBoss));
+        await FightUntilAsync(() => !bot.ReadMonsters().Any(context.IsBoss), cancellationToken).ConfigureAwait(false);
         return !bot.ReadMonsters().Any(context.IsBoss);
     }
 
@@ -61,7 +54,7 @@ public sealed class CouncilTactic : IBossTactic
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
     /// </summary>
-    public void FightUntil(Func<bool> until)
+    public async Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(until);
         var bot = _services.Bot;
@@ -70,22 +63,22 @@ public sealed class CouncilTactic : IBossTactic
             && bot.Player().Position.DistanceTo(m.Position) <= 35);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
-        bot.WalkTo(orb, arriveWithin: 10, until: CouncilNear);
-        if (CouncilNear() && _acts.OpenPortalHere())
+        await bot.WalkToAsync(orb, arriveWithin: 10, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (CouncilNear() && await _acts.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
-        bot.WalkTo(orb, arriveWithin: 10);
+        await bot.WalkToAsync(orb, arriveWithin: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         for (var round = 0; round < 6 && !until(); round++)
         {
-            bot.FightNearby(40);
-            bot.PickUpNearby(30);
+            await bot.FightNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The council members wander off the temple: the nearest one still standing next.
             if (bot.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
                     .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
                 break;
-            bot.WalkTo(member.Position, arriveWithin: 10);
+            await bot.WalkToAsync(member.Position, arriveWithin: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        bot.PickUpNearby(40);
+        await bot.PickUpNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -113,17 +106,17 @@ public sealed class BlackenedTemple : QuestActivity
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         q.Log("The Blackened Temple: the High Council at Travincal.");
-        bot.TravelTo(AreaId.Travincal);
-        _council.FightUntil(() => IsDone(q.Context));
+        await bot.TravelToAsync(AreaId.Travincal, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _council.FightUntilAsync(() => IsDone(q.Context), cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            bot.TravelTo(bot.Town);
-            bot.TalkTo(MonsterId.DeckardCain3, speech: 6);
+            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.DeckardCain3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         _acts.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");

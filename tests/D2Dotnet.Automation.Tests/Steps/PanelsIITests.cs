@@ -71,13 +71,13 @@ public sealed partial class PanelsTests
     }
 
     [Fact]
-    public void The_waypoint_panel_clicks_the_act_s_tab_then_the_row_as_UseWaypoint_did()
+    public async Task The_waypoint_panel_clicks_the_act_s_tab_then_the_row_as_UseWaypoint_did()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
         var panel = new WaypointPanel(ui, input, reader, clock, HdLayout.Default);
-        Assert.True(SyncBridge.Run(() => panel.ChooseAsync(AreaId.FarOasis)));
-        Assert.False(SyncBridge.Run(() => panel.ChooseAsync(AreaId.BloodMoor)));
+        Assert.True(await panel.ChooseAsync(AreaId.FarOasis));
+        Assert.False(await panel.ChooseAsync(AreaId.BloodMoor));
         Assert.Equal(
             new[]
             {
@@ -89,15 +89,15 @@ public sealed partial class PanelsTests
     }
 
     [Fact]
-    public void The_orifice_s_panel_picks_up_drops_and_accepts_as_PlaceStaff_did()
+    public async Task The_orifice_s_panel_picks_up_drops_and_accepts_as_PlaceStaff_did()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
         var imbue = new ImbuePanel(ui, reader, clock, HdLayout.Default);
         var staff = new Item { Class = ItemId.HoradricStaff, Position = new Point(5, 0), Location = ItemLocation.Inventory };
-        SyncBridge.Run(() => imbue.PickUpAsync(staff, "SevenTombsQuest.PlaceStaff"));
-        SyncBridge.Run(() => imbue.DropAsync("SevenTombsQuest.PlaceStaff"));
-        SyncBridge.Run(() => imbue.AcceptAsync("SevenTombsQuest.PlaceStaff"));
+        await imbue.PickUpAsync(staff, "SevenTombsQuest.PlaceStaff");
+        await imbue.DropAsync("SevenTombsQuest.PlaceStaff");
+        await imbue.AcceptAsync("SevenTombsQuest.PlaceStaff");
         Assert.Equal(
             new[]
             {
@@ -113,18 +113,18 @@ public sealed partial class PanelsTests
     }
 
     [Fact]
-    public void The_cube_s_panel_clicks_its_cells_and_Transmute_as_HoradricCube_did()
+    public async Task The_cube_s_panel_clicks_its_cells_and_Transmute_as_HoradricCube_did()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
         var cube = new CubePanel(ui, reader, clock, HdLayout.Default);
         var horadric = new Item { Class = ItemId.HoradricCube, Position = new Point(0, 0), Location = ItemLocation.Inventory };
         var eye = new Item { Class = ItemId.KhalimsEye, Position = new Point(9, 3), Location = ItemLocation.Inventory };
-        SyncBridge.Run(() => cube.OpenAndSettleAsync(horadric, "HoradricCube.EmptyCube"));
-        SyncBridge.Run(() => cube.PickUpFromInventoryAsync(eye, "HoradricCube.Transmute"));
-        SyncBridge.Run(() => cube.ClickCellsAsync((1, 2), 1, 1, "HoradricCube.Transmute"));
-        SyncBridge.Run(() => cube.TransmuteAsync("HoradricCube.Transmute"));
-        SyncBridge.Run(() => cube.PutInInventoryAsync((2, 1), 2, 3, "HoradricCube.Transmute"));
+        await cube.OpenAndSettleAsync(horadric, "HoradricCube.EmptyCube");
+        await cube.PickUpFromInventoryAsync(eye, "HoradricCube.Transmute");
+        await cube.ClickCellsAsync((1, 2), 1, 1, "HoradricCube.Transmute");
+        await cube.TransmuteAsync("HoradricCube.Transmute");
+        await cube.PutInInventoryAsync((2, 1), 2, 3, "HoradricCube.Transmute");
         Assert.Equal(
             new[]
             {

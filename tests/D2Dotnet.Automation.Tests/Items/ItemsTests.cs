@@ -464,7 +464,19 @@ public sealed class ItemsTests
 
         public void ClosePanels() => throw new InvalidOperationException("No panels in this test.");
 
+        public Task StowCursorAndClosePanelsAsync(GameUi ui, CancellationToken cancellationToken = default)
+        {
+            StowCursorAndClosePanels(ui);
+            return Task.CompletedTask;
+        }
+
         public void StowCursorAndClosePanels(GameUi ui) => throw new InvalidOperationException("No panels in this test.");
+
+        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+        {
+            ClearCursor();
+            return Task.CompletedTask;
+        }
 
         public void ClearCursor() => throw new InvalidOperationException("No cursor in this test.");
 
@@ -474,6 +486,12 @@ public sealed class ItemsTests
         }
 
         public bool UseObject(ObjectId objectClass, Func<bool> until) => false;
+
+        public Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default)
+        {
+            MakeRoomFor(width, height, dropKept);
+            return Task.CompletedTask;
+        }
 
         public void MakeRoomFor(int width, int height, bool dropKept)
         {
@@ -496,6 +514,8 @@ public sealed class ItemsTests
         public double LowestDurability() => 1;
 
         public bool MercenaryDead() => false;
+
+        public Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default) => Task.FromResult(SellLootToSmith(ui));
 
         public int SellLootToSmith(GameUi ui) => 0;
 

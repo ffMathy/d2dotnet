@@ -25,9 +25,9 @@ public sealed class HoradricStaff(QuestServices services) : QuestActivity(servic
     public override bool IsDone(ActivityContext context) => StaffProgress.StaffDone(Services.Bot);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        q.Steps.Transmute(CubeRecipes.HoradricStaff).Run();
+        await q.Steps.Transmute(CubeRecipes.HoradricStaff).RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -33,5 +33,5 @@ public interface ILegacyMercenary
     /// The item on the cursor (if any) put into the inventory, clicking through <paramref name="ui"/>; dropped where none
     /// is free. True when the cursor is empty.
     /// </summary>
-    bool StowCursorItem(GameUi ui);
+    Task<bool> StowCursorItemAsync(GameUi ui, CancellationToken cancellationToken = default);
 }

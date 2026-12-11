@@ -89,7 +89,7 @@ public sealed class LootCollector
     /// True when <paramref name="item"/> on the ground is picked up: the policy's Take; its NeedsRoom (a valuable find
     /// with no room) a selling trip when one is due, after which it is taken when it fits.
     /// </summary>
-    public bool IsWanted(Item item, MainPlayer player, Inventory inventory)
+    public async Task<bool> IsWantedAsync(Item item, MainPlayer player, Inventory inventory, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(player);
@@ -100,7 +100,7 @@ public sealed class LootCollector
         {
             PickupVerdict.Take => true,
             // (The selling trip IsWanted made at this moment: the TownTripCheck's.)
-            PickupVerdict.NeedsRoom => _trips.NoRoomFor(item),
+            PickupVerdict.NeedsRoom => await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false),
             _ => false,
         };
     }
@@ -139,9 +139,13 @@ public sealed class LootCollector
             if (!_navigation.Retreating && _movement.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
                 return;
             var inventory = _reader.ReadInventory();
-            var item = inventory.Items
-                .Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range)
-                .Where(i => QuestItems.Contains(i.Class) || IsWanted(i, player, inventory))
+            // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
+            // ask can take a selling trip, awaited.)
+            var wanted = new List<Item>();
+            foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range))
+                if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
+                    wanted.Add(i);
+            var item = wanted
                 // Quest items first (loot picked up before Khalim's Flail took its room).
                 .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
                 .ThenBy(i => player.Position.DistanceTo(i.Position))
@@ -154,10 +158,10 @@ public sealed class LootCollector
                 await _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             _reporter.Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
-                _legacy.MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem);
+                await _legacy.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // The item clicked through the game's memory (see ClickTargets).
-            var clicked = _navigation.ClickUnit("Item", UnitType.Item, item.Id, item.Position, null, (0, -5));
+            var clicked = await _navigation.ClickUnitAsync("Item", UnitType.Item, item.Id, item.Position, null, (0, -5), cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
             if (!clicked && item.Class == ItemId.Gold)

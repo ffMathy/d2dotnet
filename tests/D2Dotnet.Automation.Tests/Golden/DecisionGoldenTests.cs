@@ -181,7 +181,7 @@ public sealed class DecisionGoldenTests
     /// clicked is on the cursor), after which the room is there.
     /// </summary>
     [GoldenFact]
-    public void MakeRoomFor_decisions()
+    public async Task MakeRoomFor_decisions()
     {
         var lines = new List<string>();
         var sizes = new[] { (1, 1, false), (2, 2, false), (2, 3, false), (2, 4, false), (2, 4, true) };
@@ -212,7 +212,7 @@ public sealed class DecisionGoldenTests
                             Items = moment.Snapshot.Inventory.Items.Select(i => i.Location == ItemLocation.Inventory ? i with { Location = ItemLocation.Cursor } : i).ToList(),
                         };
                 };
-                bot.MakeRoomFor(width, height, dropKept);
+                await bot.MakeRoomForAsync(width, height, dropKept);
                 var dropped = bot.Loot.Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
                 lines.Add($"{label}: {(dropped.Count == 0 ? "nothing it may drop" : string.Join(", ", dropped.Select(id => Describe(carried.Single(i => i.Id == id)))))}");
             }
@@ -229,7 +229,7 @@ public sealed class DecisionGoldenTests
     /// of the last trip.)
     /// </summary>
     [GoldenFact]
-    public void IsWanted_decisions()
+    public async Task IsWanted_decisions()
     {
         var lines = new List<string>();
         foreach (var moment in Field)
@@ -241,7 +241,7 @@ public sealed class DecisionGoldenTests
             TestBot.Field(bot.TownTrips, "_nextSellingTrip").SetValue(bot.TownTrips, DateTime.MaxValue); // (stage 33: the TownTripCheck's)
             lines.Add($"{moment}: {TownChores.FreeCellsOf(moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free");
             foreach (var item in ground)
-                lines.Add($"  {Describe(item)}: {(TestBot.Call<bool>(bot, "IsWanted", item, moment.Player, moment.Snapshot.Inventory) ? "picked up" : "left")}");
+                lines.Add($"  {Describe(item)}: {(await IsWantedAsync(bot, item, moment.Player, moment.Snapshot.Inventory) ? "picked up" : "left")}");
         }
 
         // A potion of each kind she carries at her feet, with fewer of the potions carried in the inventory (the belt as
@@ -256,17 +256,22 @@ public sealed class DecisionGoldenTests
             foreach (var kind in inventory.Items.Concat(inventory.Belt.Items).Where(i => i.IsPotion).DistinctBy(i => i.Class).OrderBy(i => i.Class))
             {
                 var potion = kind with { Id = new UnitId(0xFFFF_0001), Location = ItemLocation.Ground, Position = moment.Player.Position };
-                var answers = new[] { 0, 2, 4, 8, 10, 11, 12 }.Select(keep =>
+                var answers = new List<string>();
+                foreach (var keep in new[] { 0, 2, 4, 8, 10, 11, 12 })
                 {
                     var fewer = inventory with { Items = inventory.Items.Where(i => !carried.Contains(i) || carried.IndexOf(i) < keep).ToList() };
-                    return $"{Math.Min(keep, carried.Count)} carried {(TestBot.Call<bool>(bot, "IsWanted", potion, moment.Player, fewer) ? "picked up" : "left")}";
-                });
+                    answers.Add($"{Math.Min(keep, carried.Count)} carried {(await IsWantedAsync(bot, potion, moment.Player, fewer) ? "picked up" : "left")}");
+                }
                 lines.Add($"  a {potion.Class} at her feet: {string.Join(", ", answers.Distinct())}");
             }
         }
 
         GoldenFile.Verify("IsWanted", lines);
     }
+
+    // The bot's IsWanted, awaited (stage 64: the selling trip it may take is asynchronous).
+    private static Task<bool> IsWantedAsync(Bot bot, Item item, MainPlayer player, Inventory inventory) =>
+        TestBot.Call<Task<bool>>(bot, "IsWantedAsync", item, player, inventory, CancellationToken.None);
 
     // ---- ItemRules ----
 

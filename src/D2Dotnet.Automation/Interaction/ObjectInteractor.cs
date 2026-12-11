@@ -111,7 +111,7 @@ public sealed class ObjectInteractor
 
             // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
             var box = _data.Objects.Find(target.Class)?.Selection;
-            if (_legacy.ClickUnit($"Object:{(int)target.Class}", UnitType.Object, target.Id, target.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -30)))
+            if (await _legacy.ClickUnitAsync($"Object:{(int)target.Class}", UnitType.Object, target.Id, target.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -30), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 var deadline = Now().AddSeconds(4);
                 while (until is not null && !until() && Now() < deadline)

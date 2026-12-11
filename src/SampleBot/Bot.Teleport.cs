@@ -63,17 +63,13 @@ internal sealed partial class Bot : ILegacyMovement
     /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
     /// did not move. Fleeing, the mana kept for the fight is spent on it too (see <see cref="CanCast"/>).
     /// </summary>
-    public bool TeleportTo(Point point, bool quick = false, bool raw = false, bool fleeing = false) =>
-        SyncBridge.Run(() => Teleporting.TeleportToAsync(point, quick, raw, fleeing));
+    public Task<bool> TeleportToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false, CancellationToken cancellationToken = default) =>
+        Teleporting.TeleportToAsync(point, quick, raw, fleeing, cancellationToken: cancellationToken);
 
-    private bool TimedTeleport(Point to, ref double ms, bool raw = false)
-    {
-        // (Stage 61: the hop is asynchronous and adds to a StrongBox; the ref given back after it.)
-        var box = new System.Runtime.CompilerServices.StrongBox<double>(ms);
-        var moved = SyncBridge.Run(() => Teleporting.TimedTeleportAsync(to, box, raw));
-        ms = box.Value;
-        return moved;
-    }
+    // (Stage 61: the hop is asynchronous and adds to a StrongBox; stage 64: the box is the caller's, as an async method
+    // takes no ref.)
+    private Task<bool> TimedTeleportAsync(Point to, System.Runtime.CompilerServices.StrongBox<double> ms, bool raw = false, CancellationToken cancellationToken = default) =>
+        Teleporting.TimedTeleportAsync(to, ms, raw, cancellationToken: cancellationToken);
 
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
     // (Stage 28: TeleportOptions.Hop.)
@@ -102,7 +98,7 @@ internal sealed partial class Bot : ILegacyMovement
 
     bool ILegacyMovement.CanCast(MainPlayer player, SkillId skill, bool fleeing) => CanCast(player, skill, fleeing);
 
-    void ILegacyMovement.SkillKeyFailed(SkillId skill) => SkillKeyFailed(skill);
+    Task ILegacyMovement.SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken) => SkillKeyFailedAsync(skill, cancellationToken);
 
     (int X, int Y) ILegacyMovement.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
 

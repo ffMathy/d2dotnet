@@ -28,5 +28,5 @@ internal sealed class CountessRunesQuest : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(Context, cancellationToken);
 }

@@ -53,6 +53,10 @@ public sealed class ShopService
     /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
     public Task<bool> ChooseOptionAsync(MonsterId npc, Func<bool> done, double settle, int option = 1, CancellationToken cancellationToken = default) => _dialog.ChooseOptionAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
+    /// <summary>Picks an option of the NPC's dialog menu with a check that waits (see <see cref="NpcDialog.ChooseOptionUntilAsync"/>).</summary>
+    public Task<bool> ChooseOptionUntilAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option, CancellationToken cancellationToken) =>
+        _dialog.ChooseOptionUntilAsync(npc, done, settle, option, cancellationToken);
+
     /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
     public Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) => _dialog.ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 

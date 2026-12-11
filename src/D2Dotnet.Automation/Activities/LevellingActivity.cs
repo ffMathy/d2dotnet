@@ -82,11 +82,11 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     public int MinimumLevel(ActivityContext context) => 1;
 
     /// <inheritdoc/>
-    public void Run(ActivityContext context)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         _context = context;
-        LevelUp(TargetLevel);
+        await LevelUpAsync(TargetLevel, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>An activity starts: a flight from now on is its own, not the levelling's.</summary>
@@ -95,16 +95,16 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
     // this game has not been explored yet, else the next one up; points are spent as it levels.
     /// <summary>Levels until her level is <paramref name="level"/>.</summary>
-    public void LevelUp(int level)
+    public async Task LevelUpAsync(int level, CancellationToken cancellationToken = default)
     {
         TargetLevel = level;
         // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
         // quest loop's catch, which must not count it.)
         Levelling = true;
-        LevelUpUntil(level);
+        await LevelUpUntilAsync(level, cancellationToken).ConfigureAwait(false);
     }
 
-    private void LevelUpUntil(int level)
+    private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
     {
         Log(_logger, $"Level {_bot.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_bot.Player().Level))}.");
         while (_bot.Player().Level < level)
@@ -129,8 +129,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             {
                 // The monsters of every levelling area are dead in this game: a new one brings them back.
                 if (_bot.Player().Area != _bot.Town)
-                    _bot.TravelTo(_bot.Town, fight: false);
-                _bot.NewGame();
+                    await _bot.TravelToAsync(_bot.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bot.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _explored.Clear();
                 continue;
             }
@@ -139,15 +139,15 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             try
             {
                 if (area == AreaId.Tristram)
-                    _bot.EnterTristram(); // through the Cairn Stones' portal, not on foot
+                    await _bot.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
                 else
-                    _bot.TravelTo(area, fight: true);
-                _bot.ExploreLevel(until: () => _bot.Player().Level >= level);
+                    await _bot.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bot.ExploreLevelAsync(until: () => _bot.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
             {
                 // Out by portal, and the area is done for this game.
-                _bot.Retreat(danger.Message);
+                await _bot.RetreatAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
                 _bot.ForgetPortal(); // its portal leads back to the danger
                 _explored.Add(area);
                 continue;
@@ -155,7 +155,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
             if (_bot.Player().Level < level)
                 _explored.Add(area);
-            _bot.SpendPoints();
+            await _bot.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         LevellingIn = null; // levelled: no area to blame any more

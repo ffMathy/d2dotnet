@@ -221,5 +221,5 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 
     double ILegacyAttack.ManaCostOf(MainPlayer player, SkillId skill) => ManaCostOf(player, skill);
 
-    void ILegacyAttack.SkillKeyFailed(SkillId skill) => SkillKeyFailed(skill);
+    Task ILegacyAttack.SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken) => SkillKeyFailedAsync(skill, cancellationToken);
 }

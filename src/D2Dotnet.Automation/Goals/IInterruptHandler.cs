@@ -4,7 +4,8 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Goals;
 
 // Stage 51 of docs/architecture.md, sections 5.6 and 7.2: an interrupt that ends a try is handed to the first handler
-// that claims it. Departures from the plan's shape, and why: synchronous (Handle, not HandleAsync), like the runner; the
+// that claims it. Departures from the plan's shape, and why: HandleAsync takes an InterruptContext (stage 64 made it
+// asynchronous, as the plan has it, with the runner); the
 // handler is given the activity and the run's state beside the context (the level policy counts the activity's tries,
 // the stuck handler counts the stucks in a row); a death met while a handler works (on the way out of the game, on the
 // way to town) is the resolution's, so the runner brings her back as QuestRunner.Run did. Every resolution but Stop goes
@@ -56,5 +57,6 @@ public interface IInterruptHandler
     bool CanHandle(AutomationInterruptedException interrupt);
 
     /// <summary>Recovers from <paramref name="interrupt"/>, and says what the runner does next.</summary>
-    InterruptResolution Handle(AutomationInterruptedException interrupt, InterruptContext context);
+    Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext context,
+        CancellationToken cancellationToken = default);
 }

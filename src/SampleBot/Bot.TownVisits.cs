@@ -15,7 +15,7 @@ internal sealed partial class Bot : ILegacyTown
     public TownRoutine TownRoutine => TownTasks.Routine;
 
     /// <summary>A town visit of <paramref name="profile"/>, clicking through <paramref name="ui"/> (the bot's when null).</summary>
-    public TownContext VisitTown(TownVisitProfile profile, GameUi? ui = null) => TownTasks.Visit(profile, ui ?? Ui);
+    public async Task<TownContext> VisitTownAsync(TownVisitProfile profile, GameUi? ui = null, CancellationToken cancellationToken = default) => await TownTasks.VisitAsync(profile, ui ?? Ui, cancellationToken: cancellationToken);
 
     // TownChores.Run's first check (the act's town, Bot.Town).
     bool ILegacyTown.InTown => Player().Area == Town;
@@ -24,5 +24,5 @@ internal sealed partial class Bot : ILegacyTown
     bool ILegacyTown.CorpseInTown => TownTasks.Current.Chores.CorpseInTown();
 
     // TownChores.Run's finally.
-    void ILegacyTown.EndVisit() => TownTasks.Current.Chores.EndVisit();
+    async Task ILegacyTown.EndVisitAsync(CancellationToken cancellationToken) => await TownTasks.Current.Chores.EndVisitAsync(cancellationToken: cancellationToken);
 }

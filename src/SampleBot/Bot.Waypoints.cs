@@ -19,13 +19,13 @@ internal sealed partial class Bot
     /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
     /// a click on it opens the waypoint menu, which is closed again.
     /// </summary>
-    public void ActivateWaypointHere() => SyncBridge.Run(() => WaypointTravel.ActivateWaypointHereAsync());
+    public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default) => WaypointTravel.ActivateWaypointHereAsync(cancellationToken: cancellationToken);
 
     /// <summary>
     /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
     /// record yet. True when it is on record afterwards.
     /// </summary>
-    public bool ActivateWaypoint(bool force) => SyncBridge.Run(() => WaypointTravel.ActivateWaypointAsync(force));
+    public Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) => WaypointTravel.ActivateWaypointAsync(force, cancellationToken: cancellationToken);
 
     /// <summary>True when the character has the waypoint: in memory's list, or activated or used by the bot before.</summary>
     public bool HasWaypoint(MainPlayer player, AreaId area) => Waypoints.Has(player, area);
@@ -49,5 +49,5 @@ internal sealed partial class Bot
     public void RememberWaypoint(AreaId area) => Waypoints.Remember(area);
 
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
-    public bool UseWaypoint(AreaId destination) => SyncBridge.Run(() => WaypointTravel.UseWaypointAsync(destination));
+    public Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default) => WaypointTravel.UseWaypointAsync(destination, cancellationToken: cancellationToken);
 }

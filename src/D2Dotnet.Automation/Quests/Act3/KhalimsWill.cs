@@ -109,13 +109,13 @@ public sealed class KhalimsFlail : QuestActivity
         Services.Bot.HasItem(ItemId.KhalimsFlail) || KhalimsWillProgress.WillMade(Services.Bot);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         q.Log("Khalim's Will: the flail from the High Council at Travincal.");
-        bot.TravelTo(AreaId.Travincal);
-        _council.FightUntil(() => bot.HasItem(ItemId.KhalimsFlail));
+        await bot.TravelToAsync(AreaId.Travincal, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _council.FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.KhalimsFlail))
             throw new NavigationStuckException("No Khalim's Flail after the council.");
         q.Log("Khalim's Will: got Khalim's Flail.");
@@ -149,25 +149,25 @@ public sealed class CompellingOrb : QuestActivity
     public override bool IsDone(ActivityContext context) => KhalimsWillProgress.OrbSmashed(Services.Bot);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
-        q.Steps
+        await q.Steps
             .Say("Khalim's Will: to the Compelling Orb.")
             .Travel(AreaId.Travincal)
-            .Do(() =>
+            .Do(async _ =>
             {
                 var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
-                bot.WalkTo(orb, arriveWithin: 6);
-                bot.FightNearby(25);
+                await bot.WalkToAsync(orb, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
             })
             // (Act3.WearWill: the old weapon remembered, here on disk too.)
             .Wield(ItemId.KhalimsWill)
-            .Do(() =>
+            .Do(async _ =>
             {
-                bot.UseObject(ObjectId.CompellingOrb, until: () => KhalimsWillProgress.OrbSmashed(bot));
-                Services.Clock.Sleep(TimeSpan.FromMilliseconds(1500), "CompellingOrbQuest.Run");
+                await bot.UseObjectAsync(ObjectId.CompellingOrb, until: () => KhalimsWillProgress.OrbSmashed(bot), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "CompellingOrbQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
                 _acts.ProofQuestLog($"after the orb ({bot.QuestState(QuestId.Act3KhalimsWill)})");
                 // (A throw here leaves the will worn, as before: the town's WearOldWeapon chore puts the weapon back.)
                 if (!KhalimsWillProgress.OrbSmashed(bot))
@@ -176,6 +176,6 @@ public sealed class CompellingOrb : QuestActivity
             })
             // (Act3.WearOldWeapon.)
             .PutBackWeapon()
-            .Run();
+            .RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

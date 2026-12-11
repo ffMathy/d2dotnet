@@ -30,7 +30,7 @@ internal sealed partial class Bot : ILegacyTownPortal
     /// From town, goes back through the town portal the character came home by, when its area is the destination or
     /// on the way to it (fewer levels from there than from town). False when there is no such portal.
     /// </summary>
-    private bool TakePortalBack(AreaId destination) => SyncBridge.Run(() => TownPortal.TakePortalBackAsync(destination));
+    private Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) => TownPortal.TakePortalBackAsync(destination, cancellationToken: cancellationToken);
 
     /// <summary>The keys carried (the stacks' quantities).</summary>
     // (Counted by D2Dotnet.Game.InventoryExtensions.KeyCount, stage 11.)
@@ -44,17 +44,17 @@ internal sealed partial class Bot : ILegacyTownPortal
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
     /// there is no scroll, or the portal did not take the player to town.
     /// </summary>
-    // (Stage 63: the TownPortalService's trips are asynchronous; the bot's own callers wait for them here until their stages.)
-    public bool TownPortalHome(string why) => SyncBridge.Run(() => TownPortal.TownPortalHomeAsync(why));
+    // (Stage 63: the TownPortalService's trips are asynchronous; stage 64: the bot's own callers await them.)
+    public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default) => TownPortal.TownPortalHomeAsync(why, cancellationToken: cancellationToken);
 
     // Her own town portal in this level within reach, if one stands.
     private GameObject? OwnPortalHere(MainPlayer player, int reach) => TownPortal.OwnPortalHere(player, reach);
 
     /// <summary>Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight.</summary>
-    public bool OpenPortalHere() => SyncBridge.Run(() => TownPortal.OpenPortalHereAsync());
+    public Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default) => TownPortal.OpenPortalHereAsync(cancellationToken: cancellationToken);
 
     /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
-    public bool ReturnThroughPortal(AreaId area) => SyncBridge.Run(() => TownPortal.ReturnThroughPortalAsync(area));
+    public Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default) => TownPortal.ReturnThroughPortalAsync(area, cancellationToken: cancellationToken);
 
     // ---- ILegacyTownPortal ----
 

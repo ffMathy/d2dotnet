@@ -34,7 +34,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(Context, cancellationToken);
 
     private static bool Waiting(Bot bot, QuestId quest) => (bot.Reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardPending) != 0;
 
@@ -43,7 +43,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
     // her name). Her worn armour or weapon of the kind is taken off for it when she carries none.
     // (Stage 54: the library's RewardsActivity asks it through the ILegacyActQuests seam, with the giver it read from the
     // same TownNpcs.RewardGivers.)
-    internal static bool Anvil(Bot bot, QuestId quest, MonsterId giver, string what, Func<Item, bool> fits)
+    internal static async Task<bool> AnvilAsync(Bot bot, QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken = default)
     {
         var player = bot.Player();
         bool Imbuable(Item i) => fits(i) && bot.Items.SlotOf(i) != Slot.None && bot.Items.CanWear(player, i) && !i.IsQuestItem;
@@ -59,7 +59,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             // given up at every restart for an hour.)
             if (InventoryPanel.FreePlace(inventory.Items, width, height) is null)
             {
-                bot.MakeRoomFor(width, height);
+                await bot.MakeRoomForAsync(width, height, cancellationToken: cancellationToken);
                 inventory = bot.Reader.ReadInventory();
             }
 
@@ -70,12 +70,12 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             }
 
             bot.ClosePanels();
-            InventoryPanel.Open(bot);
+            await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
             var rect = TownChores.SlotRects[slot];
             bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            Clock.Sleep(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken);
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
-            Clock.Sleep(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken);
             bot.ClosePanels();
             item = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == worn.Id && i.Location == ItemLocation.Inventory);
             Bot.Log(item is null ? $"Could not take off the {worn.Class} for {what}." : $"Took off the {worn.Quality} {worn.Class} for {what}.");
@@ -88,19 +88,19 @@ internal sealed class RewardsQuest(ActId act) : IQuest
         }
 
         // (Each giver's third row: Charsi's Imbue, Larzuk's Sockets, Anya's Personalize.)
-        if (!Shop.ChooseOption(bot, giver, () => bot.Reader.ReadMenus().Anvil, settle: 2, option: 2))
+        if (!await Shop.ChooseOptionAsync(bot, giver, () => bot.Reader.ReadMenus().Anvil, settle: 2, option: 2, cancellationToken: cancellationToken))
         {
             bot.Proof($"no anvil for {what}");
             Bot.Log($"Could not open {what}.");
             return false;
         }
 
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil");
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken);
         var now = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
         bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(now));
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil");
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken);
         bot.Ui.ClickLeftPanel(DropRegion);
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil");
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken);
         bot.Proof($"{what}: the {item.Class}");
         // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (her panel is shorter: the click at
         // Charsi's fell below it, the boots stayed on the anvil). Charsi's first (on Anya's panel it is empty ground),
@@ -110,13 +110,13 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             bot.Ui.ClickLeftPanel(button);
             var deadline = DateTime.UtcNow.AddSeconds(4);
             while (DateTime.UtcNow < deadline && Waiting(bot, quest))
-                Clock.Sleep(TimeSpan.FromMilliseconds(200), "RewardsQuest.Anvil");
+                await Clock.DelayAsync(TimeSpan.FromMilliseconds(200), "RewardsQuest.Anvil", cancellationToken);
             if (!Waiting(bot, quest) || quest == QuestId.Act1ToolsOfTheTrade)
                 break;
         }
-        Clock.Sleep(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil");
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken);
         bot.ClosePanels();
-        bot.ClearCursor();
+        await bot.ClearCursorAsync(cancellationToken: cancellationToken);
         if (quest != QuestId.Act1ToolsOfTheTrade)
         {
             Bot.Log(Waiting(bot, quest) ? $"{what}: the {item.Class} handed over, the reward still waiting." : $"{what}: the {item.Class} is done.");

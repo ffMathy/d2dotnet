@@ -4237,6 +4237,38 @@ flowchart TB
     before, and the stop key (End) honoured mid-visit.
 
 64. **Async: Activities, Quests, Goals.** The same; delete `SyncBridge`. *Verify:* a live run of Acts 1 and 2.
+    *Done:* the activities (`IActivity.RunAsync`, `ITownTask.RunAsync`, `QuestActivity.RunAsync`/`RunQuestAsync`,
+    `RewardsActivity`, `TravelEast`, `ObtainRunewordActivity`), the quests' steps (`QuestSteps.RunAsync`, the steps' bodies
+    and `VisitAllPresets`'s `Func<ObjectId, CancellationToken, Task>`), the goals (`GoalRunner.RunAsync`, the interrupt
+    handlers' `HandleAsync`) and `GameAgent` are asynchronous, as are the seams they call (`ILegacyQuestSteps`,
+    `ILegacyActQuests`, `ILegacyGoalRunner`, `ILegacyAgent` and the rest stage 63 left synchronous); the SampleBot's
+    `IQuest.RunAsync` and every quest, `ChoresTask` (its run a `Func<TownVisit, CancellationToken, Task<TownTaskResult>>`,
+    with async `Do` and `Changes` beside the synchronous ones), the bot's forwarders (`ClosePanels` aside),
+    `CorpsePickupHandler`, the skill keys' handler, `AgentScript` and Program.cs's calls are awaited. `World/SyncBridge.cs` and
+    its tests are deleted; every `SyncBridge.Run` became an `await`, each wait in an async method
+    `await Clock.DelayAsync` with the same duration and name, a token passed down. BannedSymbols.Waits.txt bans blocking on a
+    task with no exception left. Departures, and why: `NpcDialog.ChooseOptionUntilAsync` and `ChooseOptionByKeysUntilAsync` (the
+    first forwarded by `ShopService.ChooseOptionUntilAsync`) take an awaited check, as `TravelEast`'s check waits through the closing
+    cinematic; the `Func<bool>` overloads forward to them (a new name, as RS0027 forbids two optional-token overloads).
+    `LootCollector.PickUpNearbyAsync` gathers the wanted items in a loop in the inventory's order, not a LINQ filter,
+    because `IsWantedAsync`/`TownTripCheck.NoRoomForAsync` await the selling trip; the order after it is unchanged.
+    `ILegacyAttack`/`ILegacyMovement.SkillKeyFailedAsync` and `ILegacyTownPortal.ClearCursorAsync` became asynchronous (the
+    bot's bodies wait). `ILegacyNavigation.RepairTripIfDue` stays synchronous (it only sets a flag). `TimedTeleportAsync`
+    adds to a `StrongBox<double>`, not a `ref double` (CS1988). The SampleBot's synchronous code that still sleeps (the
+    overlay's thread, the probes' local functions) keeps `Clock.Sleep`. Program.cs's top-level statements pass
+    `CancellationToken.None`, until the host's token of stage 65. The test fakes answer the async members around their
+    recorded synchronous bodies; `FlowSafePointTests` block the bot's thread on its flow by hand, as the main thread is under
+    an async Main. Tests: every test awaits the async members (`Assert.ThrowsAsync` where a throw is expected; the walk's
+    and the travel's callbacks inside an errand, a pick-up or a leg are `Func<Task>`); new: `AsyncAllTheWayTests` (no
+    `SyncBridge` type or call, the ban names no exception, the activities', town tasks', handlers', runner's and quests' runs
+    return a task and take a token). The solution compiles; the automation tests outside the Maps oracles pass but for
+    `DecisionGoldenTests.Teleport_decisions`, which fails the same at the stage's start (its `NextTeleport` is gone from the
+    bot since an earlier stage). Built and unit-tested only, as this run asked.
+    Deferred live check: a run of Acts 1 and 2 under `--trail` (every quest of both acts, the town visits, a death if one
+    comes, Travel East to Lut Gholein with Warriv through the closing cinematic, the pick-up sending her to sell when
+    she has no room); in the log no new Idle or Slow lines against stage 63's run, the heartbeat's gap log silent, the
+    idle log naming the waits as the bot thread's, the panel's steps named as before, and the stop key (End) honoured
+    mid-quest.
 
 **Phase H: host, tools, overlay, cleanup**
 

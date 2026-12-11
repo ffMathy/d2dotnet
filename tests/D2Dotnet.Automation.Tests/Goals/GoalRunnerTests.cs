@@ -52,6 +52,12 @@ public sealed class GoalRunnerTests
 
         public IReadOnlyList<MonsterId> RewardGivers => [];
 
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
+
         public void Run(ActivityContext context)
         {
             log.Add($"run {title}");
@@ -83,10 +89,22 @@ public sealed class GoalRunnerTests
 
         public void Trying(IActivity activity) => log.Add($"try {activity.Title}");
 
+        public Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default)
+        {
+            Prepare(activity, choresDone);
+            return Task.CompletedTask;
+        }
+
         public void Prepare(IActivity activity, bool choresDone)
         {
             log.Add($"prepare {activity.Title}{(choresDone ? " (chores done)" : "")}");
             OnPrepare?.Invoke(activity, choresDone);
+        }
+
+        public Task LevelUpAsync(int level, CancellationToken cancellationToken = default)
+        {
+            LevelUp(level);
+            return Task.CompletedTask;
         }
 
         public void LevelUp(int level)
@@ -100,6 +118,12 @@ public sealed class GoalRunnerTests
 
         public void Completed(IActivity activity) => log.Add($"done {activity.Title}");
 
+        public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            ExitAndRetry(reason);
+            return Task.CompletedTask;
+        }
+
         public void ExitAndRetry(string reason)
         {
             log.Add($"exit: {reason}");
@@ -107,11 +131,23 @@ public sealed class GoalRunnerTests
                 throw e;
         }
 
+        public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            Retreat(reason);
+            return Task.CompletedTask;
+        }
+
         public void Retreat(string reason)
         {
             log.Add($"retreat: {reason}");
             if (RetreatThrows?.Invoke() is { } e)
                 throw e;
+        }
+
+        public Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default)
+        {
+            Respawn(death);
+            return Task.CompletedTask;
         }
 
         public void Respawn(CharacterDiedException death)
@@ -218,11 +254,11 @@ public sealed class GoalRunnerTests
     // ---- The run ----
 
     [Fact]
-    public void A_run_takes_each_activity_in_turn_within_its_reason()
+    public async Task A_run_takes_each_activity_in_turn_within_its_reason()
     {
         var rig = new Rig();
         var (a, b) = (rig.Activity("Den of Evil"), rig.Activity("Blood Raven"));
-        rig.Runner.Run(new FakeGoal(a, b), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a, b), rig.Context);
         Assert.Equal(new[]
         {
             "try Den of Evil", "prepare Den of Evil", "start Den of Evil", "run Den of Evil", "done Den of Evil",
@@ -233,38 +269,38 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public void An_errand_goes_to_town_and_back_to_the_same_activity()
+    public async Task An_errand_goes_to_town_and_back_to_the_same_activity()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         a.Runs.Enqueue(() => new NeedTownException("No room in the inventory."));
         a.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Contains("retreat: No room in the inventory.", rig.Log);
         Assert.DoesNotContain(rig.Log, l => l.StartsWith("DrivenOut", StringComparison.Ordinal));
         Assert.Equal(2, rig.Log.Count(l => l == "run Den of Evil"));
     }
 
     [Fact]
-    public void A_flight_for_life_or_mana_counts_as_driven_out()
+    public async Task A_flight_for_life_or_mana_counts_as_driven_out()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => new NeedTownException("Life is at 30%: to town to heal."));
         a.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Contains("DrivenOut Andariel", rig.Log);
     }
 
     [Fact]
-    public void Hurt_on_the_way_to_town_she_leaves_the_game()
+    public async Task Hurt_on_the_way_to_town_she_leaves_the_game()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => new NeedTownException("Life is at 30%."));
         a.Runs.Enqueue(() => null);
         rig.Legacy.RetreatThrows = () => new LowLifeException("Life is at 10%.");
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal(2, rig.Log.Count(l => l == "DrivenOut Andariel"));
         Assert.Contains("exit: Life is at 10%.", rig.Log);
     }
@@ -272,13 +308,13 @@ public sealed class GoalRunnerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Low_life_or_danger_leaves_the_game_and_counts(bool danger)
+    public async Task Low_life_or_danger_leaves_the_game_and_counts(bool danger)
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => danger ? new TooDangerousException("Too dangerous here.") : new LowLifeException("Life is at 12%."));
         a.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         var index = rig.Log.IndexOf("DrivenOut Andariel");
         Assert.True(index >= 0);
         Assert.Equal(danger ? "exit: Too dangerous here." : "exit: Life is at 12%.", rig.Log[index + 1]);
@@ -286,57 +322,57 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public void A_death_is_counted_and_she_is_brought_back()
+    public async Task A_death_is_counted_and_she_is_brought_back()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => Death);
         a.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         var index = rig.Log.IndexOf("DrivenOut Andariel");
         Assert.Equal($"respawn: {Death.Message}", rig.Log[index + 1]);
     }
 
     [Fact]
-    public void A_death_on_the_way_out_of_the_game_is_come_back_from()
+    public async Task A_death_on_the_way_out_of_the_game_is_come_back_from()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => new LowLifeException("Life is at 12%."));
         a.Runs.Enqueue(() => null);
         rig.Legacy.ExitThrows = _ => Death;
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Contains($"respawn: {Death.Message}", rig.Log);
     }
 
     [Fact]
-    public void Dying_again_on_the_way_back_is_come_back_from_until_thirty_deaths_stop_the_run()
+    public async Task Dying_again_on_the_way_back_is_come_back_from_until_thirty_deaths_stop_the_run()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => Death);
         rig.Legacy.RespawnThrows = () => Death;
-        var stop = Assert.Throws<AutomationStoppedException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await rig.Runner.RunAsync(new FakeGoal(a), rig.Context));
         Assert.Equal("The character died 30 times; stopping.", stop.Message);
         Assert.Equal(30, rig.Log.Count(l => l.StartsWith("respawn", StringComparison.Ordinal)));
     }
 
     [Fact]
-    public void Stuck_clears_the_walk_blocks_and_the_third_in_a_row_makes_a_new_game()
+    public async Task Stuck_clears_the_walk_blocks_and_the_third_in_a_row_makes_a_new_game()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         for (var i = 0; i < 3; i++)
             a.Runs.Enqueue(() => new NavigationStuckException("No path."));
         a.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal(3, rig.Log.Count(l => l == "clear blocks"));
         Assert.Single(rig.Log, "exit: No path. Stuck three times in a row.");
         Assert.DoesNotContain(rig.Log, l => l.StartsWith("DrivenOut", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void A_try_that_runs_through_starts_the_stuck_count_again()
+    public async Task A_try_that_runs_through_starts_the_stuck_count_again()
     {
         var rig = new Rig();
         var (a, b) = (rig.Activity("A"), rig.Activity("B"));
@@ -345,34 +381,34 @@ public sealed class GoalRunnerTests
         a.Runs.Enqueue(() => null);
         b.Runs.Enqueue(() => new NavigationStuckException("No path."));
         b.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a, b), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a, b), rig.Context);
         Assert.DoesNotContain(rig.Log, l => l.StartsWith("exit", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void A_stop_goes_on()
+    public async Task A_stop_goes_on()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         a.Runs.Enqueue(() => new AutomationStoppedException("End was pressed."));
-        var stop = Assert.Throws<AutomationStoppedException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await rig.Runner.RunAsync(new FakeGoal(a), rig.Context));
         Assert.Equal("End was pressed.", stop.Message);
         Assert.DoesNotContain(rig.Log, l => l.StartsWith("exit", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void An_unexpected_error_leaves_the_game_and_the_fifth_in_ten_minutes_goes_on()
+    public async Task An_unexpected_error_leaves_the_game_and_the_fifth_in_ten_minutes_goes_on()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         a.Runs.Enqueue(() => new InvalidOperationException("Sequence contains no elements"));
-        Assert.Throws<InvalidOperationException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await rig.Runner.RunAsync(new FakeGoal(a), rig.Context));
         Assert.Equal(4, rig.Log.Count(l => l == "exit: Unexpected error: Sequence contains no elements"));
         Assert.Equal(5, rig.Log.Count(l => l == "screenshot error InvalidOperationException"));
     }
 
     [Fact]
-    public void Unexpected_errors_ten_minutes_apart_never_stop_the_run()
+    public async Task Unexpected_errors_ten_minutes_apart_never_stop_the_run()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
@@ -386,22 +422,22 @@ public sealed class GoalRunnerTests
         }
 
         a.Runs.Enqueue(() => null);
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal(6, rig.Log.Count(l => l == "exit: Unexpected error: oops"));
     }
 
     [Fact]
-    public void Three_hundred_tries_stop_the_run()
+    public async Task Three_hundred_tries_stop_the_run()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         a.Runs.Enqueue(() => new NeedTownException("Repairs."));
-        var stop = Assert.Throws<AutomationStoppedException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await rig.Runner.RunAsync(new FakeGoal(a), rig.Context));
         Assert.Equal("DenofEvil is still not done after 300 tries.", stop.Message);
     }
 
     [Fact]
-    public void The_chores_putting_another_first_pick_again_without_their_round_again()
+    public async Task The_chores_putting_another_first_pick_again_without_their_round_again()
     {
         var rig = new Rig();
         var (gold, quest) = (rig.Activity("Gold farming"), rig.Activity("Khalim's Will"));
@@ -414,7 +450,7 @@ public sealed class GoalRunnerTests
             asked = true;
             gold.Done = false; // "Gold farming first: a mercenary"
         };
-        rig.Runner.Run(new FakeGoal(gold, quest), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(gold, quest), rig.Context);
         Assert.Equal(new[]
         {
             "try Khalim's Will", "prepare Khalim's Will",
@@ -424,7 +460,7 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public void Below_the_level_wanted_she_levels_first_within_its_reason()
+    public async Task Below_the_level_wanted_she_levels_first_within_its_reason()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
@@ -432,19 +468,19 @@ public sealed class GoalRunnerTests
         IReadOnlyList<string> reasons = [];
         rig.Legacy.LevelNow = 12;
         rig.Legacy.OnLevelUp = () => reasons = [.. rig.Reporter.Reasons];
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal(new[] { "try Andariel", "prepare Andariel", "level up to 15", "try Andariel", "prepare Andariel", "start Andariel", "run Andariel", "done Andariel" }, rig.Log);
         Assert.Equal(new[] { "level 12 is below the 15 wanted for Andariel: levelling first" }, reasons);
     }
 
     [Fact]
-    public void Dead_when_the_next_is_looked_for_she_is_brought_back_first()
+    public async Task Dead_when_the_next_is_looked_for_she_is_brought_back_first()
     {
         var rig = new Rig();
         var a = rig.Activity("Den of Evil");
         var deaths = 1;
         a.IsDoneThrows = () => deaths-- > 0 ? Death : null;
-        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal($"respawn: {Death.Message}", rig.Log[0]);
         Assert.Equal("done Den of Evil", rig.Log[^1]);
     }

@@ -95,7 +95,7 @@ public sealed class SkillCast
         // (SkillTableAttack.Select's: a key that selected something else rebinds the keys.)
         var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "SkillCast.Select", cancellationToken).ConfigureAwait(false);
         if (selected is RightSkillSelection.NotSelected)
-            _legacy.SkillKeyFailed(skill);
+            await _legacy.SkillKeyFailedAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false);
         return selected is RightSkillSelection.Selected;
     }
 }

@@ -36,14 +36,14 @@ public sealed class RiteOfPassage : QuestActivity
         new(m => Ancients.Contains(m.Class), "the Ancients", player);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         q.Log("Rite of Passage: to the Ancients on Arreat Summit.");
-        bot.TravelTo(AreaId.ArreatSummit);
-        _ancients.Fight(TheAncients(bot.Player()));
-        Services.Clock.Sleep(TimeSpan.FromMilliseconds(2000), "RiteOfPassageQuest.Run");
+        await bot.TravelToAsync(AreaId.ArreatSummit, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _ancients.FightAsync(TheAncients(bot.Player()), cancellationToken).ConfigureAwait(false);
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof(IsDone(q.Context) ? "the Ancients beaten" : "the Ancients not beaten");
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
     }

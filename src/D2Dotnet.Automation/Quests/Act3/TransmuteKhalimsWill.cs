@@ -19,13 +19,13 @@ public sealed class TransmuteKhalimsWill(QuestServices services) : QuestActivity
     public override bool IsDone(ActivityContext context) => KhalimsWillProgress.WillMade(Services.Bot);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         q.Log("Khalim's Will: the four parts into the cube.");
-        bot.TravelTo(bot.Town);
-        bot.Transmute(CubeRecipes.KhalimsWill.Inputs, CubeRecipes.KhalimsWill.Output);
+        await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.TransmuteAsync(CubeRecipes.KhalimsWill.Inputs, CubeRecipes.KhalimsWill.Output, cancellationToken: cancellationToken).ConfigureAwait(false);
         q.Log("Khalim's Will is made.");
         bot.Proof("Khalim's Will");
     }

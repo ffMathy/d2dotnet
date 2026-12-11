@@ -554,8 +554,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
                 _legacy.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
                 _refusedByMercenary.Add(upgrade.Id);
                 _refusedKinds.Add((upgrade.Class, mercenary.GetStat(StatId.Level) ?? 0));
-                _bot.StowCursorItem(ui);
-                _legacy.StowCursorAndClosePanels(ui);
+                await _bot.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -572,7 +572,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             }
 
             _legacy.Proof($"the mercenary wears {upgrade.Class}");
-            _legacy.StowCursorAndClosePanels(ui);
+            await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 

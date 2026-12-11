@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests;
 // run (the item kept, to the area, walked up to where the level places the container within 8, fought round within 25,
 // "at the <container>", clicked until the item drops, half a second, a fight within 15, the pick-up, stopped when it is not
 // carried) is QuestSteps.Travel then FetchFrom, which does those steps in that order with those reaches (the pick-up within
-// 15, the bot's default reach, which PickUpNearby() was). Its lines are FetchFrom's ("<quest>: the <item> from the
+// 15, the bot's default reach, which await PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false) was). Its lines are FetchFrom's ("<quest>: the <item> from the
 // <container> in <area>.", written on arrival rather than before the travel; "<quest>: got the <item>."), its failures
 // NavigationStuckExceptions (the old Stuck). Each fetch says when it is done itself, as the old list's lambdas did.
 // Stage 56: a fetch may say how FetchFrom reaches its container (Khalim's chests, placed as any of three classes).
@@ -43,11 +43,11 @@ public abstract class FetchQuest : QuestActivity
     public abstract override bool IsDone(ActivityContext context);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        q.Steps.Travel(_area)
+        await q.Steps.Travel(_area)
             .FetchFrom(_container, _item, _options)
-            .Run();
+            .RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

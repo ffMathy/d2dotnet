@@ -25,7 +25,7 @@ public sealed class Act1QuestsTests
     private static readonly ActivityContext Context = new(new ActivityReporter());
 
     [Fact]
-    public void Den_of_Evil_explores_the_den_and_goes_back_to_Akara_for_the_quest_log()
+    public async Task Den_of_Evil_explores_the_den_and_goes_back_to_Akara_for_the_quest_log()
     {
         var (bot, services, log) = World();
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.RewardPending);
@@ -34,7 +34,7 @@ public sealed class Act1QuestsTests
         Assert.False(den.IsDone(Context));
         Assert.Equal(3, den.MinimumLevel(Context));
         Assert.Equal([MonsterId.Akara], den.RewardGivers);
-        den.Run(Context);
+        await den.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -50,19 +50,19 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Den_of_Evil_met_on_the_way_needs_no_talk()
+    public async Task Den_of_Evil_met_on_the_way_needs_no_talk()
     {
         var (bot, services, log) = World();
         bot.OnExplore = () => bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.PrimaryGoalCompleted);
 
-        new DenOfEvil(services, bot).Run(Context);
+        await new DenOfEvil(services, bot).RunAsync(Context);
 
         Assert.Equal(["TravelTo DenOfEvil", "ExploreLevel", "Proof Act1DenOfEvil goal met"], bot.Calls);
         Assert.Equal("Act1DenOfEvil: the goal is met.", log.Lines[^1]);
     }
 
     [Fact]
-    public void Burial_Grounds_go_where_Blood_Raven_is_placed_fight_her_and_tell_Kashya()
+    public async Task Burial_Grounds_go_where_Blood_Raven_is_placed_fight_her_and_tell_Kashya()
     {
         var (bot, services, log) = World();
         bot.MonsterPresets[MonsterId.BloodRaven] = new Point(1300, 1200);
@@ -71,7 +71,7 @@ public sealed class Act1QuestsTests
         var quest = new SistersBurialGrounds(services, bot);
 
         Assert.Equal(7, quest.MinimumLevel(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -83,11 +83,11 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void A_quest_log_that_does_not_move_on_is_said()
+    public async Task A_quest_log_that_does_not_move_on_is_said()
     {
         var (bot, services, log) = World();
 
-        new SistersToTheSlaughter(services, bot).Run(Context);
+        await new SistersToTheSlaughter(services, bot).RunAsync(Context);
 
         Assert.Equal("Act1SistersToTheSlaughter: the quest log has not moved on.", log.Lines[^1]);
         Assert.Equal("Proof Act1SistersToTheSlaughter not done", bot.Calls[^1]);
@@ -95,7 +95,7 @@ public sealed class Act1QuestsTests
     }
 
     [GoldenFact]
-    public void Forgotten_Tower_goes_where_the_map_places_the_Countess()
+    public async Task Forgotten_Tower_goes_where_the_map_places_the_Countess()
     {
         var (bot, services, log) = World();
         bot.Database = Data;
@@ -106,7 +106,7 @@ public sealed class Act1QuestsTests
         var quest = new ForgottenTower(services, bot);
 
         Assert.Equal(10, quest.MinimumLevel(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(["TravelTo TowerCellarLevel5", "GoTo (1500, 1400) within 20", "ExploreLevel", "FightBoss TheCountess"], bot.Calls.Take(4));
         Assert.Contains($"TheCountess is placed at {new Point(1500, 1400)}: going there.", log.Lines);
@@ -114,31 +114,31 @@ public sealed class Act1QuestsTests
     }
 
     [GoldenFact]
-    public void A_super_unique_no_preset_places_is_explored_for_and_the_presets_named()
+    public async Task A_super_unique_no_preset_places_is_explored_for_and_the_presets_named()
     {
         var (bot, services, log) = World();
         bot.Database = Data;
         bot.Npcs.Add((Data.Monsters.Count + 3, new Point(1500, 1400)));
 
-        new ForgottenTower(services, bot).Run(Context);
+        await new ForgottenTower(services, bot).RunAsync(Context);
 
         Assert.Equal(["TravelTo TowerCellarLevel5", "ExploreLevel", "FightBoss TheCountess"], bot.Calls.Take(3));
         Assert.Contains("TheCountess: no preset places it (super unique presets here: 3).", log.Lines);
     }
 
     [GoldenFact]
-    public void An_unknown_super_unique_warns_and_takes_any()
+    public async Task An_unknown_super_unique_warns_and_takes_any()
     {
         var (bot, services, log) = World();
         bot.Database = Data;
 
-        new D2Dotnet.Automation.Quests.ClearAreaQuest(services, bot, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, 1, MonsterId.Larzuk, superUnique: "Nobody Here").Run(Context);
+        await new D2Dotnet.Automation.Quests.ClearAreaQuest(services, bot, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, 1, MonsterId.Larzuk, superUnique: "Nobody Here").RunAsync(Context);
 
         Assert.Contains("Warning: no super unique named Nobody Here in superuniques.txt: any super unique counts as the boss.", log.Lines);
     }
 
     [Fact]
-    public void Search_for_Cain_with_the_scroll_has_Akara_read_it_opens_the_stones_and_frees_Cain()
+    public async Task Search_for_Cain_with_the_scroll_has_Akara_read_it_opens_the_stones_and_frees_Cain()
     {
         var (bot, services, log) = World();
         var progress = new MemoryQuestProgress();
@@ -148,7 +148,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal(MonsterQueries.DeadlyBelowLevel, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Akara], quest.RewardGivers);
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "TravelTo RogueEncampment", "TalkTo Akara 4", "TravelTo StonyField", "WalkTo (1200, 1200) within 8", "FightNearby 25"],
             bot.Calls.Take(6));
@@ -165,7 +165,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Search_for_Cain_without_scroll_or_key_tries_the_stones_then_the_tree_in_a_new_game()
+    public async Task Search_for_Cain_without_scroll_or_key_tries_the_stones_then_the_tree_in_a_new_game()
     {
         var (bot, services, log) = World();
         var progress = new MemoryQuestProgress();
@@ -174,7 +174,7 @@ public sealed class Act1QuestsTests
         // The tree gives nothing in this game; in the next it gives the scroll.
         bot.OnNewGame = () => bot.Drops[ObjectId.InifussTree] = ItemId.ScrollOfInifuss;
 
-        new SearchForCain(services, bot, progress).Run(Context);
+        await new SearchForCain(services, bot, progress).RunAsync(Context);
 
         Assert.Contains("Neither the scroll nor the key: trying the Cairn Stones without them first.", log.Lines);
         Assert.Contains("Touched the Cairn Stones, but no portal opened. The scroll, then.", log.Lines);
@@ -188,38 +188,38 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Search_for_Cain_stops_when_the_tree_gives_nothing_in_the_new_game_either()
+    public async Task Search_for_Cain_stops_when_the_tree_gives_nothing_in_the_new_game_either()
     {
         var (bot, services, _) = World();
         CairnWorld(bot);
         bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
 
-        var stop = Assert.Throws<AutomationStoppedException>(() => new SearchForCain(services, bot, new MemoryQuestProgress()).Run(Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SearchForCain(services, bot, new MemoryQuestProgress()).RunAsync(Context));
 
         Assert.Equal("Could not use the Tree of Inifuss, in a new game too.", stop.Message);
     }
 
     [Fact]
-    public void Search_for_Cain_once_the_stones_opened_goes_straight_to_them_and_in_Tristram_frees_Cain()
+    public async Task Search_for_Cain_once_the_stones_opened_goes_straight_to_them_and_in_Tristram_frees_Cain()
     {
         var (bot, services, _) = World();
         var progress = new MemoryQuestProgress();
         progress.MarkCairnStonesOpened("Her", Difficulty.Normal, "");
         CairnWorld(bot, openWithoutKey: true);
 
-        new SearchForCain(services, bot, progress).Run(Context);
+        await new SearchForCain(services, bot, progress).RunAsync(Context);
 
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "TravelTo StonyField"], bot.Calls.Take(2));
 
         var (inTristram, tristramServices, _) = World(AreaId.Tristram);
         CairnWorld(inTristram);
-        new SearchForCain(tristramServices, inTristram, progress).Run(Context);
+        await new SearchForCain(tristramServices, inTristram, progress).RunAsync(Context);
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "WalkTo (1400, 1400) within 8", "FightNearby 25", "UseObject CainGibbet", "TravelTo RogueEncampment"],
             inTristram.Calls);
     }
 
     [Fact]
-    public void Tools_of_the_Trade_fetches_the_Malus_and_takes_it_to_Charsi()
+    public async Task Tools_of_the_Trade_fetches_the_Malus_and_takes_it_to_Charsi()
     {
         var (bot, services, log) = World();
         bot.Presets[ObjectId.Malus] = new Point(1100, 1050);
@@ -228,7 +228,7 @@ public sealed class Act1QuestsTests
         var quest = new ToolsOfTheTrade(services);
 
         Assert.False(quest.IsDone(Context));
-        quest.Run(Context);
+        await quest.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -242,23 +242,23 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Tools_of_the_Trade_with_the_Malus_carried_only_delivers_it_and_stops_when_it_never_drops()
+    public async Task Tools_of_the_Trade_with_the_Malus_carried_only_delivers_it_and_stops_when_it_never_drops()
     {
         var (bot, services, _) = World();
         bot.Carry(ItemId.HoradricMalus);
-        new ToolsOfTheTrade(services).Run(Context);
+        await new ToolsOfTheTrade(services).RunAsync(Context);
         Assert.Equal(["KeepQuestItem HoradricMalus", "TravelTo RogueEncampment", "TalkTo Charsi 5", "Proof talked to Charsi"], bot.Calls);
 
         var (empty, emptyServices, _) = World();
         empty.Presets[ObjectId.Malus] = new Point(1100, 1050);
-        var stop = Assert.Throws<AutomationStoppedException>(() => new ToolsOfTheTrade(emptyServices).Run(Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new ToolsOfTheTrade(emptyServices).RunAsync(Context));
         Assert.IsNotType<NavigationStuckException>(stop);
         Assert.Equal("No HoradricMalus after the Malus.", stop.Message);
         Assert.DoesNotContain("TalkTo Charsi 5", empty.Calls);
     }
 
     [Fact]
-    public void Travel_East_picks_Warrivs_way_and_waits_through_the_cinematic()
+    public async Task Travel_East_picks_Warrivs_way_and_waits_through_the_cinematic()
     {
         var (bot, services, log) = World(AreaId.RogueEncampment);
         bot.OnChoose = (npc, option) => bot.MoveTo(AreaId.LutGholein);
@@ -267,7 +267,7 @@ public sealed class Act1QuestsTests
         Assert.Equal("To LutGholein with Warriv", east.Title);
         Assert.Equal(QuestId.Act1SistersToTheSlaughter, east.Quest);
         Assert.False(east.WaitsForGuideLevel);
-        east.Run(Context);
+        await east.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -278,7 +278,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Travel_East_goes_through_a_portal_by_the_guide_and_skips_the_arrival()
+    public async Task Travel_East_goes_through_a_portal_by_the_guide_and_skips_the_arrival()
     {
         var (bot, services, log) = World(AreaId.PandemoniumFortress);
         bot.Put("Monsters", new List<Monster> { new() { Id = new UnitId(9), Class = MonsterId.Tyrael2, Position = new Point(1010, 1000) } });
@@ -286,7 +286,7 @@ public sealed class Act1QuestsTests
             new GameObject { Id = new UnitId(78), Class = ObjectId.TownPortal, Position = new Point(1012, 1000) });
         bot.OnWalkWithoutFighting = () => bot.MoveTo(AreaId.Harrogath);
 
-        new TravelEast(services, bot, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath).Run(Context);
+        await new TravelEast(services, bot, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath).RunAsync(Context);
 
         Assert.Equal(
         [
@@ -297,12 +297,12 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Travel_East_is_stuck_when_the_way_cannot_be_picked()
+    public async Task Travel_East_is_stuck_when_the_way_cannot_be_picked()
     {
         var (bot, services, _) = World(AreaId.RogueEncampment);
 
-        var stuck = Assert.Throws<NavigationStuckException>(() =>
-            new TravelEast(services, bot, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein).Run(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new TravelEast(services, bot, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein).RunAsync(Context));
 
         Assert.Equal("Could not pick Warriv's way to LutGholein.", stuck.Message);
     }
@@ -320,7 +320,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Respec_resets_at_Akara_with_Enter_on_the_confirmation_and_is_marked_used()
+    public async Task Respec_resets_at_Akara_with_Enter_on_the_confirmation_and_is_marked_used()
     {
         var (bot, services, log) = World();
         var progress = new MemoryQuestProgress();
@@ -331,7 +331,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal("Respec at Akara", respec.Title);
         Assert.False(respec.IsDone(Context));
-        respec.Run(Context);
+        await respec.RunAsync(Context);
 
         Assert.Equal(["TravelTo RogueEncampment", "ChooseOptionByKeys Akara 2 settle 5", "PressKey 13", "CloseDialog", "Proof respec"], bot.Calls);
         Assert.Equal("Respec: 140 stat and  skill points to spend again.", log.Lines[^1]);
@@ -341,7 +341,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Respec_that_does_not_reset_is_a_failure_and_never_tried_again()
+    public async Task Respec_that_does_not_reset_is_a_failure_and_never_tried_again()
     {
         var (bot, services, _) = World();
         var progress = new MemoryQuestProgress();
@@ -349,7 +349,7 @@ public sealed class Act1QuestsTests
         bot.SetStats(energy: 60, statPoints: 0);
         var respec = new RespecActivity(services, bot, progress);
 
-        respec.Run(Context);
+        await respec.RunAsync(Context);
 
         Assert.Equal("Failure Akara's respec did not reset the points.", bot.Calls[^1]);
         Assert.EndsWith(" not reset", progress.Notes.Single());
@@ -370,7 +370,7 @@ public sealed class Act1QuestsTests
     }
 
     [GoldenFact]
-    public void Rewards_talk_to_each_giver_in_the_acts_town_and_take_Charsis_imbue_on_the_anvil()
+    public async Task Rewards_talk_to_each_giver_in_the_acts_town_and_take_Charsis_imbue_on_the_anvil()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
         bot.Database = Data;
@@ -384,7 +384,7 @@ public sealed class Act1QuestsTests
         Assert.Equal("Act1: every reward", rewards.Title);
         Assert.Equal(QuestId.Act1SistersToTheSlaughter, rewards.Quest);
         Assert.False(rewards.IsDone(Context));
-        rewards.Run(Context);
+        await rewards.RunAsync(Context);
 
         Assert.Equal(
         [
@@ -397,7 +397,7 @@ public sealed class Act1QuestsTests
     }
 
     [GoldenFact]
-    public void A_reward_not_collected_is_a_failure_not_tried_again_and_the_imbue_waits_for_an_item()
+    public async Task A_reward_not_collected_is_a_failure_not_tried_again_and_the_imbue_waits_for_an_item()
     {
         var (bot, services, _) = World();
         bot.Database = Data;
@@ -406,7 +406,7 @@ public sealed class Act1QuestsTests
         var failed = new HashSet<QuestId>();
         var rewards = new RewardsActivity(services, bot, new Wearable(), ActId.Act1, failed);
 
-        rewards.Run(Context);
+        await rewards.RunAsync(Context);
 
         Assert.Equal(["TravelTo RogueEncampment", "TalkTo Akara 5", "Failure The Act1DenOfEvil reward could not be collected (RewardPending)."], bot.Calls);
         Assert.Equal([QuestId.Act1DenOfEvil], failed);
@@ -428,7 +428,7 @@ public sealed class Act1QuestsTests
     }
 
     [Fact]
-    public void Waypoints_are_travelled_to_and_activated_in_the_acts_order_and_one_that_fails_is_not_tried_again()
+    public async Task Waypoints_are_travelled_to_and_activated_in_the_acts_order_and_one_that_fails_is_not_tried_again()
     {
         var (bot, services, log) = World();
         bot.Waypoints[ActId.Act1] = [AreaId.ColdPlains, AreaId.StonyField, AreaId.DarkWood];
@@ -439,7 +439,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal("Act1: every waypoint", waypoints.Title);
         Assert.False(waypoints.IsDone(Context));
-        waypoints.Run(Context);
+        await waypoints.RunAsync(Context);
 
         Assert.Equal(
         [

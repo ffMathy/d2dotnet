@@ -180,7 +180,7 @@ public sealed class WarpTraveler
         var start = Player().Area;
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            _legacy.ClearAround();
+            await _legacy.ClearAroundAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             var grid = _movement.GridHere();
             var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
@@ -243,7 +243,7 @@ public sealed class WarpTraveler
             var aims = new (int X, int Y)[] { (0, -20), (0, 15), (0, -70), (-45, -30), (45, -30), (0, -120) };
             var clicked = true;
             if (attempt == 0)
-                clicked = _legacy.ClickUnit($"Warp:{warp.Class}", UnitType.Tile, warp.Id, aimAt, aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40));
+                clicked = await _legacy.ClickUnitAsync($"Warp:{warp.Class}", UnitType.Tile, warp.Id, aimAt, aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40), cancellationToken: cancellationToken).ConfigureAwait(false);
             else
             {
                 foreach (var aim in aims.Skip(1 + (attempt - 1) * 3).Take(3))
@@ -407,7 +407,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
 
         Log($"Entering {destination} through the {cover.Class} at {cover.Position}.");
         var coverBox = _data.Objects.Find(cover.Class)?.Selection;
-        if (_legacy.ClickUnit($"Object:{(int)cover.Class}", UnitType.Object, cover.Id, cover.Position, coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)))
+        if (await _legacy.ClickUnitAsync($"Object:{(int)cover.Class}", UnitType.Object, cover.Id, cover.Position, coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30), cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _transitions.WaitWhileInAsync(start, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);

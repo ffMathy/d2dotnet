@@ -479,6 +479,12 @@ public sealed class StuckDoorsWarpsTests
 
         public string Describe(Point at) => "Akara";
 
+        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+        {
+            ClearCursor();
+            return Task.CompletedTask;
+        }
+
         public void ClearCursor()
         {
         }
@@ -539,6 +545,12 @@ public sealed class StuckDoorsWarpsTests
 
         public void UseNearbyObjects(bool shrinesOnly)
         {
+        }
+
+        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
+        {
+            RefillBeltWhenQuiet();
+            return Task.CompletedTask;
         }
 
         public void RefillBeltWhenQuiet()

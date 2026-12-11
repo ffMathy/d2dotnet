@@ -1,8 +1,8 @@
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 37 of docs/architecture.md, section 5.4: one step of a town visit, which TownRoutine runs in the order of a
-// TownVisitProfile. Departures from the plan's shape, and why: synchronous (Run, not RunAsync), like every step round it
-// (the walks, the fights and the panels are synchronous until the activities are); no Order, because the visit runs some
+// TownVisitProfile. Departures from the plan's shape, and why: RunAsync since stage 64 (synchronous before it, like
+// every step round it until the activities turned asynchronous); no Order, because the visit runs some
 // steps more than once (the repair before spending and again after it, the upgrades worn after each purchase): the
 // profile is the sequence of steps, each naming its task, and a task of one's own goes in by naming it in a profile.
 
@@ -29,5 +29,5 @@ public interface ITownTask
     bool ShouldRun(TownContext context, out string reason);
 
     /// <summary>Runs the task.</summary>
-    TownTaskResult Run(TownContext context);
+    Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default);
 }

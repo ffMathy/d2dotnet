@@ -148,7 +148,7 @@ public sealed class NpcInteractor
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
             // is under the cursor (a click on the ground beside them walks instead).
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
-            if (_navigation.ClickUnit($"Npc:{(int)npc}", UnitType.Monster, who.Id, npcNow.Position, null, (0, -50)))
+            if (await _navigation.ClickUnitAsync($"Npc:{(int)npc}", UnitType.Monster, who.Id, npcNow.Position, null, (0, -50), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 var clickedAt = Now();
                 var deadline = clickedAt.AddSeconds(4);

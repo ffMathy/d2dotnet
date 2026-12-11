@@ -17,12 +17,12 @@ public interface ILegacyEquipment
     /// <paramref name="item"/> from the inventory into the weapon slot; what was there goes where it was. Returns the
     /// unit id of the weapon taken off (null when none was, or <paramref name="item"/> was already worn).
     /// </summary>
-    UnitId? WearInHand(ItemId item);
+    Task<UnitId?> WearInHandAsync(ItemId item, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// <paramref name="old"/> (or, when it is not carried, the best weapon she carries) worn again instead of
     /// <paramref name="instead"/>, which goes to the inventory, or is dropped and left when it has no room. Nothing
     /// happens when <paramref name="instead"/> is not worn.
     /// </summary>
-    void WearOldWeapon(ItemId instead, UnitId? old);
+    Task WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken = default);
 }

@@ -22,6 +22,12 @@ public sealed class TownVisitGoldenTests
 
         public bool CorpseInTown => bot.CorpseInTown;
 
+        public Task EndVisitAsync(CancellationToken cancellationToken = default)
+        {
+            EndVisit();
+            return Task.CompletedTask;
+        }
+
         public void EndVisit()
         {
         }
@@ -34,6 +40,8 @@ public sealed class TownVisitGoldenTests
 
         public bool ShouldRun(TownContext context, out string reason) => task.ShouldRun(context, out reason);
 
+        public Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default) => Task.FromResult(Run(context));
+
         public TownTaskResult Run(TownContext context)
         {
             reasons.Add(reporter.Reasons.Count > 0 ? reporter.Reasons[^1] : "");
@@ -42,7 +50,7 @@ public sealed class TownVisitGoldenTests
     }
 
     [GoldenFact]
-    public void The_same_tasks_run_on_the_same_visit()
+    public async Task The_same_tasks_run_on_the_same_visit()
     {
         var lines = new List<string>();
         foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "town"))
@@ -71,7 +79,7 @@ public sealed class TownVisitGoldenTests
                         var tasks = bot.TownTasks.All.Select(t => new DryRun(t, mode, reporter, reasons));
                         TownContext visit;
                         using (bot.TownTasks.Begin(bot.Ui))
-                            visit = new TownRoutine(tasks, new KeptTown(bot), reporter).Run(profile);
+                            visit = await new TownRoutine(tasks, new KeptTown(bot), reporter).RunAsync(profile);
                         var steps = new List<string>();
                         var ran = 0;
                         foreach (var step in visit.Ran)

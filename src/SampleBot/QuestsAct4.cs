@@ -13,7 +13,7 @@ internal sealed class HellForgeQuest : IQuest
 
     public MonsterId[] RewardGivers => [MonsterId.DeckardCain4];
 
-    public void Run(Bot bot) => new D2Dotnet.Automation.Quests.Act4.HellsForge(bot.QuestServices).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new D2Dotnet.Automation.Quests.Act4.HellsForge(bot.QuestServices).RunAsync(MovedQuests.Context, cancellationToken);
 }
 
 /// <summary>Terror's End: see the library's <see cref="D2Dotnet.Automation.Quests.Act4.TerrorsEnd"/>.</summary>
@@ -30,5 +30,5 @@ internal sealed class TerrorsEndQuest : IQuest
 
     public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
+    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }

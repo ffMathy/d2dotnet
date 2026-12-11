@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Goals;
 // catch, moved verbatim, in the ladder's order: low life or too dangerous, an errand in town, a death, stuck; then the
 // stop, which the ladder let pass (its last catch took every exception but a stop), and the unexpected error, which is
 // no interrupt (the runner's own catch). The catches of an interrupt by name inside a handler are the ladder's nested
-// ones: only the goal layer catches interrupts by name (NoSwallowedInterruptsTests).
+// ones: only the goal layer catches interrupts by name (NoSwallowedInterruptsTests). Stage 64: asynchronous (HandleAsync),
+// the ways out of the game and to town awaited; the handlers that wait on nothing answer at once.
 
 /// <summary>
 /// Low life with nothing to drink, or something too dangerous: out of the game, and the activity again in a new one;
@@ -33,7 +34,8 @@ public sealed class DangerInterruptHandler : IInterruptHandler
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is LowLifeException or TooDangerousException;
 
     /// <inheritdoc />
-    public InterruptResolution Handle(AutomationInterruptedException interrupt, InterruptContext context)
+    public async Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext context,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(interrupt);
         ArgumentNullException.ThrowIfNull(context);
@@ -42,7 +44,7 @@ public sealed class DangerInterruptHandler : IInterruptHandler
         _levels.Record(context.Activity, TryOutcome.DrivenOut);
         try
         {
-            _legacy.ExitAndRetry(interrupt.Message);
+            await _legacy.ExitAndRetryAsync(interrupt.Message, cancellationToken).ConfigureAwait(false);
         }
         catch (CharacterDiedException exitDeath)
         {
@@ -76,7 +78,8 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is NeedTownException;
 
     /// <inheritdoc />
-    public InterruptResolution Handle(AutomationInterruptedException interrupt, InterruptContext context)
+    public async Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext context,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(interrupt);
         ArgumentNullException.ThrowIfNull(context);
@@ -87,7 +90,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
             _levels.Record(context.Activity, TryOutcome.DrivenOut);
         try
         {
-            _legacy.Retreat(errand.Message);
+            await _legacy.RetreatAsync(errand.Message, cancellationToken).ConfigureAwait(false);
         }
         catch (CharacterDiedException retreatDeath)
         {
@@ -103,7 +106,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
             _levels.Record(context.Activity, TryOutcome.DrivenOut);
             try
             {
-                _legacy.ExitAndRetry(danger.Message);
+                await _legacy.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
             }
             catch (CharacterDiedException exitDeath)
             {
@@ -136,11 +139,12 @@ public sealed class DiedInterruptHandler : IInterruptHandler
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is CharacterDiedException;
 
     /// <inheritdoc />
-    public InterruptResolution Handle(AutomationInterruptedException interrupt, InterruptContext context)
+    public Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext context,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         _levels.Record(context.Activity, TryOutcome.DrivenOut);
-        return new InterruptResolution(InterruptResolutionKind.Reselect, (CharacterDiedException)interrupt);
+        return Task.FromResult(new InterruptResolution(InterruptResolutionKind.Reselect, (CharacterDiedException)interrupt));
     }
 }
 
@@ -165,7 +169,8 @@ public sealed partial class StuckInterruptHandler : IInterruptHandler
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is NavigationStuckException;
 
     /// <inheritdoc />
-    public InterruptResolution Handle(AutomationInterruptedException interrupt, InterruptContext context)
+    public async Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext context,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(interrupt);
         ArgumentNullException.ThrowIfNull(context);
@@ -179,7 +184,7 @@ public sealed partial class StuckInterruptHandler : IInterruptHandler
             context.State.StuckInRow = 0;
             try
             {
-                _legacy.ExitAndRetry($"{stuck.Message} Stuck three times in a row.");
+                await _legacy.ExitAndRetryAsync($"{stuck.Message} Stuck three times in a row.", cancellationToken).ConfigureAwait(false);
             }
             catch (CharacterDiedException exitDeath)
             {
@@ -205,7 +210,8 @@ public sealed class StoppedInterruptHandler : IInterruptHandler
     public bool CanHandle(AutomationInterruptedException interrupt) => interrupt is AutomationStoppedException;
 
     /// <inheritdoc />
-    public InterruptResolution Handle(AutomationInterruptedException interrupt, InterruptContext context) => InterruptResolution.Stop;
+    public Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext context,
+        CancellationToken cancellationToken = default) => Task.FromResult(InterruptResolution.Stop);
 }
 
 /// <summary>
@@ -231,7 +237,7 @@ public sealed partial class UnexpectedErrorHandler
     }
 
     /// <summary>Recovers from <paramref name="unexpected"/>, thrown by a try of <paramref name="context"/>'s activity.</summary>
-    public InterruptResolution Handle(Exception unexpected, InterruptContext context)
+    public async Task<InterruptResolution> HandleAsync(Exception unexpected, InterruptContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(unexpected);
         ArgumentNullException.ThrowIfNull(context);
@@ -246,7 +252,7 @@ public sealed partial class UnexpectedErrorHandler
             return InterruptResolution.Stop;
         try
         {
-            _legacy.ExitAndRetry($"Unexpected error: {unexpected.Message}");
+            await _legacy.ExitAndRetryAsync($"Unexpected error: {unexpected.Message}", cancellationToken).ConfigureAwait(false);
         }
         catch (CharacterDiedException exitDeath)
         {

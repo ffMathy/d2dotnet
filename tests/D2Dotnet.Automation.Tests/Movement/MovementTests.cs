@@ -949,6 +949,12 @@ public sealed class MovementTests
 
         public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => fleeing ? ManaFleeing : Mana;
 
+        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
+        {
+            SkillKeyFailed(skill);
+            return Task.CompletedTask;
+        }
+
         public void SkillKeyFailed(SkillId skill) => Calls.Add($"keys failed {skill}");
 
         public (int X, int Y) Aim(Point player, Point target, int aimHeight)

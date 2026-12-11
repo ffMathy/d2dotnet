@@ -42,34 +42,34 @@ public interface ILegacyActQuests
     IReadOnlyList<(int ClassId, Point Position)> NpcPresets();
 
     /// <summary>Walks to <paramref name="target"/> without fighting, until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
-    void WalkWithoutFighting(Point target, int arriveWithin, Func<bool>? until = null);
+    Task WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
 
     /// <summary>Clicks the object <paramref name="only"/> (of <paramref name="objectClass"/>) until <paramref name="until"/> holds; false when it never did.</summary>
-    bool UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until = null);
+    Task<bool> UseObjectUnitAsync(ObjectId objectClass, UnitId only, Func<bool>? until = null, CancellationToken cancellationToken = default);
 
     /// <summary>Leaves the game and starts a new one on the same difficulty.</summary>
-    void NewGame();
+    Task NewGameAsync(CancellationToken cancellationToken = default);
 
     /// <summary>True when she has been in <paramref name="act"/> (a waypoint of it on record, or she stands in it).</summary>
     bool HasBeenInAct(ActId act);
 
     /// <summary>Waits up to <paramref name="seconds"/> through a cinematic until she stands in <paramref name="area"/>, skipping it; true when she does.</summary>
-    bool WaitThroughCinematic(AreaId area, int seconds);
+    Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds, CancellationToken cancellationToken = default);
 
     /// <summary>The cinematics on arrival in a new act skipped.</summary>
-    void SkipArrival();
+    Task SkipArrivalAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Picks the NPC's menu row <paramref name="option"/>, by the keys, else by clicks, until <paramref name="done"/> holds; false when it never did.</summary>
-    bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option);
+    Task<bool> ChooseOptionAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option, CancellationToken cancellationToken = default);
 
     /// <summary>Picks the NPC's menu row <paramref name="option"/> (0 is the first) with the keys, until <paramref name="done"/> holds.</summary>
-    bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option);
+    Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default);
 
     /// <summary>Presses the key <paramref name="virtualKey"/> (a window message to the game).</summary>
     void PressKey(int virtualKey);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    void CloseDialog();
+    Task CloseDialogAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Logs a failure with a screenshot of it (in the trail when one runs).</summary>
     void Failure(string message);
@@ -84,14 +84,14 @@ public interface ILegacyActQuests
     bool HasWaypoint(MainPlayer player, AreaId area);
 
     /// <summary>The waypoint where she stands activated (<paramref name="force"/>: even when it is on record); false when it could not be.</summary>
-    bool ActivateWaypoint(bool force);
+    Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// An item she can wear that <paramref name="fits"/> handed to <paramref name="giver"/>'s anvil and accepted for the
     /// reward of <paramref name="quest"/> (<paramref name="what"/>: Charsi's imbue, Larzuk's sockets, Anya's
     /// personalizing); false when it could not be.
     /// </summary>
-    bool Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits);
+    Task<bool> AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken = default);
 
     /// <summary>The act whose map she is in.</summary>
     ActId CurrentAct { get; }
@@ -100,40 +100,40 @@ public interface ILegacyActQuests
     bool LevelPlaces(AreaId area, ObjectId objectClass);
 
     /// <summary>Fights the monster <paramref name="monster"/> for up to <paramref name="seconds"/> or until it is dead.</summary>
-    void Fight(UnitId monster, int seconds);
+    Task FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken = default);
 
     /// <summary>Opens a town portal where she stands; false when none opened.</summary>
-    bool OpenPortalHere();
+    Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default);
 
     /// <summary>From town, back through her portal to <paramref name="area"/> when it leads there; false when she did not go.</summary>
-    bool ReturnThroughPortal(AreaId area);
+    Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default);
 
     /// <summary>Opens the inventory panel.</summary>
-    void OpenInventory();
+    Task OpenInventoryAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Closes every panel open.</summary>
     void ClosePanels();
 
     /// <summary>Puts down what is on the cursor (into the inventory, else at her feet).</summary>
-    void ClearCursor();
+    Task ClearCursorAsync(CancellationToken cancellationToken = default);
 
     /// <summary>True while the panel an object opens to take an item (the Horadric Orifice's) is shown.</summary>
     bool ImbuePanelOpen();
 
     /// <summary>Picks <paramref name="item"/> up from the inventory shown with that panel (<paramref name="why"/>: the wait's name).</summary>
-    void ImbuePickUp(Item item, string why);
+    Task ImbuePickUpAsync(Item item, string why, CancellationToken cancellationToken = default);
 
     /// <summary>Drops the item on the cursor into that panel's region.</summary>
-    void ImbueDrop(string why);
+    Task ImbueDropAsync(string why, CancellationToken cancellationToken = default);
 
     /// <summary>Presses that panel's button.</summary>
-    void ImbueAccept(string why);
+    Task ImbueAcceptAsync(string why, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the moat's teleports): potions
     /// drunk, else waited for; true when it got there.
     /// </summary>
-    bool TopUpMana(int percent);
+    Task<bool> TopUpManaAsync(int percent, CancellationToken cancellationToken = default);
 
     /// <summary>Right-clicks <paramref name="item"/> in the inventory panel shown (a potion drunk).</summary>
     void RightClickInInventory(Item item);
@@ -142,7 +142,7 @@ public interface ILegacyActQuests
     IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass);
 
     /// <summary>Fights the monsters within <paramref name="range"/> of her that <paramref name="worth"/> picks.</summary>
-    void FightNearby(int range, Func<Monster, bool> worth);
+    Task FightNearbyAsync(int range, Func<Monster, bool> worth, CancellationToken cancellationToken = default);
 
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, the nearest first (no safe point).</summary>
     IReadOnlyList<Monster> Enemies(Point from, int range);
@@ -160,11 +160,11 @@ public interface ILegacyActQuests
     bool IsInCharacterSelection();
 
     /// <summary>The end cinematic skipped (Esc, out of the game), for up to <paramref name="limit"/>.</summary>
-    void SkipEndCinematic(TimeSpan limit);
+    Task SkipEndCinematicAsync(TimeSpan limit, CancellationToken cancellationToken = default);
 
     /// <summary>From the character selection, a game on <paramref name="difficulty"/> started; false when none was.</summary>
-    bool StartFromCharacterSelection(Difficulty difficulty);
+    Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default);
 
     /// <summary>Leaves the game and starts a new one on <paramref name="difficulty"/>; false when none was.</summary>
-    bool NewGameOn(Difficulty difficulty);
+    Task<bool> NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken = default);
 }

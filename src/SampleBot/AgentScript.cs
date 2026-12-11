@@ -15,30 +15,29 @@ using D2Dotnet.Automation.World;
 internal static class AgentScript
 {
     /// <summary>Runs <paramref name="spec"/> with <paramref name="agent"/>; 0 when it did what was asked, 1 when not, 2 for a command it does not know.</summary>
-    public static int Run(GameAgent agent, string spec)
+    public static async Task<int> RunAsync(GameAgent agent, string spec, CancellationToken cancellationToken = default)
     {
         var words = spec.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var (command, rest) = (words.ElementAtOrDefault(0)?.ToLowerInvariant(), words.Skip(1).ToArray());
-        // (The script's caller is synchronous until stage 64: each task is run to its end through SyncBridge, the one
-        // sync-over-async allowed.)
+        // (Stage 64: each task awaited, the script's caller asynchronous to Main.)
         bool? done = command switch
         {
             "act" when rest.Length == 1 && int.TryParse(rest[0], out var act) && act is >= 1 and <= 5 =>
-                SyncBridge.Run(() => agent.Acts.CompleteAsync((ActId)(act - 1))),
+                await agent.Acts.CompleteAsync((ActId)(act - 1), cancellationToken: cancellationToken),
             "quest" when rest.Length == 1 && Enum.TryParse<QuestId>(rest[0], ignoreCase: true, out var quest) =>
-                SyncBridge.Run(() => agent.Quests.CompleteAsync(quest)),
+                await agent.Quests.CompleteAsync(quest, cancellationToken: cancellationToken),
             "travel" when rest.Length == 1 && Enum.TryParse<AreaId>(rest[0], ignoreCase: true, out var area) =>
-                Do(() => SyncBridge.Run(() => agent.Travel.ToAsync(area)), () => agent.State.Player.Area == area),
+                await DoAsync(() => agent.Travel.ToAsync(area, cancellationToken: cancellationToken), () => agent.State.Player.Area == area),
             "talk" when rest.Length == 1 && Enum.TryParse<MonsterId>(rest[0], ignoreCase: true, out var npc) =>
-                SyncBridge.Run(() => agent.Npcs.TalkToAsync(npc)),
+                await agent.Npcs.TalkToAsync(npc, cancellationToken: cancellationToken),
             "kill" when rest.Length == 1 && Enum.TryParse<MonsterId>(rest[0], ignoreCase: true, out var monster) =>
-                SyncBridge.Run(() => agent.Combat.KillAsync(monster)),
-            "town" when rest.Length == 0 => Do(() => SyncBridge.Run(() => agent.Town.VisitAsync(TownVisitProfile.Full)), () => true),
-            "runeword" when rest is ["best"] => SyncBridge.Run(() => agent.Runewords.ObtainBestAsync()),
+                await agent.Combat.KillAsync(monster, cancellationToken: cancellationToken),
+            "town" when rest.Length == 0 => await DoAsync(() => agent.Town.VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken), () => true),
+            "runeword" when rest is ["best"] => await agent.Runewords.ObtainBestAsync(cancellationToken: cancellationToken),
             "runeword" when rest.Length is 1 or 2 && (rest.Length == 1 || rest[1] == "mercenary") =>
-                SyncBridge.Run(() => agent.Runewords.ObtainAsync(rest[0], forMercenary: rest.Length == 2)),
+                await agent.Runewords.ObtainAsync(rest[0], forMercenary: rest.Length == 2, cancellationToken: cancellationToken),
             "game" when rest.Length == 0 =>
-                SyncBridge.Run(() => agent.RunGoalAsync(Goals.CompleteGame(Difficulty.Hell, QuestScope.AllQuests, agent.Catalog))),
+                await agent.RunGoalAsync(Goals.CompleteGame(Difficulty.Hell, QuestScope.AllQuests, agent.Catalog), cancellationToken: cancellationToken),
             _ => null,
         };
         if (done is not { } result)
@@ -51,9 +50,9 @@ internal static class AgentScript
         return result ? 0 : 1;
     }
 
-    private static bool Do(Action step, Func<bool> done)
+    private static async Task<bool> DoAsync(Func<Task> step, Func<bool> done)
     {
-        step();
+        await step();
         return done();
     }
 }

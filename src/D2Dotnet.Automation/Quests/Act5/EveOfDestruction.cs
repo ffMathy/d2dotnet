@@ -30,18 +30,18 @@ public sealed class EveOfDestruction : QuestActivity
         new(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", player);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
             q.Log("Eve of Destruction: to Baal's throne.");
-            bot.TravelTo(AreaId.ThroneOfDestruction);
+            await bot.TravelToAsync(AreaId.ThroneOfDestruction, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        _waves.Fight(Baal(bot.Player()));
-        Services.Clock.Sleep(TimeSpan.FromMilliseconds(3000), "EveOfDestructionQuest.Run");
+        await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "EveOfDestructionQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
     }
 }

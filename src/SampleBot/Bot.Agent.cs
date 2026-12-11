@@ -6,13 +6,13 @@ using D2Dotnet.Automation.Migration;
 // portal home. A seam until the host builds the agent (stage 65).
 internal sealed partial class Bot : ILegacyAgent
 {
-    void ILegacyAgent.VisitTown(TownVisitProfile profile)
+    async Task ILegacyAgent.VisitTownAsync(TownVisitProfile profile, CancellationToken cancellationToken)
     {
         var ui = NewUi();
         if (Player().Area != Town)
-            TravelTo(Town);
-        HealInTown();
-        VisitTown(profile, ui);
+            await TravelToAsync(Town, cancellationToken: cancellationToken);
+        await HealInTownAsync(cancellationToken: cancellationToken);
+        await VisitTownAsync(profile, ui, cancellationToken: cancellationToken);
     }
 
     // (Stage 63: the town portal is asynchronous, awaited by the agent.)

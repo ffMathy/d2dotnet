@@ -146,7 +146,7 @@ public sealed partial class LeapMobility : IMobility
         if (await _caster.SelectRightAsync(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
             Log(_logger, $"No Leap: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
-            _legacy.SkillKeyFailed(SkillId.Leap);
+            await _legacy.SkillKeyFailedAsync(SkillId.Leap, cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;
         }
 

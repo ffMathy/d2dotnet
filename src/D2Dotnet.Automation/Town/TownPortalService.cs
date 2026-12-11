@@ -195,7 +195,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
         _reporter.Step = "opening a town portal";
         var from = _legacy.Player().Area;
         await _legacy.DrinkIfNeededAsync(_legacy.Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
-        _legacy.ClearCursor();
+        await _legacy.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
         // Twice: a cast can be lost to a blow (stunned by a champion in Tal Rasha's tomb); the second time from the
         // inventory, whatever the key did.
         var opened = false;

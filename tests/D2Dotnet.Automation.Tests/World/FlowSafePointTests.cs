@@ -5,8 +5,8 @@ namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
 /// The safe point of the flow (stage 60 of docs/architecture.md): an awaited wait made after an <c>await</c> resumed on
-/// a pool thread still beats the heartbeat given to the thread that began the flow (the bot's, blocked in
-/// <see cref="SyncBridge"/>), and is shown as that thread's wait; a thread, timer or pool work started off the flow
+/// a pool thread still beats the heartbeat given to the thread that began the flow (the bot's, blocked until its flow
+/// ends, as the main thread is under an async Main since stage 64), and is shown as that thread's wait; a thread, timer or pool work started off the flow
 /// (<see cref="DetachedStart"/>), or after the scope ended, never beats it.
 /// </summary>
 public sealed class FlowSafePointTests
@@ -33,6 +33,10 @@ public sealed class FlowSafePointTests
 
     private static GameClock BeatingClock(int everyMs) =>
         new(TimeProvider.System, options: new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(everyMs) });
+
+    // The thread that began the flow blocked until the flow ends, as the main thread is under an async Main (stage 64: what
+    // the SyncBridge of stages 60 to 63 did, gone with it).
+    private static void BlockOn(Func<Task> flow) => flow().GetAwaiter().GetResult();
 
     // Runs body on a thread of its own (the bot's: no synchronization context), as the bot runs; its exception rethrown.
     private static void OnBotThread(Action body)
@@ -65,11 +69,11 @@ public sealed class FlowSafePointTests
         {
             bot = Environment.CurrentManagedThreadId;
             using var scope = clock.BeatOn(heartbeat);
-            SyncBridge.Run(async () =>
+            BlockOn(async () =>
             {
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(40), "First");
                 afterFirst = heartbeat.Beats;
-                // (The bot's thread is blocked in SyncBridge: the flow went on on a pool thread.)
+                // (The bot's thread is blocked until the flow ends: the flow went on on a pool thread.)
                 secondOn = Environment.CurrentManagedThreadId;
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(40), "Second");
                 afterSecond = heartbeat.Beats;
@@ -104,7 +108,7 @@ public sealed class FlowSafePointTests
         {
             Volatile.Write(ref bot, Environment.CurrentManagedThreadId);
             using var scope = clock.BeatOn(heartbeat);
-            SyncBridge.Run(async () =>
+            BlockOn(async () =>
             {
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(20), "First");
                 second.Set();

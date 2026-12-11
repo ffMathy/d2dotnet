@@ -25,7 +25,7 @@ public interface ILegacyMovement
     bool CanCast(MainPlayer player, SkillId skill, bool fleeing);
 
     /// <summary>A skill key did not select its skill: the game's hotkeys are read again and bound anew (at most every 10 s).</summary>
-    void SkillKeyFailed(SkillId skill);
+    Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default);
 
     /// <summary>Aims the next click or key at <paramref name="target"/> (closer when off screen), and returns where that is on screen.</summary>
     (int X, int Y) Aim(Point player, Point target, int aimHeight);

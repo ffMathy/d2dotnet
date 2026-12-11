@@ -112,7 +112,7 @@ public sealed partial class RunewordCrafter
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(@base));
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
-            _legacy.ClearCursor();
+            await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadInventory().Items.Any(i => i.Id == stone.Id && i.Location == ItemLocation.Socket))
                 Log(_logger, $"Runeword: {rune} is in the {@base.Class}.");
             else

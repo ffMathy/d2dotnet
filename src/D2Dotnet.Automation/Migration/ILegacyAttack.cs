@@ -29,5 +29,5 @@ public interface ILegacyAttack
     double ManaCostOf(MainPlayer player, SkillId skill);
 
     /// <summary>A skill key that did not select its skill: the keys are read again and bound anew.</summary>
-    void SkillKeyFailed(SkillId skill);
+    Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default);
 }

@@ -115,8 +115,8 @@ public sealed partial class DeathRecovery
         // lost): quicker and safer than going back through what killed the character.
         Log(_logger, "A new game, for the corpse to come to town.");
         await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        _corpses.PickUp();
-        _legacy.HealInTown(below: 100);
+        await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
+        await _legacy.HealInTownAsync(below: 100, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public sealed partial class DeathRecovery
         if (!corpse || _legacy.Player().Area != _legacy.Town)
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // (it picks up the corpse it finds in town)
         else
-            _corpses.PickUp();
+            await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         // Not taken in this game (the click on it was taken for an attack, "Not in town", seven tries, two runs in a
         // row): a new game puts it down again, up to twice.
         for (var game = 0; game < 2 && _corpses.CorpseHere; game++)
@@ -155,7 +155,7 @@ public sealed partial class DeathRecovery
             Log(_logger, $"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_corpses.CorpseHere)
-                _corpses.PickUp();
+                await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         }
 
         if (_corpses.CorpseHere)

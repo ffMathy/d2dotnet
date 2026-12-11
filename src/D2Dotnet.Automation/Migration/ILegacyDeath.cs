@@ -18,10 +18,10 @@ public interface ILegacyDeath
     AreaId Town { get; }
 
     /// <summary>Picks up her corpse when one lies near (in town after a new game).</summary>
-    void PickUpCorpse();
+    Task PickUpCorpseAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Heals in town when her life is below <paramref name="below"/> percent.</summary>
-    void HealInTown(int below);
+    Task HealInTownAsync(int below, CancellationToken cancellationToken = default);
 
     /// <summary>Logs a failure with a screenshot of it.</summary>
     void Failure(string message);

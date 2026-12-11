@@ -45,17 +45,17 @@ public interface ILegacyTownServices
     /// The town chores' close: the item on the cursor put in the inventory first (else dropped), then the panels closed,
     /// clicking through <paramref name="ui"/>.
     /// </summary>
-    void StowCursorAndClosePanels(GameUi ui);
+    Task StowCursorAndClosePanelsAsync(GameUi ui, CancellationToken cancellationToken = default);
 
     /// <summary>Puts back an item held on the cursor.</summary>
-    void ClearCursor();
+    Task ClearCursorAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Uses the nearest object of <paramref name="objectClass"/> (walks to it, clicks it) until <paramref name="until"/>.</summary>
     /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
     Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default);
 
     /// <summary>Room for an item of the size in the inventory: something dropped or stashed for it.</summary>
-    void MakeRoomFor(int width, int height, bool dropKept);
+    Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default);
 
     /// <summary>Picks up what lies within <paramref name="range"/> worth having.</summary>
     /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
@@ -71,7 +71,7 @@ public interface ILegacyTownServices
     bool MercenaryDead();
 
     /// <summary>The carried loot the rules sell sold in the open shop (nothing the mercenary would wear better); the gold it brought.</summary>
-    int SellLootToSmith(GameUi ui);
+    Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default);
 
     /// <summary>Logs a failure with a screenshot of it.</summary>
     void Failure(string message);

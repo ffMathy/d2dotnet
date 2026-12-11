@@ -55,7 +55,7 @@ public class ClearAreaQuest : QuestActivity
     private bool Done() => Services.Bot.QuestState(_quest).IsGoalMet();
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
@@ -66,7 +66,7 @@ public class ClearAreaQuest : QuestActivity
         var giver = _giver;
         var name = boss?.ToString() ?? superUnique;
         q.Log($"{id}: to {area}{(name is not null ? $" for {name}" : "")}.");
-        bot.TravelTo(area);
+        await bot.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (name is not null)
         {
             // Explore until the boss is in sight, then fight it. A super unique of a common class (the Countess, a Dark
@@ -86,7 +86,7 @@ public class ClearAreaQuest : QuestActivity
             if (boss is { } placed && bot.PresetMonster(placed) is { } lair)
             {
                 q.Log($"{name} is placed at {lair}: going there.");
-                bot.GoTo(lair, arriveWithin: 20, until: () => bot.ReadMonsters().Any(IsBoss));
+                await bot.GoToAsync(lair, arriveWithin: 20, until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of
@@ -98,26 +98,26 @@ public class ClearAreaQuest : QuestActivity
                 && presets.Where(p => p.ClassId == data.Monsters.Count + su.Index).Select(p => (Point?)p.Position).FirstOrDefault() is { } at)
             {
                 q.Log($"{name} is placed at {at}: going there.");
-                bot.GoTo(at, arriveWithin: 20, until: () => bot.ReadMonsters().Any(IsBoss));
+                await bot.GoToAsync(at, arriveWithin: 20, until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else if (superUnique is not null)
             {
                 q.Log($"{name}: no preset places it (super unique presets here: {string.Join(", ", presets.Where(p => p.ClassId >= data.Monsters.Count).Select(p => p.ClassId - data.Monsters.Count))}).");
             }
 
-            bot.ExploreLevel(until: () => bot.ReadMonsters().Any(IsBoss));
-            bot.FightBoss(IsBoss, name);
+            await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            bot.ExploreLevel();
+            await bot.ExploreLevelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!Done())
         {
             q.Log($"{id}: explored {area}; back to {giver} for the quest log.");
-            bot.TravelTo(bot.Town);
-            bot.TalkTo(giver, speech: 6);
+            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(giver, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
             bot.Proof($"talked to {giver}");
         }
 

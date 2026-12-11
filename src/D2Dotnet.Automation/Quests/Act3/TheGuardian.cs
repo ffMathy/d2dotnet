@@ -45,30 +45,30 @@ public sealed class TheGuardian : QuestActivity
         new(m => m.IsEnemy && m.Class == MonsterId.Mephisto, "Mephisto", player);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         var mephisto = Mephisto(bot.Player());
         if (!_moat.CanUse(mephisto))
         {
-            _plain.Run(q.Context);
+            await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         q.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
-        bot.TravelTo(AreaId.DuranceOfHateLevel3);
-        if (_moat.FightAtTheMoat(mephisto) == MoatOutcome.NotLured)
+        await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (await _moat.FightAtTheMoatAsync(mephisto, cancellationToken).ConfigureAwait(false) == MoatOutcome.NotLured)
         {
-            _plain.Run(q.Context);
+            await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
             return;
         }
 
-        Services.Clock.Sleep(TimeSpan.FromMilliseconds(2000), "MephistoQuest.Run");
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            bot.TravelTo(bot.Town);
-            bot.TalkTo(MonsterId.DeckardCain3, speech: 6);
+            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.DeckardCain3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         q.Log(IsDone(q.Context) ? "Act3TheGuardian: the goal is met." : "Act3TheGuardian: the quest log has not moved on.");
@@ -101,22 +101,22 @@ public sealed class HellGate : QuestActivity
     public override bool IsDone(ActivityContext context) => _acts.HasBeenInAct(ActId.Act4);
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
-        bot.TravelTo(AreaId.DuranceOfHateLevel3);
+        await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
         bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || _acts.ReadMenus().LoadingScreen;
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
-            bot.WalkTo(gate, arriveWithin: 8,
-                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10));
+            await bot.WalkToAsync(gate, arriveWithin: 8,
+                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!Through())
-            bot.UseObject(ObjectId.HellGate, until: Through);
-        if (!_acts.WaitThroughCinematic(AreaId.PandemoniumFortress, seconds: 300))
+            await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await _acts.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("Could not take the Hell Gate.");
-        bot.WaitForArea(AreaId.PandemoniumFortress, seconds: 20);
+        await bot.WaitForAreaAsync(AreaId.PandemoniumFortress, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof("in the Pandemonium Fortress");
     }
 }

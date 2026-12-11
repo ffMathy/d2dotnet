@@ -130,13 +130,13 @@ public sealed class TravelerTests
     {
         var movement = new MovementTests.Legacy { Area = AreaId.ColdPlains };
         var calls = new List<string>();
-        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, s =>
+        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new AsyncLeg(10, async s =>
         {
             calls.Add($"{s.Here} to {s.Area}");
             if (s.Area == AreaId.CatacombsLevel1 && s.Here != s.Town)
             {
-                // (The fake leg is synchronous: the journey inside it bridged, as a synchronous caller does.)
-                D2Dotnet.Automation.World.SyncBridge.Run(() => s.TravelFirstToAsync(s.Town));
+                // (The journey inside the leg awaited, as every caller's is since stage 64.)
+                await s.TravelFirstToAsync(s.Town);
                 return true;
             }
 
@@ -543,6 +543,14 @@ public sealed class TravelerTests
         public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) => travel(state, cancellationToken);
     }
 
+    // A leg whose travel is awaited (stage 64: a journey inside it).
+    private sealed class AsyncLeg(int order, Func<TravelState, Task<bool>> travel) : ITravelLeg
+    {
+        public int Order => order;
+
+        public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) => travel(state);
+    }
+
     private sealed class Leg(int order, Func<TravelState, bool> travel) : ITravelLeg
     {
         public int Order => order;
@@ -745,6 +753,12 @@ public sealed class TravelerTests
     {
         public string Describe(Point at) => "the waypoint";
 
+        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
+        {
+            ClearCursor();
+            return Task.CompletedTask;
+        }
+
         public void ClearCursor()
         {
         }
@@ -805,6 +819,12 @@ public sealed class TravelerTests
 
         public void UseNearbyObjects(bool shrinesOnly)
         {
+        }
+
+        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
+        {
+            RefillBeltWhenQuiet();
+            return Task.CompletedTask;
         }
 
         public void RefillBeltWhenQuiet()

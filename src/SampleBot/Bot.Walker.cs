@@ -28,7 +28,7 @@ internal sealed partial class Bot : ILegacyWalk
 
     string ILegacyWalk.Describe(Point at) => Describe(at);
 
-    void ILegacyWalk.ClearCursor() => ClearCursor();
+    async Task ILegacyWalk.ClearCursorAsync(CancellationToken cancellationToken) => await ClearCursorAsync(cancellationToken: cancellationToken);
 
     // (Stage 31: the spots passed while exploring are the LevelExplorer's.)
     void ILegacyWalk.NotePassing()
@@ -68,7 +68,7 @@ internal sealed partial class Bot : ILegacyWalk
 
     Task ILegacyWalk.UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken) => Shrines.UseNearbyObjectsAsync(shrinesOnly, cancellationToken);
 
-    void ILegacyWalk.RefillBeltWhenQuiet() => RefillBeltWhenQuiet();
+    async Task ILegacyWalk.RefillBeltWhenQuietAsync(CancellationToken cancellationToken) => await RefillBeltWhenQuietAsync(cancellationToken: cancellationToken);
 
     void ILegacyWalk.Screenshot(string why) => Screenshot(why);
 }

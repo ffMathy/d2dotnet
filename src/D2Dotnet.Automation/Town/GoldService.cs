@@ -101,7 +101,7 @@ public sealed partial class GoldService
             Log(_logger, $"Stashed {gold - _reader.ReadInventory().Gold} gold (stash: {_reader.ReadInventory().StashGold.Sum()}).");
         else
             _legacy.Failure("Could not stash the gold.");
-        _legacy.StowCursorAndClosePanels(ui);
+        await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -123,7 +123,7 @@ public sealed partial class GoldService
         _gold.Confirm();
         if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
-        _legacy.StowCursorAndClosePanels(ui);
+        await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -172,7 +172,7 @@ public sealed partial class GoldService
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
         else
             _legacy.Failure("Could not take gold out of the stash.");
-        _legacy.StowCursorAndClosePanels(ui);
+        await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);

@@ -82,7 +82,7 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
 
     bool ILegacyRetreat.HasRouteToTown(AreaId from) => Act.FindRoute(from, Town) is not null;
 
-    void ILegacyRetreat.HealInTown() => HealInTown();
+    async Task ILegacyRetreat.HealInTownAsync(CancellationToken cancellationToken) => await HealInTownAsync(cancellationToken: cancellationToken);
 
     // (Stage 63: the portal home and the walk home awaited by the retreat.)
     Task<bool> ILegacyRetreat.TownPortalHomeAsync(string why, CancellationToken cancellationToken) => TownPortal.TownPortalHomeAsync(why, cancellationToken);
@@ -100,9 +100,7 @@ internal sealed class SkillKeysOnEntry(Bot bot) : IGameLifecycleHandler
 
     public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
 
-    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
-    {
-        bot.BindSkillKeys();
-        return default;
-    }
+    // (Stage 64: the keys bound through the library's async hotkeys, awaited.)
+    public async ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) =>
+        await bot.BindSkillKeysAsync(cancellationToken: cancellationToken);
 }

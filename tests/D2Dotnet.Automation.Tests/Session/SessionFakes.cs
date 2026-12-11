@@ -190,10 +190,22 @@ internal sealed class RecordedDeath(FakeGame game) : ILegacyDeath
 
     public MainPlayer Player() => game.Player ?? throw new AutomationStoppedException("Not in a game.");
 
+    public Task PickUpCorpseAsync(CancellationToken cancellationToken = default)
+    {
+        PickUpCorpse();
+        return Task.CompletedTask;
+    }
+
     public void PickUpCorpse()
     {
         Calls.Add("pick up");
         OnPickUp?.Invoke();
+    }
+
+    public Task HealInTownAsync(int below, CancellationToken cancellationToken = default)
+    {
+        HealInTown(below);
+        return Task.CompletedTask;
     }
 
     public void HealInTown(int below) => Calls.Add($"heal below {below}");

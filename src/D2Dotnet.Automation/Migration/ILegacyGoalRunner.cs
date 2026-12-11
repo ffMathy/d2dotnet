@@ -27,10 +27,10 @@ public interface ILegacyGoalRunner
     /// books, and the town chores (unless <paramref name="choresDone"/>: just run for another activity put first). May
     /// throw an interrupt.
     /// </summary>
-    void Prepare(IActivity activity, bool choresDone);
+    Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default);
 
     /// <summary>Levels in the act's wilderness until her level is <paramref name="level"/>.</summary>
-    void LevelUp(int level);
+    Task LevelUpAsync(int level, CancellationToken cancellationToken = default);
 
     /// <summary><paramref name="activity"/> starts (its proof and title).</summary>
     void Starting(IActivity activity);
@@ -39,13 +39,13 @@ public interface ILegacyGoalRunner
     void Completed(IActivity activity);
 
     /// <summary>Out of the game and into a new one, for <paramref name="reason"/>.</summary>
-    void ExitAndRetry(string reason);
+    Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default);
 
     /// <summary>To town by portal for <paramref name="reason"/>, and back.</summary>
-    void Retreat(string reason);
+    Task RetreatAsync(string reason, CancellationToken cancellationToken = default);
 
     /// <summary>Back to life after <paramref name="death"/>, in town, and the corpse picked up.</summary>
-    void Respawn(CharacterDiedException death);
+    Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default);
 
     /// <summary>The spots the walk marked as blocked forgotten (a door that then opened).</summary>
     void ClearWalkBlocks();

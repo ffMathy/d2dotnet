@@ -63,13 +63,13 @@ public sealed class NextDifficulty : IActivity
     public int MinimumLevel(ActivityContext context) => 1;
 
     /// <inheritdoc/>
-    public void Run(ActivityContext context) => Advance();
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => AdvanceAsync(cancellationToken);
 
     /// <summary>
     /// The difficulty's end: Tyrael and his red portal, then a game on the next difficulty (Normal, Nightmare, Hell), from
     /// its first quest. False in Hell, where there is none beyond; throws when no game on the next one could be started.
     /// </summary>
-    public bool Advance()
+    public async Task<bool> AdvanceAsync(CancellationToken cancellationToken = default)
     {
         var done = _acts.Difficulty;
         if (done == Difficulty.Hell)
@@ -80,9 +80,9 @@ public sealed class NextDifficulty : IActivity
 
         var next = done + 1;
         Log($"{done} is done: on to {next}.");
-        var started = new TheEnd(_services, _acts).Enter()
-            ? _acts.StartFromCharacterSelection(next)
-            : _acts.NewGameOn(next);
+        var started = await new TheEnd(_services, _acts).EnterAsync(cancellationToken).ConfigureAwait(false)
+            ? await _acts.StartFromCharacterSelectionAsync(next, cancellationToken).ConfigureAwait(false)
+            : await _acts.NewGameOnAsync(next, cancellationToken).ConfigureAwait(false);
         if (!started || _acts.Difficulty != next)
             throw new AutomationStoppedException($"Could not start a game on {next}: in a game on {_acts.Difficulty}.");
         _services.Bot.Proof($"{next} begun");

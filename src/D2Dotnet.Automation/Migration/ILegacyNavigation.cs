@@ -43,14 +43,15 @@ public interface ILegacyNavigation
     /// <param name="position">Where it is, in world subtiles.</param>
     /// <param name="dataPoint">The kind's point from the game data, or null when it has none.</param>
     /// <param name="fallback">Where to start the screen search, in original pixels from the spot.</param>
-    bool ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback);
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<bool> ClickUnitAsync(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback, CancellationToken cancellationToken = default);
 
     /// <summary>Clicks the unit through the game's memory, the cursor aimed <paramref name="aim"/> from its spot.</summary>
     /// <remarks>(Stage 63: asynchronous, as the targeter's click it forwards to is.)</remarks>
     Task InteractAsync(UnitType type, UnitId id, Point position, (int X, int Y) aim, CancellationToken cancellationToken = default);
 
     /// <summary>A potion when needed, and the monsters close by fought (nothing on a retreat).</summary>
-    void ClearAround();
+    Task ClearAroundAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
     /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>

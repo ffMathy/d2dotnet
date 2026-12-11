@@ -30,15 +30,16 @@ internal sealed class ClickTargets(Bot bot)
     /// Found on the screen even with the hooks (the hovered unit written over took no effect on the Worldstone Keep's
     /// entrance: three clicks, still on Arreat Summit).
     /// </param>
-    public bool Click(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback,
-        bool onScreen = false)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> ClickAsync(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback,
+        bool onScreen = false, CancellationToken cancellationToken = default)
     {
         // With the hooks in the game: no point needed at all. The unit is made the game's hovered unit (written into
         // its memory over and over while the click goes) and the game acts on it wherever the cursor is. (The targeter
         // clicks through memory exactly when the hook is in: AddUnitTargeting and Bot.Targeter, stage 19.)
         if (bot.Targeter is MemoryUnitTargeter && !onScreen)
         {
-            Interact(type, id, position);
+            await InteractAsync(type, id, position, cancellationToken: cancellationToken);
             return true;
         }
 
@@ -49,10 +50,6 @@ internal sealed class ClickTargets(Bot bot)
     /// Clicks the unit through the game's memory (see <see cref="MemoryUnitTargeter"/>). Andariel's door, 32 subtiles
     /// off, opened this way with nothing under the cursor.
     /// </summary>
-    public void Interact(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null) =>
-        SyncBridge.Run(() => InteractAsync(type, id, position, right, aim));
-
-    /// <summary>The click of <see cref="Interact"/>, awaited (stage 63: for the library's seams, which await it).</summary>
     public Task InteractAsync(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null,
         CancellationToken cancellationToken = default)
     {

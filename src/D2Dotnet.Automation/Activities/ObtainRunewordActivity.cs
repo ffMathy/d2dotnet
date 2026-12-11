@@ -75,20 +75,20 @@ public sealed class ObtainRunewordActivity : IActivity
     }
 
     /// <summary>To town when she is out, then the runeword made.</summary>
-    public void Run(ActivityContext context)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         if (_bot.Player().Area != _bot.Town)
-            _bot.TravelTo(_bot.Town);
+            await _bot.TravelToAsync(_bot.Town, cancellationToken).ConfigureAwait(false);
         if (_name is null)
         {
-            _made = SyncBridge.Run(() => _crafter.MakeAllAsync());
+            _made = await _crafter.MakeAllAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (Runeword() is not { } runeword || Base(runeword) is not { } @base)
             return;
         var gain = _planner.BestFor(@base) is { } best && best.Runeword == runeword ? best.Gain : 0;
-        _made = SyncBridge.Run(() => _crafter.MakeAsync(new RunewordPlan(runeword, @base, gain, _forMercenary)));
+        _made = await _crafter.MakeAsync(new RunewordPlan(runeword, @base, gain, _forMercenary), cancellationToken).ConfigureAwait(false);
     }
 
     private RunewordInfo? Runeword() =>

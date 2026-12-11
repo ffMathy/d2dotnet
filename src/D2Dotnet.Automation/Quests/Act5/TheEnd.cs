@@ -27,7 +27,7 @@ public sealed class TheEnd
     }
 
     /// <summary>True when the red portal took her out of the game to the character selection.</summary>
-    public bool Enter()
+    public async Task<bool> EnterAsync(CancellationToken cancellationToken = default)
     {
         var bot = _services.Bot;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
@@ -40,7 +40,7 @@ public sealed class TheEnd
         {
             Log("The end: talking to Tyrael.");
             bot.Proof("Tyrael");
-            if (!bot.TalkTo(MonsterId.Tyrael3, speech: 6))
+            if (!await bot.TalkToAsync(MonsterId.Tyrael3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false))
                 Log("The end: Tyrael's dialog did not open.");
         }
         else
@@ -58,7 +58,7 @@ public sealed class TheEnd
         bot.Proof("the red portal");
         try
         {
-            _acts.UseObjectUnit(portal.Class, portal.Id, until: () => !_acts.IsInGame());
+            await _acts.UseObjectUnitAsync(portal.Class, portal.Id, until: () => !_acts.IsInGame(), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         catch (AutomationStoppedException)
         {
@@ -68,7 +68,7 @@ public sealed class TheEnd
         // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu). The portal leads to
         // Harrogath (measured: in town 4 s after the click), or to the character selection.
         // (Stage 33: the library's Interaction.Cinematics.)
-        _acts.SkipEndCinematic(TimeSpan.FromMinutes(6));
+        await _acts.SkipEndCinematicAsync(TimeSpan.FromMinutes(6), cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var selection = _acts.IsInCharacterSelection();
         Log(selection ? "The end: at the character selection."

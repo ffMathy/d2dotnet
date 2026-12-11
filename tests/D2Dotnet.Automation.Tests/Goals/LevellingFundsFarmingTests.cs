@@ -115,16 +115,34 @@ public sealed class LevellingFundsFarmingTests
 
         public bool IsAvoided(AreaId area) => Avoided.Contains(area);
 
+        public Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default)
+        {
+            TravelTo(area, fight);
+            return Task.CompletedTask;
+        }
+
         public void TravelTo(AreaId area, bool fight)
         {
             Log.Add($"travel {area}{(fight ? "" : " (no fight)")}");
             Me = Me with { Area = area };
         }
 
+        public Task EnterTristramAsync(CancellationToken cancellationToken = default)
+        {
+            EnterTristram();
+            return Task.CompletedTask;
+        }
+
         public void EnterTristram()
         {
             Log.Add("into Tristram");
             Me = Me with { Area = AreaId.Tristram };
+        }
+
+        public Task ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken = default)
+        {
+            ExploreLevel(until);
+            return Task.CompletedTask;
         }
 
         public void ExploreLevel(Func<bool>? until)
@@ -136,17 +154,35 @@ public sealed class LevellingFundsFarmingTests
                 Me = Me with { Stats = new StatList([new Stat(StatId.Level, level)]), BaseStats = new StatList([new Stat(StatId.Level, level)]) };
         }
 
+        public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            Retreat(reason);
+            return Task.CompletedTask;
+        }
+
         public void Retreat(string reason) => Log.Add($"retreat {reason}");
 
         public void ForgetPortal() => Log.Add("forget portal");
 
         public Action? OnNewGame { get; set; }
 
+        public Task NewGameAsync(CancellationToken cancellationToken = default)
+        {
+            NewGame();
+            return Task.CompletedTask;
+        }
+
         public void NewGame()
         {
             Log.Add("new game");
             Me = Me with { Area = Town };
             OnNewGame?.Invoke();
+        }
+
+        public Task SpendPointsAsync(CancellationToken cancellationToken = default)
+        {
+            SpendPoints();
+            return Task.CompletedTask;
         }
 
         public void SpendPoints() => Log.Add("points");
@@ -194,6 +230,12 @@ public sealed class LevellingFundsFarmingTests
 
         public int MinimumLevel(ActivityContext context) => minimum;
 
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
+
         public void Run(ActivityContext context)
         {
         }
@@ -214,6 +256,12 @@ public sealed class LevellingFundsFarmingTests
         public D2Dotnet.Automation.Activities.Readiness Readiness(ActivityContext context) => D2Dotnet.Automation.Activities.Readiness.Ready;
 
         public int MinimumLevel(ActivityContext context) => 1;
+
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
 
         public void Run(ActivityContext context)
         {
@@ -414,12 +462,12 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void She_levels_in_the_best_area_not_explored_and_spends_her_points()
+    public async Task She_levels_in_the_best_area_not_explored_and_spends_her_points()
     {
         var (bot, levelling, _, _, logger) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
         bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
         bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
-        levelling.LevelUp(12);
+        await levelling.LevelUpAsync(12);
         Assert.True(levelling.Levelling);
         Assert.Null(levelling.LevellingIn);
         Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
@@ -430,7 +478,7 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void Every_area_explored_a_new_game_brings_the_monsters_back()
+    public async Task Every_area_explored_a_new_game_brings_the_monsters_back()
     {
         var (bot, levelling, _, _, _) = Levelling(AreaId.TamoeHighland);
         bot.Me = Her(10, AreaId.TamoeHighland);
@@ -439,7 +487,7 @@ public sealed class LevellingFundsFarmingTests
         bot.OnNewGame = () => bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
         levelling.TargetLevel = 11;
         Assert.False(levelling.IsDone(Context()));
-        levelling.Run(Context());
+        await levelling.RunAsync(Context());
         Assert.Equal(
         [
             "travel TamoeHighland", "explore TamoeHighland", "points", "travel RogueEncampment (no fight)", "new game",
@@ -449,41 +497,41 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void Too_dangerous_out_by_portal_and_the_next_area()
+    public async Task Too_dangerous_out_by_portal_and_the_next_area()
     {
         var (bot, levelling, _, _, _) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
         bot.TooDangerous.Add(AreaId.TamoeHighland);
         bot.LevelAfterExploring[AreaId.BlackMarsh] = 11;
-        levelling.LevelUp(11);
+        await levelling.LevelUpAsync(11);
         Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "retreat Too dangerous here.", "forget portal", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
     }
 
     [Fact]
-    public void Areas_too_hard_at_her_level_give_way_to_easier_ones_elsewhere()
+    public async Task Areas_too_hard_at_her_level_give_way_to_easier_ones_elsewhere()
     {
         var (bot, levelling, areas, memory, logger) = Levelling(AreaId.RiverOfFlame);
         memory.DrivenOut(AreaId.RiverOfFlame, 10);
         memory.DrivenOut(AreaId.RiverOfFlame, 10);
         areas.Easier = [AreaId.Travincal];
         bot.LevelAfterExploring[AreaId.Travincal] = 11;
-        levelling.LevelUp(11);
+        await levelling.LevelUpAsync(11);
         Assert.Contains("Driven out of RiverOfFlame while levelling: levelling in Travincal instead.", logger.Lines);
         Assert.Equal(["travel Travincal", "explore Travincal", "points"], bot.Log);
     }
 
     [Fact]
-    public void Tristram_is_entered_through_the_stones_and_avoided_areas_come_last()
+    public async Task Tristram_is_entered_through_the_stones_and_avoided_areas_come_last()
     {
         var (bot, levelling, _, _, _) = Levelling(AreaId.TowerCellarLevel1, AreaId.Tristram);
         bot.Avoided.Add(AreaId.Tristram);
         bot.LevelAfterExploring[AreaId.TowerCellarLevel1] = 11;
-        levelling.LevelUp(11);
+        await levelling.LevelUpAsync(11);
         Assert.Equal(["travel TowerCellarLevel1", "explore TowerCellarLevel1", "points"], bot.Log);
 
         var (bot2, levelling2, _, _, _) = Levelling(AreaId.Tristram);
         bot2.Avoided.Add(AreaId.Tristram);
         bot2.LevelAfterExploring[AreaId.Tristram] = 11;
-        levelling2.LevelUp(11);
+        await levelling2.LevelUpAsync(11);
         Assert.Equal(["into Tristram", "explore Tristram", "points"], bot2.Log);
     }
 
@@ -615,11 +663,31 @@ public sealed class LevellingFundsFarmingTests
             return Target;
         }
 
+        public Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default)
+        {
+            TravelTo(area, fight);
+            return Task.CompletedTask;
+        }
+
         public void TravelTo(AreaId area, bool fight) => Log.Add($"travel {area}");
+
+        public Task ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken = default)
+        {
+            ExploreLevel(until);
+            return Task.CompletedTask;
+        }
 
         public void ExploreLevel(Func<bool>? until) => Log.Add($"explore{(until?.Invoke() == true ? " (found)" : "")}");
 
+        public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default)
+        {
+            PickUpNearby(range);
+            return Task.CompletedTask;
+        }
+
         public void PickUpNearby(int range) => Log.Add($"pick up {range}");
+
+        public Task<bool> FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) => Task.FromResult(FightBoss(isBoss, name));
 
         public bool FightBoss(Func<Monster, bool> isBoss, string name)
         {
@@ -627,7 +695,19 @@ public sealed class LevellingFundsFarmingTests
             return true;
         }
 
+        public Task VisitTownAsync(CancellationToken cancellationToken = default)
+        {
+            VisitTown();
+            return Task.CompletedTask;
+        }
+
         public void VisitTown() => Log.Add("town visit");
+
+        public Task NewGameAsync(CancellationToken cancellationToken = default)
+        {
+            NewGame();
+            return Task.CompletedTask;
+        }
 
         public void NewGame() => Log.Add("new game");
 
@@ -666,12 +746,12 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [GoldenFact]
-    public void A_gold_farm_round_clears_a_spot_sells_in_town_and_starts_a_new_game()
+    public async Task A_gold_farm_round_clears_a_spot_sells_in_town_and_starts_a_new_game()
     {
         var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var run = new GoldFarmRun(bot, GoldenGame.Install!.Data, new FundsRequests());
-        run.Run(Context());
+        await run.RunAsync(Context());
         // Two acts below the latest (Act 3): Act 1's Pit, both its levels.
         Assert.Equal(
         [
@@ -687,7 +767,7 @@ public sealed class LevellingFundsFarmingTests
         [ItemId.RalRune], 4);
 
     [Fact]
-    public void The_countess_runs_three_in_a_row_then_twenty_minutes_of_the_game()
+    public async Task The_countess_runs_three_in_a_row_then_twenty_minutes_of_the_game()
     {
         var bot = new FakeFarming { Me = Her(12), Target = Leaf() };
         bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
@@ -703,7 +783,7 @@ public sealed class LevellingFundsFarmingTests
         for (var i = 0; i < 3; i++)
         {
             Assert.False(Run().IsDone(context));
-            Run().Run(context);
+            await Run().RunAsync(context);
         }
 
         Assert.Equal(["CountessRunesQuest.Run", "CountessRunesQuest.Run", "CountessRunesQuest.Run"], clock.Waits);
@@ -718,7 +798,7 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void The_countess_target_is_worked_out_every_five_minutes_and_none_means_done()
+    public async Task The_countess_target_is_worked_out_every_five_minutes_and_none_means_done()
     {
         var bot = new FakeFarming { Me = Her(11) };
         var clock = new FakeClock();
@@ -739,7 +819,7 @@ public sealed class LevellingFundsFarmingTests
         // Every rune owned by now: nothing run, the target worked out again next time.
         bot.Items.Add(ItemId.RalRune);
         var logger = new ListLogger<BossRun>();
-        new BossRun(bot, clock, BossRuns.CountessForRunewordRunes, state, logger: logger).Run(Context());
+        await new BossRun(bot, clock, BossRuns.CountessForRunewordRunes, state, logger: logger).RunAsync(Context());
         Assert.Empty(bot.Log);
         Assert.Equal(["Countess runes: the runes for Leaf are all owned now."], logger.Lines);
         Assert.Equal(DateTimeOffset.MinValue, state.TargetAt);

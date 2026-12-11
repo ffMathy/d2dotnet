@@ -89,10 +89,10 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// FireBolt on F2), undoing the bot's bindings, and a key read before then pressed something else (Teleport's F5
     /// selected nothing for a day and a half: 13,000 "teleports" that never moved her). Returns how many were bound.
     /// </summary>
-    public int BindSkillKeys()
+    public async Task<int> BindSkillKeysAsync(CancellationToken cancellationToken = default)
     {
         RefreshKeys();
-        var bound = SyncBridge.Run(() => Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(this)));
+        var bound = await Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(this), cancellationToken: cancellationToken);
         RefreshKeys();
         return bound;
     }
@@ -100,12 +100,12 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     private DateTime _keysCheckedAt = DateTime.MinValue;
 
     // A skill key that did not select its skill: the bindings are read again and bound anew, at most every 10 s.
-    internal void SkillKeyFailed(SkillId skill)
+    internal async Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
     {
         if (DateTime.UtcNow - _keysCheckedAt < TimeSpan.FromSeconds(10))
             return;
         _keysCheckedAt = DateTime.UtcNow;
-        var bound = BindSkillKeys();
+        var bound = await BindSkillKeysAsync(cancellationToken: cancellationToken);
         Log($"{skill}'s key did not select it: the game's hotkeys read again, {bound} skills bound anew.");
     }
 

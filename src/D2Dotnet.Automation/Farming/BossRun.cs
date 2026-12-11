@@ -130,7 +130,7 @@ public sealed partial class BossRun : IActivity
     }
 
     /// <summary>One run: to the lair, the boss found and fought, her drop picked up, a new game.</summary>
-    public void Run(ActivityContext context)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (_state.Target is not { } target)
@@ -147,11 +147,11 @@ public sealed partial class BossRun : IActivity
         Log(_logger, $"Countess runes for {target.Plan} (missing {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, "
                 + $"about {target.Runs:F0} runs; run {runsInARow - _state.RunsLeft + 1} of {runsInARow}).");
         using var reason = context.Reporter.Because($"{target.Plan} wants {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, which the Countess drops: run {runsInARow - _state.RunsLeft + 1} of {runsInARow}");
-        _bot.TravelTo(_preset.Lair, fight: true);
-        _bot.ExploreLevel(until: () => _bot.ReadMonsters().Any(_preset.IsBoss));
-        _bot.FightBoss(_preset.IsBoss, _preset.Name);
-        _clock.Sleep(TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run");
-        _bot.PickUpNearby(30);
+        await _bot.TravelToAsync(_preset.Lair, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.ExploreLevelAsync(until: () => _bot.ReadMonsters().Any(_preset.IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.FightBossAsync(_preset.IsBoss, _preset.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (--_state.RunsLeft <= 0)
         {
             _state.RunsLeft = runsInARow;
@@ -160,7 +160,7 @@ public sealed partial class BossRun : IActivity
             Log(_logger, $"Countess runes: {runsInARow} runs done; on with the game, three more in {_options.Between.TotalMinutes:F0} minutes if still wanted.");
         }
 
-        _bot.NewGame();
+        await _bot.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

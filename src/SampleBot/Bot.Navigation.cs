@@ -89,13 +89,13 @@ internal sealed partial class Bot : ILegacyNavigation
     Task<bool> ILegacyNavigation.UseObjectAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, CancellationToken cancellationToken) =>
         Objects.UseObjectAsync(objectClass, until, only, cancellationToken);
 
-    bool ILegacyNavigation.ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback) =>
-        Clicks.Click(key, type, id, position, dataPoint, fallback);
+    async Task<bool> ILegacyNavigation.ClickUnitAsync(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback, CancellationToken cancellationToken) =>
+        await Clicks.ClickAsync(key, type, id, position, dataPoint, fallback, cancellationToken: cancellationToken);
 
     Task ILegacyNavigation.InteractAsync(UnitType type, UnitId id, Point position, (int X, int Y) aim, CancellationToken cancellationToken) =>
         Clicks.InteractAsync(type, id, position, aim: aim, cancellationToken: cancellationToken);
 
-    void ILegacyNavigation.ClearAround() => ClearAround();
+    async Task ILegacyNavigation.ClearAroundAsync(CancellationToken cancellationToken) => await ClearAroundAsync(cancellationToken: cancellationToken);
 
     // (Stage 33: the NpcInteractor's, which travels: the waypoints reach it late, here.)
     Task ILegacyNavigation.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);

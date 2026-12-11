@@ -28,5 +28,5 @@ public interface ILegacyRetreat
     Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default);
 
     /// <summary>Heals in town (the healer, below 90%).</summary>
-    void HealInTown();
+    Task HealInTownAsync(CancellationToken cancellationToken = default);
 }

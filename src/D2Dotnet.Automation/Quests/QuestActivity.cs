@@ -12,7 +12,8 @@ namespace D2Dotnet.Automation.Quests;
 // (Quests.cs) had an Id, a MinimumLevel, IsDone, RewardGivers, Title and Run, and each quest added its quest items to
 // bot.QuestItems at the start of Run; QuestActivity keeps the same defaults (level 1, no reward givers, done once the quest
 // log says the goal is met as ClearAreaQuest asked it) and does the quest items itself before the quest's own steps.
-// Departures from section 4.3's sketch, and why: synchronous (RunQuest, not RunQuestAsync), as IActivity is (stage 51);
+// Departures from section 4.3's sketch, and why: the context carries no token (RunQuestAsync takes it beside the context);
+// asynchronous since stage 64 (RunAsync, RunQuestAsync), as IActivity is;
 // the context carries the steps' services through QuestServices (the ILegacyQuestSteps seam, the clock, the equipment)
 // until the GameAgent of stage 59 is its Agent. Act 1's quests are on it since stage 54 (Quests.Act1).
 
@@ -61,7 +62,7 @@ public sealed class QuestContext
     /// <summary>The steps not yet in the library, for what the shapes of <see cref="Steps"/> do not cover.</summary>
     public ILegacyQuestSteps Bot => _services.Bot;
 
-    /// <summary>A new chain of steps, run in order by <see cref="QuestSteps.Run"/>; its lines start with the quest's log name.</summary>
+    /// <summary>A new chain of steps, run in order by <see cref="QuestSteps.RunAsync"/>; its lines start with the quest's log name.</summary>
     public QuestSteps Steps => new(_services, Activity.LogName);
 
     /// <summary>What the quest log says of the quest now.</summary>
@@ -72,8 +73,8 @@ public sealed class QuestContext
 }
 
 /// <summary>
-/// A quest the goal runner can choose (template method): <see cref="Run"/> keeps the quest's items, then runs
-/// <see cref="RunQuest"/>. A quest says which it is, its items and its steps; the rest has the old IQuest's defaults.
+/// A quest the goal runner can choose (template method): <see cref="RunAsync"/> keeps the quest's items, then runs
+/// <see cref="RunQuestAsync"/>. A quest says which it is, its items and its steps; the rest has the old IQuest's defaults.
 /// </summary>
 public abstract class QuestActivity : IQuestActivity
 {
@@ -115,14 +116,14 @@ public abstract class QuestActivity : IQuestActivity
     public virtual bool IsDone(ActivityContext context) => Services.Bot.QuestState(Quest).IsGoalMet();
 
     /// <summary>Keeps the quest's items, then runs its steps.</summary>
-    public void Run(ActivityContext context)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         foreach (var item in QuestItems)
             Services.Bot.KeepQuestItem(item);
-        RunQuest(new QuestContext(this, context, Services));
+        await RunQuestAsync(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The quest's own steps. May throw an <see cref="AutomationInterruptedException"/>.</summary>
-    protected abstract void RunQuest(QuestContext q);
+    protected abstract Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken);
 }

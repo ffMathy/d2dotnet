@@ -53,7 +53,8 @@ public sealed partial class CorpseRecovery
     public bool CorpseHere => _reader.ReadPlayers().Any(p => p.IsCorpse);
 
     /// <summary>Picks up her corpse when one lies near.</summary>
-    public void PickUp() => _legacy.PickUpCorpse();
+    // (Stage 64: awaited, as the bot's pickup walks and clicks through the library's async steps.)
+    public Task PickUpAsync(CancellationToken cancellationToken = default) => _legacy.PickUpCorpseAsync(cancellationToken);
 
     /// <summary>The marker taken away (its corpse is gone: the gear is lost).</summary>
     public void ForgetPending() => _store.ClearPending();

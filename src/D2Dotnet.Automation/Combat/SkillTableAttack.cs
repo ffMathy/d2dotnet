@@ -328,7 +328,7 @@ public sealed class SkillTableAttack : IAttackStrategy
     {
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
         if (await caster.SelectRightAsync(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select", cancellationToken).ConfigureAwait(false) is RightSkillSelection.NotSelected)
-            legacy.SkillKeyFailed(chosen);
+            await legacy.SkillKeyFailedAsync(chosen, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     // How often a burst clicks to cast.

@@ -88,14 +88,14 @@ public sealed partial class PanelsTests
     }
 
     [Fact]
-    public void The_gold_dialog_presses_and_types_as_the_town_chores_did()
+    public async Task The_gold_dialog_presses_and_types_as_the_town_chores_did()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 2160 * 16 / 9, 2160), new NoCalibration());
         var gold = new GoldDialog(ui, input, clock, HdLayout.Default);
-        SyncBridge.Run(() => gold.OpenDepositAsync("TownChores.StashGold"));
-        SyncBridge.Run(() => gold.TypeAmountAsync(12345, "TownChores.StashGold"));
+        await gold.OpenDepositAsync("TownChores.StashGold");
+        await gold.TypeAmountAsync(12345, "TownChores.StashGold");
         gold.Confirm();
-        SyncBridge.Run(() => gold.OpenWithdrawAsync("TownChores.WithdrawGold"));
+        await gold.OpenWithdrawAsync("TownChores.WithdrawGold");
         gold.Confirm();
 
         // At the reference size, a click lands on the layout's own pixels.
@@ -114,12 +114,12 @@ public sealed partial class PanelsTests
     }
 
     [Fact]
-    public void A_stash_tab_is_clicked_at_its_centre_and_given_400_ms()
+    public async Task A_stash_tab_is_clicked_at_its_centre_and_given_400_ms()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var stash = new StashPanel(ui, clock, StashLayout.Empty, HdLayout.Default);
-        SyncBridge.Run(() => stash.ShowTabAsync(StashPanel.GemsTab));
-        SyncBridge.Run(() => stash.ShowPersonalTabOnceOpenAsync());
+        await stash.ShowTabAsync(StashPanel.GemsTab);
+        await stash.ShowPersonalTabOnceOpenAsync();
         var y = (int)Math.Round(2160 * 0.397) - 651 + 146 + 36;
         Assert.Equal(new[] { ("LeftClick", (236 + 82 + 97 + 2 * 195, y)), ("LeftClick", (236 + 82 + 97, y)) }, input.Clicks);
         Assert.Equal(new[] { ("StashPanel.ShowTab", 400), ("StashPanel.Open", 400), ("StashPanel.Open", 300) }, clock.Waits);

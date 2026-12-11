@@ -64,13 +64,13 @@ public sealed class RespecActivity : QuestActivity
     }
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
         var time = Services.Clock.Time;
         q.Log($"Respec: her points again by the build (energy {bot.Player().BaseStats.GetValue(StatId.Energy)}, mana {bot.Player().GetStat(StatId.MaxMana)}).");
-        bot.TravelTo(AreaId.RogueEncampment);
+        await bot.TravelToAsync(AreaId.RogueEncampment, cancellationToken: cancellationToken).ConfigureAwait(false);
         var before = bot.Player().GetStat(StatId.StatPoints) ?? 0;
         var nextEnter = time.GetUtcNow().AddSeconds(1);
         bool Reset()
@@ -89,8 +89,8 @@ public sealed class RespecActivity : QuestActivity
         }
 
         // Talk, Trade, Reset Stat/Skill Points (seen in the game).
-        var done = _acts.ChooseOptionByKeys(MonsterId.Akara, Reset, settle: 5, option: 2);
-        _acts.CloseDialog();
+        var done = await _acts.ChooseOptionByKeysAsync(MonsterId.Akara, Reset, settle: 5, option: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _acts.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _progress.MarkRespecUsed(_acts.Difficulty, $"{time.GetLocalNow():yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
         if (!done)
         {

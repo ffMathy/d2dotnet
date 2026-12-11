@@ -42,37 +42,30 @@ public sealed class AncientsTactic : IBossTactic
         return context.Player.Area == AreaId.ArreatSummit;
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// (Stage 62: the act's tactic still fights through the bot's synchronous steps until the quests' stage, 64: its
-    /// <see cref="Fight"/> runs and the answer is ready when it returns.)
-    /// </remarks>
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
-
     /// <summary>
     /// On Arreat Summit: the altar touched (when the Ancients the context tells are not awake), then each fought, the
     /// nearest next, until the Rite of Passage's goal is met (or 20 s pass with none to fight); true when it is.
     /// </summary>
-    public bool Fight(BossContext context)
+    public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var bot = _services.Bot;
         var clock = _services.Clock;
         bool Done() => bot.QuestState(QuestId.Act5RiteOfPassage).IsGoalMet();
         var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new NavigationStuckException("Arreat Summit places no altar.");
-        bot.WalkTo(altar, arriveWithin: 6);
+        await bot.WalkToAsync(altar, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight
         // loop finding none to fight.)
         bool Awake() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
         if (!Awake())
         {
-            bot.UseObject(ObjectId.AncientsAltar);
+            await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Their speech, then they come down from their pedestals.
             var until = clock.Time.GetUtcNow().AddSeconds(20);
             while (!Awake() && clock.Time.GetUtcNow() < until)
             {
-                _acts.CloseDialog();
-                clock.Sleep(TimeSpan.FromMilliseconds(1000), "RiteOfPassageQuest.Run");
+                await _acts.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -86,13 +79,13 @@ public sealed class AncientsTactic : IBossTactic
             var started = clock.Time.GetUtcNow();
             if (bot.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0)
                     .MinBy(m => here.DistanceTo(m.Position)) is { } ancient)
-                bot.FightBoss(m => m.Id == ancient.Id, ancient.Class.ToString());
+                await bot.FightBossAsync(m => m.Id == ancient.Id, ancient.Class.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
             if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(3))
                 idleSince = clock.Time.GetUtcNow();
             else
             {
-                _acts.CloseDialog();
-                clock.Sleep(TimeSpan.FromMilliseconds(500), "RiteOfPassageQuest.Run");
+                await _acts.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 

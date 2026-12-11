@@ -158,5 +158,5 @@ internal sealed class ReachLevelActivity(int level, LevellingActivity levelling)
 
     public int MinimumLevel(ActivityContext context) => 1;
 
-    public void Run(ActivityContext context) => levelling.LevelUp(level);
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => levelling.LevelUpAsync(level, cancellationToken);
 }

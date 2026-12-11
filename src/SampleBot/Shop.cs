@@ -20,7 +20,7 @@ internal static class Shop
     public static int Purse(Bot bot) => bot.Shops.Purse();
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public static bool OpenTrade(Bot bot, MonsterId npc) => SyncBridge.Run(() => bot.Shops.OpenTradeAsync(npc));
+    public static Task<bool> OpenTradeAsync(Bot bot, MonsterId npc, CancellationToken cancellationToken = default) => bot.Shops.OpenTradeAsync(npc, cancellationToken: cancellationToken);
 
     // (Whether her mercenary is dead, for a hireling's menu: since stage 38 the bot's ILegacyTownServices.MercenaryDead.)
 
@@ -28,31 +28,31 @@ internal static class Shop
     public static int TradeOption(MonsterId npc, bool mercenaryDead) => VendorPanel.TradeOption(npc, mercenaryDead);
 
     /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
-    public static bool ChooseOption(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1) =>
-        SyncBridge.Run(() => bot.Shops.ChooseOptionAsync(npc, done, settle, option));
+    public static Task<bool> ChooseOptionAsync(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1, CancellationToken cancellationToken = default) =>
+        bot.Shops.ChooseOptionAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
     /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
-    internal static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option) =>
-        SyncBridge.Run(() => bot.Shops.ChooseOptionByKeysAsync(npc, done, settle, option));
+    internal static Task<bool> ChooseOptionByKeysAsync(Bot bot, MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) =>
+        bot.Shops.ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
     /// <summary>Opens Akara's shop and lists her goods with their grid cells and pages, leaving the shop open.</summary>
-    public static void ListGoods(Bot bot)
+    public static async Task ListGoodsAsync(Bot bot, CancellationToken cancellationToken = default)
     {
-        if (!OpenTrade(bot, MonsterId.Akara))
+        if (!await OpenTradeAsync(bot, MonsterId.Akara, cancellationToken: cancellationToken))
             throw new BotStopped("Akara's shop did not open.");
         foreach (var item in bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
             Bot.Log($"  {item.Class} at {item.Position} page {item.Page}, {item.Info?.InventoryWidth}x{item.Info?.InventoryHeight}");
     }
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public static bool BuyThis(Bot bot, GameUi ui, Item goods) => SyncBridge.Run(() => bot.Shops.BuyThisAsync(ui, goods));
+    public static Task<bool> BuyThisAsync(Bot bot, GameUi ui, Item goods, CancellationToken cancellationToken = default) => bot.Shops.BuyThisAsync(ui, goods, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
     /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
-    public static int Buy(Bot bot, GameUi ui, ItemId item, int count) =>
-        SyncBridge.Run(() => bot.Shops.BuyAsync(ui, item, count));
+    public static Task<int> BuyAsync(Bot bot, GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) =>
+        bot.Shops.BuyAsync(ui, item, count, cancellationToken: cancellationToken);
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
     public static MonsterId PotionVendor(AreaId town) => D2Dotnet.Automation.Town.ShopService.PotionVendor(town);
@@ -65,7 +65,7 @@ internal static class Shop
     /// while the gold lasts; tomes and scrolls where they are sold. Bought potions that the belt has no room for go to
     /// the inventory.
     /// </summary>
-    public static void BuyPotions(Bot bot, GameUi ui) => SyncBridge.Run(() => bot.Restock.BuyPotionsAsync(ui));
+    public static Task BuyPotionsAsync(Bot bot, GameUi ui, CancellationToken cancellationToken = default) => bot.Restock.BuyPotionsAsync(ui, cancellationToken: cancellationToken);
 
     /// <summary>
     /// The potions to buy: the belt's free slots, and the spare healing potions to carry in the inventory, for when a
@@ -101,7 +101,7 @@ internal static class Shop
     /// Keys from the town's key seller when fewer than <see cref="MinKeys"/> are carried and he is not the potion seller
     /// (Hratli in Act 3; elsewhere they are bought with the potions).
     /// </summary>
-    public static void BuyKeysAtKeyVendor(Bot bot, GameUi ui) => SyncBridge.Run(() => bot.Restock.BuyKeysAtKeyVendorAsync(ui));
+    public static Task BuyKeysAtKeyVendorAsync(Bot bot, GameUi ui, CancellationToken cancellationToken = default) => bot.Restock.BuyKeysAtKeyVendorAsync(ui, cancellationToken: cancellationToken);
 
     /// <summary>Gold kept back from potions for repairs.</summary>
     public const int RepairReserve = D2Dotnet.Automation.Town.ShopService.RepairReserve;
@@ -117,7 +117,7 @@ internal static class Shop
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
     /// fewer than <see cref="Rejuvenations"/> are carried and the inputs are there.
     /// </summary>
-    public static void CubeRejuvenations(Bot bot) => SyncBridge.Run(() => bot.Restock.CubeRejuvenationsAsync());
+    public static Task CubeRejuvenationsAsync(Bot bot, CancellationToken cancellationToken = default) => bot.Restock.CubeRejuvenationsAsync(cancellationToken: cancellationToken);
 
     // Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.
     internal static int Antidotes(Bot bot) => bot.RestockPlan.Antidotes();
@@ -150,43 +150,43 @@ internal static class Shop
     public static bool IsOpen(Bot bot) => bot.Shops.IsOpen();
 
     /// <summary>Every tab of the open shop shown; the goods of them all.</summary>
-    public static List<Item> AllGoods(Bot bot, GameUi ui) => SyncBridge.Run(() => bot.Shops.AllGoodsAsync(ui));
+    public static Task<List<Item>> AllGoodsAsync(Bot bot, GameUi ui, CancellationToken cancellationToken = default) => bot.Shops.AllGoodsAsync(ui, cancellationToken: cancellationToken);
 
     /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
-    public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor) => SyncBridge.Run(() => bot.Shops.OpenPotionShopAsync(ui, vendor));
+    public static Task<bool> OpenPotionShopAsync(Bot bot, GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default) => bot.Shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Finds where the NPC dialog's Trade is: opens Akara's dialog and clicks above her, higher each time, until the shop
     /// opens. The keyboard does not pick dialog options (Up, Down and Enter were tried). Prints what worked.
     /// </summary>
-    public static void ProbeTrade(Bot bot)
+    public static async Task ProbeTradeAsync(Bot bot, CancellationToken cancellationToken = default)
     {
         try
         {
             if (bot.Player().Area != AreaId.RogueEncampment)
-                bot.Retreat("Probing the shop.");
+                await bot.RetreatAsync("Probing the shop.", cancellationToken: cancellationToken);
         }
         catch (Died died)
         {
-            bot.Respawn(died);
+            await bot.RespawnAsync(died, cancellationToken: cancellationToken);
             if (bot.Player().Area != AreaId.RogueEncampment)
-                bot.Retreat("Probing the shop.");
+                await bot.RetreatAsync("Probing the shop.", cancellationToken: cancellationToken);
         }
         // The dialog floats above the NPC: click straight above them, a little higher each time, until the shop's
         // items appear in memory (wrong options are harmless: Talk starts a speech, Cancel closes the dialog).
         for (var height = 70; height <= 330; height += 12)
         {
-            if (!bot.OpenDialog(MonsterId.Akara))
+            if (!await bot.OpenDialogAsync(MonsterId.Akara, cancellationToken: cancellationToken))
                 throw new BotStopped("Akara's dialog did not open.");
-            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade", cancellationToken);
             var akara = bot.Reader.ReadMonsters().First(m => m.Class == MonsterId.Akara);
             bot.Aim(bot.Player().Position, akara.Position, height);
             bot.Input.LeftClick();
-            Clock.Sleep(TimeSpan.FromMilliseconds(900), "Shop.ProbeTrade");
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(900), "Shop.ProbeTrade", cancellationToken);
             var open = IsOpen(bot);
             Bot.Log($"{height} pixels above Akara's feet: shop {(open ? "open" : "closed")}, dialog {(bot.Reader.ReadMenus().NpcInteract ? "open" : "closed")}, shop flag {bot.Reader.ReadMenus().NpcShop}.");
-            bot.CloseDialog();
-            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade");
+            await bot.CloseDialogAsync(cancellationToken: cancellationToken);
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade", cancellationToken);
             if (open)
             {
                 Bot.Log($"Trade is {height} pixels above Akara's feet (at a height of 720).");

@@ -24,31 +24,31 @@ public sealed class QuestShapesTests
     private static readonly Point Start = new(1000, 1000);
 
     [Fact]
-    public void Steps_wait_for_Run_and_go_in_order()
+    public async Task Steps_wait_for_Run_and_go_in_order()
     {
         var (bot, services, _) = World();
         var steps = new QuestSteps(services, "Act2TheHoradricStaff").Travel(AreaId.HallsOfTheDeadLevel3).TravelToTown().PickUp(20);
         Assert.Equal(3, steps.Count);
         Assert.Empty(bot.Calls);
 
-        steps.Run();
+        await steps.RunAsync();
 
         Assert.Equal(["TravelTo HallsOfTheDeadLevel3", "TravelTo LutGholein", "PickUpNearby 20"], bot.Calls);
     }
 
     [Fact]
-    public void FetchFrom_after_ClearAround_clicks_the_chest_once_and_picks_up_the_item()
+    public async Task FetchFrom_after_ClearAround_clicks_the_chest_once_and_picks_up_the_item()
     {
         var (bot, services, log) = World();
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1040);
         bot.Show(new GameObject { Id = new UnitId(40), Class = ObjectId.HoradricCubeChest, Position = new Point(1100, 1040) });
         bot.Drops[ObjectId.HoradricCubeChest] = ItemId.HoradricCube;
 
-        new QuestSteps(services, "Act2TheHoradricStaff")
+        await new QuestSteps(services, "Act2TheHoradricStaff")
             .Travel(AreaId.HallsOfTheDeadLevel3)
             .ClearAround(ObjectId.HoradricCubeChest, radius: 15)
             .FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube)
-            .Run();
+            .RunAsync();
 
         Assert.Equal(
         [
@@ -62,20 +62,20 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void FetchFrom_alone_locates_walks_up_and_fights_round_first()
+    public async Task FetchFrom_alone_locates_walks_up_and_fights_round_first()
     {
         var (bot, services, log) = World();
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1040);
         bot.Drops[ObjectId.HoradricCubeChest] = ItemId.HoradricCube;
 
-        new QuestSteps(services, "Act2TheHoradricStaff").FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube).Run();
+        await new QuestSteps(services, "Act2TheHoradricStaff").FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube).RunAsync();
 
         Assert.Equal(["KeepQuestItem HoradricCube", "WalkTo (1100, 1040) within 8", "FightNearby 25", "Proof at the HoradricCubeChest"], bot.Calls.Take(4));
         Assert.Contains("Act2TheHoradricStaff: the HoradricCube from the HoradricCubeChest in BloodMoor.", log.Lines);
     }
 
     [Fact]
-    public void FetchFrom_takes_the_class_the_level_places_and_the_one_the_game_shows()
+    public async Task FetchFrom_takes_the_class_the_level_places_and_the_one_the_game_shows()
     {
         // The three Khalim chests (KhalimPartQuest): the level places the second; the game shows the third there.
         var (bot, services, log) = World();
@@ -83,9 +83,9 @@ public sealed class QuestShapesTests
         bot.Show(new GameObject { Id = new UnitId(41), Class = ObjectId.KhalimChest3, Position = new Point(1050, 1001) });
         bot.Drops[ObjectId.KhalimChest3] = ItemId.KhalimsEye;
 
-        new QuestSteps(services, "Act3KhalimsWill")
+        await new QuestSteps(services, "Act3KhalimsWill")
             .FetchFrom(ObjectId.KhalimChest1, ItemId.KhalimsEye, new FetchOptions { AlsoPlacedAs = [ObjectId.KhalimChest2, ObjectId.KhalimChest3] })
-            .Run();
+            .RunAsync();
 
         Assert.Contains("UseObject KhalimChest3", bot.Calls);
         Assert.Contains("At the KhalimChest3 (the map places a KhalimChest2).", log.Lines);
@@ -93,24 +93,24 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void FetchFrom_fails_when_the_item_never_comes_and_when_nothing_is_placed()
+    public async Task FetchFrom_fails_when_the_item_never_comes_and_when_nothing_is_placed()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1040);
-        var stuck = Assert.Throws<NavigationStuckException>(() =>
-            new QuestSteps(services, "Act2TheHoradricStaff").FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube).Run());
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new QuestSteps(services, "Act2TheHoradricStaff").FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube).RunAsync());
         Assert.Equal("No HoradricCube after the HoradricCubeChest.", stuck.Message);
 
         // The Act 1 quests stopped with BotStopped (AutomationStoppedException) rather than Stuck.
-        var stopped = Assert.Throws<AutomationStoppedException>(() =>
-            new QuestSteps(services, "Act1ToolsOfTheTrade").FailingWith(r => new AutomationStoppedException(r))
-                .FetchFrom(ObjectId.Malus, ItemId.HoradricMalus).Run());
+        var stopped = await Assert.ThrowsAsync<AutomationStoppedException>(async () =>
+            await new QuestSteps(services, "Act1ToolsOfTheTrade").FailingWith(r => new AutomationStoppedException(r))
+                .FetchFrom(ObjectId.Malus, ItemId.HoradricMalus).RunAsync());
         Assert.Equal("BloodMoor has no Malus.", stopped.Message);
         Assert.IsNotType<NavigationStuckException>(stopped);
     }
 
     [Fact]
-    public void FetchFrom_fights_what_the_altar_calls_until_the_item_is_carried()
+    public async Task FetchFrom_fights_what_the_altar_calls_until_the_item_is_carried()
     {
         // Act3.FetchFrom: the Gidbinn's altar calls Flayers; one of them drops the Gidbinn after two rounds.
         var (bot, services, _) = World();
@@ -127,10 +127,10 @@ public sealed class QuestShapesTests
             }
         };
 
-        new QuestSteps(services, "Act3BladeOfTheOldReligion")
+        await new QuestSteps(services, "Act3BladeOfTheOldReligion")
             .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn,
                 new FetchOptions { AlsoPlacedAs = [ObjectId.GidbinnAltarDecoy], ArriveWithin = 6, FightWhatItCalls = true })
-            .Run();
+            .RunAsync();
 
         Assert.Contains("WalkTo (1020, 1000) within 6", bot.Calls);
         Assert.Contains("UseObject GidbinnAltarDecoy", bot.Calls);
@@ -139,13 +139,13 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void FetchFrom_gives_up_on_the_called_after_three_quiet_rounds()
+    public async Task FetchFrom_gives_up_on_the_called_after_three_quiet_rounds()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.GidbinnAltar] = new Point(1020, 1000);
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new QuestSteps(services, "Act3BladeOfTheOldReligion")
-            .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { FightWhatItCalls = true }).Run());
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new QuestSteps(services, "Act3BladeOfTheOldReligion")
+            .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { FightWhatItCalls = true }).RunAsync());
 
         Assert.Equal("No TheGidbinn after the GidbinnAltar.", stuck.Message);
         Assert.Equal(3, bot.Calls.Count(c => c == "PickUpNearby 30"));
@@ -153,40 +153,40 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void FetchFrom_gives_up_on_the_called_after_a_minute()
+    public async Task FetchFrom_gives_up_on_the_called_after_a_minute()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.GidbinnAltar] = new Point(1020, 1000);
         bot.Put("Monsters", new List<Monster> { Flayer(1, new Point(1030, 1000)) });
 
-        Assert.Throws<NavigationStuckException>(() => new QuestSteps(services, "Act3BladeOfTheOldReligion")
-            .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { FightWhatItCalls = true }).Run());
+        await Assert.ThrowsAsync<NavigationStuckException>(() => new QuestSteps(services, "Act3BladeOfTheOldReligion")
+            .FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, new FetchOptions { FightWhatItCalls = true }).RunAsync());
 
         // 75 rounds of 800 ms: the 76th would start past the minute.
         Assert.Equal(75, bot.Calls.Count(c => c == "PickUpNearby 30"));
     }
 
     [Fact]
-    public void Interact_with_what_Locate_found_and_its_failure()
+    public async Task Interact_with_what_Locate_found_and_its_failure()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.Malus] = new Point(1010, 1010);
         bot.Show(new GameObject { Id = new UnitId(43), Class = ObjectId.Malus, Position = new Point(1010, 1010) });
         bot.Drops[ObjectId.Malus] = ItemId.HoradricMalus;
 
-        new QuestSteps(services, "Act1ToolsOfTheTrade")
+        await new QuestSteps(services, "Act1ToolsOfTheTrade")
             .Locate(ObjectId.Malus).ClearAroundLocated().InteractWithLocated(until: () => bot.ReadItems().Any(i => i.Class == ItemId.HoradricMalus))
-            .PickUp().Run();
+            .PickUp().RunAsync();
         Assert.True(bot.HasItem(ItemId.HoradricMalus));
 
-        var stuck = Assert.Throws<NavigationStuckException>(() => new QuestSteps(services, "Act1TheSearchForCain")
-            .Interact(ObjectId.InifussTree, until: () => false, failure: "Could not use the Tree of Inifuss.").Run());
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new QuestSteps(services, "Act1TheSearchForCain")
+            .Interact(ObjectId.InifussTree, until: () => false, failure: "Could not use the Tree of Inifuss.").RunAsync());
         Assert.Equal("Could not use the Tree of Inifuss.", stuck.Message);
-        Assert.Throws<InvalidOperationException>(() => new QuestSteps(services, "x").ClearAroundLocated().Run());
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await new QuestSteps(services, "x").ClearAroundLocated().RunAsync());
     }
 
     [Fact]
-    public void VisitAllPresets_goes_nearest_first_opens_each_and_acts_at_each()
+    public async Task VisitAllPresets_goes_nearest_first_opens_each_and_acts_at_each()
     {
         // Terror's End's seals: placed at 300, 100 and 200 from her; the nearest each time.
         var (bot, services, log) = World();
@@ -199,9 +199,13 @@ public sealed class QuestShapesTests
             new GameObject { Id = new UnitId(53), Class = ObjectId.DiabloSeal3, Position = new Point(1200, 1000) });
         var visited = new List<ObjectId>();
 
-        new QuestSteps(services, "Act4TerrorsEnd")
-            .VisitAllPresets([ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4], visited.Add)
-            .Run();
+        await new QuestSteps(services, "Act4TerrorsEnd")
+            .VisitAllPresets([ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4], (seal, _) =>
+            {
+                visited.Add(seal);
+                return Task.CompletedTask;
+            })
+            .RunAsync();
 
         Assert.Equal([ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal1], visited);
         Assert.Equal(["UseObject DiabloSeal3", "UseObject DiabloSeal1"], bot.Calls.Where(c => c.StartsWith("UseObject", StringComparison.Ordinal)));
@@ -209,28 +213,28 @@ public sealed class QuestShapesTests
         Assert.Contains("DiabloSeal1 is open.", log.Lines);
         Assert.Equal(new Point(1300, 1000), bot.ReadPlayer()!.Position);
 
-        var none = Assert.Throws<NavigationStuckException>(() =>
-            new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal4, ObjectId.DiabloSeal5]).Run());
+        var none = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal4, ObjectId.DiabloSeal5]).RunAsync());
         Assert.Equal("BloodMoor places no DiabloSeal4 or DiabloSeal5.", none.Message);
     }
 
     [Fact]
-    public void VisitAllPresets_without_operating_only_goes_there()
+    public async Task VisitAllPresets_without_operating_only_goes_there()
     {
         var (bot, services, _) = World();
         bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
-        new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal1], options: new VisitOptions { Operate = false, ArriveWithin = 8 }).Run();
+        await new QuestSteps(services, "Act4TerrorsEnd").VisitAllPresets([ObjectId.DiabloSeal1], options: new VisitOptions { Operate = false, ArriveWithin = 8 }).RunAsync();
         Assert.Equal(["WalkTo (1100, 1000) within 8", "FightNearby 30"], bot.Calls);
     }
 
     [Fact]
-    public void Transmute_goes_to_town_and_checks_what_came_out()
+    public async Task Transmute_goes_to_town_and_checks_what_came_out()
     {
         var (bot, services, log) = World(area: AreaId.Travincal);
         foreach (var part in CubeRecipes.KhalimsWill.Inputs)
             bot.Carry(part);
 
-        new QuestSteps(services, "Act3KhalimsWill").Transmute(CubeRecipes.KhalimsWill).Run();
+        await new QuestSteps(services, "Act3KhalimsWill").Transmute(CubeRecipes.KhalimsWill).RunAsync();
 
         Assert.Equal(["TravelTo KurastDocks", "Transmute KhalimsFlail, KhalimsEye, KhalimsBrain, KhalimsHeart into KhalimsWill", "Proof KhalimsWill"], bot.Calls);
         Assert.True(bot.HasItem(ItemId.KhalimsWill));
@@ -238,73 +242,73 @@ public sealed class QuestShapesTests
         Assert.Contains("KhalimsWill is made.", log.Lines);
 
         bot.TransmuteFails = true;
-        var stuck = Assert.Throws<NavigationStuckException>(() =>
-            new QuestSteps(services, "Act2TheHoradricStaff").Transmute([ItemId.StaffOfKings, ItemId.AmuletOfTheViper], ItemId.HoradricStaff).Run());
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new QuestSteps(services, "Act2TheHoradricStaff").Transmute([ItemId.StaffOfKings, ItemId.AmuletOfTheViper], ItemId.HoradricStaff).RunAsync());
         Assert.Equal("No HoradricStaff after the transmute.", stuck.Message);
     }
 
     [Fact]
-    public void KillBoss_goes_where_the_level_places_it_and_fights_it()
+    public async Task KillBoss_goes_where_the_level_places_it_and_fights_it()
     {
         // Izual: placed; seen on the way there.
         var (bot, services, log) = World(area: AreaId.PlainsOfDespair);
         bot.MonsterPresets[MonsterId.Izual] = new Point(1400, 1200);
         bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { Boss(MonsterId.Izual, new Point(1390, 1190)) });
 
-        new QuestSteps(services, "Act4TheFallenAngel").KillBoss(MonsterId.Izual).Run();
+        await new QuestSteps(services, "Act4TheFallenAngel").KillBoss(MonsterId.Izual).RunAsync();
 
         Assert.Equal(["GoTo (1400, 1200) within 20", "FightBoss Izual", "Proof Izual killed"], bot.Calls);
         Assert.Contains("Izual killed.", log.Lines);
     }
 
     [Fact]
-    public void KillBoss_explores_until_in_sight_and_fails_when_required_and_alive()
+    public async Task KillBoss_explores_until_in_sight_and_fails_when_required_and_alive()
     {
         var (bot, services, log) = World(area: AreaId.BurialGrounds);
         bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Boss(MonsterId.BloodRaven, new Point(1100, 1100)) });
-        new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven").Run();
+        await new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven").RunAsync();
         Assert.Equal(["ExploreLevel", "FightBoss Blood Raven", "Proof Blood Raven killed"], bot.Calls);
 
         // Not found: not killed, a line; with required, a failure.
         bot.Calls.Clear();
         bot.OnExplore = null;
-        new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven").Run();
+        await new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven").RunAsync();
         Assert.Contains("Blood Raven not killed.", log.Lines);
-        var stuck = Assert.Throws<NavigationStuckException>(() =>
-            new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven", required: true).Run());
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven", required: true).RunAsync());
         Assert.Equal("Blood Raven is still alive.", stuck.Message);
     }
 
     [Fact]
-    public void TakeObjectPortal_walks_up_takes_it_and_the_waypoint()
+    public async Task TakeObjectPortal_walks_up_takes_it_and_the_waypoint()
     {
         var (bot, services, _) = World(area: AreaId.PalaceCellarLevel3);
         bot.Presets[ObjectId.ArcaneSanctuaryPortal] = new Point(1060, 1000);
         bot.PortalsTo[ObjectId.ArcaneSanctuaryPortal] = AreaId.ArcaneSanctuary;
 
-        new QuestSteps(services, "Act2TheSummoner").TakeObjectPortal(ObjectId.ArcaneSanctuaryPortal, AreaId.ArcaneSanctuary, takeWaypoint: true).Run();
+        await new QuestSteps(services, "Act2TheSummoner").TakeObjectPortal(ObjectId.ArcaneSanctuaryPortal, AreaId.ArcaneSanctuary, takeWaypoint: true).RunAsync();
 
         Assert.Equal(["WalkTo (1060, 1000) within 6", "UseObject ArcaneSanctuaryPortal", "WaitForArea ArcaneSanctuary 10", "ActivateWaypointHere"], bot.Calls);
         Assert.Equal(AreaId.ArcaneSanctuary, bot.ReadPlayer()!.Area);
 
         // Already there: nothing; a portal that leads nowhere: a failure.
         bot.Calls.Clear();
-        new QuestSteps(services, "Act2TheSummoner").TakeObjectPortal(ObjectId.ArcaneSanctuaryPortal, AreaId.ArcaneSanctuary).Run();
+        await new QuestSteps(services, "Act2TheSummoner").TakeObjectPortal(ObjectId.ArcaneSanctuaryPortal, AreaId.ArcaneSanctuary).RunAsync();
         Assert.Empty(bot.Calls);
-        var stuck = Assert.Throws<NavigationStuckException>(() =>
-            new QuestSteps(services, "Act2TheSummoner").TakeObjectPortal(ObjectId.PermanentTownPortal, AreaId.CanyonOfTheMagi).Run());
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new QuestSteps(services, "Act2TheSummoner").TakeObjectPortal(ObjectId.PermanentTownPortal, AreaId.CanyonOfTheMagi).RunAsync());
         Assert.Equal("Could not take the PermanentTownPortal to CanyonOfTheMagi.", stuck.Message);
     }
 
     [Fact]
-    public void DeliverTo_goes_to_the_npcs_own_town()
+    public async Task DeliverTo_goes_to_the_npcs_own_town()
     {
         var (bot, services, log) = World(area: AreaId.KurastDocks);
         bot.OnTalk = npc => bot.Put("Quests", new Dictionary<QuestId, QuestStatus> { [QuestId.Act1ToolsOfTheTrade] = QuestStatus.RewardPending });
 
-        new QuestSteps(services, "Act1ToolsOfTheTrade")
-            .DeliverTo(MonsterId.Charsi, speech: 5, done: () => bot.QuestState(QuestId.Act1ToolsOfTheTrade).IsGoalMet()).Run();
-        new QuestSteps(services, "Act2TaintedSun").DeliverTo(MonsterId.Drognan, done: () => false).Run();
+        await new QuestSteps(services, "Act1ToolsOfTheTrade")
+            .DeliverTo(MonsterId.Charsi, speech: 5, done: () => bot.QuestState(QuestId.Act1ToolsOfTheTrade).IsGoalMet()).RunAsync();
+        await new QuestSteps(services, "Act2TaintedSun").DeliverTo(MonsterId.Drognan, done: () => false).RunAsync();
 
         Assert.Equal(
         [
@@ -316,31 +320,31 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void Wield_puts_the_old_weapon_back_at_the_end_and_keeps_it_when_interrupted()
+    public async Task Wield_puts_the_old_weapon_back_at_the_end_and_keeps_it_when_interrupted()
     {
         var (bot, services, _) = World(area: AreaId.Travincal);
         bot.Wear(new UnitId(9), ItemId.ShortSword);
         bot.Carry(ItemId.KhalimsWill, new UnitId(10));
 
-        new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
+        await new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
             .Do(() => Assert.Equal(ItemId.KhalimsWill, bot.Worn()))
             .Do(() => Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Her")))
-            .Run();
+            .RunAsync();
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.Null(bot.Store.OldWeapon("Her"));
 
         // An interrupt (the orb not smashed): the will stays in hand, the sword's id kept; PutBack later wears it.
-        Assert.Throws<NavigationStuckException>(() => new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
-            .Do(() => throw new NavigationStuckException("The Compelling Orb is not smashed.")).Run());
+        await Assert.ThrowsAsync<NavigationStuckException>(() => new QuestSteps(services, "Act3KhalimsWill").Wield(ItemId.KhalimsWill)
+            .Do(() => throw new NavigationStuckException("The Compelling Orb is not smashed.")).RunAsync());
         Assert.Equal(ItemId.KhalimsWill, bot.Worn());
         Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Her"));
-        services.Equipment!.PutBack(ItemId.KhalimsWill);
+        await services.Equipment!.PutBackAsync(ItemId.KhalimsWill);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.Null(bot.Store.OldWeapon("Her"));
     }
 
     [Fact]
-    public void Wield_after_a_restart_puts_back_the_weapon_kept_on_disk()
+    public async Task Wield_after_a_restart_puts_back_the_weapon_kept_on_disk()
     {
         // The bot restarted with the hammer in hand: the game says nothing came off, the store says the sword did.
         var (bot, services, _) = World(area: AreaId.RiverOfFlame);
@@ -348,7 +352,7 @@ public sealed class QuestShapesTests
         bot.Wear(new UnitId(11), ItemId.HellforgeHammer);
         bot.Store.RememberOldWeapon("Her", new UnitId(9));
 
-        using (var scope = services.Equipment!.Wield(ItemId.HellforgeHammer))
+        await using (var scope = await services.Equipment!.WieldAsync(ItemId.HellforgeHammer))
         {
             Assert.Equal(new UnitId(9), scope.Replaced);
             Assert.False(scope.IsDisposed);
@@ -359,11 +363,11 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void Wield_without_an_equipment_service_says_so()
+    public async Task Wield_without_an_equipment_service_says_so()
     {
         var (bot, _, _) = World();
         var bare = new QuestServices(bot, bot.Clock);
-        Assert.Throws<InvalidOperationException>(() => new QuestSteps(bare, "Act3KhalimsWill").Wield(ItemId.KhalimsWill).Run());
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await new QuestSteps(bare, "Act3KhalimsWill").Wield(ItemId.KhalimsWill).RunAsync());
     }
 
     [Fact]
@@ -388,7 +392,7 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
-    public void QuestActivity_keeps_its_items_then_runs_its_steps_with_the_old_defaults()
+    public async Task QuestActivity_keeps_its_items_then_runs_its_steps_with_the_old_defaults()
     {
         var (bot, services, _) = World();
         var quest = new FetchTheCube(services);
@@ -404,7 +408,7 @@ public sealed class QuestShapesTests
 
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1040);
         bot.Drops[ObjectId.HoradricCubeChest] = ItemId.HoradricCube;
-        quest.Run(context);
+        await quest.RunAsync(context);
 
         Assert.Equal(["KeepQuestItem HoradricCube", "KeepQuestItem StaffOfKings", "TravelTo HallsOfTheDeadLevel3"], bot.Calls.Take(3));
         Assert.Equal(ItemId.HoradricCube, quest.Seen!.Value);
@@ -458,13 +462,13 @@ public sealed class QuestShapesTests
 
         protected override IReadOnlyList<ItemId> QuestItems => [ItemId.HoradricCube, ItemId.StaffOfKings];
 
-        protected override void RunQuest(QuestContext q)
+        protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
         {
-            q.Steps
+            await q.Steps
                 .Travel(AreaId.HallsOfTheDeadLevel3)
                 .ClearAround(ObjectId.HoradricCubeChest, radius: 15)
                 .FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube)
-                .Run();
+                .RunAsync(cancellationToken);
             Seen = q.Bot.ReadItems().FirstOrDefault(i => i.Class == ItemId.HoradricCube)?.Class;
             Assert.Equal(QuestId.Act2TheHoradricStaff, q.Quest);
             Assert.False(q.Status.IsGoalMet());

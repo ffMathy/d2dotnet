@@ -62,6 +62,12 @@ public sealed class RetreatTests
             Here = area;
         }
 
+        public Task HealInTownAsync(CancellationToken cancellationToken = default)
+        {
+            HealInTown();
+            return Task.CompletedTask;
+        }
+
         public void HealInTown() => Calls.Add("heal");
     }
 

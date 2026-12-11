@@ -124,7 +124,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     }
 
     /// <summary>One round: the spot cleared, the loot sold in town, a new game.</summary>
-    public void Run(ActivityContext context)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         var spot = Spot();
         Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): items to sell, the cheapest potions, chests within 30.");
@@ -133,15 +133,15 @@ public sealed partial class GoldFarmRun : IFundsActivity
         {
             foreach (var area in spot)
             {
-                _bot.TravelTo(area, fight: true);
-                _bot.ExploreLevel(until: null);
-                _bot.PickUpNearby(30);
+                await _bot.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bot.ExploreLevelAsync(until: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // Loot sold in town, and the monsters back with a new game.
-            _bot.TravelTo(_bot.Town, fight: true);
-            _bot.VisitTown();
-            _bot.NewGame();
+            await _bot.TravelToAsync(_bot.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.VisitTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {

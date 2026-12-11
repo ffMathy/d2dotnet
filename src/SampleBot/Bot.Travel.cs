@@ -16,7 +16,7 @@ internal sealed partial class Bot
     // Forwarders until stage 69.
 
     /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>
-    public void TravelTo(AreaId area, bool fight = true) => SyncBridge.Run(() => Traveler.TravelToAsync(area, fight));
+    public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) => Traveler.TravelToAsync(area, fight, cancellationToken: cancellationToken);
 
     // (Stage 31: TakeWarp, SeamWalkable and CrossSeam moved verbatim to the library's Navigation.WarpTraveler and
     // SeamCrosser; stage 32: their one caller, Travel, is the Traveler's RouteLeg, so their forwarders went.)
@@ -24,26 +24,26 @@ internal sealed partial class Bot
     /// <summary>Enters a level warp near the map's spot <paramref name="around"/>, past what is in the way of it.</summary>
     // (Stage 31: moved verbatim to the library's Navigation.WarpTraveler, the lever, the trap door over it, standing on
     // it and a town portal over it its IWarpObstacleHandlers; a forwarder until stage 69.)
-    public void EnterWarp(Point around, AreaId destination, Point? entry = null) => SyncBridge.Run(() => Warps.EnterWarpAsync(around, destination, entry));
+    public Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) => Warps.EnterWarpAsync(around, destination, entry, cancellationToken: cancellationToken);
 
     // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it
     // is too much), and the monsters close by fought.
-    private void ClearAround()
+    private async Task ClearAroundAsync(CancellationToken cancellationToken)
     {
         if (Retreating)
             return;
         var me = Player();
-        DrinkIfNeeded(me);
+        await DrinkIfNeededAsync(me, cancellationToken: cancellationToken);
         if (Enemies(me.Position, 8).Any())
-            FightNearby(10);
+            await FightNearbyAsync(10, cancellationToken: cancellationToken);
     }
 
     // (Stage 31: WaitWhileIn, WaitForArea and WaitWhileLoading moved verbatim to the library's
     // Navigation.AreaTransitionWaiter; forwarders until stage 69.)
-    public bool WaitForArea(AreaId area, int seconds) => SyncBridge.Run(() => Transitions.WaitForAreaAsync(area, seconds));
+    public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Transitions.WaitForAreaAsync(area, seconds, cancellationToken: cancellationToken);
 
     // Waits for the loading screen between areas to go.
-    internal void WaitWhileLoading() => SyncBridge.Run(() => Transitions.WaitWhileLoadingAsync());
+    internal Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default) => Transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken);
 
     /// <summary>The act's town.</summary>
     // (Stage 32: the Traveler's, a forwarder until stage 69.)
@@ -56,5 +56,5 @@ internal sealed partial class Bot
     /// four minutes while the bot tried to walk on.
     /// </summary>
     // (Stage 33 of docs/architecture.md: moved verbatim to the library's Interaction.Cinematics; a forwarder until stage 69.)
-    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null) => SyncBridge.Run(() => Cinematics.WaitThroughCinematicAsync(area, seconds, done));
+    public Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds = 300, Func<bool>? done = null, CancellationToken cancellationToken = default) => Cinematics.WaitThroughCinematicAsync(area, seconds, done, cancellationToken: cancellationToken);
 }

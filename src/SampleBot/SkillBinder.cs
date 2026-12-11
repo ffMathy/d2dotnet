@@ -24,7 +24,7 @@ internal static class SkillBinder
     /// Returns how many were bound. (Stage 20 of docs/architecture.md: moved to the library's SkillHotkeys, written
     /// through the hook's IProcessMemoryWriter; a forwarder until stage 69.)
     /// </summary>
-    public static int Bind(Bot bot, IEnumerable<SkillId> skills) => SyncBridge.Run(() => bot.Hotkeys.EnsureBoundAsync(skills));
+    public static Task<int> BindAsync(Bot bot, IEnumerable<SkillId> skills, CancellationToken cancellationToken = default) => bot.Hotkeys.EnsureBoundAsync(skills, cancellationToken: cancellationToken);
 
     // Opens the right skill's selection: a click on its button; the game says so through the SkillSelect panel flag.
     private static bool Open(Bot bot)

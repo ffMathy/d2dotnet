@@ -58,7 +58,7 @@ public sealed class RewardsActivity : QuestActivity
     }
 
     /// <inheritdoc/>
-    protected override void RunQuest(QuestContext q)
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services.Bot;
@@ -66,7 +66,7 @@ public sealed class RewardsActivity : QuestActivity
         q.Log($"{_act}'s rewards waiting: {string.Join(", ", pending)}.");
         var town = _acts.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
             or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
-        bot.TravelTo(town);
+        await bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
         foreach (var quest in pending)
         {
             // The rewards given on the anvil (an item handed over): Charsi's imbue, Larzuk's sockets, Anya's name on an
@@ -75,15 +75,15 @@ public sealed class RewardsActivity : QuestActivity
             {
                 // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
                 // came back as it was, the reward still waiting, at every restart.)
-                QuestId.Act1ToolsOfTheTrade => _acts.Anvil(quest, Givers[quest], "Charsi's imbue", Imbuable),
+                QuestId.Act1ToolsOfTheTrade => await _acts.AnvilAsync(quest, Givers[quest], "Charsi's imbue", Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
                 // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
                 // gets one or two.)
                 // (Weapons and armour only: an amulet was handed over, and refused.)
-                QuestId.Act5SiegeOnHarrogath => _acts.Anvil(quest, Givers[quest], "Larzuk's sockets",
-                    i => !i.IsSocketed && _items.SlotOf(i) is GearSlot.Head or GearSlot.Torso or GearSlot.Weapon or GearSlot.Shield),
-                QuestId.Act5BetrayalOfHarrogath => _acts.Anvil(quest, Givers[quest], "Anya's personalizing",
-                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique),
-                _ => Talk(quest),
+                QuestId.Act5SiegeOnHarrogath => await _acts.AnvilAsync(quest, Givers[quest], "Larzuk's sockets",
+                    i => !i.IsSocketed && _items.SlotOf(i) is GearSlot.Head or GearSlot.Torso or GearSlot.Weapon or GearSlot.Shield, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act5BetrayalOfHarrogath => await _acts.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
+                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique, cancellationToken: cancellationToken).ConfigureAwait(false),
+                _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),
             };
             if (!collected)
             {
@@ -115,10 +115,10 @@ public sealed class RewardsActivity : QuestActivity
 
     private bool Waiting(QuestId quest) => (Services.Bot.QuestState(quest) & QuestStatus.RewardPending) != 0;
 
-    private bool Talk(QuestId quest)
+    private async Task<bool> TalkAsync(QuestId quest, CancellationToken cancellationToken)
     {
-        Services.Bot.TalkTo(Givers[quest], speech: 5);
-        Services.Clock.Sleep(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk");
+        await Services.Bot.TalkToAsync(Givers[quest], speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk", cancellationToken: cancellationToken).ConfigureAwait(false);
         return !Waiting(quest);
     }
 }

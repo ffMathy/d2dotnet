@@ -43,14 +43,8 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
     public int Order => DefaultOrder;
 
     /// <inheritdoc />
-    /// <remarks>(Stage 63: the corpse's pickup is the bot's, which waits on its own; done when this returns.)</remarks>
-    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
-    {
-        BeforeLeaving(context);
-        return default;
-    }
-
-    private void BeforeLeaving(GameLifecycleContext context)
+    /// <remarks>(Stage 64: the corpse's pickup awaited.)</remarks>
+    public async ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Kind != GameEntryKind.NewGame)
@@ -60,26 +54,20 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
             && _reader.ReadPlayers().Any(p => p.IsCorpse))
         {
             Log(_logger, "Her corpse lies in town: picked up before leaving the game.");
-            _corpses.PickUp();
+            await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <inheritdoc />
-    /// <remarks>(Stage 63: the corpse's pickup is the bot's, which waits on its own; done when this returns.)</remarks>
-    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
-    {
-        AfterEntering(context);
-        return default;
-    }
-
-    private void AfterEntering(GameLifecycleContext context)
+    /// <remarks>(Stage 64: the corpse's pickup awaited.)</remarks>
+    public async ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Kind != GameEntryKind.NewGame)
             return;
         // A corpse comes to town with a new game: picked up at once, whatever led here (a death while leaving too).
         if (_reader.ReadPlayers().Any(p => p.IsCorpse) || _corpses.Pending)
-            _corpses.PickUp();
+            await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

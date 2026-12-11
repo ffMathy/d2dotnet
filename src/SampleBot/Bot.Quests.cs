@@ -40,46 +40,46 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     QuestStatus ILegacyQuestSteps.QuestState(QuestId quest) => reader.ReadQuests().GetValueOrDefault(quest);
 
-    void ILegacyQuestSteps.TravelTo(AreaId area) => TravelTo(area);
+    async Task ILegacyQuestSteps.TravelToAsync(AreaId area, CancellationToken cancellationToken) => await TravelToAsync(area, cancellationToken: cancellationToken);
 
     Point? ILegacyQuestSteps.PresetPosition(ObjectId objectClass, AreaId? area) => PresetPosition(objectClass, area);
 
     Point? ILegacyQuestSteps.PresetMonster(MonsterId monster) => PresetMonster(monster);
 
-    void ILegacyQuestSteps.WalkTo(Point target, int arriveWithin, Func<bool>? until) =>
-        WalkTo(GridHere(), target, arriveWithin, fight: true, until);
+    async Task ILegacyQuestSteps.WalkToAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) =>
+        await WalkToAsync(GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
 
-    void ILegacyQuestSteps.GoTo(Point target, int arriveWithin, Func<bool>? until) => GoTo(target, arriveWithin, until);
+    async Task ILegacyQuestSteps.GoToAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) => await GoToAsync(target, arriveWithin, until, cancellationToken: cancellationToken);
 
-    void ILegacyQuestSteps.ExploreLevel(Func<bool>? until) => ExploreLevel(until);
+    async Task ILegacyQuestSteps.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await ExploreLevelAsync(until, cancellationToken: cancellationToken);
 
-    void ILegacyQuestSteps.FightNearby(int range) => FightNearby(range);
+    async Task ILegacyQuestSteps.FightNearbyAsync(int range, CancellationToken cancellationToken) => await FightNearbyAsync(range, cancellationToken: cancellationToken);
 
-    bool ILegacyQuestSteps.FightBoss(Func<Monster, bool> isBoss, string name) => D2Dotnet.Automation.World.SyncBridge.Run(() => Bosses.FightAsync(isBoss, name));
+    Task<bool> ILegacyQuestSteps.FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken) => Bosses.FightAsync(isBoss, name, cancellationToken: cancellationToken);
 
-    bool ILegacyQuestSteps.UseObject(ObjectId objectClass, Func<bool>? until) => UseObject(objectClass, until);
+    async Task<bool> ILegacyQuestSteps.UseObjectAsync(ObjectId objectClass, Func<bool>? until, CancellationToken cancellationToken) => await UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
-    void ILegacyQuestSteps.PickUpNearby(int range) => PickUpNearby(range);
+    async Task ILegacyQuestSteps.PickUpNearbyAsync(int range, CancellationToken cancellationToken) => await PickUpNearbyAsync(range, cancellationToken: cancellationToken);
 
     bool ILegacyQuestSteps.HasItem(ItemId item) => HasItem(item);
 
     void ILegacyQuestSteps.KeepQuestItem(ItemId item) => QuestItems.Add(item);
 
-    bool ILegacyQuestSteps.TalkTo(MonsterId npc, int speech) => TalkTo(npc, speech);
+    async Task<bool> ILegacyQuestSteps.TalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken) => await TalkToAsync(npc, speech, cancellationToken: cancellationToken);
 
-    bool ILegacyQuestSteps.WaitForArea(AreaId area, int seconds) => WaitForArea(area, seconds);
+    async Task<bool> ILegacyQuestSteps.WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken) => await WaitForAreaAsync(area, seconds, cancellationToken: cancellationToken);
 
-    void ILegacyQuestSteps.ActivateWaypointHere() => ActivateWaypointHere();
+    async Task ILegacyQuestSteps.ActivateWaypointHereAsync(CancellationToken cancellationToken) => await ActivateWaypointHereAsync(cancellationToken: cancellationToken);
 
-    void ILegacyQuestSteps.Transmute(IReadOnlyList<ItemId> inputs, ItemId output) => SyncBridge.Run(() => Cube.TransmuteAsync(inputs, output));
+    Task ILegacyQuestSteps.TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken) => Cube.TransmuteAsync(inputs, output, cancellationToken: cancellationToken);
 
     void ILegacyQuestSteps.Proof(string moment) => Proof(moment);
 
     string ILegacyEquipment.CharacterName => Player().Name;
 
-    UnitId? ILegacyEquipment.WearInHand(ItemId item) => Act3.WearInHand(this, item);
+    async Task<UnitId?> ILegacyEquipment.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => await Act3.WearInHandAsync(this, item, cancellationToken: cancellationToken);
 
-    void ILegacyEquipment.WearOldWeapon(ItemId instead, UnitId? old) => Act3.WearOldWeapon(this, instead, old);
+    async Task ILegacyEquipment.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken) => await Act3.WearOldWeaponAsync(this, instead, old, cancellationToken: cancellationToken);
 
     GameDatabase ILegacyActQuests.Data => Data;
 
@@ -94,27 +94,29 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
             ? here.Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Npc).Select(p => (p.ClassId, here.ToWorld(p.Position))).ToList()
             : [];
 
-    void ILegacyActQuests.WalkWithoutFighting(Point target, int arriveWithin, Func<bool>? until) =>
-        WalkTo(GridHere(), target, arriveWithin, fight: false, until);
+    async Task ILegacyActQuests.WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) =>
+        await WalkToAsync(GridHere(), target, arriveWithin, fight: false, until, cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until) => UseObject(objectClass, until, only);
+    async Task<bool> ILegacyActQuests.UseObjectUnitAsync(ObjectId objectClass, UnitId only, Func<bool>? until, CancellationToken cancellationToken) => await UseObjectAsync(objectClass, until, only, cancellationToken: cancellationToken);
 
-    void ILegacyActQuests.NewGame() => SyncBridge.Run(() => Session.NewGameAsync());
+    Task ILegacyActQuests.NewGameAsync(CancellationToken cancellationToken) => Session.NewGameAsync(cancellationToken: cancellationToken);
 
     bool ILegacyActQuests.HasBeenInAct(ActId act) => HasBeenInAct(act);
 
-    bool ILegacyActQuests.WaitThroughCinematic(AreaId area, int seconds) => WaitThroughCinematic(area, seconds);
+    async Task<bool> ILegacyActQuests.WaitThroughCinematicAsync(AreaId area, int seconds, CancellationToken cancellationToken) => await WaitThroughCinematicAsync(area, seconds, cancellationToken: cancellationToken);
 
-    void ILegacyActQuests.SkipArrival() => SyncBridge.Run(() => Cinematics.SkipArrivalAsync());
+    Task ILegacyActQuests.SkipArrivalAsync(CancellationToken cancellationToken) => Cinematics.SkipArrivalAsync(cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.ChooseOption(MonsterId npc, Func<bool> done, double settle, int option) => Shop.ChooseOption(this, npc, done, settle, option);
+    // (Stage 64: the check awaited: TravelEast's waits through the closing cinematic.)
+    Task<bool> ILegacyActQuests.ChooseOptionAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option, CancellationToken cancellationToken) =>
+        Shops.ChooseOptionUntilAsync(npc, done, settle, option, cancellationToken);
 
-    bool ILegacyActQuests.ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option) =>
-        Shop.ChooseOptionByKeys(this, npc, done, settle, option);
+    async Task<bool> ILegacyActQuests.ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken) =>
+        await Shop.ChooseOptionByKeysAsync(this, npc, done, settle, option, cancellationToken: cancellationToken);
 
     void ILegacyActQuests.PressKey(int virtualKey) => Input.PressKey(virtualKey);
 
-    void ILegacyActQuests.CloseDialog() => CloseDialog();
+    async Task ILegacyActQuests.CloseDialogAsync(CancellationToken cancellationToken) => await CloseDialogAsync(cancellationToken: cancellationToken);
 
     void ILegacyActQuests.Failure(string message) => Failure(message);
 
@@ -124,9 +126,9 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     bool ILegacyActQuests.HasWaypoint(MainPlayer player, AreaId area) => HasWaypoint(player, area);
 
-    bool ILegacyActQuests.ActivateWaypoint(bool force) => ActivateWaypoint(force);
+    async Task<bool> ILegacyActQuests.ActivateWaypointAsync(bool force, CancellationToken cancellationToken) => await ActivateWaypointAsync(force, cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits) => RewardsQuest.Anvil(this, quest, giver, what, fits);
+    async Task<bool> ILegacyActQuests.AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken) => await RewardsQuest.AnvilAsync(this, quest, giver, what, fits, cancellationToken: cancellationToken);
 
     ActId ILegacyActQuests.CurrentAct => Act.Act;
 
@@ -134,27 +136,27 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
         Act.Find(area) is { } level
         && level.Presets.Any(p => p.Kind == D2Dotnet.Maps.PresetKind.Object && p.ClassId == (int)objectClass);
 
-    void ILegacyActQuests.Fight(UnitId monster, int seconds) => Fight(monster, seconds);
+    async Task ILegacyActQuests.FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken) => await FightAsync(monster, seconds, cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.OpenPortalHere() => OpenPortalHere();
+    async Task<bool> ILegacyActQuests.OpenPortalHereAsync(CancellationToken cancellationToken) => await OpenPortalHereAsync(cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.ReturnThroughPortal(AreaId area) => ReturnThroughPortal(area);
+    async Task<bool> ILegacyActQuests.ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken) => await ReturnThroughPortalAsync(area, cancellationToken: cancellationToken);
 
-    void ILegacyActQuests.OpenInventory() => InventoryPanel.Open(this);
+    async Task ILegacyActQuests.OpenInventoryAsync(CancellationToken cancellationToken) => await InventoryPanel.OpenAsync(this, cancellationToken: cancellationToken);
 
     void ILegacyActQuests.ClosePanels() => ClosePanels();
 
-    void ILegacyActQuests.ClearCursor() => ClearCursor();
+    async Task ILegacyActQuests.ClearCursorAsync(CancellationToken cancellationToken) => await ClearCursorAsync(cancellationToken: cancellationToken);
 
     bool ILegacyActQuests.ImbuePanelOpen() => ImbueUi.IsOpen();
 
-    void ILegacyActQuests.ImbuePickUp(Item item, string why) => SyncBridge.Run(() => ImbueUi.PickUpAsync(item, why));
+    Task ILegacyActQuests.ImbuePickUpAsync(Item item, string why, CancellationToken cancellationToken) => ImbueUi.PickUpAsync(item, why, cancellationToken: cancellationToken);
 
-    void ILegacyActQuests.ImbueDrop(string why) => SyncBridge.Run(() => ImbueUi.DropAsync(why));
+    Task ILegacyActQuests.ImbueDropAsync(string why, CancellationToken cancellationToken) => ImbueUi.DropAsync(why, cancellationToken: cancellationToken);
 
-    void ILegacyActQuests.ImbueAccept(string why) => SyncBridge.Run(() => ImbueUi.AcceptAsync(why));
+    Task ILegacyActQuests.ImbueAcceptAsync(string why, CancellationToken cancellationToken) => ImbueUi.AcceptAsync(why, cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.TopUpMana(int percent) => TopUpMana(percent);
+    async Task<bool> ILegacyActQuests.TopUpManaAsync(int percent, CancellationToken cancellationToken) => await TopUpManaAsync(percent, cancellationToken: cancellationToken);
 
     void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryPanel.CentreOf(item), right: true);
 
@@ -165,7 +167,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
             .Select(p => level.ToWorld(p.Position)).ToList();
     }
 
-    void ILegacyActQuests.FightNearby(int range, Func<Monster, bool> worth) => FightNearby(range, worth);
+    async Task ILegacyActQuests.FightNearbyAsync(int range, Func<Monster, bool> worth, CancellationToken cancellationToken) => await FightNearbyAsync(range, worth, cancellationToken: cancellationToken);
 
     IReadOnlyList<Monster> ILegacyActQuests.Enemies(Point from, int range) => Enemies(from, range).ToList();
 
@@ -177,9 +179,9 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     bool ILegacyActQuests.IsInCharacterSelection() => reader.IsInCharacterSelection();
 
-    void ILegacyActQuests.SkipEndCinematic(TimeSpan limit) => SyncBridge.Run(() => Cinematics.SkipEndAsync(limit));
+    Task ILegacyActQuests.SkipEndCinematicAsync(TimeSpan limit, CancellationToken cancellationToken) => Cinematics.SkipEndAsync(limit, cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.StartFromCharacterSelection(Difficulty difficulty) => SyncBridge.Run(() => Session.StartFromCharacterSelectionAsync(difficulty));
+    Task<bool> ILegacyActQuests.StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken) => Session.StartFromCharacterSelectionAsync(difficulty, cancellationToken: cancellationToken);
 
-    bool ILegacyActQuests.NewGameOn(Difficulty difficulty) => SyncBridge.Run(() => Session.NewGameOnAsync(difficulty));
+    Task<bool> ILegacyActQuests.NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken) => Session.NewGameOnAsync(difficulty, cancellationToken: cancellationToken);
 }

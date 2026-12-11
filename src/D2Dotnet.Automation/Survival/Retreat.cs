@@ -97,7 +97,7 @@ public sealed partial class Retreat
             Retreating = false;
         }
 
-        _legacy.HealInTown();
+        await _legacy.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     // (The old line said "ten minutes": the default still does.)

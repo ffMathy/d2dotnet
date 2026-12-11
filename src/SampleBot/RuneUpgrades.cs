@@ -43,5 +43,5 @@ internal static class RuneUpgrades
     /// With the stash full, combines the surplus runes and gems, carried and stashed. The cube must be carried; the
     /// inputs go in a recipe at a time, taken from the stash when not carried.
     /// </summary>
-    public static void Run(Bot bot) => SyncBridge.Run(() => bot.CubeUpgrades.RunAsync());
+    public static Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => bot.CubeUpgrades.RunAsync(cancellationToken: cancellationToken);
 }

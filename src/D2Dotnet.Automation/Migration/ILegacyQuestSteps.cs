@@ -34,7 +34,7 @@ public interface ILegacyQuestSteps
     QuestStatus QuestState(QuestId quest);
 
     /// <summary>Travels to <paramref name="area"/> (waypoint, warps or walking), fighting on the way.</summary>
-    void TravelTo(AreaId area);
+    Task TravelToAsync(AreaId area, CancellationToken cancellationToken = default);
 
     /// <summary>Where the level she is in (or <paramref name="area"/>) places an object of <paramref name="objectClass"/>, or null.</summary>
     Point? PresetPosition(ObjectId objectClass, AreaId? area = null);
@@ -43,25 +43,25 @@ public interface ILegacyQuestSteps
     Point? PresetMonster(MonsterId monster);
 
     /// <summary>Walks to <paramref name="target"/>, fighting on the way, until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
-    void WalkTo(Point target, int arriveWithin, Func<bool>? until = null);
+    Task WalkToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
 
     /// <summary>Goes to <paramref name="target"/> as a traveller (by teleport past the packs), until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
-    void GoTo(Point target, int arriveWithin, Func<bool>? until = null);
+    Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
 
     /// <summary>Explores the level she is in, until <paramref name="until"/> holds or it is all seen.</summary>
-    void ExploreLevel(Func<bool>? until = null);
+    Task ExploreLevelAsync(Func<bool>? until = null, CancellationToken cancellationToken = default);
 
     /// <summary>Fights the monsters within <paramref name="range"/> of her.</summary>
-    void FightNearby(int range);
+    Task FightNearbyAsync(int range, CancellationToken cancellationToken = default);
 
     /// <summary>Fights the monster <paramref name="isBoss"/> picks until it is dead; false when it is still alive or never seen.</summary>
-    bool FightBoss(Func<Monster, bool> isBoss, string name);
+    Task<bool> FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default);
 
     /// <summary>Clicks the nearest object of <paramref name="objectClass"/> until <paramref name="until"/> holds; false when it never did.</summary>
-    bool UseObject(ObjectId objectClass, Func<bool>? until = null);
+    Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, CancellationToken cancellationToken = default);
 
     /// <summary>Picks up what is worth it (the quest items kept among it) within <paramref name="range"/>.</summary>
-    void PickUpNearby(int range);
+    Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default);
 
     /// <summary>True when an item of <paramref name="item"/>'s class is carried, worn or on the cursor.</summary>
     bool HasItem(ItemId item);
@@ -70,16 +70,16 @@ public interface ILegacyQuestSteps
     void KeepQuestItem(ItemId item);
 
     /// <summary>Walks up to <paramref name="npc"/> and talks to them, sitting through <paramref name="speech"/> seconds of speech; false when no dialog opened.</summary>
-    bool TalkTo(MonsterId npc, int speech);
+    Task<bool> TalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken = default);
 
     /// <summary>Waits up to <paramref name="seconds"/> for her to be in <paramref name="area"/>; false when she is not.</summary>
-    bool WaitForArea(AreaId area, int seconds);
+    Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default);
 
     /// <summary>The waypoint where she stands taken (activated), when there is one.</summary>
-    void ActivateWaypointHere();
+    Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The items of <paramref name="inputs"/> (from the inventory) transmuted in the Horadric Cube into <paramref name="output"/>, which ends in the inventory.</summary>
-    void Transmute(IReadOnlyList<ItemId> inputs, ItemId output);
+    Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken = default);
 
     /// <summary>A screenshot of the moment for the trail, named <paramref name="moment"/>.</summary>
     void Proof(string moment);

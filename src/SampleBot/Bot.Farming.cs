@@ -30,17 +30,17 @@ internal sealed partial class Bot : ILegacyFarming
 
     CountessRunewordPlan? ILegacyFarming.CountessTarget(Difficulty difficulty, double minGain) => Runewords.CountessTarget(difficulty, minGain);
 
-    void ILegacyFarming.TravelTo(AreaId area, bool fight) => TravelTo(area, fight);
+    async Task ILegacyFarming.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => await TravelToAsync(area, fight, cancellationToken: cancellationToken);
 
-    void ILegacyFarming.ExploreLevel(Func<bool>? until) => ExploreLevel(until);
+    async Task ILegacyFarming.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await ExploreLevelAsync(until, cancellationToken: cancellationToken);
 
-    void ILegacyFarming.PickUpNearby(int range) => PickUpNearby(range);
+    async Task ILegacyFarming.PickUpNearbyAsync(int range, CancellationToken cancellationToken) => await PickUpNearbyAsync(range, cancellationToken: cancellationToken);
 
-    bool ILegacyFarming.FightBoss(Func<Monster, bool> isBoss, string name) => D2Dotnet.Automation.World.SyncBridge.Run(() => Bosses.FightAsync(isBoss, name));
+    Task<bool> ILegacyFarming.FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken) => Bosses.FightAsync(isBoss, name, cancellationToken: cancellationToken);
 
-    void ILegacyFarming.VisitTown() => VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, NewUi());
+    async Task ILegacyFarming.VisitTownAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, NewUi(), cancellationToken: cancellationToken);
 
-    void ILegacyFarming.NewGame() => SyncBridge.Run(() => Session.NewGameAsync());
+    Task ILegacyFarming.NewGameAsync(CancellationToken cancellationToken) => Session.NewGameAsync(cancellationToken: cancellationToken);
 
     void ILegacyFarming.FarmingMode(bool on)
     {
