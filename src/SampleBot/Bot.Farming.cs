@@ -39,7 +39,7 @@ internal sealed partial class Bot : ILegacyFarming
 
     async Task ILegacyFarming.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => await TravelToAsync(area, fight, cancellationToken: cancellationToken);
 
-    async Task ILegacyFarming.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await ExploreLevelAsync(until, cancellationToken: cancellationToken);
+    async Task ILegacyFarming.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await Explorer.ExploreAsync(until, cancellationToken: cancellationToken);
 
     async Task ILegacyFarming.PickUpNearbyAsync(int range, CancellationToken cancellationToken) => await PickUpNearbyAsync(range, cancellationToken: cancellationToken);
 

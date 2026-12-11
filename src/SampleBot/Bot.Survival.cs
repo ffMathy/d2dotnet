@@ -46,7 +46,7 @@ internal sealed partial class Bot
             var here = Player().Position;
             if (here.DistanceTo(corpse.Position) is < 3 or > 5
                 && grid.FindPathTo(here, p => p.DistanceTo(corpse.Position) is >= 3 and <= 5 && (attempt == 0 || p.DistanceTo(here) >= 2), maxLength: 200) is { Count: > 1 } way)
-                await WalkToAsync(grid, way[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken);
+                await Walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken);
             // Still on it (no path found off it: 1.4 away for seven tries, the bot stopped twice): a plain step off, to a
             // walkable spot 4 to 6 away, another side each try.
             if (Player().Position.DistanceTo(corpse.Position) < 3)
@@ -58,7 +58,7 @@ internal sealed partial class Bot
                 if (off != default)
                 {
                     Log($"Standing on her corpse: stepping off to {off}.");
-                    await MoveToAsync(off, cancellationToken: cancellationToken);
+                    await Walking.MoveToAsync(off, cancellationToken: cancellationToken);
                     await Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "PickUpCorpse", cancellationToken);
                 }
             }
@@ -127,7 +127,7 @@ internal sealed partial class Bot
     {
         var outer = Where;
         Where = $"{outer} / repair";
-        GoRepairWhenBroken(player);
+        TownTrips.RepairWhenBroken(player);
         Where = $"{outer} / the mercenary";
         TendMercenary(player);
         Where = $"{outer} / her potions";

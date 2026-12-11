@@ -119,7 +119,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     Task ILegacyTownServices.PickUpNearbyAsync(int range, CancellationToken cancellationToken) => Loot.PickUpNearbyAsync(range, cancellationToken);
 
-    void ILegacyTownServices.IgnoreItem(UnitId id) => IgnoreItem(id);
+    void ILegacyTownServices.IgnoreItem(UnitId id) => Loot.Ignore(id);
 
     double ILegacyTownServices.LowestDurability() => LowestDurability();
 

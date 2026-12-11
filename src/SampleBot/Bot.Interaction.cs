@@ -44,7 +44,7 @@ internal sealed partial class Bot : ILegacyInteraction
 
     bool ILegacyInteraction.IsWearable(Item item) => Items.SlotOf(item) != Slot.None;
 
-    bool ILegacyInteraction.IsLooseScroll(Item item, IEnumerable<Item> carried) => ItemRules.IsLooseScroll(item, carried, full: true);
+    bool ILegacyInteraction.IsLooseScroll(Item item, IEnumerable<Item> carried) => D2Dotnet.Automation.Items.KeepPolicy.IsLooseScroll(item, carried, full: true);
 
     IReadOnlyList<PotionType> ILegacyInteraction.BeltLayout() => Shop.BeltLayout(this);
 

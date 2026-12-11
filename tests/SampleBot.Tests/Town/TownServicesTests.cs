@@ -157,7 +157,7 @@ public sealed class TownServicesTests
         Assert.Equal((6, 14, 4, 6, 3, 3000, 12), (Shop.SpareHealing, Shop.SpareMana, Shop.MinimumSpareMana, Shop.MinKeys, Shop.Rejuvenations,
             Shop.RepairReserve, Shop.LootRoom));
         Assert.Equal(12_000, TownChores.CarryFloat);
-        Assert.Equal((2, 12), (RuneUpgrades.Reserve, RuneUpgrades.FullBelow));
+        Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
     }
 
     // ---- GoldService ----
@@ -204,7 +204,6 @@ public sealed class TownServicesTests
     {
         var owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 5, [ItemId.ThulRune] = 5, [ItemId.ChippedTopaz] = 1, [ItemId.ChippedRuby] = 5 };
         Assert.Equal(new CubeUpgrade(ItemId.TalRune, null, ItemId.RalRune), CubeUpgrades.Next(owned));
-        Assert.Equal(RuneUpgrades.Next(owned), CubeUpgrades.Next(owned));
         Assert.Equal(new CubeUpgrade(ItemId.ThulRune, ItemId.ChippedTopaz, ItemId.AmnRune),
             CubeUpgrades.Next(owned, new HashSet<CubeUpgrade> { CubeUpgrades.Next(owned)! }));
         owned[ItemId.TalRune] = 4;
@@ -222,7 +221,6 @@ public sealed class TownServicesTests
             Stashed(ItemId.TalRune, "rune", 1, 1, ItemLocation.StackedStash), Stashed(ItemId.Key, "key", 1, 1, ItemLocation.Inventory),
         };
         Assert.Equal(95, CubeUpgrades.StashFreeCells(items));
-        Assert.Equal(RuneUpgrades.StashFreeCells(items), CubeUpgrades.StashFreeCells(items));
     }
 
     // ---- StashService ----

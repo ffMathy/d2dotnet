@@ -157,7 +157,7 @@ internal static class QuestEquipment
         {
             bot.QuestItems.Remove(instead);
             await bot.ClearCursorAsync(cancellationToken: cancellationToken);
-            bot.IgnoreItem(held.Id);
+            bot.Loot.Ignore(held.Id);
         }
 
         var worn = bot.Reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);

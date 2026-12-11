@@ -7,7 +7,7 @@ using D2Dotnet.Automation.World;
 
 /// <summary>
 /// What the bot does with items in town: stashes its gold, identifies with the Tome of Identify, wears upgrades, and
-/// sells what it does not need (while total gold is below <see cref="ItemRules.SellingBelowGold"/>, or when the
+/// sells what it does not need (while total gold is below <see cref="D2Dotnet.Automation.Items.SellPolicy.SellingBelowGold"/>, or when the
 /// inventory is nearly full). Every step is checked through memory.
 /// </summary>
 /// <remarks>
@@ -718,7 +718,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     /// <summary>
     /// Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor: picks each up and
-    /// drops it on the shop. Only while total gold is below <see cref="ItemRules.SellingBelowGold"/>, unless the
+    /// drops it on the shop. Only while total gold is below <see cref="D2Dotnet.Automation.Items.SellPolicy.SellingBelowGold"/>, unless the
     /// inventory is nearly full.
     /// </summary>
     // (Stage 39: the carried gear explained once, the old static _whyLogged, is the SellPolicy's, game-scoped.)
@@ -731,7 +731,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         var toSell = Carried().Where(i => bot.Selling.IsToSell(i, player, equipped)).ToList();
         // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
         foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && bot.Items.SlotOf(i) != Slot.None && !i.IsQuestItem && bot.Selling.ExplainOnce(i.Id)))
-            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {bot.Selling.IsGoodCharm(kept, player)}, kept {ItemRules.IsKept(kept)}, supply {ItemRules.IsSupply(kept)}, to sell {bot.Selling.IsToSell(kept, player, equipped)}, location {kept.Location}, quest item {kept.IsQuestItem}.");
+            Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {bot.Selling.IsGoodCharm(kept, player)}, kept {D2Dotnet.Automation.Items.KeepPolicy.IsKept(kept)}, supply {D2Dotnet.Automation.Items.KeepPolicy.IsSupply(kept)}, to sell {bot.Selling.IsToSell(kept, player, equipped)}, location {kept.Location}, quest item {kept.IsQuestItem}.");
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
         // Counted by kind (mana potions sorted below healing ones were all sold, and the sorceress ran out of mana):
@@ -744,7 +744,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         if (bot.NoPotions)
             toSell.AddRange(Carried().Where(i => i.IsRejuvenationPotion).Skip(2));
         // Loose scrolls beside their tome: they only take cells.
-        var looseScrolls = Carried().Where(i => ItemRules.IsLooseScroll(i, Carried(), full: false)).ToList();
+        var looseScrolls = Carried().Where(i => D2Dotnet.Automation.Items.KeepPolicy.IsLooseScroll(i, Carried(), full: false)).ToList();
         toSell.AddRange(looseScrolls);
         // Clutter: gems beyond two (two are for the cube's rejuvenations), the best kept; thawing potions and antidotes
         // beyond what the bosses ahead call for (four thawing potions carried on long after Duriel was dead).
@@ -777,7 +777,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
         // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the
         // block was free at the selling, and the potions bought after it filled it.)
-        if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0 && useless.Count == 0))
+        if (toSell.Count == 0 || (total >= D2Dotnet.Automation.Items.SellPolicy.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0 && useless.Count == 0))
             return;
 
         var vendor = BuyerIn(bot.Town);
@@ -885,9 +885,9 @@ internal static class InventoryPanel
         // in the fourth column kept her healing potions in the inventory, the belt's one healing column full, and she
         // died in the River of Flame with two full rejuvenations in her pack).
         var columnsFree = Enumerable.Range(0, 4).Count(c => inventory.Belt.Items.All(i => i.Position.X % 4 != c));
-        var waiting = layout.Distinct().Any(type => potions.Any(p => Shop.FitsColumn(p, type))
+        var waiting = layout.Distinct().Any(type => potions.Any(p => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(p, type))
             && !Enumerable.Range(0, 4).Any(c => inventory.Belt.Items.Where(i => i.Position.X % 4 == c).ToList() is var column
-                                              && column.Count > 0 && column.Count < inventory.Belt.Rows && Shop.FitsColumn(column[0], type)));
+                                              && column.Count > 0 && column.Count < inventory.Belt.Rows && D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(column[0], type)));
         if (columnsFree == 0 && waiting)
         {
             // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
@@ -897,7 +897,7 @@ internal static class InventoryPanel
             if (surplus.Count > 0)
                 Bot.Log($"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
             foreach (var column in inventory.Belt.Items.GroupBy(i => i.Position.X % 4)
-                         .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => Shop.FitsColumn(i, type)))))
+                         .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(i, type)))))
             {
                 Bot.Log($"Drinking the {column.First().Class} in belt column {column.Key + 1} (more of its kind than the layout plans, or none planned): room for the potions waiting.");
                 foreach (var _ in column)
@@ -914,8 +914,8 @@ internal static class InventoryPanel
         var order = new List<Item>();
         foreach (var type in layout.Distinct())
         {
-            var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => Shop.FitsColumn(i, type));
-            order.AddRange(potions.Where(p => Shop.FitsColumn(p, type) && !order.Contains(p))
+            var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(i, type));
+            order.AddRange(potions.Where(p => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(p, type) && !order.Contains(p))
                 .OrderBy(p => p.IsRejuvenationPotion).Take(Math.Max(0, wanted)));
         }
 

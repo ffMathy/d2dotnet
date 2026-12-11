@@ -12,10 +12,6 @@ internal sealed partial class Bot
     /// Puts an item held on the cursor back in the inventory (the first free place it fits), or drops it when none:
     /// with an item held, every click to walk tries to put it down instead.
     /// </summary>
-    /// <summary>Leaves the item where it is: never picked up in this game (one dropped for want of room).</summary>
-    // (Stage 33: the LootCollector's, a forwarder until stage 69.)
-    public void IgnoreItem(UnitId id) => Loot.Ignore(id);
-
     public async Task ClearCursorAsync(CancellationToken cancellationToken = default)
     {
         if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held)
@@ -30,7 +26,7 @@ internal sealed partial class Bot
 
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
         // goes to the ground in its stead (a transmuted Horadric Staff was dropped in town).
-        if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && (held.IsQuestItem || ItemRules.IsTreasure(held))
+        if (reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && (held.IsQuestItem || D2Dotnet.Automation.Items.KeepPolicy.IsTreasure(held))
             && SwapPlace(held) is { } swap)
         {
             Ui.ClickRightPanel(InventoryPanel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
@@ -62,7 +58,7 @@ internal sealed partial class Bot
         var player = Player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var grid = ItemGrid.Inventory(inventory.Items);
-        bool Droppable(Item i) => !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion) && !Selling.IsGoodCharm(i, player);
+        bool Droppable(Item i) => !D2Dotnet.Automation.Items.KeepPolicy.IsKept(i) && !(D2Dotnet.Automation.Items.KeepPolicy.IsSupply(i) && !i.IsPotion) && !Selling.IsGoodCharm(i, player);
         ((int X, int Y) Cell, Item Out)? best = null;
         foreach (var (x, y) in grid.Positions(width, height))
         {
@@ -98,12 +94,12 @@ internal sealed partial class Bot
             // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
             // items never.)
             double? Cost(Item i) =>
-                i.IsQuestItem || ItemRules.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
-                : i.IsRuneword || (!dropKept && ItemRules.IsKept(i)) ? null
+                i.IsQuestItem || D2Dotnet.Automation.Items.KeepPolicy.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+                : i.IsRuneword || (!dropKept && D2Dotnet.Automation.Items.KeepPolicy.IsKept(i)) ? null
                 : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
                 : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
                 : Selling.IsGoodCharm(i, player) ? 25
-                : ItemRules.IsKept(i) ? 30
+                : D2Dotnet.Automation.Items.KeepPolicy.IsKept(i) ? 30
                 : Selling.IsToSell(i, player, equipped) ? 1
                 : keepPotions && i.IsPotion ? null
                 : i.IsRejuvenationPotion ? 20

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
-/// Stage 20 of docs/architecture.md: casting and binding. The one bind list (<see cref="ClassCombat.SkillsToBind"/>)
+/// Stage 20 of docs/architecture.md: casting and binding. The one bind list (<see cref="D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.CharacterClass)"/>)
 /// is, for the Sorceress, the list the bot bound before; the select of <see cref="SkillCaster"/> keeps ClassCombat.Select's
 /// and TeleportTo's timings (the presses counted on a clock the test moves); the key of a binding and its press are the
 /// <see cref="VirtualKeys"/> extensions.
@@ -17,11 +17,11 @@ public sealed class SkillCastingTests
     {
         // Bot.BindSkillKeys and the quests' town visit bound this list (Bot.cs:70, Quests.cs:916).
         // (Stage 43's behaviour: commit: Frozen Armor, her buff, after the attacks.)
-        var before = ClassCombat.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.FrozenArmor).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
-        Assert.Equal(before.Distinct(), ClassCombat.SkillsToBind(CharacterClass.Sorceress));
+        var before = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.FrozenArmor).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
+        Assert.Equal(before.Distinct(), D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress));
         // D2_BIND's list (Program.cs:1746) lacked Teleport alone (and Frozen Armor, new at stage 43).
-        var d2Bind = ClassCombat.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.TomeOfTownPortal);
-        Assert.Equal(new[] { SkillId.FrozenArmor, SkillId.Teleport }, ClassCombat.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
+        var d2Bind = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.TomeOfTownPortal);
+        Assert.Equal(new[] { SkillId.FrozenArmor, SkillId.Teleport }, D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
     }
 
     [Theory]
@@ -33,11 +33,11 @@ public sealed class SkillCastingTests
     [InlineData(CharacterClass.Assassin)]
     public void Every_class_binds_its_attack_skills_Teleport_and_the_tome_each_once(CharacterClass characterClass)
     {
-        var list = ClassCombat.SkillsToBind(characterClass);
+        var list = D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(characterClass);
         Assert.Equal(list.Distinct(), list);
         Assert.Equal(SkillId.TomeOfTownPortal, list[^1]);
         Assert.Contains(SkillId.Teleport, list);
-        Assert.All(ClassCombat.AttackSkillsOf(characterClass), s => Assert.Contains(s, list));
+        Assert.All(D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(characterClass), s => Assert.Contains(s, list));
     }
 
     [Fact]

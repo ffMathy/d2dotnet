@@ -52,39 +52,22 @@ internal sealed partial class Bot
         return "a spot ahead";
     }
 
-    /// <summary>Walks along a path to <paramref name="target"/>, a few subtiles at a time, fighting on the way when asked.</summary>
     // (Stage 30 of docs/architecture.md: WalkTo and WalkToCore, with MonstersOnWay and Danger, moved verbatim to the
-    // library's Navigation.Walker, the chores at each step to its interjections; a forwarder until stage 69.)
-    public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default) =>
-        Walker.WalkToAsync(grid, target, arriveWithin, fight, until, what, cancellationToken: cancellationToken);
+    // library's Navigation.Walker, the chores at each step to its interjections; the forwarder went at stage 69.)
 
-    /// <summary>Where <see cref="WalkToAsync"/> is taking her now; null when she is not on her way anywhere.</summary>
+    /// <summary>Where the walk (Walker.WalkToAsync) is taking her now; null when she is not on her way anywhere.</summary>
     public Point? WalkingTo => Walker.WalkingTo;
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     // (Stage 28 of docs/architecture.md: the WalkMobility's.)
     public const int TileSubtiles = WalkMobility.TileSubtiles;
 
-    /// <summary>
-    /// Walks along <paramref name="path"/> (from the player) to its point <paramref name="upTo"/> steps on: every move
-    /// aims one tile ahead of where the player is on the path, so the character keeps to the path (round corners and
-    /// walls as the search found it) instead of the game's own way to a farther point. True when it got there, or at
-    /// least nearer, within 2.5 seconds.
-    /// </summary>
-    // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
-    public Task<bool> FollowPathAsync(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null, CancellationToken cancellationToken = default) => Walking.FollowPathAsync(path, upTo, interrupt, cancellationToken: cancellationToken);
-
-    // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
-    public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken = default) => Walking.MoveToAsync(point, cancellationToken);
+    // (Stage 28: FollowPath and MoveTo moved verbatim to the library's WalkMobility; the forwarders went at stage 69.)
 
     // ---- Exploring ----
 
     // (Stage 31 of docs/architecture.md: ExploreLevel and RoomCentre, with the spots passed on the way (_passed), moved
-    // verbatim to the library's Navigation.LevelExplorer; forwarders until stage 69.)
-    /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public Task ExploreLevelAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) => Explorer.ExploreAsync(until, cancellationToken: cancellationToken);
-
-    public static Point RoomCentre(MapLevel level, MapRoom room) => LevelExplorer.RoomCentre(level, room);
+    // verbatim to the library's Navigation.LevelExplorer; the forwarders went at stage 69.)
 
     /// <summary>The walkable grid of the player's level, made once per level.</summary>
     public MapGrid GridHere()
@@ -174,6 +157,6 @@ internal sealed partial class Bot
     {
         // (Stage 32: the travel flag is the Traveler's.)
         using (Traveler.AsTraveller())
-            await WalkToAsync(GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
+            await Walker.WalkToAsync(GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
     }
 }

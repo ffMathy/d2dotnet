@@ -133,10 +133,6 @@ internal static class Shop
     /// </summary>
     public static Item? Surplus(Bot bot, Belt belt, PotionType type) => bot.RestockPlan.Surplus(belt, type);
 
-    /// <summary>True when the potion goes in a column of <paramref name="type"/> (rejuvenations count as healing).</summary>
-    // (Stage 33: the library's Items.InventoryRoom; a forwarder until stage 69.)
-    public static bool FitsColumn(Item potion, PotionType type) => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(potion, type);
-
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public static bool IsOpen(Bot bot) => bot.Shops.IsOpen();
 

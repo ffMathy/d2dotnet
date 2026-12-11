@@ -72,16 +72,6 @@ public sealed class ItemsTests
         Assert.False(KeepPolicy.IsBroken(Plain(ItemId.ShortSword)));
     }
 
-    [Fact]
-    public void The_SampleBot_s_ItemRules_forwards_to_the_keep_policy()
-    {
-        var unique = Plain(ItemId.ShortSword) with { Quality = ItemQuality.Unique };
-        Assert.Equal(KeepPolicy.IsKept(unique), ItemRules.IsKept(unique));
-        Assert.Equal(KeepPolicy.IsTreasure(unique), ItemRules.IsTreasure(unique));
-        Assert.Equal(SellPolicy.SellingBelowGold, ItemRules.SellingBelowGold);
-        Assert.Equal(GearEvaluator.GoldEnough, ItemRules.GoldEnough);
-    }
-
     // ---- GearEvaluator ----
 
     [GoldenTheory]

@@ -92,7 +92,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public async Task<int> BindSkillKeysAsync(CancellationToken cancellationToken = default)
     {
         RefreshKeys();
-        var bound = await Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(this), cancellationToken: cancellationToken);
+        var bound = await Hotkeys.EnsureBoundAsync(D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(Profile, Movement.RequiredSkills), cancellationToken: cancellationToken);
         RefreshKeys();
         return bound;
     }

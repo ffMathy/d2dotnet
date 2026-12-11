@@ -28,10 +28,7 @@ internal sealed partial class Bot
 
     // (Stage 33 of docs/architecture.md: SellingTrip and GoRepairWhenBroken, with _nextBrokenCheck and _brokenSentToTown,
     // moved verbatim to the library's Town.TownTripCheck; its one caller, IsWanted, is the LootCollector's, so SellingTrip's
-    // forwarder went; GoRepairWhenBroken forwards until stage 69.)
-
-    // Something she wears broke (it does nothing until repaired): to town for the smith, at most every two minutes.
-    private void GoRepairWhenBroken(MainPlayer player) => TownTrips.RepairWhenBroken(player);
+    // forwarder went; GoRepairWhenBroken's went at stage 69.)
 
     // No more gold than when the smith last did not repair: a trip for repairs would fail the same way. Nor while gold
     // farming once he has not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold

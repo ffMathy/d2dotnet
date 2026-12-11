@@ -19,12 +19,8 @@ internal static class SkillBinder
     // A skill icon in the selection: 98 of 2160 reference pixels (the HD layouts), so about 0.045 of the height.
     private const double IconShare = 98.0 / 2160;
 
-    /// <summary>
-    /// Binds every skill of <paramref name="skills"/> the character has and has not bound yet to a free hotkey slot.
-    /// Returns how many were bound. (Stage 20 of docs/architecture.md: moved to the library's SkillHotkeys, written
-    /// through the hook's IProcessMemoryWriter; a forwarder until stage 69.)
-    /// </summary>
-    public static Task<int> BindAsync(Bot bot, IEnumerable<SkillId> skills, CancellationToken cancellationToken = default) => bot.Hotkeys.EnsureBoundAsync(skills, cancellationToken: cancellationToken);
+    // (Stage 20 of docs/architecture.md: BindAsync is the library's SkillHotkeys.EnsureBoundAsync; its forwarder went at
+    // stage 69.)
 
     // Opens the right skill's selection: a click on its button; the game says so through the SkillSelect panel flag.
     private static bool Open(Bot bot)

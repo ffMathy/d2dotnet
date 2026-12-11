@@ -74,14 +74,10 @@ public sealed class PureFactsGoldenTests
     public void TheRecipes_AreTheOldOnes_InOrder()
     {
         Assert.Equal(OldRecipes, CubeRecipes.Upgrades.Select(u => (u.Main, u.Gem, u.Output)));
-        Assert.Same(CubeRecipes.Upgrades, RuneUpgrades.Recipes);
         foreach (var upgrade in CubeRecipes.Upgrades)
             Assert.Equal(upgrade.Gem is { } gem ? [upgrade.Main, upgrade.Main, upgrade.Main, gem] : [upgrade.Main, upgrade.Main, upgrade.Main], upgrade.Inputs);
         foreach (var item in Enum.GetValues<ItemId>())
-        {
             Assert.Equal(OldIsGem(item), CubeRecipes.IsGem(item));
-            Assert.Equal(OldIsGem(item), RuneUpgrades.IsGem(item));
-        }
     }
 
     [Fact]
@@ -99,11 +95,11 @@ public sealed class PureFactsGoldenTests
     {
         // The first recipe with Reserve + 3 of its main input (and its gem), the skipped left out.
         var owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 5, [ItemId.ThulRune] = 6, [ItemId.ChippedTopaz] = 1, [ItemId.ChippedRuby] = 9 };
-        Assert.Equal(new CubeUpgrade(ItemId.TalRune, null, ItemId.RalRune), RuneUpgrades.Next(owned));
-        var skipped = new HashSet<CubeUpgrade> { RuneUpgrades.Next(owned)! };
-        Assert.Equal(new CubeUpgrade(ItemId.ThulRune, ItemId.ChippedTopaz, ItemId.AmnRune), RuneUpgrades.Next(owned, skipped));
-        skipped.Add(RuneUpgrades.Next(owned, skipped)!);
-        Assert.Equal(new CubeUpgrade(ItemId.ChippedRuby, null, ItemId.FlawedRuby), RuneUpgrades.Next(owned, skipped));
+        Assert.Equal(new CubeUpgrade(ItemId.TalRune, null, ItemId.RalRune), D2Dotnet.Automation.Town.CubeUpgrades.Next(owned));
+        var skipped = new HashSet<CubeUpgrade> { D2Dotnet.Automation.Town.CubeUpgrades.Next(owned)! };
+        Assert.Equal(new CubeUpgrade(ItemId.ThulRune, ItemId.ChippedTopaz, ItemId.AmnRune), D2Dotnet.Automation.Town.CubeUpgrades.Next(owned, skipped));
+        skipped.Add(D2Dotnet.Automation.Town.CubeUpgrades.Next(owned, skipped)!);
+        Assert.Equal(new CubeUpgrade(ItemId.ChippedRuby, null, ItemId.FlawedRuby), D2Dotnet.Automation.Town.CubeUpgrades.Next(owned, skipped));
     }
 
     [Fact]

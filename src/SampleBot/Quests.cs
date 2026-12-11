@@ -236,7 +236,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         }
         await bot.HealInTownAsync(cancellationToken: cancellationToken);
         await CharacterBuild.SpendPointsAsync(bot, ui, cancellationToken: cancellationToken);
-        await bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot), cancellationToken: cancellationToken);
+        await bot.Hotkeys.EnsureBoundAsync(D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(bot.Profile, bot.Movement.RequiredSkills), cancellationToken: cancellationToken);
         await CollectRewardsAsync(cancellationToken: cancellationToken);
         await ReadBooksAsync(cancellationToken: cancellationToken);
         if (bot.Player().Area == bot.Town && !choresDone)
@@ -296,7 +296,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     async Task ILegacyLevelling.EnterTristramAsync(CancellationToken cancellationToken) => await _activities.OfType<D2Dotnet.Automation.Quests.Act1.SearchForCain>().First().EnterTristramAsync(cancellationToken);
 
-    async Task ILegacyLevelling.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await bot.ExploreLevelAsync(until, cancellationToken: cancellationToken);
+    async Task ILegacyLevelling.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await bot.Explorer.ExploreAsync(until, cancellationToken: cancellationToken);
 
     async Task ILegacyLevelling.RetreatAsync(string reason, CancellationToken cancellationToken) => await bot.RetreatAsync(reason, cancellationToken: cancellationToken);
 

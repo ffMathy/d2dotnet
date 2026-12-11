@@ -138,8 +138,7 @@ public sealed class DecisionGoldenTests
     /// <summary>
     /// <c>CanTeleportBy</c> over the subtiles round her (a 1280 by 720 window, and a 4:3 one), and <c>NextTeleport</c>
     /// with the path it finds from each recorded moment in the field to the level warps and far points round her. (Stage
-    /// 28: both are the library's TeleportPlanner now, reached through the bot's TeleportPaths and its NextTeleport
-    /// forwarder; the answers stay as pinned.)
+    /// 28: both are the library's TeleportPlanner now, reached through the bot's TeleportPaths; the answers stay as pinned.)
     /// </summary>
     [GoldenFact]
     public void Teleport_decisions()
@@ -163,7 +162,8 @@ public sealed class DecisionGoldenTests
             {
                 var bot = TestBot.At(moment).Bot;
                 var grid = bot.GridHere();
-                var next = TestBot.Call<Point?>(bot, "NextTeleport", grid, target);
+                // (Bot.NextTeleport went to the Walker at stage 30; a fresh bot had no walk path, so 0 steps walked.)
+                var next = bot.TeleportPaths.NextTeleport(grid, target, 0, out _);
                 var path = bot.TeleportPaths.Path;
                 lines.Add($"{moment} at {here.X},{here.Y} to {target.X},{target.Y}: next {(next is { } n ? $"{n.X},{n.Y}" : "none")}, "
                           + $"path {(path is null ? "none" : string.Join(" ", path.Select(p => $"{p.X},{p.Y}")))}");
@@ -343,7 +343,7 @@ public sealed class DecisionGoldenTests
         }
 
         foreach (var moment in GoldenMoments.All.DistinctBy(m => (m.Player.Level,
-                     string.Join(",", m.Snapshot.Inventory.Items.Where(ItemRules.IsRune).Select(i => i.Class).Order()),
+                     string.Join(",", m.Snapshot.Inventory.Items.Where(D2Dotnet.Automation.Items.KeepPolicy.IsRune).Select(i => i.Class).Order()),
                      string.Join(",", Equipped(m.Snapshot.Inventory).Select(i => i.Id.Value).Order()))))
         {
             var bot = TestBot.At(moment).Bot;

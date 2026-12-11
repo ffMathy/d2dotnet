@@ -10,15 +10,6 @@ using D2Dotnet.Screen;
 
 internal sealed partial class Bot
 {
-    /// <summary>When she was last seen flinching from a hit (mode 4, get hit): a hit-locked caster casts nothing.</summary>
-    // (Stage 36 of docs/architecture.md: LastFlinch and FlinchedLately are the library's Combat.FlinchWatch, noted by the
-    // attack's burst and asked by the Kite tactic; a forwarder until stage 69.)
-    public DateTime LastFlinch
-    {
-        get => Flinches.LastFlinch;
-        set => Flinches.LastFlinch = value;
-    }
-
     // ---- Fighting ----
 
     // Stage 34 of docs/architecture.md: FightNearby is the library's Combat.AreaClearer (with its SummonersFirstSelector),
