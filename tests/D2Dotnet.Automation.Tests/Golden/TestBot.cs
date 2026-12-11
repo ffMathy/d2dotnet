@@ -32,6 +32,9 @@ internal sealed class ReplaySource(Moment moment) : IGameReadSource
     /// <summary>Where she is (seed, difficulty, area) in place of the moment's, or null.</summary>
     public MapContext? Map { get; set; }
 
+    /// <summary>The players (her corpse among them) in place of the moment's, or null.</summary>
+    public IReadOnlyList<PlayerUnit>? Players { get; set; }
+
     /// <summary>The monsters in place of the moment's, or null.</summary>
     public IReadOnlyList<Monster>? Monsters { get; set; }
 
@@ -50,7 +53,7 @@ internal sealed class ReplaySource(Moment moment) : IGameReadSource
                 Monsters = Monsters ?? s.Monsters, Map = Map ?? s.Map,
             },
             "MainPlayer" => Player ?? s.Player,
-            "Players" => s.Players,
+            "Players" => Players ?? s.Players,
             "Monsters" => Monsters ?? s.Monsters,
             "Corpses" => s.Corpses,
             "Objects" => s.Objects,

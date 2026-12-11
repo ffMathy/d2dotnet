@@ -1,0 +1,100 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Golden;
+
+/// <summary>
+/// Stage 37 of docs/architecture.md: which town tasks a visit runs. At each recorded town moment (as recorded, with her
+/// corpse lying in town, and out of town), each visit (full, quick, selling) runs the bot's own town tasks (TownTasks.cs,
+/// their conditions asked of the replayed game) through a <see cref="TownRoutine"/>, the tasks' work not done: each
+/// run returns what the mode says (nothing changing, or everything changing, which runs the follow-ups). The golden file
+/// <c>TownVisits.txt</c> holds the steps in order, with the reason shown while each runs and why a skipped one was
+/// skipped: a later stage that moves a task into a service (38, 39) or reorders the visit shows here.
+/// </summary>
+public sealed class TownVisitGoldenTests
+{
+    // The bot's seam, but the visit's close kept rather than made.
+    private sealed class KeptTown(ILegacyTown bot) : ILegacyTown
+    {
+        public bool InTown => bot.InTown;
+
+        public bool CorpseInTown => bot.CorpseInTown;
+
+        public void EndVisit()
+        {
+        }
+    }
+
+    // The bot's task, asked whether it runs; its work not done.
+    private sealed class DryRun(ITownTask task, TownTaskResult result, IActivityReporter reporter, List<string> reasons) : ITownTask
+    {
+        public string Name => task.Name;
+
+        public bool ShouldRun(TownContext context, out string reason) => task.ShouldRun(context, out reason);
+
+        public TownTaskResult Run(TownContext context)
+        {
+            reasons.Add(reporter.Reasons.Count > 0 ? reporter.Reasons[^1] : "");
+            return result;
+        }
+    }
+
+    [GoldenFact]
+    public void The_same_tasks_run_on_the_same_visit()
+    {
+        var lines = new List<string>();
+        foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "town"))
+        {
+            var corpse = moment.Snapshot.Players.Where(p => p.IsMainPlayer)
+                .Select(p => p with { IsMainPlayer = false, IsCorpse = true }).ToList();
+            foreach (var variant in new[] { "as recorded", "her corpse in town", "out of town" })
+            {
+                foreach (var (profile, modes) in new[]
+                         {
+                             (TownVisitProfile.Full, new[] { TownTaskResult.Done, TownTaskResult.Changed }),
+                             (TownVisitProfile.Quick, new[] { TownTaskResult.Done }),
+                             (TownVisitProfile.Selling, new[] { TownTaskResult.Done }),
+                         })
+                {
+                    foreach (var mode in modes)
+                    {
+                        var test = TestBot.At(moment);
+                        if (variant == "her corpse in town")
+                            test.Source.Players = [.. moment.Snapshot.Players, .. corpse];
+                        if (variant == "out of town")
+                            test.Source.Player = moment.Player with { Area = AreaId.BloodMoor };
+                        var bot = test.Bot;
+                        var reporter = new ActivityReporter();
+                        var reasons = new List<string>();
+                        var tasks = bot.TownTasks.All.Select(t => new DryRun(t, mode, reporter, reasons));
+                        TownContext visit;
+                        using (bot.TownTasks.Begin(bot.Ui))
+                            visit = new TownRoutine(tasks, new KeptTown(bot), reporter).Run(profile);
+                        var steps = new List<string>();
+                        var ran = 0;
+                        foreach (var step in visit.Ran)
+                        {
+                            var then = step.Depth > 0 ? "then " : "";
+                            if (step.Result == TownTaskResult.Skipped)
+                            {
+                                steps.Add($"{then}not {step.Task} ({step.Reason})");
+                                continue;
+                            }
+
+                            var because = reasons[ran++];
+                            steps.Add($"{then}{step.Task}{(because.Length > 0 ? $" [{because}]" : "")}");
+                        }
+
+                        var made = visit.Profile == profile ? "" : $" (made {visit.Profile.Name})";
+                        lines.Add($"{moment}, {variant}, the {profile.Name} visit{made}, {(mode == TownTaskResult.Changed ? "everything changing" : "nothing changing")}: "
+                                  + (steps.Count == 0 ? "nothing" : string.Join("; ", steps)));
+                    }
+                }
+            }
+        }
+
+        GoldenFile.Verify("TownVisits", lines);
+    }
+}
