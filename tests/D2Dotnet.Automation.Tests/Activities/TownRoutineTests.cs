@@ -227,8 +227,11 @@ public sealed class TownRoutineTests
             "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to her: sold for gold, room made]", "CloseDialog",
             "HireWithSaleGold [a mercenary wanted at her side: brought back with the sale's gold]",
             "BuyMissingGear [empty gear slots: filled from the smith's goods]",
+            // (Stage 47.)
+            "Ammunition [her bow's arrows: a spare quiver carried, a full one in her other hand]",
             "InspectShops [gold to spare: the shops looked over for something better to wear]",
-            "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]", "MakeRunewords", "BuyPotions", "BuyKeys",
+            "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
+            "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords", "BuyPotions", "BuyKeys",
             "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
         ], h.Log);
     }

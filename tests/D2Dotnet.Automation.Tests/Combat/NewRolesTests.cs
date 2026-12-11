@@ -229,6 +229,21 @@ public sealed class NewRolesTests
         Assert.Equal(ImmunityPlan.Skip, new ProfileImmunityPolicy(null, bare).Plan(Context(Player(CharacterClass.Amazon, Her, level: 30)), target));
     }
 
+    [Fact]
+    public void A_curse_she_has_no_points_in_is_cast_from_the_weapon_swap_once_a_fight()
+    {
+        // (Stage 47: the Javazon's Wand of Lower Resistance.)
+        var target = Foe(1, new Point(105, 100));
+        var her = Player(CharacterClass.Amazon, Her, level: 30, skills: [SkillId.LightningFury]);
+        var policy = new ProfileImmunityPolicy((_, s) => s == SkillId.LightningFury, null, onSwap: (_, s) => s == SkillId.LowerResist);
+        var context = Context(her);
+        Assert.Equal(new ImmunityPlan(ImmunityAction.Cast, SkillId.LowerResist, IsCurse: true) { OnSwap = true }, policy.Plan(context, target));
+        context.Session.ImmunityCurses.Add(SkillId.LowerResist);
+        Assert.Equal(ImmunityPlan.Mercenary, policy.Plan(context, target));
+        // No wand on the swap: the mercenary.
+        Assert.Equal(ImmunityPlan.Mercenary, new ProfileImmunityPolicy((_, s) => s == SkillId.LightningFury).Plan(Context(her), target));
+    }
+
     // ---- ForCombatKinds ----
 
     [Fact]
