@@ -3595,3 +3595,7 @@ static D2Dotnet.Automation.Quests.Act2.SevenTombs.TrueTomb(D2Dotnet.Automation.M
 static D2Dotnet.Automation.Quests.Act2.StaffProgress.HasStaff(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
 static D2Dotnet.Automation.Quests.Act2.StaffProgress.StaffDone(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
 static D2Dotnet.Automation.Quests.Act2.StaffProgress.StaffPlaced(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
+D2Dotnet.Automation.Quests.Act2.HoradricStaff
+D2Dotnet.Automation.Quests.Act2.HoradricStaff.HoradricStaff(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+override D2Dotnet.Automation.Quests.Act2.HoradricStaff.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act2.HoradricStaff.Quest.get -> D2Dotnet.QuestId

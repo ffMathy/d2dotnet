@@ -30,74 +30,18 @@ internal sealed class FetchQuestItem(QuestId id, ItemId item) : IQuest
     };
 }
 
-/// <summary>
-/// The Horadric Staff: the Staff of Kings and the Amulet of the Viper put into the Horadric Cube and transmuted
-/// (horadriccubelayouthd.json, a left panel: the 3 by 4 grid from (431, 534), cells of 98; the Transmute button at
-/// (520, 969)). The staff comes out where the shaft was, and goes back to the inventory.
-/// </summary>
+/// <summary>The Horadric Staff: see the library's <see cref="D2Dotnet.Automation.Quests.Act2.HoradricStaff"/>.</summary>
+// Stage 55 of docs/architecture.md: the hand-put cube clicks gave way to the library's QuestSteps.Transmute with
+// CubeRecipes.HoradricStaff (the cube service of stage 38), in Quests.Act2.HoradricStaff. A forwarder until stage 69.
 internal sealed class TransmuteStaffQuest : IQuest
 {
-    private const int GridX = 431, GridY = 534, Cell = 98, ButtonX = 520, ButtonY = 969;
-
     public QuestId Id => QuestId.Act2TheHoradricStaff;
 
     public int MinimumLevel => 1;
 
-    public bool IsDone(Bot bot) => Act2.StaffDone(bot);
+    public bool IsDone(Bot bot) => new D2Dotnet.Automation.Quests.Act2.HoradricStaff(bot.QuestServices).IsDone(MovedQuests.Context);
 
-    public void Run(Bot bot)
-    {
-        Bot.Log("The Horadric Staff: the shaft and the amulet into the cube.");
-        bot.TravelTo(bot.Town);
-        var ui = bot.Ui;
-        bot.ClosePanels();
-        // A free column of four for the staff that comes out (with a full inventory it was dropped in town).
-        bot.MakeRoomFor(1, 4, dropKept: true);
-        InventoryPanel.Open(bot);
-        var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
-        ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
-        var deadline = DateTime.UtcNow.AddSeconds(2);
-        while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().Cube)
-            Clock.Sleep(TimeSpan.FromMilliseconds(100), "TransmuteStaffQuest.Run");
-        if (!bot.Reader.ReadMenus().Cube)
-            throw new Stuck("The Horadric Cube did not open.");
-
-        // The shaft (1 by 3) in the first column, the amulet in the last.
-        Put(bot, ui, ItemId.StaffOfKings, (GridX + Cell / 2, GridY + Cell * 3 / 2));
-        Put(bot, ui, ItemId.AmuletOfTheViper, (GridX + Cell * 2 + Cell / 2, GridY + Cell / 2));
-        ui.ClickLeftPanel((ButtonX + 60, ButtonY + 40));
-        Clock.Sleep(TimeSpan.FromMilliseconds(1200), "TransmuteStaffQuest.Run");
-
-        // The Horadric Staff (1 by 4) out of the first column, into the first free column of the inventory.
-        ui.ClickLeftPanel((GridX + Cell / 2, GridY + Cell * 2));
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Run");
-        if (InventoryPanel.FreePlace(Carried(bot), 1, 4) is { } place)
-        {
-            ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, 1, 4));
-            Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Run");
-        }
-
-        bot.ClosePanels();
-        bot.ClearCursor();
-        bot.PickUpNearby(10);
-        if (!Act2.HasStaff(bot))
-            throw new Stuck("No Horadric Staff after the transmute.");
-        Bot.Log("The Horadric Staff is made.");
-        bot.Proof("the Horadric Staff");
-    }
-
-    // An item of the inventory onto the cursor, and down into the cube at the point.
-    private static void Put(Bot bot, GameUi ui, ItemId item, (int X, int Y) at)
-    {
-        var carried = Carried(bot).FirstOrDefault(i => i.Class == item) ?? throw new Stuck($"No {item} in the inventory.");
-        ui.ClickRightPanel(InventoryPanel.CentreOf(carried));
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Put");
-        ui.ClickLeftPanel(at);
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Put");
-    }
-
-    private static List<Item> Carried(Bot bot) =>
-        bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+    public void Run(Bot bot) => new D2Dotnet.Automation.Quests.Act2.HoradricStaff(bot.QuestServices).Run(MovedQuests.Context);
 }
 
 /// <summary>The Arcane Sanctuary and the Summoner: see the library's <see cref="D2Dotnet.Automation.Quests.Act2.TheSummoner"/>.</summary>

@@ -22,6 +22,7 @@ public static class Act2Quests
         new FetchHoradricCube(services),
         new FetchStaffOfKings(services),
         new TaintedSun(services),
+        new HoradricStaff(services),
         new TheSummoner(services, acts),
         new SevenTombs(services, acts),
         new RewardsActivity(services, acts, items, ActId.Act2),

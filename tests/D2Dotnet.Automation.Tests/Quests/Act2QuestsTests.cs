@@ -112,6 +112,35 @@ public sealed class Act2QuestsTests
     }
 
     [Fact]
+    public void The_Horadric_Staff_is_the_shaft_and_the_amulet_transmuted_in_town()
+    {
+        var (bot, services, log) = World(AreaId.FarOasis);
+        bot.Carry(ItemId.HoradricCube);
+        bot.Carry(ItemId.StaffOfKings);
+        bot.Carry(ItemId.AmuletOfTheViper);
+        var quest = new HoradricStaff(services);
+
+        Assert.False(quest.IsDone(Context));
+        quest.Run(Context);
+
+        Assert.Equal(["TravelTo LutGholein", "Transmute StaffOfKings, AmuletOfTheViper into HoradricStaff", "Proof HoradricStaff"], bot.Calls);
+        Assert.Equal(["Act2TheHoradricStaff: StaffOfKings, AmuletOfTheViper into the cube.", "HoradricStaff is made."], log.Lines);
+        Assert.True(quest.IsDone(Context));
+        Assert.Equal("The Horadric Staff", quest.Title);
+    }
+
+    [Fact]
+    public void A_transmute_that_makes_no_staff_is_stuck()
+    {
+        var (bot, services, _) = World(AreaId.LutGholein);
+        bot.TransmuteFails = true;
+
+        var stuck = Assert.Throws<NavigationStuckException>(() => new HoradricStaff(services).Run(Context));
+
+        Assert.Equal("No HoradricStaff after the transmute.", stuck.Message);
+    }
+
+    [Fact]
     public void The_Summoner_is_killed_by_the_journal_whose_portal_leads_to_the_canyon_and_its_waypoint()
     {
         var (bot, services, log) = World(AreaId.LutGholein);
@@ -303,13 +332,13 @@ public sealed class Act2QuestsTests
 
         Assert.Equal(
         [
-            "RadamentsLair", "FetchHoradricCube", "FetchStaffOfKings", "TaintedSun", "TheSummoner", "SevenTombs", "RewardsActivity",
-            "CollectWaypointsActivity", "TravelEast",
+            "RadamentsLair", "FetchHoradricCube", "FetchStaffOfKings", "TaintedSun", "HoradricStaff", "TheSummoner", "SevenTombs",
+            "RewardsActivity", "CollectWaypointsActivity", "TravelEast",
         ], all.Select(q => q.GetType().Name));
         Assert.Equal(
         [
             QuestId.Act2RadamentsLair, QuestId.Act2TheHoradricStaff, QuestId.Act2TheHoradricStaff, QuestId.Act2TaintedSun,
-            QuestId.Act2TheSummoner, QuestId.Act2TheSevenTombs, QuestId.Act2TheSevenTombs, QuestId.Act2TheSevenTombs,
+            QuestId.Act2TheHoradricStaff, QuestId.Act2TheSummoner, QuestId.Act2TheSevenTombs, QuestId.Act2TheSevenTombs, QuestId.Act2TheSevenTombs,
             QuestId.Act2TheSevenTombs,
         ], all.Select(q => q.Quest));
         Assert.Equal(["The Horadric Cube", "The Staff of Kings"], all.OfType<FetchQuest>().Take(2).Select(q => q.Title));
