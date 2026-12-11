@@ -2923,6 +2923,50 @@ flowchart TB
     roles that read the class become scoped; `ValidateScopes` is on.
     *Working:* `SorceressProfileTests` prove the profile equal to the old tables. *Verify:* a live Act 1 run,
     unchanged.
+    Done: `D2Dotnet.Automation.Characters` holds `CharacterProfile` with `CombatStyle` (`CombatKind`), `SkillTable`,
+    `BuildPlan` (`StatTarget`, `SkillStep`, `StrengthRamp`, `RespecTrigger`), `MercenaryPlan`, `BeltLayout`, `BuffSpec`
+    and `SummonSpec`; `MercenaryKind` moved there from Town (a cross-cutting record may name nothing above L1).
+    `Profiles.FireSorceress` is today's build, its tables moved with their comments: SkillTableAttack's AttackSkills,
+    CharacterBuild.ByClass[Sorceress] with SorceressStrength (now three `StrengthRamp`s and the cap of 156), RespecQuest's
+    Energy rule (`RespecTrigger(Act1DenOfEvil, Energy, 45)`), KindFor's Act 2 Defensive guard, the caster belt (2 healing,
+    2 mana), the caster flag, the Fire Ball and Meteor mana a Teleport keeps, RangedPositioning's range 20 and half width
+    0.75. `ICharacterProfileProvider` (`CharacterProfileProvider`: the built-in profiles, replaced class by class, and
+    `Profiles.Generic(class)` for the rest; `Default` the built-in ones) and the scoped `CharacterContext` (name, class,
+    difficulty, seed, profile; set once). `D2Dotnet.Extensions.DependencyInjection` has `AddCharacterProfiles()` (the
+    provider, the scoped `CharacterContext` and `CharacterProfile`, `GameScopeFactory`), `AddCharacterProfile(profile)`
+    and `GameScopeFactory.Create(seed, player, difficulty)` / `Create(reader)`, returning a disposable `GameScope`. The
+    SampleBot registers them and gives the bot the provider and the factory; `Bot.OpenGameScope` opens the game's scope
+    after the first entry (Program.cs) and after every new game (`GameScopeOnEntry`, order -100, first of the
+    lifecycle handlers), disposing the old one, and logs "Playing <name> as a Fire Sorceress on <difficulty>."
+    `Bot.Profile` is the scope's profile. The roles that read the class read the profile: SkillTableAttack takes the
+    provider (its table is her class's profile's; a class with none, an empty table, attacks as before),
+    `GearEvaluator.FromProfiles` weighs the profile's plan and attack table, CharacterBuild is the runtime of a
+    `BuildPlan` (`From(plan)`; `ByClass` built from the built-in profiles for the golden test) and `SpendPoints` spends by
+    the game scope's profile. `ValidateScopes` and `ValidateOnBuild` were on since stage 14 and now guard the scoped
+    character and profile. Departures, and why: the records hold today's tables in today's shapes (an attack list
+    strongest first, stat targets and skill steps with a Strength ramp, a respec by an over-spent stat), not the
+    section's kolbot slots and phases, which come with the first profile that needs them (stages 43-50), so no field is
+    a table nobody reads; `Survival`, `Immunity` and `GearWeights` are left out for the same reason (and SurvivalOptions is
+    L3, which a cross-cutting record may not name); a class without a profile gets `Profiles.Generic(class)`, which gives
+    today's answers for that class (no attack table, no plan, KindFor's mercenary, the caster predicate's belt and flag),
+    not the section's GenericProfile (melee at range 3, stats to Strength then Vitality), which would change how those
+    classes play and comes in its own `behaviour:` commit with the first such class; the roles are not resolved from the
+    scope yet: the bot (a process singleton until its parts are resolved from the container) builds them, and they ask
+    the provider by her class, which gives the scope's profile, while the scope's `CharacterContext` holds it for the
+    build and for what moves next; the other readers of the class (the bind list, the Teleport reserve, the belt, the
+    caster predicates, KindFor, the respec gate, HazardService's own fire) stay where they are until stages 41 and 42,
+    which have the profile to read now. Tests: `SorceressProfileTests` (the old tables written out and held equal to the
+    profile: the attack table, the plan and CharacterBuild.ByClass, the Strength goal at every level and difficulty, the
+    respec rule at every Energy, the style; for every class the mercenary, belt, caster flag and reserve, no table and no
+    plan without a build, the gear's weights from the profile equal to the old ones; the provider's replacement; the game
+    scope's character, one scope per game, the context set once, the profile not resolved outside a scope, a singleton
+    capturing it refused); the golden `ClassCombat` and `CharacterBuild` decisions unchanged; SkillTraitsTests read the
+    profile's table. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` Act 1 run, unchanged against the baseline: the log's "Playing <name> as a Fire
+    Sorceress on Normal." at the start and again after each new game (one scope per game, the old one gone); the attack
+    choices as before (Fire Ball at packs, Fire Bolt at weak ones, Meteor at a pack standing still, screenshots mid-fight);
+    a level-up's stat and skill points spent as before (Strength towards the ramp, the rest Vitality; the skill plan's
+    next step); the gear swaps and "Carried, not sold" lines as before; no new Idle or Slow lines.
 
 41. **Class checks out of combat and movement.** `Class == Sorceress` at Bot.cs:2284 and 4060, `OwnFire` and the
     Teleport reserve (2958) move to the profile; the Teleport branches become `IMovement.Can(Blink)` and
