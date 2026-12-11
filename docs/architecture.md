@@ -3356,6 +3356,61 @@ flowchart TB
     (no ammunition or swap lines).
 
 48. **Druid** (`WindDruid`): the Firestorm and Fissure phases. *Verify:* to Blood Raven, with its trail.
+    Done: `Profiles.WindDruid`, the Druid's built-in build (`Profiles.Builtin`), `[Preview]` ("Playing <name> as a Wind
+    Druid (a new build, not yet proven in a live run) on Normal."; Maxroll's Druid leveling guide, as research.json has it).
+    `Ranged` with the staff a fallback, in three phases: the base table Firestorm, Molten Boulder at a cast range of 8; from
+    her first point in Fissure (12) Fissure, Firestorm, Molten Boulder at 12; from the respec (Tornado) Tornado at 12.
+    `SkillTableAttack`'s tables gained hers from skills.txt and missiles.txt (`SkillTraitsTests` hold them): Firestorm,
+    Molten Boulder and Fissure fire, passing over and hitting an area (so in a pack the phase's first area skill is cast,
+    for a weak monster the cheapest, Firestorm); Tornado physical (`Physical`) and passing over. Cyclone Armor is her buff
+    (`ProfileBuffs`, from her first point, after the respec). Hurricane is the profile's new `FightBuffs`: `FightBuffs`
+    (new, `Combat`), an `IAttackTactics` first in the attack's `AttackTacticsChain` (before the Meteor and the corpse; it
+    does nothing for a build without one), casts it on herself before an attack when its state is missing ("Hurricane cast
+    as the fight is on.", "putting on Hurricane" on the panel), never on the way, and does not wait for its state (a wait
+    in a fight is a stand): a cast is not tried again for 2 s. The bind list adds the fight buffs (none for the builds
+    before). The plan: Strength as the gear asks, 25 with the points of 12 and 13, 43 from 22, 47 from 26, the rest
+    Vitality; Firestorm 5 (with the Den of Evil's point), Molten Boulder 2 at 6 and 7, Firestorm 9 by 11, Fissure a point
+    a level from 12 to 15 at 26, Firestorm 14, Fissure 19, Firestorm 20 by 37, Volcano 1. The respec is
+    `RespecTrigger(Den of Evil) { AtLevel = 38, OnlyOn = Nightmare }`; `AfterRespec` spends the 42 points: Tornado 15 and
+    Hurricane 9 (their most at 38; Arctic Blast, Cyclone Armor and Twister on the way), Cyclone Armor 14, the rest Twister
+    (3), then Tornado, Hurricane, Cyclone Armor and Twister maxed; Strength 47, then the Sorceress's ramps from 50, the
+    rest Vitality. Immunity `Mercenary: true` (a fire immune before the respec, a physical one after it: the guide's
+    "skip"). The Act 2 Might mercenary (today's for a Druid), belt 2/2 and `UsesMana`, life 3 and mana 2 a point as today,
+    no Teleport reserve; `OwnGroundFire` is Molten Boulder's `moltenboulderfirepath` (missiles.txt's only stationary fire
+    of hers), which she no longer steps out of.
+    Departures, and why: the attack table is the list shape by phase (the table takes the strongest with 4 points, or as
+    many as the best has), so Molten Boulder (2 points) is cast only when Firestorm is not usable; its physical half is
+    not counted (skills.txt's EType is fire), so it is no answer to a fire immune, which is the mercenary's as the guide's
+    "skip"; Volcano's point at 38 is in the plan but not cast (the reset comes at once); the quests' points Fissure cannot
+    take yet wait and go to Firestorm at 26 (12 there, as the guide's), not at once (`CharacterBuild` does not skip a
+    capped step, as for the Javazon); the cast ranges are from missiles.txt, unproven live: Firestorm's waves fly 40 frames
+    at 8 against a Fire Ball's 50 at 20 (a third of it, so 8 where the Sorceress casts from 20), Fissure is cast at a spot
+    with its cracks round it, Tornado flies 75 frames at 8 (both 12); Hurricane is a fight buff, not one of `ProfileBuffs`
+    (it lasts seconds and costs much mana: kept up on the way it would be cast where there is nothing to hurt); the reset's
+    42 points leave none unspent (the guide's own numbers leave "5 unspent" that do not add up): the rest goes into Twister,
+    a synergy of Tornado and Hurricane and the guide's next skill to max; the optional Grizzly is left out (a summon as a
+    decoy is no role yet); no Leaf staff at 19 nor the guide's Pike from Halbu for the mercenary (no role buys a runeword's
+    base for a level or a mercenary's weapon). Tests: `WindDruidProfileTests` (the profile and its preview mark; the three
+    phases, their cast ranges and the provider's; the ranged tactics on in each; the bind list, no fight buff for the
+    builds before; belt, mana, mercenary, immunity and the old gear numbers; her ground fire made by Molten Boulder and her
+    skills' traits; Cyclone Armor due after its point, Hurricane not on the way; Hurricane due in a fight and when not;
+    cast once, not again for 2 s, again once worn off; the bot's chain with the fight buffs first; the respec at 38 in
+    Nightmare only and the plan after it; the gear weighed by Tornado, no weapon wanted; her points level by level from 2
+    to 40 with the game's skill table, none left standing at 26, 37 and the reset at 38; her stats); the tests that held
+    the Druid as a class without a build (`SorceressProfileTests`, `FightEngineTests`, `TownServicesTests`) hold the
+    Assassin. Built and unit-tested only, as this run asked. (The golden `Teleport_decisions` fails since stage 28, not
+    from this stage; the architecture tests need the repository's folder, so run them from the tests' own output.)
+    Deferred live check: a fresh Druid with `--trail` from level 1 to Blood Raven: "Playing <name> as a Wind Druid (a new
+    build, not yet proven in a live run) on Normal."; her points as the plan (Firestorm from 2, 5 by the Den of Evil,
+    Molten Boulder at 6 and 7, Strength at 12 and 13); Firestorm kills in the Blood Moor and the Den of Evil cast from
+    close (screenshots mid-fight: the waves reaching the target; if they fall short, the cast range of 8 is too long:
+    measure it), no "walking into reach" or line-of-sight loops; she does not step out of her own Molten Boulder trail (no
+    "Standing in fire" on `moltenboulderfirepath`); mana drunk from the 2/2 belt; Blood Raven killed; no new Idle or Slow
+    lines. Later, past the deferred run's reach: Fissure from 12 (the cracks round the target in the screenshots, cast from
+    about 12); a fire immune "left to the mercenary"; at 38 in Nightmare "Respec at Akara" once, then Tornado kills,
+    "Cyclone Armor put on (on arrival)" and its icon, "Hurricane cast as the fight is on." at the start of fights (the
+    storm round her in the screenshots, not cast between fights), no Hurricane recast every attack. The other builds' runs
+    unchanged (no Hurricane lines).
 
 49. **Assassin** (`Trapsin`): Burst of Speed, trap placement from level 12. *Verify:* to Blood Raven, with its trail.
 
