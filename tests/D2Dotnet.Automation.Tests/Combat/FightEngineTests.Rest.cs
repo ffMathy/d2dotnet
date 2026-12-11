@@ -331,9 +331,39 @@ public sealed partial class FightEngineTests
         Assert.Equal([SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor], SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Take(3));
         // (Stage 46: the Barbarian has his War Cry Barbarian's table; a class still without a build has none.)
         Assert.Equal([SkillId.WarCry, SkillId.Bash], SkillTableAttack.AttackSkillsOf(CharacterClass.Barbarian));
-        // (Stage 48: the Druid has his Wind Druid's; the Assassin none yet.)
+        // (Stage 48: the Druid has his Wind Druid's; stage 49: the Assassin her Trap Assassin's; the Warlock none yet.)
         Assert.Equal([SkillId.Firestorm, SkillId.MoltenBoulder], SkillTableAttack.AttackSkillsOf(CharacterClass.Druid));
-        Assert.Empty(SkillTableAttack.AttackSkillsOf(CharacterClass.Assassin));
+        Assert.Equal([SkillId.FireBlast], SkillTableAttack.AttackSkillsOf(CharacterClass.Assassin));
+        Assert.Empty(SkillTableAttack.AttackSkillsOf(CharacterClass.Warlock));
+    }
+
+    // (Stage 49: the trap Assassin.)
+    [GoldenFact]
+    public void A_trap_is_never_cast_in_a_burst_fire_blast_is_thrown_beside_it_and_the_traps_judge_what_she_hurts()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Fight.OnlyHers = true;
+        f.Legacy.Her = f.Legacy.Her with
+        {
+            Class = CharacterClass.Assassin,
+            Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.WakeOfFire] = new(8, 0, 0), [SkillId.FireBlast] = new(5, 0, 0) }.ToFrozenDictionary(),
+        };
+        var (attack, _) = AttackOf(f);
+        var foe = Foe(1, new Point(110, 100), type: MonsterType.Champion);
+        // Wake of Fire has the most points, but a trap is LayTraps' to lay: Fire Blast is thrown.
+        Assert.Equal(SkillId.FireBlast, attack.Choose(f.Legacy.Her, foe));
+        Assert.Equal(StatId.FireResist, attack.ResistanceAgainst(f.Legacy.Her));
+        // A fire immune: neither hurts it.
+        var fireImmune = foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.FireResist, 100)]) };
+        Assert.False(attack.CanHurt(f.Legacy.Her, fireImmune));
+        // After the respec, only sentries: nothing to throw (her claws), and they judge what she hurts.
+        f.Legacy.Her = f.Legacy.Her with
+        {
+            Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LightningSentry] = new(15, 0, 0), [SkillId.ChargedBoltSentry] = new(9, 0, 0) }.ToFrozenDictionary(),
+        };
+        Assert.Null(attack.Choose(f.Legacy.Her, foe));
+        Assert.True(attack.CanHurt(f.Legacy.Her, fireImmune));
+        Assert.False(attack.CanHurt(f.Legacy.Her, foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.LightningResist, 100)]) }));
     }
 
     [Fact]

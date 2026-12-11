@@ -309,6 +309,9 @@ public sealed class NewRolesTests
         Assert.Equal("Frozen Armor", SkillWords.Of(SkillId.FrozenArmor));
         Assert.Equal("Lightning Sentry", SkillWords.Of(SkillId.LightningSentry));
         Assert.Equal("Teleport", SkillWords.Of(SkillId.Teleport));
+        // (Stage 49: as the game writes them.)
+        Assert.Equal("Burst of Speed", SkillWords.Of(SkillId.BurstOfSpeed));
+        Assert.Equal("Wake of Fire", SkillWords.Of(SkillId.WakeOfFire));
     }
 
     // ---- Helpers ----

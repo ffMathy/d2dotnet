@@ -25,8 +25,7 @@ public sealed class TownServicesTests
     [InlineData(CharacterClass.Necromancer, "Healing Healing Mana Mana")]
     [InlineData(CharacterClass.Warlock, "Healing Healing Mana Mana")]
     // (Stage 44: the Paladin's Hammerdin lives on mana, HammerdinProfileTests; stage 48: the Druid's Wind Druid too,
-    // WindDruidProfileTests; the Assassin has no build of his own yet.)
-    [InlineData(CharacterClass.Assassin, "Healing Healing Healing Mana")]
+    // WindDruidProfileTests; stage 49: the Assassin's Trap Assassin too, TrapsinProfileTests.)
     [InlineData(CharacterClass.Barbarian, "Healing Healing Healing Mana")]
     public void The_belt_gives_a_caster_two_mana_columns_and_the_others_one(CharacterClass characterClass, string layout)
     {
