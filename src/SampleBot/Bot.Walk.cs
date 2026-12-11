@@ -62,6 +62,12 @@ internal sealed partial class Bot
         // were never set; the violet hops went out 3 s after the last, at each fight or pick-up on the way.)
         var outer = WalkingTo;
         var outerName = _walkingToName;
+        // A hit noted on an earlier walk is not this one's to answer: set while teleporting (that walk never fights) or
+        // on the last step before a walk ended, it stayed, and the next game's first walk in town "fought back" at full
+        // life (run2254: hit in the Pit at 02:41:19, left the game, "Hit while walking (life 100%)" in the Rogue
+        // Encampment at 02:42:38). A walk inside a walk (a pick-up on the way) keeps the outer walk's.
+        if (outer is null)
+            _hitWhileWalking = false;
         WalkingTo = target;
         _walkingToName = what ?? Describe(target);
         try
