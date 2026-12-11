@@ -1445,7 +1445,13 @@ flowchart TB
    but the instance and static constructors, whose instructions are the same multiset in another order (the field
    initializers run in file order now). No initializer reads another field across files (instance initializers
    cannot; the one static that reads another, `HitAndRun` from `BossLairs`, is in the same file, after it). Build
-   with no warning, the filtered tests green, and a live run on the split build (Khalim's Will at Travincal).
+   with no warning, the filtered tests green, and a live run on the split build (run2076: Khalim's Will at Travincal,
+   a Council member killed, out at 49% by the Council rule, then gold farming in the Pit). *Problem the live check
+   showed,* fixed at its root in its own `behaviour:` commit: on the way from the Black Marsh into the Tamoe Highland
+   she opened a chest just back over the seam (an object of the Black Marsh, which the game shows from the Highland),
+   crossed back, and the way to the Pit's entrance was then looked for in the Black Marsh ("Could not find the entrance
+   to PitLevel1", a town portal and the waypoint, three times in run2076 and in the runs before it); chests and shrines
+   on the way are now only those of the level she stands in (run2107: Tamoe Highland to Pit Level 1 in 4 s).
 
 6. **Latent bugs, one commit each.** (a) The braces at Bot.cs:94-97 (`Items.Difficulty`/`IsRunewordBase` run on
    every `Act` get); (b) the braces at Bot.cs:2569-2571 (`MoveTo(escape[^1])` after a successful teleport);

@@ -311,8 +311,14 @@ internal sealed partial class Bot
 
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
         var hasKey = KeysCarried() > 0;
+        // Only in the level she stands in: the game shows the objects of the level beyond a seam too, and a chest just
+        // over it (the Black Marsh's, a step into the Tamoe Highland) drew her back across, after which the way on to
+        // the next warp was looked for in the level she had left ("Could not find the entrance to PitLevel1", a town
+        // portal and the waypoint, three times over in one run).
+        var level = Act[player.Area];
+        bool InLevel(Point p) => level.ToLocal(p) is var local && level.Collision?.IsCovered(local.X, local.Y) != false;
         var target = reader.ReadObjects()
-            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id)
+            .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
                         && (o.Shrine is { } shrine
                             ? Distance(player.Position, o.Position) <= ShrineReach && Helps(shrine)
                             : chests && (o.IsChest || o.IsSuperChest) && Distance(player.Position, o.Position) <= ObjectReach
