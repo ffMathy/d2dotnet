@@ -10,15 +10,15 @@ internal sealed partial class Bot
     /// <summary>
     /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the
     /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
-    /// did not move.
+    /// did not move. Fleeing, the mana kept for the fight is spent on it too (see <see cref="CanCast"/>).
     /// </summary>
-    public bool TeleportTo(Point point, bool quick = false, bool raw = false)
+    public bool TeleportTo(Point point, bool quick = false, bool raw = false, bool fleeing = false)
     {
         var player = Player();
         // No skill works in a town: in Kurast Docks two casts that could not move her cost 10 s.
         if (player.Area.IsTown())
             return false;
-        if (!CanCast(player, SkillId.Teleport))
+        if (!CanCast(player, SkillId.Teleport, fleeing))
         {
             Log($"No Teleport: not the mana for it ({player.GetStat(StatId.Mana)}).");
             return false;

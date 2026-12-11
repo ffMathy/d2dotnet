@@ -148,7 +148,7 @@ internal sealed partial class Bot
         Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
         Step = "out of the fire";
         // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
-        if (!(CanCast(player, SkillId.Teleport) && TeleportTo(way[^1], quick: true)))
+        if (!(CanCast(player, SkillId.Teleport, fleeing: true) && TeleportTo(way[^1], quick: true, fleeing: true)))
             MoveTo(way[^1]);
         return true;
     }
@@ -186,7 +186,7 @@ internal sealed partial class Bot
         _lastLightningDodge = DateTime.UtcNow;
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {Distance(bolts[0].Position, player.Position):F0} off): out of its way to {way[^1]}.");
         Step = "out of the lightning";
-        if (!(CanCast(player, SkillId.Teleport) && TeleportTo(way[^1], quick: true)))
+        if (!(CanCast(player, SkillId.Teleport, fleeing: true) && TeleportTo(way[^1], quick: true, fleeing: true)))
             MoveTo(way[^1]);
         return true;
     }
@@ -336,7 +336,7 @@ internal sealed partial class Bot
                         continue;
                     }
 
-                    if (curseHops < 8 && CanCast(player, SkillId.Teleport)
+                    if (curseHops < 8 && CanCast(player, SkillId.Teleport, fleeing: true)
                         && Enemies(player.Position, 40).ToList() is var curseRing
                         && grid.FindPathTo(player.Position, p => curseRing.All(m => Distance(p, m.Position) >= 16) && !InFire(p, GroundFire()), maxLength: 35) is { Count: > 1 } safe)
                     {
@@ -344,7 +344,7 @@ internal sealed partial class Bot
                         Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
                         Step = $"teleporting away from {string.Join(", ", curses)}";
                         // (A hop reaches about 18 steps: the path's 30th step left her where she stood, half the time.)
-                        TeleportTo(safe[Math.Min(safe.Count - 1, 18)], quick: true);
+                        TeleportTo(safe[Math.Min(safe.Count - 1, 18)], quick: true, fleeing: true);
                         (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
                         continue;
                     }
@@ -383,7 +383,7 @@ internal sealed partial class Bot
                 var far = grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 16)
                         && Distance(p, player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
                 var to = far is { Count: > 1 } ? far[^1] : escape[^1];
-                var teleported = TeleportTo(to);
+                var teleported = TeleportTo(to, fleeing: true);
                 Log($"{bosses[0].Class} at {Distance(player.Position, bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {Distance(to, bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
                 if (!teleported)
                 {
@@ -412,7 +412,7 @@ internal sealed partial class Bot
                 Step = $"fighting {name} {id.Value} (out of his lightning)";
                 if (beamDodges == 1)
                     Proof("out of Diablo's lightning");
-                TeleportTo(aside[^1], quick: true);
+                TeleportTo(aside[^1], quick: true, fleeing: true);
                 continue;
             }
 
@@ -769,15 +769,18 @@ internal sealed partial class Bot
     /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
     /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast. Teleport also
     /// leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met Diablo at 2%.
+    /// Not when <paramref name="fleeing"/>: the hop out of a danger (fire, lightning, a curse, a boss beside her) comes
+    /// before the casts the reserve keeps the mana for (run2254: "No Teleport: not the mana for it (42)" three times
+    /// beside a Council member, she walked away from it instead, and died).
     /// </summary>
-    public bool CanCast(MainPlayer player, SkillId skill)
+    public bool CanCast(MainPlayer player, SkillId skill, bool fleeing = false)
     {
         if (skill is SkillId.AttackSkill or SkillId.None)
             return true;
         if (!player.Skills.TryGetValue(skill, out var points))
             return false;
         var mana = player.GetStat(StatId.Mana) ?? 0;
-        var reserve = skill == SkillId.Teleport ? ManaCostOf(player, SkillId.FireBall) + ManaCostOf(player, SkillId.Meteor) : 0;
+        var reserve = skill == SkillId.Teleport && !fleeing ? ManaCostOf(player, SkillId.FireBall) + ManaCostOf(player, SkillId.Meteor) : 0;
         return data.Skills.Find(skill) is not { } info || mana >= info.ManaCost(Math.Max(1, (int)points.Level)) + reserve;
     }
 
