@@ -1148,8 +1148,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     {
         var lowest = LowestDurability();
         var broken = Equipped().Any(i => i.IsBroken);
-        if (lowest >= 0.5 || bot.Reader.ReadInventory().Gold + bot.Reader.ReadInventory().StashGold.Sum() < 100
-            || (DateTime.UtcNow < _noRepairUntil && !broken))
+        var gold = bot.Reader.ReadInventory().Gold + bot.Reader.ReadInventory().StashGold.Sum();
+        // (Not again with no more gold than when the smith last did not: the second try of a visit failed the same way.)
+        if (lowest >= 0.5 || gold < 100 || (DateTime.UtcNow < _noRepairUntil && !broken) || gold <= RepairFailedWithGold)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve)

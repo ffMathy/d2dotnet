@@ -60,6 +60,9 @@ internal sealed class GoldFarmQuest : IQuest
     // Farming until StopAt once started below StartBelow.
     private static bool _farming;
 
+    /// <summary>True while gold is being farmed (until the target is reached).</summary>
+    public static bool Farming => _farming;
+
     public QuestId Id => QuestId.Act1DenOfEvil;
 
     public string Title => $"Gold farming (to {_target:N0})";

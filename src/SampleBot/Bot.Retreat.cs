@@ -67,9 +67,12 @@ internal sealed partial class Bot
         throw new NeedTown($"Her {broken.Class} is broken: to town to repair it.");
     }
 
-    // No more gold than when the smith last did not repair: a trip for repairs would fail the same way.
+    // No more gold than when the smith last did not repair: a trip for repairs would fail the same way. Nor while gold
+    // farming once he has not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold
+    // more, 1,814 against 2,030, and out of the Pit for it at once).
     private bool RepairsAffordable() =>
-        reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownChores.RepairFailedWithGold;
+        reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownChores.RepairFailedWithGold
+        && !(GoldFarmQuest.Farming && TownChores.RepairFailedWithGold >= 0);
 
     private void FleeWithoutPotions(MainPlayer player)
     {
