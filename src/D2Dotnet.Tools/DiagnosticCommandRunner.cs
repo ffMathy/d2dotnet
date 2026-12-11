@@ -31,13 +31,7 @@ public sealed class DiagnosticCommandRunner
     public (IDiagnosticCommand Command, int Words)? Find(IReadOnlyList<string> words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        return _commands
-            .Select(c => (Command: c, Words: c.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
-            .Where(c => c.Words.Length <= words.Count
-                        && c.Words.Select((w, i) => string.Equals(w, words[i], StringComparison.OrdinalIgnoreCase)).All(same => same))
-            .OrderByDescending(c => c.Words.Length)
-            .Select(c => ((IDiagnosticCommand, int)?)(c.Command, c.Words.Length))
-            .FirstOrDefault();
+        return CommandNames.Find(_commands, c => c.Name, words);
     }
 
     /// <summary>

@@ -3617,10 +3617,12 @@ D2Dotnet.Automation.AgentState.Quest(D2Dotnet.QuestId quest) -> D2Dotnet.Game.Qu
 D2Dotnet.Automation.AgentState.Town.get -> D2Dotnet.AreaId
 D2Dotnet.Automation.AgentTown
 D2Dotnet.Automation.AgentTown.PortalHomeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentTown.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.AgentTown.VisitAsync(D2Dotnet.Automation.Activities.TownVisitProfile! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.AgentTravel
 D2Dotnet.Automation.AgentTravel.ToAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.AgentTravel.WalkToAsync(D2Dotnet.MonsterId who, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.AgentTravel.WalkUpToAsync(D2Dotnet.Point target, int arriveWithin = 3, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.GameAgent
 D2Dotnet.Automation.GameAgent.Acts.get -> D2Dotnet.Automation.AgentActs!
 D2Dotnet.Automation.GameAgent.Catalog.get -> D2Dotnet.Automation.Quests.QuestCatalog!
@@ -3647,6 +3649,7 @@ D2Dotnet.Automation.Goals.PlacedActivity.Equals(D2Dotnet.Automation.Goals.Placed
 D2Dotnet.Automation.Goals.PlacedActivity.PlacedActivity(D2Dotnet.Automation.Activities.IActivity! Activity, System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>? After = null) -> void
 D2Dotnet.Automation.Items.RunewordCrafter.MakeAsync(D2Dotnet.Automation.Items.RunewordPlan! plan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Migration.ILegacyAgent
+D2Dotnet.Automation.Migration.ILegacyAgent.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyAgent.TownPortalHomeAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Migration.ILegacyAgent.VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Quests.QuestCatalog

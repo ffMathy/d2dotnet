@@ -4,7 +4,8 @@
 /// the game's folder as the first word that is no flag); <see cref="Arguments"/> turns them into configuration, as
 /// <c>AddCommandLine</c> alone would take the word after a flag for its value (<c>--plan --trail</c> set Plan to
 /// "--trail"). The run's two environment variables (D2_RUN, D2_HANG) come in through <see cref="FromEnvironment"/>; the
-/// probes' D2_* variables stay read where they are until the tools of stages 66 and 67 take them.
+/// probes' D2_* variables are the d2dotnet tool's commands (stages 66 and 67), and --walls and --ui-flags its
+/// <c>re walls</c> and <c>re ui-flags</c>.
 /// </summary>
 internal sealed class BotOptions
 {
@@ -41,9 +42,6 @@ internal sealed class BotOptions
     /// <summary><c>--town</c>: goes to town and does the town chores.</summary>
     public bool Town { get; set; }
 
-    /// <summary><c>--walls</c>: prints the collision flags around the player.</summary>
-    public bool Walls { get; set; }
-
     /// <summary><c>--trail</c>: a screenshot every <see cref="TrailSeconds"/> and at each key moment.</summary>
     public bool Trail { get; set; }
 
@@ -56,10 +54,10 @@ internal sealed class BotOptions
     /// <summary><c>--record</c>: writes down what the bot reads of the game and the input it sends.</summary>
     public bool Record { get; set; }
 
-    /// <summary><c>--ui-flags</c>: prints the panel flags' non-zero bytes.</summary>
-    public bool UiFlags { get; set; }
-
-    /// <summary>D2_RUN: a script over the library's GameAgent ("act 2", "quest Den of Evil"...), or null.</summary>
+    /// <summary>
+    /// D2_RUN: a script over the library's GameAgent ("act 2", "quest Den of Evil"...) or a command that plays the game
+    /// (stage 67: "run goto ...", "re move ...", as <c>d2dotnet run</c> and <c>re</c> set it), or null.
+    /// </summary>
     public string? Run { get; set; }
 
     /// <summary>D2_HANG: seconds the bot stands sending and logging nothing before it plays, or null.</summary>
@@ -76,11 +74,9 @@ internal sealed class BotOptions
         ["--test-character-selection"] = nameof(TestCharacterSelection),
         ["--screenshot"] = nameof(Screenshot),
         ["--town"] = nameof(Town),
-        ["--walls"] = nameof(Walls),
         ["--trail"] = nameof(Trail),
         ["--quest-log"] = nameof(QuestLog),
         ["--record"] = nameof(Record),
-        ["--ui-flags"] = nameof(UiFlags),
     };
 
     private const string InstallSwitch = "--install";

@@ -3,7 +3,12 @@
 //   d2dotnet data ...   the game's files and tables (the install alone)
 //   d2dotnet map ...    the generated maps of a seed (the install alone)
 //   d2dotnet probe ...  read-only looks at the running game: no hook, no input, so beside a playing bot
-// A command that sends input takes the SampleBot's single-instance lock (none does yet: stage 67's `run` and `re`).
+//   d2dotnet re ...     the raw reverse-engineering probes (stage 67): those that only read run here, beside a playing bot;
+//                       those that send input are the SampleBot's, started as `run` is
+//   d2dotnet run ...    plays the game (goto, visit, home, chores, orifice, act, quest...): the SampleBot started with the
+//                       command as its D2_RUN (--bot <SampleBot.exe> says where it is), which sends the input under its
+//                       own single-instance lock
+// A command that sends input itself takes the SampleBot's single-instance lock (none does: the SampleBot sends it).
 // Ctrl+C stops the command.
 using System.Runtime.Versioning;
 using D2Dotnet.Tools;

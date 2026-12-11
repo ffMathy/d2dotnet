@@ -39,11 +39,9 @@ public sealed class GenericHostTests
     [InlineData("--test-character-selection", nameof(BotOptions.TestCharacterSelection))]
     [InlineData("--screenshot", nameof(BotOptions.Screenshot))]
     [InlineData("--town", nameof(BotOptions.Town))]
-    [InlineData("--walls", nameof(BotOptions.Walls))]
     [InlineData("--trail", nameof(BotOptions.Trail))]
     [InlineData("--quest-log", nameof(BotOptions.QuestLog))]
     [InlineData("--record", nameof(BotOptions.Record))]
-    [InlineData("--ui-flags", nameof(BotOptions.UiFlags))]
     public void Each_old_flag_sets_its_option_alone(string flag, string option)
     {
         var options = Bind([flag]);

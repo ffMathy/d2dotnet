@@ -144,6 +144,32 @@ public sealed class LiveGame : IDisposable
     public RunewordPlanner Runewords => _runewords ??=
         new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), new ReadOnlyTownServices(this), TimeProvider.System);
 
+    /// <summary>
+    /// A picture of the game's window saved for <paramref name="moment"/> in the bot's screenshots folder (where the
+    /// SampleBot's <c>Bot.Screenshot</c> saved its own, without the overlay drawn over it), its path said on
+    /// <paramref name="output"/>; null when none could be taken. Read only: capturing the window sends the game nothing.
+    /// </summary>
+    // (Stage 67: `d2dotnet re walls`, whose picture the SampleBot's --walls took through the bot.)
+    public string? Screenshot(string moment, TextWriter output)
+    {
+        ArgumentNullException.ThrowIfNull(moment);
+        ArgumentNullException.ThrowIfNull(output);
+        var name = string.Concat(moment.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
+        var path = System.IO.Path.Combine(Folder.Path, "screenshots", $"{DateTime.Now:yyyyMMdd-HHmmss}-{name}.jpg");
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+            D2Dotnet.Screen.GameScreen.Capture(Process.ProcessId).SaveJpeg(path, quality: 80);
+            output.WriteLine($"Screenshot: {path}");
+            return path;
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            _notes.WriteLine($"No screenshot saved at {path}: {e.Message}");
+            return null;
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose() => Process.Dispose();
 }

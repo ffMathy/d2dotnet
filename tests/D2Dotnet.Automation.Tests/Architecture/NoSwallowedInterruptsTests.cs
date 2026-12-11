@@ -44,7 +44,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
     private static readonly (string File, string Caught, int Count)[] KnownByName =
     [
         ("SampleBot/GoalHost.Run.cs", "BotStopped", 2),        // no game from the character selection; the run's stop, its exit code
-        ("SampleBot/GoalHost.Run.cs", "NeedTown", 1),          // a probe's errand on the way to the true tomb, ignored
+        ("SampleBot/HostedCommands.cs", "NeedTown", 1),        // `run orifice`'s errand on the way to the true tomb, ignored (stage 67)
         ("SampleBot/GoalHost.Run.cs", "LowLife", 1),           // the run's flight, its exit code
         ("SampleBot/Shop.cs", "Died", 1),                 // a death on the way to the shop probe
         ("D2Dotnet.Automation/Activities/LevellingActivity.cs", "TooDangerousException", 1), // the levelling: out by portal, the area done for this game (moved at stage 52)

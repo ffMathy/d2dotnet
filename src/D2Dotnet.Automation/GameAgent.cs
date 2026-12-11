@@ -179,6 +179,17 @@ public sealed class AgentTravel
             ?? throw new InvalidOperationException($"{who} is neither in sight nor placed in {_bot.Player().Area}.");
         await _bot.WalkToAsync(at, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Up to <paramref name="target"/> in the level she is in, within <paramref name="arriveWithin"/>, fighting what is in
+    /// the way.
+    /// </summary>
+    // (Stage 67: `d2dotnet run goto`'s walk, the bot's walk with the fight on the way, as D2_GOTO's.)
+    public async Task WalkUpToAsync(Point target, int arriveWithin = 3, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _bot.WalkToAsync(target, arriveWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
 }
 
 /// <summary>The town's people.</summary>
@@ -270,6 +281,15 @@ public sealed class AgentTown
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Legacy.TownPortalHomeAsync("asked by a script", cancellationToken);
+    }
+
+    /// <summary>To town by her retreat (a town portal, or the way back) and healed there, for <paramref name="reason"/>.</summary>
+    // (Stage 67: `d2dotnet run home` and the way back from `run visit`, the bot's own retreat, as D2_HOME's.)
+    public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Legacy.RetreatAsync(reason, cancellationToken);
     }
 
     private ILegacyAgent Legacy => _legacy ?? throw new InvalidOperationException("This agent was made without the town visit.");

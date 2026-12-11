@@ -96,6 +96,33 @@ public sealed class GameAgentTests
     }
 
     [Fact]
+    public async Task Travel_WalkUpToAsync_a_point_walks_up_to_it_within_the_distance_asked()
+    {
+        // (Stage 67: `d2dotnet run goto`'s walk, within 3 unless told.)
+        var rig = new Rig(AreaId.ColdPlains);
+
+        await rig.Agent.Travel.WalkUpToAsync(new Point(5000, 6000));
+        await rig.Agent.Travel.WalkUpToAsync(new Point(5010, 6010), arriveWithin: 5);
+
+        Assert.Equal(["WalkTo (5000, 6000) within 3", "WalkTo (5010, 6010) within 5"], rig.Bot.Calls);
+    }
+
+    [Fact]
+    public async Task Town_RetreatAsync_goes_through_the_legacy_retreat_with_its_reason()
+    {
+        // (Stage 67: `d2dotnet run home`, the bot's own retreat.)
+        var rig = new Rig(AreaId.BloodMoor);
+        var town = new FakeTown();
+        var agent = new GameAgent(rig.Services, rig.Bot, rig.Catalog, rig.Runner, rig.Context, town);
+
+        await agent.Town.RetreatAsync("A probe.");
+
+        Assert.Equal(["retreat: A probe."], town.Calls);
+        await Assert.ThrowsAsync<ArgumentException>(() => agent.Town.RetreatAsync(" "));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Agent.Town.RetreatAsync("A probe."));
+    }
+
+    [Fact]
     public async Task Session_NewGameAsync_starts_a_game_on_the_difficulty()
     {
         var rig = new Rig(AreaId.RogueEncampment);
@@ -174,7 +201,7 @@ public sealed class GameAgentTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Agent.Runewords.ObtainBestAsync());
     }
 
-    private sealed class FakeTown : ILegacyAgent
+    internal sealed class FakeTown : ILegacyAgent
     {
         public List<string> Calls { get; } = [];
 
@@ -196,10 +223,16 @@ public sealed class GameAgentTests
             Calls.Add($"portal home: {why}");
             return true;
         }
+
+        public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"retreat: {reason}");
+            return Task.CompletedTask;
+        }
     }
 
     // The runner's seam: what it does round each try, logged.
-    private sealed class RunnerLegacy : ILegacyGoalRunner, IRequiredLevelPolicy
+    internal sealed class RunnerLegacy : ILegacyGoalRunner, IRequiredLevelPolicy
     {
         public List<string> Log { get; } = [];
 
@@ -266,7 +299,7 @@ public sealed class GameAgentTests
         }
     }
 
-    private sealed class Rig
+    internal sealed class Rig
     {
         public Rig(AreaId area)
         {

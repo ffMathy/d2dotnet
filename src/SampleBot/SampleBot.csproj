@@ -42,6 +42,9 @@
       <ProjectReference Include="..\D2Dotnet.Automation\D2Dotnet.Automation.csproj" />
       <ProjectReference Include="..\D2Dotnet.Automation.Windows\D2Dotnet.Automation.Windows.csproj" />
       <ProjectReference Include="..\D2Dotnet.Extensions.DependencyInjection\D2Dotnet.Extensions.DependencyInjection.csproj" />
+      <!-- The commands that play the game (stage 67 of docs/architecture.md): `d2dotnet run` and `re` start the SampleBot
+           with one as its D2_RUN, and it runs it in a GameSession round its bot (D2Dotnet.Tools' IGameCommand). -->
+      <ProjectReference Include="..\D2Dotnet.Tools\D2Dotnet.Tools.csproj" />
     </ItemGroup>
 
 </Project>

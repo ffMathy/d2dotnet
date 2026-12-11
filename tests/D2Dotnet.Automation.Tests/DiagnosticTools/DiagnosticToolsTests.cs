@@ -224,7 +224,8 @@ public sealed class DiagnosticToolsTests
     [Fact]
     public void The_commands_have_distinct_names_and_none_of_stage_66_sends_input()
     {
-        var all = DiagnosticCommands.All();
+        // (Stage 67 added the `re` and `run` groups: GameCommandsTests.)
+        var all = DiagnosticCommands.All().Where(c => c.Name.Split(' ')[0] is "data" or "map" or "probe").ToList();
         Assert.Equal(19, all.Count);
         Assert.Equal(all.Count, all.Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(all, c => Assert.False(c.SendsInput));
