@@ -131,14 +131,18 @@ internal sealed class ClassCombat : ICombat
     public void Attack(Bot bot, MainPlayer player, Monster target)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        // (Where a slow start's time goes: the choice, the aim, and the collector's pauses meanwhile.)
+        var pausedBefore = GC.GetTotalPauseDuration();
         var skill = Choose(bot, player, target);
+        var choosing = watch.ElapsedMilliseconds;
         // At the height that puts this kind of monster under the cursor, so the cast goes at it; with the input hook in,
         // the cast goes at the target held as the hovered unit (below) wherever the cursor is, and the height is not
         // looked for on the screen (four hover probes for each new kind of monster: a second standing before the
         // first cast at a Devilkin, a Dark Stalker, a Ghost).
         var height = bot.Hover is null ? bot.AimHeightFor(target) : bot.Window.AimHeight;
         if (watch.ElapsedMilliseconds > 150)
-            Bot.Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class}.");
+            Bot.Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
+                    + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses).");
         if (!MeteorOnHerself(bot, player))
             MeteorAtMercenary(bot, player);
         bot.Aim(player.Position, target.Position, height);
