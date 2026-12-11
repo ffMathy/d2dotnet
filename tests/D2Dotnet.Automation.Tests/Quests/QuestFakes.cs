@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Session;
@@ -7,7 +9,8 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Tests.Quests;
 
-// (Stage 54: out of QuestShapesTests, for the act quests' tests too.)
+// (Stage 54: out of QuestShapesTests, for the act quests' tests too. Stage 55: the act quests' fake and the wearable
+// evaluator out of Act1QuestsTests, for Act 2's, with what Act 2 borrows besides.)
 
 internal sealed class ListLogger : ILogger
 {
@@ -232,4 +235,232 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
     }
 
     protected void SetItems(List<Item> items) => Put("Inventory", Game.Snapshot.Inventory with { Items = items });
+}
+
+/// <summary>Every item but potions has a slot and can be worn.</summary>
+internal sealed class Wearable : IItemEvaluator
+{
+    public GearSlot SlotOf(Item item) => GearSlot.Torso;
+
+    public bool CanWear(MainPlayer player, Item item) => true;
+
+    public double? Score(Item item, CharacterClass characterClass) => 1;
+
+    public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => 0;
+
+    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1) => false;
+}
+
+/// <summary>The quest steps' fake with what the moved act quests borrow besides (<see cref="ILegacyActQuests"/>).</summary>
+internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQuests
+{
+    public GameDatabase? Database { get; set; }
+
+    public List<(int ClassId, Point Position)> Npcs { get; } = [];
+
+    public HashSet<ActId> ActsBeen { get; } = [];
+
+    public Dictionary<ActId, AreaId[]> Waypoints { get; } = [];
+
+    public HashSet<AreaId> Have { get; } = [];
+
+    public AreaId? FailWaypoint { get; set; }
+
+    public bool AnvilWorks { get; set; }
+
+    public Action? OnNewGame { get; set; }
+
+    public Action? OnWalkWithoutFighting { get; set; }
+
+    public Action<MonsterId, int>? OnChoose { get; set; }
+
+    public Action<int>? OnKey { get; set; }
+
+    // (Read by the boss quests before they need it, as bot.Data was: null where a test needs none.)
+    public GameDatabase Data => Database!;
+
+    public Difficulty Difficulty => Difficulty.Normal;
+
+    public CharacterProfile Profile => Profiles.FireSorceress;
+
+    public void SetQuest(QuestId quest, QuestStatus status) =>
+        Put("Quests", new Dictionary<QuestId, QuestStatus>(Game.Snapshot.Quests) { [quest] = status });
+
+    public void SetStats(int energy, int statPoints) => Put("MainPlayer", Her with
+    {
+        Stats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.StatPoints, statPoints), new Stat(StatId.Energy, energy)]),
+        BaseStats = new StatList([new Stat(StatId.Level, 30), new Stat(StatId.Energy, energy)]),
+    });
+
+    public void MoveTo(AreaId to) => Put("MainPlayer", Her with { Area = to });
+
+    public void CarryItem(Item item) => SetItems([.. Items, item]);
+
+    public void ReadTheScroll() =>
+        SetItems([.. Items.Select(i => i.Class == ItemId.ScrollOfInifuss ? i with { Class = ItemId.KeyToTheCairnStones } : i)]);
+
+    public OpenMenus ReadMenus() => default;
+
+    public IReadOnlyList<(int ClassId, Point Position)> NpcPresets() => Npcs;
+
+    public void WalkWithoutFighting(Point target, int arriveWithin, Func<bool>? until = null)
+    {
+        Calls.Add($"WalkWithoutFighting ({target.X}, {target.Y}) within {arriveWithin}");
+        OnWalkWithoutFighting?.Invoke();
+    }
+
+    public bool UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until = null)
+    {
+        Calls.Add($"UseObjectUnit {objectClass} {only}");
+        return until?.Invoke() ?? true;
+    }
+
+    public void NewGame()
+    {
+        Calls.Add("NewGame");
+        OnNewGame?.Invoke();
+    }
+
+    public bool HasBeenInAct(ActId act) => ActsBeen.Contains(act);
+
+    public bool WaitThroughCinematic(AreaId area, int seconds)
+    {
+        Calls.Add($"WaitThroughCinematic {area} {seconds}");
+        return ReadPlayer()?.Area == area;
+    }
+
+    public void SkipArrival() => Calls.Add("SkipArrival");
+
+    public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option)
+    {
+        Calls.Add($"ChooseOption {npc} {option} settle {settle}");
+        OnChoose?.Invoke(npc, option);
+        return done();
+    }
+
+    public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option)
+    {
+        Calls.Add($"ChooseOptionByKeys {npc} {option} settle {settle}");
+        // The menu waits: a second on, the confirmation's Enter goes.
+        for (var i = 0; i < 4; i++)
+        {
+            if (done())
+                return true;
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "ChooseOptionByKeys");
+        }
+
+        return done();
+    }
+
+    public void PressKey(int virtualKey)
+    {
+        Calls.Add($"PressKey {virtualKey}");
+        OnKey?.Invoke(virtualKey);
+    }
+
+    public void CloseDialog() => Calls.Add("CloseDialog");
+
+    public void Failure(string message) => Calls.Add($"Failure {message}");
+
+    public void ProofQuestLog(string moment) => Calls.Add($"ProofQuestLog {moment}");
+
+    public IReadOnlyList<AreaId> WaypointsOf(ActId act) => Waypoints.GetValueOrDefault(act, []);
+
+    public bool HasWaypoint(MainPlayer player, AreaId area) => Have.Contains(area);
+
+    public bool ActivateWaypoint(bool force)
+    {
+        Calls.Add("ActivateWaypoint");
+        if (ReadPlayer()?.Area is not { } here || here == FailWaypoint)
+            return false;
+        Have.Add(here);
+        return true;
+    }
+
+    public bool Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits)
+    {
+        Calls.Add($"Anvil {quest} {giver} {what}");
+        if (!AnvilWorks)
+            return false;
+        SetQuest(quest, QuestStatus.RewardGranted);
+        return true;
+    }
+
+    // ---- Act 2 (stage 55) ----
+
+    /// <summary>The act whose map she is in (Act 2 unless set).</summary>
+    public ActId Act { get; set; } = ActId.Act2;
+
+    /// <summary>The levels whose map places an object, and which.</summary>
+    public Dictionary<AreaId, ObjectId> Placed { get; } = [];
+
+    /// <summary>What the orifice's panel takes when its button is pressed (the staff put in, the quest log moved on).</summary>
+    public Action? OnImbueAccept { get; set; }
+
+    public bool ImbueOpen { get; set; }
+
+    public Item? OnCursor { get; private set; }
+
+    /// <summary>Where her town portal takes her back to from town (none when she has no portal).</summary>
+    public AreaId? PortalBackTo { get; set; }
+
+    public ActId CurrentAct => Act;
+
+    public void SetItemsTo(List<Item> items) => SetItems(items);
+
+    public bool LevelPlaces(AreaId area, ObjectId objectClass) => Placed.TryGetValue(area, out var placed) && placed == objectClass;
+
+    public void Fight(UnitId monster, int seconds)
+    {
+        Calls.Add($"Fight {monster} {seconds}");
+        Put("Monsters", ReadMonsters().Where(m => m.Id != monster).ToList());
+    }
+
+    public bool OpenPortalHere()
+    {
+        Calls.Add("OpenPortalHere");
+        return true;
+    }
+
+    public bool ReturnThroughPortal(AreaId area)
+    {
+        Calls.Add($"ReturnThroughPortal {area}");
+        if (PortalBackTo != area)
+            return false;
+        MoveTo(area);
+        return true;
+    }
+
+    public void OpenInventory() => Calls.Add("OpenInventory");
+
+    public void ClosePanels()
+    {
+        Calls.Add("ClosePanels");
+        ImbueOpen = false;
+    }
+
+    public void ClearCursor() => Calls.Add("ClearCursor");
+
+    public bool ImbuePanelOpen() => ImbueOpen;
+
+    public void ImbuePickUp(Item item, string why)
+    {
+        Calls.Add($"ImbuePickUp {item.Class} {why}");
+        OnCursor = item;
+        SetItems(Items.Select(i => i.Id == item.Id ? i with { Location = ItemLocation.Cursor } : i).ToList());
+    }
+
+    public void ImbueDrop(string why)
+    {
+        Calls.Add($"ImbueDrop {why}");
+        // (Into the orifice's slot: no longer hers.)
+        if (OnCursor is { } held)
+            SetItems(Items.Where(i => i.Id != held.Id).ToList());
+    }
+
+    public void ImbueAccept(string why)
+    {
+        Calls.Add($"ImbueAccept {why}");
+        OnImbueAccept?.Invoke();
+    }
 }
