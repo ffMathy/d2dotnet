@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Migration;
 // moved at stage 30, before what it calls on the way: the panel's naming of a spot (Bot.Describe, which reads the act's
 // map), the cursor emptied (Bot.ClearCursor), the rooms passed while exploring (Bot._passed, the LevelExplorer's since stage
 // 31, which the bot forwards to), the teleport's rule for travelling (Bot.TeleportTravel, which reads the retreat) and the travel flag
-// (Bot._travelling, MoveContext's at stage 32), the fight's reads and the fight itself (Bot.Oncoming, IsImmune, GivenUp,
+// (Bot._travelling; since stage 32 the Navigation.Traveler's Travelling, which the bot forwards, MoveContext's later), the fight's reads and the fight itself (Bot.Oncoming, IsImmune, GivenUp,
 // Hopeless, GivesExperience, FightNearby, MonsterToFight and the class's Meteor, stages 34 to 36), the pick-up, the
 // chests and shrines and the belt (Bot.PickUpNearby, UseNearbyObjects and RefillBeltWhenQuiet, stage 33) and the
 // screenshot of a stall. (The doors went at stage 31: the DoorService's.)

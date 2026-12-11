@@ -25,7 +25,7 @@ namespace D2Dotnet.Automation.Town;
 /// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
 /// by, clear of what waits at it.
 /// </summary>
-public sealed partial class TownPortalService
+public sealed partial class TownPortalService : ITownPortalTrips
 {
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -103,6 +103,13 @@ public sealed partial class TownPortalService
         // each time, into Baal's fifth wave waiting at the portal.)
         return !(fromThere >= fromTown || (there != destination && hitAndRunAreas.Contains(there)) || !portalStanding());
     }
+
+    /// <inheritdoc/>
+    // (Counted by D2Dotnet.Game.InventoryExtensions.TownPortalCharges, stage 11; was the SampleBot's Bot.TownPortals.)
+    public int ScrollsCarried() => _reader.ReadInventory().TownPortalCharges();
+
+    /// <inheritdoc/>
+    public void ForgetPortal() => _tracker.Forget();
 
     /// <summary>
     /// From town, goes back through the town portal the character came home by, when its area is the destination or

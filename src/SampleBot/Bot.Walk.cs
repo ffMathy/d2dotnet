@@ -207,15 +207,8 @@ internal sealed partial class Bot
     /// </summary>
     public void GoTo(Point target, int arriveWithin, Func<bool>? until = null)
     {
-        var outer = _travelling;
-        _travelling = true;
-        try
-        {
+        // (Stage 32: the travel flag is the Traveler's.)
+        using (Traveler.AsTraveller())
             WalkTo(GridHere(), target, arriveWithin, fight: true, until);
-        }
-        finally
-        {
-            _travelling = outer;
-        }
     }
 }

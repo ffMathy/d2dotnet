@@ -1,0 +1,758 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Tests.Navigation;
+
+/// <summary>
+/// Stage 32 of docs/architecture.md: the SampleBot's Travel loop as the <see cref="Traveler"/> and its
+/// <see cref="ITravelLeg"/>s in the same precedence, the waypoints as the <see cref="WaypointTraveler"/> and what the
+/// character has of them as the <see cref="WaypointRegistry"/>, each as the SampleBot had it.
+/// </summary>
+public sealed class TravelerTests
+{
+    // ---- The traveller's loop ----
+
+    [Fact]
+    public void The_legs_are_tried_in_Travel_s_precedence()
+    {
+        // (The order is each leg's constant: read without building their services.)
+        Type[] precedence =
+        [
+            typeof(CrossActLeg), typeof(ArcaneSanctuaryLeg), typeof(ActivatePassingWaypointLeg), typeof(TownPortalHomeLeg),
+            typeof(PortalBackLeg), typeof(WaypointShortcutLeg), typeof(RouteLeg), typeof(RedPortalLeg), typeof(NoRoutePortalHomeLeg),
+            typeof(WaypointHomeLeg), typeof(NewGameLeg),
+        ];
+        var legs = precedence.Reverse().Select(t => (ITravelLeg)RuntimeHelpers.GetUninitializedObject(t)).ToList();
+        var traveler = new Traveler(new MovementTests.Legacy(), new FakeNavigation { Act = Act() }, legs);
+        Assert.Equal(precedence, traveler.Legs.Select(l => l.GetType()).ToArray());
+    }
+
+    [Fact]
+    public void Each_hop_tries_the_legs_in_order_until_one_takes_her_on()
+    {
+        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
+        var calls = new List<string>();
+        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [
+            new Leg(20, s => { calls.Add($"second {s.Here} hop {s.Hop}"); movement.Area = s.Here == AreaId.BloodMoor ? AreaId.ColdPlains : AreaId.StonyField; return true; }),
+            new Leg(10, s => { calls.Add($"first {s.Here}"); return false; }),
+            new Leg(30, s => { calls.Add("never"); return true; }),
+        ]);
+        traveler.TravelTo(AreaId.StonyField);
+        Assert.Equal(["first BloodMoor", "second BloodMoor hop 1", "first ColdPlains", "second ColdPlains hop 2"], calls);
+    }
+
+    [Fact]
+    public void A_journey_where_she_stands_takes_no_hop()
+    {
+        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+            [new Leg(10, _ => throw new InvalidOperationException("A hop."))]);
+        traveler.TravelTo(AreaId.BloodMoor);
+    }
+
+    [Fact]
+    public void A_hop_no_leg_takes_is_no_route()
+    {
+        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+            [new Leg(10, _ => false)]);
+        var error = Assert.Throws<AutomationStoppedException>(() => traveler.TravelTo(AreaId.StonyField));
+        Assert.Equal("No route from BloodMoor to StonyField.", error.Message);
+    }
+
+    [Fact]
+    public void Forty_hops_at_most()
+    {
+        var hops = 0;
+        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+            [new Leg(10, _ => ++hops > 0)]);
+        var error = Assert.Throws<AutomationStoppedException>(() => traveler.TravelTo(AreaId.StonyField));
+        Assert.Equal("Travelling to StonyField takes too many steps.", error.Message);
+        Assert.Equal(Traveler.MaxHops, hops);
+    }
+
+    [Fact]
+    public void Each_hop_knows_where_she_came_into_the_level_and_the_act_s_town()
+    {
+        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor, At = new Point(120, 130) };
+        TravelState? seen = null;
+        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, s =>
+        {
+            seen = s;
+            movement.Area = AreaId.ColdPlains;
+            return true;
+        })]);
+        traveler.TravelTo(AreaId.ColdPlains, fight: false);
+        Assert.NotNull(seen);
+        Assert.Equal((AreaId.ColdPlains, false, AreaId.BloodMoor, new Point(120, 130), AreaId.RogueEncampment),
+            (seen.Area, seen.Fight, seen.Here, seen.Entry, seen.Town));
+    }
+
+    [Fact]
+    public void A_leg_can_go_somewhere_else_first_inside_the_journey()
+    {
+        var movement = new MovementTests.Legacy { Area = AreaId.ColdPlains };
+        var calls = new List<string>();
+        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, s =>
+        {
+            calls.Add($"{s.Here} to {s.Area}");
+            if (s.Area == AreaId.CatacombsLevel1 && s.Here != s.Town)
+            {
+                s.TravelFirstTo(s.Town);
+                return true;
+            }
+
+            movement.Area = s.Area;
+            return true;
+        })]);
+        traveler.TravelTo(AreaId.CatacombsLevel1);
+        Assert.Equal(["ColdPlains to CatacombsLevel1", "ColdPlains to RogueEncampment", "RogueEncampment to CatacombsLevel1"], calls);
+    }
+
+    [Fact]
+    public void She_is_a_traveller_while_travelling_and_as_before_after()
+    {
+        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
+        Traveler? traveler = null;
+        var during = new List<bool>();
+        traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, _ =>
+        {
+            during.Add(traveler!.Travelling);
+            movement.Area = AreaId.ColdPlains;
+            return true;
+        })]);
+        Assert.False(traveler.Travelling);
+        traveler.TravelTo(AreaId.ColdPlains);
+        Assert.Equal([true], during);
+        Assert.False(traveler.Travelling);
+
+        using (traveler.AsTraveller())
+        {
+            using (traveler.AsTraveller())
+                Assert.True(traveler.Travelling);
+            Assert.True(traveler.Travelling);
+        }
+
+        Assert.False(traveler.Travelling);
+
+        // (A journey that fails leaves her as she was.)
+        movement.Area = AreaId.BloodMoor;
+        var failing = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, _ => false)]);
+        Assert.Throws<AutomationStoppedException>(() => failing.TravelTo(AreaId.StonyField));
+        Assert.False(failing.Travelling);
+    }
+
+    // ---- The legs ----
+
+    [Theory]
+    [InlineData(AreaId.ColdPlains, 3, false, true)]
+    [InlineData(AreaId.ColdPlains, 2, false, false)]
+    [InlineData(AreaId.ColdPlains, 3, true, false)]
+    [InlineData(AreaId.BloodMoor, 3, false, false)]
+    public void Home_by_town_portal_from_more_than_a_level_away_keeping_three_scrolls(AreaId here, int scrolls, bool retreating, bool taken)
+    {
+        var f = new Fixture();
+        f.Movement.Area = here;
+        f.Navigation.Retreating = retreating;
+        f.Portals.Scrolls = scrolls;
+        var leg = new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines);
+        Assert.Equal(taken, leg.TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.Equal(taken ? new[] { $"home: to town from {here}: a portal is quicker than the walk" } : [], f.Portals.Calls);
+        Assert.Equal(taken ? new[] { $"{here} -> RogueEncampment by town portal." } : [], f.PortalLines.Lines);
+    }
+
+    [Fact]
+    public void A_portal_home_that_does_not_open_falls_through_to_the_next_leg()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.StonyField;
+        f.Portals.Home = false;
+        Assert.False(new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines).TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.Equal(["StonyField -> RogueEncampment by town portal."], f.PortalLines.Lines);
+    }
+
+    [Fact]
+    public void The_portal_back_is_asked_for_the_journey_s_end()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Portals.Back = true;
+        Assert.True(new PortalBackLeg(f.Portals).TryTravel(f.State(AreaId.StonyField)));
+        Assert.Equal(["back towards StonyField"], f.Portals.Calls);
+    }
+
+    [Fact]
+    public void A_seam_no_walk_crosses_is_noted_and_gone_round()
+    {
+        var f = new Fixture();
+        var lines = new ListLogger<RouteLeg>();
+        var (c, d) = (Level(AreaId.StonyField, 0, wallAtRight: true), Level(AreaId.UndergroundPassageLevel1, 10));
+        var e = new MapLevel { Id = AreaId.DarkWood, Bounds = new Rect(40, 0, 10, 10), Exits = [new LevelExit(AreaId.UndergroundPassageLevel1, new Point(5, 5), ExitKind.Warp)] };
+        c = With(c, new LevelExit(AreaId.UndergroundPassageLevel1, new Point(49, 25), ExitKind.Seam), new LevelExit(AreaId.DarkWood, new Point(10, 10), ExitKind.Warp));
+        f.Navigation.Act = new GeneratedAct { Seed = 8, Levels = [c, d, e] };
+        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals, lines);
+        var route = leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1);
+        Assert.Equal([AreaId.DarkWood, AreaId.UndergroundPassageLevel1], route!.Select(s => s.To.Id).ToList());
+        Assert.Equal(["The map joins StonyField and UndergroundPassageLevel1, but no walkable way leads from one into the other: round it."], lines.Lines);
+        Assert.Contains((8u, AreaId.StonyField, AreaId.UndergroundPassageLevel1), f.Memory.FailedSeams);
+
+        // (Next time it is gone round at once, and only on this map.)
+        lines.Lines.Clear();
+        Assert.Equal(2, leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1)!.Count);
+        Assert.Empty(lines.Lines);
+        Assert.Equal([(AreaId.StonyField, AreaId.UndergroundPassageLevel1)], f.Memory.FailedSeamsOf(8));
+        Assert.Empty(f.Memory.FailedSeamsOf(9));
+    }
+
+    [Fact]
+    public void No_route_is_left_to_the_fallbacks()
+    {
+        var f = new Fixture();
+        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals);
+        Assert.False(leg.TryTravel(f.State(AreaId.ArcaneSanctuary)));
+    }
+
+    [Fact]
+    public void With_no_way_on_foot_the_red_portal_is_taken()
+    {
+        var f = new Fixture();
+        var lines = new ListLogger<RedPortalLeg>();
+        f.Movement.Area = AreaId.Tristram;
+        var leg = new RedPortalLeg(f.Movement, f.Navigation, f.World.Reader, f.Transitions, lines);
+        Assert.False(leg.TryTravel(f.State(AreaId.RogueEncampment)));
+
+        f.World.Objects.Add(new GameObject { Id = new UnitId(9), Class = ObjectId.PermanentTownPortal, Position = new Point(110, 100) });
+        f.Navigation.OnUseObject = (_, _) =>
+        {
+            f.Movement.Area = AreaId.StonyField;
+            return true;
+        };
+        Assert.True(leg.TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.Equal(["No way from Tristram to RogueEncampment on foot: taking the red portal."], lines.Lines);
+        Assert.Equal(["use PermanentTownPortal"], f.Navigation.Calls);
+        Assert.Equal([AreaId.StonyField], f.Transitions.Areas);
+    }
+
+    [Theory]
+    [InlineData(AreaId.LostCity, AreaId.CanyonOfTheMagi, 1, true)]
+    [InlineData(AreaId.LostCity, AreaId.CanyonOfTheMagi, 0, false)]
+    [InlineData(AreaId.RogueEncampment, AreaId.CanyonOfTheMagi, 1, false)]
+    [InlineData(AreaId.LostCity, AreaId.RogueEncampment, 1, false)]
+    public void With_no_way_on_foot_a_portal_home_to_the_waypoints(AreaId here, AreaId area, int scrolls, bool taken)
+    {
+        var f = new Fixture();
+        var lines = new ListLogger<NoRoutePortalHomeLeg>();
+        f.Movement.Area = here;
+        f.Portals.Scrolls = scrolls;
+        Assert.Equal(taken, new NoRoutePortalHomeLeg(f.Portals, lines).TryTravel(f.State(area)));
+        Assert.Equal(taken ? new[] { $"No way from {here} to {area} on foot: to town by town portal first." } : [], lines.Lines);
+        Assert.Equal(taken ? new[] { $"home: no way from {here} to {area} on foot: to the waypoints in town" } : [], f.Portals.Calls);
+    }
+
+    [Fact]
+    public void The_new_game_for_want_of_a_route_is_once_a_process_and_never_from_town()
+    {
+        var f = new Fixture();
+        var budget = new NewGameFallbackBudget();
+        // (The session is never reached here: in town, or the one new game already taken.)
+        var leg = new NewGameLeg(budget, (GameSessionManager)RuntimeHelpers.GetUninitializedObject(typeof(GameSessionManager)));
+        f.Movement.Area = AreaId.RogueEncampment;
+        Assert.False(leg.TryTravel(f.State(AreaId.CanyonOfTheMagi)));
+        Assert.False(budget.Used);
+        Assert.True(budget.TryTake());
+        f.Movement.Area = AreaId.LostCity;
+        Assert.False(leg.TryTravel(f.State(AreaId.CanyonOfTheMagi)));
+    }
+
+    [Fact]
+    public void The_waypoint_of_a_level_passed_never_ends_the_hop()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        Assert.False(new ActivatePassingWaypointLeg(f.Waypoints).TryTravel(f.State(AreaId.StonyField)));
+        Assert.Empty(f.Navigation.Calls);
+    }
+
+    // ---- The waypoints ----
+
+    [Fact]
+    public void The_waypoint_taken_leaves_the_fewest_levels_to_walk()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
+        Assert.Equal(new WaypointChoice(AreaId.DarkWood, 1, 5), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 1, 3), f.Waypoints.WaypointTowards(AreaId.StonyField));
+    }
+
+    [Fact]
+    public void No_waypoint_that_saves_fewer_than_two_levels()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
+        Assert.Null(f.Waypoints.WaypointTowards(AreaId.BloodMoor));
+        // (Two levels saved from town is enough.)
+        Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 0, 2), f.Waypoints.WaypointTowards(AreaId.ColdPlains));
+    }
+
+    [Fact]
+    public void A_waypoint_that_failed_or_leads_to_a_stuck_warp_is_not_taken()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
+        f.Memory.FailedWaypoints.Add(AreaId.DarkWood);
+        Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 3, 5), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        f.Memory.FailedWaypoints.Clear();
+        f.Memory.StuckWarps.Add((7, AreaId.DarkWood, AreaId.BlackMarsh));
+        Assert.Equal(new WaypointChoice(AreaId.ColdPlains, 3, 5), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+    }
+
+    [Fact]
+    public void Out_of_town_only_a_waypoint_close_enough_for_what_it_saves()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.ColdPlains;
+        f.Registry.Areas.Add(AreaId.DarkWood);
+        // (The Cold Plains' waypoint is at 65,5; two levels saved: 60 subtiles at most.)
+        f.Movement.At = new Point(65, 65);
+        Assert.Equal(new WaypointChoice(AreaId.DarkWood, 1, 3), f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        f.Movement.At = new Point(65, 66);
+        Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+    }
+
+    [Fact]
+    public void No_waypoint_on_a_retreat_or_from_a_level_with_none()
+    {
+        var f = new Fixture();
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
+        f.Movement.Area = AreaId.BloodMoor;
+        Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.Navigation.Retreating = true;
+        Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+    }
+
+    [Fact]
+    public void A_waypoint_used_is_recorded()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.World.Objects.Add(Waypoint());
+        f.Navigation.OnUseObject = (_, _) => true;
+        Assert.True(f.Waypoints.UseWaypoint(AreaId.DarkWood));
+        Assert.Equal(["use Act1WildernessWaypoint"], f.Navigation.Calls);
+        Assert.Equal(["choose DarkWood"], f.Menu.Calls);
+        Assert.Equal([AreaId.DarkWood], f.Transitions.Areas);
+        Assert.Equal(["remember DarkWood"], f.Registry.Calls);
+    }
+
+    [Fact]
+    public void A_waypoint_that_does_not_take_her_is_forgotten_and_not_tried_again()
+    {
+        var f = new Fixture();
+        var lines = new ListLogger<WaypointTraveler>();
+        var waypoints = f.MakeWaypoints(lines);
+        f.Movement.Area = AreaId.RogueEncampment;
+        f.World.Objects.Add(Waypoint());
+        f.Transitions.Arrives = false;
+        f.Registry.Areas.Add(AreaId.DarkWood);
+        Assert.False(waypoints.UseWaypoint(AreaId.DarkWood));
+        Assert.Contains(AreaId.DarkWood, f.Memory.FailedWaypoints);
+        Assert.Equal(["forget DarkWood"], f.Registry.Calls);
+        Assert.Equal(["The waypoint did not take the player to DarkWood.", "Forgetting the DarkWood waypoint."], lines.Lines);
+        Assert.Equal(["use Act1WildernessWaypoint", "close dialog"], f.Navigation.Calls);
+        Assert.Equal(["choose DarkWood", "close if open"], f.Menu.Calls);
+    }
+
+    [Fact]
+    public void No_waypoint_object_and_none_on_the_map_is_a_failure()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.BloodMoor;
+        Assert.False(f.Waypoints.UseWaypoint(AreaId.DarkWood));
+        Assert.Equal(["failure: Could not open the waypoint."], f.Navigation.Calls);
+        Assert.False(f.Waypoints.UseWaypoint(AreaId.BloodMoor));
+    }
+
+    [Fact]
+    public void A_waypoint_passed_is_activated_once_and_recorded()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.ColdPlains;
+        f.Movement.At = new Point(65, 5);
+        f.World.Objects.Add(Waypoint());
+        f.Waypoints.ActivateWaypointHere();
+        Assert.Equal(["use Act1WildernessWaypoint"], f.Navigation.Calls);
+        Assert.Equal(["remember ColdPlains"], f.Registry.Calls);
+        Assert.Contains("ActivateWaypointHereOnce", f.Clock.Waits);
+
+        // (On record now, in town, on a retreat: left alone.)
+        f.Navigation.Calls.Clear();
+        f.Waypoints.ActivateWaypointHere();
+        f.Registry.Areas.Clear();
+        f.Navigation.Retreating = true;
+        f.Waypoints.ActivateWaypointHere();
+        Assert.Empty(f.Navigation.Calls);
+    }
+
+    // ---- The waypoints she has ----
+
+    [Fact]
+    public void She_has_a_town_s_waypoint_memory_s_and_the_record_s()
+    {
+        var (registry, store, _) = Registry(AreaId.DarkWood);
+        var player = FakeGame.Alive(AreaId.BloodMoor) with { AvailableWaypoints = [AreaId.ColdPlains] };
+        Assert.True(registry.Has(player, AreaId.LutGholein));
+        Assert.True(registry.Has(player, AreaId.ColdPlains));
+        Assert.True(registry.Has(player, AreaId.DarkWood));
+        Assert.False(registry.Has(player, AreaId.BlackMarsh));
+        Assert.Equal(["load Her Normal"], store.Calls);
+    }
+
+    [Fact]
+    public void A_waypoint_remembered_is_kept_at_once_and_only_once()
+    {
+        var (registry, store, _) = Registry();
+        registry.Remember(AreaId.DarkWood);
+        registry.Remember(AreaId.DarkWood);
+        Assert.Equal(["load Her Normal", "save Her Normal DarkWood"], store.Calls);
+        Assert.Contains(AreaId.DarkWood, registry.Known(FakeGame.Alive(AreaId.BloodMoor)));
+    }
+
+    [Fact]
+    public void A_waypoint_is_forgotten_only_when_on_record()
+    {
+        var (registry, store, _) = Registry(AreaId.DarkWood);
+        Assert.False(registry.Forget(AreaId.DarkWood));
+        Assert.Empty(store.Calls);
+        Assert.True(registry.Has(FakeGame.Alive(AreaId.BloodMoor), AreaId.DarkWood));
+        Assert.True(registry.Forget(AreaId.DarkWood));
+        Assert.False(registry.Forget(AreaId.BlackMarsh));
+        Assert.Equal(["load Her Normal", "save Her Normal "], store.Calls);
+    }
+
+    [Fact]
+    public void The_record_is_per_difficulty()
+    {
+        var (registry, store, world) = Registry(AreaId.DarkWood);
+        var player = FakeGame.Alive(AreaId.BloodMoor);
+        Assert.True(registry.Has(player, AreaId.DarkWood));
+        world.Map = new MapContext(1, Difficulty.Nightmare, AreaId.BloodMoor);
+        store.Kept = [];
+        Assert.False(registry.Has(player, AreaId.DarkWood));
+        Assert.Equal(["load Her Normal", "load Her Nightmare"], store.Calls);
+    }
+
+    // ---- Fakes ----
+
+    // The act: the Rogue Encampment, then the Blood Moor, the Cold Plains, the Stony Field, the Dark Wood and the Black
+    // Marsh one after the other by warps (the route's length is all that counts here), with waypoints in the town, the
+    // Cold Plains and the Dark Wood (5,5 from each level's corner); the Catacombs off the town.
+    private static GeneratedAct Act()
+    {
+        AreaId[] chain = [AreaId.RogueEncampment, AreaId.BloodMoor, AreaId.ColdPlains, AreaId.StonyField, AreaId.DarkWood, AreaId.BlackMarsh];
+        AreaId[] withWaypoint = [AreaId.RogueEncampment, AreaId.ColdPlains, AreaId.DarkWood];
+        var levels = new List<MapLevel>();
+        for (var i = 0; i < chain.Length; i++)
+        {
+            var exits = new List<LevelExit>();
+            if (i > 0)
+                exits.Add(new LevelExit(chain[i - 1], new Point(1, 1), ExitKind.Warp));
+            if (i < chain.Length - 1)
+                exits.Add(new LevelExit(chain[i + 1], new Point(9, 9), ExitKind.Warp));
+            if (chain[i] == AreaId.RogueEncampment)
+                exits.Add(new LevelExit(AreaId.CatacombsLevel1, new Point(8, 1), ExitKind.Warp));
+            levels.Add(new MapLevel
+            {
+                Id = chain[i], Bounds = new Rect(i * 6, 0, 6, 6), Exits = exits,
+                Waypoints = withWaypoint.Contains(chain[i]) ? [new PresetUnit(PresetKind.Object, (int)ObjectId.Act1WildernessWaypoint, new Point(5, 5))] : [],
+            });
+        }
+
+        levels.Add(new MapLevel { Id = AreaId.CatacombsLevel1, Bounds = new Rect(60, 0, 6, 6), Exits = [new LevelExit(AreaId.RogueEncampment, new Point(1, 1), ExitKind.Warp)] });
+        return new GeneratedAct { Act = ActId.Act1, Seed = 7, Levels = levels };
+    }
+
+    private static GameObject Waypoint() =>
+        new() { Id = new UnitId(3), Class = ObjectId.Act1WildernessWaypoint, Position = new Point(100, 100), IsSelectable = true };
+
+    private static MapLevel Level(AreaId id, int tileX, int size = 50, bool wallAtRight = false)
+    {
+        var cells = new ushort[size * size];
+        if (wallAtRight)
+            for (var y = 0; y < size; y++)
+                cells[y * size + size - 1] = CollisionMap.BlockPlayer;
+        return new MapLevel { Id = id, Bounds = new Rect(tileX, 0, size / MapLevel.SubtilesPerTile, size / MapLevel.SubtilesPerTile), Collision = new CollisionMap(size, size, cells) };
+    }
+
+    private static MapLevel With(MapLevel level, params LevelExit[] exits) =>
+        new() { Id = level.Id, Bounds = level.Bounds, Collision = level.Collision, Exits = exits };
+
+    private static (WaypointRegistry Registry, Store Store, NavWorld World) Registry(params AreaId[] kept)
+    {
+        var movement = new MovementTests.Legacy();
+        var world = new NavWorld(movement);
+        var store = new Store { Kept = [.. kept] };
+        return (new WaypointRegistry(world.Reader, new GameDatabase(new NoFiles()), store, movement.Player), store, world);
+    }
+
+    private sealed class Leg(int order, Func<TravelState, bool> travel) : ITravelLeg
+    {
+        public int Order => order;
+
+        public bool TryTravel(TravelState state) => travel(state);
+    }
+
+    private sealed class Fixture
+    {
+        public Fixture()
+        {
+            Navigation.Act = Act();
+            World = new NavWorld(Movement);
+            var reader = World.Reader;
+            var input = new MovementTests.Input();
+            var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
+            var reporter = new ActivityReporter(Clock.Time);
+            var teleport = new TeleportMobility(Movement, new Caster(), input, reader, Clock, new CastTiming());
+            var walking = new WalkMobility(Movement, input, () => keys, reader, Clock, reporter);
+            var doors = new DoorService(Movement, Navigation, reader, Clock);
+            Walker = new Walker(Movement, new WalkSeam(), reader, Clock, reporter, new TeleportPlanner(Movement, new Window(), Clock, new TeleportOptions()),
+                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement, new WalkSeam())]));
+            Seams = new SeamCrosser(Movement, Navigation, Walker, Transitions);
+            Warps = new WarpTraveler(Movement, Navigation, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
+            Waypoints = MakeWaypoints();
+        }
+
+        public MovementTests.Legacy Movement { get; } = new();
+
+        public FakeNavigation Navigation { get; } = new();
+
+        public FakeClock Clock { get; } = new();
+
+        public Transitions Transitions { get; } = new();
+
+        public NavWorld World { get; }
+
+        public Walker Walker { get; }
+
+        public SeamCrosser Seams { get; }
+
+        public WarpTraveler Warps { get; }
+
+        public NavigationMemory Memory { get; } = new();
+
+        public Portals Portals { get; } = new();
+
+        public Menu Menu { get; } = new();
+
+        public FakeRegistry Registry { get; } = new();
+
+        public WaypointTraveler Waypoints { get; }
+
+        public ListLogger<TownPortalHomeLeg> PortalLines { get; } = new();
+
+        public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null) =>
+            new(Movement, Navigation, Walker, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
+
+        // A hop towards <paramref name="area"/> from where she stands.
+        public TravelState State(AreaId area) =>
+            new(new Traveler(Movement, Navigation, []), area, true, Movement.Area, Movement.At, 1);
+    }
+
+    internal sealed class Transitions : IAreaTransitionWaiter
+    {
+        public bool Arrives { get; set; } = true;
+
+        public List<AreaId> Areas { get; } = [];
+
+        public void WaitWhileIn(AreaId start, int seconds, double? stillFor = null)
+        {
+        }
+
+        public bool WaitForArea(AreaId area, int seconds)
+        {
+            Areas.Add(area);
+            return Arrives;
+        }
+
+        public void WaitWhileLoading()
+        {
+        }
+    }
+
+    internal sealed class Portals : ITownPortalTrips
+    {
+        public int Scrolls { get; set; } = 10;
+
+        public bool Home { get; set; } = true;
+
+        public bool Back { get; set; }
+
+        public List<string> Calls { get; } = [];
+
+        public int ScrollsCarried() => Scrolls;
+
+        public bool TownPortalHome(string why)
+        {
+            Calls.Add($"home: {why}");
+            return Home;
+        }
+
+        public bool TakePortalBack(AreaId destination)
+        {
+            Calls.Add($"back towards {destination}");
+            return Back;
+        }
+
+        public void ForgetPortal() => Calls.Add("forget portal");
+    }
+
+    internal sealed class Menu : IWaypointMenu
+    {
+        public List<string> Calls { get; } = [];
+
+        public bool Choose(AreaId destination)
+        {
+            Calls.Add($"choose {destination}");
+            return true;
+        }
+
+        public void CloseIfOpen() => Calls.Add("close if open");
+    }
+
+    internal sealed class FakeRegistry : IWaypointRegistry
+    {
+        public HashSet<AreaId> Areas { get; } = [];
+
+        public List<string> Calls { get; } = [];
+
+        public IReadOnlySet<AreaId> Known(MainPlayer player) => Areas;
+
+        public bool Has(MainPlayer player, AreaId area) => area.IsTown() || Areas.Contains(area);
+
+        public bool HasBeenInAct(ActId act, ActId current) => current >= act;
+
+        public IReadOnlyList<AreaId> WaypointsOf(ActId act) => [];
+
+        public void Remember(AreaId area)
+        {
+            Calls.Add($"remember {area}");
+            Areas.Add(area);
+        }
+
+        public bool Forget(AreaId area)
+        {
+            Calls.Add($"forget {area}");
+            return Areas.Remove(area);
+        }
+    }
+
+    private sealed class Store : IWaypointStore
+    {
+        public List<AreaId> Kept { get; set; } = [];
+
+        public List<string> Calls { get; } = [];
+
+        public IReadOnlyList<AreaId> Load(string character, Difficulty difficulty)
+        {
+            Calls.Add($"load {character} {difficulty}");
+            return Kept;
+        }
+
+        public void Save(string character, Difficulty difficulty, IEnumerable<AreaId> areas) =>
+            Calls.Add($"save {character} {difficulty} {string.Join(",", areas)}");
+    }
+
+    // The walk's seam: nothing asked of it here.
+    private sealed class WalkSeam : ILegacyWalk
+    {
+        public string Describe(Point at) => "the waypoint";
+
+        public void ClearCursor()
+        {
+        }
+
+        public void NotePassing()
+        {
+        }
+
+        public bool TeleportTravel(MainPlayer me) => false;
+
+        public bool Travelling => false;
+
+        public int OncomingRange => 25;
+
+        public int FightRange => 18;
+
+        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => [];
+
+        public bool IsImmune(MainPlayer player, Monster monster) => false;
+
+        public bool GivenUp(UnitId id) => false;
+
+        public bool Hopeless(MainPlayer player, Monster monster) => false;
+
+        public bool GivesExperience(MainPlayer player, Monster monster) => true;
+
+        public void FightNearby(int range, Func<Monster, bool>? worth = null)
+        {
+        }
+
+        public bool MonsterToFight() => false;
+
+        public bool MeteorAt(MainPlayer player, Point at) => false;
+
+        public void PickUpNearby()
+        {
+        }
+
+        public void UseNearbyObjects(bool shrinesOnly)
+        {
+        }
+
+        public void RefillBeltWhenQuiet()
+        {
+        }
+
+        public void Screenshot(string why)
+        {
+        }
+    }
+
+    private sealed class Caster : ISkillCaster
+    {
+        public int? KeyFor(SkillId skill) => 0x74;
+
+        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.Selected;
+
+        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+    }
+
+    private sealed class Window : IClientArea
+    {
+        public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
+    }
+
+    private sealed class NoFiles : D2Dotnet.Files.IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+}

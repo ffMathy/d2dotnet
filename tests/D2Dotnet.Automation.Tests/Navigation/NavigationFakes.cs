@@ -28,6 +28,9 @@ internal sealed class NavWorld : IGameReadSource
 
     public OpenMenus Menus { get; set; }
 
+    /// <summary>The game's map context (seed, difficulty, area); null by default (stage 32's waypoint record).</summary>
+    public MapContext? Map { get; set; }
+
     public Action<string>? OnRead { get; set; }
 
     public GameReader Reader => new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
@@ -43,6 +46,7 @@ internal sealed class NavWorld : IGameReadSource
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
             "Warps" => Warps.ToList(),
+            "Map" => Map,
             "IsInGame" or "PlayerInWorld" => true,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;
@@ -100,6 +104,8 @@ internal sealed class FakeNavigation : ILegacyNavigation
     public void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Calls.Add($"interact {id.Value} aim {aim.X},{aim.Y}");
 
     public void ClearAround() => Calls.Add("clear around");
+
+    public void CloseDialog() => Calls.Add("close dialog");
 
     public void Failure(string message) => Calls.Add($"failure: {message}");
 

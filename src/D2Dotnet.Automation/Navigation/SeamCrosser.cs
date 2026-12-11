@@ -9,8 +9,8 @@ namespace D2Dotnet.Automation.Navigation;
 
 // Stage 31 of docs/architecture.md: the SampleBot's Bot.CrossSeam, SeamWalkable, MainRegion and DistanceToOtherLevel
 // (Bot.Travel.cs), with their caches (_walkableSeams, _mainRegions), moved verbatim with their comments. The seams that
-// found no way through on foot (_failedSeams) stay the travel's until the Traveler of stage 32. What changed: the act's
-// map is the seam's (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
+// found no way through on foot (_failedSeams) are the NavigationMemory's since stage 32, kept by the Traveler's RouteLeg.
+// What changed: the act's map is the seam's (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
 
 /// <summary>Walks over the border between two levels that touch (no warp between them).</summary>
 public sealed class SeamCrosser

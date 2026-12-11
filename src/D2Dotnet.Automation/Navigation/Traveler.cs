@@ -1,0 +1,143 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 32 of docs/architecture.md: the SampleBot's Bot.TravelTo and Travel (Bot.Travel.cs; Bot.cs:343-485 before the
+// split), moved verbatim with their comments. The loop (40 hops at most, where she stands and where she came into the
+// level read at each) is the Traveler's; each branch of its body is an ITravelLeg, tried in the same precedence: the
+// other act (CrossAct), the Arcane Sanctuary's portal, the waypoint of a level passed (ActivatePassingWaypoint, which
+// never ends the hop), a town portal home, the portal back, a waypoint on the way, the route over warps and seams, then
+// the fallbacks when no route leads there (the red portal, a portal home, the waypoint home, one new game), and "No route"
+// when none of them did. The travel flag (Bot._travelling: on the way, monsters too low to give good experience are run
+// past) is the Traveler's: TravelTo and AsTraveller set it for their length. Departures: a leg acts as it decides and says
+// whether it took her on (TryTravel, synchronous: stage 28's reason), not a TryPlan returning a step, because a leg may
+// try and fail (a portal home that did not open) and fall through to the next as the code did; the plan's "special
+// entrances" are only the Arcane Sanctuary's portal, the one the travel had (Tristram's red portal is the fallback's way
+// back, the Canyon of the Magi is reached by waypoint or a portal home).
+
+/// <summary>One hop of a journey: where to, where she stands, and where she came into the level.</summary>
+public sealed class TravelState
+{
+    private readonly Traveler _traveler;
+
+    /// <summary>A hop of <paramref name="traveler"/>'s journey to <paramref name="area"/>.</summary>
+    /// <param name="traveler">The journey (its town, and the journey to another level first).</param>
+    /// <param name="area">Where the journey goes.</param>
+    /// <param name="fight">Whether to fight on the way.</param>
+    /// <param name="here">The level she stands in.</param>
+    /// <param name="entry">Where she came into the level (the way back is there).</param>
+    /// <param name="hop">The hop, from 1.</param>
+    public TravelState(Traveler traveler, AreaId area, bool fight, AreaId here, Point entry, int hop)
+    {
+        ArgumentNullException.ThrowIfNull(traveler);
+        (_traveler, Area, Fight, Here, Entry, Hop) = (traveler, area, fight, here, entry, hop);
+    }
+
+    /// <summary>Where the journey goes.</summary>
+    public AreaId Area { get; }
+
+    /// <summary>Whether to fight on the way.</summary>
+    public bool Fight { get; }
+
+    /// <summary>The level she stands in at the hop's start.</summary>
+    public AreaId Here { get; }
+
+    /// <summary>Where she came into the level (the way back is there).</summary>
+    public Point Entry { get; }
+
+    /// <summary>The hop, from 1.</summary>
+    public int Hop { get; }
+
+    /// <summary>The town of the act she is in now.</summary>
+    public AreaId Town => _traveler.Town;
+
+    /// <summary>Goes to <paramref name="area"/> first (a journey inside this one, fighting as this one does).</summary>
+    public void TravelFirstTo(AreaId area) => _traveler.Travel(area, Fight);
+}
+
+/// <summary>
+/// One kind of leg between areas, tried in Travel's precedence (Bot.cs:343-485): CrossAct, ArcaneSanctuary,
+/// ActivatePassingWaypoint, TownPortalHome, PortalBack, WaypointShortcut, Route (warps and seams), then the fallbacks
+/// (red portal, portal home, waypoint home, new game once).
+/// </summary>
+public interface ITravelLeg
+{
+    /// <summary>When it is tried in a hop: lower first.</summary>
+    int Order { get; }
+
+    /// <summary>Takes this leg when it applies: true when the hop is done (the next one starts), false to try the next leg.</summary>
+    bool TryTravel(TravelState state);
+}
+
+/// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
+public sealed class Traveler
+{
+    /// <summary>The hops a journey may take before it is given up.</summary>
+    public const int MaxHops = 40;
+
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _legacy;
+    private readonly IReadOnlyList<ITravelLeg> _legs;
+
+    /// <summary>A traveller trying <paramref name="legs"/> by their order at each hop.</summary>
+    /// <param name="movement">Her read.</param>
+    /// <param name="legacy">The act's map (its town).</param>
+    /// <param name="legs">The kinds of leg.</param>
+    public Traveler(ILegacyMovement movement, ILegacyNavigation legacy, IEnumerable<ITravelLeg> legs)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(legs);
+        (_movement, _legacy) = (movement, legacy);
+        // (A stable sort: legs of the same order are tried as registered.)
+        _legs = [.. legs.OrderBy(l => l.Order)];
+    }
+
+    /// <summary>The legs in the order they are tried.</summary>
+    public IReadOnlyList<ITravelLeg> Legs => _legs;
+
+    // On the way somewhere (not clearing a level): monsters too low to give good experience are run past.
+    /// <summary>True while she travels (only monsters worth their experience are fought on the way).</summary>
+    public bool Travelling { get; private set; }
+
+    /// <summary>The act's town.</summary>
+    public AreaId Town => _legacy.Act.Levels.First(l => l.Id.IsTown()).Id;
+
+    /// <summary>Marks her a traveller until the scope is disposed (then as she was before).</summary>
+    public IDisposable AsTraveller()
+    {
+        var outer = Travelling;
+        Travelling = true;
+        return new Restore(this, outer);
+    }
+
+    /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>
+    public void TravelTo(AreaId area, bool fight = true)
+    {
+        using (AsTraveller())
+            Travel(area, fight);
+    }
+
+    // The journey itself (the flag already set): a leg's journey to another level first comes back here.
+    internal void Travel(AreaId area, bool fight = true)
+    {
+        var hops = 0;
+        while (_movement.Player().Area != area)
+        {
+            if (++hops > MaxHops)
+                throw new AutomationStoppedException($"Travelling to {area} takes too many steps.");
+            var here = _movement.Player().Area;
+            var entry = _movement.Player().Position; // where the player came into the level (the way back is there)
+            var state = new TravelState(this, area, fight, here, entry, hops);
+            if (!_legs.Any(leg => leg.TryTravel(state)))
+                throw new AutomationStoppedException($"No route from {here} to {area}.");
+        }
+    }
+
+    private sealed class Restore(Traveler traveler, bool outer) : IDisposable
+    {
+        public void Dispose() => traveler.Travelling = outer;
+    }
+}

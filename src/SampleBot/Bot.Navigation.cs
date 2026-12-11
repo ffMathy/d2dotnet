@@ -1,6 +1,7 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -9,6 +10,9 @@ using D2Dotnet.Maps;
 // WarpTraveler and its IWarpObstacleHandlers, SeamCrosser, LevelExplorer and AreaTransitionWaiter), moved verbatim. The
 // bot's members forward to them (deleted at stage 69); what they still borrow from the bot is the seam
 // ILegacyNavigation, implemented below.
+// Stage 32: the travel is the library's Traveler, each branch of Travel's loop an ITravelLeg built below in the same
+// precedence; the waypoints the WaypointTraveler, what the character has of them the World's WaypointRegistry over
+// BotStores.Waypoints, the waypoints, warps and seams that failed her the NavigationMemory.
 internal sealed partial class Bot : ILegacyNavigation
 {
     private AreaTransitionWaiter? _transitions;
@@ -16,6 +20,34 @@ internal sealed partial class Bot : ILegacyNavigation
     private WarpTraveler? _warps;
     private SeamCrosser? _seams;
     private LevelExplorer? _explorer;
+    private WaypointRegistry? _waypoints;
+    private WaypointTraveler? _waypointTravel;
+    private Traveler? _traveler;
+
+    /// <summary>The ways that failed her (seams, warps, waypoints), not taken again.</summary>
+    public NavigationMemory NavigationMemory { get; } = new();
+
+    /// <summary>The waypoints the character has (memory's list and the bot's record, per difficulty).</summary>
+    public WaypointRegistry Waypoints => _waypoints ??= new WaypointRegistry(reader, data, BotStores.Waypoints, Player);
+
+    /// <summary>The waypoints: activated on the way, taken towards where she goes.</summary>
+    public WaypointTraveler WaypointTravel => _waypointTravel ??= new WaypointTraveler(this, this, Walker, reader, Clock, WaypointUi,
+        Transitions, Waypoints, NavigationMemory, new BotLogger<WaypointTraveler>());
+
+    /// <summary>The journeys from level to level and act to act, by the first leg of a hop that takes her on.</summary>
+    public Traveler Traveler => _traveler ??= new Traveler(this, this, [
+        new CrossActLeg(data, this, WaypointTravel, Transitions, new BotLogger<CrossActLeg>()),
+        new ArcaneSanctuaryLeg(this, this, Walker, Transitions),
+        new ActivatePassingWaypointLeg(WaypointTravel),
+        new TownPortalHomeLeg(this, TownPortal, new BotLogger<TownPortalHomeLeg>()),
+        new PortalBackLeg(TownPortal),
+        new WaypointShortcutLeg(WaypointTravel),
+        new RouteLeg(this, Seams, Warps, NavigationMemory, TownPortal, new BotLogger<RouteLeg>()),
+        new RedPortalLeg(this, this, reader, Transitions, new BotLogger<RedPortalLeg>()),
+        new NoRoutePortalHomeLeg(TownPortal, new BotLogger<NoRoutePortalHomeLeg>()),
+        new WaypointHomeLeg(WaypointTravel),
+        new NewGameLeg(_newGameBudget, Session, new BotLogger<NewGameLeg>()),
+    ]);
 
     /// <summary>The waits between areas: out of one, into another, through the loading screen.</summary>
     public AreaTransitionWaiter Transitions => _transitions ??= new AreaTransitionWaiter(reader, Clock);
@@ -60,6 +92,8 @@ internal sealed partial class Bot : ILegacyNavigation
     void ILegacyNavigation.Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Clicks.Interact(type, id, position, aim: aim);
 
     void ILegacyNavigation.ClearAround() => ClearAround();
+
+    void ILegacyNavigation.CloseDialog() => CloseDialog();
 
     void ILegacyNavigation.Failure(string message) => Failure(message);
 

@@ -38,7 +38,7 @@ internal sealed partial class Bot : ILegacyWalk
 
     bool ILegacyWalk.TeleportTravel(MainPlayer me) => TeleportTravel(me);
 
-    bool ILegacyWalk.Travelling => _travelling;
+    bool ILegacyWalk.Travelling => Traveler.Travelling;
 
     int ILegacyWalk.OncomingRange => OncomingRange;
 

@@ -10,7 +10,9 @@ namespace D2Dotnet.Automation.Migration;
 // ClickTargets, the Windows project's at stage 69), the drink and the fight round her while at a warp (Bot.ClearAround,
 // stage 34), the retreat flag (Bot.Retreating), the failure's screenshot (Bot.Failure), the mercenary's kind checked in
 // each room (TownChores.CheckMercenaryKind, stage 37) and the repairs trip (Bot.LowestDurability, RepairsAffordable and
-// _nextRepairTrip, the TownTripCheck of stage 33). The SampleBot's Bot implements it; it goes when the last of these moves.
+// _nextRepairTrip, the TownTripCheck of stage 33). Stage 32's travel and waypoints (Navigation.Traveler, its legs and the
+// WaypointTraveler) borrow the same, and the NPC dialog closed after a waypoint that did not take her (Bot.CloseDialog,
+// NpcInteractor at stage 33). The SampleBot's Bot implements it; it goes when the last of these moves.
 
 /// <summary>What the doors, warps, seams and exploring still borrow from the SampleBot's bot.</summary>
 public interface ILegacyNavigation
@@ -44,6 +46,9 @@ public interface ILegacyNavigation
 
     /// <summary>A potion when needed, and the monsters close by fought (nothing on a retreat).</summary>
     void ClearAround();
+
+    /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
+    void CloseDialog();
 
     /// <summary>Logs a failure, with a screenshot of it.</summary>
     void Failure(string message);

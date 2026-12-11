@@ -1,0 +1,221 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 32 of docs/architecture.md: the SampleBot's Bot.Waypoints.cs (ActivateWaypointHere, ActivateWaypoint,
+// ActivateWaypointHereOnce, TakeWaypointTowards, UseWaypoint and PresetWaypoint; Bot.cs:491-680 before the split), moved
+// verbatim with their comments. What the character has is the IWaypointRegistry's (World), the waypoints and warps that
+// failed her the NavigationMemory's, the panel's clicks the IWaypointMenu's (Steps.Panels.WaypointPanel). Departures:
+// the plan put UseWaypoint on WaypointPanel, but it walks up to the waypoint and clicks it (L3 work: the Walker and the
+// object click), which an L2 panel may not do; it is here, over the panel's Choose and CloseIfOpen, as the warps are the
+// WarpTraveler's. TakeWaypointTowards's choice is WaypointTowards (no game action), so it can be asked and tested on its
+// own; the lines go through [LoggerMessage] in the same words.
+
+/// <summary>The waypoint a journey takes: where to, how many levels it leaves to walk, and how many the walk was.</summary>
+/// <param name="Area">The waypoint's area.</param>
+/// <param name="Left">The levels left to walk from it.</param>
+/// <param name="Walking">The levels to walk from where she is.</param>
+public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking);
+
+/// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
+public sealed class WaypointTraveler
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _legacy;
+    private readonly Walker _walker;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly IWaypointMenu _menu;
+    private readonly IAreaTransitionWaiter _transitions;
+    private readonly IWaypointRegistry _registry;
+    private readonly NavigationMemory _memory;
+    private readonly ILogger _logger;
+
+    /// <summary>The waypoints, walked to and clicked, the menu clicked through <paramref name="menu"/>.</summary>
+    /// <param name="movement">Her read, the level's grid, the panels closed.</param>
+    /// <param name="legacy">The act's map, the retreat, the object click, the dialog closed, the failure.</param>
+    /// <param name="walker">The walk up to a waypoint.</param>
+    /// <param name="reader">The waypoint object and the menus.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="menu">The waypoint menu's clicks.</param>
+    /// <param name="transitions">The wait for the destination.</param>
+    /// <param name="registry">The waypoints she has.</param>
+    /// <param name="memory">The waypoints and warps that failed her.</param>
+    /// <param name="logger">The log lines.</param>
+    public WaypointTraveler(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, GameReader reader, IGameClock clock,
+        IWaypointMenu menu, IAreaTransitionWaiter transitions, IWaypointRegistry registry, NavigationMemory memory,
+        ILogger<WaypointTraveler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(menu);
+        ArgumentNullException.ThrowIfNull(transitions);
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(memory);
+        (_movement, _legacy, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
+            (movement, legacy, walker, reader, clock, menu, transitions, registry, memory);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The waypoints she has.</summary>
+    public IWaypointRegistry Registry => _registry;
+
+    private MainPlayer Player() => _movement.Player();
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <summary>
+    /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
+    /// a click on it opens the waypoint menu, which is closed again.
+    /// </summary>
+    public void ActivateWaypointHere()
+    {
+        // A level with a waypoint the character lacks: that first, before going on (it saves the walk next time).
+        ActivateWaypoint(force: false);
+    }
+
+    /// <summary>
+    /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
+    /// record yet. True when it is on record afterwards.
+    /// </summary>
+    public bool ActivateWaypoint(bool force)
+    {
+        var player = Player();
+        if (force && !player.Area.IsTown() && WaypointPanel.HasWaypoint(player.Area) && PresetWaypoint() is { } at)
+        {
+            Log($"Activating the {player.Area} waypoint.");
+            _walker.WalkTo(_movement.GridHere(), at, arriveWithin: 6, fight: true);
+            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && _legacy.UseObject(wp, until: () => _reader.ReadMenus().Waypoint))
+            {
+                _registry.Remember(player.Area);
+                _clock.Sleep(TimeSpan.FromMilliseconds(400), "ActivateWaypoint");
+                _movement.ClosePanels();
+                return true;
+            }
+
+            _legacy.Failure($"Could not activate the {player.Area} waypoint.");
+            return false;
+        }
+
+        ActivateWaypointHereOnce(player);
+        return _registry.Has(Player(), player.Area);
+    }
+
+    private void ActivateWaypointHereOnce(MainPlayer player)
+    {
+        if (_legacy.Retreating || player.Area.IsTown() || _registry.Has(player, player.Area)
+            || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
+            return;
+        Log($"Activating the {player.Area} waypoint.");
+        _walker.WalkTo(_movement.GridHere(), spot, arriveWithin: 6, fight: true);
+        if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
+            && _legacy.UseObject(waypoint, until: () => _reader.ReadMenus().Waypoint))
+        {
+            _registry.Remember(player.Area);
+            _clock.Sleep(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce");
+            _movement.ClosePanels();
+        }
+        else
+        {
+            _legacy.Failure($"Could not activate the {player.Area} waypoint.");
+        }
+    }
+
+    /// <summary>
+    /// The waypoint to take towards <paramref name="area"/>: the player's level has one, the player has the waypoint
+    /// that leaves the fewest levels to walk, and it saves at least two of them, close enough for what it saves. Null
+    /// when there is none; nothing is done.
+    /// </summary>
+    public WaypointChoice? WaypointTowards(AreaId area)
+    {
+        var player = Player();
+        var act = _legacy.Act;
+        if (_legacy.Retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
+            return null;
+        if (PresetWaypoint() is not { } waypoint)
+            return null;
+        var toWaypoint = player.Position.DistanceTo(waypoint);
+        // The activated waypoints are not in memory's list (Reign of the Warlock): the bot's own record of them counts.
+        var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
+        var best = player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct()
+            .Where(w => w != player.Area && act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w)
+                && !(act.FindRoute(w, area) is { Count: > 0 } way && _memory.StuckWarps.Contains((act.Seed, w, way[0].To.Id))))
+            .Select(w => (Area: w, Left: act.FindRoute(w, area)?.Count ?? int.MaxValue))
+            .Where(w => w.Left != int.MaxValue)
+            .OrderBy(w => w.Left)
+            .FirstOrDefault();
+        if (best.Area == default || best.Left > walking - 2)
+            return null;
+        // Only a waypoint close enough for what it saves: 60 subtiles, and 60 more for each level saved past two (a
+        // walk across a level to one, through its monsters, is no shortcut for one level). In town, any.
+        if (!player.Area.IsTown() && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
+            return null;
+        return new WaypointChoice(best.Area, best.Left, walking);
+    }
+
+    /// <summary>
+    /// Takes a waypoint towards <paramref name="area"/> when the player's level has one, the player has the waypoint
+    /// that leaves the fewest levels to walk, and it saves at least two of them. True when it took one.
+    /// </summary>
+    public bool TakeWaypointTowards(AreaId area)
+    {
+        if (WaypointTowards(area) is not { } best)
+            return false;
+        Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {best.Walking} on foot).");
+        return UseWaypoint(best.Area);
+    }
+
+    /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
+    public bool UseWaypoint(AreaId destination)
+    {
+        if (!WaypointPanel.HasWaypoint(destination))
+            return false;
+
+        var waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
+        if (waypoint is null)
+        {
+            if (PresetWaypoint() is { } spot)
+                _walker.WalkTo(_movement.GridHere(), spot, arriveWithin: 6, fight: true);
+            waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
+        }
+
+        if (waypoint is null || !_legacy.UseObject(waypoint.Value, until: () => _reader.ReadMenus().Waypoint))
+        {
+            _legacy.Failure("Could not open the waypoint.");
+            return false;
+        }
+
+        _menu.Choose(destination);
+        if (_transitions.WaitForArea(destination, seconds: 10))
+        {
+            _registry.Remember(destination);
+            return true;
+        }
+
+        Log($"The waypoint did not take the player to {destination}.");
+        _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
+        if (_registry.Forget(destination))
+            Log($"Forgetting the {destination} waypoint.");
+        _legacy.CloseDialog();
+        _menu.CloseIfOpen();
+
+        return false;
+    }
+
+    /// <summary>Where the player's level places its waypoint, in world subtiles; null when it has none.</summary>
+    public Point? PresetWaypoint()
+    {
+        var level = _legacy.Act[Player().Area];
+        return level.Waypoints.Count > 0 ? level.ToWorld(level.Waypoints[0].Position) : null;
+    }
+}

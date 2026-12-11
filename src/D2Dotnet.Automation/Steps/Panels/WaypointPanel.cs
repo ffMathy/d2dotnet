@@ -13,10 +13,23 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // in the SampleBot until the object interactor and the waypoint service move. The waits keep the name "UseWaypoint".
 
 /// <summary>
+/// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take her
+/// (stage 32: what the waypoint traveller of the navigation clicks through).
+/// </summary>
+public interface IWaypointMenu
+{
+    /// <summary>Shows the destination's act and clicks its row; false (no click) for an area with no waypoint.</summary>
+    bool Choose(AreaId destination);
+
+    /// <summary>Closes the menu when it is still open.</summary>
+    void CloseIfOpen();
+}
+
+/// <summary>
 /// The waypoint panel (waypointspaneloriginalhd.json and its expansion version, a left panel): a tab for each act, a row
 /// for each of its waypoints.
 /// </summary>
-public sealed class WaypointPanel
+public sealed class WaypointPanel : IWaypointMenu
 {
     private readonly GameUi _ui;
     private readonly IGameInput _input;
