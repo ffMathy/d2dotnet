@@ -251,10 +251,38 @@ public sealed class SnapshotRecorderTests(ITestOutputHelper output) : IDisposabl
         Assert.Equal("Menus", Assert.Single(reads).Read);
     }
 
+    /// <summary>
+    /// The drain is woken by the writer, not by the thread pool: with every pool thread busy (tests in parallel, CI)
+    /// a recording still holds all that was handed over once disposed. It once waited for a pool work item and was
+    /// woken seconds late, past Dispose's end, and the file read back held only its header.
+    /// </summary>
     [Fact]
-    public void A_full_channel_drops_rather_than_waits_and_says_how_many()
+    public void A_recording_is_whole_when_the_thread_pool_is_busy()
     {
-        // A recorder whose channel holds one entry: the reads handed over faster than it writes are dropped and counted.
+        using var release = new ManualResetEventSlim();
+        ThreadPool.GetMinThreads(out var threads, out _);
+        for (var i = 0; i < threads * 4; i++)
+            ThreadPool.UnsafeQueueUserWorkItem(_ => release.Wait(), null);
+        try
+        {
+            using (var recorder = new SnapshotRecorder(_path))
+            {
+                Thread.Sleep(100); // the drain is waiting for an entry
+                recorder.Observed("MainPlayer", Player);
+            }
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        Assert.Equal(Json("MainPlayer", Player), Json("MainPlayer", FakeGameState.Load(_path).Snapshot.Player));
+    }
+
+    [Fact]
+    public void A_full_queue_drops_rather_than_waits_and_says_how_many()
+    {
+        // A recorder whose queue holds one entry: the reads handed over faster than it writes are dropped and counted.
         using (var recorder = new SnapshotRecorder(_path, capacity: 1))
         {
             for (var i = 0; i < 5000; i++)

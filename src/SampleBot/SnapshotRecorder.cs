@@ -1,10 +1,10 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using System.Threading.Channels;
 using D2Dotnet;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -16,8 +16,8 @@ using D2Dotnet.Memory;
 /// (<see cref="SnapshotRecording"/>). Turned on by <c>--record</c>.
 /// </summary>
 /// <remarks>
-/// The bot's threads only hand the values over: they go into a bounded channel, and a background thread of its own
-/// serializes and writes them, so the bot never waits for the disk. A full channel drops what comes (counted, and the
+/// The bot's threads only hand the values over: they go into a bounded queue, and a background thread of its own
+/// serializes and writes them, so the bot never waits for the disk. A full queue drops what comes (counted, and the
 /// count written down) rather than hold the bot up. A part read again unchanged is not written again (the overlay reads
 /// her life ten times a second). Recordings older than two days are deleted, and all of them stay within
 /// <see cref="Budget"/> (the oldest go first); a recording that reaches it stops.
@@ -34,7 +34,14 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     // A read or an input handed over, with when and on which thread.
     private readonly record struct Entry(long Timestamp, int Thread, string? Read, object? Value, RecordedInput? Input);
 
-    private readonly Channel<Entry> _channel;
+    // The hand-over: a queue of at most _capacity entries, and the signal the drain waits on. Not a Channel: its
+    // reader is woken by a work item queued to the thread pool, so on a busy pool the drain slept for seconds with
+    // entries waiting (and past Dispose's end). Here the writer wakes the drain itself.
+    private readonly ConcurrentQueue<Entry> _queue = new();
+    private readonly ManualResetEventSlim _signal = new(false);
+    private readonly int _capacity;
+    private int _queued;
+    private volatile bool _completed;
     private readonly Stream _file;
     private readonly Thread _drain;
     private readonly long _started = Stopwatch.GetTimestamp();
@@ -53,9 +60,7 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     {
         Path = path;
         _budget = budget;
-        _channel = Channel.CreateBounded<Entry>(
-            new BoundedChannelOptions(capacity) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true },
-            _ => Interlocked.Increment(ref _dropped));
+        _capacity = capacity;
         _file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16);
         _json = new Utf8JsonWriter(_buffer);
         WriteLine(w =>
@@ -109,11 +114,28 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
 
     /// <inheritdoc/>
     public void Observed(string read, object? value) =>
-        _channel.Writer.TryWrite(new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, read, value, null));
+        Hand(new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, read, value, null));
 
     /// <summary>An input sent to the game.</summary>
     public void Sent(RecordedInput input) =>
-        _channel.Writer.TryWrite(new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, null, null, input));
+        Hand(new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, null, null, input));
+
+    // Queues the entry (dropped and counted when the queue is full, nothing once disposed) and wakes the drain.
+    private void Hand(Entry entry)
+    {
+        if (_completed)
+            return;
+        if (Interlocked.Increment(ref _queued) > _capacity)
+        {
+            Interlocked.Decrement(ref _queued);
+            Interlocked.Increment(ref _dropped);
+            return;
+        }
+
+        _queue.Enqueue(entry);
+        if (!_signal.IsSet)
+            _signal.Set();
+    }
 
     private void Drain()
     {
@@ -131,11 +153,18 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
 
     private void DrainAll()
     {
-        var reader = _channel.Reader;
-        while (reader.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
+        while (true)
         {
-            while (reader.TryRead(out var entry))
+            // Blocks this thread alone (no thread pool). Reset before the queue is read: an entry queued after the
+            // read sets the signal again, so none is left waiting.
+            _signal.Wait();
+            _signal.Reset();
+            var last = _completed; // read before the queue: all queued before Dispose is written below
+            while (_queue.TryDequeue(out var entry))
+            {
+                Interlocked.Decrement(ref _queued);
                 Write(entry);
+            }
             var dropped = Interlocked.Read(ref _dropped);
             if (dropped != _droppedWritten)
             {
@@ -149,6 +178,8 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
             }
 
             _file.Flush();
+            if (last)
+                return;
         }
     }
 
@@ -236,16 +267,17 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
         Interlocked.Increment(ref _lines);
     }
 
-    /// <summary>Writes what is still in the channel, and closes the file.</summary>
+    /// <summary>Writes what is still queued, closes the file, and returns once it is closed.</summary>
     /// <remarks>
     /// The drain runs below normal priority so as never to hold the bot up; at the end it is raised to normal, since
-    /// below it busy threads can starve it for seconds (Windows boosts a starved thread only after about four), and what
-    /// is left, the count of what was dropped among it, is written now. Should it still not be done in time, it closes
-    /// the file itself when it is.
+    /// below it busy threads can starve it for seconds (Windows boosts a starved thread only after about four). It
+    /// waits on nothing but its own signal and the disk, so it is waited for to the end: a recording read after
+    /// Dispose holds everything handed over before it.
     /// </remarks>
     public void Dispose()
     {
-        _channel.Writer.TryComplete();
+        _completed = true;
+        _signal.Set();
         try
         {
             _drain.Priority = ThreadPriority.Normal;
@@ -255,7 +287,7 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
             // already done
         }
 
-        _drain.Join(TimeSpan.FromSeconds(5));
+        _drain.Join();
     }
 }
 
@@ -273,7 +305,7 @@ internal sealed record RecordedRead(double Seconds, int Thread, string Read, obj
 /// <summary>An input sent.</summary>
 internal sealed record RecordedSend(double Seconds, int Thread, RecordedInput Input) : RecordedEntry(Seconds, Thread);
 
-/// <summary>Entries dropped because the channel was full.</summary>
+/// <summary>Entries dropped because the queue was full.</summary>
 internal sealed record RecordedDrop(double Seconds, long Count) : RecordedEntry(Seconds, 0);
 
 /// <summary>Reads the recordings <see cref="SnapshotRecorder"/> writes.</summary>

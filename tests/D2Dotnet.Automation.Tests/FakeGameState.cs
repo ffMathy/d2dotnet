@@ -39,7 +39,7 @@ internal sealed class FakeGameState
     /// <summary>The inputs sent so far, in order.</summary>
     public List<RecordedInput> Inputs { get; } = [];
 
-    /// <summary>How many entries were dropped by the recorder so far (its channel was full).</summary>
+    /// <summary>How many entries were dropped by the recorder so far (its queue was full).</summary>
     public long Dropped { get; private set; }
 
     /// <summary>The state after every entry of the recording at <paramref name="path"/>.</summary>
