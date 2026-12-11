@@ -55,8 +55,9 @@ the default selector (available, opt-in).
 3. **One wait primitive.** Every wait is an `IGameClock` call: `Sleep`, `DelayAsync` or `UntilAsync`. It measures
    itself and logs Idle and Slow lines over 200 ms, so the CLAUDE.md delay rule is visible in the log and testable
    with `FakeTimeProvider`. `Thread.Sleep` and a bare `Task.Delay` are banned in the automation projects by
-   `BannedApiAnalyzers`. The same banned list holds `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
-   `SetForegroundWindow` and `SetFocus`, which complements `NoRealInputTests` at compile time.
+   `BannedApiAnalyzers`. The same ban holds `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
+   `SetForegroundWindow` and `SetFocus` (as P/Invokes, through the repository's own analyzer and
+   `BannedNativeImports.txt`, stage 4), which complements `NoRealInputTests` at compile time.
 4. **One input writer.** The bot thread is the only code that sends input. Reflexes (potions) run at safe points on
    that thread, never on a parallel thread. That keeps today's proven timing and the hook's single Shift and hover
    state.
@@ -1389,6 +1390,38 @@ flowchart TB
    with a `BannedSymbols.txt` banning `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
    `SetForegroundWindow` and `SetFocus` everywhere except `InputHook.cs` (enforced now).
    *Working:* no behaviour change. *Verify:* build green; adding a `SendInput` import fails the build.
+   *Done:* BannedApiAnalyzers bans a member by its documentation id, which names the type that declares it, so it
+   cannot see a P/Invoke a file declares for itself (`[DllImport("user32.dll")] static extern uint SendInput(...)` in
+   any class): a ban of `M:*.SendInput` matched nothing, and a ban of a CsWin32-style `Windows.Win32.PInvoke.SendInput`
+   without its parameters matched nothing either (both tried). So the ban is in two parts, both wired into every
+   project by `Directory.Build.props` and both errors. `BannedSymbols.txt` (BannedApiAnalyzers 5.6.0, RS0030) holds the
+   framework members that move the pointer, type or take the focus: `Cursor.Position` and `Cursor.Clip`, `SendKeys`,
+   `Control.Focus`, `Form.Activate`. `BannedNativeImports.txt` holds the native APIs, read by the repository's own
+   analyzer `analyzers/D2Dotnet.Analyzers` (`BannedNativeImportAnalyzer`, D2D0001): any `DllImport` or
+   `LibraryImport` whose entry point (or name, when none is given; an A or W suffix is the same API) is listed fails
+   where it is declared, generated code included (CsWin32's imports), a partial `LibraryImport` reported once. The
+   list is the plan's six plus the rest of `NoRealInputTests`' list (`SetPhysicalCursorPos`, `BlockInput`, `ClipCursor`,
+   `AllowSetForegroundWindow`, `BringWindowToTop`, `SwitchToThisWindow`, `SetActiveWindow`). `InputHook.cs` needs no
+   exemption: it names these APIs only as strings to `GetProcAddress` (to block the game's own calls), which is no
+   import, so none was made. *Verified:* a probe file in the SampleBot with a `LibraryImport` of `SendInput`, a
+   `DllImport` of `SetForegroundWindow` under another name (`EntryPoint`), a `LibraryImport` of `keybd_event` and a
+   generated `Windows.Win32.PInvoke.SetCursorPos` failed the build with D2D0001 on each; one setting `Cursor.Position`
+   and `Cursor.Clip`, calling `SendKeys.SendWait`, `Focus()` and `Activate()` failed with RS0030 on each; without it
+   the solution builds. The three tests are in `tests/D2Dotnet.Automation.Tests/Architecture`, each with an
+   `Enforcing` constant (false) that its stage flips: they print through the test output and pass
+   (`--logger "console;verbosity=detailed"` shows it). `LayeringTests` reads the `using` directives of each file by
+   the namespace it declares (section 3.2's table; same layer and below allowed, cross-cutting only L1, the
+   `Migration` seams free, a namespace the table lacks an offence) and that the facts library uses no automation
+   namespace: 102 facts files today, no offence (no automation project yet). `NoMutableStaticsTests` reads the
+   compiled assemblies (D2Dotnet, SampleBot, and each automation assembly once beside the tests), leaving out
+   constants, compiler-made types and fields, and source generators' types: 239 today (152 in D2Dotnet, mostly the
+   map engine's tables and arrays; 87 in the SampleBot: `Bot.Step`/`Where`, `InputCount`, the overlay's feeds,
+   `GoldFarmQuest`'s fields, the `HashSet` and `Dictionary` tables). `NoSwallowedInterruptsTests` reads the SampleBot's
+   and the automation projects' sources with comments and strings blanked: of 73 catch clauses, 16 take every
+   exception, interrupts included (`Bot.cs:1197`'s `when (e is not BotStopped)` among them, and the overlay's and
+   probes' bare catches), and 30 catch an interrupt by name, which only an `IInterruptHandler` may from stage 51. A
+   filter passes when it carries `is not AutomationInterruptedException`, rejects each of today's interrupts by name,
+   or accepts only named exceptions that are none of them.
 
 5. **Split Bot.cs into partial files.** `Bot.cs` becomes `Bot.Core.cs`, `Bot.Travel.cs`, `Bot.Waypoints.cs`,
    `Bot.Walk.cs`, `Bot.Teleport.cs`, `Bot.Fight.cs`, `Bot.Monsters.cs`, `Bot.Objects.cs`, `Bot.Portals.cs`,

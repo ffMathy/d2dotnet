@@ -1,0 +1,143 @@
+using System.CodeDom.Compiler;
+using System.Collections;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using D2Dotnet.Memory;
+using Xunit.Abstractions;
+
+namespace D2Dotnet.Automation.Tests.Architecture;
+
+/// <summary>
+/// Explicit lifetimes, no mutable statics (docs/architecture.md, principle 10 and section 8): every piece of state is a
+/// process singleton, character state, game-scoped or local to one call, never a static. An offence is a static field
+/// that is not readonly (a static auto-property with a setter, a static event, a cache), or a static readonly field of
+/// a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen collections and the
+/// read-only wrappers are fine). Constants, compiler-made fields (lambda caches, state machines) and the code of source
+/// generators are left out. Read over the compiled assemblies: the facts library, the SampleBot (where the automation
+/// code is until it moves) and each automation assembly once it exists. Report-only until stage 69.
+/// </summary>
+public sealed class NoMutableStaticsTests(ITestOutputHelper output)
+{
+    private const bool Enforcing = false;
+
+    // The automation assemblies, from stage 7 on; read when they are beside the tests.
+    private static readonly string[] AutomationAssemblies =
+        ["D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "D2Dotnet.Extensions.DependencyInjection", "D2Dotnet.Overlay"];
+
+    private static readonly Regex BackingField = new(@"^<(.+)>k__BackingField$");
+
+    [Fact]
+    public void No_static_field_is_mutable_state()
+    {
+        var offences = new List<string>();
+        var counts = new List<string>();
+        foreach (var assembly in Assemblies())
+        {
+            var found = Offences(assembly).OrderBy(o => o, StringComparer.Ordinal).ToList();
+            counts.Add($"{found.Count} in {assembly.GetName().Name}");
+            offences.AddRange(found.Select(o => $"{assembly.GetName().Name}: {o}"));
+        }
+
+        ArchitectureRule.Report(output, nameof(NoMutableStaticsTests), Enforcing, string.Join(", ", counts), offences);
+    }
+
+    private static IEnumerable<Assembly> Assemblies()
+    {
+        yield return typeof(GameReader).Assembly;
+        yield return typeof(Bot).Assembly;
+        foreach (var name in AutomationAssemblies)
+        {
+            if (File.Exists(Path.Combine(AppContext.BaseDirectory, name + ".dll")))
+                yield return Assembly.Load(name);
+        }
+    }
+
+    private static IEnumerable<string> Offences(Assembly assembly)
+    {
+        Type[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException e)
+        {
+            types = e.Types.Where(t => t is not null).ToArray()!;
+        }
+
+        foreach (var type in types)
+        {
+            if (IsGenerated(type))
+                continue;
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            foreach (var field in type.GetFields(flags))
+            {
+                if (field.IsLiteral)
+                    continue;
+                var name = field.Name;
+                var backing = BackingField.Match(name);
+                if (backing.Success)
+                    name = backing.Groups[1].Value + " (property)";
+                else if (field.IsDefined(typeof(CompilerGeneratedAttribute), false))
+                    continue;
+
+                var where = $"{TypeName(type)}.{name} ({TypeName(field.FieldType)})";
+                if (!field.IsInitOnly)
+                    yield return $"{where}: static and not readonly";
+                else if (IsMutableCollection(field.FieldType))
+                    yield return $"{where}: a static readonly mutable collection";
+            }
+        }
+    }
+
+    // Compiler-made types (closures, state machines, <PrivateImplementationDetails>) and source generators' types
+    // (Regex, LoggerMessage, JsonSerializerContext, LibraryImport) hold no state of ours.
+    private static bool IsGenerated(Type type)
+    {
+        for (var t = type; t is not null; t = t.DeclaringType)
+        {
+            if (t.IsDefined(typeof(CompilerGeneratedAttribute), false) || t.IsDefined(typeof(GeneratedCodeAttribute), false))
+                return true;
+            if (t.Name.StartsWith('<'))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsMutableCollection(Type type)
+    {
+        if (type.IsArray)
+            return true;
+        if (type == typeof(string))
+            return false;
+        var ns = type.Namespace ?? "";
+        if (ns.StartsWith("System.Collections.Immutable", StringComparison.Ordinal)
+            || ns.StartsWith("System.Collections.Frozen", StringComparison.Ordinal))
+            return false;
+        var definition = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
+        if (definition == typeof(System.Collections.ObjectModel.ReadOnlyCollection<>)
+            || definition == typeof(System.Collections.ObjectModel.ReadOnlyDictionary<,>)
+            || definition == typeof(System.Collections.ObjectModel.ReadOnlySet<>))
+            return false;
+        if (definition == typeof(ConditionalWeakTable<,>))
+            return true;
+        var interfaces = type.IsInterface ? type.GetInterfaces().Append(type) : type.GetInterfaces();
+        return interfaces.Any(i => i == typeof(ICollection) || i == typeof(IDictionary)
+                                   || (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICollection<>)));
+    }
+
+    private static string TypeName(Type type)
+    {
+        if (type.IsArray)
+            return TypeName(type.GetElementType()!) + "[]";
+        var name = type.DeclaringType is { } outer && !type.IsGenericParameter ? TypeName(outer) + "." + type.Name : type.Name;
+        if (!type.IsGenericType)
+            return name;
+        var tick = name.IndexOf('`');
+        if (tick >= 0)
+            name = name[..tick];
+        var args = type.IsGenericTypeDefinition ? "" : string.Join(", ", type.GetGenericArguments().Select(TypeName));
+        return $"{name}<{args}>";
+    }
+}
