@@ -39,7 +39,7 @@ internal sealed partial class Bot
         Log($"{why}: to town to sell, and back by the portal.");
         if (area == Town || !TownPortalHome($"{why}: to sell"))
             return false;
-        new TownChores(this, new GameUi(this), Items).SellingVisit();
+        new TownChores(this, NewUi(), Items).SellingVisit();
         if (!TakePortalBack(area))
             throw new NeedTown($"{why}: sold, but the portal back to {area} did not take her.");
         Log($"Back in {area} after selling: picking up on.");

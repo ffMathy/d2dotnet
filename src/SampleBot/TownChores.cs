@@ -20,7 +20,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     // Potions kept in the inventory besides the belt; more are sold.
     private const int PotionReserve = 11;
-    private static readonly (int X, int Y) GoldButton = (429 + 30, 1347 + 30);
     private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
 
     internal static readonly Dictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new()
@@ -456,23 +455,16 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         OpenInventory();
         var gold = bot.Reader.ReadInventory().Gold;
-        ui.ClickRightPanel(GoldButton);
-        Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.StashGold");
-        // (The dialog offers all of it: the amount typed over it.)
-        for (var i = 0; i < 8; i++)
-            bot.Input.PressKey(Interop.VkBack);
-        bot.Input.TypeText(deposit.ToString());
-        Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.StashGold");
-        bot.Input.PressKey(Interop.VkReturn);
+        // (The gold dialog of stage 21: its button, the amount typed over the one it offers, all of it, and Enter.)
+        bot.GoldUi.OpenDeposit("TownChores.StashGold");
+        bot.GoldUi.TypeAmount(deposit, "TownChores.StashGold");
+        bot.GoldUi.Confirm();
         if (Wait(() => bot.Reader.ReadInventory().Gold < gold, 2))
             Bot.Log($"Stashed {gold - bot.Reader.ReadInventory().Gold} gold (stash: {bot.Reader.ReadInventory().StashGold.Sum()}).");
         else
             bot.Failure("Could not stash the gold.");
         ClosePanels();
     }
-
-    // The stash panel's (bankexpansionlayouthd, a left panel) gold withdraw button.
-    private static readonly (int X, int Y) WithdrawButton = (424 + 30, 1356 + 30);
 
     /// <summary>
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button offers all of
@@ -703,17 +695,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
         StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         var gold = bot.Reader.ReadInventory().Gold;
-        ui.ClickLeftPanel(WithdrawButton);
-        Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.WithdrawGold");
+        bot.GoldUi.OpenWithdraw("TownChores.WithdrawGold");
         if (amount is { } wanted)
-        {
-            for (var i = 0; i < 8; i++)
-                bot.Input.PressKey(Interop.VkBack);
-            bot.Input.TypeText(wanted.ToString());
-            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.WithdrawGold");
-        }
+            bot.GoldUi.TypeAmount(wanted, "TownChores.WithdrawGold");
 
-        bot.Input.PressKey(Interop.VkReturn);
+        bot.GoldUi.Confirm();
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
             Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         ClosePanels();
@@ -745,9 +731,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
         StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         var gold = inventory.Gold;
-        ui.ClickLeftPanel(WithdrawButton);
-        Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.WithdrawForPotions");
-        bot.Input.PressKey(Interop.VkReturn);
+        bot.GoldUi.OpenWithdraw("TownChores.WithdrawForPotions");
+        bot.GoldUi.Confirm();
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
             Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
         else
@@ -1458,7 +1443,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // beyond what the bosses ahead call for (four thawing potions carried on long after Duriel was dead).
         // (Not with the stash's gems tab: there they stack, put there at the next full town visit; a quick selling
         // visit sold a Chipped Ruby.)
-        var clutter = Carried().Where(i => StashPanel.Slots.Count == 0 && (i.IsChippedGem || i.IsStandardGem)).OrderByDescending(i => i.IsStandardGem).Skip(2)
+        var clutter = Carried().Where(i => bot.StashUi.Stash.Slots.Count == 0 && (i.IsChippedGem || i.IsStandardGem)).OrderByDescending(i => i.IsStandardGem).Skip(2)
             .Concat(Carried().Where(i => i.IsThawingPotion).Skip(Shop.Thawings(bot)))
             .Concat(Carried().Where(i => i.IsAntidotePotion).Skip(Shop.Antidotes(bot)))
             // Keys beyond a full stack's worth (three stacks, 34 keys, took three cells). Kept until twelve are, not the
@@ -1543,42 +1528,26 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     }
 }
 
+// Stage 21 of docs/architecture.md: the panel's geometry, Open, Close and FreePlace moved to the library's
+// D2Dotnet.Automation.Steps.Panels.InventoryPanel (Bot.InventoryUi) and stay here as one-line forwarders until stage 69.
+// Drinking from it and refilling the belt stay here (they move with the potion drinker and the shops' belt layout).
 /// <summary>The inventory panel: where its cells are, opening it, and moving potions with it.</summary>
 internal static class InventoryPanel
 {
-    private const int GridX = 93, GridY = 897, Cell = 98;
-
     /// <summary>Where an inventory item's centre is, in the right panel's reference pixels.</summary>
-    public static (int X, int Y) CentreOf(Item item) =>
-        (GridX + Cell * item.Position.X + Cell * (item.Info?.InventoryWidth ?? 1) / 2,
-         GridY + Cell * item.Position.Y + Cell * (item.Info?.InventoryHeight ?? 1) / 2);
+    public static (int X, int Y) CentreOf(Item item) => HdLayout.Default.InventoryGrid.CentreOf(item);
 
-    public static void Open(Bot bot)
-    {
-        if (bot.Reader.ReadMenus().Inventory)
-            return;
-        bot.Press(bot.Keys.Inventory);
-        var deadline = DateTime.UtcNow.AddSeconds(2);
-        while (!bot.Reader.ReadMenus().Inventory && DateTime.UtcNow < deadline)
-            Clock.Sleep(TimeSpan.FromMilliseconds(100), "InventoryPanel.Open");
-        Clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Open");
-    }
+    public static void Open(Bot bot) => bot.InventoryUi.Open();
 
-    public static void Close(Bot bot)
-    {
-        if (!bot.Reader.ReadMenus().Inventory)
-            return;
-        bot.Press(bot.Keys.Inventory);
-        Clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Close");
-    }
+    public static void Close(Bot bot) => bot.InventoryUi.Close();
 
     /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred.</summary>
     public static (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
-        (GridX + Cell * cell.X + Cell * width / 2, GridY + Cell * cell.Y + Cell * height / 2);
+        HdLayout.Default.InventoryGrid.CentreOfCells(cell, width, height);
 
     /// <summary>The top-left cell of the first free place an item of the size fits in among the carried items, or null.</summary>
     public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
-        ItemGrid.Inventory(items).FreePlace(width, height, GridScan.ByRow);
+        D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(items, width, height);
 
     /// <summary>Drinks a potion of the kind from the inventory (a right click on it); false when there is none.</summary>
     public static bool Drink(Bot bot, GameUi ui, PotionType type)

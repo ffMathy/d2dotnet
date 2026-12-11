@@ -6,14 +6,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Windows;
 
 // Moved from the SampleBot at stage 17 of docs/architecture.md: public, the clock and the log (the bot's static Clock
-// and Bot.Log) given to it, Native now Interop; otherwise unchanged.
+// and Bot.Log) given to it, Native now Interop; otherwise unchanged. Stage 21: it is the panels' IClientArea.
 
 /// <summary>
 /// The game window, and where a world position is on screen. The game draws the world isometrically around the player
 /// at the centre of its client area: one subtile is 19.8 by 9.9 pixels at a client height of 720, in proportion at
 /// other heights.
 /// </summary>
-public sealed partial class GameWindow
+public sealed partial class GameWindow : D2Dotnet.Automation.Steps.IClientArea
 {
     private const double SubtileWidth = 19.8, SubtileHeight = 9.9, ReferenceHeight = 720;
 

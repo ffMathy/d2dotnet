@@ -20,6 +20,9 @@
            the hook, the window-message input and Interop in Windows). -->
       <Using Include="D2Dotnet.Automation.Steps" />
       <Using Include="D2Dotnet.Automation.Windows" />
+      <!-- The panels moved at stage 21 (GameUi, the layouts, the gold dialog). The SampleBot's static InventoryPanel
+           and StashPanel forwarders, in the global namespace, take precedence over the library's of the same name. -->
+      <Using Include="D2Dotnet.Automation.Steps.Panels" />
     </ItemGroup>
 
     <ItemGroup>

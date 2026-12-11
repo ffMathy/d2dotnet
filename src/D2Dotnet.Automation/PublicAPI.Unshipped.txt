@@ -491,3 +491,114 @@ static D2Dotnet.Automation.Steps.VirtualKeys.Press(this D2Dotnet.Automation.Step
 static D2Dotnet.Automation.Steps.VirtualKeys.VirtualKey(this D2Dotnet.Game.KeyBinding binding) -> int?
 ~override D2Dotnet.Automation.Steps.SkillSelectTiming.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.SkillSelectTiming.ToString() -> string
+D2Dotnet.Automation.Steps.IClientArea
+D2Dotnet.Automation.Steps.IClientArea.ClientArea() -> (int X, int Y, int Width, int Height)
+D2Dotnet.Automation.Steps.Panels.GameUi
+D2Dotnet.Automation.Steps.Panels.GameUi.ClickLeftPanel((int X, int Y) point, bool right = false) -> void
+D2Dotnet.Automation.Steps.Panels.GameUi.ClickRightPanel((int X, int Y) point, bool right = false, bool shift = false) -> void
+D2Dotnet.Automation.Steps.Panels.GameUi.ClosePanels() -> void
+D2Dotnet.Automation.Steps.Panels.GameUi.GameUi(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.IClientArea! window, System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Persistence.IUiCalibrationStore! calibrations, System.Action<string!>! failed, D2Dotnet.Automation.Steps.Panels.HdLayout! layout, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Panels.GameUi!>? logger = null) -> void
+D2Dotnet.Automation.Steps.Panels.GameUi.Layout.get -> D2Dotnet.Automation.Steps.Panels.HdLayout!
+D2Dotnet.Automation.Steps.Panels.GameUi.SpendSkillPoint(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Steps.Panels.GameUi.SpendStatPoint(D2Dotnet.StatId stat) -> bool
+D2Dotnet.Automation.Steps.Panels.GoldDialog
+D2Dotnet.Automation.Steps.Panels.GoldDialog.Confirm() -> void
+D2Dotnet.Automation.Steps.Panels.GoldDialog.GoldDialog(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
+D2Dotnet.Automation.Steps.Panels.GoldDialog.OpenDeposit(string! why) -> void
+D2Dotnet.Automation.Steps.Panels.GoldDialog.OpenWithdraw(string! why) -> void
+D2Dotnet.Automation.Steps.Panels.GoldDialog.TypeAmount(int amount, string! why) -> void
+D2Dotnet.Automation.Steps.Panels.HdLayout
+D2Dotnet.Automation.Steps.Panels.HdLayout.ButtonInsides.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+D2Dotnet.Automation.Steps.Panels.HdLayout.GoldButton.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.InventoryGrid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
+D2Dotnet.Automation.Steps.Panels.HdLayout.LeftAnchor.get -> (double X, double Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.LeftPanel.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.ReferenceHeight.get -> double
+D2Dotnet.Automation.Steps.Panels.HdLayout.ReferenceWidth.get -> double
+D2Dotnet.Automation.Steps.Panels.HdLayout.RightAnchor.get -> (double X, double Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.RightPanel.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.HdLayout.SkillColumnX.get -> System.Collections.Generic.IReadOnlyList<int>!
+D2Dotnet.Automation.Steps.Panels.HdLayout.SkillRowY.get -> System.Collections.Generic.IReadOnlyList<int>!
+D2Dotnet.Automation.Steps.Panels.HdLayout.SkillTabHeight.get -> int
+D2Dotnet.Automation.Steps.Panels.HdLayout.SkillTabWidth.get -> int
+D2Dotnet.Automation.Steps.Panels.HdLayout.SkillTabX.get -> System.Collections.Generic.IReadOnlyList<int>!
+D2Dotnet.Automation.Steps.Panels.HdLayout.SkillTabY.get -> int
+D2Dotnet.Automation.Steps.Panels.HdLayout.StashGrid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
+D2Dotnet.Automation.Steps.Panels.HdLayout.StashTabs.get -> D2Dotnet.Automation.Steps.Panels.PanelTabs
+D2Dotnet.Automation.Steps.Panels.HdLayout.StatButtonX.get -> int
+D2Dotnet.Automation.Steps.Panels.HdLayout.StatButtonY.get -> System.Collections.Generic.IReadOnlyList<int>!
+D2Dotnet.Automation.Steps.Panels.HdLayout.WithdrawButton.get -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.InventoryPanel
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.CentreOf(D2Dotnet.Game.Item! item) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.CentreOfCells((int X, int Y) cell, int width, int height) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.Close() -> void
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.InventoryPanel(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.Open() -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Cell.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Cell.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.CentreOf(D2Dotnet.Game.Item! item) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.PanelGrid.CentreOfCells((int X, int Y) cell, int width, int height) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Columns.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Columns.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Deconstruct(out int X, out int Y, out int Cell, out int Columns, out int Rows) -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Equals(D2Dotnet.Automation.Steps.Panels.PanelGrid other) -> bool
+D2Dotnet.Automation.Steps.Panels.PanelGrid.PanelGrid() -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.PanelGrid(int X, int Y, int Cell, int Columns, int Rows) -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Rows.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Rows.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.X.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelGrid.X.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Y.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelGrid.Y.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs
+D2Dotnet.Automation.Steps.Panels.PanelTabs.CentreOf(int tab) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Deconstruct(out int X, out int Y, out int Width, out int Height) -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Equals(D2Dotnet.Automation.Steps.Panels.PanelTabs other) -> bool
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Height.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Height.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs.PanelTabs() -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs.PanelTabs(int X, int Y, int Width, int Height) -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Width.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Width.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs.X.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelTabs.X.init -> void
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Y.get -> int
+D2Dotnet.Automation.Steps.Panels.PanelTabs.Y.init -> void
+D2Dotnet.Automation.Steps.Panels.StashLayout
+D2Dotnet.Automation.Steps.Panels.StashLayout.SlotCentre(D2Dotnet.Game.Item! item) -> (int X, int Y)?
+D2Dotnet.Automation.Steps.Panels.StashLayout.Slots.get -> System.Collections.Generic.IReadOnlyDictionary<string!, (int X, int Y, int Width, int Height)>!
+D2Dotnet.Automation.Steps.Panels.StashPanel
+D2Dotnet.Automation.Steps.Panels.StashPanel.CentreOf(D2Dotnet.Game.Item! item) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.StashPanel.CentreOfCells((int X, int Y) cell, int width, int height) -> (int X, int Y)
+D2Dotnet.Automation.Steps.Panels.StashPanel.FreePlace(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! stashed, int width, int height) -> (int X, int Y)?
+D2Dotnet.Automation.Steps.Panels.StashPanel.ShowPersonalTabOnceOpen() -> void
+D2Dotnet.Automation.Steps.Panels.StashPanel.ShowTab(int tab) -> void
+D2Dotnet.Automation.Steps.Panels.StashPanel.SlotCentre(D2Dotnet.Game.Item! item) -> (int X, int Y)?
+D2Dotnet.Automation.Steps.Panels.StashPanel.Stash.get -> D2Dotnet.Automation.Steps.Panels.StashLayout!
+D2Dotnet.Automation.Steps.Panels.StashPanel.StashPanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.StashLayout! stash, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
+const D2Dotnet.Automation.Steps.Panels.StashLayout.File = "data/global/ui/layouts/bankexpansionlayouthd.json" -> string!
+const D2Dotnet.Automation.Steps.Panels.StashPanel.GemsTab = 2 -> int
+const D2Dotnet.Automation.Steps.Panels.StashPanel.MaterialsTab = 3 -> int
+const D2Dotnet.Automation.Steps.Panels.StashPanel.PersonalTab = 0 -> int
+const D2Dotnet.Automation.Steps.Panels.StashPanel.RunesTab = 4 -> int
+const D2Dotnet.Automation.Steps.Panels.StashPanel.SharedTab = 1 -> int
+const D2Dotnet.Automation.Steps.VirtualKeys.Back = 8 -> int
+const D2Dotnet.Automation.Steps.VirtualKeys.Escape = 27 -> int
+const D2Dotnet.Automation.Steps.VirtualKeys.Return = 13 -> int
+override D2Dotnet.Automation.Steps.Panels.PanelGrid.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Panels.PanelTabs.GetHashCode() -> int
+static D2Dotnet.Automation.Steps.Panels.HdLayout.Default.get -> D2Dotnet.Automation.Steps.Panels.HdLayout!
+static D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items, int width, int height) -> (int X, int Y)?
+static D2Dotnet.Automation.Steps.Panels.PanelGrid.operator !=(D2Dotnet.Automation.Steps.Panels.PanelGrid left, D2Dotnet.Automation.Steps.Panels.PanelGrid right) -> bool
+static D2Dotnet.Automation.Steps.Panels.PanelGrid.operator ==(D2Dotnet.Automation.Steps.Panels.PanelGrid left, D2Dotnet.Automation.Steps.Panels.PanelGrid right) -> bool
+static D2Dotnet.Automation.Steps.Panels.PanelTabs.operator !=(D2Dotnet.Automation.Steps.Panels.PanelTabs left, D2Dotnet.Automation.Steps.Panels.PanelTabs right) -> bool
+static D2Dotnet.Automation.Steps.Panels.PanelTabs.operator ==(D2Dotnet.Automation.Steps.Panels.PanelTabs left, D2Dotnet.Automation.Steps.Panels.PanelTabs right) -> bool
+static D2Dotnet.Automation.Steps.Panels.StashLayout.Empty.get -> D2Dotnet.Automation.Steps.Panels.StashLayout!
+static D2Dotnet.Automation.Steps.Panels.StashLayout.From(D2Dotnet.Files.IGameFileProvider! files) -> D2Dotnet.Automation.Steps.Panels.StashLayout!
+static D2Dotnet.Automation.Steps.Panels.StashLayout.Parse(byte[]? layout) -> D2Dotnet.Automation.Steps.Panels.StashLayout!
+static D2Dotnet.Automation.Steps.Panels.StashPanel.StackTab(D2Dotnet.Game.Item! item) -> int?
+~override D2Dotnet.Automation.Steps.Panels.PanelGrid.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.Panels.PanelGrid.ToString() -> string
+~override D2Dotnet.Automation.Steps.Panels.PanelTabs.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.Panels.PanelTabs.ToString() -> string

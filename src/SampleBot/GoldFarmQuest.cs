@@ -113,7 +113,7 @@ internal sealed class GoldFarmQuest : IQuest
 
             // Loot sold in town, and the monsters back with a new game.
             bot.TravelTo(bot.Town, fight: true);
-            new TownChores(bot, new GameUi(bot), bot.Items).Run();
+            new TownChores(bot, bot.NewUi(), bot.Items).Run();
             GameSession.NewGame(bot);
         }
         finally

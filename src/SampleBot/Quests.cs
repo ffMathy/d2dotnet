@@ -356,7 +356,7 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
 /// <summary>The quests in the order the bot does them; it runs the first one that is not done.</summary>
 internal sealed class QuestRunner(Bot bot)
 {
-    private readonly GameUi ui = new(bot);
+    private readonly GameUi ui = bot.NewUi();
 
     public static IReadOnlyList<IQuest> Quests { get; } =
     [

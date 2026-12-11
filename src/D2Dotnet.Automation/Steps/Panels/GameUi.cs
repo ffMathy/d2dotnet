@@ -1,0 +1,285 @@
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Steps.Panels;
+
+// Moved verbatim from the SampleBot's GameUi.cs at stage 21 of docs/architecture.md: the bot's reader, data, input,
+// window, player, key bindings, clock, calibration store and failure screenshot given to it; the constants are
+// HdLayout's; its log lines in the same words through [LoggerMessage]; BotStopped is AutomationStoppedException (the
+// SampleBot's alias of it); the deadlines read the clock's time (DateTime.UtcNow on the system clock, as before).
+
+/// <summary>
+/// Clicks on the game's panels at positions from the game's own layout files (data/global/ui/layouts/*hd.json), and
+/// checks every click through memory: a point is spent only when the stat or skill goes up.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The positions are <see cref="HdLayout"/>'s. How the game scales the layout to a window that is not 16:9, and whether
+/// a widget's position is its corner or its centre, the files do not say: the first spent point tries the scales and
+/// the points inside a button, and the one that works is kept (per window size, in the calibration store).
+/// </para>
+/// </remarks>
+public sealed partial class GameUi
+{
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IGameInput _input;
+    private readonly IClientArea _window;
+    private readonly Func<MainPlayer> _player;
+    private readonly Func<KeyBindings> _keys;
+    private readonly IGameClock _clock;
+    private readonly IUiCalibrationStore _calibrations;
+    private readonly Action<string> _failed;
+    private readonly HdLayout _layout;
+    private readonly ILogger _logger;
+
+    private (Func<double> Scale, (int X, int Y) Inside)? _calibration;
+    private bool _loaded;
+
+    /// <summary>The game's panels, clicked through <paramref name="input"/> at <paramref name="layout"/>'s positions.</summary>
+    /// <param name="reader">Reads the open panels.</param>
+    /// <param name="data">The skills' places in the skill tree (skilldesc.txt).</param>
+    /// <param name="input">The clicks and keys.</param>
+    /// <param name="window">Where the game's client area is.</param>
+    /// <param name="player">Reads the player afresh (her stats, points and skills).</param>
+    /// <param name="keys">The game's key bindings (the character screen, the skill tree).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="calibrations">The calibration of each window size, kept between runs.</param>
+    /// <param name="failed">Reports a point that could not be spent (logged with a screenshot).</param>
+    /// <param name="layout">Where the panels and their buttons are.</param>
+    /// <param name="logger">Where the points spent are logged.</param>
+    public GameUi(GameReader reader, GameDatabase data, IGameInput input, IClientArea window, Func<MainPlayer> player,
+        Func<KeyBindings> keys, IGameClock clock, IUiCalibrationStore calibrations, Action<string> failed, HdLayout layout,
+        ILogger<GameUi>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(calibrations);
+        ArgumentNullException.ThrowIfNull(failed);
+        ArgumentNullException.ThrowIfNull(layout);
+        (_reader, _data, _input, _window, _player, _keys, _clock, _calibrations, _failed, _layout) =
+            (reader, data, input, window, player, keys, clock, calibrations, failed, layout);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>Where the panels and their buttons are.</summary>
+    public HdLayout Layout => _layout;
+
+    // The calibration of a window size, kept between runs: "scale index;inside x;inside y" in ui-<width>x<height>.txt
+    // (IUiCalibrationStore).
+    private (int Width, int Height) WindowSize()
+    {
+        var (_, _, width, height) = _window.ClientArea();
+        return (width, height);
+    }
+
+    private void LoadCalibration()
+    {
+        if (_loaded)
+            return;
+        _loaded = true;
+        try
+        {
+            var (width, height) = WindowSize();
+            var kept = _calibrations.Load(width, height);
+            _calibration = (Scales()[kept.ScaleIndex], (kept.InsideX, kept.InsideY));
+        }
+        catch (Exception e) when (e is IOException or FormatException or IndexOutOfRangeException or UnauthorizedAccessException)
+        {
+            // Not calibrated for this window size yet.
+        }
+    }
+
+    private void SaveCalibration(int scaleIndex, (int X, int Y) inside)
+    {
+        var (width, height) = WindowSize();
+        _calibrations.Save(width, height, new UiCalibration(scaleIndex, inside.X, inside.Y));
+    }
+
+    /// <summary>Spends one stat point on <paramref name="stat"/> (strength, dexterity, vitality or energy).</summary>
+    public bool SpendStatPoint(StatId stat)
+    {
+        var index = Array.IndexOf([StatId.Strength, StatId.Dexterity, StatId.Vitality, StatId.Energy], stat);
+        if (index < 0)
+            throw new ArgumentException($"{stat} has no button.", nameof(stat));
+        if ((_player().GetStat(StatId.StatPoints) ?? 0) == 0)
+            return false;
+        LoadCalibration();
+
+        OpenPanel(() => _reader.ReadMenus().Character, _keys().CharacterScreen);
+        var before = _player().BaseStats.GetValue(stat) ?? 0;
+        var done = ClickUntil(_layout.LeftAnchor, _layout.LeftPanel, (_layout.StatButtonX, _layout.StatButtonY[index]),
+            () => (_player().BaseStats.GetValue(stat) ?? 0) > before);
+        if (done) LogStatSpent(_logger, stat, before + 1); else _failed($"Could not spend a stat point on {stat}.");
+        _clock.Sleep(TimeSpan.FromMilliseconds(150), "GameUi.SpendStatPoint");
+        return done;
+    }
+
+    /// <summary>Spends one skill point on <paramref name="skill"/>, which must be in the character's skill tree.</summary>
+    public bool SpendSkillPoint(SkillId skill)
+    {
+        if ((_player().GetStat(StatId.SkillPoints) ?? 0) == 0)
+            return false;
+        // A wrong guess in the skill tree can hit another skill; the stat buttons cannot, so they calibrate first.
+        LoadCalibration();
+        if (_calibration is null)
+        {
+            LogNotCalibrated(_logger, skill);
+            return false;
+        }
+
+        var description = _data.Skills.Find(skill) is { } info ? _data.SkillDescriptions.Find(info.Description) : null;
+        if (description is not { Page: >= 1 and <= 3, Row: >= 1 and <= 6, Column: >= 1 and <= 3 })
+            throw new ArgumentException($"{skill} is not in a skill tree.", nameof(skill));
+
+        OpenPanel(() => _reader.ReadMenus().SkillTree, _keys().SkillTree);
+        // The tab of the skill's page: the tabs run from page 3 to page 1 (the Sorceress's first tab is Cold Spells,
+        // page 3 in skilldesc.txt; her last is Fire Spells, page 1). Clicking the open tab changes nothing.
+        var tab = 3 - description.Page;
+        ClickAt(_layout.RightAnchor, _layout.RightPanel,
+            (_layout.SkillTabX[tab] + _layout.SkillTabWidth / 2, _layout.SkillTabY + _layout.SkillTabHeight / 2), inside: (0, 0));
+        _clock.Sleep(TimeSpan.FromMilliseconds(150), "GameUi.SpendSkillPoint");
+
+        var before = LevelOf(skill);
+        var others = _player().Skills.Where(k => k.Key != skill).ToDictionary(k => k.Key, k => k.Value.Level);
+        var done = ClickUntil(_layout.RightAnchor, _layout.RightPanel,
+            (_layout.SkillColumnX[description.Column - 1], _layout.SkillRowY[description.Row - 1]), () => LevelOf(skill) > before);
+        var hit = _player().Skills.Where(k => k.Key != skill && k.Value.Level > others.GetValueOrDefault(k.Key)).Select(k => k.Key).ToList();
+        if (hit.Count > 0)
+            throw new AutomationStoppedException($"A click meant for {skill} spent a point on {string.Join(", ", hit)}: the skill tree positions are off.");
+        if (done) LogSkillSpent(_logger, skill, before + 1); else _failed($"Could not spend a skill point on {skill}.");
+        _clock.Sleep(TimeSpan.FromMilliseconds(300), "GameUi.SpendSkillPoint");
+        return done;
+    }
+
+    /// <summary>
+    /// Clicks a point of a left panel (the shop, the stash, the character stats), in the layout's reference pixels
+    /// from the panel's corner; with the calibration the stat buttons found (by height, when none is kept yet).
+    /// </summary>
+    public void ClickLeftPanel((int X, int Y) point, bool right = false)
+    {
+        LoadCalibration();
+        var (left, top, width, height) = _window.ClientArea();
+        var s = _calibration?.Scale() ?? height / _layout.ReferenceHeight;
+        var x = left + width * _layout.LeftAnchor.X + (_layout.LeftPanel.X + point.X) * s;
+        var y = top + height * _layout.LeftAnchor.Y + (_layout.LeftPanel.Y + point.Y) * s;
+        _input.AimAt(((int)Math.Round(x), (int)Math.Round(y)));
+        if (right)
+            _input.RightClick();
+        else
+            _input.LeftClick();
+    }
+
+    /// <summary>Clicks a point of a right panel (the inventory, the skill tree), in reference pixels from its corner.</summary>
+    public void ClickRightPanel((int X, int Y) point, bool right = false, bool shift = false)
+    {
+        LoadCalibration();
+        var (left, top, width, height) = _window.ClientArea();
+        var s = _calibration?.Scale() ?? height / _layout.ReferenceHeight;
+        var x = left + width * _layout.RightAnchor.X + (_layout.RightPanel.X + point.X) * s;
+        var y = top + height * _layout.RightAnchor.Y + (_layout.RightPanel.Y + point.Y) * s;
+        _input.AimAt(((int)Math.Round(x), (int)Math.Round(y)));
+        if (shift)
+            _input.ShiftLeftClick();
+        else if (right)
+            _input.RightClick();
+        else
+            _input.LeftClick();
+    }
+
+    /// <summary>Closes the open panels with Esc.</summary>
+    public void ClosePanels()
+    {
+        var menus = _reader.ReadMenus();
+        if (menus.Character || menus.SkillTree || menus.Inventory)
+        {
+            _input.PressKey(VirtualKeys.Escape);
+            _clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.ClosePanels");
+        }
+    }
+
+    private int LevelOf(SkillId skill) => _player().Skills.TryGetValue(skill, out var points) ? points.Level : -1;
+
+    private void OpenPanel(Func<bool> isOpen, KeyBinding key)
+    {
+        if (isOpen())
+            return;
+        _input.Press(key);
+        var deadline = Now().AddSeconds(2);
+        while (!isOpen() && Now() < deadline)
+            _clock.Sleep(TimeSpan.FromMilliseconds(100), "GameUi.OpenPanel");
+        if (!isOpen())
+            throw new AutomationStoppedException("A panel did not open.");
+        _clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.OpenPanel");
+    }
+
+    // Clicks a button and waits for done(); the first time, tries the scales and the points inside the button.
+    private bool ClickUntil((double X, double Y) anchor, (int X, int Y) panel, (int X, int Y) button, Func<bool> done)
+    {
+        var scales = Scales();
+        // A known calibration is tried twice: a click right after the previous point can go unnoticed.
+        var tries = _calibration is { } known
+            ? [(Index: -1, known.Scale, known.Inside), (Index: -1, known.Scale, known.Inside)]
+            : Enumerable.Range(0, scales.Length).SelectMany(i => _layout.ButtonInsides.Select(inside => (Index: i, Scale: scales[i], Inside: inside))).ToArray();
+        foreach (var (index, scale, inside) in tries)
+        {
+            ClickAt(anchor, panel, button, inside, scale());
+            var deadline = Now().AddMilliseconds(700);
+            while (Now() < deadline)
+            {
+                if (done())
+                {
+                    if (_calibration is null)
+                    {
+                        _calibration = (scale, inside);
+                        SaveCalibration(index, inside);
+                    }
+
+                    return true;
+                }
+
+                _clock.Sleep(TimeSpan.FromMilliseconds(100), "GameUi.ClickUntil");
+            }
+        }
+
+        return false;
+    }
+
+    private void ClickAt((double X, double Y) anchor, (int X, int Y) panel, (int X, int Y) button, (int X, int Y) inside, double? scale = null)
+    {
+        var (left, top, width, height) = _window.ClientArea();
+        var s = scale ?? (_calibration?.Scale() ?? height / _layout.ReferenceHeight);
+        var x = left + width * anchor.X + (panel.X + button.X + inside.X) * s;
+        var y = top + height * anchor.Y + (panel.Y + button.Y + inside.Y) * s;
+        _input.AimAt(((int)Math.Round(x), (int)Math.Round(y)));
+        _input.LeftClick();
+    }
+
+    // The scales a window can be drawn at: by its height, or by its tighter side when narrower than 16:9.
+    private Func<double>[] Scales() =>
+    [
+        () => _window.ClientArea().Height / _layout.ReferenceHeight,
+        () => Math.Min(_window.ClientArea().Width / _layout.ReferenceWidth, _window.ClientArea().Height / _layout.ReferenceHeight),
+    ];
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Spent a stat point on {Stat} ({Value}).")]
+    private static partial void LogStatSpent(ILogger logger, StatId stat, int value);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Spent a skill point on {Skill} ({Level}).")]
+    private static partial void LogSkillSpent(ILogger logger, SkillId skill, int level);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Not spending a skill point on {Skill} before a stat point has calibrated the panels.")]
+    private static partial void LogNotCalibrated(ILogger logger, SkillId skill);
+}

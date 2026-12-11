@@ -1,0 +1,70 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Steps.Panels;
+
+// Moved verbatim from the SampleBot's InventoryPanel (TownChores.cs:1547-1597) at stage 21 of docs/architecture.md: its
+// geometry (the grid is HdLayout's), Open, Close and FreePlace, with the bot's reader, input, key bindings and clock
+// given to it; the deadlines read the clock's time. Drinking a potion from it and refilling the belt stay in the
+// SampleBot (they move with the potion drinker, stage 24, and the belt layout of the shops).
+
+/// <summary>The inventory panel: where its cells are, opening it and closing it.</summary>
+public sealed class InventoryPanel
+{
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly Func<KeyBindings> _keys;
+    private readonly IGameClock _clock;
+    private readonly HdLayout _layout;
+
+    /// <summary>The inventory panel, opened and closed with its key through <paramref name="input"/>.</summary>
+    /// <param name="reader">Reads whether it is open.</param>
+    /// <param name="input">The key presses.</param>
+    /// <param name="keys">The game's key bindings (the inventory's key).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="layout">Where its grid is.</param>
+    public InventoryPanel(GameReader reader, IGameInput input, Func<KeyBindings> keys, IGameClock clock, HdLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(layout);
+        (_reader, _input, _keys, _clock, _layout) = (reader, input, keys, clock, layout);
+    }
+
+    /// <summary>Where an inventory item's centre is, in the right panel's reference pixels.</summary>
+    public (int X, int Y) CentreOf(Item item) => _layout.InventoryGrid.CentreOf(item);
+
+    /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred.</summary>
+    public (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
+        _layout.InventoryGrid.CentreOfCells(cell, width, height);
+
+    /// <summary>The top-left cell of the first free place an item of the size fits in among the carried items, or null.</summary>
+    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
+        ItemGrid.Inventory(items).FreePlace(width, height, GridScan.ByRow);
+
+    /// <summary>Opens the inventory with its key (nothing when it is open), and waits for it.</summary>
+    public void Open()
+    {
+        if (_reader.ReadMenus().Inventory)
+            return;
+        _input.Press(_keys().Inventory);
+        var deadline = Now().AddSeconds(2);
+        while (!_reader.ReadMenus().Inventory && Now() < deadline)
+            _clock.Sleep(TimeSpan.FromMilliseconds(100), "InventoryPanel.Open");
+        _clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Open");
+    }
+
+    /// <summary>Closes the inventory with its key (nothing when it is closed).</summary>
+    public void Close()
+    {
+        if (!_reader.ReadMenus().Inventory)
+            return;
+        _input.Press(_keys().Inventory);
+        _clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Close");
+    }
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+}

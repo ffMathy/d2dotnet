@@ -11,6 +11,17 @@ namespace D2Dotnet.Automation.Steps;
 /// <summary>The virtual keys of the game's key bindings, and pressing them.</summary>
 public static class VirtualKeys
 {
+    // The keys the panels press (stage 21: were Interop.VkEscape, VkBack and VkReturn of the Windows project).
+
+    /// <summary>Esc: closes the open panels.</summary>
+    public const int Escape = 0x1B;
+
+    /// <summary>Backspace: clears a digit of the gold dialog's amount.</summary>
+    public const int Back = 0x08;
+
+    /// <summary>Enter: confirms the gold dialog.</summary>
+    public const int Return = 0x0D;
+
     /// <summary>The virtual key of a binding (its primary key, else its secondary), or null when it has none.</summary>
     /// <param name="binding">The binding, as the game's key binding table holds it.</param>
     public static int? VirtualKey(this KeyBinding binding)

@@ -16,7 +16,7 @@ using D2Dotnet.Screen;
 /// no potion left, or when it is stuck.
 /// </remarks>
 internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
-    IUnitTargeter? targeter = null, InputHook? hook = null)
+    IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null)
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
@@ -194,7 +194,31 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     private ClickTargets? _clicks;
 
     /// <summary>The game's panels, for the bot's own use (waypoints, the inventory).</summary>
-    public GameUi Ui => _ui ??= new GameUi(this);
+    public GameUi Ui => _ui ??= NewUi();
+
+    /// <summary>
+    /// A new set of the game's panels' clicks (stage 21 of docs/architecture.md: was <c>new GameUi(bot)</c>, which the
+    /// quests and town chores made their own of; each loads the window's calibration on first use, as before).
+    /// </summary>
+    public GameUi NewUi() => new(reader, data, input, window, Player, () => Keys, Clock, BotStores.UiCalibration, Failure,
+        HdLayout.Default, new BotLogger<GameUi>());
+
+    private D2Dotnet.Automation.Steps.Panels.InventoryPanel? _inventoryUi;
+    private D2Dotnet.Automation.Steps.Panels.StashPanel? _stashUi;
+    private GoldDialog? _goldUi;
+
+    /// <summary>The inventory panel (stage 21: the library's; the SampleBot's static InventoryPanel forwards to it).</summary>
+    public D2Dotnet.Automation.Steps.Panels.InventoryPanel InventoryUi => _inventoryUi ??= new(reader, input, () => Keys, Clock, HdLayout.Default);
+
+    /// <summary>
+    /// The stash's panel: its tabs, grid and stacking slots (stage 21: the library's; the SampleBot's static StashPanel
+    /// keeps what goes in and out, and forwards its geometry here). The slots are the install's (Program.cs), none for the
+    /// bots made without them.
+    /// </summary>
+    public D2Dotnet.Automation.Steps.Panels.StashPanel StashUi => _stashUi ??= new(Ui, Clock, stashLayout ?? StashLayout.Empty, HdLayout.Default);
+
+    /// <summary>The gold dialog, gold into the stash and out of it (stage 21).</summary>
+    public GoldDialog GoldUi => _goldUi ??= new GoldDialog(Ui, input, Clock, HdLayout.Default);
 
     /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
     public void ClosePanels()

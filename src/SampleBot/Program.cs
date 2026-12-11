@@ -47,8 +47,12 @@ using var game = GameInstall.Open(installPath);
 // clock the one every wait goes through (BotClock, stage 15), the
 // stores those of BotStores; the game's process, reader, window and input and the bot itself join below, once the game
 // is attached and entered, and the provider is built there. AddD2Automation adds (TryAdd) only what is not registered.
+// The stash's stacking slots, read once from the install (stage 21: was StashPanel.LoadSlots into a static).
+var stashLayout = StashLayout.From(game.Files);
 var services = new ServiceCollection()
     .AddSingleton(game)
+    .AddSingleton(HdLayout.Default)
+    .AddSingleton(stashLayout)
     .AddSingleton(game.Data)
     .AddSingleton(game.Maps)
     .AddSingleton(BotDiagnostics.Reporter)
@@ -76,7 +80,6 @@ using var overlayLog = BotDiagnostics.Events.Subscribe<LogWritten>(e =>
     if (!e.Message.StartsWith("Screenshot:", StringComparison.Ordinal))
         Overlay.Add(e.Message);
 });
-StashPanel.LoadSlots(game.Files.ReadFile("data/global/ui/layouts/bankexpansionlayouthd.json"));
 
 if (Environment.GetEnvironmentVariable("D2_LAYOUT") is { Length: > 0 } layoutName)
 {
@@ -326,7 +329,7 @@ void StartShot(string moment)
 if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-    var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook);
+    var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook, stashLayout: stashLayout);
     var online = GameSession.LeaveForOnlineSelection(tester);
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
 }
@@ -357,7 +360,7 @@ if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
 {
     var startWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-    var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook);
+    var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook, stashLayout: stashLayout);
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
         if (!GameSession.SelectOfflineCharacter(starter, SavedCharacters.LastPlayed())
@@ -422,7 +425,7 @@ services
     .AddSingleton<Microsoft.Extensions.Logging.ILogger<ScreenSearchTargeter>>(new BotLogger<ScreenSearchTargeter>())
     .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
         sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
-        sp.GetRequiredService<IUnitTargeter>(), hook))
+        sp.GetRequiredService<IUnitTargeter>(), hook, sp.GetRequiredService<StashLayout>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
@@ -1801,7 +1804,7 @@ if (Environment.GetEnvironmentVariable("D2_STASHTABS") == "1")
         StashPanel.ShowTab(bot, StashPanel.GemsTab);
         bot.Screenshot("gems tab");
         Console.WriteLine("Taking one Emerald out.");
-        bot.Ui.ClickLeftPanel(StashPanel.SlotCentre(emerald)!.Value);
+        bot.Ui.ClickLeftPanel(StashPanel.SlotCentre(bot, emerald)!.Value);
         Clock.Sleep(TimeSpan.FromMilliseconds(600), "Main");
         Dump("clicked its slot");
         bot.Screenshot("gem taken");
@@ -1888,7 +1891,7 @@ try
     }
     else if (town)
     {
-        var ui = new GameUi(bot);
+        var ui = bot.NewUi();
         if (bot.Player().Area != bot.Town)
             bot.TravelTo(bot.Town);
         bot.HealInTown();
@@ -1904,7 +1907,7 @@ try
     }
     else if (spendPoints)
     {
-        CharacterBuild.SpendPoints(bot, new GameUi(bot));
+        CharacterBuild.SpendPoints(bot, bot.NewUi());
     }
     else
     {
