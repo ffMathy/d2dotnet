@@ -38,7 +38,7 @@ internal sealed partial class Bot
             if (reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && UseObject(wp, until: () => reader.ReadMenus().Waypoint))
             {
                 RememberWaypoint(player.Area);
-                Thread.Sleep(400);
+                Clock.Sleep(TimeSpan.FromMilliseconds(400), "ActivateWaypoint");
                 ClosePanels();
                 return true;
             }
@@ -62,7 +62,7 @@ internal sealed partial class Bot
             && UseObject(waypoint, until: () => reader.ReadMenus().Waypoint))
         {
             RememberWaypoint(player.Area);
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce");
             ClosePanels();
         }
         else
@@ -180,9 +180,9 @@ internal sealed partial class Bot
             return false;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "UseWaypoint");
         Ui.ClickLeftPanel((WaypointTabX + WaypointTabWidth * tab + WaypointTabWidth / 2, WaypointTabY + WaypointTabHeight / 2));
-        Thread.Sleep(300);
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
         Ui.ClickLeftPanel((WaypointRowX + 300, WaypointRowY + WaypointRowStep * row + WaypointRowStep / 2));
         if (WaitForArea(destination, seconds: 10))
         {
@@ -201,7 +201,7 @@ internal sealed partial class Bot
         if (reader.ReadMenus().Waypoint)
         {
             input.PressKey(Native.VkEscape);
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
         }
 
         return false;

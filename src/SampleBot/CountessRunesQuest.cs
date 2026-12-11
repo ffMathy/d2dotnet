@@ -62,7 +62,7 @@ internal sealed class CountessRunesQuest : IQuest
         bool IsCountess(Monster m) => m.IsEnemy && m.Type == MonsterType.SuperUnique;
         bot.ExploreLevel(until: () => bot.Reader.ReadMonsters().Any(IsCountess));
         Boss.Fight(bot, IsCountess, "The Countess");
-        Thread.Sleep(800);
+        Clock.Sleep(TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run");
         bot.PickUpNearby(30);
         if (--_runsLeft <= 0)
         {

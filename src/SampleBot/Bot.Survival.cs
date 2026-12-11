@@ -23,7 +23,7 @@ internal sealed partial class Bot
             while (DateTime.UtcNow < deadline && reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
             {
                 input.PressKey(Native.VkEscape);
-                Thread.Sleep(1500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(1500), "ComeBackFromDeath");
             }
         }
         finally
@@ -102,7 +102,7 @@ internal sealed partial class Bot
                 {
                     Log($"Standing on her corpse: stepping off to {off}.");
                     MoveTo(off);
-                    Thread.Sleep(600);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(600), "PickUpCorpse");
                 }
             }
 
@@ -112,7 +112,7 @@ internal sealed partial class Bot
             if (attempt == 0)
                 Log($"Corpse: players {string.Join("; ", reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
             if (Clicks.Click("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15), onScreen: attempt == 4))
-                Thread.Sleep(1000);
+                Clock.Sleep(TimeSpan.FromMilliseconds(1000), "PickUpCorpse");
         }
 
         if (reader.ReadPlayers().Any(p => p.IsCorpse))
@@ -373,7 +373,7 @@ internal sealed partial class Bot
             Log($"Mana is at {mana}% and no mana potion is left: waiting for it to come back.");
             while (DateTime.UtcNow < deadline && Player() is var now && (now.ManaPercent ?? 100) < 50
                    && (now.LifePercent ?? 100) >= life && !Enemies(now.Position, 20).Any())
-                Thread.Sleep(250);
+                Clock.Sleep(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded");
             _lastPotion = DateTime.UtcNow;
             return;
         }
@@ -444,7 +444,7 @@ internal sealed partial class Bot
                     Log($"Mana {player.ManaPercent}%: a mana potion from the inventory, for what comes.");
             }
 
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TopUpMana");
         }
 
         return (Player().ManaPercent ?? 100) >= percent;

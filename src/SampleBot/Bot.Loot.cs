@@ -23,7 +23,7 @@ internal sealed partial class Bot
         if (InventoryPanel.FreePlace(reader.ReadInventory().Items, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1) is { } place)
         {
             Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "ClearCursor");
         }
 
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
@@ -32,7 +32,7 @@ internal sealed partial class Bot
             && SwapPlace(held) is { } swap)
         {
             Ui.ClickRightPanel(InventoryPanel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "ClearCursor");
             Log($"No room for {held.Class}: swapped it in for {swap.Out.Class}.");
             if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
             {
@@ -47,7 +47,7 @@ internal sealed partial class Bot
             // No room: drop it at the player's feet.
             Aim(Player().Position, Player().Position, aimHeight: 0);
             input.LeftClick();
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "ClearCursor");
             Log($"No room for {held.Class}: dropped it.");
         }
     }
@@ -129,11 +129,11 @@ internal sealed partial class Bot
             Ui.ClickRightPanel(InventoryPanel.CentreOf(drop));
             var deadline = DateTime.UtcNow.AddSeconds(2);
             while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Id == drop.Id && i.Location == ItemLocation.Cursor))
-                Thread.Sleep(100);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "MakeRoomFor");
             InventoryPanel.Close(this);
             Aim(Player().Position, Player().Position, aimHeight: 0);
             input.LeftClick();
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "MakeRoomFor");
             _unreachableItems.Add(drop.Id);
             Log($"Dropped {drop.Class} to make room for a {width}x{height} item.");
         }
@@ -300,7 +300,7 @@ internal sealed partial class Bot
 
             var deadline = DateTime.UtcNow.AddSeconds(2);
             while (clicked && DateTime.UtcNow < deadline && reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
-                Thread.Sleep(100);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "PickUpNearby");
             Step = step;
             if (!clicked || reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
             {

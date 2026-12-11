@@ -51,7 +51,7 @@ internal sealed partial class Bot
             Proof("a pack at the portal");
             // (The portal's object can lag the arrival: read again for up to a second.)
             for (var look = 0; look < 4 && !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Player().Position.DistanceTo(o.Position) < 12); look++)
-                Thread.Sleep(250);
+                Clock.Sleep(TimeSpan.FromMilliseconds(250), "TakePortalBack");
             if (EnterTownPortal(there, reach: 12))
             {
                 WaitWhileLoading();
@@ -119,7 +119,7 @@ internal sealed partial class Bot
                 book = reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) ?? book;
                 InventoryPanel.Open(this);
                 Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
-                Thread.Sleep(300);
+                Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownPortalHome");
                 InventoryPanel.Close(this);
                 ClosePanels();
             }
@@ -129,7 +129,7 @@ internal sealed partial class Bot
             while (DateTime.UtcNow < deadline && !(opened = reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Player().Position.DistanceTo(o.Position) < 8)))
             {
                 DrinkIfNeeded(Player()); // the blows go on while the portal rises
-                Thread.Sleep(150);
+                Clock.Sleep(TimeSpan.FromMilliseconds(150), "TownPortalHome");
             }
 
             if (!opened)
@@ -172,7 +172,7 @@ internal sealed partial class Bot
             for (var read = 0; read < 3; read++)
             {
                 if (read > 0)
-                    Thread.Sleep(100);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(100), "Left");
                 if (reader.ReadMainPlayer() is { } p && p.Area == from && !reader.ReadMenus().LoadingScreen)
                     return false;
             }
@@ -196,7 +196,7 @@ internal sealed partial class Bot
             // Still rising (mode 1): a click now is lost; clicked the moment it is open (mode 2).
             if (portal.Mode == 1)
             {
-                Thread.Sleep(50);
+                Clock.Sleep(TimeSpan.FromMilliseconds(50), "EnterTownPortal");
                 continue;
             }
 
@@ -220,7 +220,7 @@ internal sealed partial class Bot
             clicks++;
             var next = DateTime.UtcNow.AddMilliseconds(350);
             while (DateTime.UtcNow < next && reader.ReadMainPlayer() is { } p && p.Area == from && !reader.ReadMenus().LoadingScreen)
-                Thread.Sleep(50);
+                Clock.Sleep(TimeSpan.FromMilliseconds(50), "EnterTownPortal");
         }
 
         var left = Left();
@@ -255,14 +255,14 @@ internal sealed partial class Bot
         {
             InventoryPanel.Open(this);
             Ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "OpenPortalHere");
             InventoryPanel.Close(this);
             ClosePanels();
         }
 
         var deadline = DateTime.UtcNow.AddSeconds(3);
         while (DateTime.UtcNow < deadline && OwnPortalHere(Player(), 12) is null)
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "OpenPortalHere");
         var opened = OwnPortalHere(Player(), 12) is not null;
         Log(opened ? $"A town portal opened in {player.Area}, left standing as the way out." : "The town portal to leave standing did not open.");
         return opened;
@@ -347,20 +347,20 @@ internal sealed partial class Bot
                 cast = true;
             if (cast)
             {
-                Thread.Sleep(40);
+                Clock.Sleep(TimeSpan.FromMilliseconds(40), "CastTownPortal");
                 continue;
             }
 
             if (me.RightSkill != SkillId.TomeOfTownPortal)
             {
                 input.PressKey(key);
-                Thread.Sleep(20);
+                Clock.Sleep(TimeSpan.FromMilliseconds(20), "CastTownPortal");
                 continue;
             }
 
             Aim(me.Position, me.Position, aimHeight: 0);
             input.RightClick();
-            Thread.Sleep(40);
+            Clock.Sleep(TimeSpan.FromMilliseconds(40), "CastTownPortal");
         }
 
         Log($"Town portal: none opened from the skill key in 4 s (cast {cast}).");

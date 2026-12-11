@@ -45,7 +45,7 @@ internal static class GameSession
             throw new BotStopped("The new game did not start.");
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen && bot.Reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30);
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.NewGame");
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen, seconds: 15);
         Bot.Log($"In a new game: seed 0x{bot.Reader.ReadMapContext()!.Value.Seed:X8}.");
         // The game loads the character's saved hotkeys with a new game: the bot's own bound again.
@@ -69,7 +69,7 @@ internal static class GameSession
         if (!WaitUntil(() => bot.Reader.IsInGame() && bot.Reader.ReadMapContext() is not null, seconds: 30))
             return false;
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen && bot.Reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30);
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.EnterFromCharacterSelection");
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen, seconds: 15);
         return true;
     }
@@ -82,9 +82,9 @@ internal static class GameSession
     {
         SaveAndExit(bot);
         ClickFromRight(bot, x: -566, y: 104);
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.LeaveForOnlineSelection");
         ClickFromRight(bot, x: -418, y: 232);
-        Thread.Sleep(1000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1000), "GameSession.LeaveForOnlineSelection");
         var selected = bot.Reader.ReadCharacterSelectionName();
         Bot.Log($"Test: the Online tab, its first character selected: \"{selected}\" (online flag {bot.Reader.IsOnline()}).");
         return !SavedCharacters.IsOffline(selected);
@@ -116,14 +116,14 @@ internal static class GameSession
         foreach (var y in new[] { 104, 90, 118 })
         {
             ClickFromRight(bot, x: -234, y);
-            Thread.Sleep(700);
+            Clock.Sleep(TimeSpan.FromMilliseconds(700), "GameSession.SelectOfflineCharacter");
             for (var item = 0; item < 8; item++)
             {
                 ClickFromRight(bot, x: -418, y: 232 + 184 * item);
                 if (WaitUntil(Wanted, seconds: 1))
                 {
                     Bot.Log($"Selected \"{bot.Reader.ReadCharacterSelectionName()}\" in the Offline tab (item {item + 1} of its list).");
-                    Thread.Sleep(500);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(500), "GameSession.SelectOfflineCharacter");
                     return true;
                 }
             }
@@ -147,14 +147,14 @@ internal static class GameSession
                 // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)
                 Bot.Log("Dead while leaving the game: back in town first.");
                 bot.ComeBackFromDeath();
-                Thread.Sleep(1500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
             }
 
             bot.WaitWhileLoading();
             bot.Input.PressKey(Native.VkEscape);
             if (!WaitUntil(() => bot.Reader.ReadMenus().QuitMenu, seconds: 2))
                 continue;
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit");
             Click(bot, x: 0, y: -130, anchorY: 0.5);
             if (WaitUntil(() => !bot.Reader.IsInGame(), seconds: 15))
                 break;
@@ -163,7 +163,7 @@ internal static class GameSession
         if (bot.Reader.IsInGame())
             throw new BotStopped("Save and Exit did not leave the game.");
         WaitUntil(() => bot.Reader.IsInCharacterSelection(), seconds: 15);
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
     }
 
     /// <summary>A new game on <paramref name="difficulty"/>; true once in it.</summary>
@@ -190,7 +190,7 @@ internal static class GameSession
         if (!WaitUntil(() => bot.Reader.IsInGame() && bot.Reader.ReadMapContext() is not null, seconds: 30))
             return false;
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen && bot.Reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30);
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.StartFromCharacterSelection");
         WaitUntil(() => !bot.Reader.ReadMenus().LoadingScreen, seconds: 15);
         Bot.Log($"In a new game on {bot.Reader.ReadMapContext()?.Difficulty}.");
         bot.BindSkillKeys();
@@ -256,7 +256,7 @@ internal static class GameSession
         {
             if (condition())
                 return true;
-            Thread.Sleep(250);
+            Clock.Sleep(TimeSpan.FromMilliseconds(250), "GameSession.WaitUntil");
         }
 
         return condition();

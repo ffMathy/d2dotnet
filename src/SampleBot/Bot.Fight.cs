@@ -332,7 +332,7 @@ internal sealed partial class Bot
                     {
                         Step = $"waiting out {string.Join(", ", curses)} (fighting {name} {id.Value})";
                         (lastAttackAt, started) = (DateTime.UtcNow, attacks == 0 ? DateTime.UtcNow : started);
-                        Thread.Sleep(100);
+                        Clock.Sleep(TimeSpan.FromMilliseconds(100), "Fight");
                         continue;
                     }
 
@@ -468,7 +468,7 @@ internal sealed partial class Bot
                 try
                 {
                     var opened = UseObject(closedDoor.Class, until: () => !reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id);
-                    Thread.Sleep(500);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(500), "Fight");
                     var after = reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
                     Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");
                     if (!opened)

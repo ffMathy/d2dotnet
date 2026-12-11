@@ -35,7 +35,7 @@ internal sealed class GameWindow
         {
             Bot.Log("The game window was minimized: restoring it.");
             Native.ShowWindow(Handle, Native.SwShowNoActivate);
-            Thread.Sleep(1000);
+            Clock.Sleep(TimeSpan.FromMilliseconds(1000), "GameWindow.ClientArea");
         }
 
         Native.GetClientRect(Handle, out var rect);

@@ -115,7 +115,7 @@ internal sealed partial class Bot
             {
                 var deadline = DateTime.UtcNow.AddSeconds(4);
                 while (until is not null && !until() && DateTime.UtcNow < deadline)
-                    Thread.Sleep(150);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(150), "UseObject");
                 if (until is null || until())
                     return true;
             }
@@ -139,7 +139,7 @@ internal sealed partial class Bot
         // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
         if (!OpenDialog(npc, speechIsEnough: speech > 2))
             return false;
-        Thread.Sleep(speech * 1000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo");
         CloseDialog();
         return true;
     }
@@ -222,7 +222,7 @@ internal sealed partial class Bot
                         break;
                     }
 
-                    Thread.Sleep(150);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(150), "OpenDialog");
                 }
 
                 if (reader.ReadMenus().NpcInteract)
@@ -251,7 +251,7 @@ internal sealed partial class Bot
         for (var i = 0; i < 3 && (reader.ReadMenus() is { NpcInteract: true } or { NpcShop: true }); i++)
         {
             input.PressKey(Native.VkEscape);
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "CloseDialog");
         }
     }
 
@@ -327,8 +327,8 @@ internal sealed partial class Bot
                 var deadline = DateTime.UtcNow.AddMilliseconds(900);
                 while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
                            && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
-                    Thread.Sleep(30);
-                Thread.Sleep(150); // the rest of the drop
+                    Clock.Sleep(TimeSpan.FromMilliseconds(30), "UseNearbyObjects");
+                Clock.Sleep(TimeSpan.FromMilliseconds(150), "UseNearbyObjects"); // the rest of the drop
             }
 
             PickUpNearby();

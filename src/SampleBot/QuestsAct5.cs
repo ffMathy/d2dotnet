@@ -27,7 +27,7 @@ internal sealed class PrisonOfIceQuest : IQuest
                 Bot.Log("Prison of Ice: to Anya in the Frozen River.");
                 GoToAnya(bot);
                 bot.UseObject(ObjectId.FrozenAnya);
-                Thread.Sleep(3000);
+                Clock.Sleep(TimeSpan.FromMilliseconds(3000), "PrisonOfIceQuest.Run");
                 bot.TravelTo(bot.Town, fight: true);
                 bot.TalkTo(MonsterId.Malah, speech: 5);
                 if (!bot.HasItem(ItemId.MalahsPotion))
@@ -37,7 +37,7 @@ internal sealed class PrisonOfIceQuest : IQuest
             Bot.Log("Prison of Ice: Anya thawed with Malah's potion.");
             GoToAnya(bot);
             bot.UseObject(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion));
-            Thread.Sleep(3000);
+            Clock.Sleep(TimeSpan.FromMilliseconds(3000), "PrisonOfIceQuest.Run");
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
             bot.TravelTo(bot.Town, fight: true);
         }
@@ -147,7 +147,7 @@ internal sealed class RiteOfPassageQuest : IQuest
             while (!Awake() && DateTime.UtcNow < until)
             {
                 bot.CloseDialog();
-                Thread.Sleep(1000);
+                Clock.Sleep(TimeSpan.FromMilliseconds(1000), "RiteOfPassageQuest.Run");
             }
         }
 
@@ -167,11 +167,11 @@ internal sealed class RiteOfPassageQuest : IQuest
             else
             {
                 bot.CloseDialog();
-                Thread.Sleep(500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(500), "RiteOfPassageQuest.Run");
             }
         }
 
-        Thread.Sleep(2000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(2000), "RiteOfPassageQuest.Run");
         bot.Proof(IsDone(bot) ? "the Ancients beaten" : "the Ancients not beaten");
         Bot.Log(IsDone(bot) ? $"{Id}: the goal is met." : $"{Id}: the quest log has not moved on.");
     }
@@ -309,7 +309,7 @@ internal sealed class EveOfDestructionQuest : IQuest
                     lastFight = DateTime.UtcNow;
                 }
 
-                Thread.Sleep(200);
+                Clock.Sleep(TimeSpan.FromMilliseconds(200), "EveOfDestructionQuest.Run");
             }
 
             if (!PortalOpen())
@@ -330,7 +330,7 @@ internal sealed class EveOfDestructionQuest : IQuest
             bot.Proof("Baal killed");
         }
 
-        Thread.Sleep(3000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(3000), "EveOfDestructionQuest.Run");
         Bot.Log(IsDone(bot) ? $"{Id}: the goal is met." : $"{Id}: the quest log has not moved on.");
     }
 }
@@ -433,7 +433,7 @@ internal static class TheEnd
         while (DateTime.UtcNow < deadline && !bot.Reader.IsInCharacterSelection()
                && !(bot.Reader.IsInGame() && bot.Reader.ReadMainPlayer() is { Area: AreaId.Harrogath }))
         {
-            Thread.Sleep(3000);
+            Clock.Sleep(TimeSpan.FromMilliseconds(3000), "TheEnd.Enter");
             if (!bot.Reader.IsInGame())
                 bot.Input.PressKey(0x1B);
         }

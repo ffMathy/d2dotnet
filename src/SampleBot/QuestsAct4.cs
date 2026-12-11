@@ -54,7 +54,7 @@ internal sealed class HellForgeQuest : IQuest
         for (var strike = 0; strike < 4 && !IsDone(bot); strike++)
         {
             bot.UseObject(ObjectId.HellForge, until: () => IsDone(bot));
-            Thread.Sleep(1500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(1500), "HellForgeQuest.Run");
         }
 
         Act3.WearOldWeapon(bot, ItemId.HellforgeHammer);
@@ -102,7 +102,7 @@ internal sealed class TerrorsEndQuest : IQuest
             if (!Opened())
                 bot.UseObject(next.Seal, until: Opened);
             Bot.Log(Opened() ? $"{next.Seal} is open." : $"{next.Seal} did not open.");
-            Thread.Sleep(1000);
+            Clock.Sleep(TimeSpan.FromMilliseconds(1000), "TerrorsEndQuest.Run");
             FightSealBosses(bot);
         }
 
@@ -117,7 +117,7 @@ internal sealed class TerrorsEndQuest : IQuest
             while (!DiabloNear() && DateTime.UtcNow < waitUntil)
             {
                 bot.FightNearby(30);
-                Thread.Sleep(500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(500), "TerrorsEndQuest.WaitForDiablo");
             }
 
             return DiabloNear();
@@ -147,7 +147,7 @@ internal sealed class TerrorsEndQuest : IQuest
             bot.Proof("Diablo killed");
         }
 
-        Thread.Sleep(3000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(3000), "TerrorsEndQuest.Run");
         bot.PickUpNearby(30);
         Bot.Log(IsDone(bot) ? "Terror's End: the goal is met." : "Terror's End: the quest log has not moved on.");
     }
@@ -175,7 +175,7 @@ internal sealed class TerrorsEndQuest : IQuest
             while ((boss = SealBossInSight(bot)) is null && round == 0 && DateTime.UtcNow < watchUntil)
             {
                 bot.FightNearby(20);
-                Thread.Sleep(250);
+                Clock.Sleep(TimeSpan.FromMilliseconds(250), "TerrorsEndQuest.FightSealBosses");
             }
 
             if (boss is null)

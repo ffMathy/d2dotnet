@@ -65,14 +65,14 @@ internal static class Shop
         {
             if (!bot.OpenDialog(npc))
                 return false;
-            Thread.Sleep(600);
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption");
             if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
                 return false;
             bot.Aim(bot.Player().Position, who.Position, height);
             bot.Input.LeftClick();
             var deadline = DateTime.UtcNow.AddSeconds(settle);
             while (DateTime.UtcNow < deadline && !done())
-                Thread.Sleep(150);
+                Clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption");
             if (done())
             {
                 if (!TradeHeights.TryGetTradeHeight(npc, out var before) || before != height)
@@ -82,7 +82,7 @@ internal static class Shop
             }
 
             bot.CloseDialog();
-            Thread.Sleep(500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption");
         }
 
         return false;
@@ -102,33 +102,33 @@ internal static class Shop
                 return false;
             var deadline = DateTime.UtcNow.AddSeconds(2);
             while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().NpcInteract)
-                Thread.Sleep(100);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys");
             if (!bot.Reader.ReadMenus().NpcInteract)
             {
                 bot.CloseDialog();
                 continue;
             }
 
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys");
             // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
             var me = bot.Player();
             bot.Aim(me.Position, me.Position, 0);
             bot.Input.PressKey(VkHome);
             for (var i = 0; i < option; i++)
             {
-                Thread.Sleep(120);
+                Clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
                 bot.Input.PressKey(Native.VkDown);
             }
 
-            Thread.Sleep(120);
+            Clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
             bot.Input.PressKey(Native.VkReturn);
             deadline = DateTime.UtcNow.AddSeconds(settle);
             while (DateTime.UtcNow < deadline && !done())
-                Thread.Sleep(150);
+                Clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys");
             if (done())
                 return true;
             bot.CloseDialog();
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys");
         }
 
         Bot.Log($"Could not pick option {option} of {npc}'s menu with the keys; trying clicks.");
@@ -155,12 +155,12 @@ internal static class Shop
     {
         var gold = Purse(bot);
         ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
-        Thread.Sleep(250);
+        Clock.Sleep(TimeSpan.FromMilliseconds(250), "Shop.BuyThis");
         int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
         ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
         var deadline = DateTime.UtcNow.AddSeconds(1.5);
         while (DateTime.UtcNow < deadline && Purse(bot) == gold)
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.BuyThis");
         var bought = Purse(bot) < gold;
         if (bought)
             Bot.Log($"Bought {goods.Quality} {goods.Class} for {gold - Purse(bot)} gold.");
@@ -184,13 +184,13 @@ internal static class Shop
                 break;
             var gold = Purse(bot);
             ui.ClickLeftPanel((TabX + TabWidth * goods.Page + TabWidth / 2, TabY + TabHeight / 2));
-            Thread.Sleep(250);
+            Clock.Sleep(TimeSpan.FromMilliseconds(250), "Shop.Buy");
             var width = goods.Info?.InventoryWidth ?? 1;
             var height = goods.Info?.InventoryHeight ?? 1;
             ui.ClickLeftPanel((GridX + Cell * goods.Position.X + Cell * width / 2, GridY + Cell * goods.Position.Y + Cell * height / 2), right: true);
             var deadline = DateTime.UtcNow.AddSeconds(1.5);
             while (DateTime.UtcNow < deadline && Purse(bot) == gold)
-                Thread.Sleep(100);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.Buy");
             if (Purse(bot) == gold)
                 break; // not enough gold, or the click missed
             bought++;
@@ -277,7 +277,7 @@ internal static class Shop
                 for (var tab = 3; tab >= 1 && !seen.Any(g => g.IsPotion); tab--)
                 {
                     ui.ClickLeftPanel((TabX + TabWidth * tab + TabWidth / 2, TabY + TabHeight / 2));
-                    Thread.Sleep(400);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.AllTabs");
                     seen = Goods();
                 }
 
@@ -290,10 +290,10 @@ internal static class Shop
             if (!goods.Any(g => g.IsPotion))
             {
                 bot.CloseDialog();
-                Thread.Sleep(300);
+                Clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.BuyPotions");
                 if (ChooseOptionByKeys(bot, vendor, () => IsOpen(bot), settle: 1.5, option: 0))
                 {
-                    Thread.Sleep(400);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.BuyPotions");
                     goods = AllTabs();
                     Bot.Log(goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's first row." : $"{vendor}'s first row shows no potions either.");
                 }
@@ -468,7 +468,7 @@ internal static class Shop
             return;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.BuyKeysAtKeyVendor");
         BuyKeys(bot, ui);
         bot.CloseDialog();
     }
@@ -623,7 +623,7 @@ internal static class Shop
         for (var tab = 0; tab < 4; tab++)
         {
             ui.ClickLeftPanel((TabX + TabWidth * tab + TabWidth / 2, TabY + TabHeight / 2));
-            Thread.Sleep(350);
+            Clock.Sleep(TimeSpan.FromMilliseconds(350), "Shop.AllGoods");
             foreach (var item in bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
                 seen[item.Id] = item;
         }
@@ -639,11 +639,11 @@ internal static class Shop
     {
         if (!OpenTrade(bot, vendor))
             return false;
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop");
         if (AllGoods(bot, ui).Any(g => g.IsPotion))
             return true;
         bot.CloseDialog();
-        Thread.Sleep(300);
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop");
         return ChooseOptionByKeys(bot, vendor, () => IsOpen(bot), settle: 1.5, option: 0) && AllGoods(bot, ui).Any(g => g.IsPotion);
     }
 
@@ -670,15 +670,15 @@ internal static class Shop
         {
             if (!bot.OpenDialog(MonsterId.Akara))
                 throw new BotStopped("Akara's dialog did not open.");
-            Thread.Sleep(600);
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade");
             var akara = bot.Reader.ReadMonsters().First(m => m.Class == MonsterId.Akara);
             bot.Aim(bot.Player().Position, akara.Position, height);
             bot.Input.LeftClick();
-            Thread.Sleep(900);
+            Clock.Sleep(TimeSpan.FromMilliseconds(900), "Shop.ProbeTrade");
             var open = IsOpen(bot);
             Bot.Log($"{height} pixels above Akara's feet: shop {(open ? "open" : "closed")}, dialog {(bot.Reader.ReadMenus().NpcInteract ? "open" : "closed")}, shop flag {bot.Reader.ReadMenus().NpcShop}.");
             bot.CloseDialog();
-            Thread.Sleep(600);
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade");
             if (open)
             {
                 Bot.Log($"Trade is {height} pixels above Akara's feet (at a height of 720).");

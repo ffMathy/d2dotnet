@@ -183,7 +183,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
         for (var i = 0; i < 3 && reader.ReadMenus().IsAnyPanelOpen; i++)
         {
             input.PressKey(Native.VkEscape);
-            Thread.Sleep(250);
+            Clock.Sleep(TimeSpan.FromMilliseconds(250), "ClosePanels");
         }
     }
 

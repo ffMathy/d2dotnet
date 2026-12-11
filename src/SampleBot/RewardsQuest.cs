@@ -88,7 +88,7 @@ internal sealed class RewardsQuest(ActId act) : IQuest
     private static bool Talk(Bot bot, QuestId quest)
     {
         bot.TalkTo(Givers[quest], speech: 5);
-        Thread.Sleep(1000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk");
         return !Waiting(bot, quest);
     }
 
@@ -126,9 +126,9 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             InventoryPanel.Open(bot);
             var rect = TownChores.SlotRects[slot];
             bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            Thread.Sleep(500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil");
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
-            Thread.Sleep(500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil");
             bot.ClosePanels();
             item = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == worn.Id && i.Location == ItemLocation.Inventory);
             Bot.Log(item is null ? $"Could not take off the {worn.Class} for {what}." : $"Took off the {worn.Quality} {worn.Class} for {what}.");
@@ -148,12 +148,12 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             return false;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil");
         var now = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
         bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(now));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil");
         bot.Ui.ClickLeftPanel(DropRegion);
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil");
         bot.Proof($"{what}: the {item.Class}");
         // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (her panel is shorter: the click at
         // Charsi's fell below it, the boots stayed on the anvil). Charsi's first (on Anya's panel it is empty ground),
@@ -163,11 +163,11 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             bot.Ui.ClickLeftPanel(button);
             var deadline = DateTime.UtcNow.AddSeconds(4);
             while (DateTime.UtcNow < deadline && Waiting(bot, quest))
-                Thread.Sleep(200);
+                Clock.Sleep(TimeSpan.FromMilliseconds(200), "RewardsQuest.Anvil");
             if (!Waiting(bot, quest) || quest == QuestId.Act1ToolsOfTheTrade)
                 break;
         }
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil");
         bot.ClosePanels();
         bot.ClearCursor();
         if (quest != QuestId.Act1ToolsOfTheTrade)

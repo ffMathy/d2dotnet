@@ -28,7 +28,7 @@ internal sealed class FetchQuestItem(QuestId id, AreaId area, ObjectId container
         bool Dropped() => bot.Reader.ReadInventory().Items.Any(i => i.Class == item);
         if (!Dropped())
             bot.UseObject(container, until: Dropped);
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "FetchQuestItem.Run");
         bot.FightNearby(15);
         bot.PickUpNearby();
         if (!bot.HasItem(item))
@@ -66,7 +66,7 @@ internal sealed class TransmuteStaffQuest : IQuest
         ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
         var deadline = DateTime.UtcNow.AddSeconds(2);
         while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().Cube)
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "TransmuteStaffQuest.Run");
         if (!bot.Reader.ReadMenus().Cube)
             throw new Stuck("The Horadric Cube did not open.");
 
@@ -74,15 +74,15 @@ internal sealed class TransmuteStaffQuest : IQuest
         Put(bot, ui, ItemId.StaffOfKings, (GridX + Cell / 2, GridY + Cell * 3 / 2));
         Put(bot, ui, ItemId.AmuletOfTheViper, (GridX + Cell * 2 + Cell / 2, GridY + Cell / 2));
         ui.ClickLeftPanel((ButtonX + 60, ButtonY + 40));
-        Thread.Sleep(1200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1200), "TransmuteStaffQuest.Run");
 
         // The Horadric Staff (1 by 4) out of the first column, into the first free column of the inventory.
         ui.ClickLeftPanel((GridX + Cell / 2, GridY + Cell * 2));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Run");
         if (InventoryPanel.FreePlace(Carried(bot), 1, 4) is { } place)
         {
             ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, 1, 4));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Run");
         }
 
         bot.ClosePanels();
@@ -99,9 +99,9 @@ internal sealed class TransmuteStaffQuest : IQuest
     {
         var carried = Carried(bot).FirstOrDefault(i => i.Class == item) ?? throw new Stuck($"No {item} in the inventory.");
         ui.ClickRightPanel(InventoryPanel.CentreOf(carried));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Put");
         ui.ClickLeftPanel(at);
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TransmuteStaffQuest.Put");
     }
 
     private static List<Item> Carried(Bot bot) =>
@@ -208,19 +208,19 @@ internal sealed class SevenTombsQuest : IQuest
         bot.FightNearby(20);
         if (!bot.UseObject(ObjectId.HoradricOrifice, until: () => bot.Reader.IsWidgetShown("ImbueItemsPanel")))
             throw new Stuck("The orifice's panel did not open.");
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "SevenTombsQuest.PlaceStaff");
         var ui = bot.Ui;
         InventoryPanel.Open(bot);
         var staff = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff)
             ?? throw new Stuck("No Horadric Staff in the inventory.");
         ui.ClickRightPanel(InventoryPanel.CentreOf(staff));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "SevenTombsQuest.PlaceStaff");
         ui.ClickLeftPanel((DropX, DropY));
-        Thread.Sleep(800);
+        Clock.Sleep(TimeSpan.FromMilliseconds(800), "SevenTombsQuest.PlaceStaff");
         bot.Proof("the staff dropped on the orifice");
         // The button (the staff in the slot is the orifice's item then: owned by no one, no longer the player's).
         ui.ClickLeftPanel((AcceptX, AcceptY));
-        Thread.Sleep(1200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1200), "SevenTombsQuest.PlaceStaff");
         bot.Proof("the orifice's button");
         bot.ClosePanels();
         bot.ClearCursor();
@@ -242,7 +242,7 @@ internal sealed class SevenTombsQuest : IQuest
 
         var deadline = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < deadline && !bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal))
-            Thread.Sleep(500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(500), "SevenTombsQuest.EnterLair");
         if (!bot.UseObject(ObjectId.DurielsLairPortal, until: () => bot.Reader.ReadMainPlayer()?.Area == AreaId.DurielsLair))
             throw new Stuck("Could not go down to Duriel.");
         bot.WaitForArea(AreaId.DurielsLair, seconds: 10);
@@ -304,7 +304,7 @@ internal static class Act2
 
         bot.FightNearby(20);
         bot.UseObject(ObjectId.YetAnotherTome, until: () => bot.Reader.ReadObjects().Any(o => o.IsRedPortal));
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Act2.ToCanyon");
         if (!bot.UseObject(ObjectId.PermanentTownPortal, until: () => bot.Reader.ReadMainPlayer()?.Area == AreaId.CanyonOfTheMagi))
             throw new Stuck("Could not take the journal's portal to the Canyon of the Magi.");
         bot.WaitForArea(AreaId.CanyonOfTheMagi, seconds: 10);

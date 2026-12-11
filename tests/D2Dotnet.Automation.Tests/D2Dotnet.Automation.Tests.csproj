@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- FakeTimeProvider: the game clock's waits tested on a time the test moves (stage 15). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/SampleBot/SampleBot.csproj" />
     <ProjectReference Include="../../src/D2Dotnet/D2Dotnet.csproj" />
   </ItemGroup>

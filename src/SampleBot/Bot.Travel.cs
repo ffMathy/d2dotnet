@@ -348,7 +348,7 @@ internal sealed partial class Bot
                 Log($"Pulling the lever at {lever.Position} that opens the way to {destination}.");
                 if (!UseObject(lever.Class, until: () => !reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id))
                     Log($"The lever at {lever.Position} did not move.");
-                Thread.Sleep(1500); // the stairs open
+                Clock.Sleep(TimeSpan.FromMilliseconds(1500), "EnterWarp"); // the stairs open
             }
 
             // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
@@ -364,7 +364,7 @@ internal sealed partial class Bot
                     Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
                     if (!UseObject(cover.Class, until: () => !reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id))
                         Log($"The {cover.Class} at {cover.Position} did not open.");
-                    Thread.Sleep(500);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(500), "EnterWarp");
                 }
 
                 Log($"Entering {destination} through the {cover.Class} at {cover.Position}.");
@@ -497,7 +497,7 @@ internal sealed partial class Bot
                 (spot, since) = (me.Position, DateTime.UtcNow);
             else if (stillFor is { } still && DateTime.UtcNow - since > TimeSpan.FromSeconds(still))
                 return;
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "WaitWhileIn");
         }
     }
 
@@ -506,7 +506,7 @@ internal sealed partial class Bot
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)
         {
-            Thread.Sleep(150);
+            Clock.Sleep(TimeSpan.FromMilliseconds(150), "WaitForArea");
             if (reader.ReadMenus().LoadingScreen)
             {
                 deadline = new DateTime(Math.Max(deadline.Ticks, DateTime.UtcNow.AddSeconds(3).Ticks), DateTimeKind.Utc);
@@ -515,7 +515,7 @@ internal sealed partial class Bot
 
             if (reader.ReadMainPlayer() is { } p && p.Area == area)
             {
-                Thread.Sleep(300); // the level's units load
+                Clock.Sleep(TimeSpan.FromMilliseconds(300), "WaitForArea"); // the level's units load
                 return true;
             }
         }
@@ -527,9 +527,9 @@ internal sealed partial class Bot
     internal void WaitWhileLoading()
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
-        Thread.Sleep(300);
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "WaitWhileLoading");
         while (DateTime.UtcNow < deadline && reader.ReadMenus().LoadingScreen)
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "WaitWhileLoading");
     }
 
     /// <summary>The act's town.</summary>
@@ -555,7 +555,7 @@ internal sealed partial class Bot
                 nextSkip = DateTime.UtcNow.AddSeconds(3);
             }
 
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "WaitThroughCinematic");
         }
 
         return reader.ReadMainPlayer()?.Area == area;

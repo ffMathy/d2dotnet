@@ -189,3 +189,26 @@ override sealed D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Autom
 ~override D2Dotnet.Automation.Persistence.StoreKey.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Persistence.UiCalibration.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string
+D2Dotnet.Automation.World.ClockWait
+D2Dotnet.Automation.World.ClockWait.ClockWait(string! why, System.TimeSpan duration, System.DateTimeOffset startedAt) -> void
+D2Dotnet.Automation.World.ClockWait.Duration.get -> System.TimeSpan
+D2Dotnet.Automation.World.ClockWait.StartedAt.get -> System.DateTimeOffset
+D2Dotnet.Automation.World.ClockWait.Why.get -> string!
+D2Dotnet.Automation.World.GameClock
+D2Dotnet.Automation.World.GameClock.DelayAsync(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Automation.World.GameClock.GameClock(System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.GameClock!>? logger = null) -> void
+D2Dotnet.Automation.World.GameClock.PollInterval.get -> System.TimeSpan
+D2Dotnet.Automation.World.GameClock.PollInterval.init -> void
+D2Dotnet.Automation.World.GameClock.Sleep(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+D2Dotnet.Automation.World.GameClock.SlowThreshold.get -> System.TimeSpan
+D2Dotnet.Automation.World.GameClock.SlowThreshold.init -> void
+D2Dotnet.Automation.World.GameClock.Time.get -> System.TimeProvider!
+D2Dotnet.Automation.World.GameClock.UntilAsync(System.Func<bool>! done, System.TimeSpan timeout, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+D2Dotnet.Automation.World.GameClock.WaitOn(int managedThreadId) -> D2Dotnet.Automation.World.ClockWait?
+D2Dotnet.Automation.World.IGameClock
+D2Dotnet.Automation.World.IGameClock.DelayAsync(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Automation.World.IGameClock.Sleep(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+D2Dotnet.Automation.World.IGameClock.Time.get -> System.TimeProvider!
+D2Dotnet.Automation.World.IGameClock.UntilAsync(System.Func<bool>! done, System.TimeSpan timeout, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+D2Dotnet.Automation.World.IGameClock.WaitOn(int managedThreadId) -> D2Dotnet.Automation.World.ClockWait?
+override D2Dotnet.Automation.World.ClockWait.ToString() -> string!

@@ -66,7 +66,7 @@ internal static class SkillBinder
             BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
             BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
             hook.WriteGame(address, entry);
-            Thread.Sleep(50);
+            Clock.Sleep(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind");
             if (bot.Reader.ReadKeyBindings().Skills[slot].Skill == skill)
             {
                 Bot.Log($"Bound {skill} to slot {slot + 1}.");
@@ -91,8 +91,8 @@ internal static class SkillBinder
         bot.Input.LeftClick();
         var deadline = DateTime.UtcNow.AddSeconds(2);
         while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().SkillSelect)
-            Thread.Sleep(100);
-        Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "SkillBinder.Open");
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "SkillBinder.Open");
         return bot.Reader.ReadMenus().SkillSelect;
     }
 
@@ -190,8 +190,8 @@ internal static class SkillBinder
             bot.Input.LeftClick();
             var deadline = DateTime.UtcNow.AddSeconds(2);
             while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().SkillSelect)
-                Thread.Sleep(100);
-            Thread.Sleep(300);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "SkillBinder.OpenLeft");
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "SkillBinder.OpenLeft");
             return bot.Reader.ReadMenus().SkillSelect;
         }
 
@@ -212,7 +212,7 @@ internal static class SkillBinder
                 break;
             bot.Input.AimAt(icons[i]);
             bot.Input.LeftClick();
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "SkillBinder.MakeLeftAttack");
             if (bot.Player().LeftSkill is SkillId.AttackSkill)
             {
                 bot.ClosePanels();

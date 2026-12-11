@@ -88,7 +88,7 @@ internal sealed class GameUi(Bot bot)
         var before = bot.Player().BaseStats.GetValue(stat) ?? 0;
         var done = ClickUntil(LeftAnchor, LeftPanel, (StatButtonX, StatButtonY[index]), () => (bot.Player().BaseStats.GetValue(stat) ?? 0) > before);
         if (done) Bot.Log($"Spent a stat point on {stat} ({before + 1})."); else bot.Failure($"Could not spend a stat point on {stat}.");
-        Thread.Sleep(150);
+        Clock.Sleep(TimeSpan.FromMilliseconds(150), "GameUi.SpendStatPoint");
         return done;
     }
 
@@ -114,7 +114,7 @@ internal sealed class GameUi(Bot bot)
         // page 3 in skilldesc.txt; her last is Fire Spells, page 1). Clicking the open tab changes nothing.
         var tab = 3 - description.Page;
         ClickAt(RightAnchor, RightPanel, (TabX[tab] + TabWidth / 2, TabY + TabHeight / 2), inside: (0, 0));
-        Thread.Sleep(150);
+        Clock.Sleep(TimeSpan.FromMilliseconds(150), "GameUi.SpendSkillPoint");
 
         var before = LevelOf(skill);
         var others = bot.Player().Skills.Where(k => k.Key != skill).ToDictionary(k => k.Key, k => k.Value.Level);
@@ -123,7 +123,7 @@ internal sealed class GameUi(Bot bot)
         if (hit.Count > 0)
             throw new BotStopped($"A click meant for {skill} spent a point on {string.Join(", ", hit)}: the skill tree positions are off.");
         if (done) Bot.Log($"Spent a skill point on {skill} ({before + 1})."); else bot.Failure($"Could not spend a skill point on {skill}.");
-        Thread.Sleep(300);
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "GameUi.SpendSkillPoint");
         return done;
     }
 
@@ -169,7 +169,7 @@ internal sealed class GameUi(Bot bot)
         if (menus.Character || menus.SkillTree || menus.Inventory)
         {
             bot.Input.PressKey(Native.VkEscape);
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.ClosePanels");
         }
     }
 
@@ -182,10 +182,10 @@ internal sealed class GameUi(Bot bot)
         bot.Press(key);
         var deadline = DateTime.UtcNow.AddSeconds(2);
         while (!isOpen() && DateTime.UtcNow < deadline)
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "GameUi.OpenPanel");
         if (!isOpen())
             throw new BotStopped("A panel did not open.");
-        Thread.Sleep(200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.OpenPanel");
     }
 
     // Clicks a button and waits for done(); the first time, tries the scales and the points inside the button.
@@ -213,7 +213,7 @@ internal sealed class GameUi(Bot bot)
                     return true;
                 }
 
-                Thread.Sleep(100);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "GameUi.ClickUntil");
             }
         }
 

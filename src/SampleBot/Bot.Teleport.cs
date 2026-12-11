@@ -37,7 +37,7 @@ internal sealed partial class Bot
             var switched = DateTime.UtcNow.AddMilliseconds(500);
             while (DateTime.UtcNow < switched && Player().RightSkill != SkillId.Teleport)
             {
-                Thread.Sleep(15);
+                Clock.Sleep(TimeSpan.FromMilliseconds(15), "TeleportTo");
                 // The key again once in a while: one lost to a stun or a frame changed nothing.
                 if ((switched - DateTime.UtcNow).TotalMilliseconds is > 300 and < 330 && Player().RightSkill != SkillId.Teleport)
                     input.PressKey(key);
@@ -68,7 +68,7 @@ internal sealed partial class Bot
         var deadline = DateTime.UtcNow.AddMilliseconds(quick ? 800 : 1500);
         while (DateTime.UtcNow < deadline)
         {
-            Thread.Sleep(60);
+            Clock.Sleep(TimeSpan.FromMilliseconds(60), "TeleportTo");
             var now = Player();
             if (now.Position.DistanceTo(start) > 4)
                 return true;
@@ -87,7 +87,7 @@ internal sealed partial class Bot
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
         var ready = _lastCastStart.AddMilliseconds(CastMs);
         if (DateTime.UtcNow < ready)
-            Thread.Sleep(ready - DateTime.UtcNow);
+            Clock.Sleep(ready - DateTime.UtcNow, "TimedTeleport");
         var start = DateTime.UtcNow;
         if (_lastHopEnd is { } end && start - end < TimeSpan.FromSeconds(10))
             _hopGapMs += (start - end).TotalMilliseconds;

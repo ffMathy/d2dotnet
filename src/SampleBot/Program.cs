@@ -19,6 +19,7 @@ using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -43,6 +44,7 @@ using var game = GameInstall.Open(installPath);
 
 // The composition root (docs/architecture.md, stage 14): the process singletons in one ServiceCollection. The
 // reporter, the input counts and the event bus are the instances Bot's static members forward to (BotDiagnostics), the
+// clock the one every wait goes through (BotClock, stage 15), the
 // stores those of BotStores; the game's process, reader, window and input and the bot itself join below, once the game
 // is attached and entered, and the provider is built there. AddD2Automation adds (TryAdd) only what is not registered.
 var services = new ServiceCollection()
@@ -54,6 +56,8 @@ var services = new ServiceCollection()
     .AddSingleton(BotDiagnostics.Inputs)
     .AddSingleton(BotDiagnostics.Events)
     .AddSingleton<IAutomationEvents>(BotDiagnostics.Events)
+    .AddSingleton(Clock)
+    .AddSingleton<IGameClock>(Clock)
     .AddSingleton(BotStores.Folder)
     .AddSingleton(BotStores.Waypoints)
     .AddSingleton(BotStores.Clicks)
@@ -334,13 +338,13 @@ if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
     while (DateTime.UtcNow < titleDeadline && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
     {
         titleInput.PressKey(Native.VkSpace);
-        Thread.Sleep(1000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1000), "Main");
     }
 
     if (reader.IsInCharacterSelection())
     {
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Past the title screen: at the character selection.");
-        Thread.Sleep(4000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(4000), "Main");
     }
 }
 
@@ -628,7 +632,7 @@ if (Environment.GetEnvironmentVariable("D2_MOVE") is { Length: > 0 } moveSpec)
         var c = spec.Split(',').Select(int.Parse).ToArray();
         var target = new Point(c[0], c[1]);
         var reached = Environment.GetEnvironmentVariable("D2_TELE") == "1" ? bot.TeleportTo(target) : bot.MoveTo(target);
-        Thread.Sleep(600);
+        Clock.Sleep(TimeSpan.FromMilliseconds(600), "Main");
         Console.WriteLine($"to {target}: at {reader.ReadMainPlayer()!.Position} (reached {reached})");
     }
 
@@ -648,7 +652,7 @@ if (Environment.GetEnvironmentVariable("D2_TELERANGE") == "1")
             var me = reader.ReadMainPlayer()!;
             while (!bot.CanCast(me, SkillId.Teleport) || (me.ManaPercent ?? 0) < 12)
             {
-                Thread.Sleep(500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(500), "Main");
                 me = reader.ReadMainPlayer()!;
             }
             // Reference pixels (720 high) to subtiles: across is (dx - dy) * 19.8, down (dx + dy) * 9.9.
@@ -656,7 +660,7 @@ if (Environment.GetEnvironmentVariable("D2_TELERANGE") == "1")
             var target = new Point(me.Position.X + (int)Math.Round((a + b) / 2), me.Position.Y + (int)Math.Round((b - a) / 2));
             var walkableThere = bot.GridHere().IsWalkable(target);
             var moved = bot.TeleportTo(target, quick: true, raw: true);
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "Main");
             var at = reader.ReadMainPlayer()!.Position;
             Console.WriteLine($"{pixels}px {name}: aimed {Math.Sqrt((target.X - me.Position.X) * (target.X - me.Position.X) + (target.Y - me.Position.Y) * (target.Y - me.Position.Y)):F1} at {target} "
                 + $"(walkable {walkableThere}, screen {window.ToScreen(me.Position, target)}, clickable {window.IsClickable(window.ToScreen(me.Position, target))}), moved {moved}, "
@@ -740,7 +744,7 @@ if (Environment.GetEnvironmentVariable("D2_HOOK") == "1")
 {
     // Whether the game calls the hooked functions, and where it then aims: the cursor told at an NPC, is it hovered?
     var before = hook?.Calls() ?? default;
-    Thread.Sleep(1000);
+    Clock.Sleep(TimeSpan.FromMilliseconds(1000), "Main");
     if (hook is not null)
         Console.WriteLine($"Calls in a second: {hook.Calls().Cursor - before.Cursor} GetCursorPos, {hook.Calls().KeyState - before.KeyState} GetKeyState, {hook.Calls().AsyncKeyState - before.AsyncKeyState} GetAsyncKeyState, {hook.Calls().CursorInfo - before.CursorInfo} GetCursorInfo, {hook.Calls().MessagePos - before.MessagePos} GetMessagePos, {hook.Calls().KeyboardState - before.KeyboardState} GetKeyboardState, {hook.Calls().RawInput - before.RawInput} GetRawInputData.");
     var me = reader.ReadMainPlayer()!;
@@ -776,7 +780,7 @@ if (Environment.GetEnvironmentVariable("D2_CLICKWARP") == "1")
             Console.WriteLine($"Warp tile {hover.Id.Value} at screen ({x}, {y}); clicking it from {me.Position} in {me.Area}.");
             bot.Input.AimAt((x, y));
             bot.Input.LeftClick();
-            Thread.Sleep(6000);
+            Clock.Sleep(TimeSpan.FromMilliseconds(6000), "Main");
             var now = reader.ReadMainPlayer()!;
             Console.WriteLine($"Now at {now.Position} in {now.Area}.");
             bot.Screenshot("clickwarp");
@@ -805,7 +809,7 @@ if (Environment.GetEnvironmentVariable("D2_TRAPDOOR") == "1")
         Console.WriteLine($"  object {o.Class} {o.Id.Value} at {o.Position}, mode {o.Mode}, interact {o.InteractType}");
     var door = reader.ReadObjects().Where(o => o.OpensWarp).MinBy(o => o.Position.DistanceTo(me.Position))!;
     bot.Clicks.Interact(UnitType.Object, door.Id, door.Position);
-    Thread.Sleep(5000);
+    Clock.Sleep(TimeSpan.FromMilliseconds(5000), "Main");
     Console.WriteLine($"Now in {reader.ReadMainPlayer()!.Area} at {reader.ReadMainPlayer()!.Position}.");
     return 0;
 }
@@ -901,7 +905,7 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
     if (ClassCombat.KeyFor(bot, SkillId.FireBolt) is { } boltKey)
     {
         bot.Input.PressKey(boltKey);
-        Thread.Sleep(200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(200), "Main");
         me = bot.Player();
     }
 
@@ -913,7 +917,7 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
         {
             bot.Aim(bot.Player().Position, away, 0);
             bot.Input.RightClickStandingStill();
-            Thread.Sleep(900);
+            Clock.Sleep(TimeSpan.FromMilliseconds(900), "Main");
             var now = reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id);
             Console.WriteLine($"  cast {i + 1}: its life {(now is null ? "gone (dead)" : $"{now.LifePercent}%")}, mana {bot.Player().GetStat(StatId.Mana)}.");
             if (now is null || now.LifePercent == 0)
@@ -1042,7 +1046,7 @@ if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
 
     var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
     Console.WriteLine($"Used: {bot.UseObject(ObjectId.HoradricOrifice, until: () => reader.ReadMenus().IsAnyPanelOpen)}");
-    Thread.Sleep(800);
+    Clock.Sleep(TimeSpan.FromMilliseconds(800), "Main");
     var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
     Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; menus {reader.ReadMenus()}.");
     bot.Screenshot("orifice-open");
@@ -1051,7 +1055,7 @@ if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
     if (staff is not null)
     {
         bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(staff));
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "Main");
     }
 
     bot.Screenshot("orifice-staff-held");
@@ -1077,10 +1081,10 @@ if (Environment.GetEnvironmentVariable("D2_PRESS") is { Length: > 0 } pressKeys)
     foreach (var key in pressKeys.Split(','))
     {
         bot.Input.PressKey(Convert.ToInt32(key, 16));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Main");
     }
 
-    Thread.Sleep(1000);
+    Clock.Sleep(TimeSpan.FromMilliseconds(1000), "Main");
     bot.Screenshot("pressed");
     var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
     Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; gone: [{string.Join(", ", shownBefore.Except(shownAfter))}]; mercenary {reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Class.ToString() ?? "none"}; gold {reader.ReadInventory().Gold}.");
@@ -1094,20 +1098,20 @@ if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
     bot.TravelTo(bot.Town);
     var shownBefore = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
     Console.WriteLine($"Mercenary now: {reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary)?.Class.ToString() ?? "none"}; dialog: {bot.OpenDialog(npc)}");
-    Thread.Sleep(800);
+    Clock.Sleep(TimeSpan.FromMilliseconds(800), "Main");
     bot.Screenshot("hire-menu");
     var me = bot.Player();
     bot.Aim(me.Position, me.Position, 0);
     bot.Input.PressKey(0x24);
     for (var i = 0; i < int.Parse(hireOption); i++)
     {
-        Thread.Sleep(120);
+        Clock.Sleep(TimeSpan.FromMilliseconds(120), "Main");
         bot.Input.PressKey(Native.VkDown);
     }
 
-    Thread.Sleep(120);
+    Clock.Sleep(TimeSpan.FromMilliseconds(120), "Main");
     bot.Input.PressKey(Native.VkReturn);
-    Thread.Sleep(1500);
+    Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
     bot.Screenshot("hire-after");
     var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();
     Console.WriteLine($"Shown now, not before: [{string.Join(", ", shownAfter.Except(shownBefore))}]; gone: [{string.Join(", ", shownBefore.Except(shownAfter))}]; menus {reader.ReadMenus()}.");
@@ -1145,7 +1149,7 @@ if (Environment.GetEnvironmentVariable("D2_POTSTAT") == "1")
     bot.Press(bot.Keys.UseBelt[int.Parse(Environment.GetEnvironmentVariable("D2_COLUMN") ?? "0")]);
     for (var i = 1; i <= 40; i++)
     {
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Main");
         Show($"+{i * 400} ms");
         if (i == 3 && Environment.GetEnvironmentVariable("D2_TWICE") == "1")
         {
@@ -1198,7 +1202,7 @@ if (Environment.GetEnvironmentVariable("D2_POTSCAN") == "1")
     bot.Press(bot.Keys.UseBelt[int.Parse(Environment.GetEnvironmentVariable("D2_COLUMN") ?? "0")]);
     foreach (var wait in new[] { 500, 1500, 1500 })
     {
-        Thread.Sleep(wait);
+        Clock.Sleep(TimeSpan.FromMilliseconds(wait), "Main");
         snaps.Add(blocks.Select(b => Words(b.At)).ToList());
         lives.Add(reader.ReadMainPlayer()!.GetStat(StatId.Life));
     }
@@ -1267,7 +1271,7 @@ if (Environment.GetEnvironmentVariable("D2_POTLISTS") == "1")
     bot.Press(bot.Keys.UseBelt[column]);
     foreach (var wait in new[] { 300, 1500, 3000 })
     {
-        Thread.Sleep(wait);
+        Clock.Sleep(TimeSpan.FromMilliseconds(wait), "Main");
         Dump($"after +{wait} ms");
     }
 
@@ -1303,7 +1307,7 @@ if (Environment.GetEnvironmentVariable("D2_STATES") == "1")
 
     var snapshots = blocks.Select(x => BlockWords(x.At)).ToList();
     Console.WriteLine($"Drank: {InventoryPanel.Drink(bot, bot.Ui, PotionType.Antidote)}; states read before: [{string.Join(", ", reader.ReadMainPlayer()!.States)}].");
-    Thread.Sleep(1500);
+    Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
     for (var b = 0; b < blocks.Count; b++)
     {
         var after = BlockWords(blocks[b].At);
@@ -1339,14 +1343,14 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCLICK") == "1" && hook is not nu
             while (!stop.IsCancellationRequested)
                 hook.WriteGame(address, record);
         });
-        Thread.Sleep(50);
+        Clock.Sleep(TimeSpan.FromMilliseconds(50), "Main");
         Console.WriteLine($"hover while written: {reader.ReadHover()}.");
         bot.Input.AimAt(bot.Window.ToScreen(me.Position, door.Position, (0, -60)));
         bot.Input.LeftClick();
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
         stop.Cancel();
         writer.Wait();
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
         Console.WriteLine($"Selectable after: {reader.ReadObjects().FirstOrDefault(o => o.Id == door.Id)?.IsSelectable}; the player at {reader.ReadMainPlayer()!.Position}.");
     }
 
@@ -1389,7 +1393,7 @@ if (Environment.GetEnvironmentVariable("D2_OPENDOOR") == "1")
         Console.WriteLine($"{door.Class} at {door.Position}, {me.Position.DistanceTo(door.Position):F0} away: clicking {at}, hovered there: {bot.Input.Peek(at, reader.ReadHover)}.");
         bot.Input.AimAt(at);
         bot.Input.LeftClick();
-        Thread.Sleep(2500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(2500), "Main");
         var now = reader.ReadObjects().FirstOrDefault(o => o.Id == door.Id);
         Console.WriteLine($"Selectable after: {now?.IsSelectable}; the player at {reader.ReadMainPlayer()!.Position}.");
     }
@@ -1480,7 +1484,7 @@ if (Environment.GetEnvironmentVariable("D2_VISIT") is { Length: > 0 } visitSpec)
         if (parts.Length > 1)
             bot.TravelTo(Enum.Parse<AreaId>(parts[1]));
         bot.TravelTo(Enum.Parse<AreaId>(parts[0]));
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
         var grid = bot.GridHere();
         var level = grid.Levels[0];
         // The game's rooms against the generated ones: lvlprest row and file.
@@ -1788,17 +1792,17 @@ if (Environment.GetEnvironmentVariable("D2_STASHTABS") == "1")
         bot.Screenshot("gems tab");
         Console.WriteLine("Taking one Emerald out.");
         bot.Ui.ClickLeftPanel(StashPanel.SlotCentre(emerald)!.Value);
-        Thread.Sleep(600);
+        Clock.Sleep(TimeSpan.FromMilliseconds(600), "Main");
         Dump("clicked its slot");
         bot.Screenshot("gem taken");
         if (InventoryPanel.FreePlace(reader.ReadInventory().Items, 1, 1) is { } place)
         {
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, 1, 1));
-            Thread.Sleep(600);
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Main");
         }
         Dump("put in the inventory");
     }
-    Thread.Sleep(3000);
+    Clock.Sleep(TimeSpan.FromMilliseconds(3000), "Main");
     return 0;
 }
 
@@ -1854,7 +1858,7 @@ if (planOnly)
 
 Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background and unfocused, and you keep the mouse.");
 
-Thread.Sleep(3000);
+Clock.Sleep(TimeSpan.FromMilliseconds(3000), "Main");
 
 // D2_HANG=<seconds>: the bot stands that long sending and logging nothing, as a hang would, to prove the watchdog (after
 // 45 s), the hang probe (5 s without input among monsters, out of town) and the idle log still fire (stage 14's check
@@ -1862,7 +1866,7 @@ Thread.Sleep(3000);
 if (Environment.GetEnvironmentVariable("D2_HANG") is { Length: > 0 } hangFor && int.TryParse(hangFor, out var hangSeconds))
 {
     Bot.Step = $"a hang provoked for {hangSeconds} s (D2_HANG)";
-    Thread.Sleep(TimeSpan.FromSeconds(hangSeconds));
+    Clock.Sleep(TimeSpan.FromSeconds(hangSeconds), "Main");
 }
 
 try

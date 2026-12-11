@@ -111,13 +111,13 @@ internal sealed class ClickTargets(Bot bot)
         });
         try
         {
-            Thread.Sleep(40);
+            Clock.Sleep(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact");
             bot.Input.AimAt(bot.Window.ToScreen(bot.Player().Position, position, aim ?? (0, -20)));
             if (right)
                 bot.Input.RightClick();
             else
                 bot.Input.LeftClick();
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "ClickTargets.Interact");
         }
         finally
         {

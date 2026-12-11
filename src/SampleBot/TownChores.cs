@@ -451,18 +451,18 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             return;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.StashGold");
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
         StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         OpenInventory();
         var gold = bot.Reader.ReadInventory().Gold;
         ui.ClickRightPanel(GoldButton);
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.StashGold");
         // (The dialog offers all of it: the amount typed over it.)
         for (var i = 0; i < 8; i++)
             bot.Input.PressKey(Native.VkBack);
         bot.Input.TypeText(deposit.ToString());
-        Thread.Sleep(200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.StashGold");
         bot.Input.PressKey(Native.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold < gold, 2))
             Bot.Log($"Stashed {gold - bot.Reader.ReadInventory().Gold} gold (stash: {bot.Reader.ReadInventory().StashGold.Sum()}).");
@@ -505,7 +505,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var bought = false;
         try
         {
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.BuyMissingGear");
             var goods = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
             foreach (var slot in empty)
             {
@@ -565,7 +565,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 continue;
             try
             {
-                Thread.Sleep(400);
+                Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops");
                 var goods = Shop.AllGoods(bot, ui);
                 var player = bot.Player();
                 var equipped = Equipped();
@@ -699,18 +699,18 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     {
         if (bot.Reader.ReadInventory().StashGold.Sum() <= 0 || !bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
             return;
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold");
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
         StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         var gold = bot.Reader.ReadInventory().Gold;
         ui.ClickLeftPanel(WithdrawButton);
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.WithdrawGold");
         if (amount is { } wanted)
         {
             for (var i = 0; i < 8; i++)
                 bot.Input.PressKey(Native.VkBack);
             bot.Input.TypeText(wanted.ToString());
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.WithdrawGold");
         }
 
         bot.Input.PressKey(Native.VkReturn);
@@ -741,12 +741,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             return;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions");
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
         StashPanel.ShowTab(bot, StashPanel.PersonalTab);
         var gold = inventory.Gold;
         ui.ClickLeftPanel(WithdrawButton);
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.WithdrawForPotions");
         bot.Input.PressKey(Native.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
             Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
@@ -772,7 +772,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             if (round == 0)
                 Bot.Log($"The belt has {manaColumns.Count} columns of mana potions: drinking one empty for healing potions.");
             bot.Press(bot.Keys.UseBelt[column]);
-            Thread.Sleep(700);
+            Clock.Sleep(TimeSpan.FromMilliseconds(700), "TownChores.FreeBeltForHealing");
         }
     }
 
@@ -829,7 +829,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             }
 
             ui.ClickRightPanel(CentreOf(tome), right: true);
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Identify");
             ui.ClickRightPanel(CentreOf(item));
             if (Wait(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2))
             {
@@ -921,7 +921,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             }
 
             // What came off is on the cursor: back into the inventory, where the upgrade was.
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.Wear");
             if (OnCursor() is { } off)
             {
                 ui.ClickRightPanel(CentreOf(upgrade));
@@ -997,7 +997,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 return;
             }
 
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary");
             if (OnCursor() is { } off)
             {
                 ui.ClickRightPanel(CentreOf(upgrade));
@@ -1055,11 +1055,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             return;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.Repair");
         Bot.Log("Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}"
             + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
         ui.ClickLeftPanel(RepairButton);
-        Thread.Sleep(300);
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Repair");
         bot.Proof("after the repair click");
         var repaired = Wait(() => LowestDurability() > lowest, 2);
         // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
@@ -1072,7 +1072,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (!repaired && SellLootHere() > 0)
         {
             ui.ClickLeftPanel(RepairButton);
-            Thread.Sleep(300);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Repair");
             repaired = Wait(() => LowestDurability() > lowest, 2);
         }
 
@@ -1319,7 +1319,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 for (var i = 0; i < entry; i++)
                 {
                     bot.Input.PressKey(Native.VkDown);
-                    Thread.Sleep(150);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(150), "TownChores.HireMercenary");
                 }
 
                 Confirm();
@@ -1357,7 +1357,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         {
             if (DateTime.UtcNow >= until)
                 return false;
-            Thread.Sleep(250);
+            Clock.Sleep(TimeSpan.FromMilliseconds(250), "TownChores.HiredSettled");
         }
 
         MercenaryDead = false;
@@ -1392,7 +1392,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (!Wait(New, 1.5))
         {
             bot.Input.PressKey(VkUp);
-            Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.Confirm");
             bot.Input.PressKey(Native.VkReturn);
             Wait(New, 3);
         }
@@ -1495,7 +1495,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             return;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.Sell");
         SellInOpenShop(toSell);
     }
 
@@ -1536,7 +1536,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         {
             if (condition())
                 return true;
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "TownChores.Wait");
         }
 
         return condition();
@@ -1560,8 +1560,8 @@ internal static class InventoryPanel
         bot.Press(bot.Keys.Inventory);
         var deadline = DateTime.UtcNow.AddSeconds(2);
         while (!bot.Reader.ReadMenus().Inventory && DateTime.UtcNow < deadline)
-            Thread.Sleep(100);
-        Thread.Sleep(200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "InventoryPanel.Open");
+        Clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Open");
     }
 
     public static void Close(Bot bot)
@@ -1569,7 +1569,7 @@ internal static class InventoryPanel
         if (!bot.Reader.ReadMenus().Inventory)
             return;
         bot.Press(bot.Keys.Inventory);
-        Thread.Sleep(200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Close");
     }
 
     /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred.</summary>
@@ -1588,7 +1588,7 @@ internal static class InventoryPanel
             return false;
         Open(bot);
         ui.ClickRightPanel(CentreOf(potion), right: true);
-        Thread.Sleep(250);
+        Clock.Sleep(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink");
         Close(bot);
         return true;
     }
@@ -1633,7 +1633,7 @@ internal static class InventoryPanel
                 foreach (var _ in column)
                 {
                     bot.Press(bot.Keys.UseBelt[column.Key]);
-                    Thread.Sleep(400);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(400), "InventoryPanel.RefillBelt");
                 }
             }
 
@@ -1661,7 +1661,7 @@ internal static class InventoryPanel
             ui.ClickRightPanel(CentreOf(potion), shift: true);
             var deadline = DateTime.UtcNow.AddSeconds(1);
             while (bot.Reader.ReadInventory().Belt.Items.Count == before && DateTime.UtcNow < deadline)
-                Thread.Sleep(20);
+                Clock.Sleep(TimeSpan.FromMilliseconds(20), "InventoryPanel.RefillBelt");
             if (bot.Reader.ReadInventory().Belt.Items.Count == before)
             {
                 var now = bot.Reader.ReadInventory();

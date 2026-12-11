@@ -169,7 +169,7 @@ internal sealed class ClassCombat : ICombat
             while (true)
             {
                 bot.Input.RightClickStandingStill();
-                Thread.Sleep(CastClickMs);
+                Clock.Sleep(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack");
                 var me = bot.Player();
                 if (me.Mode == 4)
                     bot.LastFlinch = DateTime.UtcNow;
@@ -190,7 +190,7 @@ internal sealed class ClassCombat : ICombat
         }
 
         bot.Input.LeftClick();
-        Thread.Sleep(250);
+        Clock.Sleep(TimeSpan.FromMilliseconds(250), "ClassCombat.Attack");
     }
 
     // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms).
@@ -202,7 +202,7 @@ internal sealed class ClassCombat : ICombat
         bot.Input.PressKey(key);
         while (DateTime.UtcNow < switchBy && bot.Player().RightSkill != chosen)
         {
-            Thread.Sleep(15);
+            Clock.Sleep(TimeSpan.FromMilliseconds(15), "ClassCombat.Select");
             if (bot.Player().RightSkill != chosen && DateTime.UtcNow.AddMilliseconds(75) > switchBy)
                 bot.Input.PressKey(key);
         }
@@ -277,7 +277,7 @@ internal sealed class ClassCombat : ICombat
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
         var castBy = DateTime.UtcNow.AddMilliseconds(400);
         while (DateTime.UtcNow < castBy && bot.Player().IsIdle)
-            Thread.Sleep(15);
+            Clock.Sleep(TimeSpan.FromMilliseconds(15), "ClassCombat.CastMeteor");
     }
 
     /// <summary>

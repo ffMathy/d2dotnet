@@ -31,7 +31,7 @@ internal sealed class KhalimPartQuest(AreaId area, ItemId part) : IQuest
         bool Dropped() => bot.Reader.ReadInventory().Items.Any(i => i.Class == part);
         if (!Dropped())
             bot.UseObject(chest, until: Dropped);
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "KhalimPartQuest.Run");
         bot.FightNearby(15);
         bot.PickUpNearby();
         if (!bot.HasItem(part))
@@ -106,7 +106,7 @@ internal sealed class CompellingOrbQuest : IQuest
         bot.FightNearby(25);
         Act3.WearWill(bot);
         bot.UseObject(ObjectId.CompellingOrb, until: () => Act3.OrbSmashed(bot));
-        Thread.Sleep(1500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1500), "CompellingOrbQuest.Run");
         bot.ProofQuestLog($"after the orb ({bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act3KhalimsWill)})");
         if (!Act3.OrbSmashed(bot))
             throw new Stuck("The Compelling Orb is not smashed.");
@@ -173,9 +173,9 @@ internal sealed class MephistoQuest : IQuest
             if (round > 0)
                 bot.TopUpMana(70);
             MoveTo(bot, Bait);
-            Thread.Sleep(350);
+            Clock.Sleep(TimeSpan.FromMilliseconds(350), "MephistoQuest.Run");
             for (var wait = 0; wait < 20 && Mephisto() is null; wait++)
-                Thread.Sleep(250);
+                Clock.Sleep(TimeSpan.FromMilliseconds(250), "MephistoQuest.Run");
             if (Mephisto() is null)
                 throw new Stuck("Mephisto is not in sight from the moat.");
             foreach (var (spot, pause) in Round)
@@ -183,7 +183,7 @@ internal sealed class MephistoQuest : IQuest
                 MoveTo(bot, spot);
                 if (spot != Stand)
                 {
-                    Thread.Sleep(pause);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(pause), "MephistoQuest.Run");
                     continue;
                 }
 
@@ -193,7 +193,7 @@ internal sealed class MephistoQuest : IQuest
                 if (bot.OpenPortalHere())
                     Bot.Log("A town portal standing at the moat.");
                 while (DateTime.UtcNow < until && !(Mephisto() is { } m && bot.Player().Position.DistanceTo(m.Position) <= 27))
-                    Thread.Sleep(100);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(100), "MephistoQuest.Run");
             }
 
             bot.FightNearby(10);
@@ -224,7 +224,7 @@ internal sealed class MephistoQuest : IQuest
             bot.Proof("Mephisto killed");
         }
 
-        Thread.Sleep(2000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(2000), "MephistoQuest.Run");
         if (!IsDone(bot))
         {
             bot.TravelTo(bot.Town, fight: true);
@@ -436,7 +436,7 @@ internal sealed class GoldenBirdQuest : IQuest
         {
             InventoryPanel.Open(bot);
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(potion), right: true);
-            Thread.Sleep(600);
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "GoldenBirdQuest.Run");
             bot.ClosePanels();
             Bot.Log("Drank the Potion of Life.");
         }
@@ -505,7 +505,7 @@ internal static class Act3
         var quiet = 0;
         while (!bot.HasItem(item) && DateTime.UtcNow < until && quiet < 3)
         {
-            Thread.Sleep(800);
+            Clock.Sleep(TimeSpan.FromMilliseconds(800), "Act3.FetchFrom");
             var here = bot.Player().Position;
             var near = bot.Reader.ReadMonsters().Count(m => m.IsEnemy && here.DistanceTo(m.Position) <= 30);
             quiet = near == 0 ? quiet + 1 : 0;
@@ -557,10 +557,10 @@ internal static class Act3
         bot.ClosePanels();
         InventoryPanel.Open(bot);
         bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(weapon));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon");
         var rect = TownChores.SlotRects[Slot.Weapon];
         bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "Act3.WearOldWeapon");
         if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } will)
         {
             int width = will.Info?.InventoryWidth ?? 2, height = will.Info?.InventoryHeight ?? 3;
@@ -568,7 +568,7 @@ internal static class Act3
             if (InventoryPanel.FreePlace(carried, width, height) is { } place)
             {
                 bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
-                Thread.Sleep(400);
+                Clock.Sleep(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon");
             }
         }
 
@@ -598,16 +598,16 @@ internal static class Act3
         bot.ClosePanels();
         InventoryPanel.Open(bot);
         bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "Act3.WearInHand");
         var rect = TownChores.SlotRects[Slot.Weapon];
         bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "Act3.WearInHand");
         // What came off (the old weapon) back where the will was; remembered, to be worn again after the orb.
         if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } old)
         {
             OldWeapon = old.Id;
             bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "Act3.WearInHand");
         }
 
         bot.ClosePanels();
@@ -642,7 +642,7 @@ internal static class HoradricCube
         ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
         var deadline = DateTime.UtcNow.AddSeconds(2);
         while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().Cube)
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "HoradricCube.Transmute");
         if (!bot.Reader.ReadMenus().Cube)
             throw new Stuck("The Horadric Cube did not open.");
 
@@ -654,7 +654,7 @@ internal static class HoradricCube
             ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
             deadline = DateTime.UtcNow.AddSeconds(2);
             while (DateTime.UtcNow < deadline && !bot.Reader.ReadMenus().Cube)
-                Thread.Sleep(100);
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "HoradricCube.Transmute");
             if (!bot.Reader.ReadMenus().Cube)
                 throw new Stuck("The Horadric Cube did not open again after emptying it.");
         }
@@ -668,7 +668,7 @@ internal static class HoradricCube
             var cell = cubeGrid.FreePlace(width, height) ?? throw new Stuck($"No room in the cube for {input}.");
             cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
             ui.ClickRightPanel(InventoryPanel.CentreOf(item));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
             if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
             {
@@ -678,11 +678,11 @@ internal static class HoradricCube
             }
 
             ui.ClickLeftPanel((GridX + Cell * cell.X + Cell * width / 2, GridY + Cell * cell.Y + Cell * height / 2));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
         }
 
         ui.ClickLeftPanel((ButtonX + 60, ButtonY + 40));
-        Thread.Sleep(1200);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1200), "HoradricCube.Transmute");
 
         // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
         // place of the inventory.
@@ -696,11 +696,11 @@ internal static class HoradricCube
 
         Bot.Log($"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
         ui.ClickLeftPanel((GridX + Cell * made.Position.X + Cell * outWidth / 2, GridY + Cell * made.Position.Y + Cell * outHeight / 2));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
         if (InventoryPanel.FreePlace(Carried(bot), outWidth, outHeight) is { } place)
         {
             ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, outWidth, outHeight));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.Transmute");
         }
 
         bot.ClosePanels();
@@ -730,13 +730,13 @@ internal static class HoradricCube
                 if (cube is null)
                     break;
                 ui.ClickRightPanel(InventoryPanel.CentreOf(cube), right: true);
-                Thread.Sleep(600);
+                Clock.Sleep(TimeSpan.FromMilliseconds(600), "HoradricCube.EmptyCube");
             }
 
             int width = stray.Info?.InventoryWidth ?? 1, height = stray.Info?.InventoryHeight ?? 1;
             Bot.Log($"Taking {stray.Class} out of the Horadric Cube (it was left in it).");
             ui.ClickLeftPanel((GridX + Cell * stray.Position.X + Cell * width / 2, GridY + Cell * stray.Position.Y + Cell * height / 2));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "HoradricCube.EmptyCube");
             if (!bot.Reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Cursor))
             {
                 Bot.Log($"The {stray.Class} in the cube was not picked up.");

@@ -69,7 +69,7 @@ internal static class StashPanel
     public static void ShowTab(Bot bot, int tab)
     {
         bot.Ui.ClickLeftPanel((TabX + TabWidth / 2 + tab * TabWidth, TabY + TabHeight / 2));
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "StashPanel.ShowTab");
     }
 
     /// <summary>
@@ -311,9 +311,9 @@ internal static class StashPanel
             return false;
         }
 
-        Thread.Sleep(400);
+        Clock.Sleep(TimeSpan.FromMilliseconds(400), "StashPanel.Open");
         bot.Ui.ClickLeftPanel((TabX + TabWidth / 2, TabY + TabHeight / 2));
-        Thread.Sleep(300);
+        Clock.Sleep(TimeSpan.FromMilliseconds(300), "StashPanel.Open");
         InventoryPanel.Open(bot);
         return true;
     }
@@ -340,7 +340,7 @@ internal static class StashPanel
         {
             if (condition())
                 return true;
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "StashPanel.Wait");
         }
 
         return condition();

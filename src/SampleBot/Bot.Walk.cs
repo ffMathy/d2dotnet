@@ -367,7 +367,7 @@ internal sealed partial class Bot
                         if (mercenaryInWay)
                         {
                             Log("Her mercenary is in the way: backing off for him to follow.");
-                            Thread.Sleep(800);
+                            Clock.Sleep(TimeSpan.FromMilliseconds(800), "WalkToCore");
                         }
                     }
                     Log($"Blocked at {here}: going round.");
@@ -510,7 +510,7 @@ internal sealed partial class Bot
 
             Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
             Press(Keys.ForceMove);
-            Thread.Sleep(120);
+            Clock.Sleep(TimeSpan.FromMilliseconds(120), "FollowPath");
         }
 
         return Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
@@ -533,7 +533,7 @@ internal sealed partial class Bot
             DrinkIfNeeded(player);
             Aim(player.Position, point, aimHeight: 0);
             Press(Keys.ForceMove);
-            Thread.Sleep(120);
+            Clock.Sleep(TimeSpan.FromMilliseconds(120), "MoveTo");
         }
 
         return Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;

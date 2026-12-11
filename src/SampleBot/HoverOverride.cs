@@ -34,7 +34,7 @@ internal sealed class HoverOverride : IDisposable
         _record = record;
         // The game takes it on its next frame: a moment for the first write before a click.
         if (changed)
-            Thread.Sleep(20);
+            Clock.Sleep(TimeSpan.FromMilliseconds(20), "HoverOverride.Hold");
     }
 
     /// <summary>The game picks the hovered unit from the cursor again.</summary>
@@ -68,11 +68,11 @@ internal sealed class HoverOverride : IDisposable
                 }
 
                 // About four writes a frame at 60 frames a second, without a busy core.
-                Thread.Sleep(TimeSpan.FromMilliseconds(4));
+                Clock.Sleep(TimeSpan.FromMilliseconds(4), "HoverOverride.Write");
             }
             else
             {
-                Thread.Sleep(10);
+                Clock.Sleep(TimeSpan.FromMilliseconds(10), "HoverOverride.Write");
             }
         }
     }

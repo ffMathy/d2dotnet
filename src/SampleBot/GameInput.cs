@@ -187,7 +187,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
             Key(key, down: true);
             Send(0x0102, c, 1 | ((nint)Native.ScanCode(key) << 16));
             Key(key, down: false);
-            Thread.Sleep(100);
+            Clock.Sleep(TimeSpan.FromMilliseconds(100), "BackgroundInput.TypeText");
         }
     }
 
@@ -197,7 +197,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         Borrowed(screen, () =>
         {
             Send(MouseMove, 0, Where());
-            Thread.Sleep(60); // the game updates what is hovered on its next frames (a few at 60 a second)
+            Clock.Sleep(TimeSpan.FromMilliseconds(60), "BackgroundInput.Peek"); // the game updates what is hovered on its next frames (a few at 60 a second)
             result = read();
         });
         return result;
@@ -242,7 +242,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     private void Settle(nint at)
     {
         if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
-            Thread.Sleep(SettleMs);
+            Clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
         (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
     }
 

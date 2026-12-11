@@ -320,9 +320,9 @@ internal sealed class Runewords(Bot bot)
             bot.ClosePanels();
             InventoryPanel.Open(bot);
             ui.ClickRightPanel(InventoryPanel.CentreOf(stone));
-            Thread.Sleep(400);
+            Clock.Sleep(TimeSpan.FromMilliseconds(400), "Runewords.Make");
             ui.ClickRightPanel(InventoryPanel.CentreOf(@base));
-            Thread.Sleep(600);
+            Clock.Sleep(TimeSpan.FromMilliseconds(600), "Runewords.Make");
             bot.ClearCursor();
             if (bot.Reader.ReadInventory().Items.Any(i => i.Id == stone.Id && i.Location == ItemLocation.Socket))
                 Bot.Log($"Runeword: {rune} is in the {@base.Class}.");

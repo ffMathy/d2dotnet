@@ -120,7 +120,7 @@ internal sealed partial class Bot
             AreaId? lastArea = null;
             while (true)
             {
-                Thread.Sleep(500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(500), "StartHangProbe");
                 try
                 {
                     // (A loading screen or a new area is no hang: it waited 8 s through a portal's load.)
@@ -162,7 +162,7 @@ internal sealed partial class Bot
             var inputsAtStart = 0;
             while (true)
             {
-                Thread.Sleep(50);
+                Clock.Sleep(TimeSpan.FromMilliseconds(50), "StartIdleLog");
                 MainPlayer? player;
                 try
                 {
@@ -256,7 +256,7 @@ internal sealed partial class Bot
     {
         ClosePanels();
         Press(Keys.QuestLog);
-        Thread.Sleep(700);
+        Clock.Sleep(TimeSpan.FromMilliseconds(700), "ProofQuestLog");
         if (TrailFolder is null)
             Screenshot(moment);
         else

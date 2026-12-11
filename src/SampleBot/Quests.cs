@@ -188,7 +188,7 @@ internal sealed class SearchForCainQuest : IQuest
             FetchTheScroll(bot, retried: true);
             return;
         }
-        Thread.Sleep(500);
+        Clock.Sleep(TimeSpan.FromMilliseconds(500), "SearchForCainQuest.FetchTheScroll");
         bot.PickUpNearby();
         if (!bot.HasItem(ItemId.ScrollOfInifuss))
             throw new BotStopped("The Scroll of Inifuss is not in the inventory.");
@@ -228,10 +228,10 @@ internal sealed class SearchForCainQuest : IQuest
             foreach (var stone in Stones.Where(c => modes[c] is null or 0))
             {
                 bot.UseObject(stone, until: () => bot.Reader.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 });
-                Thread.Sleep(300);
+                Clock.Sleep(TimeSpan.FromMilliseconds(300), "SearchForCainQuest.OpenThePortal");
             }
 
-            Thread.Sleep(1500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(1500), "SearchForCainQuest.OpenThePortal");
         }
 
         if (!bot.Reader.ReadObjects().Any(o => o.IsRedPortal))
@@ -285,7 +285,7 @@ internal sealed class ToolsOfTheTradeQuest : IQuest
             bot.FightNearby(25); // the Smith guards it
             bot.Proof("at the Malus");
             bot.UseObject(ObjectId.Malus, until: () => bot.Reader.ReadInventory().Items.Any(i => i.Class == ItemId.HoradricMalus));
-            Thread.Sleep(500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(500), "ToolsOfTheTradeQuest.Run");
             bot.PickUpNearby();
             if (!bot.HasItem(ItemId.HoradricMalus))
                 throw new BotStopped("The Horadric Malus is not in the inventory.");
@@ -339,7 +339,7 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
                 // game Space only closes panels).
                 for (var i = 0; i < 7; i++)
                 {
-                    Thread.Sleep(2000);
+                    Clock.Sleep(TimeSpan.FromMilliseconds(2000), "TravelEastQuest.Run");
                     if (!bot.Reader.ReadMenus().LoadingScreen)
                         bot.Input.PressKey(0x20);
                 }
@@ -447,7 +447,7 @@ internal sealed class QuestRunner(Bot bot)
         Bot.Log($"Reading the {book.Class}.");
         InventoryPanel.Open(bot);
         ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
-        Thread.Sleep(800);
+        Clock.Sleep(TimeSpan.FromMilliseconds(800), "QuestRunner.ReadBooks");
         InventoryPanel.Close(bot);
     }
 

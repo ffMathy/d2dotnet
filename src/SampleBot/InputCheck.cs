@@ -38,7 +38,7 @@ internal static class InputCheck
             var point = grid.NearestWalkable(new Point(from.X - 8, from.Y), 3) ?? from;
             bot.Aim(from, point, aimHeight: 0);
             bot.Input.LeftClick();
-            Thread.Sleep(1500);
+            Clock.Sleep(TimeSpan.FromMilliseconds(1500), "InputCheck.Run");
             var now = bot.Player().Position;
             Bot.Log($"Click from {from} to {point}: now at {now} ({(now.DistanceTo(point) <= 3 ? "arrived" : "did not arrive")}).");
         }
@@ -54,7 +54,7 @@ internal static class InputCheck
             var nearest = bot.Enemies(bot.Player().Position, 100).FirstOrDefault();
             if (nearest is null || grid.FindPath(bot.Player().Position, nearest.Position) is not { Count: > 1 } path)
             {
-                Thread.Sleep(300);
+                Clock.Sleep(TimeSpan.FromMilliseconds(300), "InputCheck.Run");
                 continue;
             }
 
@@ -74,14 +74,14 @@ internal static class InputCheck
         {
             var wait = DateTime.UtcNow.AddSeconds(40);
             while ((bot.Player().GetStat(StatId.Mana) ?? 0) < cost + 0.5 && DateTime.UtcNow < wait)
-                Thread.Sleep(500);
+                Clock.Sleep(TimeSpan.FromMilliseconds(500), "InputCheck.Run");
             var start = bot.Player();
             var now = bot.Reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id && m.IsEnemy) ?? bot.Enemies(start.Position, 15).FirstOrDefault();
             if (now is null)
                 break;
             bot.Aim(start.Position, now.Position, bot.Window.AimHeight);
             bot.Input.RightClickStandingStill();
-            Thread.Sleep(1200);
+            Clock.Sleep(TimeSpan.FromMilliseconds(1200), "InputCheck.Run");
             var end = bot.Player();
             var used = (start.GetStat(StatId.Mana) ?? 0) - (end.GetStat(StatId.Mana) ?? 0);
             var walked = start.Position.DistanceTo(end.Position);

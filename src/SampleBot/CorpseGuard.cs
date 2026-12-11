@@ -42,7 +42,7 @@ internal static class CorpseGuard
     {
         if (!Pending)
             return;
-        Thread.Sleep(1000);
+        Clock.Sleep(TimeSpan.FromMilliseconds(1000), "CorpseGuard.PickedUp");
         var before = Store.PendingLines().Skip(1).Where(l => l.Length > 0).ToList();
         var now = Gear(bot);
         var missing = before.ToList();
@@ -67,7 +67,7 @@ internal static class CorpseGuard
         // not be picked up", and the bot stopped).
         var loading = DateTime.UtcNow.AddSeconds(120);
         while (bot.Reader.ReadMenus().LoadingScreen && DateTime.UtcNow < loading)
-            Thread.Sleep(250);
+            Clock.Sleep(TimeSpan.FromMilliseconds(250), "CorpseGuard.Recover");
         if (bot.Reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Bot.Log("Dead at the start: back to life first.");
