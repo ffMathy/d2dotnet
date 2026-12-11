@@ -919,6 +919,11 @@ internal sealed class QuestRunner(Bot bot)
                 if (bot.Player().Area == bot.Town)
                     new TownChores(bot, ui, bot.Items).Run(quick: bot.QuickReturn);
                 bot.QuickReturn = false;
+                // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
+                // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
+                // Khalim's Will all the same, and a death at the High Council).
+                if (Next() is { } first && first != quest)
+                    continue;
                 // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
                 var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
                 if (guide > 0)
