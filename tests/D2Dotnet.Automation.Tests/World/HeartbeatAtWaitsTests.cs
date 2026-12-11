@@ -80,18 +80,26 @@ public sealed partial class HeartbeatTests
     }
 
     [Fact]
-    public void LongClockWait_BeatsWithin_AndLastsWhatWasAsked()
+    public async Task LongClockWait_BeatsWithin_AndLastsWhatWasAsked()
     {
-        var clock = BeatingClock(everyMs: 20);
-        var heartbeat = new CountingHeartbeat();
-        using var scope = clock.BeatOn(heartbeat);
-        var took = Stopwatch.StartNew();
-        clock.Sleep(TimeSpan.FromMilliseconds(300), "Test");
-        took.Stop();
+        // (On the clock's own time, as Delay_BeatsToo: in real time a loaded test host can sleep one 20 ms slice for most
+        // of the wait, and the beats within it are not there to count.)
+        var time = new TimerCountingTime();
+        var clock = new GameClock(time, options: new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(20) });
+        var heartbeat = new CountingHeartbeat(time);
+        var started = time.GetTimestamp();
+        // (The safe point is the waiting thread's: the wait runs on its own thread while the time is moved on here.)
+        var sleep = Task.Factory.StartNew(() =>
+        {
+            using var scope = clock.BeatOn(heartbeat);
+            clock.Sleep(TimeSpan.FromMilliseconds(300), "Test");
+            Assert.Null(clock.WaitOn(Environment.CurrentManagedThreadId));
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        await Drive(time, sleep);
 
-        Assert.InRange(took.ElapsedMilliseconds, 295, 1500);
-        Assert.True(heartbeat.Beats >= 5, $"{heartbeat.Beats} beats in a 300 ms wait at 20 ms");
-        Assert.Null(clock.WaitOn(Environment.CurrentManagedThreadId));
+        Assert.Equal(TimeSpan.FromMilliseconds(300), time.GetElapsedTime(started));
+        // A beat after each 20 ms slice of the wait.
+        Assert.Equal(15, heartbeat.Beats);
     }
 
     [Fact]
