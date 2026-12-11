@@ -1,0 +1,111 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Survival;
+
+/// <summary>Her life (percent) as read at a moment.</summary>
+/// <param name="At">When it was read (UTC).</param>
+/// <param name="Life">The life, percent.</param>
+public readonly record struct LifeReading(DateTime At, int Life);
+
+/// <summary>When she last drank each kind of potion, and last fled to town; <see cref="DateTime.MinValue"/>: never.</summary>
+public sealed record SurvivalTimers
+{
+    /// <summary>The last potion of any kind (one a second at most).</summary>
+    public DateTime LastPotion { get; init; } = DateTime.MinValue;
+
+    /// <summary>The last rejuvenation drunk as a way out (not one drunk for a plain need from the belt).</summary>
+    public DateTime LastRejuvenation { get; init; } = DateTime.MinValue;
+
+    /// <summary>When a healing potion was last asked for (whether or not one was there to drink).</summary>
+    public DateTime LastHealing { get; init; } = DateTime.MinValue;
+
+    /// <summary>When a mana potion was last asked for (whether or not one was there to drink).</summary>
+    public DateTime LastMana { get; init; } = DateTime.MinValue;
+
+    /// <summary>The last antidote.</summary>
+    public DateTime LastAntidote { get; init; } = DateTime.MinValue;
+
+    /// <summary>The last thawing potion.</summary>
+    public DateTime LastThawing { get; init; } = DateTime.MinValue;
+
+    /// <summary>The last flight to town from a fast fall (not twice within a minute: then out of the game).</summary>
+    public DateTime LastFleeToTown { get; init; } = DateTime.MinValue;
+}
+
+/// <summary>
+/// What <see cref="ISurvivalPolicy"/> decides on: her life and mana, what is round her and what she carries, read once
+/// at a survival check. Pure data: the policy reads nothing else.
+/// </summary>
+public sealed record SurvivalContext
+{
+    /// <summary>The time of the check (UTC).</summary>
+    public required DateTime Now { get; init; }
+
+    /// <summary>Her life, percent (100 when not known).</summary>
+    public required int Life { get; init; }
+
+    /// <summary>Her mana, percent (100 when not known).</summary>
+    public required int Mana { get; init; }
+
+    /// <summary>Her life as read in the last 3 seconds, oldest first, this check's reading last.</summary>
+    public IReadOnlyList<LifeReading> LifeSeen { get; init; } = [];
+
+    /// <summary>Where she is.</summary>
+    public required AreaId Area { get; init; }
+
+    /// <summary>Her position.</summary>
+    public required Point Position { get; init; }
+
+    /// <summary>Her class.</summary>
+    public CharacterClass Class { get; init; }
+
+    /// <summary>Her states (poisoned, thawing, cursed...).</summary>
+    public IReadOnlyList<StateId> States { get; init; } = [];
+
+    /// <summary>
+    /// True while a healing potion works: the game holds its rate as stat 74 (ReplenishLife) in her base stats.
+    /// </summary>
+    public bool LifeReplenishing { get; init; }
+
+    /// <summary>The difficulty of the game, or null when not known yet.</summary>
+    public Difficulty? Difficulty { get; init; }
+
+    /// <summary>True on the way to town (a retreat under way).</summary>
+    public bool Retreating { get; init; }
+
+    /// <summary>True while gold farming without potions (the cheap ones it bought are drunk; with none left, away).</summary>
+    public bool NoPotions { get; init; }
+
+    /// <summary>True in a level fought hit and run from her own standing portal (an act boss's lair, Travincal).</summary>
+    public bool InHitAndRunLevel { get; init; }
+
+    /// <summary>
+    /// How far her own town portal stands, when one stands in this level; read only in a hit-and-run level (null
+    /// elsewhere and when none stands).
+    /// </summary>
+    public double? OwnPortalDistance { get; init; }
+
+    /// <summary>The town portals she can open (scrolls and the tome's charges).</summary>
+    public int TownPortals { get; init; }
+
+    /// <summary>The enemies within 30 of her, nearest first.</summary>
+    public IReadOnlyList<Monster> Enemies { get; init; } = [];
+
+    /// <summary>Her belt.</summary>
+    public Belt Belt { get; init; } = new();
+
+    /// <summary>The items in her inventory (not the belt's, not the stash's).</summary>
+    public IReadOnlyList<Item> Carried { get; init; } = [];
+
+    /// <summary>
+    /// A healing potion (or a rejuvenation in a healing column) from a column the belt layout plans for another kind,
+    /// drunk first so that column empties; null when there is none. Asked only when a healing potion is to be drunk.
+    /// </summary>
+    public Func<Item?> HealingSurplus { get; init; } = static () => null;
+
+    /// <summary>When she last drank each kind.</summary>
+    public SurvivalTimers Timers { get; init; } = new();
+
+    /// <summary>The enemies within <paramref name="range"/> of her, nearest first.</summary>
+    public IEnumerable<Monster> EnemiesWithin(int range) => Enemies.Where(m => Position.DistanceTo(m.Position) <= range);
+}
