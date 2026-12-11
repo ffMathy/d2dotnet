@@ -1,1 +1,27 @@
 #nullable enable
+D2Dotnet.Extensions.DependencyInjection.AutomationServiceCollectionExtensions
+static D2Dotnet.Extensions.DependencyInjection.AutomationServiceCollectionExtensions.AddD2Automation(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileServiceCollectionExtensions
+D2Dotnet.Extensions.DependencyInjection.GameScopeFactory
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration
+override D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.ToString() -> string!
+static D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.operator !=(D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration? left, D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration? right) -> bool
+static D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.operator ==(D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration? left, D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration? right) -> bool
+override D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.GetHashCode() -> int
+override D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.Equals(object? obj) -> bool
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.Equals(D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration? other) -> bool
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.<Clone>$() -> D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration!
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.Deconstruct(out D2Dotnet.Automation.Characters.CharacterProfile! Profile) -> void
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.Profile.init -> void
+D2Dotnet.Extensions.DependencyInjection.GameScope
+D2Dotnet.Extensions.DependencyInjection.CharacterProfileRegistration.CharacterProfileRegistration(D2Dotnet.Automation.Characters.CharacterProfile! Profile) -> void
+D2Dotnet.Extensions.DependencyInjection.GameScope.Services.get -> System.IServiceProvider!
+D2Dotnet.Extensions.DependencyInjection.GameScope.Character.get -> D2Dotnet.Automation.Characters.CharacterContext!
+D2Dotnet.Extensions.DependencyInjection.GameScope.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Extensions.DependencyInjection.GameScopeFactory.GameScopeFactory(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles) -> void
+D2Dotnet.Extensions.DependencyInjection.GameScope.Dispose() -> void
+D2Dotnet.Extensions.DependencyInjection.GameScopeFactory.Create(uint seed, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Extensions.DependencyInjection.GameScope!
+static D2Dotnet.Extensions.DependencyInjection.CharacterProfileServiceCollectionExtensions.AddCharacterProfile(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Characters.CharacterProfile! profile) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static D2Dotnet.Extensions.DependencyInjection.CharacterProfileServiceCollectionExtensions.AddCharacterProfiles(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+D2Dotnet.Extensions.DependencyInjection.GameScopeFactory.Create(D2Dotnet.Memory.GameReader! reader) -> D2Dotnet.Extensions.DependencyInjection.GameScope?

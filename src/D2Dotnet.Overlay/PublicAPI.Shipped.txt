@@ -1,1 +1,267 @@
 #nullable enable
+D2Dotnet.Overlay.ActQuestStrip
+D2Dotnet.Overlay.ActQuestStrip.<Clone>$() -> D2Dotnet.Overlay.ActQuestStrip!
+D2Dotnet.Overlay.ActQuestStrip.Act.get -> string!
+D2Dotnet.Overlay.ActQuestStrip.Act.init -> void
+D2Dotnet.Overlay.ActQuestStrip.ActQuestStrip(string! Act, System.Collections.Generic.IReadOnlyList<bool>! Done) -> void
+D2Dotnet.Overlay.ActQuestStrip.Deconstruct(out string! Act, out System.Collections.Generic.IReadOnlyList<bool>! Done) -> void
+D2Dotnet.Overlay.ActQuestStrip.Done.get -> System.Collections.Generic.IReadOnlyList<bool>!
+D2Dotnet.Overlay.ActQuestStrip.Done.init -> void
+D2Dotnet.Overlay.ActQuestStrip.Equals(D2Dotnet.Overlay.ActQuestStrip? other) -> bool
+D2Dotnet.Overlay.CharacterPanelModel
+D2Dotnet.Overlay.CharacterPanelModel.<Clone>$() -> D2Dotnet.Overlay.CharacterPanelModel!
+D2Dotnet.Overlay.CharacterPanelModel.Act.get -> D2Dotnet.ActId?
+D2Dotnet.Overlay.CharacterPanelModel.Act.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Overlay.CharacterPanelModel.Area.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Attributes.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.StatLine>!
+D2Dotnet.Overlay.CharacterPanelModel.CharacterPanelModel() -> void
+D2Dotnet.Overlay.CharacterPanelModel.Class.get -> D2Dotnet.Game.CharacterClass
+D2Dotnet.Overlay.CharacterPanelModel.Class.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Dexterity.get -> D2Dotnet.Overlay.StatLine
+D2Dotnet.Overlay.CharacterPanelModel.Dexterity.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Energy.get -> D2Dotnet.Overlay.StatLine
+D2Dotnet.Overlay.CharacterPanelModel.Energy.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Equals(D2Dotnet.Overlay.CharacterPanelModel? other) -> bool
+D2Dotnet.Overlay.CharacterPanelModel.Facts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Overlay.CharacterPanelModel.Gold.get -> long
+D2Dotnet.Overlay.CharacterPanelModel.Gold.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Level.get -> int
+D2Dotnet.Overlay.CharacterPanelModel.Level.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Resists.get -> D2Dotnet.Overlay.Resistances
+D2Dotnet.Overlay.CharacterPanelModel.Resists.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Skills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>!
+D2Dotnet.Overlay.CharacterPanelModel.Skills.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Strength.get -> D2Dotnet.Overlay.StatLine
+D2Dotnet.Overlay.CharacterPanelModel.Strength.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.UnspentSkills.get -> int
+D2Dotnet.Overlay.CharacterPanelModel.UnspentSkills.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.UnspentStats.get -> int
+D2Dotnet.Overlay.CharacterPanelModel.UnspentStats.init -> void
+D2Dotnet.Overlay.CharacterPanelModel.Vitality.get -> D2Dotnet.Overlay.StatLine
+D2Dotnet.Overlay.CharacterPanelModel.Vitality.init -> void
+D2Dotnet.Overlay.Contributors.ActQuests
+D2Dotnet.Overlay.Contributors.ActQuests.ActQuests(D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Overlay.Contributors.ActQuests.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.CharacterPanel
+D2Dotnet.Overlay.Contributors.CharacterPanel.CharacterPanel(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Data.GameDatabase? data = null) -> void
+D2Dotnet.Overlay.Contributors.CharacterPanel.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.CharacterPanel.Dispose() -> void
+D2Dotnet.Overlay.Contributors.CharacterPanel.Quest.get -> string!
+D2Dotnet.Overlay.Contributors.CharacterPanel.Skills(D2Dotnet.Game.MainPlayer! me) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>!
+D2Dotnet.Overlay.Contributors.EventFeed
+D2Dotnet.Overlay.Contributors.EventFeed.Add(string! line) -> void
+D2Dotnet.Overlay.Contributors.EventFeed.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.EventFeed.Dispose() -> void
+D2Dotnet.Overlay.Contributors.EventFeed.EventFeed(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.TimeProvider? time = null) -> void
+D2Dotnet.Overlay.Contributors.EventFeed.Recent() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.OverlayEvent!>!
+D2Dotnet.Overlay.Contributors.MovementTrace
+D2Dotnet.Overlay.Contributors.MovementTrace.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.MovementTrace.MovementTrace(D2Dotnet.Overlay.IRouteSource! routes, D2Dotnet.Overlay.IOverlayProjection! projection) -> void
+D2Dotnet.Overlay.Contributors.WorldMarkers
+D2Dotnet.Overlay.Contributors.WorldMarkers.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.WorldMarkers.WorldMarkers(D2Dotnet.Overlay.IOverlayProjection! projection) -> void
+D2Dotnet.Overlay.GameWindowProjection
+D2Dotnet.Overlay.GameWindowProjection.ClientHeight.get -> int
+D2Dotnet.Overlay.GameWindowProjection.GameWindowProjection(D2Dotnet.Automation.Windows.GameWindow! window) -> void
+D2Dotnet.Overlay.GameWindowProjection.ToClient(D2Dotnet.Point player, D2Dotnet.Point target) -> (int X, int Y)
+D2Dotnet.Overlay.IOverlayContributor
+D2Dotnet.Overlay.IOverlayContributor.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.IOverlayProjection
+D2Dotnet.Overlay.IOverlayProjection.ClientHeight.get -> int
+D2Dotnet.Overlay.IOverlayProjection.ToClient(D2Dotnet.Point player, D2Dotnet.Point target) -> (int X, int Y)
+D2Dotnet.Overlay.IRouteSource
+D2Dotnet.Overlay.IRouteSource.Read() -> D2Dotnet.Overlay.RouteSnapshot!
+D2Dotnet.Overlay.OverlayContext
+D2Dotnet.Overlay.OverlayContext.Now.get -> System.DateTime
+D2Dotnet.Overlay.OverlayContext.OverlayContext(D2Dotnet.Automation.World.IGameState! state, D2Dotnet.Overlay.OverlayScene! scene) -> void
+D2Dotnet.Overlay.OverlayContext.Player.get -> D2Dotnet.Game.MainPlayer?
+D2Dotnet.Overlay.OverlayContext.Scene.get -> D2Dotnet.Overlay.OverlayScene!
+D2Dotnet.Overlay.OverlayContext.State.get -> D2Dotnet.Automation.World.IGameState!
+D2Dotnet.Overlay.OverlayEvent
+D2Dotnet.Overlay.OverlayEvent.<Clone>$() -> D2Dotnet.Overlay.OverlayEvent!
+D2Dotnet.Overlay.OverlayEvent.At.get -> System.DateTime
+D2Dotnet.Overlay.OverlayEvent.At.init -> void
+D2Dotnet.Overlay.OverlayEvent.Color.get -> System.Drawing.Color
+D2Dotnet.Overlay.OverlayEvent.Color.init -> void
+D2Dotnet.Overlay.OverlayEvent.Deconstruct(out System.DateTime At, out string! Text, out System.Drawing.Color Color) -> void
+D2Dotnet.Overlay.OverlayEvent.Equals(D2Dotnet.Overlay.OverlayEvent? other) -> bool
+D2Dotnet.Overlay.OverlayEvent.OverlayEvent(System.DateTime At, string! Text, System.Drawing.Color Color) -> void
+D2Dotnet.Overlay.OverlayEvent.Text.get -> string!
+D2Dotnet.Overlay.OverlayEvent.Text.init -> void
+D2Dotnet.Overlay.OverlayHost
+D2Dotnet.Overlay.OverlayHost.Compose() -> D2Dotnet.Overlay.OverlayScene!
+D2Dotnet.Overlay.OverlayHost.Contributors.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.IOverlayContributor!>!
+D2Dotnet.Overlay.OverlayHost.OverlayHost(System.Collections.Generic.IEnumerable<D2Dotnet.Overlay.IOverlayContributor!>! contributors, D2Dotnet.Automation.World.IGameState! state, D2Dotnet.Overlay.OverlayImageStore! images, System.TimeProvider? time = null) -> void
+D2Dotnet.Overlay.OverlayHost.Start(nint gameWindow, byte[]? textFont = null, byte[]? titleFont = null) -> void
+D2Dotnet.Overlay.OverlayImage
+D2Dotnet.Overlay.OverlayImage.<Clone>$() -> D2Dotnet.Overlay.OverlayImage!
+D2Dotnet.Overlay.OverlayImage.Deconstruct(out int Width, out int Height, out byte[]! Pixels) -> void
+D2Dotnet.Overlay.OverlayImage.Equals(D2Dotnet.Overlay.OverlayImage? other) -> bool
+D2Dotnet.Overlay.OverlayImage.Height.get -> int
+D2Dotnet.Overlay.OverlayImage.Height.init -> void
+D2Dotnet.Overlay.OverlayImage.OverlayImage(int Width, int Height, byte[]! Pixels) -> void
+D2Dotnet.Overlay.OverlayImage.Pixels.get -> byte[]!
+D2Dotnet.Overlay.OverlayImage.Pixels.init -> void
+D2Dotnet.Overlay.OverlayImage.Width.get -> int
+D2Dotnet.Overlay.OverlayImage.Width.init -> void
+D2Dotnet.Overlay.OverlayImageStore
+D2Dotnet.Overlay.OverlayImageStore.Latest.get -> D2Dotnet.Overlay.OverlayImage?
+D2Dotnet.Overlay.OverlayImageStore.Latest.set -> void
+D2Dotnet.Overlay.OverlayImageStore.OverlayImageStore() -> void
+D2Dotnet.Overlay.OverlayRenderer
+D2Dotnet.Overlay.OverlayRenderer.Dispose() -> void
+D2Dotnet.Overlay.OverlayRenderer.Draw(System.Drawing.Graphics! g, System.Drawing.Size size, D2Dotnet.Overlay.OverlayScene! scene) -> void
+D2Dotnet.Overlay.OverlayRenderer.OverlayRenderer(byte[]? textFont = null, byte[]? titleFont = null) -> void
+D2Dotnet.Overlay.OverlayScene
+D2Dotnet.Overlay.OverlayScene.ActQuests.get -> D2Dotnet.Overlay.ActQuestStrip?
+D2Dotnet.Overlay.OverlayScene.ActQuests.set -> void
+D2Dotnet.Overlay.OverlayScene.Character.get -> D2Dotnet.Overlay.CharacterPanelModel?
+D2Dotnet.Overlay.OverlayScene.Character.set -> void
+D2Dotnet.Overlay.OverlayScene.Enemies.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+D2Dotnet.Overlay.OverlayScene.Enemies.set -> void
+D2Dotnet.Overlay.OverlayScene.Events.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.OverlayEvent!>!
+D2Dotnet.Overlay.OverlayScene.Events.set -> void
+D2Dotnet.Overlay.OverlayScene.Me.get -> (int X, int Y)?
+D2Dotnet.Overlay.OverlayScene.Me.set -> void
+D2Dotnet.Overlay.OverlayScene.Now.get -> System.DateTime
+D2Dotnet.Overlay.OverlayScene.Now.init -> void
+D2Dotnet.Overlay.OverlayScene.OverlayScene() -> void
+D2Dotnet.Overlay.OverlayScene.Quest.get -> string!
+D2Dotnet.Overlay.OverlayScene.Quest.set -> void
+D2Dotnet.Overlay.OverlayScene.Route.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+D2Dotnet.Overlay.OverlayScene.Route.set -> void
+D2Dotnet.Overlay.OverlayScene.SameAs(D2Dotnet.Overlay.OverlayScene? other) -> bool
+D2Dotnet.Overlay.OverlayScene.Step.get -> string!
+D2Dotnet.Overlay.OverlayScene.Step.set -> void
+D2Dotnet.Overlay.OverlayScene.Teleports.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+D2Dotnet.Overlay.OverlayScene.Teleports.set -> void
+D2Dotnet.Overlay.OverlayScene.Vitals.get -> D2Dotnet.Overlay.OverlayVitals?
+D2Dotnet.Overlay.OverlayScene.Vitals.set -> void
+D2Dotnet.Overlay.OverlayScene.Why.get -> string!
+D2Dotnet.Overlay.OverlayScene.Why.set -> void
+D2Dotnet.Overlay.OverlayServiceCollectionExtensions
+D2Dotnet.Overlay.OverlayText
+D2Dotnet.Overlay.OverlayVitals
+D2Dotnet.Overlay.OverlayVitals.Deconstruct(out int Life, out int Mana) -> void
+D2Dotnet.Overlay.OverlayVitals.Equals(D2Dotnet.Overlay.OverlayVitals other) -> bool
+D2Dotnet.Overlay.OverlayVitals.Life.get -> int
+D2Dotnet.Overlay.OverlayVitals.Life.init -> void
+D2Dotnet.Overlay.OverlayVitals.Mana.get -> int
+D2Dotnet.Overlay.OverlayVitals.Mana.init -> void
+D2Dotnet.Overlay.OverlayVitals.OverlayVitals() -> void
+D2Dotnet.Overlay.OverlayVitals.OverlayVitals(int Life, int Mana) -> void
+D2Dotnet.Overlay.Resistances
+D2Dotnet.Overlay.Resistances.Cold.get -> int
+D2Dotnet.Overlay.Resistances.Cold.init -> void
+D2Dotnet.Overlay.Resistances.Deconstruct(out int Fire, out int Cold, out int Lightning, out int Poison) -> void
+D2Dotnet.Overlay.Resistances.Equals(D2Dotnet.Overlay.Resistances other) -> bool
+D2Dotnet.Overlay.Resistances.Fire.get -> int
+D2Dotnet.Overlay.Resistances.Fire.init -> void
+D2Dotnet.Overlay.Resistances.Lightning.get -> int
+D2Dotnet.Overlay.Resistances.Lightning.init -> void
+D2Dotnet.Overlay.Resistances.Poison.get -> int
+D2Dotnet.Overlay.Resistances.Poison.init -> void
+D2Dotnet.Overlay.Resistances.Resistances() -> void
+D2Dotnet.Overlay.Resistances.Resistances(int Fire, int Cold, int Lightning, int Poison) -> void
+D2Dotnet.Overlay.RouteSnapshot
+D2Dotnet.Overlay.RouteSnapshot.<Clone>$() -> D2Dotnet.Overlay.RouteSnapshot!
+D2Dotnet.Overlay.RouteSnapshot.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! Walk, out System.DateTime WalkAt, out D2Dotnet.Point? WalkingTo, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! Teleport, out System.DateTime TeleportAt) -> void
+D2Dotnet.Overlay.RouteSnapshot.Equals(D2Dotnet.Overlay.RouteSnapshot? other) -> bool
+D2Dotnet.Overlay.RouteSnapshot.RouteSnapshot(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! Walk, System.DateTime WalkAt, D2Dotnet.Point? WalkingTo, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! Teleport, System.DateTime TeleportAt) -> void
+D2Dotnet.Overlay.RouteSnapshot.Teleport.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Overlay.RouteSnapshot.Teleport.init -> void
+D2Dotnet.Overlay.RouteSnapshot.TeleportAt.get -> System.DateTime
+D2Dotnet.Overlay.RouteSnapshot.TeleportAt.init -> void
+D2Dotnet.Overlay.RouteSnapshot.Walk.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Overlay.RouteSnapshot.Walk.init -> void
+D2Dotnet.Overlay.RouteSnapshot.WalkAt.get -> System.DateTime
+D2Dotnet.Overlay.RouteSnapshot.WalkAt.init -> void
+D2Dotnet.Overlay.RouteSnapshot.WalkingTo.get -> D2Dotnet.Point?
+D2Dotnet.Overlay.RouteSnapshot.WalkingTo.init -> void
+D2Dotnet.Overlay.SkillLine
+D2Dotnet.Overlay.SkillLine.Deconstruct(out int Page, out D2Dotnet.SkillId Skill, out int Level, out string! Tree) -> void
+D2Dotnet.Overlay.SkillLine.Equals(D2Dotnet.Overlay.SkillLine other) -> bool
+D2Dotnet.Overlay.SkillLine.Level.get -> int
+D2Dotnet.Overlay.SkillLine.Level.init -> void
+D2Dotnet.Overlay.SkillLine.Page.get -> int
+D2Dotnet.Overlay.SkillLine.Page.init -> void
+D2Dotnet.Overlay.SkillLine.Skill.get -> D2Dotnet.SkillId
+D2Dotnet.Overlay.SkillLine.Skill.init -> void
+D2Dotnet.Overlay.SkillLine.SkillLine() -> void
+D2Dotnet.Overlay.SkillLine.SkillLine(int Page, D2Dotnet.SkillId Skill, int Level, string! Tree) -> void
+D2Dotnet.Overlay.SkillLine.Tree.get -> string!
+D2Dotnet.Overlay.SkillLine.Tree.init -> void
+D2Dotnet.Overlay.StatLine
+D2Dotnet.Overlay.StatLine.Added.get -> int
+D2Dotnet.Overlay.StatLine.Base.get -> int
+D2Dotnet.Overlay.StatLine.Base.init -> void
+D2Dotnet.Overlay.StatLine.Deconstruct(out int Total, out int Base) -> void
+D2Dotnet.Overlay.StatLine.Equals(D2Dotnet.Overlay.StatLine other) -> bool
+D2Dotnet.Overlay.StatLine.StatLine() -> void
+D2Dotnet.Overlay.StatLine.StatLine(int Total, int Base) -> void
+D2Dotnet.Overlay.StatLine.Total.get -> int
+D2Dotnet.Overlay.StatLine.Total.init -> void
+D2Dotnet.Overlay.Throttled<T>
+D2Dotnet.Overlay.Throttled<T>.Get(System.DateTime now, System.Func<T, T>! read) -> T
+D2Dotnet.Overlay.Throttled<T>.Interval.get -> System.TimeSpan
+D2Dotnet.Overlay.Throttled<T>.Throttled(System.TimeSpan interval, T initial) -> void
+D2Dotnet.Overlay.Throttled<T>.Value.get -> T
+const D2Dotnet.Overlay.Contributors.WorldMarkers.Range = 30 -> int
+override D2Dotnet.Overlay.ActQuestStrip.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.ActQuestStrip.GetHashCode() -> int
+override D2Dotnet.Overlay.ActQuestStrip.ToString() -> string!
+override D2Dotnet.Overlay.CharacterPanelModel.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.CharacterPanelModel.GetHashCode() -> int
+override D2Dotnet.Overlay.CharacterPanelModel.ToString() -> string!
+override D2Dotnet.Overlay.OverlayEvent.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.OverlayEvent.GetHashCode() -> int
+override D2Dotnet.Overlay.OverlayEvent.ToString() -> string!
+override D2Dotnet.Overlay.OverlayImage.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.OverlayImage.GetHashCode() -> int
+override D2Dotnet.Overlay.OverlayImage.ToString() -> string!
+override D2Dotnet.Overlay.OverlayVitals.GetHashCode() -> int
+override D2Dotnet.Overlay.Resistances.GetHashCode() -> int
+override D2Dotnet.Overlay.RouteSnapshot.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.RouteSnapshot.GetHashCode() -> int
+override D2Dotnet.Overlay.RouteSnapshot.ToString() -> string!
+override D2Dotnet.Overlay.SkillLine.GetHashCode() -> int
+override D2Dotnet.Overlay.StatLine.GetHashCode() -> int
+static D2Dotnet.Overlay.ActQuestStrip.operator !=(D2Dotnet.Overlay.ActQuestStrip? left, D2Dotnet.Overlay.ActQuestStrip? right) -> bool
+static D2Dotnet.Overlay.ActQuestStrip.operator ==(D2Dotnet.Overlay.ActQuestStrip? left, D2Dotnet.Overlay.ActQuestStrip? right) -> bool
+static D2Dotnet.Overlay.CharacterPanelModel.Of(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Inventory! inventory, D2Dotnet.ActId? act, System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>! skills) -> D2Dotnet.Overlay.CharacterPanelModel!
+static D2Dotnet.Overlay.CharacterPanelModel.operator !=(D2Dotnet.Overlay.CharacterPanelModel? left, D2Dotnet.Overlay.CharacterPanelModel? right) -> bool
+static D2Dotnet.Overlay.CharacterPanelModel.operator ==(D2Dotnet.Overlay.CharacterPanelModel? left, D2Dotnet.Overlay.CharacterPanelModel? right) -> bool
+static D2Dotnet.Overlay.Contributors.ActQuests.Strip(D2Dotnet.ActId act, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.QuestId, D2Dotnet.Game.QuestStatus>! states) -> D2Dotnet.Overlay.ActQuestStrip!
+static D2Dotnet.Overlay.Contributors.EventFeed.AsEvent(string! line) -> (string! Text, System.Drawing.Color Color)?
+static D2Dotnet.Overlay.Contributors.MovementTrace.TeleportsShown(D2Dotnet.Overlay.RouteSnapshot! routes, D2Dotnet.Point me, System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+static D2Dotnet.Overlay.Contributors.MovementTrace.WalkShown(D2Dotnet.Overlay.RouteSnapshot! routes, D2Dotnet.Point me, System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+static D2Dotnet.Overlay.Contributors.WorldMarkers.PanelShift(D2Dotnet.Game.OpenMenus menus) -> int
+static D2Dotnet.Overlay.OverlayEvent.operator !=(D2Dotnet.Overlay.OverlayEvent? left, D2Dotnet.Overlay.OverlayEvent? right) -> bool
+static D2Dotnet.Overlay.OverlayEvent.operator ==(D2Dotnet.Overlay.OverlayEvent? left, D2Dotnet.Overlay.OverlayEvent? right) -> bool
+static D2Dotnet.Overlay.OverlayImage.operator !=(D2Dotnet.Overlay.OverlayImage? left, D2Dotnet.Overlay.OverlayImage? right) -> bool
+static D2Dotnet.Overlay.OverlayImage.operator ==(D2Dotnet.Overlay.OverlayImage? left, D2Dotnet.Overlay.OverlayImage? right) -> bool
+static D2Dotnet.Overlay.OverlayRenderer.Tree(string! characterClass, int page, string! name) -> (string! Name, System.Drawing.Color Colour)
+static D2Dotnet.Overlay.OverlayServiceCollectionExtensions.AddOverlay(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static D2Dotnet.Overlay.OverlayText.Pretty(string! text) -> string!
+static D2Dotnet.Overlay.OverlayText.Short(string! step) -> string!
+static D2Dotnet.Overlay.OverlayText.Words(string! text) -> string!
+static D2Dotnet.Overlay.OverlayVitals.operator !=(D2Dotnet.Overlay.OverlayVitals left, D2Dotnet.Overlay.OverlayVitals right) -> bool
+static D2Dotnet.Overlay.OverlayVitals.operator ==(D2Dotnet.Overlay.OverlayVitals left, D2Dotnet.Overlay.OverlayVitals right) -> bool
+static D2Dotnet.Overlay.Resistances.operator !=(D2Dotnet.Overlay.Resistances left, D2Dotnet.Overlay.Resistances right) -> bool
+static D2Dotnet.Overlay.Resistances.operator ==(D2Dotnet.Overlay.Resistances left, D2Dotnet.Overlay.Resistances right) -> bool
+static D2Dotnet.Overlay.RouteSnapshot.operator !=(D2Dotnet.Overlay.RouteSnapshot? left, D2Dotnet.Overlay.RouteSnapshot? right) -> bool
+static D2Dotnet.Overlay.RouteSnapshot.operator ==(D2Dotnet.Overlay.RouteSnapshot? left, D2Dotnet.Overlay.RouteSnapshot? right) -> bool
+static D2Dotnet.Overlay.SkillLine.operator !=(D2Dotnet.Overlay.SkillLine left, D2Dotnet.Overlay.SkillLine right) -> bool
+static D2Dotnet.Overlay.SkillLine.operator ==(D2Dotnet.Overlay.SkillLine left, D2Dotnet.Overlay.SkillLine right) -> bool
+static D2Dotnet.Overlay.StatLine.operator !=(D2Dotnet.Overlay.StatLine left, D2Dotnet.Overlay.StatLine right) -> bool
+static D2Dotnet.Overlay.StatLine.operator ==(D2Dotnet.Overlay.StatLine left, D2Dotnet.Overlay.StatLine right) -> bool
+static readonly D2Dotnet.Overlay.Contributors.MovementTrace.Shown -> System.TimeSpan
+~override D2Dotnet.Overlay.OverlayVitals.Equals(object obj) -> bool
+~override D2Dotnet.Overlay.OverlayVitals.ToString() -> string
+~override D2Dotnet.Overlay.Resistances.Equals(object obj) -> bool
+~override D2Dotnet.Overlay.Resistances.ToString() -> string
+~override D2Dotnet.Overlay.SkillLine.Equals(object obj) -> bool
+~override D2Dotnet.Overlay.SkillLine.ToString() -> string
+~override D2Dotnet.Overlay.StatLine.Equals(object obj) -> bool
+~override D2Dotnet.Overlay.StatLine.ToString() -> string
