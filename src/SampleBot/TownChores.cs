@@ -1346,6 +1346,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 Shop.ChooseOptionByKeys(bot, here, () => Hired() || ListOpen(), settle: 2, option: 1);
                 if (Hired())
                 {
+                    // (The gold goes down a moment after he stands there: run2613 logged "for 0 gold", the panel
+                    // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
+                    Wait(() => bot.Reader.ReadInventory().Gold != before, 1);
                     var paid = before - bot.Reader.ReadInventory().Gold;
                     (_rightKind, _besideSince) = (null, DateTime.MaxValue);
                     _resurrectFailedWithGold = -1;
