@@ -584,12 +584,12 @@ internal static class Overlay
         private void DrawSkills(Graphics g, Color gold, int top)
         {
             var skills = _lines.Skip(2).Take(_statusCount).Where(l => l.StartsWith("skill|")).Select(l => l.Split('|'))
-                .Where(p => p.Length == 4 && int.TryParse(p[1], out _) && int.TryParse(p[3], out _))
-                .Select(p => (Page: int.Parse(p[1]), Name: Pretty(p[2]), Level: int.Parse(p[3]))).ToList();
+                .Where(p => p.Length is 4 or 5 && int.TryParse(p[1], out _) && int.TryParse(p[3], out _))
+                .Select(p => (Page: int.Parse(p[1]), Name: Pretty(p[2]), Level: int.Parse(p[3]), Tree: p.Length > 4 ? p[4] : "")).ToList();
             if (skills.Count == 0)
                 return;
             const int pad = 12, width = 360, row = 18, heading = 22;
-            var trees = skills.GroupBy(s => s.Page).ToList();
+            var trees = skills.GroupBy(s => (s.Page, s.Tree)).ToList();
             var height = pad + 22 + trees.Count * heading + skills.Count * row + pad - 4;
             var box = new Rectangle(ClientSize.Width - width - 12, top, width, height);
             Panel(g, box, gold);
@@ -602,7 +602,7 @@ internal static class Overlay
             using var dim = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
             foreach (var tree in trees)
             {
-                var (treeName, colour) = Tree(_class, tree.Key);
+                var (treeName, colour) = Tree(_class, tree.Key.Page, tree.Key.Tree);
                 using (var dot = new SolidBrush(colour))
                 {
                     g.FillEllipse(dot, box.X + pad, y + 7, 7, 7);
@@ -612,7 +612,7 @@ internal static class Overlay
                 using (var rule = new Pen(Color.FromArgb(60, colour), 1f))
                     g.DrawLine(rule, box.X + pad + 12 + g.MeasureString(treeName, _small).Width + 4, y + 11, box.Right - pad, y + 11);
                 y += heading;
-                foreach (var (_, name, level) in tree)
+                foreach (var (_, name, level, _) in tree)
                 {
                     const int nameWidth = 150, figure = 30;
                     g.DrawString(name, _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
@@ -632,13 +632,15 @@ internal static class Overlay
         }
 
         // A tree's name and colour: the sorceress's by skilldesc SkillPage (1 fire, 2 lightning, 3 cold); other classes
-        // by number, in gold.
-        private static (string Name, Color Colour) Tree(string characterClass, int page) => (characterClass, page) switch
+        // by number, in gold. (Stage 42 of docs/architecture.md: the name the game's for every class, given with the line
+        // (charstats' StrSkillTab: "Poison and Bone", "Offensive Auras"), the sorceress's colours kept; by number only
+        // when the game's tables have none.)
+        private static (string Name, Color Colour) Tree(string characterClass, int page, string name) => (characterClass, page) switch
         {
-            ("Sorceress", 1) => ("Fire", Color.FromArgb(240, 120, 60)),
-            ("Sorceress", 2) => ("Lightning", Color.FromArgb(250, 220, 90)),
-            ("Sorceress", 3) => ("Cold", Color.FromArgb(110, 185, 255)),
-            _ => ($"Tree {page}", Color.FromArgb(224, 184, 90)),
+            ("Sorceress", 1) => (name is { Length: > 0 } ? name : "Fire", Color.FromArgb(240, 120, 60)),
+            ("Sorceress", 2) => (name is { Length: > 0 } ? name : "Lightning", Color.FromArgb(250, 220, 90)),
+            ("Sorceress", 3) => (name is { Length: > 0 } ? name : "Cold", Color.FromArgb(110, 185, 255)),
+            _ => (name is { Length: > 0 } ? name : $"Tree {page}", Color.FromArgb(224, 184, 90)),
         };
 
         // The class, from the status's first line ("Level 54 Sorceress · ...").

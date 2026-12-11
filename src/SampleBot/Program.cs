@@ -455,14 +455,15 @@ Overlay.Status = () =>
     var gold = reader.ReadInventory();
     var stats = me.BaseStats;
     var act = game.Data.Levels.Find(me.Area)?.Act;
-    // The class's own skills with points, by skill tree (skilldesc SkillPage), as "skill|page|name|level" lines the
-    // overlay draws as a card of its own.
+    // The class's own skills with points, by skill tree (skilldesc SkillPage), as "skill|page|name|level|tree" lines the
+    // overlay draws as a card of its own. (Stage 42 of docs/architecture.md: the tree's name the game's for every class,
+    // charstats' StrSkillTab of the page: "Fire", "Poison and Bone", "Offensive Auras".)
     var skills = me.Skills.Where(k => k.Value.Level > 0)
         .Select(k => (Skill: k.Key, k.Value.Level, Info: game.Data.Skills.Find(k.Key)))
         .Where(k => k.Info is { CharacterClass.Length: > 0 } && game.Data.SkillDescriptions.Find(k.Info.Description) is { Page: > 0 })
         .Select(k => (k.Skill, k.Level, Page: game.Data.SkillDescriptions.Find(k.Info!.Description)!.Page))
         .OrderBy(k => k.Page).ThenByDescending(k => k.Level).ThenBy(k => k.Skill.ToString())
-        .Select(k => $"skill|{k.Page}|{k.Skill}|{k.Level}");
+        .Select(k => $"skill|{k.Page}|{k.Skill}|{k.Level}|{game.Data.Localization.GetSkillTreeName(me.Class, k.Page)}");
     // (Short lines, one fact each: the panel is narrow, and one long line was cut off.)
     return
     [
