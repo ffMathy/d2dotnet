@@ -4322,6 +4322,47 @@ flowchart TB
     (D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_TYPES, D2_ACTMAP, D2_LEVELMAP, D2_ROOMS, D2_RAW, D2_PRESETS,
     D2_ACT2) and the read-only live ones. The single-instance lock is taken exactly when `SendsInput` is true.
     *Verify:* each command against the install; a read-only probe while the bot runs.
+    *Done:* `src/D2Dotnet.Tools` (net10.0-windows Exe, a dotnet tool `d2dotnet`, referencing Automation and
+    Automation.Windows, in D2Dotnet.slnx). `IDiagnosticCommand { Name; Usage; SendsInput; RunAsync(DiagnosticContext,
+    DiagnosticArguments, CancellationToken) }`; `DiagnosticCommandRunner` runs the command whose name the first words spell
+    (the longest), the rest parsed as positional words and `--option value`/`--option=value`/bare switches, `--install
+    <folder>` the game's folder for every command, and takes the single-instance lock (`ISingleInstanceLock`;
+    `MutexSingleInstanceLock` is the SampleBot's `Local\D2Dotnet.SampleBot`) exactly when `SendsInput` is true, refusing
+    with the SampleBot's "Another SampleBot is running; stop it first." (exit 1) when it is held; `d2dotnet help` (or an
+    unknown command) lists the commands. Moved verbatim with their comments, the console the context's output: `d2dotnet
+    data layout|files|columns|rows|types` (D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_TYPES), `d2dotnet map
+    act|level|rooms|raw|presets|act2` (D2_ACTMAP, D2_LEVELMAP, D2_ROOMS, D2_RAW, D2_PRESETS, D2_ACT2; the specs keep their
+    colon form, D2_SEED is `--seed`), and the read-only live probes, those the SampleBot's mutex let run beside a bot:
+    `d2dotnet probe stats|keys|gear|runewords|path|near|flags|sockets` (D2_STATS, D2_KEYS, D2_GEAR with D2_GEARSTATS as
+    `--stats`, D2_RUNEWORDS, D2_PATH with D2_BLOCKROW as `--block-row`, D2_NEAR with D2_SCAN/D2_SCANNEXT as
+    `--scan`/`--scan-next`, D2_FLAGS, D2_SOCKETS). None sends input, so none takes the lock. The SampleBot no longer reads
+    those variables: their blocks are gone from GoalHost.Run.cs, its mutex lets only `--plan` past, and D2_KEYS's share of
+    the later bindings block (which D2_KEYS's own block always returned before) went with it, D2_BIND keeping it.
+    Departures, and why: the live probes cannot use the SampleBot's `Bot`, so `LiveGame` gives them what they read of it,
+    made from the same library types: the process attached without a hook and the reader with the offsets of the bot's
+    data folder (`GameOffsets.LoadOrScan`, the offsets' warnings on the error stream), the offline-game check in the
+    SampleBot's words, `Act` (the generated act; its first read sets the gear's difficulty and runeword bases as
+    `Bot.Act`'s getter did), `GridHere` (the grid with the loaded rooms' collision laid over it, the differences noted on
+    the error stream where the bot logged them), `Gear` (`GearEvaluator.FromProfiles` as `Bot.Items`) and `Runewords`
+    (`RunewordPlanner` over the bot's socket file); the planner takes the `ILegacyTownServices` seam for the player it
+    weighs for, which the tool answers with `ReadOnlyTownServices` (the player, the town, what she carries read; every
+    action refused with `NotSupportedException`, as `NoInput` refuses sends), the one implementer of a seam outside `Bot`,
+    going with the seam. The probes' player read is the reader's, not `Bot.Player`'s heartbeat (a look has no guards to
+    run). The read-only probes D2_UI_FLAGS/`--ui-flags` and `--walls` stay for stage 67's `re` (the second takes a
+    screenshot through the bot). Tests: `DiagnosticToolsTests` (the lock taken and let go exactly when the command sends
+    input; a sender refused beside a bot, a read-only command run; the longest name wins and the rest are its arguments,
+    `--install` reaching the context; help and unknown commands; duplicate names refused; a missing argument shows the
+    usage without opening the install; the argument parsing; the mutex lets one holder in at a time; each of the 19 moved
+    probes is a read-only command of its kind and no SampleBot source reads its variable). The solution compiles; the new,
+    architecture and host tests pass. Built and unit-tested only, as this run asked.
+    Deferred live check: against the install, `d2dotnet data layout`, `data files data/hd/ui/fonts`, `data columns levels`,
+    `data rows levels:Name,Act`, `data types`, `map act Act3:3C4CF825:Nightmare`, `map level` with two points of a level,
+    `map rooms`/`map raw`/`map presets` (with and without `--seed`) and `map act2 3CF40E7A` print what the D2_* variables
+    printed (compare with the SampleBot of stage 65 on the same arguments); while the bot plays under `supervise.sh`, each
+    `d2dotnet probe ...` (stats, keys, gear --stats, runewords, path x,y --block-row, near --scan 1, flags, sockets) runs
+    beside it, prints as the variable did, installs no hook (no "Input hook" line, the bot's aim and Shift untouched, the
+    bot playing on in its log and screenshots) and exits 0; `d2dotnet help` lists them; and the SampleBot started with
+    D2_STATS=1 beside the running bot now refuses with "Another SampleBot is running" (the variable is no longer read).
 
 67. **Tools II.** The input and composite probes (`d2dotnet run goto|visit|home|chores|orifice`) on L3/L4 types;
     the raw reverse-engineering probes under `d2dotnet re`. Delete the probes that aim by screen position or write
