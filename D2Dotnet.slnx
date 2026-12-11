@@ -4,6 +4,9 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/D2Dotnet/D2Dotnet.csproj" />
+    <Project Path="src/D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+    <Project Path="src/D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj" />
+    <Project Path="src/D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj" />
     <Project Path="src/SampleBot/SampleBot.csproj" />
   </Folder>
   <Folder Name="/tests/">

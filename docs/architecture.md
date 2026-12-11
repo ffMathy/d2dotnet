@@ -1521,6 +1521,14 @@ flowchart TB
    Rewrite `docs/design.md` decision 1 and its layout block.
    *Working:* nothing moves. *Verify:* `dotnet build D2Dotnet.slnx`; `PackageTests` green; `dotnet pack` makes three
    empty preview packages.
+   *Done:* each project has its `PublicAPI.Shipped.txt`/`Unshipped.txt` (both `#nullable enable`; a public type
+   added to one fails its build with RS0016, tried and reverted), `IsPackable`, version `0.1.0-preview`, and the
+   documentation file from `Directory.Build.props`. The Microsoft.Extensions packages are 10.0.16, as the SampleBot's
+   .NET 10. `PackageTests` gains a theory per package: beside `src/D2Dotnet`, packable as a preview, its public API
+   tracked, and only the dependencies section 3.1 gives it (none references Microsoft.Extensions.Hosting). `dotnet
+   pack` of each makes `D2Dotnet.Automation`, `D2Dotnet.Automation.Windows` and
+   `D2Dotnet.Extensions.DependencyInjection` `0.1.0-preview`, each an empty assembly and its XML file, depending on
+   `D2Dotnet` and the packages of section 3.1 (the analyzers stay private).
 
 8. **One distance, one town test.** Replace `Bot.Distance` with `Point.DistanceTo` (about 200 sites, mechanical) and
    `Healers.ContainsKey(area)` with `area.IsTown()` (24 sites).

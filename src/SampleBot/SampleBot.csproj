@@ -25,6 +25,9 @@
 
     <ItemGroup>
       <ProjectReference Include="..\D2Dotnet\D2Dotnet.csproj" />
+      <ProjectReference Include="..\D2Dotnet.Automation\D2Dotnet.Automation.csproj" />
+      <ProjectReference Include="..\D2Dotnet.Automation.Windows\D2Dotnet.Automation.Windows.csproj" />
+      <ProjectReference Include="..\D2Dotnet.Extensions.DependencyInjection\D2Dotnet.Extensions.DependencyInjection.csproj" />
     </ItemGroup>
 
 </Project>

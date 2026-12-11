@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The only Win32 input code (docs/architecture.md, section 3.1): the game's input hook (InputHook.cs, the same file
+    name, so NoRealInputTests' exemption holds), window-message input, the hovered-unit override and the memory
+    targeter, the game window and its projection.
+    Created empty at stage 7 of the migration (section 12.2); later stages move code in.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>D2Dotnet.Automation.Windows</AssemblyName>
+    <RootNamespace>D2Dotnet.Automation.Windows</RootNamespace>
+    <Description>The Windows side of D2Dotnet.Automation: input to Diablo II: Resurrected as window messages and an in-game hook, units targeted through the game's memory, never the real mouse or keyboard.</Description>
+    <IsPackable>true</IsPackable>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview</VersionSuffix>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+  </ItemGroup>
+</Project>

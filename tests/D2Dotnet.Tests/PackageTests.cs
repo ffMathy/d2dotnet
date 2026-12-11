@@ -56,4 +56,41 @@ public class PackageTests
         Assert.Contains(copyright, notices, StringComparison.Ordinal);
         Assert.Contains(copyright, File.ReadAllText(Path.Combine(LibraryDirectory, licence)), StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// The automation packages (docs/architecture.md, section 3.1) sit beside the library, never inside it (so the
+    /// licence list above stays the library's own), are packed as previews, track their public surface, and take
+    /// only the dependencies section 3.1 gives each: none of them references Microsoft.Extensions.Hosting.
+    /// </summary>
+    [Theory]
+    [InlineData("D2Dotnet.Automation", "Microsoft.Extensions.Logging.Abstractions")]
+    [InlineData("D2Dotnet.Automation.Windows", "")]
+    [InlineData("D2Dotnet.Extensions.DependencyInjection",
+        "Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Options,Microsoft.Extensions.Options.ConfigurationExtensions")]
+    public void EachAutomationPackage_SitsBesideTheLibrary_AsAPreview_WithItsPublicApiTracked(string name, string packages)
+    {
+        var directory = Path.Combine(RepoRoot, "src", name);
+        var project = XDocument.Load(Path.Combine(directory, name + ".csproj"));
+        string? Property(string property) => project.Descendants(property).Select(e => e.Value).SingleOrDefault();
+
+        Assert.Equal("true", Property("IsPackable"));
+        Assert.Equal("preview", Property("VersionSuffix"));
+        Assert.StartsWith("0.", Property("VersionPrefix"), StringComparison.Ordinal);
+
+        var references = project.Descendants("PackageReference")
+            .Select(e => (string?)e.Attribute("Include") ?? "")
+            .ToArray();
+        Assert.Contains("Microsoft.CodeAnalysis.PublicApiAnalyzers", references);
+        Assert.Equal(
+            packages.Split(',', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal),
+            references.Where(r => r != "Microsoft.CodeAnalysis.PublicApiAnalyzers").Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(references, r => r.StartsWith("Microsoft.Extensions.Hosting", StringComparison.Ordinal));
+
+        var additional = project.Descendants("AdditionalFiles").Select(e => (string?)e.Attribute("Include")).ToArray();
+        foreach (var file in new[] { "PublicAPI.Shipped.txt", "PublicAPI.Unshipped.txt" })
+        {
+            Assert.Contains(file, additional);
+            Assert.StartsWith("#nullable enable", File.ReadAllText(Path.Combine(directory, file)), StringComparison.Ordinal);
+        }
+    }
 }

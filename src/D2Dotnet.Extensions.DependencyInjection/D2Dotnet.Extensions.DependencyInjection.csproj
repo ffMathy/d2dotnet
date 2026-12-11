@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Registration of D2Dotnet.Automation in Microsoft.Extensions.DependencyInjection (docs/architecture.md, section 3.1):
+    AddD2Dotnet, AddD2Automation, AddCharacterProfiles, AddActivity<T> and the other Add methods, GameScopeFactory.
+    Never references Microsoft.Extensions.Hosting.
+    Created empty at stage 7 of the migration (section 12.2); later stages move code in.
+  -->
+  <PropertyGroup>
+    <AssemblyName>D2Dotnet.Extensions.DependencyInjection</AssemblyName>
+    <RootNamespace>D2Dotnet.Extensions.DependencyInjection</RootNamespace>
+    <Description>Registers D2Dotnet.Automation and its strategies in Microsoft.Extensions.DependencyInjection, with options bound from configuration.</Description>
+    <IsPackable>true</IsPackable>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview</VersionSuffix>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+  </ItemGroup>
+</Project>
