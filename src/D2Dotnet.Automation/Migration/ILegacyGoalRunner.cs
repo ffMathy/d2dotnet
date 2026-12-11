@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Migration;
 // A migration seam (docs/architecture.md, section 12.1): the goal runner (Goals.GoalRunner) and its interrupt handlers
 // moved at stage 51 out of the SampleBot's QuestRunner.Run, before what the loop does round each try: the first
 // look at the game (calibration, the start out of town, the quest log and timings logged), the town chores before a
-// quest (TownRoutine and the rewards and books, stages 52 to 58), the levelling (stage 52), the proofs and the overlay
+// quest (TownRoutine and the rewards and books, stages 52 to 58), the levelling (stage 52 moved it to Activities.LevellingActivity; it is still called here, after the town chores), the proofs and the overlay
 // (ProofTrail, stage 60), and the ways out (Bot.ExitAndRetry, Retreat, Respawn). The SampleBot's QuestRunner implements
 // it; it goes when the last of these moves.
 

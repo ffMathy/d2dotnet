@@ -3622,6 +3622,63 @@ flowchart TB
     and `BossRun` (Countess).
     *Working:* the selector order test of stage 51 still passes. *Verify:* live: a levelling stretch chosen with its
     reason on the panel; a gold-farm trigger.
+    Done: `Activities.GuideLevellingPlan` (`ILevellingPlan`: LevellingGuide.cs moved verbatim, its boss levels and places;
+    `LevellingGuide` forwards), `AreaDifficultyMemory` (QuestRunner's `_tooHardToLevel` over `IAreaDifficultyStore`, the
+    same too-hard-to-level.txt, and `_drivenOutOnce`: the first flight at a level noted, the second makes the area too hard,
+    kept), `LevellingAreaSelector` (`ILevellingAreaSelector.Choose` and `EasierThan`: GuideAreas, BestLevellingAreas,
+    PalaceOpen and EasierElsewhere moved verbatim; `QuestRunner.GuideAreas` forwards for Program.cs), `LevellingActivity`
+    (LevelUp and LevelUpUntil moved verbatim with the areas explored this game; `ILevellingProgress` gives the policy its
+    `Levelling` flag and `LevellingIn`), `Goals.EscalatingLevelPolicy` (QuestRunner's RequiredLevel, HardTryLevel,
+    CountHardTry and CountBossBeating moved verbatim with their state: the guide's boss level raised every second beating,
+    a level more every third hard try, the 60 s debounce, the 2% boss-progress rule, gold farming's flights not counted,
+    the levelling's flights to the area memory; time from a `TimeProvider`), `Activities.IQuestActivity` (the quest an
+    activity belongs to, which the policy keys its counts by as it did by `IQuest.Id`, and `WaitsForGuideLevel`: false for
+    the boat and the Hell Gate, as before), `Farming.IFundsRequests` with `FundsRequests` and `FundsRequest` (GoldFarmQuest's
+    `_requested`, `_target` and `_farming`; `Request` logs "Gold farming first: ..." as before) and `IFundsActivity`,
+    `Farming.GoldFarmRun` (GoldFarmQuest moved verbatim; `GoldFarmOptions` holds its 1,000, 5,000 and level 11 and the spots),
+    `Farming.BossRun` with `BossRunPreset`, `BossRuns.CountessForRunewordRunes`, `BossRunOptions` (3 in a row, 20 minutes,
+    a gain of 30, level 12) and `BossRunState` (CountessRunesQuest moved verbatim). `PriorityActivitySelector` takes the
+    funds requests: one ask, then the gold farming first if a request opened on the way and it is due, which is what the
+    second ask found (it is the first of the list); without them it asks twice over as before. The SampleBot's
+    `GoldFarmQuest` and `CountessRunesQuest` stay in `QuestRunner.Quests` as forwarders (their place, id and title are the
+    list's: the golden `QuestRunner_next` is unchanged), `GoldFarmQuest.Funds` is the run's one blackboard (the statics
+    were), `LegacyQuestActivity` is an `IQuestActivity` and the gold farming's a `LegacyFundsActivity` (`IFundsActivity`),
+    built by `QuestRunner.Activities`. Seams: `Migration.ILegacyLevelling` (the act, the town, her and the monsters, her
+    waypoints, the acts reached, the quest list's checks as GuideAreas asked them, the avoided areas, the travel, Tristram
+    through the stones, the exploration, the retreat, the portal forgotten, a new game, the points), implemented by
+    `QuestRunner`; `Migration.ILegacyFarming` (the difficulty, the town, her, her gold, the monsters, the acts reached, the
+    items owned, the Countess target, the travel, the exploration, the pick-up, the boss fight, the full town visit, a new
+    game, and `FarmingMode`: no potions, chests within 30 and pick-ups within 25, as GoldFarmQuest set and put back),
+    implemented by `Bot` (Bot.Farming.cs). Departures, and why: `IFundsRequests` lives in `Farming` (L4), not `Goals`, since
+    `GoldFarmRun` reads and writes it and a layer uses only those below it; the farming flag is the blackboard's beside the
+    request (Request's guard reads it, as it read `_farming`), not GoldFarmRun's, which is made anew round the bot each time
+    (as BossRun is round its `BossRunState`): the quests are one static list made before any bot; the policy's counts are
+    its own for the run, not yet in a `CharacterMemory` store (they were QuestRunner's fields, kept for the run); the goal
+    runner still levels through `ILegacyGoalRunner.LevelUp` after the town chores (Prepare), now `LevellingActivity.LevelUp`,
+    since putting the levelling first in the selector would run it before the chores, a behaviour change for its own commit
+    once the town routine moves; the `TooDangerous` catch of the levelling moved with it into the library (listed in
+    `NoSwallowedInterruptsTests` under LevellingActivity.cs). Tests: `LevellingFundsFarmingTests` (the guide; the area
+    memory; the level wanted: the guide's level for an act boss and not for the boat, the beatings every second a level
+    more, one fight one beating within a minute, the 2% progress, the hard tries every third a level more and on the way to
+    the boss, gold farming's flights not counted, the levelling's to the memory, nothing in town; the levelling: the best
+    fresh area and points, a new game when all are explored, too dangerous out by portal and on, easier areas elsewhere,
+    Tristram through the stones and avoided areas last; Act 1 Normal's areas; the easier waypoint areas over the game's
+    data; the funds requests; a request made by a later check puts gold farming first with the funds as the second ask
+    did; the gold farming's start, end and a purchase's price, its round over the Pit; the Countess three in a row then
+    twenty minutes and her target every five minutes), `DecisionGoldenTests.GoalRunner_picks_in_QuestRunner_order` (the
+    selector with the funds over the activities as QuestRunner builds them still picks what the old Next picked; the
+    Countess runs reset through their `BossRunState`), `QuestRunner_next` unchanged. Built and unit-tested only, as this
+    run asked.
+    Deferred live check: a `--trail` run where she levels before a boss: "level L is below the W wanted for <quest>:
+    levelling first" on the panel, "Level L: levelling to W in <areas>." in the log, the areas explored (screenshots in
+    them), points spent, a new game when they are all explored, and the boss quest tried once the level is reached; a flight
+    while levelling ("Driven out (in X) while levelling in Y, the first time at level L.", then "...: an easier area until
+    level L+1." and the next area); an act boss's beatings ("<quest>: beaten by the boss N times; levelling to L first.");
+    a gold-farm trigger (below 1,000 gold, or the mercenary's resurrection: "Gold farming first: a mercenary (to 12,000).",
+    "Gold: G: farming gold until T.", "Gold farming in <spot> ...", no potions bought, the town visit, a new game, then
+    "Gold: G: done farming." and the quest list going on); Countess runs when a runeword wants her runes ("Countess runes
+    for ... run 1 of 3", her fight, three new games, "3 runs done; on with the game"); too-hard-to-level.txt still read and
+    written; no new Idle or Slow lines.
 
 53. **Quest shapes.** `QuestActivity` (template method), `QuestSteps` (Travel, Locate, ClearAround, Interact,
     PickUp, FetchFrom, VisitAllPresets, Transmute, KillBoss, TakeObjectPortal, DeliverTo) and `WieldScope`.

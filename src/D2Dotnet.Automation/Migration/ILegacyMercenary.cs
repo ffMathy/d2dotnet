@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Migration;
 // bases (Items.BaseHunter) moved at stage 39, before what they still call of the bot: the travel between towns
 // (Bot.TravelTo: the Traveler is the library's, but reached through the bot's fight-on-the-way wiring), the acts she has
 // been in (Bot.HasBeenInAct), the game's seed and difficulty (Bot.Act: the generated act, regenerated when the game
-// changes), gold farming asked for (GoldFarmQuest.Request: stage 63's GoldFarmRun) and the town chores' stow of the
+// changes), gold farming asked for (GoldFarmQuest.Request, forwarded to the Farming.IFundsRequests blackboard since stage 52) and the town chores' stow of the
 // cursor's item (TownChores.StowCursorItem: the town's inventory chores, which move with the EquipmentService). The
 // SampleBot's Bot implements it; it goes when the last of these moves.
 
