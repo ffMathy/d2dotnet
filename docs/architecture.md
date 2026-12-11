@@ -1975,6 +1975,36 @@ flowchart TB
     Program.cs:1746; `Press/KeyOf` become `VirtualKey` extensions.
     *Working:* for the Sorceress the union equals today's list (test). *Verify:* live: a rebind after a new game, a
     town portal, a teleport hop.
+    *Done.* `D2Dotnet.Automation.Steps` holds `ISkillCaster`/`SkillCaster`, `ISkillHotkeys`/`SkillHotkeys` and
+    `VirtualKeys`. `SkillCaster.KeyFor` is `ClassCombat.KeyFor`; `SelectRight(player, skill, timing, why)` is the select
+    of `ClassCombat.Select` (`SkillSelectTiming.InFight`: 150 ms from before the press, the key again at each 15 ms poll
+    of the last 75 ms) and of `TeleportTo` (`SkillSelectTiming.Travel`: 500 ms from the press, the key again at 330 to
+    300 ms left), returning `Selected`, `NoKey` or `NotSelected`, so the callers keep their log lines and the rebind
+    (`Bot.SkillKeyFailed`) in the same order; `PressOrCast` is `CastTownPortal`'s key-or-click step (20 and 40 ms).
+    `SkillHotkeys.EnsureBound` is `SkillBinder.Bind` verbatim, writing through `IProcessMemoryWriter` (nothing bound
+    without the hook), given the bot's reader, player, clock, `ClosePanels`, `RefreshKeys` and `Failure`; its "Bound
+    <skill> to slot N." line through `[LoggerMessage]`. `SkillHotkeys.BindList(cast, mobility)` is the union (the cast
+    skills, the mobility skills, the Tome of Town Portal, each once); `ClassCombat.SkillsToBind(class)` gives it the
+    attack skills and Teleport and replaces the three lists (`Bot.BindSkillKeys`, the quests' town visit, `D2_BIND`).
+    `KeyBinding.VirtualKey()` and `IGameInput.Press(binding)` are `Bot.KeyOf` and `Bot.Press`. `Bot` offers `Hotkeys` and
+    `Caster` (made on first use); `SkillBinder.Bind`, `Bot.KeyOf`, `Bot.Press` and `ClassCombat.KeyFor` stay as
+    forwarders. Departures, and why: the steps stay synchronous (`SelectRight`, not section 5.2's `SelectRightAsync`, as
+    for `IUnitTargeter`); the casts' aim stays with the callers (`TeleportTo`'s aim, hover read and click are travel
+    telemetry, and the screen projection is the Windows `GameWindow`'s), so `CastAtAsync`/`CastAtUnitAsync` wait for the
+    actions; `CanCast`/`ManaCostOf` stay on `Bot` (they read the fight's mana reserve rules, which move with combat);
+    `SetLeftSkillAsync` stays in the SampleBot as `SkillBinder.MakeLeftAttack` (it clicks icons found in pictures of the
+    window, which the OS-neutral project cannot take); the profile and the mobilities do not exist yet, so the union's
+    inputs are `ClassCombat.AttackSkillsOf` and Teleport. In a fight's select the time is read before the player, so the
+    player is read once a poll before the last 75 ms rather than twice (only the heartbeat's cadence differs). One
+    behaviour commit: `D2_BIND` binds the one list, so Teleport too (its list alone lacked it). `SkillCastingTests` pin
+    that for the Sorceress the union equals the list bound before (and D2_BIND's differs by Teleport alone), each class's
+    list, the keys of a binding, an unbound press stopping the bot, and the presses of both timings on a fake clock (6 in
+    a fight, 3 travelling). Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run: after a new game (the saved hotkeys loaded), "Bound <skill> to slot N." lines
+    for Teleport, the attack skills and the tome, and no "key did not select it" loop after; a town portal cast from the
+    tome's key ("Town portal open N ms after the first key"); teleport hops along a level with no "No Teleport: its key
+    did not make it the right skill" line and the hop telemetry as the baseline; in a fight the skill switches
+    (Meteor, Fire Ball) as before; `D2_BIND=1` binds Teleport too; no new Idle or Slow line against the baseline.
 
 21. **Panels I.** `GameUi` (HD layout clicks, stat and skill spending), `InventoryPanel`, `StashPanel`'s geometry,
     tabs and stacked slots, and `GoldDialog` into `Steps.Panels`, laid out from `HdLayout`/`StashLayout` singletons.
