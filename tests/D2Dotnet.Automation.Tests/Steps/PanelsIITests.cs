@@ -4,6 +4,7 @@ namespace D2Dotnet.Automation.Tests.Steps;
 
 // Inside the namespace, so the library's panels come before the SampleBot's forwarders of the same name (global::).
 using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
 
 /// <summary>
 /// Stage 22 of docs/architecture.md: the shop, the waypoint panel, the NPC menu, the orifice's panel and the cube's
@@ -75,8 +76,8 @@ public sealed partial class PanelsTests
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
         var panel = new WaypointPanel(ui, input, reader, clock, HdLayout.Default);
-        Assert.True(panel.Choose(AreaId.FarOasis));
-        Assert.False(panel.Choose(AreaId.BloodMoor));
+        Assert.True(SyncBridge.Run(() => panel.ChooseAsync(AreaId.FarOasis)));
+        Assert.False(SyncBridge.Run(() => panel.ChooseAsync(AreaId.BloodMoor)));
         Assert.Equal(
             new[]
             {
@@ -94,9 +95,9 @@ public sealed partial class PanelsTests
         var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
         var imbue = new ImbuePanel(ui, reader, clock, HdLayout.Default);
         var staff = new Item { Class = ItemId.HoradricStaff, Position = new Point(5, 0), Location = ItemLocation.Inventory };
-        imbue.PickUp(staff, "SevenTombsQuest.PlaceStaff");
-        imbue.Drop("SevenTombsQuest.PlaceStaff");
-        imbue.Accept("SevenTombsQuest.PlaceStaff");
+        SyncBridge.Run(() => imbue.PickUpAsync(staff, "SevenTombsQuest.PlaceStaff"));
+        SyncBridge.Run(() => imbue.DropAsync("SevenTombsQuest.PlaceStaff"));
+        SyncBridge.Run(() => imbue.AcceptAsync("SevenTombsQuest.PlaceStaff"));
         Assert.Equal(
             new[]
             {
@@ -119,11 +120,11 @@ public sealed partial class PanelsTests
         var cube = new CubePanel(ui, reader, clock, HdLayout.Default);
         var horadric = new Item { Class = ItemId.HoradricCube, Position = new Point(0, 0), Location = ItemLocation.Inventory };
         var eye = new Item { Class = ItemId.KhalimsEye, Position = new Point(9, 3), Location = ItemLocation.Inventory };
-        cube.OpenAndSettle(horadric, "HoradricCube.EmptyCube");
-        cube.PickUpFromInventory(eye, "HoradricCube.Transmute");
-        cube.ClickCells((1, 2), 1, 1, "HoradricCube.Transmute");
-        cube.Transmute("HoradricCube.Transmute");
-        cube.PutInInventory((2, 1), 2, 3, "HoradricCube.Transmute");
+        SyncBridge.Run(() => cube.OpenAndSettleAsync(horadric, "HoradricCube.EmptyCube"));
+        SyncBridge.Run(() => cube.PickUpFromInventoryAsync(eye, "HoradricCube.Transmute"));
+        SyncBridge.Run(() => cube.ClickCellsAsync((1, 2), 1, 1, "HoradricCube.Transmute"));
+        SyncBridge.Run(() => cube.TransmuteAsync("HoradricCube.Transmute"));
+        SyncBridge.Run(() => cube.PutInInventoryAsync((2, 1), 2, 3, "HoradricCube.Transmute"));
         Assert.Equal(
             new[]
             {

@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Town;
 
@@ -45,31 +46,31 @@ public sealed class ShopService
     public int Purse() => _vendor.Purse();
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public bool OpenTrade(MonsterId npc) => _vendor.OpenTrade(npc, _legacy.MercenaryDead);
+    public bool OpenTrade(MonsterId npc) => SyncBridge.Run(() => _vendor.OpenTradeAsync(npc, _legacy.MercenaryDead));
 
-    /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOption"/>).</summary>
-    public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option = 1) => _dialog.ChooseOption(npc, done, settle, option);
+    /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
+    public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option = 1) => SyncBridge.Run(() => _dialog.ChooseOptionAsync(npc, done, settle, option));
 
-    /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeys"/>).</summary>
-    public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option) => _dialog.ChooseOptionByKeys(npc, done, settle, option);
+    /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
+    public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option) => SyncBridge.Run(() => _dialog.ChooseOptionByKeysAsync(npc, done, settle, option));
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public bool BuyThis(GameUi ui, Item goods) => _vendorOn(ui).BuyThis(goods);
+    public bool BuyThis(GameUi ui, Item goods) => SyncBridge.Run(() => _vendorOn(ui).BuyThisAsync(goods));
 
     /// <summary>
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
     /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
-    public int Buy(GameUi ui, ItemId item, int count) => _vendorOn(ui).Buy(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve);
+    public int Buy(GameUi ui, ItemId item, int count) => SyncBridge.Run(() => _vendorOn(ui).BuyAsync(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve));
 
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _vendor.IsOpen();
 
     /// <summary>Every tab of the open shop shown; the goods of them all.</summary>
-    public List<Item> AllGoods(GameUi ui) => _vendorOn(ui).AllGoods();
+    public List<Item> AllGoods(GameUi ui) => SyncBridge.Run(() => _vendorOn(ui).AllGoodsAsync());
 
-    /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShop"/>).</summary>
-    public bool OpenPotionShop(GameUi ui, MonsterId vendor) => _vendorOn(ui).OpenPotionShop(vendor, _legacy.MercenaryDead);
+    /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
+    public bool OpenPotionShop(GameUi ui, MonsterId vendor) => SyncBridge.Run(() => _vendorOn(ui).OpenPotionShopAsync(vendor, _legacy.MercenaryDead));
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
     public static MonsterId PotionVendor(AreaId town) => TownNpcs.Of(town)?.Potions ?? MonsterId.Akara;

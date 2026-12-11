@@ -49,7 +49,8 @@ internal sealed class ProofTrail
         Folder = Path.Combine(root, $"{DateTime.Now:yyyyMMdd-HHmmss}");
         Directory.CreateDirectory(Folder);
         Bot.Log($"Screenshot trail: {Folder} (every {seconds} s and at each key moment).");
-        _trailTimer = new Timer(_ => Take("", log: false), null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
+        // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
+        _trailTimer = D2Dotnet.Automation.World.DetachedStart.Run(() => new Timer(_ => Take("", log: false), null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds)));
     }
 
     /// <summary>A screenshot in the trail, named after the moment (nothing when no trail is running).</summary>

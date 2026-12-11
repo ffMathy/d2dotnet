@@ -83,9 +83,9 @@ public sealed class SkillCastingTests
     {
         var (caster, input, _) = Caster(SkillId.Teleport);
         Assert.Equal(RightSkillSelection.Selected,
-            caster.SelectRight(Player(SkillId.Teleport), SkillId.Teleport, SkillSelectTiming.InFight, "test"));
+            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.Teleport), SkillId.Teleport, SkillSelectTiming.InFight, "test")));
         Assert.Equal(RightSkillSelection.NoKey,
-            caster.SelectRight(Player(SkillId.Teleport), SkillId.Blizzard, SkillSelectTiming.InFight, "test"));
+            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.Teleport), SkillId.Blizzard, SkillSelectTiming.InFight, "test")));
         Assert.Empty(input.Keys);
     }
 
@@ -95,7 +95,7 @@ public sealed class SkillCastingTests
         var (caster, input, game) = Caster(SkillId.FireBall);
         input.OnKey = key => game.Right = key == F2 ? SkillId.Meteor : game.Right;
         Assert.Equal(RightSkillSelection.Selected,
-            caster.SelectRight(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test"));
+            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test")));
         Assert.Equal(new[] { F2 }, input.Keys);
     }
 
@@ -106,7 +106,7 @@ public sealed class SkillCastingTests
         // (60, 45, 30, 15 and 0): six presses in all.
         var (caster, input, _) = Caster(SkillId.FireBall);
         Assert.Equal(RightSkillSelection.NotSelected,
-            caster.SelectRight(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test"));
+            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Meteor, SkillSelectTiming.InFight, "test")));
         Assert.Equal(6, input.Keys.Count);
     }
 
@@ -117,7 +117,7 @@ public sealed class SkillCastingTests
         var (caster, input, clock) = Caster(SkillId.FireBall);
         var started = clock.Time.GetUtcNow();
         Assert.Equal(RightSkillSelection.NotSelected,
-            caster.SelectRight(Player(SkillId.FireBall), SkillId.Teleport, SkillSelectTiming.Travel, "test"));
+            SyncBridge.Run(() => caster.SelectRightAsync(Player(SkillId.FireBall), SkillId.Teleport, SkillSelectTiming.Travel, "test")));
         Assert.Equal(3, input.Keys.Count);
         Assert.InRange((clock.Time.GetUtcNow() - started).TotalMilliseconds, 500, 515);
     }
@@ -127,10 +127,10 @@ public sealed class SkillCastingTests
     {
         var (caster, input, _) = Caster(SkillId.FireBall);
         var aimed = 0;
-        Assert.False(caster.PressOrCast(Player(SkillId.FireBall), SkillId.Teleport, F1, () => aimed++, "test"));
+        Assert.False(SyncBridge.Run(() => caster.PressOrCastAsync(Player(SkillId.FireBall), SkillId.Teleport, F1, () => aimed++, "test")));
         Assert.Equal(new[] { F1 }, input.Keys);
         Assert.Equal(0, input.RightClicks);
-        Assert.True(caster.PressOrCast(Player(SkillId.Teleport), SkillId.Teleport, F1, () => aimed++, "test"));
+        Assert.True(SyncBridge.Run(() => caster.PressOrCastAsync(Player(SkillId.Teleport), SkillId.Teleport, F1, () => aimed++, "test")));
         Assert.Equal(1, aimed);
         Assert.Equal(1, input.RightClicks);
     }

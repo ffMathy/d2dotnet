@@ -14,6 +14,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (Shop.RepairReserve, but none for
 // the scrolls), so the rule stays with the town chores. What to buy and when stays in the SampleBot's Shop (ShopService
 // and RestockService at stage 38).
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// A vendor's shop (vendorpanellayouthd.json, a left panel): opened through the NPC's Trade, its tabs, its goods and
@@ -61,10 +63,11 @@ public sealed partial class VendorPanel
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
     /// <param name="npc">The vendor.</param>
     /// <param name="mercenaryDead">Whether her mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
-    public bool OpenTrade(MonsterId npc, Func<bool> mercenaryDead)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task<bool> OpenTradeAsync(MonsterId npc, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mercenaryDead);
-        return _dialog.ChooseOption(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()));
+        return _dialog.ChooseOptionAsync(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()), cancellationToken);
     }
 
     /// <summary>True for a town's hireling (Kashya, Greiz, Asheara, Tyrael, Qual-Kehk).</summary>
@@ -84,36 +87,37 @@ public sealed partial class VendorPanel
     /// <param name="tab">The tab, 0 the first (an item's <see cref="Item.Page"/>).</param>
     /// <param name="why">The wait's name in the idle log.</param>
     /// <param name="settle">How long the tab is given to show.</param>
-    public void ShowTab(int tab, string why, TimeSpan settle)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task ShowTabAsync(int tab, string why, TimeSpan settle, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.VendorTabs.CentreOf(tab));
-        _clock.Sleep(settle, why);
+        await _clock.DelayAsync(settle, why, cancellationToken).ConfigureAwait(false);
     }
 
     // The tab of the goods, then a right click on them (a vendor item's page is its tab: Akara's weapons on 1 and 2, the
     // rest on 3).
-    private void RightClickGoods(Item goods, string why)
+    private async Task RightClickGoodsAsync(Item goods, string why, CancellationToken cancellationToken)
     {
-        ShowTab(goods.Page, why, TimeSpan.FromMilliseconds(250));
+        await ShowTabAsync(goods.Page, why, TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
         _ui.ClickLeftPanel(_layout.VendorGrid.CentreOfCells((goods.Position.X, goods.Position.Y), width, height), right: true);
     }
 
     // Waits up to 1.5 s for the gold to go down from what it was.
-    private void WaitForPayment(int gold, string why)
+    private async Task WaitForPaymentAsync(int gold, string why, CancellationToken cancellationToken)
     {
         var deadline = Now().AddSeconds(1.5);
         while (Now() < deadline && Purse() == gold)
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), why);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public bool BuyThis(Item goods)
+    public async Task<bool> BuyThisAsync(Item goods, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(goods);
         var gold = Purse();
-        RightClickGoods(goods, "Shop.BuyThis");
-        WaitForPayment(gold, "Shop.BuyThis");
+        await RightClickGoodsAsync(goods, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
+        await WaitForPaymentAsync(gold, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
         var bought = Purse() < gold;
         if (bought)
             LogBoughtThis(_logger, goods.Quality, goods.Class, gold - Purse());
@@ -127,7 +131,8 @@ public sealed partial class VendorPanel
     /// <param name="item">What to buy.</param>
     /// <param name="count">How many at most.</param>
     /// <param name="keepGold">The gold not spent on it (kept for repairs); buying stops below it.</param>
-    public int Buy(ItemId item, int count, int keepGold)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int> BuyAsync(ItemId item, int count, int keepGold, CancellationToken cancellationToken = default)
     {
         var bought = 0;
         for (var i = 0; i < count; i++)
@@ -139,8 +144,8 @@ public sealed partial class VendorPanel
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
             var gold = Purse();
-            RightClickGoods(goods, "Shop.Buy");
-            WaitForPayment(gold, "Shop.Buy");
+            await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken).ConfigureAwait(false);
+            await WaitForPaymentAsync(gold, "Shop.Buy", cancellationToken).ConfigureAwait(false);
             if (Purse() == gold)
                 break; // not enough gold, or the click missed
             bought++;
@@ -154,12 +159,12 @@ public sealed partial class VendorPanel
     /// <summary>
     /// Every tab of the open shop shown (a tab's goods are in memory only once it is shown); the goods of them all.
     /// </summary>
-    public List<Item> AllGoods()
+    public async Task<List<Item>> AllGoodsAsync(CancellationToken cancellationToken = default)
     {
         var seen = new Dictionary<UnitId, Item>();
         for (var tab = 0; tab < 4; tab++)
         {
-            ShowTab(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(350));
+            await ShowTabAsync(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(350), cancellationToken).ConfigureAwait(false);
             foreach (var item in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
                 seen[item.Id] = item;
         }
@@ -173,16 +178,18 @@ public sealed partial class VendorPanel
     /// </summary>
     /// <param name="vendor">The potion seller.</param>
     /// <param name="mercenaryDead">Whether her mercenary is dead (for a hireling's menu).</param>
-    public bool OpenPotionShop(MonsterId vendor, Func<bool> mercenaryDead)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> OpenPotionShopAsync(MonsterId vendor, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
     {
-        if (!OpenTrade(vendor, mercenaryDead))
+        if (!await OpenTradeAsync(vendor, mercenaryDead, cancellationToken).ConfigureAwait(false))
             return false;
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop");
-        if (AllGoods().Any(g => g.IsPotion))
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
+        if ((await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion))
             return true;
         _dialog.Close();
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop");
-        return _dialog.ChooseOptionByKeys(vendor, IsOpen, settle: 1.5, option: 0) && AllGoods().Any(g => g.IsPotion);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
+        return await _dialog.ChooseOptionByKeysAsync(vendor, IsOpen, settle: 1.5, option: 0, cancellationToken).ConfigureAwait(false)
+            && (await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion);
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();

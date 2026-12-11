@@ -14,6 +14,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // they move; its log line in the same words through [LoggerMessage]; the deadlines read the clock's time (DateTime.UtcNow
 // on the system clock, as before). Each wait keeps its old name ("Shop.ChooseOption", "Shop.ChooseOptionByKeys"), so the
 // idle log reads as before.
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// An NPC's dialog menu (npcdialogpanelhd.json): Talk, Trade, Go East, Hire... An option is picked with the keys, as on a
@@ -65,14 +67,16 @@ public sealed partial class NpcDialog
     /// <param name="done">True once the option did what it does (the shop open, the act changed...).</param>
     /// <param name="settle">How long, in seconds, the option is given to do it.</param>
     /// <param name="option">The option's row, 0 the first.</param>
-    public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option = 1)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> ChooseOptionAsync(MonsterId npc, Func<bool> done, double settle, int option = 1,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(done);
-        if (ChooseOptionByKeys(npc, done, settle, option))
+        if (await ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken).ConfigureAwait(false))
             return true;
         // A menu with no Talk row (Act 4's: Halbu's reads Trade/Repair, Cancel; Jamella's Trade, Gamble, Cancel): the row
         // above, by the keys too, before the clicks.
-        if (option > 0 && ChooseOptionByKeys(npc, done, settle, option - 1))
+        if (option > 0 && await ChooseOptionByKeysAsync(npc, done, settle, option - 1, cancellationToken).ConfigureAwait(false))
             return true;
 
         // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
@@ -85,14 +89,14 @@ public sealed partial class NpcDialog
         {
             if (!_legacy.OpenDialog(npc))
                 return false;
-            _clock.Sleep(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
                 return false;
             _legacy.Aim(_player().Position, who.Position, height);
             _input.LeftClick();
             var deadline = Now().AddSeconds(settle);
             while (Now() < deadline && !done())
-                _clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
             if (done())
             {
                 if (!_heights.TryGetTradeHeight(npc, out var before) || before != height)
@@ -102,7 +106,7 @@ public sealed partial class NpcDialog
             }
 
             _legacy.CloseDialog();
-            _clock.Sleep(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
         }
 
         return false;
@@ -118,7 +122,9 @@ public sealed partial class NpcDialog
     /// <param name="done">True once the option did what it does.</param>
     /// <param name="settle">How long, in seconds, the option is given to do it.</param>
     /// <param name="option">The option's row, 0 the first.</param>
-    public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(done);
         for (var attempt = 0; attempt < 2; attempt++)
@@ -127,33 +133,33 @@ public sealed partial class NpcDialog
                 return false;
             var deadline = Now().AddSeconds(2);
             while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
-                _clock.Sleep(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (!_reader.ReadMenus().NpcInteract)
             {
                 _legacy.CloseDialog();
                 continue;
             }
 
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
             var me = _player();
             _legacy.Aim(me.Position, me.Position, 0);
             _input.PressKey(VirtualKeys.Home);
             for (var i = 0; i < option; i++)
             {
-                _clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
                 _input.PressKey(VirtualKeys.Down);
             }
 
-            _clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             _input.PressKey(VirtualKeys.Return);
             deadline = Now().AddSeconds(settle);
             while (Now() < deadline && !done())
-                _clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (done())
                 return true;
             _legacy.CloseDialog();
-            _clock.Sleep(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
         }
 
         LogKeysFailed(_logger, option, npc);

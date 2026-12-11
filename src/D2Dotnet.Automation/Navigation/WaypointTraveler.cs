@@ -195,7 +195,7 @@ public sealed class WaypointTraveler
             return false;
         }
 
-        _menu.Choose(destination);
+        SyncBridge.Run(() => _menu.ChooseAsync(destination));
         if (_transitions.WaitForArea(destination, seconds: 10))
         {
             _registry.Remember(destination);
@@ -207,7 +207,7 @@ public sealed class WaypointTraveler
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
         _legacy.CloseDialog();
-        _menu.CloseIfOpen();
+        SyncBridge.Run(() => _menu.CloseIfOpenAsync());
 
         return false;
     }

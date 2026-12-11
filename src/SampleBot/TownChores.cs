@@ -1,6 +1,7 @@
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 /// <summary>
 /// What the bot does with items in town: stashes its gold, identifies with the Tome of Identify, wears upgrades, and
@@ -842,9 +843,9 @@ internal static class InventoryPanel
     /// <summary>Where an inventory item's centre is, in the right panel's reference pixels.</summary>
     public static (int X, int Y) CentreOf(Item item) => HdLayout.Default.InventoryGrid.CentreOf(item);
 
-    public static void Open(Bot bot) => bot.InventoryUi.Open();
+    public static void Open(Bot bot) => SyncBridge.Run(() => bot.InventoryUi.OpenAsync());
 
-    public static void Close(Bot bot) => bot.InventoryUi.Close();
+    public static void Close(Bot bot) => SyncBridge.Run(() => bot.InventoryUi.CloseAsync());
 
     /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred.</summary>
     public static (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>

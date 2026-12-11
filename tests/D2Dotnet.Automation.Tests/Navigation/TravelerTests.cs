@@ -625,13 +625,17 @@ public sealed class TravelerTests
     {
         public List<string> Calls { get; } = [];
 
-        public bool Choose(AreaId destination)
+        public Task<bool> ChooseAsync(AreaId destination, CancellationToken cancellationToken = default)
         {
             Calls.Add($"choose {destination}");
-            return true;
+            return Task.FromResult(true);
         }
 
-        public void CloseIfOpen() => Calls.Add("close if open");
+        public Task CloseIfOpenAsync(CancellationToken cancellationToken = default)
+        {
+            Calls.Add("close if open");
+            return Task.CompletedTask;
+        }
     }
 
     internal sealed class FakeRegistry : IWaypointRegistry
@@ -737,9 +741,11 @@ public sealed class TravelerTests
     {
         public int? KeyFor(SkillId skill) => 0x74;
 
-        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.Selected;
+        public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(RightSkillSelection.Selected);
 
-        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+        public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     private sealed class Window : IClientArea

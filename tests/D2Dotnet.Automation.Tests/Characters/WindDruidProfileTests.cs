@@ -359,13 +359,15 @@ public sealed class WindDruidProfileTests
 
         public int? KeyFor(SkillId skill) => Bound.Contains(skill) ? 0x70 + Bound.IndexOf(skill) : null;
 
-        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why)
+        public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+            CancellationToken cancellationToken = default)
         {
             Selected.Add(skill);
-            return RightSkillSelection.Selected;
+            return Task.FromResult(RightSkillSelection.Selected);
         }
 
-        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+        public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     private sealed class Aims : ILegacyAttack

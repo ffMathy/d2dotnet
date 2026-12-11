@@ -578,9 +578,11 @@ public sealed partial class FightEngineTests
     {
         public int? KeyFor(SkillId skill) => 0x70;
 
-        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.Selected;
+        public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(RightSkillSelection.Selected);
 
-        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+        public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     /// <summary>The clicks, counted.</summary>

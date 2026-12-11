@@ -69,7 +69,7 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
             w.WriteString("started", DateTime.UtcNow);
         });
         _drain = new Thread(Drain) { IsBackground = true, Name = "SnapshotRecorder", Priority = ThreadPriority.BelowNormal };
-        _drain.Start();
+        D2Dotnet.Automation.World.DetachedStart.Run(_drain.Start);
     }
 
     /// <summary>

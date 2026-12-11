@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 // Stage 21 of docs/architecture.md: the panel's geometry, tabs and stacked slots moved to the library's
 // D2Dotnet.Automation.Steps.Panels.StashPanel (Bot.StashUi), the slots to StashLayout (read once from the install by
@@ -28,7 +29,7 @@ internal static class StashPanel
     public static int? StackTab(Item item) => D2Dotnet.Automation.Steps.Panels.StashPanel.StackTab(item);
 
     /// <summary>Clicks a stash tab (the stash open).</summary>
-    public static void ShowTab(Bot bot, int tab) => bot.StashUi.ShowTab(tab);
+    public static void ShowTab(Bot bot, int tab) => SyncBridge.Run(() => bot.StashUi.ShowTabAsync(tab));
 
     /// <summary>
     /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for

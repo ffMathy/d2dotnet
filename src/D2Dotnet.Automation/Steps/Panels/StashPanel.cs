@@ -10,6 +10,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // the panels and the clock. What goes in the stash and what comes out (StoreTreasures, TakeUpgrades, Take, the swap of a
 // worse treasure) stays in the SampleBot until the stash service moves (section 5.4); so does opening it, which uses
 // the stash object.
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// The stash's panel (bankexpansionlayouthd.json, a left panel): its tabs, the personal tab's grid, and the gems,
@@ -49,21 +51,21 @@ public sealed class StashPanel
         RunewordCatalog.IsRune(item) ? RunesTab : CubeRecipes.IsGem(item.Class) ? GemsTab : null;
 
     /// <summary>Clicks a stash tab (the stash open).</summary>
-    public void ShowTab(int tab)
+    public async Task ShowTabAsync(int tab, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(tab));
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "StashPanel.ShowTab");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.ShowTab", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Just after the stash object opened the stash: waits for the panel, then shows the personal tab (the game opens
     /// the stash on the tab last shown).
     /// </summary>
-    public void ShowPersonalTabOnceOpen()
+    public async Task ShowPersonalTabOnceOpenAsync(CancellationToken cancellationToken = default)
     {
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "StashPanel.Open");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.Open", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(PersonalTab));
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "StashPanel.Open");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "StashPanel.Open", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Where an item in the personal tab is centred, in the left panel's reference pixels.</summary>

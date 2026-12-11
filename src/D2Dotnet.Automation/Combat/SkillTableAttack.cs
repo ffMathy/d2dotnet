@@ -324,7 +324,7 @@ public sealed class SkillTableAttack : IAttackStrategy
     internal static void Select(ISkillCaster caster, ILegacyAttack legacy, MainPlayer player, SkillId chosen)
     {
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
-        if (caster.SelectRight(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select") is RightSkillSelection.NotSelected)
+        if (SyncBridge.Run(() => caster.SelectRightAsync(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select")) is RightSkillSelection.NotSelected)
             legacy.SkillKeyFailed(chosen);
     }
 

@@ -56,17 +56,17 @@ public sealed partial class HoradricCube
         // (Not for one rune out of three: the inputs leave the room it takes.)
         if (makeRoom)
             _legacy.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
-        _inventory.Open();
+        SyncBridge.Run(() => _inventory.OpenAsync());
         var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
-        if (!panel.Open(cube, "HoradricCube.Transmute"))
+        if (!SyncBridge.Run(() => panel.OpenAsync(cube, "HoradricCube.Transmute")))
             throw new NavigationStuckException("The Horadric Cube did not open.");
 
         // Whatever is in it already (an axe, a failed recipe's leftovers) would spoil the recipe: out first.
         if (EmptyCube())
         {
-            _inventory.Open();
+            SyncBridge.Run(() => _inventory.OpenAsync());
             cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
-            if (!panel.Open(cube, "HoradricCube.Transmute"))
+            if (!SyncBridge.Run(() => panel.OpenAsync(cube, "HoradricCube.Transmute")))
                 throw new NavigationStuckException("The Horadric Cube did not open again after emptying it.");
         }
 
@@ -78,7 +78,7 @@ public sealed partial class HoradricCube
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
             var cell = cubeGrid.FreePlace(width, height) ?? throw new NavigationStuckException($"No room in the cube for {input}.");
             cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
-            panel.PickUpFromInventory(item, "HoradricCube.Transmute");
+            SyncBridge.Run(() => panel.PickUpFromInventoryAsync(item, "HoradricCube.Transmute"));
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
             {
@@ -87,10 +87,10 @@ public sealed partial class HoradricCube
                 throw new NavigationStuckException($"The {input} for the cube was not picked up.");
             }
 
-            panel.ClickCells(cell, width, height, "HoradricCube.Transmute");
+            SyncBridge.Run(() => panel.ClickCellsAsync(cell, width, height, "HoradricCube.Transmute"));
         }
 
-        panel.Transmute("HoradricCube.Transmute");
+        SyncBridge.Run(() => panel.TransmuteAsync("HoradricCube.Transmute"));
 
         // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
         // place of the inventory.
@@ -103,9 +103,9 @@ public sealed partial class HoradricCube
         }
 
         Log(_logger, $"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
-        panel.ClickCells((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute");
+        SyncBridge.Run(() => panel.ClickCellsAsync((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute"));
         if (InventoryPanel.FreePlace(Carried(), outWidth, outHeight) is { } place)
-            panel.PutInInventory(place, outWidth, outHeight, "HoradricCube.Transmute");
+            SyncBridge.Run(() => panel.PutInInventoryAsync(place, outWidth, outHeight, "HoradricCube.Transmute"));
 
         _legacy.ClosePanels();
         _legacy.ClearCursor();
@@ -129,16 +129,16 @@ public sealed partial class HoradricCube
                 break;
             if (!_reader.ReadMenus().Cube)
             {
-                _inventory.Open();
+                SyncBridge.Run(() => _inventory.OpenAsync());
                 var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube);
                 if (cube is null)
                     break;
-                panel.OpenAndSettle(cube, "HoradricCube.EmptyCube");
+                SyncBridge.Run(() => panel.OpenAndSettleAsync(cube, "HoradricCube.EmptyCube"));
             }
 
             int width = stray.Info?.InventoryWidth ?? 1, height = stray.Info?.InventoryHeight ?? 1;
             Log(_logger, $"Taking {stray.Class} out of the Horadric Cube (it was left in it).");
-            panel.ClickCells((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube");
+            SyncBridge.Run(() => panel.ClickCellsAsync((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube"));
             if (!_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Cursor))
             {
                 Log(_logger, $"The {stray.Class} in the cube was not picked up.");

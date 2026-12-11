@@ -110,10 +110,10 @@ public sealed class PotionDrinker
         var potion = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
         if (potion is null)
             return false;
-        _inventory.Open();
+        SyncBridge.Run(() => _inventory.OpenAsync());
         _ui.ClickRightPanel(_inventory.CentreOf(potion), right: true);
         _clock.Sleep(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink");
-        _inventory.Close();
+        SyncBridge.Run(() => _inventory.CloseAsync());
         return true;
     }
 

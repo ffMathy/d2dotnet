@@ -84,7 +84,7 @@ public sealed partial class WeaponSwapCast
         {
             var swapped = _her.Player();
             if (_caster.KeyFor(skill) is null)
-                _hotkeys.EnsureBound([skill]);
+                SyncBridge.Run(() => _hotkeys.EnsureBoundAsync([skill]));
             return _cast.AtUnit(_her.Player(), target, skill, why) ? Level(swapped, skill) : null;
         }
         finally

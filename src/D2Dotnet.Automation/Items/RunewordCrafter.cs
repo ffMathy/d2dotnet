@@ -107,7 +107,7 @@ public sealed partial class RunewordCrafter
             }
 
             _legacy.ClosePanels();
-            _inventory.Open();
+            SyncBridge.Run(() => _inventory.OpenAsync());
             _ui.ClickRightPanel(_inventory.CentreOf(stone));
             _clock.Sleep(TimeSpan.FromMilliseconds(400), "Runewords.Make");
             _ui.ClickRightPanel(_inventory.CentreOf(@base));

@@ -83,7 +83,7 @@ public sealed partial class IdentifyService
             unknown = Unknown(Carried());
         }
 
-        _inventory.Open();
+        SyncBridge.Run(() => _inventory.OpenAsync());
         foreach (var item in unknown)
         {
             // The tome, else a scroll.

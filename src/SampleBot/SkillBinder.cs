@@ -1,6 +1,7 @@
 using D2Dotnet;
 using D2Dotnet.Game;
 using D2Dotnet.Screen;
+using D2Dotnet.Automation.World;
 
 /// <summary>
 /// Binds skills to the game's skill hotkeys the way a player does: opens the right skill's selection (a click on the
@@ -23,7 +24,7 @@ internal static class SkillBinder
     /// Returns how many were bound. (Stage 20 of docs/architecture.md: moved to the library's SkillHotkeys, written
     /// through the hook's IProcessMemoryWriter; a forwarder until stage 69.)
     /// </summary>
-    public static int Bind(Bot bot, IEnumerable<SkillId> skills) => bot.Hotkeys.EnsureBound(skills);
+    public static int Bind(Bot bot, IEnumerable<SkillId> skills) => SyncBridge.Run(() => bot.Hotkeys.EnsureBoundAsync(skills));
 
     // Opens the right skill's selection: a click on its button; the game says so through the SkillSelect panel flag.
     private static bool Open(Bot bot)

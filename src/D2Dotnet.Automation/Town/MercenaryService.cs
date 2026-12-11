@@ -536,7 +536,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             _legacy.ClosePanels();
             _input.Press(_keys().MercenaryScreen);
             Wait(() => _reader.IsWidgetShown("HirelingInventoryPanel"), 2);
-            _inventory.Open();
+            SyncBridge.Run(() => _inventory.OpenAsync());
             ui.ClickRightPanel(_inventory.CentreOf(upgrade));
             if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))
             {

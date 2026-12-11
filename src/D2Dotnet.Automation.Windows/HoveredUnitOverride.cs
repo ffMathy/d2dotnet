@@ -31,7 +31,8 @@ public sealed class HoveredUnitOverride : IDisposable
         _clock = clock;
         _address = address;
         _writer = new Thread(Write) { IsBackground = true, Name = "Hover override", Priority = ThreadPriority.AboveNormal };
-        _writer.Start();
+        // (Off the flow, stage 60: its waits never take the bot's safe point.)
+        DetachedStart.Run(_writer.Start);
     }
 
     /// <summary>The unit held as hovered, until <see cref="Release"/> (or another is held).</summary>

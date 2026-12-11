@@ -113,7 +113,7 @@ public sealed partial class StashService
             var tab = stacked ? LibraryStashPanel.StackTab(item) ?? LibraryStashPanel.MaterialsTab : LibraryStashPanel.PersonalTab;
             if (shown != tab)
             {
-                _panel.ShowTab(tab);
+                SyncBridge.Run(() => _panel.ShowTabAsync(tab));
                 shown = tab;
             }
 
@@ -193,7 +193,7 @@ public sealed partial class StashService
         if (_panel.Stash.Slots.Count > 0)
             StoreStacked(stack, loose);
         if (idle.Count > 0)
-            _panel.ShowTab(LibraryStashPanel.PersonalTab);
+            SyncBridge.Run(() => _panel.ShowTabAsync(LibraryStashPanel.PersonalTab));
         foreach (var item in idle)
         {
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
@@ -208,7 +208,7 @@ public sealed partial class StashService
                     continue;
                 }
 
-                _panel.ShowTab(LibraryStashPanel.PersonalTab);
+                SyncBridge.Run(() => _panel.ShowTabAsync(LibraryStashPanel.PersonalTab));
                 stashed = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
                 if (FreePlace(stashed, width, height) is not { } freed)
                 {
@@ -256,7 +256,7 @@ public sealed partial class StashService
             var before = _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class);
             if (fromStash)
             {
-                _panel.ShowTab(LibraryStashPanel.PersonalTab);
+                SyncBridge.Run(() => _panel.ShowTabAsync(LibraryStashPanel.PersonalTab));
                 _ui.ClickLeftPanel(_panel.CentreOf(item));
             }
             else
@@ -269,7 +269,7 @@ public sealed partial class StashService
                 continue;
             }
 
-            _panel.ShowTab(LibraryStashPanel.StackTab(item)!.Value);
+            SyncBridge.Run(() => _panel.ShowTabAsync(LibraryStashPanel.StackTab(item)!.Value));
             _ui.ClickLeftPanel(_panel.SlotCentre(item)!.Value);
             if (Wait(() => _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class) > before, 2))
                 moved++;
@@ -277,7 +277,7 @@ public sealed partial class StashService
             {
                 _legacy.Failure($"The {item.Class} did not go on its stash tab; putting it back.");
                 if (fromStash)
-                    _panel.ShowTab(LibraryStashPanel.PersonalTab);
+                    SyncBridge.Run(() => _panel.ShowTabAsync(LibraryStashPanel.PersonalTab));
                 _legacy.ClearCursor();
             }
         }
@@ -299,8 +299,8 @@ public sealed partial class StashService
             return false;
         }
 
-        _panel.ShowPersonalTabOnceOpen();
-        _inventory.Open();
+        SyncBridge.Run(() => _panel.ShowPersonalTabOnceOpenAsync());
+        SyncBridge.Run(() => _inventory.OpenAsync());
         return true;
     }
 

@@ -9,8 +9,8 @@ namespace D2Dotnet.Automation.Steps;
 // 3480-3529 of the old Bot.cs), moved verbatim: the bot's input, key bindings, player and clock given to it. The two
 // selections keep their own timings (SkillSelectTiming.InFight and .Travel). A key that selected nothing is told to the
 // caller (RightSkillSelection.NotSelected), which logs it and rebinds as before (Bot.SkillKeyFailed), so the lines keep
-// their order. Synchronous, like every step round it until the steps turn asynchronous (section 5.2 shows the later
-// SelectRightAsync and CastAtAsync). The aim of a cast stays with the caller, which projects the world on the screen.
+// their order. Asynchronous from stage 60 (SelectRightAsync and PressOrCastAsync: the polls and waits awaited on the
+// clock). The aim of a cast stays with the caller, which projects the world on the screen.
 //
 // One departure, and why: the polls read the time before the player (ClassCombat.Select read the player first), so in
 // a fight's 150 ms the player is read once a poll instead of twice before the last 75 ms. The reads have no effect but
@@ -63,7 +63,9 @@ public interface ISkillCaster
     /// <param name="skill">The skill.</param>
     /// <param name="timing">How long the key is given.</param>
     /// <param name="why">The waits' reason, for the idle log (the method that selects).</param>
-    RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why);
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// One step of a cast spammed until it takes (Bot.CastTownPortal): the key when <paramref name="skill"/> is not the
@@ -74,7 +76,9 @@ public interface ISkillCaster
     /// <param name="key">Its key (<see cref="KeyFor"/>).</param>
     /// <param name="aim">Puts the cursor where the cast goes.</param>
     /// <param name="why">The waits' reason, for the idle log.</param>
-    bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why);
+    /// <param name="cancellationToken">Ends the wait early.</param>
+    Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>The skill caster over the window-message input and the game's key bindings.</summary>
@@ -91,7 +95,8 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
         keys().Skills.FirstOrDefault(b => b.Skill == skill) is { Skill: not SkillId.None } binding ? binding.Keys.VirtualKey() : null;
 
     /// <inheritdoc/>
-    public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why)
+    public async Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (player.RightSkill == skill)
@@ -104,7 +109,7 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
             until = Now() + timing.Window;
         while (Now() < until && readPlayer().RightSkill != skill)
         {
-            clock.Sleep(Poll, why);
+            await clock.DelayAsync(Poll, why, cancellationToken).ConfigureAwait(false);
             var left = until - Now();
             if (left > timing.PressAgainAbove && left < timing.PressAgainBelow && readPlayer().RightSkill != skill)
                 input.PressKey(key);
@@ -115,20 +120,21 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
     }
 
     /// <inheritdoc/>
-    public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why)
+    public async Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(aim);
         if (player.RightSkill != skill)
         {
             input.PressKey(key);
-            clock.Sleep(TimeSpan.FromMilliseconds(20), why);
+            await clock.DelayAsync(TimeSpan.FromMilliseconds(20), why, cancellationToken).ConfigureAwait(false);
             return false;
         }
 
         aim();
         input.RightClick();
-        clock.Sleep(TimeSpan.FromMilliseconds(40), why);
+        await clock.DelayAsync(TimeSpan.FromMilliseconds(40), why, cancellationToken).ConfigureAwait(false);
         return true;
     }
 

@@ -155,7 +155,8 @@ internal static class Overlay
             Application.Run(new OverlayForm(game, textFont, titleFont));
         }) { IsBackground = true, Name = "Overlay" };
         thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
+        // (Off the flow, stage 60: its waits never take the bot's safe point.)
+        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
     }
 
     internal sealed class OverlayForm : Form

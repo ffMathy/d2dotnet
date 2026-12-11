@@ -75,7 +75,7 @@ public sealed class UnitTargetingTests
         var hook = new FakeHook();
         var input = new FakeInput();
         using var targeter = new MemoryUnitTargeter(input, hook, 0x1234, Window.Value, () => new Point(100, 100), new GameClock());
-        Assert.True(targeter.Interact(new UnitRef(UnitType.Object, new UnitId(77), new Point(104, 100)), MouseButton.Right, (0, -30)));
+        Assert.True(SyncBridge.Run(() => targeter.InteractAsync(new UnitRef(UnitType.Object, new UnitId(77), new Point(104, 100)), MouseButton.Right, (0, -30))));
 
         Assert.NotEmpty(hook.Writes);
         var (address, record) = hook.Writes[0];
@@ -92,7 +92,7 @@ public sealed class UnitTargetingTests
         var hook = new FakeHook();
         var input = new FakeInput();
         using var targeter = new MemoryUnitTargeter(input, hook, 0, Window.Value, () => new Point(50, 50), new GameClock());
-        targeter.Interact(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49)));
+        SyncBridge.Run(() => targeter.InteractAsync(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49))));
         Assert.Equal([$"Aim {Window.Value.ToScreen(new Point(50, 50), new Point(52, 49), (0, -20))}", "LeftClick"], input.Sent);
     }
 
@@ -107,14 +107,14 @@ public sealed class UnitTargetingTests
         var targeter = new ScreenSearchTargeter(input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Item, new UnitId(9)) : null,
             Window.Value, () => me, store);
 
-        Assert.True(targeter.Interact(unit));
+        Assert.True(SyncBridge.Run(() => targeter.InteractAsync(unit)));
         Assert.True(store.TryGetClickPoint("Item", out var learned));
         Assert.Equal((10, -30), learned);
         Assert.Equal([$"Aim {under}", "LeftClick"], input.Sent.Where(s => !s.StartsWith("Peek", StringComparison.Ordinal)));
 
         // The next click goes straight to the point learned: one peek, then the click.
         input.Sent.Clear();
-        Assert.True(targeter.Interact(unit));
+        Assert.True(SyncBridge.Run(() => targeter.InteractAsync(unit)));
         Assert.Equal([$"Peek {under}", $"Aim {under}", "LeftClick"], input.Sent);
     }
 
@@ -124,7 +124,7 @@ public sealed class UnitTargetingTests
         var input = new FakeInput();
         var targeter = new ScreenSearchTargeter(input, () => null, Window.Value, () => new Point(10, 10), new MemoryClickStore());
         var unit = new UnitRef(UnitType.Object, new UnitId(1), new Point(12, 10), "Object:1", (0, -30), (0, -30));
-        Assert.False(targeter.Interact(unit));
+        Assert.False(SyncBridge.Run(() => targeter.InteractAsync(unit)));
         Assert.DoesNotContain(input.Sent, s => s is "LeftClick" or "RightClick");
         using (targeter.Hold(unit))
         {

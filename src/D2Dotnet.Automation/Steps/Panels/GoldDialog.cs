@@ -6,6 +6,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // 698-760) at stage 21 of docs/architecture.md: the dialog's steps (its buttons, now HdLayout's, the amount typed over
 // the one offered, Enter), with the panels, input and clock given to it. Each wait keeps the name its caller gave it,
 // so the idle log reads as before. When gold moves and how much stays with the town chores (GoldService later).
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// The gold dialog: opened by the inventory's gold button (gold into the stash) or the stash's withdraw button (gold out
@@ -37,10 +39,11 @@ public sealed class GoldDialog
     /// button, then 500 ms for the dialog.
     /// </summary>
     /// <param name="why">The wait's name in the idle log (the method that stashes).</param>
-    public void OpenDeposit(string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task OpenDepositAsync(string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickRightPanel(_layout.GoldButton);
-        _clock.Sleep(TimeSpan.FromMilliseconds(500), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -48,10 +51,11 @@ public sealed class GoldDialog
     /// 500 ms for the dialog.
     /// </summary>
     /// <param name="why">The wait's name in the idle log (the method that takes gold out).</param>
-    public void OpenWithdraw(string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task OpenWithdrawAsync(string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.WithdrawButton);
-        _clock.Sleep(TimeSpan.FromMilliseconds(500), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -60,12 +64,13 @@ public sealed class GoldDialog
     /// </summary>
     /// <param name="amount">The gold to move.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void TypeAmount(int amount, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task TypeAmountAsync(int amount, string why, CancellationToken cancellationToken = default)
     {
         for (var i = 0; i < 8; i++)
             _input.PressKey(VirtualKeys.Back);
         _input.TypeText(amount.ToString(System.Globalization.CultureInfo.CurrentCulture));
-        _clock.Sleep(TimeSpan.FromMilliseconds(200), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Confirms the dialog with Enter: the gold moves.</summary>

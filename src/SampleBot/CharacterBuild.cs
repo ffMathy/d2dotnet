@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 // Stage 40 of docs/architecture.md: the tables are the profile's (Profiles.FireSorceress.Plan, copied from here with
 // their comments; SorceressProfileTests hold them equal). This record is the plan's runtime until the build moves
@@ -58,19 +59,19 @@ internal sealed record CharacterBuild(
         {
             while ((bot.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
             {
-                if (!ui.SpendStatPoint(build.NextStat(bot, bot.Player())))
+                if (!SyncBridge.Run(() => ui.SpendStatPointAsync(build.NextStat(bot, bot.Player()))))
                     break;
             }
 
             while ((bot.Player().GetStat(StatId.SkillPoints) ?? 0) > 0)
             {
-                if (build.NextSkill(bot, bot.Player()) is not { } skill || !ui.SpendSkillPoint(skill))
+                if (build.NextSkill(bot, bot.Player()) is not { } skill || !SyncBridge.Run(() => ui.SpendSkillPointAsync(skill)))
                     break;
             }
         }
         finally
         {
-            ui.ClosePanels();
+            SyncBridge.Run(() => ui.ClosePanelsAsync());
         }
     }
 

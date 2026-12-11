@@ -948,9 +948,11 @@ public sealed class MovementTests
 
         public int? KeyFor(SkillId skill) => Key;
 
-        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => Selection;
+        public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(Selection);
 
-        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+        public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     private sealed class Window : IClientArea

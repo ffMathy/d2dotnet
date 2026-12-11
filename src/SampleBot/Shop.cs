@@ -26,11 +26,11 @@ internal static class Shop
     /// <summary>The row of Trade in the NPC's menu (see <see cref="VendorPanel.TradeOption"/>).</summary>
     public static int TradeOption(MonsterId npc, bool mercenaryDead) => VendorPanel.TradeOption(npc, mercenaryDead);
 
-    /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOption"/>).</summary>
+    /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
     public static bool ChooseOption(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1) =>
         bot.Shops.ChooseOption(npc, done, settle, option);
 
-    /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeys"/>).</summary>
+    /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
     internal static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option) =>
         bot.Shops.ChooseOptionByKeys(npc, done, settle, option);
 
@@ -151,7 +151,7 @@ internal static class Shop
     /// <summary>Every tab of the open shop shown; the goods of them all.</summary>
     public static List<Item> AllGoods(Bot bot, GameUi ui) => bot.Shops.AllGoods(ui);
 
-    /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShop"/>).</summary>
+    /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
     public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor) => bot.Shops.OpenPotionShop(ui, vendor);
 
     /// <summary>

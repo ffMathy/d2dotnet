@@ -9,6 +9,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // and their waits, given the panels, reader and clock; the region and the button are HdLayout's. Walking to the orifice,
 // opening it (the orifice object), the screenshots between the clicks and the check that the staff went in stay with the
 // quest. Each wait keeps its caller's name.
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// The panel an object opens to take an item (imbueitemspanelhd.json, a left panel, shown with the inventory): the
@@ -45,19 +47,21 @@ public sealed class ImbuePanel
     /// <summary>Picks the item up from the inventory (shown with the panel), then 400 ms.</summary>
     /// <param name="item">The item, in the inventory.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void PickUp(Item item, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task PickUpAsync(Item item, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
         _ui.ClickRightPanel(_layout.InventoryGrid.CentreOf(item));
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Drops the item on the cursor into the panel's region, then 800 ms.</summary>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void Drop(string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task DropAsync(string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.ImbueDrop);
-        _clock.Sleep(TimeSpan.FromMilliseconds(800), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(800), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -65,9 +69,10 @@ public sealed class ImbuePanel
     /// player's), then 1200 ms.
     /// </summary>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void Accept(string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task AcceptAsync(string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.ImbueAccept);
-        _clock.Sleep(TimeSpan.FromMilliseconds(1200), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1200), why, cancellationToken).ConfigureAwait(false);
     }
 }

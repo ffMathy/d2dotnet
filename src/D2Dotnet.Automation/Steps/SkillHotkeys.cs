@@ -11,6 +11,7 @@ namespace D2Dotnet.Automation.Steps;
 // and the Tome of Town Portal), which replaces the three lists of Bot.cs:70, Quests.cs:916 and Program.cs:1746.
 // Making the plain attack the left skill (SkillBinder.MakeLeftAttack, section 5.2's SetLeftSkillAsync) stays in the
 // SampleBot for now: it clicks icons found in pictures of the game's window, which this OS-neutral project cannot take.
+// At stage 60 EnsureBound became EnsureBoundAsync (its wait after each write awaited on the clock).
 
 /// <summary>Binds skills to the game's skill hotkeys by writing its key binding table.</summary>
 public interface ISkillHotkeys
@@ -19,7 +20,9 @@ public interface ISkillHotkeys
     /// Binds every skill of <paramref name="skills"/> the character has and has not bound yet to a free hotkey slot.
     /// Returns how many were bound.
     /// </summary>
-    int EnsureBound(IEnumerable<SkillId> skills);
+    /// <param name="skills">The skills to bind.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<int> EnsureBoundAsync(IEnumerable<SkillId> skills, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -72,7 +75,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
     }
 
     /// <inheritdoc/>
-    public int EnsureBound(IEnumerable<SkillId> skills)
+    public async Task<int> EnsureBoundAsync(IEnumerable<SkillId> skills, CancellationToken cancellationToken = default)
     {
         var player = _player();
         var keys = _reader.ReadKeyBindings();
@@ -116,7 +119,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
             BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
             BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
             memory.Write(address, entry);
-            _clock.Sleep(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadKeyBindings().Skills[slot].Skill == skill)
             {
                 LogBound(_logger, skill, slot + 1);

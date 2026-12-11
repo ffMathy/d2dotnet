@@ -12,6 +12,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // window, player, key bindings, clock, calibration store and failure screenshot given to it; the constants are
 // HdLayout's; its log lines in the same words through [LoggerMessage]; BotStopped is AutomationStoppedException (the
 // SampleBot's alias of it); the deadlines read the clock's time (DateTime.UtcNow on the system clock, as before).
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// Clicks on the game's panels at positions from the game's own layout files (data/global/ui/layouts/*hd.json), and
@@ -107,7 +109,7 @@ public sealed partial class GameUi
     }
 
     /// <summary>Spends one stat point on <paramref name="stat"/> (strength, dexterity, vitality or energy).</summary>
-    public bool SpendStatPoint(StatId stat)
+    public async Task<bool> SpendStatPointAsync(StatId stat, CancellationToken cancellationToken = default)
     {
         var index = Array.IndexOf([StatId.Strength, StatId.Dexterity, StatId.Vitality, StatId.Energy], stat);
         if (index < 0)
@@ -116,17 +118,17 @@ public sealed partial class GameUi
             return false;
         LoadCalibration();
 
-        OpenPanel(() => _reader.ReadMenus().Character, _keys().CharacterScreen);
+        await OpenPanelAsync(() => _reader.ReadMenus().Character, _keys().CharacterScreen, cancellationToken).ConfigureAwait(false);
         var before = _player().BaseStats.GetValue(stat) ?? 0;
-        var done = ClickUntil(_layout.LeftAnchor, _layout.LeftPanel, (_layout.StatButtonX, _layout.StatButtonY[index]),
-            () => (_player().BaseStats.GetValue(stat) ?? 0) > before);
+        var done = await ClickUntilAsync(_layout.LeftAnchor, _layout.LeftPanel, (_layout.StatButtonX, _layout.StatButtonY[index]),
+            () => (_player().BaseStats.GetValue(stat) ?? 0) > before, cancellationToken).ConfigureAwait(false);
         if (done) LogStatSpent(_logger, stat, before + 1); else _failed($"Could not spend a stat point on {stat}.");
-        _clock.Sleep(TimeSpan.FromMilliseconds(150), "GameUi.SpendStatPoint");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "GameUi.SpendStatPoint", cancellationToken).ConfigureAwait(false);
         return done;
     }
 
     /// <summary>Spends one skill point on <paramref name="skill"/>, which must be in the character's skill tree.</summary>
-    public bool SpendSkillPoint(SkillId skill)
+    public async Task<bool> SpendSkillPointAsync(SkillId skill, CancellationToken cancellationToken = default)
     {
         if ((_player().GetStat(StatId.SkillPoints) ?? 0) == 0)
             return false;
@@ -142,23 +144,24 @@ public sealed partial class GameUi
         if (description is not { Page: >= 1 and <= 3, Row: >= 1 and <= 6, Column: >= 1 and <= 3 })
             throw new ArgumentException($"{skill} is not in a skill tree.", nameof(skill));
 
-        OpenPanel(() => _reader.ReadMenus().SkillTree, _keys().SkillTree);
+        await OpenPanelAsync(() => _reader.ReadMenus().SkillTree, _keys().SkillTree, cancellationToken).ConfigureAwait(false);
         // The tab of the skill's page: the tabs run from page 3 to page 1 (the Sorceress's first tab is Cold Spells,
         // page 3 in skilldesc.txt; her last is Fire Spells, page 1). Clicking the open tab changes nothing.
         var tab = 3 - description.Page;
         ClickAt(_layout.RightAnchor, _layout.RightPanel,
             (_layout.SkillTabX[tab] + _layout.SkillTabWidth / 2, _layout.SkillTabY + _layout.SkillTabHeight / 2), inside: (0, 0));
-        _clock.Sleep(TimeSpan.FromMilliseconds(150), "GameUi.SpendSkillPoint");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "GameUi.SpendSkillPoint", cancellationToken).ConfigureAwait(false);
 
         var before = LevelOf(skill);
         var others = _player().Skills.Where(k => k.Key != skill).ToDictionary(k => k.Key, k => k.Value.Level);
-        var done = ClickUntil(_layout.RightAnchor, _layout.RightPanel,
-            (_layout.SkillColumnX[description.Column - 1], _layout.SkillRowY[description.Row - 1]), () => LevelOf(skill) > before);
+        var done = await ClickUntilAsync(_layout.RightAnchor, _layout.RightPanel,
+            (_layout.SkillColumnX[description.Column - 1], _layout.SkillRowY[description.Row - 1]), () => LevelOf(skill) > before,
+            cancellationToken).ConfigureAwait(false);
         var hit = _player().Skills.Where(k => k.Key != skill && k.Value.Level > others.GetValueOrDefault(k.Key)).Select(k => k.Key).ToList();
         if (hit.Count > 0)
             throw new AutomationStoppedException($"A click meant for {skill} spent a point on {string.Join(", ", hit)}: the skill tree positions are off.");
         if (done) LogSkillSpent(_logger, skill, before + 1); else _failed($"Could not spend a skill point on {skill}.");
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "GameUi.SpendSkillPoint");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "GameUi.SpendSkillPoint", cancellationToken).ConfigureAwait(false);
         return done;
     }
 
@@ -198,33 +201,34 @@ public sealed partial class GameUi
     }
 
     /// <summary>Closes the open panels with Esc.</summary>
-    public void ClosePanels()
+    public async Task ClosePanelsAsync(CancellationToken cancellationToken = default)
     {
         var menus = _reader.ReadMenus();
         if (menus.Character || menus.SkillTree || menus.Inventory)
         {
             _input.PressKey(VirtualKeys.Escape);
-            _clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.ClosePanels");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameUi.ClosePanels", cancellationToken).ConfigureAwait(false);
         }
     }
 
     private int LevelOf(SkillId skill) => _player().Skills.TryGetValue(skill, out var points) ? points.Level : -1;
 
-    private void OpenPanel(Func<bool> isOpen, KeyBinding key)
+    private async Task OpenPanelAsync(Func<bool> isOpen, KeyBinding key, CancellationToken cancellationToken)
     {
         if (isOpen())
             return;
         _input.Press(key);
         var deadline = Now().AddSeconds(2);
         while (!isOpen() && Now() < deadline)
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), "GameUi.OpenPanel");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
         if (!isOpen())
             throw new AutomationStoppedException("A panel did not open.");
-        _clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.OpenPanel");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
     }
 
     // Clicks a button and waits for done(); the first time, tries the scales and the points inside the button.
-    private bool ClickUntil((double X, double Y) anchor, (int X, int Y) panel, (int X, int Y) button, Func<bool> done)
+    private async Task<bool> ClickUntilAsync((double X, double Y) anchor, (int X, int Y) panel, (int X, int Y) button, Func<bool> done,
+        CancellationToken cancellationToken)
     {
         var scales = Scales();
         // A known calibration is tried twice: a click right after the previous point can go unnoticed.
@@ -248,7 +252,7 @@ public sealed partial class GameUi
                     return true;
                 }
 
-                _clock.Sleep(TimeSpan.FromMilliseconds(100), "GameUi.ClickUntil");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "GameUi.ClickUntil", cancellationToken).ConfigureAwait(false);
             }
         }
 

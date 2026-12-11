@@ -6,6 +6,7 @@ using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 // Stage 53 of docs/architecture.md: the library's quest shapes (Quests.QuestActivity, QuestSteps) and the quest weapon worn
 // for a moment (Items.EquipmentService and its WieldScope) take their steps through these seams, each member the call the
@@ -147,11 +148,11 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     bool ILegacyActQuests.ImbuePanelOpen() => ImbueUi.IsOpen();
 
-    void ILegacyActQuests.ImbuePickUp(Item item, string why) => ImbueUi.PickUp(item, why);
+    void ILegacyActQuests.ImbuePickUp(Item item, string why) => SyncBridge.Run(() => ImbueUi.PickUpAsync(item, why));
 
-    void ILegacyActQuests.ImbueDrop(string why) => ImbueUi.Drop(why);
+    void ILegacyActQuests.ImbueDrop(string why) => SyncBridge.Run(() => ImbueUi.DropAsync(why));
 
-    void ILegacyActQuests.ImbueAccept(string why) => ImbueUi.Accept(why);
+    void ILegacyActQuests.ImbueAccept(string why) => SyncBridge.Run(() => ImbueUi.AcceptAsync(why));
 
     bool ILegacyActQuests.TopUpMana(int percent) => TopUpMana(percent);
 

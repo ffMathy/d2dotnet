@@ -4,6 +4,7 @@ using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using D2Dotnet.Screen;
+using D2Dotnet.Automation.World;
 
 /// <summary>
 /// What every task of the bot uses: reading the game, aiming, walking, travelling between levels, fighting with the
@@ -91,7 +92,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public int BindSkillKeys()
     {
         RefreshKeys();
-        var bound = Hotkeys.EnsureBound(ClassCombat.SkillsToBind(this));
+        var bound = SyncBridge.Run(() => Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(this)));
         RefreshKeys();
         return bound;
     }

@@ -141,7 +141,7 @@ public sealed partial class LeapMobility : IMobility
             return false;
         }
 
-        if (_caster.SelectRight(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo") is not RightSkillSelection.Selected)
+        if (SyncBridge.Run(() => _caster.SelectRightAsync(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo")) is not RightSkillSelection.Selected)
         {
             Log(_logger, $"No Leap: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
             _legacy.SkillKeyFailed(SkillId.Leap);

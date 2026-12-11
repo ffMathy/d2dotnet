@@ -119,7 +119,7 @@ public sealed partial class RestockService
                 var seen = Goods();
                 for (var tab = 3; tab >= 1 && !seen.Any(g => g.IsPotion); tab--)
                 {
-                    _shops.On(ui).ShowTab(tab, "Shop.AllTabs", TimeSpan.FromMilliseconds(400));
+                    SyncBridge.Run(() => _shops.On(ui).ShowTabAsync(tab, "Shop.AllTabs", TimeSpan.FromMilliseconds(400)));
                     seen = Goods();
                 }
 

@@ -91,7 +91,7 @@ public sealed class SkillCast
         if (!CanSelect(player, skill))
             return false;
         // (SkillTableAttack.Select's: a key that selected something else rebinds the keys.)
-        var selected = _caster.SelectRight(player, skill, SkillSelectTiming.InFight, "SkillCast.Select");
+        var selected = SyncBridge.Run(() => _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "SkillCast.Select"));
         if (selected is RightSkillSelection.NotSelected)
             _legacy.SkillKeyFailed(skill);
         return selected is RightSkillSelection.Selected;

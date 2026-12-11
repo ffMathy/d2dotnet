@@ -90,12 +90,12 @@ public sealed partial class GoldService
 
         _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.StashGold");
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        _stash.ShowTab(LibraryStashPanel.PersonalTab);
-        _inventory.Open();
+        SyncBridge.Run(() => _stash.ShowTabAsync(LibraryStashPanel.PersonalTab));
+        SyncBridge.Run(() => _inventory.OpenAsync());
         var gold = _reader.ReadInventory().Gold;
         // (The gold dialog of stage 21: its button, the amount typed over the one it offers, all of it, and Enter.)
-        _gold.OpenDeposit("TownChores.StashGold");
-        _gold.TypeAmount(deposit, "TownChores.StashGold");
+        SyncBridge.Run(() => _gold.OpenDepositAsync("TownChores.StashGold"));
+        SyncBridge.Run(() => _gold.TypeAmountAsync(deposit, "TownChores.StashGold"));
         _gold.Confirm();
         if (Wait(() => _reader.ReadInventory().Gold < gold, 2))
             Log(_logger, $"Stashed {gold - _reader.ReadInventory().Gold} gold (stash: {_reader.ReadInventory().StashGold.Sum()}).");
@@ -114,11 +114,11 @@ public sealed partial class GoldService
             return;
         _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold");
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        _stash.ShowTab(LibraryStashPanel.PersonalTab);
+        SyncBridge.Run(() => _stash.ShowTabAsync(LibraryStashPanel.PersonalTab));
         var gold = _reader.ReadInventory().Gold;
-        _gold.OpenWithdraw("TownChores.WithdrawGold");
+        SyncBridge.Run(() => _gold.OpenWithdrawAsync("TownChores.WithdrawGold"));
         if (amount is { } wanted)
-            _gold.TypeAmount(wanted, "TownChores.WithdrawGold");
+            SyncBridge.Run(() => _gold.TypeAmountAsync(wanted, "TownChores.WithdrawGold"));
 
         _gold.Confirm();
         if (Wait(() => _reader.ReadInventory().Gold > gold, 2))
@@ -164,9 +164,9 @@ public sealed partial class GoldService
 
         _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions");
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        _stash.ShowTab(LibraryStashPanel.PersonalTab);
+        SyncBridge.Run(() => _stash.ShowTabAsync(LibraryStashPanel.PersonalTab));
         var gold = inventory.Gold;
-        _gold.OpenWithdraw("TownChores.WithdrawForPotions");
+        SyncBridge.Run(() => _gold.OpenWithdrawAsync("TownChores.WithdrawForPotions"));
         _gold.Confirm();
         if (Wait(() => _reader.ReadInventory().Gold > gold, 2))
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash for potions.");

@@ -4,3 +4,7 @@ M:System.Threading.Tasks.Task.Delay(System.Int32);a bare Task.Delay (IGameClock.
 M:System.Threading.Tasks.Task.Delay(System.TimeSpan);a bare Task.Delay (IGameClock.DelayAsync, or Task.Delay with a TimeProvider)
 M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);a bare Task.Delay (IGameClock.DelayAsync, or Task.Delay with a TimeProvider)
 M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);a bare Task.Delay (IGameClock.DelayAsync, or Task.Delay with a TimeProvider)
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult;sync over async (SyncBridge.Run, the only one allowed until stage 64)
+M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult;sync over async (SyncBridge.Run, the only one allowed until stage 64)
+M:System.Runtime.CompilerServices.ValueTaskAwaiter.GetResult;sync over async (SyncBridge.Run, the only one allowed until stage 64)
+M:System.Runtime.CompilerServices.ValueTaskAwaiter`1.GetResult;sync over async (SyncBridge.Run, the only one allowed until stage 64)

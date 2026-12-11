@@ -80,7 +80,8 @@ internal sealed partial class Bot
     public void StartWatchdog(int seconds = 45)
     {
         Point? lastPosition = null;
-        _watchdog = new Timer(_ =>
+        // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
+        _watchdog = D2Dotnet.Automation.World.DetachedStart.Run(() => new Timer(_ =>
         {
             // A long quiet walk is not a hang: only standing still with nothing logged is.
             var position = reader.ReadMainPlayer()?.Position;
@@ -96,7 +97,7 @@ internal sealed partial class Bot
             }
 
             Failure($"Watchdog: nothing logged and no move for {seconds} s; the step is: {Step}.");
-        }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
+        }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds)));
     }
 
     private Timer? _watchdog;
@@ -144,7 +145,8 @@ internal sealed partial class Bot
                 }
             }
         }) { IsBackground = true, Name = "hang probe" };
-        thread.Start();
+        // (Off the flow, stage 60: its waits never take the bot's safe point.)
+        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
     }
 
     /// <summary>
@@ -175,7 +177,8 @@ internal sealed partial class Bot
                     Log(line);
             }
         }) { IsBackground = true, Name = "heartbeat gaps" };
-        thread.Start();
+        // (Off the flow, stage 60: its waits never take the bot's safe point.)
+        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
     }
 
     /// <summary>
@@ -230,7 +233,8 @@ internal sealed partial class Bot
                 waits.Clear();
             }
         }) { IsBackground = true, Name = "Idle log" };
-        thread.Start();
+        // (Off the flow, stage 60: its waits never take the bot's safe point.)
+        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
     }
 
     // The clock's waits seen in an idle stretch, for its line: " (waits: Shop.ChooseOption, 300 ms; TalkTo, 50 ms x4)",
@@ -362,7 +366,8 @@ internal sealed partial class Bot
                 shot = GameScreen.Capture(window.Handle);
             lock (_savingLock)
             {
-                _saving = _saving.ContinueWith(_ =>
+                // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
+                _saving = D2Dotnet.Automation.World.DetachedStart.Run(() => _saving.ContinueWith(_ =>
                 {
                     try
                     {
@@ -377,7 +382,7 @@ internal sealed partial class Bot
                     {
                         Log($"No screenshot saved at {path}: {e.Message}");
                     }
-                }, TaskScheduler.Default);
+                }, TaskScheduler.Default));
             }
 
             if (log)

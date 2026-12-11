@@ -11,6 +11,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // first (the same places: D2GoGameOracleTests pins the table against d2go's, and WaypointPanelTests against the levels'
 // order). Walking to the waypoint, opening it (the waypoint object) and what is known of the character's waypoints stay
 // in the SampleBot until the object interactor and the waypoint service move. The waits keep the name "UseWaypoint".
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take her
@@ -19,10 +21,10 @@ namespace D2Dotnet.Automation.Steps.Panels;
 public interface IWaypointMenu
 {
     /// <summary>Shows the destination's act and clicks its row; false (no click) for an area with no waypoint.</summary>
-    bool Choose(AreaId destination);
+    Task<bool> ChooseAsync(AreaId destination, CancellationToken cancellationToken = default);
 
     /// <summary>Closes the menu when it is still open.</summary>
-    void CloseIfOpen();
+    Task CloseIfOpenAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -72,25 +74,26 @@ public sealed class WaypointPanel : IWaypointMenu
     /// click) for an area with no waypoint. Whether it took her there is the caller's to see.
     /// </summary>
     /// <param name="destination">The waypoint's area.</param>
-    public bool Choose(AreaId destination)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> ChooseAsync(AreaId destination, CancellationToken cancellationToken = default)
     {
         if (PlaceOf(destination) is not { } place)
             return false;
         var (tab, row) = place;
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "UseWaypoint");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "UseWaypoint", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(TabCentre(tab));
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "UseWaypoint", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(RowPoint(row));
         return true;
     }
 
     /// <summary>Closes the panel with Esc when it is still open (a waypoint that did not take her).</summary>
-    public void CloseIfOpen()
+    public async Task CloseIfOpenAsync(CancellationToken cancellationToken = default)
     {
         if (_reader.ReadMenus().Waypoint)
         {
             _input.PressKey(VirtualKeys.Escape);
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "UseWaypoint", cancellationToken).ConfigureAwait(false);
         }
     }
 }

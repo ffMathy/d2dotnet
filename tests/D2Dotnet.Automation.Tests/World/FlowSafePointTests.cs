@@ -1,0 +1,164 @@
+using System.Collections.Concurrent;
+using D2Dotnet.Automation.World;
+
+namespace D2Dotnet.Automation.Tests.World;
+
+/// <summary>
+/// The safe point of the flow (stage 60 of docs/architecture.md): an awaited wait made after an <c>await</c> resumed on
+/// a pool thread still beats the heartbeat given to the thread that began the flow (the bot's, blocked in
+/// <see cref="SyncBridge"/>), and is shown as that thread's wait; a thread, timer or pool work started off the flow
+/// (<see cref="DetachedStart"/>), or after the scope ended, never beats it.
+/// </summary>
+public sealed class FlowSafePointTests
+{
+    // A heartbeat counting its beats and the threads they ran on.
+    private sealed class ThreadsHeartbeat : IHeartbeat
+    {
+        private int _beats;
+        private long _lastBeatTicks = DateTimeOffset.MinValue.UtcTicks;
+
+        public int Beats => Volatile.Read(ref _beats);
+
+        public ConcurrentBag<int> Threads { get; } = [];
+
+        public DateTimeOffset LastBeat => new(Interlocked.Read(ref _lastBeatTicks), TimeSpan.Zero);
+
+        public void Beat()
+        {
+            Interlocked.Increment(ref _beats);
+            Threads.Add(Environment.CurrentManagedThreadId);
+            Interlocked.Exchange(ref _lastBeatTicks, DateTimeOffset.UtcNow.UtcTicks);
+        }
+    }
+
+    private static GameClock BeatingClock(int everyMs) =>
+        new(TimeProvider.System, options: new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(everyMs) });
+
+    // Runs body on a thread of its own (the bot's: no synchronization context), as the bot runs; its exception rethrown.
+    private static void OnBotThread(Action body)
+    {
+        Exception? failed = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                body();
+            }
+            catch (Exception e)
+            {
+                failed = e;
+            }
+        }) { IsBackground = true, Name = "Bot" };
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(20)), "The bot's thread did not end.");
+        if (failed is not null)
+            throw new InvalidOperationException("The bot's thread failed.", failed);
+    }
+
+    [Fact]
+    public void AWaitAwaitedTwice_StillBeats_AfterResumingOnAPoolThread()
+    {
+        var clock = BeatingClock(everyMs: 10);
+        var heartbeat = new ThreadsHeartbeat();
+        int bot = 0, secondOn = 0, afterFirst = 0, afterSecond = 0;
+        OnBotThread(() =>
+        {
+            bot = Environment.CurrentManagedThreadId;
+            using var scope = clock.BeatOn(heartbeat);
+            SyncBridge.Run(async () =>
+            {
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(40), "First");
+                afterFirst = heartbeat.Beats;
+                // (The bot's thread is blocked in SyncBridge: the flow went on on a pool thread.)
+                secondOn = Environment.CurrentManagedThreadId;
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(40), "Second");
+                afterSecond = heartbeat.Beats;
+            });
+        });
+
+        Assert.NotEqual(bot, secondOn);
+        Assert.True(afterFirst > 0, "the first wait did not beat");
+        Assert.True(afterSecond > afterFirst, $"the second wait, on a pool thread, did not beat ({afterFirst} then {afterSecond})");
+        Assert.Contains(heartbeat.Threads, thread => thread != bot);
+    }
+
+    [Fact]
+    public void AnAwaitedWaitOnAPoolThread_IsShownAsTheBotThreadsWait()
+    {
+        var clock = BeatingClock(everyMs: 10);
+        var heartbeat = new ThreadsHeartbeat();
+        var bot = 0;
+        ClockWait? seen = null;
+        using var second = new ManualResetEventSlim();
+        var watcher = new Thread(() =>
+        {
+            second.Wait(TimeSpan.FromSeconds(10));
+            for (var i = 0; i < 200 && seen is not { Why: "Second" }; i++)
+            {
+                seen = clock.WaitOn(Volatile.Read(ref bot));
+                Thread.Yield();
+            }
+        }) { IsBackground = true };
+        watcher.Start();
+        OnBotThread(() =>
+        {
+            Volatile.Write(ref bot, Environment.CurrentManagedThreadId);
+            using var scope = clock.BeatOn(heartbeat);
+            SyncBridge.Run(async () =>
+            {
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(20), "First");
+                second.Set();
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Second");
+            });
+        });
+        watcher.Join(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("Second", seen?.Why);
+        Assert.Null(clock.WaitOn(bot));
+    }
+
+    [Fact]
+    public void PoolWorkStartedOffTheFlow_NeverBeats()
+    {
+        var clock = BeatingClock(everyMs: 1);
+        var heartbeat = new ThreadsHeartbeat();
+        OnBotThread(() =>
+        {
+            using var scope = clock.BeatOn(heartbeat);
+            var work = DetachedStart.Run(() => Task.Run(() => clock.Sleep(TimeSpan.FromMilliseconds(30), "Probe")));
+            work.Wait();
+            using var fired = new ManualResetEventSlim();
+            using var timer = DetachedStart.Run(() => new Timer(_ =>
+            {
+                clock.Sleep(TimeSpan.FromMilliseconds(5), "Trail");
+                fired.Set();
+            }, null, 10, Timeout.Infinite));
+            Assert.True(fired.Wait(TimeSpan.FromSeconds(5)));
+        });
+
+        Assert.Equal(0, heartbeat.Beats);
+    }
+
+    [Fact]
+    public void TheFlowsSafePoint_EndsWithItsScope()
+    {
+        var clock = BeatingClock(everyMs: 1);
+        var heartbeat = new ThreadsHeartbeat();
+        Task? later = null;
+        using var go = new ManualResetEventSlim();
+        OnBotThread(() =>
+        {
+            using (clock.BeatOn(heartbeat))
+                // (Begun inside the scope, with the flow: it waits only once the scope has ended.)
+                later = Task.Run(() =>
+                {
+                    go.Wait();
+                    clock.Sleep(TimeSpan.FromMilliseconds(20), "Late");
+                });
+            go.Set();
+            later.Wait();
+        });
+
+        Assert.Equal(0, heartbeat.Beats);
+    }
+}

@@ -10,6 +10,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // items go in, the room made for what comes out, what is done with a stray item and the checks that throw stay in the
 // SampleBot's HoradricCube (Transmute, EmptyCube) until the cube service moves: they call the bot's MakeRoomFor,
 // ClearCursor, PickUpNearby and IgnoreItem (L3). Each wait keeps its caller's name.
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>
 /// The Horadric Cube's panel (horadriccubelayouthd.json, a left panel, shown with the inventory): a 3 by 4 grid and the
@@ -50,34 +52,37 @@ public sealed class CubePanel
     /// </summary>
     /// <param name="cube">The Horadric Cube, in the inventory.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public bool Open(Item cube, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> OpenAsync(Item cube, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cube);
         _ui.ClickRightPanel(_layout.InventoryGrid.CentreOf(cube), right: true);
         var deadline = Now().AddSeconds(2);
         while (Now() < deadline && !IsOpen())
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), why);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), why, cancellationToken).ConfigureAwait(false);
         return IsOpen();
     }
 
     /// <summary>Opens the cube (the inventory open): a right click on it, then 600 ms, unchecked.</summary>
     /// <param name="cube">The Horadric Cube, in the inventory.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void OpenAndSettle(Item cube, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task OpenAndSettleAsync(Item cube, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(cube);
         _ui.ClickRightPanel(_layout.InventoryGrid.CentreOf(cube), right: true);
-        _clock.Sleep(TimeSpan.FromMilliseconds(600), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Picks an item up from the inventory (to put in the cube), then 400 ms.</summary>
     /// <param name="item">The item, in the inventory.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void PickUpFromInventory(Item item, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task PickUpFromInventoryAsync(Item item, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
         _ui.ClickRightPanel(_layout.InventoryGrid.CentreOf(item));
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -88,18 +93,20 @@ public sealed class CubePanel
     /// <param name="width">The item's width in cells.</param>
     /// <param name="height">The item's height in cells.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void ClickCells((int X, int Y) cell, int width, int height, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task ClickCellsAsync((int X, int Y) cell, int width, int height, string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.CubeGrid.CentreOfCells(cell, width, height));
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Presses Transmute, then 1200 ms for what it makes.</summary>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void Transmute(string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task TransmuteAsync(string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.CubeTransmute);
-        _clock.Sleep(TimeSpan.FromMilliseconds(1200), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1200), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Puts the item on the cursor into the inventory's cells from <paramref name="place"/>, then 400 ms.</summary>
@@ -107,10 +114,11 @@ public sealed class CubePanel
     /// <param name="width">The item's width in cells.</param>
     /// <param name="height">The item's height in cells.</param>
     /// <param name="why">The wait's name in the idle log.</param>
-    public void PutInInventory((int X, int Y) place, int width, int height, string why)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task PutInInventoryAsync((int X, int Y) place, int width, int height, string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickRightPanel(_layout.InventoryGrid.CentreOfCells(place, width, height));
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), why);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), why, cancellationToken).ConfigureAwait(false);
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();

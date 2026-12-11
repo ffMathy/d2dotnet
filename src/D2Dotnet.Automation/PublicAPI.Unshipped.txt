@@ -405,7 +405,6 @@ override sealed D2Dotnet.Automation.Diagnostics.LogWritten.Equals(D2Dotnet.Autom
 ~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string
 D2Dotnet.Automation.Steps.IUnitTargeter
 D2Dotnet.Automation.Steps.IUnitTargeter.Hold(D2Dotnet.Automation.Steps.UnitRef unit) -> System.IDisposable!
-D2Dotnet.Automation.Steps.IUnitTargeter.Interact(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null) -> bool
 D2Dotnet.Automation.Steps.MouseButton
 D2Dotnet.Automation.Steps.MouseButton.Left = 0 -> D2Dotnet.Automation.Steps.MouseButton
 D2Dotnet.Automation.Steps.MouseButton.Right = 1 -> D2Dotnet.Automation.Steps.MouseButton
@@ -450,21 +449,15 @@ static D2Dotnet.Automation.Steps.BlockedCalls.operator ==(D2Dotnet.Automation.St
 ~override D2Dotnet.Automation.Steps.BlockedCalls.ToString() -> string
 D2Dotnet.Automation.Steps.ISkillCaster
 D2Dotnet.Automation.Steps.ISkillCaster.KeyFor(D2Dotnet.SkillId skill) -> int?
-D2Dotnet.Automation.Steps.ISkillCaster.PressOrCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, int key, System.Action! aim, string! why) -> bool
-D2Dotnet.Automation.Steps.ISkillCaster.SelectRight(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why) -> D2Dotnet.Automation.Steps.RightSkillSelection
 D2Dotnet.Automation.Steps.ISkillHotkeys
-D2Dotnet.Automation.Steps.ISkillHotkeys.EnsureBound(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! skills) -> int
 D2Dotnet.Automation.Steps.RightSkillSelection
 D2Dotnet.Automation.Steps.RightSkillSelection.NoKey = 1 -> D2Dotnet.Automation.Steps.RightSkillSelection
 D2Dotnet.Automation.Steps.RightSkillSelection.NotSelected = 2 -> D2Dotnet.Automation.Steps.RightSkillSelection
 D2Dotnet.Automation.Steps.RightSkillSelection.Selected = 0 -> D2Dotnet.Automation.Steps.RightSkillSelection
 D2Dotnet.Automation.Steps.SkillCaster
 D2Dotnet.Automation.Steps.SkillCaster.KeyFor(D2Dotnet.SkillId skill) -> int?
-D2Dotnet.Automation.Steps.SkillCaster.PressOrCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, int key, System.Action! aim, string! why) -> bool
-D2Dotnet.Automation.Steps.SkillCaster.SelectRight(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why) -> D2Dotnet.Automation.Steps.RightSkillSelection
 D2Dotnet.Automation.Steps.SkillCaster.SkillCaster(D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, System.Func<D2Dotnet.Game.MainPlayer!>! readPlayer, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Steps.SkillHotkeys
-D2Dotnet.Automation.Steps.SkillHotkeys.EnsureBound(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! skills) -> int
 D2Dotnet.Automation.Steps.SkillHotkeys.SkillHotkeys(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.IGameClock! clock, System.Action! closePanels, System.Action! keysChanged, System.Action<string!>! failed, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.SkillHotkeys!>? logger = null) -> void
 D2Dotnet.Automation.Steps.SkillSelectTiming
 D2Dotnet.Automation.Steps.SkillSelectTiming.Deconstruct(out System.TimeSpan Window, out System.TimeSpan PressAgainAbove, out System.TimeSpan PressAgainBelow, out bool FromPress) -> void
@@ -495,17 +488,11 @@ D2Dotnet.Automation.Steps.IClientArea.ClientArea() -> (int X, int Y, int Width, 
 D2Dotnet.Automation.Steps.Panels.GameUi
 D2Dotnet.Automation.Steps.Panels.GameUi.ClickLeftPanel((int X, int Y) point, bool right = false) -> void
 D2Dotnet.Automation.Steps.Panels.GameUi.ClickRightPanel((int X, int Y) point, bool right = false, bool shift = false) -> void
-D2Dotnet.Automation.Steps.Panels.GameUi.ClosePanels() -> void
 D2Dotnet.Automation.Steps.Panels.GameUi.GameUi(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.IClientArea! window, System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Persistence.IUiCalibrationStore! calibrations, System.Action<string!>! failed, D2Dotnet.Automation.Steps.Panels.HdLayout! layout, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Panels.GameUi!>? logger = null) -> void
 D2Dotnet.Automation.Steps.Panels.GameUi.Layout.get -> D2Dotnet.Automation.Steps.Panels.HdLayout!
-D2Dotnet.Automation.Steps.Panels.GameUi.SpendSkillPoint(D2Dotnet.SkillId skill) -> bool
-D2Dotnet.Automation.Steps.Panels.GameUi.SpendStatPoint(D2Dotnet.StatId stat) -> bool
 D2Dotnet.Automation.Steps.Panels.GoldDialog
 D2Dotnet.Automation.Steps.Panels.GoldDialog.Confirm() -> void
 D2Dotnet.Automation.Steps.Panels.GoldDialog.GoldDialog(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
-D2Dotnet.Automation.Steps.Panels.GoldDialog.OpenDeposit(string! why) -> void
-D2Dotnet.Automation.Steps.Panels.GoldDialog.OpenWithdraw(string! why) -> void
-D2Dotnet.Automation.Steps.Panels.GoldDialog.TypeAmount(int amount, string! why) -> void
 D2Dotnet.Automation.Steps.Panels.HdLayout
 D2Dotnet.Automation.Steps.Panels.HdLayout.ButtonInsides.get -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
 D2Dotnet.Automation.Steps.Panels.HdLayout.GoldButton.get -> (int X, int Y)
@@ -530,9 +517,7 @@ D2Dotnet.Automation.Steps.Panels.HdLayout.WithdrawButton.get -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.InventoryPanel
 D2Dotnet.Automation.Steps.Panels.InventoryPanel.CentreOf(D2Dotnet.Game.Item! item) -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.InventoryPanel.CentreOfCells((int X, int Y) cell, int width, int height) -> (int X, int Y)
-D2Dotnet.Automation.Steps.Panels.InventoryPanel.Close() -> void
 D2Dotnet.Automation.Steps.Panels.InventoryPanel.InventoryPanel(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
-D2Dotnet.Automation.Steps.Panels.InventoryPanel.Open() -> void
 D2Dotnet.Automation.Steps.Panels.PanelGrid
 D2Dotnet.Automation.Steps.Panels.PanelGrid.Cell.get -> int
 D2Dotnet.Automation.Steps.Panels.PanelGrid.Cell.init -> void
@@ -571,8 +556,6 @@ D2Dotnet.Automation.Steps.Panels.StashPanel
 D2Dotnet.Automation.Steps.Panels.StashPanel.CentreOf(D2Dotnet.Game.Item! item) -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.StashPanel.CentreOfCells((int X, int Y) cell, int width, int height) -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.StashPanel.FreePlace(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! stashed, int width, int height) -> (int X, int Y)?
-D2Dotnet.Automation.Steps.Panels.StashPanel.ShowPersonalTabOnceOpen() -> void
-D2Dotnet.Automation.Steps.Panels.StashPanel.ShowTab(int tab) -> void
 D2Dotnet.Automation.Steps.Panels.StashPanel.SlotCentre(D2Dotnet.Game.Item! item) -> (int X, int Y)?
 D2Dotnet.Automation.Steps.Panels.StashPanel.Stash.get -> D2Dotnet.Automation.Steps.Panels.StashLayout!
 D2Dotnet.Automation.Steps.Panels.StashPanel.StashPanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.StashLayout! stash, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
@@ -606,16 +589,10 @@ D2Dotnet.Automation.Migration.ILegacyNpcDialog.Aim(D2Dotnet.Point player, D2Dotn
 D2Dotnet.Automation.Migration.ILegacyNpcDialog.CloseDialog() -> void
 D2Dotnet.Automation.Migration.ILegacyNpcDialog.OpenDialog(D2Dotnet.MonsterId npc) -> bool
 D2Dotnet.Automation.Steps.Panels.CubePanel
-D2Dotnet.Automation.Steps.Panels.CubePanel.ClickCells((int X, int Y) cell, int width, int height, string! why) -> void
 D2Dotnet.Automation.Steps.Panels.CubePanel.CubePanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
 D2Dotnet.Automation.Steps.Panels.CubePanel.EmptyGrid() -> D2Dotnet.Game.ItemGrid!
 D2Dotnet.Automation.Steps.Panels.CubePanel.Grid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
 D2Dotnet.Automation.Steps.Panels.CubePanel.IsOpen() -> bool
-D2Dotnet.Automation.Steps.Panels.CubePanel.Open(D2Dotnet.Game.Item! cube, string! why) -> bool
-D2Dotnet.Automation.Steps.Panels.CubePanel.OpenAndSettle(D2Dotnet.Game.Item! cube, string! why) -> void
-D2Dotnet.Automation.Steps.Panels.CubePanel.PickUpFromInventory(D2Dotnet.Game.Item! item, string! why) -> void
-D2Dotnet.Automation.Steps.Panels.CubePanel.PutInInventory((int X, int Y) place, int width, int height, string! why) -> void
-D2Dotnet.Automation.Steps.Panels.CubePanel.Transmute(string! why) -> void
 D2Dotnet.Automation.Steps.Panels.HdLayout.CubeGrid.get -> D2Dotnet.Automation.Steps.Panels.PanelGrid
 D2Dotnet.Automation.Steps.Panels.HdLayout.CubeTransmute.get -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.HdLayout.ImbueAccept.get -> (int X, int Y)
@@ -627,31 +604,18 @@ D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointRowInset.get -> int
 D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointRowStep.get -> int
 D2Dotnet.Automation.Steps.Panels.HdLayout.WaypointTabs.get -> D2Dotnet.Automation.Steps.Panels.PanelTabs
 D2Dotnet.Automation.Steps.Panels.ImbuePanel
-D2Dotnet.Automation.Steps.Panels.ImbuePanel.Accept(string! why) -> void
-D2Dotnet.Automation.Steps.Panels.ImbuePanel.Drop(string! why) -> void
 D2Dotnet.Automation.Steps.Panels.ImbuePanel.ImbuePanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
 D2Dotnet.Automation.Steps.Panels.ImbuePanel.IsOpen() -> bool
-D2Dotnet.Automation.Steps.Panels.ImbuePanel.PickUp(D2Dotnet.Game.Item! item, string! why) -> void
 D2Dotnet.Automation.Steps.Panels.NpcDialog
-D2Dotnet.Automation.Steps.Panels.NpcDialog.ChooseOption(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option = 1) -> bool
-D2Dotnet.Automation.Steps.Panels.NpcDialog.ChooseOptionByKeys(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option) -> bool
 D2Dotnet.Automation.Steps.Panels.NpcDialog.Close() -> void
 D2Dotnet.Automation.Steps.Panels.NpcDialog.NpcDialog(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Persistence.ILearnedClickStore! heights, D2Dotnet.Automation.Migration.ILegacyNpcDialog! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Panels.NpcDialog!>? logger = null) -> void
 D2Dotnet.Automation.Steps.Panels.NpcDialog.Open(D2Dotnet.MonsterId npc) -> bool
 D2Dotnet.Automation.Steps.Panels.VendorPanel
-D2Dotnet.Automation.Steps.Panels.VendorPanel.AllGoods() -> System.Collections.Generic.List<D2Dotnet.Game.Item!>!
-D2Dotnet.Automation.Steps.Panels.VendorPanel.Buy(D2Dotnet.ItemId item, int count, int keepGold) -> int
-D2Dotnet.Automation.Steps.Panels.VendorPanel.BuyThis(D2Dotnet.Game.Item! goods) -> bool
 D2Dotnet.Automation.Steps.Panels.VendorPanel.IsOpen() -> bool
-D2Dotnet.Automation.Steps.Panels.VendorPanel.OpenPotionShop(D2Dotnet.MonsterId vendor, System.Func<bool>! mercenaryDead) -> bool
-D2Dotnet.Automation.Steps.Panels.VendorPanel.OpenTrade(D2Dotnet.MonsterId npc, System.Func<bool>! mercenaryDead) -> bool
 D2Dotnet.Automation.Steps.Panels.VendorPanel.Purse() -> int
-D2Dotnet.Automation.Steps.Panels.VendorPanel.ShowTab(int tab, string! why, System.TimeSpan settle) -> void
 D2Dotnet.Automation.Steps.Panels.VendorPanel.Ui.get -> D2Dotnet.Automation.Steps.Panels.GameUi!
 D2Dotnet.Automation.Steps.Panels.VendorPanel.VendorPanel(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.Panels.NpcDialog! dialog, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Panels.VendorPanel!>? logger = null) -> void
 D2Dotnet.Automation.Steps.Panels.WaypointPanel
-D2Dotnet.Automation.Steps.Panels.WaypointPanel.Choose(D2Dotnet.AreaId destination) -> bool
-D2Dotnet.Automation.Steps.Panels.WaypointPanel.CloseIfOpen() -> void
 D2Dotnet.Automation.Steps.Panels.WaypointPanel.RowPoint(int row) -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.WaypointPanel.TabCentre(int tab) -> (int X, int Y)
 D2Dotnet.Automation.Steps.Panels.WaypointPanel.WaypointPanel(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.HdLayout! layout) -> void
@@ -1527,8 +1491,6 @@ D2Dotnet.Automation.Navigation.WaypointTraveler.UseWaypoint(D2Dotnet.AreaId dest
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointTowards(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Navigation.WaypointChoice?
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointTraveler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.IWaypointMenu! menu, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.IWaypointRegistry! registry, D2Dotnet.Automation.Navigation.NavigationMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.WaypointTraveler!>? logger = null) -> void
 D2Dotnet.Automation.Steps.Panels.IWaypointMenu
-D2Dotnet.Automation.Steps.Panels.IWaypointMenu.Choose(D2Dotnet.AreaId destination) -> bool
-D2Dotnet.Automation.Steps.Panels.IWaypointMenu.CloseIfOpen() -> void
 D2Dotnet.Automation.Town.ITownPortalTrips
 D2Dotnet.Automation.Town.ITownPortalTrips.ForgetPortal() -> void
 D2Dotnet.Automation.Town.ITownPortalTrips.ScrollsCarried() -> int
@@ -3852,3 +3814,47 @@ static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.
 static D2Dotnet.Automation.Quests.QuestCatalog.InScope(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Quests.QuestScope scope) -> bool
 static D2Dotnet.Automation.Quests.QuestCatalog.IsRequired(D2Dotnet.QuestId quest) -> bool
 D2Dotnet.Automation.GameAgent.RunGoalAsync(D2Dotnet.Automation.Goals.IGoal! goal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.ISkillCaster.PressOrCastAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, int key, System.Action! aim, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.ISkillCaster.SelectRightAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.RightSkillSelection>!
+D2Dotnet.Automation.Steps.ISkillHotkeys.EnsureBoundAsync(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! skills, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Steps.IUnitTargeter.InteractAsync(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.CubePanel.ClickCellsAsync((int X, int Y) cell, int width, int height, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.CubePanel.OpenAndSettleAsync(D2Dotnet.Game.Item! cube, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.CubePanel.OpenAsync(D2Dotnet.Game.Item! cube, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.CubePanel.PickUpFromInventoryAsync(D2Dotnet.Game.Item! item, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.CubePanel.PutInInventoryAsync((int X, int Y) place, int width, int height, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.CubePanel.TransmuteAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.GameUi.ClosePanelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.GameUi.SpendSkillPointAsync(D2Dotnet.SkillId skill, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.GameUi.SpendStatPointAsync(D2Dotnet.StatId stat, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.GoldDialog.OpenDepositAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.GoldDialog.OpenWithdrawAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.GoldDialog.TypeAmountAsync(int amount, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.IWaypointMenu.ChooseAsync(D2Dotnet.AreaId destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.IWaypointMenu.CloseIfOpenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.AcceptAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.DropAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.ImbuePanel.PickUpAsync(D2Dotnet.Game.Item! item, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.CloseAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.InventoryPanel.OpenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.NpcDialog.ChooseOptionAsync(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.NpcDialog.ChooseOptionByKeysAsync(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.StashPanel.ShowPersonalTabOnceOpenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.StashPanel.ShowTabAsync(int tab, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.AllGoodsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.List<D2Dotnet.Game.Item!>!>!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.BuyAsync(D2Dotnet.ItemId item, int count, int keepGold, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.BuyThisAsync(D2Dotnet.Game.Item! goods, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.OpenPotionShopAsync(D2Dotnet.MonsterId vendor, System.Func<bool>! mercenaryDead, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.OpenTradeAsync(D2Dotnet.MonsterId npc, System.Func<bool>! mercenaryDead, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.ShowTabAsync(int tab, string! why, System.TimeSpan settle, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.ChooseAsync(D2Dotnet.AreaId destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.WaypointPanel.CloseIfOpenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.SkillCaster.PressOrCastAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, int key, System.Action! aim, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.SkillCaster.SelectRightAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.RightSkillSelection>!
+D2Dotnet.Automation.Steps.SkillHotkeys.EnsureBoundAsync(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! skills, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.World.DetachedStart
+D2Dotnet.Automation.World.SyncBridge
+static D2Dotnet.Automation.World.DetachedStart.Run(System.Action! start) -> void
+static D2Dotnet.Automation.World.DetachedStart.Run<T>(System.Func<T>! start) -> T
+static D2Dotnet.Automation.World.SyncBridge.Run(System.Func<System.Threading.Tasks.Task!>! work) -> void
+static D2Dotnet.Automation.World.SyncBridge.Run<T>(System.Func<System.Threading.Tasks.Task<T>!>! work) -> T

@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Steps;
 // Stage 18 of docs/architecture.md: what the SampleBot's ClickTargets did, behind one role. With the hook in the game a
 // unit is clicked through its memory (D2Dotnet.Automation.Windows.MemoryUnitTargeter, was ClickTargets.Interact);
 // without one it is searched for on the screen (ScreenSearchTargeter, was ClickTargets.Click's search), and only then.
-// Synchronous, like every step round it until the steps turn asynchronous (section 5.2 shows the later InteractAsync).
+// Asynchronous from stage 60 (InteractAsync, as section 5.2 has it): the click's waits are awaited on the clock.
 
 /// <summary>Which mouse button a click on a unit is.</summary>
 public enum MouseButton
@@ -41,7 +41,9 @@ public interface IUnitTargeter
     /// <param name="unit">The unit.</param>
     /// <param name="button">The button.</param>
     /// <param name="aim">Where the click aims, in original pixels from the unit's spot (else the targeter's own).</param>
-    bool Interact(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null);
+    /// <param name="cancellationToken">Ends the click's waits early.</param>
+    Task<bool> InteractAsync(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Holds the hover on a unit for a burst of casts; dispose to release. Without the hook, nothing is held.</summary>
     IDisposable Hold(UnitRef unit);

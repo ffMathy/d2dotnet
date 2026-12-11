@@ -1840,7 +1840,7 @@ if (Environment.GetEnvironmentVariable("D2_SOCKETS") == "1")
 if (Environment.GetEnvironmentVariable("D2_BIND") == "1")
 {
     // (Stage 20 of docs/architecture.md: the one bind list, so Teleport too, as the bot binds it.)
-    bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot));
+    SyncBridge.Run(() => bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot)));
 }
 
 if (Environment.GetEnvironmentVariable("D2_KEYS") == "1" || Environment.GetEnvironmentVariable("D2_BIND") == "1")

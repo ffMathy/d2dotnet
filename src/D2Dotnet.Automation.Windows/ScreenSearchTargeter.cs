@@ -54,13 +54,18 @@ public sealed partial class ScreenSearchTargeter : IUnitTargeter
     /// search) when the known one is not on it. False when the unit could not be found under the cursor at all.
     /// <paramref name="aim"/>, when given, takes the place of the unit's data point.
     /// </remarks>
-    public bool Interact(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null) =>
-        Search(aim is null ? unit : unit with { ClickPoint = aim }, onScreen: false, button);
+    /// <para>The search waits on nothing (its peeks are the input's): its task is complete when it returns (stage 60).</para>
+    public Task<bool> InteractAsync(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(Search(aim is null ? unit : unit with { ClickPoint = aim }, onScreen: false, button));
+    }
 
     /// <summary>Nothing is held: without the hook the game picks the hovered unit from the cursor alone.</summary>
     public IDisposable Hold(UnitRef unit) => NothingHeld.Instance;
 
-    /// <summary>The search of <see cref="Interact"/>, wider when <paramref name="onScreen"/>.</summary>
+    /// <summary>The search of <see cref="InteractAsync"/>, wider when <paramref name="onScreen"/>.</summary>
     /// <param name="unit">The unit.</param>
     /// <param name="onScreen">
     /// Found on the screen even with the hooks (the hovered unit written over took no effect on the Worldstone Keep's

@@ -205,10 +205,10 @@ public sealed partial class TownPortalService : ITownPortalTrips
             {
                 // No key for the tome (or a loose scroll only, or the key's cast lost): a right click on it in the inventory.
                 book = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) ?? book;
-                _inventory.Open();
+                SyncBridge.Run(() => _inventory.OpenAsync());
                 _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
                 _clock.Sleep(TimeSpan.FromMilliseconds(300), "TownPortalHome");
-                _inventory.Close();
+                SyncBridge.Run(() => _inventory.CloseAsync());
                 _legacy.ClosePanels();
             }
 
@@ -348,10 +348,10 @@ public sealed partial class TownPortalService : ITownPortalTrips
             return false;
         if (!CastTownPortal(book))
         {
-            _inventory.Open();
+            SyncBridge.Run(() => _inventory.OpenAsync());
             _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
             _clock.Sleep(TimeSpan.FromMilliseconds(300), "OpenPortalHere");
-            _inventory.Close();
+            SyncBridge.Run(() => _inventory.CloseAsync());
             _legacy.ClosePanels();
         }
 
@@ -447,7 +447,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
             }
 
             // (Stage 20 of docs/architecture.md: the key, or the aim at her and the click, is the library's SkillCaster.)
-            _caster.PressOrCast(me, SkillId.TomeOfTownPortal, key, () => _legacy.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal");
+            SyncBridge.Run(() => _caster.PressOrCastAsync(me, SkillId.TomeOfTownPortal, key, () => _legacy.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal"));
         }
 
         Log(_logger, $"Town portal: none opened from the skill key in 4 s (cast {cast}).");

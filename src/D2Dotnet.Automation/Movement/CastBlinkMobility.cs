@@ -142,7 +142,7 @@ public abstract partial class CastBlinkMobility : IMobility
 
         // (Stage 20 of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.Travel: up to
         // 500 ms, the key again once in a while, as one lost to a stun or a frame changed nothing.)
-        if (_caster.SelectRight(player, Skill, SkillSelectTiming.Travel, "TeleportTo") is not RightSkillSelection.Selected)
+        if (SyncBridge.Run(() => _caster.SelectRightAsync(player, Skill, SkillSelectTiming.Travel, "TeleportTo")) is not RightSkillSelection.Selected)
         {
             Log(_logger, $"No {Name}: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
             _legacy.SkillKeyFailed(Skill);

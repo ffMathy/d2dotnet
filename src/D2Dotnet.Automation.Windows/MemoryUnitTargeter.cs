@@ -7,7 +7,8 @@ namespace D2Dotnet.Automation.Windows;
 // Moved from the SampleBot's ClickTargets.Interact at stage 18 of docs/architecture.md: the bot's
 // input, reader, window, player and clock given to it; the hover held for casts (Bot.Hover) made here too, so one
 // HoveredUnitOverride serves both. Otherwise unchanged. At stage 19 it writes through the hook's IProcessMemoryWriter
-// (the same write) rather than the hook, which it no longer sees.
+// (the same write) rather than the hook, which it no longer sees. At stage 60 Interact became InteractAsync: its two waits
+// awaited on the clock, the writer awaited at the end rather than waited for.
 
 /// <summary>
 /// Clicks a unit through the game's memory: its type and id written into the hovered-unit record (a flag, the type at
@@ -56,7 +57,8 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
 
     /// <inheritdoc/>
     /// <remarks>Always true: the click goes whatever is under the cursor. The aim defaults to 20 original pixels up the unit.</remarks>
-    public bool Interact(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null)
+    public async Task<bool> InteractAsync(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null,
+        CancellationToken cancellationToken = default)
     {
         var record = new byte[12];
         BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
@@ -67,25 +69,26 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         // and again go on a thread of their own for the same reason.
         _memory.Write(_hoverAddress, record);
         using var stop = new CancellationTokenSource();
-        var writer = Task.Factory.StartNew(() =>
+        // (Off the flow, stage 60: the writer never takes the bot's safe point.)
+        var writer = DetachedStart.Run(() => Task.Factory.StartNew(() =>
         {
             while (!stop.IsCancellationRequested)
                 _memory.Write(_hoverAddress, record);
-        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default));
         try
         {
-            _clock.Sleep(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact", cancellationToken).ConfigureAwait(false);
             _input.AimAt(_window.ToScreen(_playerPosition(), unit.Position, aim ?? (0, -20)));
             if (button == MouseButton.Right)
                 _input.RightClick();
             else
                 _input.LeftClick();
-            _clock.Sleep(TimeSpan.FromMilliseconds(200), "ClickTargets.Interact");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "ClickTargets.Interact", cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            stop.Cancel();
-            writer.Wait();
+            await stop.CancelAsync().ConfigureAwait(false);
+            await writer.ConfigureAwait(false);
         }
 
         return true;

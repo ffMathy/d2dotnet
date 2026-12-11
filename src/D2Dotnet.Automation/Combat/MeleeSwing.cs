@@ -92,7 +92,7 @@ public sealed class MeleeSwing
     {
         if (player.RightSkill != skill && _caster.KeyFor(skill) is null)
             return false;
-        var selected = _caster.SelectRight(player, skill, SkillSelectTiming.InFight, "MeleeSwing.Select");
+        var selected = SyncBridge.Run(() => _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "MeleeSwing.Select"));
         if (selected is RightSkillSelection.NotSelected)
             _legacy.SkillKeyFailed(skill);
         return selected is RightSkillSelection.Selected;

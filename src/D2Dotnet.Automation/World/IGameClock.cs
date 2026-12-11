@@ -44,8 +44,10 @@ public interface IGameClock
     /// disposed (the heartbeat it replaced, if any, is then given back): with <see cref="ClockOptions.BeatOnWait"/> each
     /// wait beats it after waiting, and every <see cref="ClockOptions.BeatEvery"/> within a longer wait, at most once a
     /// <see cref="ClockOptions.BeatEvery"/> (its own last beat counts) and never inside a beat. The beat's exception (an
-    /// <see cref="AutomationInterruptedException"/>) ends the wait there. Waits on other threads (a hover writer, a
-    /// probe) never beat it.
+    /// <see cref="AutomationInterruptedException"/>) ends the wait there. From stage 60 the calling flow takes it too (an
+    /// <see cref="AsyncLocal{T}"/>): a wait made after an <c>await</c> that resumed on a pool thread still beats it.
+    /// Waits on other threads (a hover writer, a probe, a timer or pool work started with the flow suppressed:
+    /// <see cref="DetachedStart"/>) never beat it.
     /// </summary>
     IDisposable BeatOn(IHeartbeat heartbeat);
 }

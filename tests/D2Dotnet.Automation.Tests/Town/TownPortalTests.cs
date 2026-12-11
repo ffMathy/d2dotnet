@@ -356,9 +356,11 @@ public sealed class TownPortalTests
     {
         public int? KeyFor(SkillId skill) => null;
 
-        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.NoKey;
+        public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(RightSkillSelection.NoKey);
 
-        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+        public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
+            CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     private sealed class Area : IClientArea

@@ -21,7 +21,13 @@ namespace D2Dotnet.Automation.World;
 /// Each wait moves the game state's <see cref="GameStateGeneration"/> on as it ends (stage 16). With
 /// <see cref="ClockOptions.BeatOnWait"/> (stage 23) each wait on a thread given a heartbeat (<see cref="BeatOn"/>) is a
 /// safe point: the heartbeat is beaten after the wait, and every <see cref="ClockOptions.BeatEvery"/> within a longer
-/// one, never more often than that, never inside a beat; a guard's exception ends the wait there.
+/// one, never more often than that, never inside a beat; a guard's exception ends the wait there. From stage 60 the safe
+/// point is the flow's as well as the thread's: <see cref="BeatOn"/> also sets it on the calling flow (an
+/// <see cref="AsyncLocal{T}"/>), so an awaited wait that goes on after an <c>await</c> resumed on a pool thread still
+/// beats the heartbeat of the thread that began the flow, and is shown as that thread's wait (<see cref="WaitOn"/>). A
+/// thread started from the flow with the flow not suppressed carries it too: only a pool thread (where an await resumes)
+/// takes it; a dedicated thread of its own (a probe, the hover writer) never does, and the bot starts its timers and
+/// pool work with the flow suppressed (<see cref="DetachedStart"/>).
 /// </summary>
 public sealed partial class GameClock : IGameClock
 {
@@ -29,6 +35,10 @@ public sealed partial class GameClock : IGameClock
     private readonly GameStateGeneration? _generation;
     private readonly ConcurrentDictionary<int, ClockWait> _waits = new();
     private readonly ConcurrentDictionary<int, SafePoint> _safePoints = new();
+
+    // The safe point of the flow (stage 60): set by BeatOn with the thread's, so the flow takes it on to the pool thread
+    // an await resumes it on.
+    private readonly AsyncLocal<SafePoint?> _flowPoint = new();
 
     // True on a thread while the clock beats a heartbeat there: a wait inside the beat (a guard's screenshot) is no
     // safe point of its own.
@@ -96,7 +106,7 @@ public sealed partial class GameClock : IGameClock
     public async ValueTask DelayAsync(TimeSpan duration, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(why);
-        // (The safe point is the calling thread's: the flow that waits, whichever thread it goes on after.)
+        // (The safe point is the flow's, taken as the wait begins: it beats it whichever thread it goes on after; stage 60.)
         var point = SafePointHere();
         var start = Time.GetTimestamp();
         var wait = Begin(why, duration);
@@ -186,8 +196,10 @@ public sealed partial class GameClock : IGameClock
     {
         ArgumentNullException.ThrowIfNull(heartbeat);
         var thread = Environment.CurrentManagedThreadId;
-        var point = new SafePoint(heartbeat, _safePoints.TryGetValue(thread, out var outer) ? outer : null);
+        var point = new SafePoint(heartbeat, _safePoints.TryGetValue(thread, out var outer) ? outer : null, thread, _flowPoint.Value);
         _safePoints[thread] = point;
+        // (Stage 60: the flow's too, so an await that resumes on a pool thread keeps it.)
+        _flowPoint.Value = point;
         return new SafePointScope(this, thread, point);
     }
 
@@ -198,9 +210,26 @@ public sealed partial class GameClock : IGameClock
     // The safe point of a wait begun on this thread: none with the beat at waits off, without a heartbeat for the
     // thread, or inside a beat (a guard that waits).
     private SafePoint? SafePointHere() =>
-        Options.BeatOnWait && !InBeat && _safePoints.TryGetValue(Environment.CurrentManagedThreadId, out var point)
+        Options.BeatOnWait && !InBeat && PointOfThisFlow() is { } point
             ? point
             : null;
+
+    // The safe point of the code running here: the flow's (stage 60) on the thread that began it or on a pool thread an
+    // await resumed it on, never on a dedicated thread of its own that inherited the flow (a probe, the hover writer);
+    // else the thread's own.
+    private SafePoint? PointOfThisFlow()
+    {
+        var thread = Thread.CurrentThread;
+        if (_flowPoint.Value is { Ended: false } flow && (flow.Thread == thread.ManagedThreadId || thread.IsThreadPoolThread))
+            return flow;
+        return _safePoints.TryGetValue(thread.ManagedThreadId, out var point) ? point : null;
+    }
+
+    // The thread a wait beginning here is shown on (WaitOn): the flow's (stage 60: an awaited wait on a pool thread is
+    // the wait the bot's thread stands in), but a wait inside a beat is its own thread's (it must not hide the wait it
+    // is inside).
+    private int WaitThread() =>
+        !InBeat && PointOfThisFlow() is { } point ? point.Thread : Environment.CurrentManagedThreadId;
 
     private static bool InBeat => t_inSafePoint || Heartbeat.BeatingOnThisThread;
 
@@ -287,14 +316,26 @@ public sealed partial class GameClock : IGameClock
     }
 
     // A thread's heartbeat for its waits, the one it replaced (given back when the scope ends), and when a wait last
-    // tried to beat it.
-    private sealed class SafePoint(IHeartbeat heartbeat, SafePoint? outer)
+    // tried to beat it; the thread it was given on and the flow's safe point it replaced (stage 60).
+    private sealed class SafePoint(IHeartbeat heartbeat, SafePoint? outer, int thread, SafePoint? flowOuter)
     {
         private long _lastTryTicks = DateTimeOffset.MinValue.UtcTicks;
+        private int _ended;
 
         public IHeartbeat Heartbeat { get; } = heartbeat;
 
         public SafePoint? Outer { get; } = outer;
+
+        public int Thread { get; } = thread;
+
+        public SafePoint? FlowOuter { get; } = flowOuter;
+
+        // True once its scope ended: a flow that kept it (a task begun inside the scope, running on) no longer beats it.
+        public bool Ended
+        {
+            get => Volatile.Read(ref _ended) != 0;
+            set => Volatile.Write(ref _ended, value ? 1 : 0);
+        }
 
         public DateTimeOffset LastTry
         {
@@ -311,6 +352,9 @@ public sealed partial class GameClock : IGameClock
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 return;
+            point.Ended = true;
+            if (ReferenceEquals(clock._flowPoint.Value, point))
+                clock._flowPoint.Value = point.FlowOuter;
             if (point.Outer is { } outer)
                 clock._safePoints.TryUpdate(thread, outer, point);
             else
@@ -376,7 +420,7 @@ public sealed partial class GameClock : IGameClock
         return wait;
     }
 
-    private void Show(ClockWait wait) => _waits[Environment.CurrentManagedThreadId] = wait;
+    private void Show(ClockWait wait) => _waits[WaitThread()] = wait;
 
     // Removes this wait only (an async wait may end on another thread, which may be in a wait of its own by then), and
     // moves the game state's generation on: what was read before the wait is stale.

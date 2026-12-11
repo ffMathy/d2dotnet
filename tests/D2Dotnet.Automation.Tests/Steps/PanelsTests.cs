@@ -92,10 +92,10 @@ public sealed partial class PanelsTests
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 2160 * 16 / 9, 2160), new NoCalibration());
         var gold = new GoldDialog(ui, input, clock, HdLayout.Default);
-        gold.OpenDeposit("TownChores.StashGold");
-        gold.TypeAmount(12345, "TownChores.StashGold");
+        SyncBridge.Run(() => gold.OpenDepositAsync("TownChores.StashGold"));
+        SyncBridge.Run(() => gold.TypeAmountAsync(12345, "TownChores.StashGold"));
         gold.Confirm();
-        gold.OpenWithdraw("TownChores.WithdrawGold");
+        SyncBridge.Run(() => gold.OpenWithdrawAsync("TownChores.WithdrawGold"));
         gold.Confirm();
 
         // At the reference size, a click lands on the layout's own pixels.
@@ -118,8 +118,8 @@ public sealed partial class PanelsTests
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var stash = new StashPanel(ui, clock, StashLayout.Empty, HdLayout.Default);
-        stash.ShowTab(StashPanel.GemsTab);
-        stash.ShowPersonalTabOnceOpen();
+        SyncBridge.Run(() => stash.ShowTabAsync(StashPanel.GemsTab));
+        SyncBridge.Run(() => stash.ShowPersonalTabOnceOpenAsync());
         var y = (int)Math.Round(2160 * 0.397) - 651 + 146 + 36;
         Assert.Equal(new[] { ("LeftClick", (236 + 82 + 97 + 2 * 195, y)), ("LeftClick", (236 + 82 + 97, y)) }, input.Clicks);
         Assert.Equal(new[] { ("StashPanel.ShowTab", 400), ("StashPanel.Open", 400), ("StashPanel.Open", 300) }, clock.Waits);

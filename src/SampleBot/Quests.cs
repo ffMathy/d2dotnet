@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 /// <summary>One quest the bot can do.</summary>
 internal interface IQuest
@@ -442,7 +443,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         }
         bot.HealInTown();
         CharacterBuild.SpendPoints(bot, ui);
-        bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot));
+        SyncBridge.Run(() => bot.Hotkeys.EnsureBoundAsync(ClassCombat.SkillsToBind(bot)));
         CollectRewards();
         ReadBooks();
         if (bot.Player().Area == bot.Town && !choresDone)

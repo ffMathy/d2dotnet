@@ -8,6 +8,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // geometry (the grid is HdLayout's), Open, Close and FreePlace, with the bot's reader, input, key bindings and clock
 // given to it; the deadlines read the clock's time. Drinking a potion from it is Survival.PotionDrinker's (stage 25);
 // refilling the belt stays in the SampleBot (it moves with the belt layout of the shops).
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
 
 /// <summary>The inventory panel: where its cells are, opening it and closing it.</summary>
 public sealed class InventoryPanel
@@ -46,24 +48,24 @@ public sealed class InventoryPanel
         ItemGrid.Inventory(items).FreePlace(width, height, GridScan.ByRow);
 
     /// <summary>Opens the inventory with its key (nothing when it is open), and waits for it.</summary>
-    public void Open()
+    public async Task OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_reader.ReadMenus().Inventory)
             return;
         _input.Press(_keys().Inventory);
         var deadline = Now().AddSeconds(2);
         while (!_reader.ReadMenus().Inventory && Now() < deadline)
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), "InventoryPanel.Open");
-        _clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Open");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "InventoryPanel.Open", cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "InventoryPanel.Open", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Closes the inventory with its key (nothing when it is closed).</summary>
-    public void Close()
+    public async Task CloseAsync(CancellationToken cancellationToken = default)
     {
         if (!_reader.ReadMenus().Inventory)
             return;
         _input.Press(_keys().Inventory);
-        _clock.Sleep(TimeSpan.FromMilliseconds(200), "InventoryPanel.Close");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "InventoryPanel.Close", cancellationToken).ConfigureAwait(false);
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();

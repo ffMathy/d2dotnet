@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 /// <summary>
 /// Where a unit is clicked. Stage 18 of docs/architecture.md moved the two ways into the library: through the game's
@@ -52,6 +53,6 @@ internal sealed class ClickTargets(Bot bot)
     {
         var memory = bot.Targeter as MemoryUnitTargeter ?? throw new InvalidOperationException("No hooks in the game.");
         (bot.Input as RecordedGameInput)?.Targeted(type, id);
-        memory.Interact(new UnitRef(type, id, position), right ? MouseButton.Right : MouseButton.Left, aim);
+        SyncBridge.Run(() => memory.InteractAsync(new UnitRef(type, id, position), right ? MouseButton.Right : MouseButton.Left, aim));
     }
 }
