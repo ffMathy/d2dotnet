@@ -3059,6 +3059,51 @@ flowchart TB
     and `GenericProfile`. Then one `behaviour:` commit turns on Frozen Armor for the Sorceress.
     *Working:* the Sorceress has no buff until that commit. *Verify:* the contract tests; a live Sorceress run with
     Frozen Armor kept up (screenshots of the state icon).
+    Done: `IPositioning` (Combat) with one role per combat kind: `RangedPositioning` answers it from `WayToClearShot`,
+    `MeleePositioning` (within `CombatStyle.AttackRange`, new beside the record's positional members with a default of 3,
+    the ground between walkable, the spot by the walk round a wall) and `HammerPositioning` (the target 1 to 3.5 away
+    with a clear line, every subtile within 2 of her walkable; a corridor spot only when no open one). `MeleeSwing` swings
+    a melee build's round (0.9 s, a click every 120 ms) with the target held as the hovered unit and the click not
+    standing still so the game walks her into reach; `SkillTableAttack` uses it for a `Melee` profile, the staff stays a
+    caster's click. `TrapPlacement` (the spot 3 from the target on the line to her, five traps at most, the table's first
+    trap skill) with the `LayTraps` tactic (1650, Trapper only: lays the missing ones, then waits by them, their work
+    counted as attacks); the Assassin's trap units join `Monster.IsPet`, so they are never targets. `MoveIntoReach` (1250)
+    walks a melee or stationary build to its positioning's spot; `ForCombatKinds` wraps `AvoidRetaliation`,
+    `LineOfSight`, `Kite` and `ClearLine` (section 5.3's `AppliesTo`): off for a melee or stationary build.
+    `CasterMeleeGiveUp` passes unless `Style.MeleeIsFallback`. `SkillCast` casts once at herself, a unit (held as the
+    hovered unit) or a spot through the skill's key. `IBuffStrategy`/`ProfileBuffs` (`BuffMoment` Arrival, BeforeBoss,
+    Lapsed: each `BuffSpec` whose state is missing, from its level, out of town, with its mana and key; a cast whose state
+    does not show in 600 ms waits 10 s) and `ISummonStrategy`/`ProfileSummons` (each `SummonSpec` while fewer of its
+    `Units` stand within 40, no enemy within 15 but before a boss); the `BuffInterjection` (Navigation, priority 150: after
+    the fight on the way, before the pick-up) asks both at each step of a walk, `BossFighter` before a boss.
+    `IImmunityPolicy`/`ProfileImmunityPolicy` read the profile's new `ImmunityFallback` (a secondary skill, a curse once a
+    fight, the mercenary, else skip); `ImmuneTarget` acts on its plan (a cast through `SkillCast`, "left to the
+    mercenary", or the old "immune to every attack"). The bind list is the profile's `SkillsToBind()` (attacks, buffs,
+    summons) through `SkillTableAttack.SkillsToBind(profile, mobility)`. `Profiles.GenericProfile` is section 6.1's (melee
+    at 3, Vitality after the gear's Strength, walking only, Act 2 Might, belt 3/1). The SampleBot wires all of it; the
+    golden fight chain mirrors it (`FightTacticsSplit.txt` unchanged). Then `behaviour:` turns on Frozen Armor for the
+    Fire Sorceress (`Buffs = [FrozenArmor]`), bound after her attacks.
+    Departures, and why: `IPositioning`, `IBuffStrategy` and `ISummonStrategy` are synchronous and take her as read
+    (stage 28's and 36's departures), with `Wants` beside `KeepUp`/`Maintain` for the interjection's question at each step;
+    the cast at herself is the `SkillCast` class, not a member of `ISkillCaster`, as the aim and hover are still the bot's
+    (`ILegacyAttack`). `GenericProfile` is given only to a class value the library has no name for: the eight classes
+    keep `Profiles.Generic` (today's answers) until their own profile comes, as giving them a melee profile would change
+    how they play without a live proof. The immunity's curse is tried once a fight without reading its strength on an
+    immune monster, and a required boss immune to everything stays the boss fight's new game (a tick does not know which
+    monsters are required). `TrapPlacement` is a static role with the `LayTraps` tactic, not an `IAttackTactics` hook (one
+    hook per attack, the Sorceress's Meteor's). The trap units of Wake of Fire and the sentries come from monstats.txt's
+    names as the library has them (`WakeOfDestruction`, `ChargedBoltSentry`, `LightningSentry`, `InfernoSentry`,
+    `DeathSentry`), unproven live. Tests: `NewRolesTests` (the generic profile and the provider's fallback; reach, a wall,
+    the way round; the spiral, the open, a corridor; the traps' spot, count and skill; buffs and summons due and not; the
+    immunity's order and every built-in profile skipping; the gate; a cast by its key, none without, a key that failed;
+    the bind list with buffs; the skill's words), `SorceressProfileTests` and `SkillCastingTests` (Frozen Armor bound after
+    her attacks). Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` Sorceress run through Act 1 (a new game, the Blood Moor, the Den of Evil, Blood
+    Raven): Frozen Armor bound on a key after a new game, "Frozen Armor put on (on arrival)" on entering an area and "(it
+    had worn off)" later, "putting on Frozen Armor" on the panel, the state icon by her life globe in the screenshots,
+    "(before the boss)" before Blood Raven; no "did not show on her" lines; fights as before (no new "left to the
+    mercenary", no `LayTraps` or `MoveIntoReach` lines, the same tactics in the log), and no new Idle or Slow lines (a
+    cast is one key, one click and at most 600 ms for the state).
 
 44. **Paladin.** `Profiles.Hammerdin`; a fresh Paladin from level 1 to Blood Raven, then to the respec at 19.
     *Working:* the Sorceress run is untouched. *Verify:* the Paladin's own trail: melee kills, Holy Shield up, the
