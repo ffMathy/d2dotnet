@@ -1586,6 +1586,36 @@ flowchart TB
    forward to it.
    *Working:* forwarders. *Verify:* a test that the merged table equals each old table on its keys; a live town
    visit in Acts 1 and 2.
+   *Done:* `TownNpcs` holds one `TownNpcSet` per town (healer, smith, `Buyer` (who she sells to: the smith, but Ormus
+   and Jamella), potions, scrolls, keys, hireling, Cain, gambler, `GearShops`, `Residents`, with its act), `Of(town)`,
+   `NpcTown(npc)` (from the residents: Cain and Tyrael are in none), `DeckardCains`, and `RewardGivers` (an ordered
+   dictionary: `RewardsQuest` collects the rewards in its key order) with `RewardsGivenIn(town)`. `TownNpcsTests`
+   came first, the old tables and switches kept in it verbatim (the Cain switch with its quest as a parameter), each
+   compared on every `AreaId` (out of town too, where the switches' defaults answer: Larzuk, Akara), every
+   `MonsterId`, every `QuestId` in order. Then the old tables became forwarders: `Bot.NpcTowns` and `Bot.Healers` are
+   built from it, `RewardsQuest.Givers` copies it, `Shop.PotionVendor/ScrollVendor/KeyVendor` read it with the old
+   defaults, and in `TownChores` the instance switches call static forwarders (`SmithIn`, `BuyerIn`, `GearVendorsIn`,
+   `CainIn`) that the test reaches; the repair's own copy of the smith switch calls `Smith()`. The gambler is new data
+   (Gheed, Elzix, Alkor, Jamella, Anya as `Drehya`); nothing reads it yet. Live (the character is in Nightmare Act 3,
+   so Act 1 is her farming town and Act 2 is reached by the base hunt): run2611 on the build did the Act 1 visit
+   (Deckard Cain identified, Charsi as smith and buyer, Akara for potions) and its base hunt took the waypoints to Lut
+   Gholein (Fara, Drognan, Elzix's shops opened, trail 0082-060631) and Kurast Docks (Hratli, Ormus, Asheara), then
+   back. *Problems its live check showed*, each fixed in its own `behaviour:` commit: (a) Asheara's shop, her
+   mercenary dead, never opened: the game puts "Resurrect Alhizeer: 22680" above Hire, so Trade is the fourth row
+   (trail 0111-060755); the row now follows from the town's hireling and whether a mercenary lives (`ShopMenuTests`).
+   Run2612's hunt opened her shop at the first pick, the mercenary still dead (trail 0480-063323). (b) The repair
+   failed for want of gold ("You do not have enough gold for that", 1,809) and the sale right after brought 15,115,
+   with no second try (the repairs come before the sale, where her gold comes from): a repair that failed for gold is
+   tried again after the sale when it brought more; in run2612 it tried at once (2,398 after the sale, still short)
+   and, at the next visit, "Repaired at Charsi" after a 35,846 sale. (c) The same for the mercenary: "Could not
+   resurrect the mercenary at Kashya (gold 9513)", 35,846 from the sale 14 s later, and with 42,279 gold she went to
+   Travincal's High Council with no mercenary, the ten minutes of no hiring not over; a resurrection that failed for
+   gold is tried again after the sale. Run2613 (a new process, so no ten minutes) resurrected him at Asheara at once
+   (her menu's "Resurrect" row, trail 0038-063807), but logged "for 0 gold" (the gold goes a moment after he stands
+   there; 22,680 by the panel): (d) the line waits for the gold. Run2614, on the last build, plays (gold farming for
+   the next resurrection: the mercenary died again in Travincal). Still open, seen and not of this stage: each swap
+   left her standing in the Pit while the build ran, and she died there twice (runs 2611 and 2612 start "Dead at the
+   start"); the town's look over the shops keeps its idle stretches (7 to 18 s in a shop, as in the runs before).
 
 10. **ItemGrid.** Create `D2Dotnet.Game.ItemGrid` (immutable occupancy, `Fits`, `FreePlace`, `FreeCells`), merging
     `Bot.SwapPlace/MakeRoomFor` (1622, 1673), `TownChores.FitsAt/Fits/FitsKeepingReserve/FreeCellsOf` (329-427),
