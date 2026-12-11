@@ -1273,7 +1273,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (!hired && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
-            GoldFarmQuest.Request("a mercenary", Math.Max(12_000, _resurrectionCost + 1_000));
+            GoldFarmQuest.Request("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
             return;
         }
         if ((hired && !swap) || DateTime.UtcNow < _noHireUntil)
@@ -1306,7 +1306,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 if (Hired())
                 {
                     var paid = before - bot.Reader.ReadInventory().Gold;
-                    _resurrectionCost = Math.Max(_resurrectionCost, paid);
                     (_rightKind, _besideSince) = (null, DateTime.MaxValue);
                     Bot.Log($"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
                     bot.Proof("resurrected the mercenary");
@@ -1318,8 +1317,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 if (!noneDead)
                 {
                     bot.Failure($"Could not resurrect the mercenary at {here} (gold {bot.Reader.ReadInventory().Gold}): not hiring a new one over it.");
-                    // (Farmed to the last resurrection's price and some: it costs far more than the usual 5,000.)
-                    GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, _resurrectionCost + 1_000));
+                    // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
+                    GoldFarmQuest.Request("the mercenary's resurrection", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
                     _noHireUntil = DateTime.UtcNow.AddMinutes(10);
                     return;
                 }
@@ -1362,7 +1361,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             {
                 bot.Failure($"Could not hire a mercenary at Greiz (gold {bot.Reader.ReadInventory().Gold}).");
                 _noHireUntil = DateTime.UtcNow.AddMinutes(20);
-                GoldFarmQuest.Request("a mercenary", Math.Max(12_000, _resurrectionCost + 1_000));
+                GoldFarmQuest.Request("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
             }
         }
         finally
@@ -1387,8 +1386,16 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         return true;
     }
 
-    // What resurrecting the mercenary cost last (11,000 at level 31 in Normal).
-    private static int _resurrectionCost;
+    // The most resurrecting the mercenary can cost: the game's min(int(level * level / 2) * 15, 50,000) at his level,
+    // which is never above hers (9,180 at 35, 9,720 at 36, 10,830 at 38, 22,680 at 55: the logs and Kashya's menu). The
+    // last price paid, the measure before, was learnt only once one was paid, and from the carried gold, which the game
+    // spares by drawing on the stash ("for 0 gold"): the farm stopped at 12,000 and the visit failed on "You do not
+    // have enough gold for that" with 10,254 against 22,680 (run2107 and run2254, Kashya).
+    private int ResurrectionCostAtMost()
+    {
+        var level = bot.Player().Level;
+        return Math.Min(level * level / 2 * 15, 50_000);
+    }
 
     private bool Hired() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
