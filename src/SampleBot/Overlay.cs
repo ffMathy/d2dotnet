@@ -158,7 +158,7 @@ internal static class Overlay
         thread.Start();
     }
 
-    private sealed class OverlayForm : Form
+    internal sealed class OverlayForm : Form
     {
         private static readonly Color Key = Color.FromArgb(1, 0, 1);
         private readonly nint _game;
@@ -668,7 +668,7 @@ internal static class Overlay
 
         private string WhyLine => (_lines.Length > 1 ? _lines[1] : "").Split('') is { Length: > 1 } parts ? parts[1] : "";
 
-        private static string Short(string step)
+        internal static string Short(string step)
         {
             var parts = System.Text.RegularExpressions.Regex.Matches(step, @"\(([^()]*)\)").Select(m => m.Groups[1].Value)
                 // (Not the click's coordinates, "(686, 449)" inside "(input at (...))", nor the walk's own details.)
@@ -680,10 +680,13 @@ internal static class Overlay
             var text = parts.Count > 0 && head.Length > 0 && !parts[^1].StartsWith(head, StringComparison.OrdinalIgnoreCase)
                 ? $"{head}: {parts[^1]}"
                 : parts.Count > 0 ? parts[^1] : head;
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s*at Point \{[^}]*\}", "");
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"(to )?Point \{[^}]*\}", "a spot");
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s\d{4,}", "");
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])\d", "");
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s*\bat Point \{[^}]*\}", "");
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"Point \{[^}]*\}", "a spot");
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"\s\d{4,}\b", "");
+            // (The id of the unit she fights, "fighting DevilkinShaman 284": an offline game numbers its units from 1,
+            // so it is short.)
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\bfighting [A-Za-z]\w*)\s\d+\b", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])\d\b", "");
             text = Pretty(text);
             return text.Length == 0 ? "" : char.ToUpperInvariant(text[0]) + text[1..];
         }
