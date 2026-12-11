@@ -1,7 +1,6 @@
-// A bot that plays the game's quests, offline, from the character's current state (see PLAN.md; it knows Den of Evil
-// and Sisters' Burial Grounds so far). Usage: dotnet run [-- [--plan | --check-input] [<D2R folder>]].
+// A bot that plays the game's quests, offline, from the character's current state: every quest of the five acts, each
+// difficulty in turn (docs/architecture.md). Usage: dotnet run [-- [--plan] [<D2R folder>]].
 //   --plan         prints the quests the bot knows and their state, and sends no input.
-//   --check-input  checks moving, clicking and casting from the Rogue Encampment or the Blood Moor.
 //   --spend-points spends the unspent stat and skill points by the class's build, and stops.
 //   --new-game     saves and exits, and starts a new game on Normal with the same character.
 //   --town         goes to town and does the town chores: stash gold, identify, wear upgrades, sell, buy potions.

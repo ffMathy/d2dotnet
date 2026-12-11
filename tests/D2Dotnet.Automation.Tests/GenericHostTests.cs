@@ -32,11 +32,8 @@ public sealed class GenericHostTests
 
     [Theory]
     [InlineData("--plan", nameof(BotOptions.Plan))]
-    [InlineData("--check-input", nameof(BotOptions.CheckInput))]
     [InlineData("--spend-points", nameof(BotOptions.SpendPoints))]
-    [InlineData("--probe-trade", nameof(BotOptions.ProbeTrade))]
     [InlineData("--new-game", nameof(BotOptions.NewGame))]
-    [InlineData("--test-character-selection", nameof(BotOptions.TestCharacterSelection))]
     [InlineData("--screenshot", nameof(BotOptions.Screenshot))]
     [InlineData("--town", nameof(BotOptions.Town))]
     [InlineData("--trail", nameof(BotOptions.Trail))]

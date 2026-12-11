@@ -21,20 +21,11 @@ internal sealed class BotOptions
     /// <summary><c>--plan</c>: prints the quests the bot knows and their state, and sends no input.</summary>
     public bool Plan { get; set; }
 
-    /// <summary><c>--check-input</c>: checks moving, clicking and casting from the Rogue Encampment or the Blood Moor.</summary>
-    public bool CheckInput { get; set; }
-
     /// <summary><c>--spend-points</c>: spends the unspent stat and skill points by the class's build, and stops.</summary>
     public bool SpendPoints { get; set; }
 
-    /// <summary><c>--probe-trade</c>: lists the goods of the shops.</summary>
-    public bool ProbeTrade { get; set; }
-
     /// <summary><c>--new-game</c>: saves and exits, and starts a new game with the same character.</summary>
     public bool NewGame { get; set; }
-
-    /// <summary><c>--test-character-selection</c>: leaves for the online character selection, to test it.</summary>
-    public bool TestCharacterSelection { get; set; }
 
     /// <summary><c>--screenshot</c>: saves a picture of the game window.</summary>
     public bool Screenshot { get; set; }
@@ -56,7 +47,7 @@ internal sealed class BotOptions
 
     /// <summary>
     /// D2_RUN: a script over the library's GameAgent ("act 2", "quest Den of Evil"...) or a command that plays the game
-    /// (stage 67: "run goto ...", "re move ...", as <c>d2dotnet run</c> and <c>re</c> set it), or null.
+    /// (stage 67: "run goto ...", as <c>d2dotnet run</c> sets it), or null.
     /// </summary>
     public string? Run { get; set; }
 
@@ -67,11 +58,8 @@ internal sealed class BotOptions
     private static readonly Dictionary<string, string> Flags = new(StringComparer.Ordinal)
     {
         ["--plan"] = nameof(Plan),
-        ["--check-input"] = nameof(CheckInput),
         ["--spend-points"] = nameof(SpendPoints),
-        ["--probe-trade"] = nameof(ProbeTrade),
         ["--new-game"] = nameof(NewGame),
-        ["--test-character-selection"] = nameof(TestCharacterSelection),
         ["--screenshot"] = nameof(Screenshot),
         ["--town"] = nameof(Town),
         ["--trail"] = nameof(Trail),

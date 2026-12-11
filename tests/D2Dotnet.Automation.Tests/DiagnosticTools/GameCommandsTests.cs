@@ -143,7 +143,6 @@ public sealed class GameCommandsTests
         Assert.All(GameCommands.All(), c => Assert.Equal(c is AgentScriptCommand, c.IsRun));
         Assert.Equal(["run act", "run quest", "run travel", "run talk", "run kill", "run town", "run runeword", "run game"],
             GameCommands.All().Where(c => c.IsRun).Select(c => c.Name));
-        Assert.All(SampleBotGameCommands(), c => Assert.False(c.IsRun));
     }
 
     [Fact]
@@ -319,22 +318,11 @@ public sealed class GameCommandsTests
         }
     }
 
-    private static IReadOnlyList<IGameCommand> SampleBotGameCommands() => HostedCommands.All();
-
-    [Fact]
-    public void The_SampleBot_s_own_commands_are_those_the_tool_names_for_it()
-    {
-        Assert.Equal(SampleBotCommands.Hosted.Select(c => c.Name), SampleBotGameCommands().Select(c => c.Name));
-        Assert.Equal(SampleBotCommands.Hosted.Select(c => c.Usage), SampleBotGameCommands().Select(c => c.Usage));
-        // One runner of them all, as the SampleBot makes it: no name twice.
-        _ = new GameCommandRunner(GameCommands.All().Concat(SampleBotGameCommands()));
-    }
-
     [Fact]
     public void Every_command_that_plays_the_game_is_started_by_the_tool_and_none_of_the_tool_s_sends_input()
     {
         var all = DiagnosticCommands.All();
-        var played = GameCommands.All().Select(c => c.Name).Concat(SampleBotCommands.Hosted.Select(c => c.Name)).ToList();
+        var played = GameCommands.All().Select(c => c.Name).ToList();
         foreach (var name in played)
             Assert.IsType<SampleBotCommand>(Assert.Single(all, c => c.Name == name));
         Assert.Equal(19 + 11 + played.Count, all.Count);
@@ -386,41 +374,31 @@ public sealed class GameCommandsTests
         { "D2_DUMP", "run visit" },
         { "D2_HOME", "run home" },
         { "D2_CHORES", "run chores" },
-        { "D2_ORIFICE", "run orifice" },
-        { "D2_MOVE", "re move" },
-        { "D2_TELE", "re move" },
-        { "D2_MOVES", "re moves" },
-        { "D2_TELERANGE", "re telerange" },
-        { "D2_TELEPX", "re telerange" },
-        { "D2_TELEDIR", "re telerange" },
-        { "D2_TP", "re tp" },
-        { "D2_TRAPDOOR", "re trapdoor" },
-        { "D2_ENTER", "re enter" },
-        { "D2_STEP", "re enter" },
-        { "D2_HOVERCAST", "re hovercast" },
-        { "D2_RECOVER", "re recover" },
-        { "D2_PRESS", "re press" },
-        { "D2_HIRE", "re hire" },
-        { "D2_EMPTYCUBE", "re emptycube" },
-        { "D2_POTSTAT", "re potstat" },
-        { "D2_TWICE", "re potstat" },
-        { "D2_POTSCAN", "re potscan" },
-        { "D2_POTLISTS", "re potlists" },
-        { "D2_COLUMN", "re potlists" },
-        { "D2_STATES", "re states" },
-        { "D2_PLAYERS", "re players" },
-        { "D2_INV", "re inv" },
-        { "D2_TABLES", "re inv" },
-        { "D2_STASHTABS", "re stashtabs" },
-        { "D2_BIND", "re bind" },
     };
 
     [Theory]
     [MemberData(nameof(Played))]
     public void Each_probe_that_plays_the_game_is_a_game_command_the_SampleBot_no_longer_reads_from_the_environment(string variable, string name)
     {
-        Assert.Single(GameCommands.All().Concat(SampleBotGameCommands()), c => c.Name == name);
+        Assert.Single(GameCommands.All(), c => c.Name == name);
         Assert.Empty(SampleBotSourcesReading(variable));
+    }
+
+    // The SampleBot's own probes that sent input (stage 67), deleted with the bot's probes at stage 69: no command of the
+    // tool, none of the SampleBot, and no source reads their variables.
+    [Theory]
+    [InlineData("D2_ORIFICE", "run orifice")]
+    [InlineData("D2_MOVE", "re move")]
+    [InlineData("D2_TP", "re tp")]
+    [InlineData("D2_HOVERCAST", "re hovercast")]
+    [InlineData("D2_POTSTAT", "re potstat")]
+    [InlineData("D2_BIND", "re bind")]
+    public void The_SampleBot_s_own_probes_are_gone(string variable, string name)
+    {
+        Assert.Empty(SampleBotSourcesReading(variable));
+        Assert.DoesNotContain(DiagnosticCommands.All(), c => c.Name == name);
+        Assert.DoesNotContain(GameCommands.All(), c => c.Name == name);
+        Assert.Null(typeof(BotOptions).Assembly.GetType("HostedCommands"));
     }
 
     [Theory]
@@ -435,7 +413,7 @@ public sealed class GameCommandsTests
         Assert.Empty(SampleBotSourcesReading(variable));
         Assert.DoesNotContain(ArchitectureRule.SourcesOf("D2Dotnet.Tools"), f => File.ReadAllText(f).Contains(variable, StringComparison.Ordinal));
         Assert.DoesNotContain(DiagnosticCommands.All(), c => c.Name.EndsWith(" " + name, StringComparison.Ordinal));
-        Assert.DoesNotContain(GameCommands.All().Concat(SampleBotGameCommands()), c => c.Name.EndsWith(" " + name, StringComparison.Ordinal));
+        Assert.DoesNotContain(GameCommands.All(), c => c.Name.EndsWith(" " + name, StringComparison.Ordinal));
     }
 
     [Fact]

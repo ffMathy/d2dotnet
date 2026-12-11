@@ -35,15 +35,6 @@ internal static class Shop
     internal static Task<bool> ChooseOptionByKeysAsync(Bot bot, MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) =>
         bot.Shops.ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
-    /// <summary>Opens Akara's shop and lists her goods with their grid cells and pages, leaving the shop open.</summary>
-    public static async Task ListGoodsAsync(Bot bot, CancellationToken cancellationToken = default)
-    {
-        if (!await OpenTradeAsync(bot, MonsterId.Akara, cancellationToken: cancellationToken))
-            throw new BotStopped("Akara's shop did not open.");
-        foreach (var item in bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
-            Bot.Log($"  {item.Class} at {item.Position} page {item.Page}, {item.Info?.InventoryWidth}x{item.Info?.InventoryHeight}");
-    }
-
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
     public static Task<bool> BuyThisAsync(Bot bot, GameUi ui, Item goods, CancellationToken cancellationToken = default) => bot.Shops.BuyThisAsync(ui, goods, cancellationToken: cancellationToken);
 
@@ -154,46 +145,4 @@ internal static class Shop
 
     /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
     public static Task<bool> OpenPotionShopAsync(Bot bot, GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default) => bot.Shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// Finds where the NPC dialog's Trade is: opens Akara's dialog and clicks above her, higher each time, until the shop
-    /// opens. The keyboard does not pick dialog options (Up, Down and Enter were tried). Prints what worked.
-    /// </summary>
-    public static async Task ProbeTradeAsync(Bot bot, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            if (bot.Player().Area != AreaId.RogueEncampment)
-                await bot.RetreatAsync("Probing the shop.", cancellationToken: cancellationToken);
-        }
-        catch (Died died)
-        {
-            await bot.RespawnAsync(died, cancellationToken: cancellationToken);
-            if (bot.Player().Area != AreaId.RogueEncampment)
-                await bot.RetreatAsync("Probing the shop.", cancellationToken: cancellationToken);
-        }
-        // The dialog floats above the NPC: click straight above them, a little higher each time, until the shop's
-        // items appear in memory (wrong options are harmless: Talk starts a speech, Cancel closes the dialog).
-        for (var height = 70; height <= 330; height += 12)
-        {
-            if (!await bot.OpenDialogAsync(MonsterId.Akara, cancellationToken: cancellationToken))
-                throw new BotStopped("Akara's dialog did not open.");
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade", cancellationToken);
-            var akara = bot.Reader.ReadMonsters().First(m => m.Class == MonsterId.Akara);
-            bot.Aim(bot.Player().Position, akara.Position, height);
-            bot.Input.LeftClick();
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(900), "Shop.ProbeTrade", cancellationToken);
-            var open = IsOpen(bot);
-            Bot.Log($"{height} pixels above Akara's feet: shop {(open ? "open" : "closed")}, dialog {(bot.Reader.ReadMenus().NpcInteract ? "open" : "closed")}, shop flag {bot.Reader.ReadMenus().NpcShop}.");
-            await bot.CloseDialogAsync(cancellationToken: cancellationToken);
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ProbeTrade", cancellationToken);
-            if (open)
-            {
-                Bot.Log($"Trade is {height} pixels above Akara's feet (at a height of 720).");
-                return;
-            }
-        }
-
-        Bot.Log("No height above Akara opened the shop.");
-    }
 }

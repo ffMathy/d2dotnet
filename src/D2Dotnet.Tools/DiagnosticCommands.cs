@@ -52,9 +52,8 @@ public static class DiagnosticCommands
         new LevelRoomsProbe(),
         new Room2Probe(),
         new RoomProbe(),
-        // The commands that play the game (stage 67: `run ...` on the library's types, and the SampleBot's own `run
-        // orifice` and input-sending `re ...`), run by the SampleBot the tool starts.
-        .. GameCommands.All().Select(c => (c.Name, c.Usage)).Concat(SampleBotCommands.Hosted)
-            .Select(c => new SampleBotCommand(c.Name, c.Usage, launcher, toolFolder)),
+        // The commands that play the game (stage 67: `run ...` on the library's types), run by the SampleBot the tool
+        // starts. (Stage 69: the SampleBot's own probes, `run orifice` and the input-sending `re ...`, were deleted.)
+        .. GameCommands.All().Select(c => new SampleBotCommand(c.Name, c.Usage, launcher, toolFolder)),
     ];
 }

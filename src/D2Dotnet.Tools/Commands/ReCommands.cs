@@ -3,7 +3,7 @@
 // D2_ROOM, moved verbatim from Program.cs (GoalHost.Run.cs at stage 65) with their comments, as `d2dotnet re ...`. What
 // they read of the SampleBot's Bot (its Act, GridHere and Player, and --walls' screenshot) is the LiveGame's; the console
 // is the context's output. They attach without a hook and send nothing, so they run beside a playing bot. The raw probes
-// that send input (D2_MOVE, D2_POTSTAT...) are the SampleBot's own (SampleBotCommands.Hosted), started by the tool.
+// that sent input (D2_MOVE, D2_POTSTAT...) were the SampleBot's own until stage 69 deleted them.
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 

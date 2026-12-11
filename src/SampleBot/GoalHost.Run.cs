@@ -27,11 +27,8 @@ internal sealed partial class GoalHost
         // (Stage 64: the run is asynchronous to its top. Stage 65: the host's stop token cancels it, Ctrl+C or the host's
         // stop; the flags are the options bound from the command line by their old names.)
         var planOnly = options.Plan;
-        var checkInput = options.CheckInput;
         var spendPoints = options.SpendPoints;
-        var probeTrade = options.ProbeTrade;
         var newGame = options.NewGame;
-        var testCharacterSelection = options.TestCharacterSelection;
         var screenshot = options.Screenshot;
         var town = options.Town;
         var questLog = options.QuestLog;
@@ -158,14 +155,6 @@ internal sealed partial class GoalHost
             }
         }
 
-        if (testCharacterSelection && !readOnly && reader.IsInGame())
-        {
-            var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-            var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook, stashLayout: stashLayout);
-            var online = await tester.Session.LeaveForOnlineSelectionAsync(cancellationToken: cancellationToken);
-            StartShot(online ? "online-character-selected" : "online-character-not-selected");
-        }
-
         // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
         if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
         {
@@ -288,14 +277,13 @@ internal sealed partial class GoalHost
             game.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf"));
         // (Stage 65: --trail's trail started with the watchers above, ProofTrailService.)
 
-        // The probes (stage 67 of docs/architecture.md): `d2dotnet run ...` and `d2dotnet re ...` start the SampleBot with the
-        // command as its D2_RUN. The library's (D2Dotnet.Tools' GameCommands: goto, visit, home, chores and the scripts over
-        // the agent) and the SampleBot's own (HostedCommands: run orifice and the raw probes that send input) run in a
-        // GameSession round the bot; the old probes at once, here, as the D2_* variables ran them, and the scripts as the run
-        // below. The read-only raw probes (--walls, --ui-flags, D2_WARPS...) are `d2dotnet re ...` of the tool, run beside
-        // the bot; those that aimed by screen position or wrote the hover by hand (D2_HOVERCLICK, D2_CLICKWARP, D2_OPENDOOR,
-        // D2_CLICKBOX, D2_SWEEP, D2_HOOK) are gone.
-        var commands = new D2Dotnet.Tools.GameCommandRunner(D2Dotnet.Tools.Commands.GameCommands.All().Concat(HostedCommands.All()));
+        // The commands (stage 67 of docs/architecture.md): `d2dotnet run ...` starts the SampleBot with the command as its
+        // D2_RUN. The library's (D2Dotnet.Tools' GameCommands: goto, visit, home, chores and the scripts over the agent) run
+        // in a GameSession round the bot: the commands at once, here, and the scripts as the run below. The read-only raw
+        // probes (--walls, --ui-flags, D2_WARPS...) are `d2dotnet re ...` of the tool, run beside the bot. (Stage 69: the
+        // SampleBot's own probes that sent input, `run orifice` and `re move`, `re tp`... (HostedCommands), --check-input,
+        // --probe-trade and --test-character-selection, were deleted.)
+        var commands = new D2Dotnet.Tools.GameCommandRunner(D2Dotnet.Tools.Commands.GameCommands.All());
         var session = new D2Dotnet.Tools.GameSession(quests.Agent, reader, Clock, bot.Items, bot.GridHere, bot.Screenshot, Console.Out, provider);
         var command = options.Run is { Length: > 0 } script ? commands.Find(script) : null;
         if (options.Run is { Length: > 0 } unknown && command is null)
@@ -347,11 +335,7 @@ internal sealed partial class GoalHost
 
         try
         {
-            if (checkInput)
-            {
-                await InputCheck.RunAsync(bot, cancellationToken: cancellationToken);
-            }
-            else if (town)
+            if (town)
             {
                 var ui = bot.NewUi();
                 if (bot.Player().Area != bot.Town)
@@ -362,10 +346,6 @@ internal sealed partial class GoalHost
             else if (newGame)
             {
                 await bot.Session.NewGameAsync(cancellationToken: cancellationToken);
-            }
-            else if (probeTrade)
-            {
-                await Shop.ListGoodsAsync(bot, cancellationToken: cancellationToken);
             }
             else if (spendPoints)
             {

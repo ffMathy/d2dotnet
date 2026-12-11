@@ -142,37 +142,3 @@ public sealed class SampleBotCommand : IDiagnosticCommand
         return _launcher.RunAsync(executable, context.InstallPath, Script(arguments), cancellationToken);
     }
 }
-
-/// <summary>
-/// The commands that play the game but are still the SampleBot's own (stage 67 of docs/architecture.md): their bodies use
-/// its bot (its keys, panels, clicks and screenshots) beyond what the GameAgent offers, so they stay in the SampleBot,
-/// named here so the tool can start them, until stage 69 deletes the probes left there. The SampleBot's hosted commands
-/// are exactly these (a test holds them together).
-/// </summary>
-public static class SampleBotCommands
-{
-    /// <summary>The SampleBot's own commands, by name, with their usage.</summary>
-    public static IReadOnlyList<(string Name, string Usage)> Hosted { get; } =
-    [
-        ("run orifice", ": to the true tomb, the Horadric Orifice used: the widgets it opens, screenshots with the staff held"),
-        ("re move", "<x,y;x,y...> [--tele]: force-moves (or teleports) to each point in turn, where she ends up, a screenshot"),
-        ("re moves", ": a force move 6 subtiles each way, where she ends up"),
-        ("re telerange", "[--pixels 250,330,...] [--directions up,left,...]: how far one Teleport reaches each way on screen"),
-        ("re tp", ": a town portal opened and stepped through, timed"),
-        ("re trapdoor", ": the nearest opened trap door clicked through the game's memory, where she is after"),
-        ("re enter", "<Area> [--step dx,dy]: the level's exit to the area entered, where she is after"),
-        ("re hovercast", ": the hover override's proof: the nearest monster held as hovered, casts aimed the other way"),
-        ("re recover", ": to town, the quest items lying there picked up"),
-        ("re press", "<hex,hex...>: keys pressed with the cursor on her, what the game shows after"),
-        ("re hire", "<option>: the hireling NPC's menu, its option chosen, what it opens"),
-        ("re emptycube", ": everything taken out of the Horadric Cube"),
-        ("re potstat", "[--column n] [--twice]: her healing stats every 400 ms round a potion from the belt"),
-        ("re potscan", "[--column n]: the memory round her that shrinks or grows as a healing potion works"),
-        ("re potlists", "[--column n]: her chain of stat lists before and after a healing potion"),
-        ("re states", ": her stat block before and after an antidote (where the state flags are)"),
-        ("re players", ": the players the game lists, by the stash, with their bytes, and a screenshot"),
-        ("re inv", "[--tables n]: what she carries, the item units, and the inventory's screenshot"),
-        ("re stashtabs", ": the gems and runes tabs: the stacks read, one gem taken out"),
-        ("re bind", ": the skills bound to keys (bound first as the bot binds them), her skills and waypoints"),
-    ];
-}
