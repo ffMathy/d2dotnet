@@ -40,7 +40,7 @@ internal static class InputCheck
             bot.Input.LeftClick();
             Thread.Sleep(1500);
             var now = bot.Player().Position;
-            Bot.Log($"Click from {from} to {point}: now at {now} ({(Bot.Distance(now, point) <= 3 ? "arrived" : "did not arrive")}).");
+            Bot.Log($"Click from {from} to {point}: now at {now} ({(now.DistanceTo(point) <= 3 ? "arrived" : "did not arrive")}).");
         }
 
         // 3. Into the Blood Moor, then casts at the nearest monster.
@@ -84,10 +84,10 @@ internal static class InputCheck
             Thread.Sleep(1200);
             var end = bot.Player();
             var used = (start.GetStat(StatId.Mana) ?? 0) - (end.GetStat(StatId.Mana) ?? 0);
-            var walked = Bot.Distance(start.Position, end.Position);
+            var walked = start.Position.DistanceTo(end.Position);
             if (used >= cost * 0.8 && walked <= 1)
                 casts++;
-            Bot.Log($"Cast {start.RightSkill} (costs {cost:0.#}) at {now.Class} {Bot.Distance(start.Position, now.Position):F0} subtiles away: mana {start.GetStat(StatId.Mana)} -> {end.GetStat(StatId.Mana)}, walked {walked:F0} subtiles.");
+            Bot.Log($"Cast {start.RightSkill} (costs {cost:0.#}) at {now.Class} {start.Position.DistanceTo(now.Position):F0} subtiles away: mana {start.GetStat(StatId.Mana)} -> {end.GetStat(StatId.Mana)}, walked {walked:F0} subtiles.");
         }
 
         Bot.Log($"Input check: {moved} of 3 force moves arrived; {casts} casts used the mana while standing still.");

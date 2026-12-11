@@ -87,12 +87,12 @@ internal sealed partial class Bot
             // A few steps from it, not on it: a new game puts the character on the corpse, and the cursor then finds
             // the character instead (another side each try).
             var here = Player().Position;
-            if (Distance(here, corpse.Position) is < 3 or > 5
-                && grid.FindPathTo(here, p => Distance(p, corpse.Position) is >= 3 and <= 5 && (attempt == 0 || Distance(p, here) >= 2), maxLength: 200) is { Count: > 1 } way)
+            if (here.DistanceTo(corpse.Position) is < 3 or > 5
+                && grid.FindPathTo(here, p => p.DistanceTo(corpse.Position) is >= 3 and <= 5 && (attempt == 0 || p.DistanceTo(here) >= 2), maxLength: 200) is { Count: > 1 } way)
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true);
             // Still on it (no path found off it: 1.4 away for seven tries, the bot stopped twice): a plain step off, to a
             // walkable spot 4 to 6 away, another side each try.
-            if (Distance(Player().Position, corpse.Position) < 3)
+            if (Player().Position.DistanceTo(corpse.Position) < 3)
             {
                 var off = new[] { (5, 0), (0, 5), (-5, 0), (0, -5), (4, 4), (-4, -4), (4, -4), (-4, 4) }
                     .Skip(attempt).Concat(new[] { (5, 0), (0, 5), (-5, 0), (0, -5) })
@@ -108,7 +108,7 @@ internal sealed partial class Bot
 
             // (From the third try, found on the screen: the hooked click left it lying under her five times over, two
             // runs in a row, and the bot stopped.)
-            Log($"Corpse: try {attempt + 1}, {Distance(Player().Position, corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {Player().LeftSkill}, right {Player().RightSkill}.");
+            Log($"Corpse: try {attempt + 1}, {Player().Position.DistanceTo(corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {Player().LeftSkill}, right {Player().RightSkill}.");
             if (attempt == 0)
                 Log($"Corpse: players {string.Join("; ", reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
             if (Clicks.Click("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15), onScreen: attempt == 4))
@@ -241,14 +241,14 @@ internal sealed partial class Bot
             throw new NeedTown($"Life is at {life}% with a boss near; to town through her standing portal.");
         if (!_retreating && !Healers.ContainsKey(player.Area) && Enemies(player.Position, 15).ToList() is { Count: > 0 } about)
         {
-            var crowd = about.Count(m => Distance(player.Position, m.Position) <= 10) >= 5;
-            var bossClose = about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion && Distance(player.Position, m.Position) <= 5);
+            var crowd = about.Count(m => player.Position.DistanceTo(m.Position) <= 10) >= 5;
+            var bossClose = about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion && player.Position.DistanceTo(m.Position) <= 5);
             // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
             // Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster
             // close: 20 more (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's Catacombs).
-            var cursedClose = player.States.Any(DangerousCurses.Contains) && about.Any(m => Distance(player.Position, m.Position) <= 10);
+            var cursedClose = player.States.Any(DangerousCurses.Contains) && about.Any(m => player.Position.DistanceTo(m.Position) <= 10);
             var leaveAt = LeaveBelow + (cursedClose ? 20 : 0);
             if (life < leaveAt && Rejuvenate($"{about.Count} monsters about, instead of leaving"))
                 return;

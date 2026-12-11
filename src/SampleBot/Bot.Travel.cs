@@ -177,17 +177,17 @@ internal sealed partial class Bot
         // The nearest way in, but not one that would not take her before (Lut Gholein's trap door by a guard: the other
         // way into the sewers works), while there is another.
         var exits = step.Exits.Where(e => !_failedWarps.Contains((step.From.Id, step.From.ToWorld(e.Position)))).ToList();
-        var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Distance(Player().Position, step.From.ToWorld(e.Position)));
+        var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Player().Position.DistanceTo(step.From.ToWorld(e.Position)));
         var warp = step.From.ToWorld(exit.Position);
         // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
-        if (!reader.ReadWarps().Any(w => Distance(w.Position, warp) <= 40))
+        if (!reader.ReadWarps().Any(w => w.Position.DistanceTo(warp) <= 40))
         {
             try
             {
                 WalkTo(grid, warp, arriveWithin: 6, fight);
             }
-            catch (Stuck) when (reader.ReadWarps().Where(w => Distance(w.Position, Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
-                                    .MinBy(w => Distance(w.Position, Player().Position)) is { } beside)
+            catch (Stuck) when (reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
+                                    .MinBy(w => w.Position.DistanceTo(Player().Position)) is { } beside)
             {
                 // No way to the map's spot, a warp beside her (she has just come through it): the stairs from the
                 // Durance of Hate's first level back to Travincal are where she arrives, but the map placed them 180 away
@@ -349,23 +349,23 @@ internal sealed partial class Bot
         {
             ClearAround();
             var grid = GridHere();
-            var warps = reader.ReadWarps().Where(w => Distance(w.Position, around) <= 40).ToList();
+            var warps = reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
             {
                 // Not loaded yet: up to the map's spot, where it is.
-                if (grid.FindPathTo(Player().Position, p => Distance(p, around) <= 4, maxLength: 400) is { Count: > 1 } toSpot)
+                if (grid.FindPathTo(Player().Position, p => p.DistanceTo(around) <= 4, maxLength: 400) is { Count: > 1 } toSpot)
                     WalkTo(grid, toSpot[^1], arriveWithin: 1, fight: true);
                 continue;
             }
 
             var warp = entry is { } e && warps.Count > 1
-                ? warps.OrderByDescending(w => Distance(w.Position, e)).First()
-                : warps.MinBy(w => Distance(w.Position, around));
+                ? warps.OrderByDescending(w => w.Position.DistanceTo(e)).First()
+                : warps.MinBy(w => w.Position.DistanceTo(around));
             // To 5 to 7 of it, not onto it: a click within 3 of a warp took her nowhere (42 first clicks of 139 in a day,
             // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took her in).
-            if (Distance(Player().Position, warp.Position) > 7
-                && (grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) is >= 5 and <= 7, maxLength: 300)
-                    ?? grid.FindPathTo(Player().Position, p => Distance(p, warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
+            if (Player().Position.DistanceTo(warp.Position) > 7
+                && (grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) is >= 5 and <= 7, maxLength: 300)
+                    ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
                 Step = $"walking to the way into {destination}";
                 WalkTo(grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {destination}");
@@ -391,9 +391,9 @@ internal sealed partial class Bot
             // takes her down (the warp tile under it takes no click: measured at the Lost City's trap door).
             // (After a click on the warp that took her nowhere: a door on it clicked instead, the Worldstone Keep's,
             // opened, standing on its entrance.)
-            if (reader.ReadObjects().Where(o => (o.OpensWarp || attempt > 0 && o.IsDoor && Distance(o.Position, warp.Position) <= 3)
-                        && Distance(o.Position, warp.Position) <= 6)
-                    .MinBy(o => Distance(o.Position, warp.Position)) is { } cover)
+            if (reader.ReadObjects().Where(o => (o.OpensWarp || attempt > 0 && o.IsDoor && o.Position.DistanceTo(warp.Position) <= 3)
+                        && o.Position.DistanceTo(warp.Position) <= 6)
+                    .MinBy(o => o.Position.DistanceTo(warp.Position)) is { } cover)
             {
                 if (cover.IsSelectable)
                 {
@@ -423,9 +423,9 @@ internal sealed partial class Bot
             // After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so
             // her own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
             // nothing under the cursor anywhere).
-            if (Distance(Player().Position, warp.Position) < 5
+            if (Player().Position.DistanceTo(warp.Position) < 5
                 && GridHere() is var offGrid
-                && offGrid.FindPathTo(Player().Position, p => Distance(p, warp.Position) is >= 6 and <= 9
+                && offGrid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) is >= 6 and <= 9
                     && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
             {
                 Log($"Standing on the warp to {destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
@@ -435,14 +435,14 @@ internal sealed partial class Bot
             Log($"Entering {destination} (the warp at {warp.Position}).");
             if (attempt > 0)
                 Log($"Warps about: {string.Join(", ", warps.Select(w => $"{w.Class} {w.Id} at {w.Position}"))}; objects by it: "
-                    + string.Join(", ", reader.ReadObjects().Where(o => Distance(o.Position, warp.Position) <= 12)
+                    + string.Join(", ", reader.ReadObjects().Where(o => o.Position.DistanceTo(warp.Position) <= 12)
                         .Select(o => $"{o.Class} at {o.Position}{(o.IsSelectable ? "" : " (not selectable)")}")) + ".");
             var box = data.Warps.Find(warp.Class)?.Selection;
             // A town portal standing on the warp (hers, cast there when she was driven out: the Worldstone Keep's way down
             // was never under the cursor for a minute, the portal drawn over it): the warp aimed at on its far side.
             var aimAt = warp.Position;
-            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(o.Position, warp.Position) <= 3)
-                    .MinBy(o => Distance(o.Position, warp.Position)) is { } portal)
+            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Position.DistanceTo(warp.Position) <= 3)
+                    .MinBy(o => o.Position.DistanceTo(warp.Position)) is { } portal)
             {
                 aimAt = new Point(warp.Position.X + 2 * Math.Sign(warp.Position.X - portal.Position.X),
                     warp.Position.Y + 2 * Math.Sign(warp.Position.Y - portal.Position.Y));
@@ -468,8 +468,8 @@ internal sealed partial class Bot
                     // (What the click did, for the warps never entered: the Flayer Dungeon's stairs up, the Ancient
                     // Tunnels' trapdoor, the Worldstone Keep's ways down.)
                     if (Player().Area == start)
-                        Log($"  No way in: she stood at {before} ({Distance(before, warp.Position):F0} from the warp), now at {Player().Position} "
-                            + $"({Distance(Player().Position, warp.Position):F0}), mode {Player().Mode}; the warp {(reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
+                        Log($"  No way in: she stood at {before} ({before.DistanceTo(warp.Position):F0} from the warp), now at {Player().Position} "
+                            + $"({Player().Position.DistanceTo(warp.Position):F0}), mode {Player().Mode}; the warp {(reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
                     if (Player().Area != start)
                         break;
                 }
@@ -529,7 +529,7 @@ internal sealed partial class Bot
                 deadline = new DateTime(Math.Max(deadline.Ticks, DateTime.UtcNow.AddSeconds(3).Ticks), DateTimeKind.Utc);
                 since = DateTime.UtcNow;
             }
-            else if (me is not null && Distance(me.Position, spot) > 1)
+            else if (me is not null && me.Position.DistanceTo(spot) > 1)
                 (spot, since) = (me.Position, DateTime.UtcNow);
             else if (stillFor is { } still && DateTime.UtcNow - since > TimeSpan.FromSeconds(still))
                 return;

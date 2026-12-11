@@ -9,7 +9,7 @@ internal sealed partial class Bot
 {
     public IEnumerable<Monster> Enemies(Point from, int range) =>
         // (Not the barbarians freed from their cages in the Frigid Highlands, POW: she stepped back from one as from a monster.)
-        reader.ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && Distance(from, m.Position) <= range).OrderBy(m => Distance(from, m.Position));
+        reader.ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
 
     /// <summary>
     /// Monster levels this far below the character's give little experience (the game cuts it once the character is
@@ -188,8 +188,8 @@ internal sealed partial class Bot
     public void Calibrate()
     {
         var units = reader.ReadMonsters()
-            .Where(m => Distance(Player().Position, m.Position) is > 2 and < 16)
-            .OrderBy(m => Distance(Player().Position, m.Position))
+            .Where(m => Player().Position.DistanceTo(m.Position) is > 2 and < 16)
+            .OrderBy(m => Player().Position.DistanceTo(m.Position))
             .Take(5)
             .ToList();
         foreach (var unit in units)

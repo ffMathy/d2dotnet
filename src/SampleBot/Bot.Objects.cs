@@ -18,9 +18,9 @@ internal sealed partial class Bot
         var me = Player().Position;
         var ahead = path.Take(StepLength + 6).ToList();
         var area = Player().Area;
-        if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(me, o.Position) <= 15
+        if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
                 && !_stuckDoors.Contains((area, o.Position))
-                && ahead.Any(p => Distance(p, o.Position) <= 3)).MinBy(o => Distance(me, o.Position)) is not { } door)
+                && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
             return;
         Log($"Opening a {door.Class} at {door.Position}.");
         _openingDoor = true;
@@ -82,13 +82,13 @@ internal sealed partial class Bot
             var player = Player();
             DrinkIfNeeded(player);
             // (That one object when asked: of two doors of a kind, the far one must not get the near one's clicks.)
-            if (reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => Distance(player.Position, o.Position)) is not { } target)
+            if (reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => player.Position.DistanceTo(o.Position)) is not { } target)
             {
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
                     WalkTo(GridHere(), preset, arriveWithin: 6, fight: !_retreating,
-                        until: () => reader.ReadObjects().Any(o => o.Class == objectClass && Distance(Player().Position, o.Position) < 15));
+                        until: () => reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15));
                     continue;
                 }
 
@@ -104,13 +104,13 @@ internal sealed partial class Bot
                 var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
                 WalkTo(grid, spot, arriveWithin: 1, fight: !_retreating);
             }
-            else if (Distance(player.Position, target.Position) > 5)
+            else if (player.Position.DistanceTo(target.Position) > 5)
             {
                 // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
                 var grid = GridHere();
-                if (grid.FindPathTo(player.Position, p => Distance(p, target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
+                if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
                     WalkTo(grid, way[^1], arriveWithin: 1, fight: !_retreating);
-                else if (Distance(player.Position, target.Position) > 10)
+                else if (player.Position.DistanceTo(target.Position) > 10)
                     WalkTo(grid, target.Position, arriveWithin: 4, fight: !_retreating);
             }
 
@@ -187,21 +187,21 @@ internal sealed partial class Bot
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
                 WalkTo(GridHere(), home, arriveWithin: 5, fight: false,
-                    until: () => reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Distance(Player().Position, seen.Position) <= 12, what: npc.ToString());
+                    until: () => reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString());
                 continue;
             }
 
-            Log($"{npc}: attempt {attempt}, at {who.Position}, {Distance(Player().Position, who.Position):F1} away, line {(GridHere().IsLineClear(Player().Position, who.Position) ? "clear" : "blocked")}.");
+            Log($"{npc}: attempt {attempt}, at {who.Position}, {Player().Position.DistanceTo(who.Position):F1} away, line {(GridHere().IsLineClear(Player().Position, who.Position) ? "clear" : "blocked")}.");
             // Up to the NPC on a side with nothing between (not behind a tent wall): the nearest such spot, another
             // one after a failed try.
             var grid = GridHere();
             var here = Player().Position;
-            if (!spoke && (Distance(here, who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
+            if (!spoke && (here.DistanceTo(who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
             {
                 var tried = attempt;
                 var way = grid.FindPathTo(here, p =>
-                    Distance(p, who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
-                    && (tried == 0 || Distance(p, here) >= 3), maxLength: 250);
+                    p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
+                    && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
                 if (way is { Count: > 0 })
                     WalkTo(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString());
                 else
@@ -221,7 +221,7 @@ internal sealed partial class Bot
                     // Standing beside the NPC with no menu after a second: the click began their speech (or missed);
                     // clicked again at once rather than after 4 s and a walk to another side (24 s at Cain).
                     if (DateTime.UtcNow - clickedAt > TimeSpan.FromSeconds(1.2) && Player() is { Mode: 1 or 5 } still
-                        && Distance(still.Position, (reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
+                        && still.Position.DistanceTo((reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
                     {
                         spoke = true;
                         break;
@@ -239,7 +239,7 @@ internal sealed partial class Bot
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
-                Log($"{npc}: clicked, but no dialog in 4 s; menus {reader.ReadMenus()}, now {Distance(Player().Position, (reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
+                Log($"{npc}: clicked, but no dialog in 4 s; menus {reader.ReadMenus()}, now {Player().Position.DistanceTo((reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
                 Proof($"{npc}-no-dialog");
             }
             else
@@ -308,11 +308,11 @@ internal sealed partial class Bot
         var target = reader.ReadObjects()
             .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
                         && (o.Shrine is { } shrine
-                            ? Distance(player.Position, o.Position) <= ShrineReach && Helps(shrine)
-                            : chests && (o.IsChest || o.IsSuperChest) && Distance(player.Position, o.Position) <= ObjectReach
+                            ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine)
+                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach
                               && (hasKey || (o.InteractType & InteractType.Locked) == 0)))
             // An experience shrine before anything else.
-            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => Distance(player.Position, o.Position))
+            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
             .FirstOrDefault();
         if (target is null)
             return;
@@ -331,7 +331,7 @@ internal sealed partial class Bot
             {
                 var deadline = DateTime.UtcNow.AddMilliseconds(900);
                 while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
-                           && !groundBefore.Contains(i.Id) && Distance(i.Position, target.Position) <= 8))
+                           && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
                     Thread.Sleep(30);
                 Thread.Sleep(150); // the rest of the drop
             }

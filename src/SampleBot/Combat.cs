@@ -80,7 +80,7 @@ internal sealed class ClassCombat : ICombat
     private bool StandsStill(Monster monster) =>
         _seen.TryGetValue(monster.Id, out var track)
         && track.Where(t => DateTime.UtcNow - t.At >= TimeSpan.FromMilliseconds(400)).ToList() is { Count: > 0 } older
-        && older.All(t => Bot.Distance(t.Position, monster.Position) <= 2);
+        && older.All(t => t.Position.DistanceTo(monster.Position) <= 2);
 
     /// <summary>
     /// Meteor only at a pack standing still: three or more monsters within 5 of the target (it included), none of them
@@ -248,8 +248,8 @@ internal sealed class ClassCombat : ICombat
             || !bot.CanCast(player, SkillId.Meteor)
             || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
             || (player.RightSkill != SkillId.Meteor && KeyFor(bot, SkillId.Meteor) is null)
-            || bot.Reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && Bot.Distance(m.Position, player.Position) <= 25)
-                .MinBy(m => Bot.Distance(m.Position, player.Position)) is not { } mercenary
+            || bot.Reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 25)
+                .MinBy(m => m.Position.DistanceTo(player.Position)) is not { } mercenary
             || bot.Enemies(mercenary.Position, 4).Where(m => bot.Resistance(m, StatId.FireResist) < 95).ToList() is not { Count: >= 3 } pack)
             return false;
         var centre = new Point((int)Math.Round(pack.Average(m => m.Position.X)), (int)Math.Round(pack.Average(m => m.Position.Y)));

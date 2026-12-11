@@ -160,7 +160,7 @@ internal sealed class RiteOfPassageQuest : IQuest
             var here = bot.Player().Position;
             var started = DateTime.UtcNow;
             if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && Ancients.Contains(m.Class) && m.LifePercent > 0)
-                    .MinBy(m => Bot.Distance(here, m.Position)) is { } ancient)
+                    .MinBy(m => here.DistanceTo(m.Position)) is { } ancient)
                 Boss.Fight(bot, m => m.Id == ancient.Id, ancient.Class.ToString());
             if (DateTime.UtcNow - started > TimeSpan.FromSeconds(3))
                 idleSince = DateTime.UtcNow;
@@ -213,8 +213,8 @@ internal sealed class EveOfDestructionQuest : IQuest
 
                 // (Or, never seen, where the map puts the throne, from within 20: there he is always in sight. After a
                 // restart with his waves beaten she cleared the empty room beside it, the portal taken for shut.)
-                return throneSeen is { } seen && Bot.Distance(bot.Player().Position, seen) <= 30
-                       || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && Bot.Distance(bot.Player().Position, preset) <= 20;
+                return throneSeen is { } seen && bot.Player().Position.DistanceTo(seen) <= 30
+                       || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && bot.Player().Position.DistanceTo(preset) <= 20;
             }
 
             // (Baal on his throne is out of sight from the level's entrance: where the map places him, else there was
@@ -239,12 +239,12 @@ internal sealed class EveOfDestructionQuest : IQuest
                 // near it is near enough.)
                 var grid = bot.GridHere();
                 if (throne is { } at && grid.NearestWalkable(new Point(at.X + 26, at.Y + 15), 10) is { } aside
-                    && Bot.Distance(bot.Player().Position, aside) > 12)
+                    && bot.Player().Position.DistanceTo(aside) > 12)
                     // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                     bot.WalkTo(grid, aside, arriveWithin: 10, fight: true, until: PortalOpen);
                 // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
                 // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
-                if (bot.Reader.ReadMonsters().Any(m => m.Type == MonsterType.SuperUnique && Bot.Distance(bot.Player().Position, m.Position) <= 60))
+                if (bot.Reader.ReadMonsters().Any(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60))
                 {
                     wavesBegun = true;
                     _wavesBegunAt = DateTime.UtcNow;
@@ -253,7 +253,7 @@ internal sealed class EveOfDestructionQuest : IQuest
                 // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
                 // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
                 var spot = throne ?? throneSeen;
-                if (wavesBegun && spot is { } seat && Bot.Distance(bot.Player().Position, seat) > 25
+                if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 25
                     && !bot.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
                     && !bot.Reader.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
                 {
@@ -282,7 +282,7 @@ internal sealed class EveOfDestructionQuest : IQuest
                     // over): the nearest of them sought out.
                     else if (wavesBegun && DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(20)
                              && bot.Enemies(bot.Player().Position, 200).Where(m => m.Class != MonsterId.BaalThrone)
-                                 .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is { } straggler)
+                                 .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is { } straggler)
                     {
                         Bot.Log($"Eve of Destruction: no wave for 20 s; after a straggler, {straggler.Class} at {straggler.Position}.");
                         bot.WalkTo(bot.GridHere(), straggler.Position, arriveWithin: 15, fight: true, until: PortalOpen);
@@ -301,7 +301,7 @@ internal sealed class EveOfDestructionQuest : IQuest
                 else if (DateTime.UtcNow - lastFight > TimeSpan.FromSeconds(8)
                          && bot.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone)
                              .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
-                             .ThenBy(m => Bot.Distance(bot.Player().Position, m.Position)).FirstOrDefault() is { } untouched)
+                             .ThenBy(m => bot.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
                 {
                     Bot.Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position}; up to it.");
                     bot.WalkTo(bot.GridHere(), untouched.Position, arriveWithin: 6, fight: true, until: PortalOpen);
@@ -361,13 +361,13 @@ internal sealed class RescueOnMountArreatQuest : IQuest
         while (cages.Count > 0 && !IsDone(bot))
         {
             var here = bot.Player().Position;
-            var cage = cages.MinBy(c => Bot.Distance(here, c));
+            var cage = cages.MinBy(c => here.DistanceTo(c));
             cages.Remove(cage);
             Bot.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
             bot.GoTo(cage, arriveWithin: 8);
             // Its guards first: a cage opened among them is a fight with her back to the bars.
             bot.FightNearby(20);
-            var near = bot.Reader.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && Bot.Distance(o.Position, cage) <= 12).ToList();
+            var near = bot.Reader.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && o.Position.DistanceTo(cage) <= 12).ToList();
             foreach (var each in near)
             {
                 bot.UseObject(ObjectId.CagedWussie, until: () => !bot.Reader.ReadObjects().Any(o => o.Id == each.Id && o.IsSelectable), only: each.Id);

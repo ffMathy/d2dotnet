@@ -155,7 +155,7 @@ internal sealed partial class Bot
             return false;
         if (PresetWaypoint() is not { } waypoint)
             return false;
-        var toWaypoint = Distance(player.Position, waypoint);
+        var toWaypoint = player.Position.DistanceTo(waypoint);
         // The activated waypoints are not in memory's list (Reign of the Warlock): the bot's own record of them counts.
         var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
         var best = player.AvailableWaypoints.Concat(KnownWaypoints(player)).Distinct()

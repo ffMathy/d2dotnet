@@ -50,7 +50,7 @@ internal sealed partial class Bot
             Log($"Back through the portal into {waiting.Count} monsters waiting at it: to town again, and the way on foot.");
             Proof("a pack at the portal");
             // (The portal's object can lag the arrival: read again for up to a second.)
-            for (var look = 0; look < 4 && !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(Player().Position, o.Position) < 12); look++)
+            for (var look = 0; look < 4 && !reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Player().Position.DistanceTo(o.Position) < 12); look++)
                 Thread.Sleep(250);
             if (EnterTownPortal(there, reach: 12))
             {
@@ -91,8 +91,8 @@ internal sealed partial class Bot
         if (OwnPortalHere(here, 12) is { } standing)
         {
             Step = "into her standing town portal";
-            Log($"To her town portal standing at {standing.Position} ({Distance(here.Position, standing.Position):F0} away).");
-            if (Distance(here.Position, standing.Position) > 8)
+            Log($"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
+            if (here.Position.DistanceTo(standing.Position) > 8)
                 TeleportTo(standing.Position);
             if (EnterTownPortal(here.Area, reach: 45))
             {
@@ -128,7 +128,7 @@ internal sealed partial class Bot
 
             // The portal rises in front of the player within a second or so.
             var deadline = DateTime.UtcNow.AddSeconds(3);
-            while (DateTime.UtcNow < deadline && !(opened = reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(Player().Position, o.Position) < 8)))
+            while (DateTime.UtcNow < deadline && !(opened = reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Player().Position.DistanceTo(o.Position) < 8)))
             {
                 DrinkIfNeeded(Player()); // the blows go on while the portal rises
                 Thread.Sleep(150);
@@ -188,9 +188,9 @@ internal sealed partial class Bot
                 break;
             if (reader.ReadMainPlayer() is not { } me || me.Area != from)
                 continue;
-            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < reach
+            if (reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < reach
                         && (o.Owner.Length == 0 || o.Owner == me.Name))
-                    .MinBy(o => Distance(me.Position, o.Position)) is not { } portal)
+                    .MinBy(o => me.Position.DistanceTo(o.Position)) is not { } portal)
                 return false;
             if (modes.Count == 0 || modes[^1] != portal.Mode)
                 modes.Add(portal.Mode);
@@ -204,7 +204,7 @@ internal sealed partial class Bot
 
             // Clicked twice and no nearer (monsters between her and it, or round her): they are fought off first, and
             // the portal gets more time (up to 20 s in all).
-            var distance = Distance(me.Position, portal.Position);
+            var distance = me.Position.DistanceTo(portal.Position);
             if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && Enemies(me.Position, 12).Any())
             {
                 fights++;
@@ -235,8 +235,8 @@ internal sealed partial class Bot
 
     // Her own town portal in this level within reach, if one stands.
     private GameObject? OwnPortalHere(MainPlayer player, int reach) =>
-        reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == player.Name && Distance(player.Position, o.Position) <= reach)
-            .MinBy(o => Distance(player.Position, o.Position));
+        reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == player.Name && player.Position.DistanceTo(o.Position) <= reach)
+            .MinBy(o => player.Position.DistanceTo(o.Position));
 
     /// <summary>
     /// Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight, to walk
@@ -300,8 +300,8 @@ internal sealed partial class Bot
         var grid = GridHere();
         var fire = GroundFire();
         var keep = bosses.Count > 0 ? 18 : 12;
-        bool Safe(Point p) => threats.All(m => Distance(p, m.Position) >= (bosses.Any(b => b.Id == m.Id) ? keep : 8)) && !InFire(p, fire);
-        var to = grid.FindPathTo(player.Position, p => Safe(p) && Distance(p, player.Position) <= 24
+        bool Safe(Point p) => threats.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? keep : 8)) && !InFire(p, fire);
+        var to = grid.FindPathTo(player.Position, p => Safe(p) && p.DistanceTo(player.Position) <= 24
                      && grid.IsLineClear(p, (bosses.FirstOrDefault() ?? pack[0]).Position, MissileHalfWidth), maxLength: 40)
                  ?? grid.FindPathTo(player.Position, Safe, maxLength: 40);
         if (to is not { Count: > 1 })
@@ -314,7 +314,7 @@ internal sealed partial class Bot
         var teleported = CanCast(player, SkillId.Teleport) && TeleportTo(to[^1], quick: true);
         if (!teleported)
             MoveTo(to[Math.Min(to.Count - 1, 12)]);
-        Log($"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({Distance(player.Position, bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
+        Log($"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
         Proof("away from the portal");
     }
 
@@ -338,7 +338,7 @@ internal sealed partial class Bot
         while (DateTime.UtcNow < deadline)
         {
             var me = Player();
-            if (reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Distance(me.Position, o.Position) < 8))
+            if (reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < 8))
             {
                 Log($"Town portal open {(DateTime.UtcNow - started).TotalMilliseconds:F0} ms after the first key.");
                 return true;

@@ -234,7 +234,7 @@ internal sealed class SevenTombsQuest : IQuest
     private static void EnterLair(Bot bot)
     {
         // (By the orifice: the way down opens beside it; in a later game she arrives at the tomb's entrance.)
-        if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && Bot.Distance(bot.Player().Position, orifice) > 12)
+        if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && bot.Player().Position.DistanceTo(orifice) > 12)
         {
             bot.WalkTo(bot.GridHere(), orifice, arriveWithin: 6, fight: true);
             bot.FightNearby(20);

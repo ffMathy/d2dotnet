@@ -328,7 +328,7 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
         // portal (3.5 minutes of menu tries got nowhere). Any portal but a town portal near the guide.
         if (bot.Reader.ReadMonsters().FirstOrDefault(m => m.Class == guide) is { } npc
             && bot.Reader.ReadObjects().FirstOrDefault(o => o.Class != ObjectId.TownPortal && o.Class.ToString().Contains("Portal")
-                && Bot.Distance(o.Position, npc.Position) < 15) is { } portal)
+                && o.Position.DistanceTo(npc.Position) < 15) is { } portal)
         {
             Bot.Log($"{guide}'s {portal.Class} ({(int)portal.Class}) at {portal.Position}: through it to {nextTown}.");
             // Walking onto it takes her through; the walk stops the moment the area changes (inside UseObject's walk the
@@ -770,7 +770,7 @@ internal sealed class QuestRunner(Bot bot)
 
         var player = bot.Reader.ReadMainPlayer();
         if (player is null || bot.Reader.ReadMonsters()
-                .FirstOrDefault(m => ActBosses.Contains(m.Class) && Bot.Distance(player.Position, m.Position) <= 40) is not { } boss)
+                .FirstOrDefault(m => ActBosses.Contains(m.Class) && player.Position.DistanceTo(m.Position) <= 40) is not { } boss)
         {
             // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
             // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
@@ -1148,10 +1148,10 @@ internal static class Boss
                 // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
                 // up to it first, fighting on the way; only close does 0% mean dead.
                 lastSeen = found.Position;
-                if (Bot.Distance(bot.Player().Position, found.Position) > 25)
+                if (bot.Player().Position.DistanceTo(found.Position) > 25)
                 {
                     bot.WalkTo(bot.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        until: () => bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && Bot.Distance(bot.Player().Position, b.Position) <= 20);
+                        until: () => bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && bot.Player().Position.DistanceTo(b.Position) <= 20);
                     continue;
                 }
 
@@ -1180,7 +1180,7 @@ internal static class Boss
             }
         }
 
-        return bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && Bot.Distance(bot.Player().Position, alive.Position) <= 25;
+        return bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && bot.Player().Position.DistanceTo(alive.Position) <= 25;
     }
 }
 

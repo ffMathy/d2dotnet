@@ -244,6 +244,4 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
 
         return null;
     }
-
-    public static double Distance(Point a, Point b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
 }

@@ -70,7 +70,7 @@ internal sealed partial class Bot
         {
             Thread.Sleep(60);
             var now = Player();
-            if (Distance(now.Position, start) > 4)
+            if (now.Position.DistanceTo(start) > 4)
                 return true;
             if (modes.Count == 0 || modes[^1] != now.Mode.ToString())
                 modes.Add(now.Mode.ToString());
@@ -144,11 +144,11 @@ internal sealed partial class Bot
         var next = -1;
         if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)
         {
-            if (Distance(at, _teleportFrom) <= 4)
+            if (at.DistanceTo(_teleportFrom) <= 4)
                 next = 0;
             else
                 for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
-                    if (Distance(at, plan[i]) <= 4)
+                    if (at.DistanceTo(plan[i]) <= 4)
                         next = i + 1;
         }
 
@@ -174,7 +174,7 @@ internal sealed partial class Bot
             (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
             var walk = _walkPath?.Count ?? 0;
             Log($"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
-                + $"{Distance(at, target):F0} off as the crow flies, the walk {walk} steps; found in {watch.ElapsedMilliseconds} ms.");
+                + $"{at.DistanceTo(target):F0} off as the crow flies, the walk {walk} steps; found in {watch.ElapsedMilliseconds} ms.");
             next = 0;
         }
 
@@ -185,7 +185,7 @@ internal sealed partial class Bot
         // What lies ahead is the teleport path now (monsters coming at her along it).
         _walkPath = MapGrid.Trace(at, landings.Skip(next).ToList());
         // The last hop a short one: walked.
-        return next == landings.Count - 1 && Distance(at, landings[next]) < 8 ? null : landings[next];
+        return next == landings.Count - 1 && at.DistanceTo(landings[next]) < 8 ? null : landings[next];
     }
 
     private IReadOnlyList<Point>? _teleportPath;

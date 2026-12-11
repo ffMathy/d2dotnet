@@ -1241,7 +1241,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     {
         if (_rightKind is not null || bot.Reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
             return;
-        if (!bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && Bot.Distance(m.Position, player.Position) <= 6))
+        if (!bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 6))
         {
             _besideSince = DateTime.MaxValue;
             return;

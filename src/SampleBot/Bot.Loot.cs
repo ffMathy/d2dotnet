@@ -259,13 +259,13 @@ internal sealed partial class Bot
     {
         var lying = reader.ReadInventory().Items
             .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
-            .OrderBy(i => Distance(Player().Position, i.Position))
+            .OrderBy(i => Player().Position.DistanceTo(i.Position))
             .ToList();
         foreach (var item in lying.Take(3))
         {
             Log($"The {item.Class} lies at {item.Position}: picking it up.");
             QuestItems.Add(item.Class);
-            if (Distance(Player().Position, item.Position) > 3)
+            if (Player().Position.DistanceTo(item.Position) > 3)
                 WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
             PickUpNearby(6);
         }
@@ -286,17 +286,17 @@ internal sealed partial class Bot
                 return;
             var inventory = reader.ReadInventory();
             var item = inventory.Items
-                .Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && Distance(player.Position, i.Position) <= range)
+                .Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range)
                 .Where(i => QuestItems.Contains(i.Class) || IsWanted(i, player, inventory))
                 // Quest items first (loot picked up before Khalim's Flail took its room).
                 .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
-                .ThenBy(i => Distance(player.Position, i.Position))
+                .ThenBy(i => player.Position.DistanceTo(i.Position))
                 .FirstOrDefault();
             if (item is null)
                 return;
 
             var step = Step;
-            if (Distance(player.Position, item.Position) > 3)
+            if (player.Position.DistanceTo(item.Position) > 3)
                 WalkTo(GridHere(), item.Position, arriveWithin: 2, fight: false);
             Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)

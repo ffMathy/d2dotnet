@@ -459,14 +459,14 @@ Overlay.Route = () =>
     if ((bot.WalkingTo is null && DateTime.UtcNow - bot.RouteAt > TimeSpan.FromSeconds(3)) || bot.Route.Count < 2 || reader.ReadMainPlayer() is not { } me)
         return null;
     var path = bot.Route;
-    var near = Enumerable.Range(0, path.Count).MinBy(i => Bot.Distance(path[i], me.Position));
+    var near = Enumerable.Range(0, path.Count).MinBy(i => path[i].DistanceTo(me.Position));
     var (x, y, _, _) = window.ClientArea();
     return path.Skip(near).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
 };
 // The teleport path followed now (set in the last 3 s): where she stands, then each landing, in the client's pixels.
 Overlay.Teleports = () =>
 {
-    if (bot.TeleportRoute.Count < 2 || (DateTime.UtcNow - bot.TeleportRouteAt > TimeSpan.FromSeconds(3) && !(bot.WalkingTo is { } going && Bot.Distance(bot.TeleportRoute[^1], going) <= 12)) || reader.ReadMainPlayer() is not { } me)
+    if (bot.TeleportRoute.Count < 2 || (DateTime.UtcNow - bot.TeleportRouteAt > TimeSpan.FromSeconds(3) && !(bot.WalkingTo is { } going && bot.TeleportRoute[^1].DistanceTo(going) <= 12)) || reader.ReadMainPlayer() is not { } me)
         return null;
     var (x, y, _, _) = window.ClientArea();
     return new[] { me.Position }.Concat(bot.TeleportRoute.Skip(1)).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
@@ -627,8 +627,8 @@ if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
     // The monsters and objects within 30 of the player (class, place, mode, selectable), and the walkable map round her (# wall).
     var me = reader.ReadMainPlayer()!;
     Console.WriteLine($"{me.Area} at {me.Position}");
-    foreach (var m in reader.ReadMonsters().OrderBy(m => Bot.Distance(me.Position, m.Position)))
-        Console.WriteLine($"  monster {m.Class} ({(int)m.Class}) id {m.Id.Value} at {m.Position}, {Bot.Distance(me.Position, m.Position):F0} away, type {m.Type}, enemy {m.IsEnemy}"
+    foreach (var m in reader.ReadMonsters().OrderBy(m => me.Position.DistanceTo(m.Position)))
+        Console.WriteLine($"  monster {m.Class} ({(int)m.Class}) id {m.Id.Value} at {m.Position}, {me.Position.DistanceTo(m.Position):F0} away, type {m.Type}, enemy {m.IsEnemy}"
                           + (m.IsMercenary ? $", MERCENARY life {m.GetStat(StatId.Life)} max {m.GetStat(StatId.MaxLife)} ({m.LifePercent}%), stats: {string.Join(" ", m.Stats.Select(st => $"{st.Id}={st.Value}"))}" : ""));
     if (Environment.GetEnvironmentVariable("D2_SCAN") is { Length: > 0 } scanTables)
     {
@@ -639,10 +639,10 @@ if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
                               + (g.Key.Type == 1 ? $": classes {string.Join(" ", g.Select(u => u.Class).Distinct().Order())}" : ""));
     }
 
-    foreach (var (unitClass, mode, at) in reader.ReadMonsterUnits().OrderBy(u => Bot.Distance(me.Position, u.Position)))
-        Console.WriteLine($"  unit class {unitClass} ({(MonsterId)unitClass}) mode {mode} at {at}, {Bot.Distance(me.Position, at):F0} away");
-    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(me.Position, o.Position) <= 30).OrderBy(o => Bot.Distance(me.Position, o.Position)))
-        Console.WriteLine($"  {o.Class} ({(int)o.Class}) at {o.Position}, {Bot.Distance(me.Position, o.Position):F0} away, mode {o.Mode}, selectable {o.IsSelectable}, door {o.IsDoor}");
+    foreach (var (unitClass, mode, at) in reader.ReadMonsterUnits().OrderBy(u => me.Position.DistanceTo(u.Position)))
+        Console.WriteLine($"  unit class {unitClass} ({(MonsterId)unitClass}) mode {mode} at {at}, {me.Position.DistanceTo(at):F0} away");
+    foreach (var o in reader.ReadObjects().Where(o => me.Position.DistanceTo(o.Position) <= 30).OrderBy(o => me.Position.DistanceTo(o.Position)))
+        Console.WriteLine($"  {o.Class} ({(int)o.Class}) at {o.Position}, {me.Position.DistanceTo(o.Position):F0} away, mode {o.Mode}, selectable {o.IsSelectable}, door {o.IsDoor}");
     var grid = bot.GridHere();
     for (var y = me.Position.Y - 20; y <= me.Position.Y + 50; y += 2)
     {
@@ -683,7 +683,7 @@ if (Environment.GetEnvironmentVariable("D2_PATH") is { Length: > 0 } pathTo)
     for (var y = to.Y - 8; y <= to.Y + 8; y++)
         Console.WriteLine(string.Concat(Enumerable.Range(to.X - 12, 25).Select(x => x == to.X && y == to.Y ? 'X' : grid.IsWalkable(new Point(x, y)) ? '.' : '#'))
                           + "   " + string.Join(" ", Enumerable.Range(to.X - 3, 7).Select(x => grid.LiveFlags(new Point(x, y))?.ToString("X") ?? "-")));
-    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(o.Position, to) <= 12))
+    foreach (var o in reader.ReadObjects().Where(o => o.Position.DistanceTo(to) <= 12))
         Console.WriteLine($"  object {o.Class} at {o.Position}");
     return 0;
 }
@@ -704,7 +704,7 @@ if (Environment.GetEnvironmentVariable("D2_HOOK") == "1")
         Console.WriteLine($"  herself at screen {self} (height {height}): hovered {hovered?.Type} {hovered?.Id.Value} (her id {me.Id.Value})");
     }
 
-    foreach (var npc in reader.ReadMonsters().Where(m => !m.IsEnemy).OrderBy(m => Bot.Distance(me.Position, m.Position)).Take(4))
+    foreach (var npc in reader.ReadMonsters().Where(m => !m.IsEnemy).OrderBy(m => me.Position.DistanceTo(m.Position)).Take(4))
     {
         var at = bot.Window.ToScreen(me.Position, npc.Position, 40);
         var seen = bot.Input.Peek(at, reader.ReadHover);
@@ -753,9 +753,9 @@ if (Environment.GetEnvironmentVariable("D2_TRAPDOOR") == "1")
 {
     // Clicks the nearest warp-opening object (an opened trap door) through the game's memory, and says where she is.
     var me = reader.ReadMainPlayer()!;
-    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(o.Position, me.Position) < 20))
+    foreach (var o in reader.ReadObjects().Where(o => o.Position.DistanceTo(me.Position) < 20))
         Console.WriteLine($"  object {o.Class} {o.Id.Value} at {o.Position}, mode {o.Mode}, interact {o.InteractType}");
-    var door = reader.ReadObjects().Where(o => o.OpensWarp).MinBy(o => Bot.Distance(o.Position, me.Position))!;
+    var door = reader.ReadObjects().Where(o => o.OpensWarp).MinBy(o => o.Position.DistanceTo(me.Position))!;
     bot.Clicks.Interact(UnitType.Object, door.Id, door.Position);
     Thread.Sleep(5000);
     Console.WriteLine($"Now in {reader.ReadMainPlayer()!.Area} at {reader.ReadMainPlayer()!.Position}.");
@@ -788,7 +788,7 @@ if (Environment.GetEnvironmentVariable("D2_WARPS") == "1")
     var level = bot.Act[me.Area];
     Console.WriteLine($"{me.Area} at {me.Position}; map exits: {string.Join("; ", level.Exits.Select(e => $"{e.Destination} at {level.ToWorld(e.Position)}"))}");
     foreach (var warp in reader.ReadWarps())
-        Console.WriteLine($"  warp {warp.Id.Value} class {warp.Class} at {warp.Position} ({Bot.Distance(me.Position, warp.Position):F0} away)");
+        Console.WriteLine($"  warp {warp.Id.Value} class {warp.Class} at {warp.Position} ({me.Position.DistanceTo(warp.Position):F0} away)");
     return 0;
 }
 
@@ -843,7 +843,7 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
     // The hover override's proof: the nearest monster held as hovered while the cursor aims the opposite way; three
     // casts of the right skill. Its life falling means the casts went at the held unit, not at the cursor.
     var me = bot.Player();
-    if (bot.Enemies(me.Position, 25).Where(m => Bot.Distance(me.Position, m.Position) >= 8).OrderByDescending(m => m.LifePercent).FirstOrDefault() is not { } target)
+    if (bot.Enemies(me.Position, 25).Where(m => me.Position.DistanceTo(m.Position) >= 8).OrderByDescending(m => m.LifePercent).FirstOrDefault() is not { } target)
     {
         Console.WriteLine("No monster within 25.");
         return 1;
@@ -858,7 +858,7 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCAST") == "1")
     }
 
     var away = new Point(me.Position.X * 2 - target.Position.X, me.Position.Y * 2 - target.Position.Y);
-    Console.WriteLine($"{target.Class} {target.Id.Value} at {target.Position}, {Bot.Distance(me.Position, target.Position):F0} away, life {target.LifePercent}%; aiming at {away} (the other way), casting {me.RightSkill}, mana {me.GetStat(StatId.Mana)}.");
+    Console.WriteLine($"{target.Class} {target.Id.Value} at {target.Position}, {me.Position.DistanceTo(target.Position):F0} away, life {target.LifePercent}%; aiming at {away} (the other way), casting {me.RightSkill}, mana {me.GetStat(StatId.Mana)}.");
     using (bot.Hover!.Holding(UnitType.Monster, target.Id))
     {
         for (var i = 0; i < 3; i++)
@@ -1277,14 +1277,14 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCLICK") == "1" && hook is not nu
     // The nearest closed door made the hovered unit in memory (written again and again while the click goes), and a
     // click sent: does the game open the door, whatever the cursor is over?
     var me = reader.ReadMainPlayer()!;
-    if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).MinBy(o => Bot.Distance(me.Position, o.Position)) is { } door)
+    if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).MinBy(o => me.Position.DistanceTo(o.Position)) is { } door)
     {
         var address = unchecked(process.ModuleBaseAddress + reader.Offsets.Hover);
         var record = new byte[12];
         BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
         BitConverter.TryWriteBytes(record.AsSpan(4), (uint)UnitType.Object);
         BitConverter.TryWriteBytes(record.AsSpan(8), door.Id.Value);
-        Console.WriteLine($"{door.Class} {door.Id.Value} at {door.Position}, {Bot.Distance(me.Position, door.Position):F0} away; hover before: {reader.ReadHover()}.");
+        Console.WriteLine($"{door.Class} {door.Id.Value} at {door.Position}, {me.Position.DistanceTo(door.Position):F0} away; hover before: {reader.ReadHover()}.");
         using var stop = new CancellationTokenSource();
         var writer = Task.Run(() =>
         {
@@ -1322,23 +1322,23 @@ if (Environment.GetEnvironmentVariable("D2_OPENDOOR") == "1")
 {
     // The nearest closed door clicked at its selection box's middle (game data), with no hover check; is it open after?
     var me = reader.ReadMainPlayer()!;
-    if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).MinBy(o => Bot.Distance(me.Position, o.Position)) is { } door
+    if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).MinBy(o => me.Position.DistanceTo(o.Position)) is { } door
         && game.Data.Objects.Find(door.Class) is { } info)
     {
         // Back a few steps first (standing in the door's swing may keep it shut).
         foreach (var (dx, dy) in new[] { (0, -6), (0, 6), (6, 0), (-6, 0) })
         {
-            if (Bot.Distance(reader.ReadMainPlayer()!.Position, door.Position) >= 6)
+            if (reader.ReadMainPlayer()!.Position.DistanceTo(door.Position) >= 6)
                 break;
             var from = reader.ReadMainPlayer()!.Position;
             var to = new Point(from.X + dx, from.Y + dy);
-            if (Bot.Distance(to, door.Position) > Bot.Distance(from, door.Position))
+            if (to.DistanceTo(door.Position) > from.DistanceTo(door.Position))
                 bot.MoveTo(to);
         }
 
         me = reader.ReadMainPlayer()!;
         var at = bot.Window.ToScreen(me.Position, door.Position, info.Selection.Centre);
-        Console.WriteLine($"{door.Class} at {door.Position}, {Bot.Distance(me.Position, door.Position):F0} away: clicking {at}, hovered there: {bot.Input.Peek(at, reader.ReadHover)}.");
+        Console.WriteLine($"{door.Class} at {door.Position}, {me.Position.DistanceTo(door.Position):F0} away: clicking {at}, hovered there: {bot.Input.Peek(at, reader.ReadHover)}.");
         bot.Input.AimAt(at);
         bot.Input.LeftClick();
         Thread.Sleep(2500);
@@ -1354,7 +1354,7 @@ if (Environment.GetEnvironmentVariable("D2_CLICKBOX") == "1")
     // For the objects and warps near: the screen point of their selection box's middle (game data), with and without
     // the draw offset, and what the game says is under the cursor there.
     var me = reader.ReadMainPlayer()!;
-    foreach (var o in reader.ReadObjects().Where(o => Bot.Distance(me.Position, o.Position) <= 20 && (o.IsDoor || o.IsChest || o.IsWaypoint || o.IsShrine)).Take(6))
+    foreach (var o in reader.ReadObjects().Where(o => me.Position.DistanceTo(o.Position) <= 20 && (o.IsDoor || o.IsChest || o.IsWaypoint || o.IsShrine)).Take(6))
     {
         var info = game.Data.Objects.Find(o.Class);
         if (info is null)
@@ -1374,7 +1374,7 @@ if (Environment.GetEnvironmentVariable("D2_CLICKBOX") == "1")
         }
     }
 
-    foreach (var w in reader.ReadWarps().Where(w => Bot.Distance(me.Position, w.Position) <= 25).Take(3))
+    foreach (var w in reader.ReadWarps().Where(w => me.Position.DistanceTo(w.Position) <= 25).Take(3))
     {
         var info = game.Data.Warps.Find(w.Class);
         var at = bot.Window.ToScreen(me.Position, w.Position, info?.Selection.Centre ?? (0, 0));
@@ -1680,7 +1680,7 @@ if (Environment.GetEnvironmentVariable("D2_ROOM") == "1")
 
 if (Environment.GetEnvironmentVariable("D2_PLAYERS") == "1")
 {
-    if (bot.PresetPosition(ObjectId.Bank) is { } bank && Bot.Distance(bot.Player().Position, bank) > 8)
+    if (bot.PresetPosition(ObjectId.Bank) is { } bank && bot.Player().Position.DistanceTo(bank) > 8)
         bot.WalkTo(bot.GridHere(), bank, arriveWithin: 5, fight: false);
     foreach (var p in reader.ReadPlayers())
         Console.WriteLine($"  {p.Name} id {p.Id.Value} main {p.IsMainPlayer} corpse {p.IsCorpse} at {p.Position} in {p.Area}, bytes 0x1A0..0x1AF: " +

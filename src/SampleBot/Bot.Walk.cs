@@ -20,14 +20,14 @@ internal sealed partial class Bot
     {
         try
         {
-            if (reader.ReadMonsters().Where(m => Distance(m.Position, at) <= 4).MinBy(m => Distance(m.Position, at)) is { } who)
+            if (reader.ReadMonsters().Where(m => m.Position.DistanceTo(at) <= 4).MinBy(m => m.Position.DistanceTo(at)) is { } who)
                 return who.IsFriendlyNpc ? who.Class.ToString()
                     : who.IsMercenary ? "her mercenary"
                     : $"{(who.Type == MonsterType.Normal ? "" : who.Type + " ")}{who.Class}";
-            if (reader.ReadObjects().Where(o => Distance(o.Position, at) <= 4).MinBy(o => Distance(o.Position, at)) is { } thing)
+            if (reader.ReadObjects().Where(o => o.Position.DistanceTo(at) <= 4).MinBy(o => o.Position.DistanceTo(at)) is { } thing)
                 return $"the {thing.Class}";
-            if (reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && Distance(i.Position, at) <= 3)
-                    .MinBy(i => Distance(i.Position, at)) is { } item)
+            if (reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= 3)
+                    .MinBy(i => i.Position.DistanceTo(at)) is { } item)
                 return item.Class == ItemId.Gold ? "gold on the ground" : $"a {item.Quality} {item.Class} on the ground";
             // The map: a way to another level, an NPC's or object's place, near the spot or else the nearest named one.
             var me = reader.ReadMainPlayer();
@@ -38,10 +38,10 @@ internal sealed partial class Bot
                         .Select(p => (Name: ((MonsterId)p.ClassId).ToString(), p.Position)))
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object && Enum.IsDefined((ObjectId)p.ClassId))
                         .Select(p => (Name: $"the {(ObjectId)p.ClassId}", p.Position)))
-                    .MinBy(n => Distance(n.Position, at));
+                    .MinBy(n => n.Position.DistanceTo(at));
                 if (named.Name is { } name)
-                    return Distance(named.Position, at) <= 8 ? name
-                        : Distance(named.Position, at) <= 30 ? $"a spot near {name}"
+                    return named.Position.DistanceTo(at) <= 8 ? name
+                        : named.Position.DistanceTo(at) <= 30 ? $"a spot near {name}"
                         : $"on through {me.Area}";
             }
 
@@ -106,7 +106,7 @@ internal sealed partial class Bot
         DateTime? hopsSince = null;
         try
         {
-            while (Distance(Player().Position, target) > arriveWithin && until?.Invoke() != true)
+            while (Player().Position.DistanceTo(target) > arriveWithin && until?.Invoke() != true)
             {
                 if (_passed is { Count: < 20000 })
                     _passed.Add(Player().Position);
@@ -116,7 +116,7 @@ internal sealed partial class Bot
                     ClosePanels();
 
                 // MoveTo counts 3 subtiles as there: closer than that, a few tries are enough (else this loops for ever).
-                if (Distance(Player().Position, target) <= 3 && ++near > 3)
+                if (Player().Position.DistanceTo(target) <= 3 && ++near > 3)
                     return;
 
                 // (With the mana to teleport, nothing on the way is fought: she hops past it; only a pack where a hop
@@ -194,7 +194,7 @@ internal sealed partial class Bot
                 // searched it again (0.1 to 0.2 s, standing).
                 var at = Player().Position;
                 if (dangers.Count == 0 && lastPath is not null && DateTime.UtcNow - lastPathAt < TimeSpan.FromSeconds(1.5)
-                    && lastPath.Take(15).Select((p, i) => (p, i)).Where(t => Distance(t.p, at) <= 2).Select(t => t.i).DefaultIfEmpty(-1).Max() is var on and >= 0)
+                    && lastPath.Take(15).Select((p, i) => (p, i)).Where(t => t.p.DistanceTo(at) <= 2).Select(t => t.i).DefaultIfEmpty(-1).Max() is var on and >= 0)
                     found = lastPath.Skip(on).ToList();
                 if (found is null)
                 {
@@ -207,7 +207,7 @@ internal sealed partial class Bot
                 (Route, RouteAt) = (path, DateTime.UtcNow);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
-                if (Distance(path[^1], Player().Position) <= 3)
+                if (path[^1].DistanceTo(Player().Position) <= 3)
                     return;
                 // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
@@ -241,7 +241,7 @@ internal sealed partial class Bot
                 if (fight && TeleportTravel(Player()) && path.Count > 8
                     && (NextTeleport(grid, target) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
                     && Enemies(Player().Position, TeleportHop + 12).Where(m => !IsImmune(Player(), m) && !GivenUp(m.Id))
-                        .Count(m => reach.Any(p => Distance(p, m.Position) <= 8)) is var waiting && waiting >= 4
+                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= 8)) is var waiting && waiting >= 4
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // (The same landing, no fewer there after a fight: one that does nothing; three, and on.)
@@ -253,7 +253,7 @@ internal sealed partial class Bot
                     var middle = there.Count > 0
                         ? new Point((int)Math.Round(there.Average(m => m.Position.X)), (int)Math.Round(there.Average(m => m.Position.Y)))
                         : hopEnd;
-                    var meteor = Distance(middle, Player().Position) <= 25 && Combat.MeteorAt(this, Player(), middle);
+                    var meteor = middle.DistanceTo(Player().Position) <= 25 && Combat.MeteorAt(this, Player(), middle);
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     FightNearby(TeleportHop + 12);
                     continue;
@@ -301,8 +301,8 @@ internal sealed partial class Bot
                     throw new Stuck($"Stuck at {Player().Position} on the way to {target}.");
                 }
                 else if (failures % 3 == 0 && !_openingDoor
-                         && reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(Player().Position, o.Position) <= 6)
-                             .MinBy(o => Distance(Player().Position, o.Position)) is { } door)
+                         && reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Player().Position.DistanceTo(o.Position) <= 6)
+                             .MinBy(o => Player().Position.DistanceTo(o.Position)) is { } door)
                 {
                     // A closed door is what is in the way.
                     Log($"Blocked by a {door.Class}: opening it.");
@@ -324,7 +324,7 @@ internal sealed partial class Bot
                     // walked into for five minutes): teleported over it, along the path.
                     failures = 0;
                     var from = Player().Position;
-                    var before = overWalls.Count(p => Distance(p, from) <= 6);
+                    var before = overWalls.Count(p => p.DistanceTo(from) <= 6);
                     overWalls.Add(from);
                     Log($"Blocked: teleported over it to {beyond}.");
                     if (before >= 2)
@@ -348,8 +348,8 @@ internal sealed partial class Bot
                     var ahead = path[Math.Min(3, path.Count - 1)];
                     // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
                     // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
-                    var mercenaryInWay = reader.ReadMonsters().Any(m => m.IsMercenary && Distance(m.Position, here) <= 4
-                        && Distance(m.Position, ahead) < Distance(here, ahead));
+                    var mercenaryInWay = reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(here) <= 4
+                        && m.Position.DistanceTo(ahead) < here.DistanceTo(ahead));
                     if (!mercenaryInWay)
                         grid.Block(ahead, radius: 1);
                     var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
@@ -359,7 +359,7 @@ internal sealed partial class Bot
                         .Concat(new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5) }
                             .Select(d => new Point(here.X + d.Item1, here.Y + d.Item2))
                             .Where(grid.IsWalkable)
-                            .OrderBy(p => mercenaryInWay ? -Distance(p, ahead) : Random.Shared.Next()))
+                            .OrderBy(p => mercenaryInWay ? -p.DistanceTo(ahead) : Random.Shared.Next()))
                         .FirstOrDefault();
                     if (back != default)
                     {
@@ -396,9 +396,9 @@ internal sealed partial class Bot
         var monsters = Enemies(me, 30).Select(m => m.Position).ToList();
         if (monsters.Count == 0)
             return null;
-        static bool On(Point p, List<Point> at) => at.Any(m => Distance(p, m) < 2);
+        static bool On(Point p, List<Point> at) => at.Any(m => p.DistanceTo(m) < 2);
         var ahead = path.Take(25).ToList();
-        var blocking = monsters.Where(m => ahead.Any(p => Distance(p, m) < 2)).ToList();
+        var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
         if (blocking.Count == 0)
             return null;
         var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f);
@@ -411,7 +411,7 @@ internal sealed partial class Bot
         var cost = 0f;
         foreach (var m in monsters)
         {
-            var d = (float)Distance(p, m);
+            var d = (float)p.DistanceTo(m);
             if (d < 15)
                 cost += (15 - d) * 4;
         }
@@ -444,7 +444,7 @@ internal sealed partial class Bot
         while (DateTime.UtcNow < deadline)
         {
             var player = Player();
-            if (Distance(player.Position, goal) <= reachedWithin)
+            if (player.Position.DistanceTo(goal) <= reachedWithin)
             {
                 // Short of the path's end: one more move a step further on along it (in a straight line from her), so she
                 // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
@@ -467,7 +467,7 @@ internal sealed partial class Bot
             // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
             // walked to its end first (a second or two before the first cast).
             Where = "walking: looking for a fight";
-            if (interrupt is not null && Distance(player.Position, start) >= 2 && interrupt())
+            if (interrupt is not null && player.Position.DistanceTo(start) >= 2 && interrupt())
                 return true;
 
             Where = "walking: potions";
@@ -477,7 +477,7 @@ internal sealed partial class Bot
             // wall at a bend does not count), and the point a tile on from there.
             for (var i = at + 1; i <= Math.Min(last, at + 8); i++)
             {
-                if (Distance(path[i], player.Position) <= Distance(path[at], player.Position))
+                if (path[i].DistanceTo(player.Position) <= path[at].DistanceTo(player.Position))
                     at = i;
             }
 
@@ -492,7 +492,7 @@ internal sealed partial class Bot
                 Log($"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
                     + $"walkable {GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
                     + $"monsters within 3: {Enemies(player.Position, 3).Count()}, objects within 3: "
-                    + $"{string.Join("/", reader.ReadObjects().Where(o => Distance(o.Position, player.Position) <= 3).Select(o => o.Class))}, "
+                    + $"{string.Join("/", reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
                     + $"the game's flags on the way: {StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
                 if (panel)
                     ClosePanels();
@@ -509,7 +509,7 @@ internal sealed partial class Bot
             Thread.Sleep(120);
         }
 
-        return Distance(Player().Position, goal) < Distance(start, goal) - 2;
+        return Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
     }
 
     public bool MoveTo(Point point)
@@ -520,7 +520,7 @@ internal sealed partial class Bot
         while (DateTime.UtcNow < deadline)
         {
             var player = Player();
-            if (Distance(player.Position, point) <= 3)
+            if (player.Position.DistanceTo(point) <= 3)
                 return true;
             // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
@@ -532,7 +532,7 @@ internal sealed partial class Bot
             Thread.Sleep(120);
         }
 
-        return Distance(Player().Position, point) < Distance(start, point) - 2;
+        return Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;
     }
 
     // ---- Exploring ----
@@ -577,7 +577,7 @@ internal sealed partial class Bot
             // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
             // below). Walking to the middle of each one made a zigzag of the whole level.
             _passed.Add(here);
-            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => Distance(p, rooms[i]) <= RoomSeenWithin)).ToList();
+            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= RoomSeenWithin)).ToList();
             visited.UnionWith(passedBy);
             _passed.Clear();
             if (visited.Count >= rooms.Count)
@@ -586,11 +586,11 @@ internal sealed partial class Bot
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
             var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
-            var seen = Enemies(here, 70).Where(m => Distance(here, m.Position) > FightRange).MinBy(m => Distance(here, m.Position));
+            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > FightRange).MinBy(m => here.DistanceTo(m.Position));
             var next = seen is not null
-                ? unvisited.MinBy(i => Distance(seen.Position, rooms[i]))
-                : unvisited.MinBy(i => Distance(here, rooms[i]));
-            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {Distance(here, seen.Position):F0} away)" : "")}.");
+                ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
+                : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
+            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : "")}.");
             TownChores.CheckMercenaryKind(this);
             try
             {
@@ -614,7 +614,7 @@ internal sealed partial class Bot
             here = Player().Position;
             for (var i = 0; i < rooms.Count; i++)
             {
-                if (Distance(here, rooms[i]) <= RoomSeenWithin)
+                if (here.DistanceTo(rooms[i]) <= RoomSeenWithin)
                     visited.Add(i);
             }
 
@@ -706,9 +706,9 @@ internal sealed partial class Bot
             double mx = m.Position.X - me.X, my = m.Position.Y - me.Y;
             var distance = Math.Sqrt(mx * mx + my * my);
             var inFront = (aheadLength >= 1 && distance >= 1 && (mx * ax + my * ay) / (distance * aheadLength) >= Math.Cos(Math.PI / 4))
-                          || next.Any(p => Distance(p, m.Position) <= 5);
+                          || next.Any(p => p.DistanceTo(m.Position) <= 5);
             var coming = _lastSeenAt.TryGetValue(m.Id, out var was) && now - was.When < TimeSpan.FromSeconds(3)
-                         && Distance(was.At, m.Position) >= 1
+                         && was.At.DistanceTo(m.Position) >= 1
                          && (m.Position.X - was.At.X) * -mx + (m.Position.Y - was.At.Y) * -my > 0;
             if (!_lastSeenAt.TryGetValue(m.Id, out var last) || now - last.When > TimeSpan.FromSeconds(0.4))
                 _lastSeenAt[m.Id] = (m.Position, now);

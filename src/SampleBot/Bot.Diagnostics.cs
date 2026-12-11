@@ -113,7 +113,7 @@ internal sealed partial class Bot
         {
             // A long quiet walk is not a hang: only standing still with nothing logged is.
             var position = reader.ReadMainPlayer()?.Position;
-            var moved = position is { } p && lastPosition is { } q && Distance(p, q) > 3;
+            var moved = position is { } p && lastPosition is { } q && p.DistanceTo(q) > 3;
             lastPosition = position;
             if (moved || DateTime.UtcNow - _lastLog < TimeSpan.FromSeconds(seconds))
                 return;

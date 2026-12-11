@@ -93,7 +93,7 @@ internal sealed class TerrorsEndQuest : IQuest
         while (left.Count > 0)
         {
             var here = bot.Player().Position;
-            var next = left.MinBy(s => Bot.Distance(here, s.Spot));
+            var next = left.MinBy(s => here.DistanceTo(s.Spot));
             left.Remove(next);
             Bot.Log($"Terror's End: to {next.Seal}.");
             bot.WalkTo(bot.GridHere(), next.Spot, arriveWithin: 6, fight: true);
@@ -135,7 +135,7 @@ internal sealed class TerrorsEndQuest : IQuest
             while (spots.Count > 0)
             {
                 var here = bot.Player().Position;
-                var spot = spots.MinBy(p => Bot.Distance(here, p));
+                var spot = spots.MinBy(p => here.DistanceTo(p));
                 spots.Remove(spot);
                 bot.WalkTo(bot.GridHere(), spot, arriveWithin: 8, fight: true, until: () => SealBossInSight(bot) is not null);
                 FightSealBosses(bot);
@@ -159,9 +159,9 @@ internal sealed class TerrorsEndQuest : IQuest
     private static Monster? SealBossInSight(Bot bot)
     {
         var here = bot.Player().Position;
-        return bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && Bot.Distance(here, m.Position) <= 60
+        return bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && here.DistanceTo(m.Position) <= 60
                                                     && (m.SuperUniqueId is { } id ? SealBosses.Contains(id) : m.Type == MonsterType.SuperUnique))
-            .MinBy(m => Bot.Distance(here, m.Position));
+            .MinBy(m => here.DistanceTo(m.Position));
     }
 
     // The boss a seal calls (with its minions) fought until none is in sight. It comes a moment after the seal opens,
@@ -180,7 +180,7 @@ internal sealed class TerrorsEndQuest : IQuest
 
             if (boss is null)
                 return;
-            Bot.Log($"Seal boss {boss.Class} (superunique {boss.SuperUniqueId}) {Bot.Distance(bot.Player().Position, boss.Position):F0} away: fighting it.");
+            Bot.Log($"Seal boss {boss.Class} (superunique {boss.SuperUniqueId}) {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting it.");
             Boss.Fight(bot, m => m.Id == boss.Id, boss.Class.ToString());
             bot.FightNearby(30);
             bot.PickUpNearby(30);

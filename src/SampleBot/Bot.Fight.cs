@@ -33,18 +33,18 @@ internal sealed partial class Bot
             Step = $"{outer} (looking for a fight)";
             if (!_retreating && Player() is { Level: < DeadlyBelowLevel } me
                 && Enemies(me.Position, 25).FirstOrDefault(IsDeadly) is { } deadly)
-                throw new TooDangerous($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {Distance(me.Position, deadly.Position):F0} away; too dangerous below level {DeadlyBelowLevel}.");
+                throw new TooDangerous($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous below level {DeadlyBelowLevel}.");
             var player = Player();
             var grid = GridHere();
             var enemies = Enemies(player.Position, range + SummonerReach)
-                .Where(m => !skipped.Contains(m.Id) && !GivenUp(m.Id) && !Hopeless(player, m) && !IsImmune(player, m) && (Distance(player.Position, m.Position) <= range || IsSummoner(m)))
+                .Where(m => !skipped.Contains(m.Id) && !GivenUp(m.Id) && !Hopeless(player, m) && !IsImmune(player, m) && (player.Position.DistanceTo(m.Position) <= range || IsSummoner(m)))
                 .Where(m => worth?.Invoke(m) != false)
                 .ToList();
             var target = enemies
                 .OrderBy(m => IsSummoner(m) ? 0 : 1)
                 .ThenBy(m => AttackUsesMana(player) && DrainsMana(m) ? 0 : 1)
                 .ThenBy(m => grid.IsLineClear(player.Position, m.Position, MissileHalfWidth) ? 0 : 1)
-                .ThenBy(m => Distance(player.Position, m.Position))
+                .ThenBy(m => player.Position.DistanceTo(m.Position))
                 .FirstOrDefault();
             if (target is null)
             {
@@ -55,7 +55,7 @@ internal sealed partial class Bot
             // (A search limited to the fight distance: a full one across a big level, for a monster on the far side of
             // a wall, takes seconds each.)
             if (!grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
-                && grid.FindPathTo(player.Position, p => Distance(p, target.Position) <= 2, maxLength: 2 * FightRange) is null)
+                && grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 2, maxLength: 2 * FightRange) is null)
             {
                 skipped.Add(target.Id); // behind walls and far round (or no way at all): leave it
                 continue;
@@ -104,15 +104,15 @@ internal sealed partial class Bot
         var fire = new List<Point>();
         foreach (var missile in reader.ReadMissiles())
         {
-            if (Distance(missile.Position, player.Position) > 20)
+            if (missile.Position.DistanceTo(player.Position) > 20)
                 break; // (nearest first)
             // (Every kind seen once in the log: proof the missiles are read, and what is about.)
             if (_fireSeen.Add("any " + (missile.Name ?? missile.Class.ToString())))
-                Log($"Missile seen: {missile.Name ?? $"class {missile.Class}"} at {missile.Position} ({Distance(missile.Position, player.Position):F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
+                Log($"Missile seen: {missile.Name ?? $"class {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
             if (!missile.IsGroundFire || (own && missile.Name is { } name && OwnFire.Contains(name)))
                 continue;
             if (_fireSeen.Add(missile.Name ?? missile.Class.ToString()))
-                Log($"Fire on the ground: {missile.Name ?? $"missile {missile.Class}"} at {missile.Position} ({Distance(missile.Position, player.Position):F0} from her).");
+                Log($"Fire on the ground: {missile.Name ?? $"missile {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her).");
             fire.Add(missile.Position);
         }
 
@@ -131,7 +131,7 @@ internal sealed partial class Bot
     }
 
     // True when a spot is within 3 of fire on the ground.
-    private static bool InFire(Point p, IReadOnlyList<Point> fire) => fire.Any(f => Distance(p, f) < 3);
+    private static bool InFire(Point p, IReadOnlyList<Point> fire) => fire.Any(f => p.DistanceTo(f) < 3);
 
     /// <summary>
     /// Out of fire on the ground when she stands within 2 of it: to the nearest spot 4 or more from any (walked, else
@@ -140,10 +140,10 @@ internal sealed partial class Bot
     public bool StepOutOfFire(MainPlayer player)
     {
         var fire = GroundFire();
-        if (!fire.Any(f => Distance(f, player.Position) <= 3))
+        if (!fire.Any(f => f.DistanceTo(player.Position) <= 3))
             return false;
         var grid = GridHere();
-        if (grid.FindPathTo(player.Position, p => fire.All(f => Distance(p, f) >= 5), maxLength: 24) is not { Count: > 1 } way)
+        if (grid.FindPathTo(player.Position, p => fire.All(f => p.DistanceTo(f) >= 5), maxLength: 24) is not { Count: > 1 } way)
             return false;
         Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
         Step = "out of the fire";
@@ -168,7 +168,7 @@ internal sealed partial class Bot
         var bolts = new List<Missile>();
         foreach (var missile in reader.ReadMissiles())
         {
-            if (Distance(missile.Position, player.Position) > 6)
+            if (missile.Position.DistanceTo(player.Position) > 6)
                 break; // (nearest first)
             if (missile.IsLightning)
                 bolts.Add(missile);
@@ -178,13 +178,13 @@ internal sealed partial class Bot
             return false;
         var grid = GridHere();
         var fire = GroundFire();
-        var way = grid.FindPathTo(player.Position, p => bolts.All(b => Distance(p, b.Position) >= 7) && Distance(p, player.Position) >= 5
-                && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && Distance(p, from.Position) >= 12),
+        var way = grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
+                && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),
             maxLength: 30);
         if (way is not { Count: > 1 })
             return false;
         _lastLightningDodge = DateTime.UtcNow;
-        Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {Distance(bolts[0].Position, player.Position):F0} off): out of its way to {way[^1]}.");
+        Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
         Step = "out of the lightning";
         if (!(CanCast(player, SkillId.Teleport, fleeing: true) && TeleportTo(way[^1], quick: true, fleeing: true)))
             MoveTo(way[^1]);
@@ -205,8 +205,8 @@ internal sealed partial class Bot
         var packed = others.Any(e => e.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique) || target.Type is MonsterType.Unique or MonsterType.SuperUnique;
         var keep = !hard ? 3 : packed ? 8 : 6;
         return grid.FindPathTo(Player().Position, p =>
-            Distance(p, target.Position) is var d && d <= castRange && d >= (hard ? 10 : 8)
-            && others.All(e => Distance(p, e.Position) >= keep) && !InFire(p, fire)
+            p.DistanceTo(target.Position) is var d && d <= castRange && d >= (hard ? 10 : 8)
+            && others.All(e => p.DistanceTo(e.Position) >= keep) && !InFire(p, fire)
             && grid.IsLineClear(p, target.Position, MissileHalfWidth)
             && InTheWay(p, target, others) is null, maxLength: 15);
     }
@@ -241,7 +241,7 @@ internal sealed partial class Bot
         Step = $"fighting {name} {id.Value}";
         using var reason = Because(first is null ? "an enemy near"
             : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
-              + $"{Distance(first.Position, Player().Position):F0} away{(Distance(first.Position, Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
+              + $"{first.Position.DistanceTo(Player().Position):F0} away{(first.Position.DistanceTo(Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
         // Bosses, uniques, champions and summoners are pictured: the start, every 5 seconds, and the end.
         var notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || IsSummoner(first));
         if (notable)
@@ -338,7 +338,7 @@ internal sealed partial class Bot
 
                     if (curseHops < 8 && CanCast(player, SkillId.Teleport, fleeing: true)
                         && Enemies(player.Position, 40).ToList() is var curseRing
-                        && grid.FindPathTo(player.Position, p => curseRing.All(m => Distance(p, m.Position) >= 16) && !InFire(p, GroundFire()), maxLength: 35) is { Count: > 1 } safe)
+                        && grid.FindPathTo(player.Position, p => curseRing.All(m => p.DistanceTo(m.Position) >= 16) && !InFire(p, GroundFire()), maxLength: 35) is { Count: > 1 } safe)
                     {
                         curseHops++;
                         Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
@@ -373,18 +373,18 @@ internal sealed partial class Bot
             if (bossKites < 40
                 && Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList() is { Count: > 0 } bosses
                 && Enemies(player.Position, 30).ToList() is var all
-                && (grid.FindPathTo(player.Position, p => all.All(m => Distance(p, m.Position) >= (bosses.Any(b => b.Id == m.Id) ? 11 : 6))
+                && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? 11 : 6))
                         && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 20)
-                    ?? grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
+                    ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
             {
                 bossKites++;
                 // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
                 // boss with a clear line back at it, else where the walk would have gone.
-                var far = grid.FindPathTo(player.Position, p => bosses.All(b => Distance(p, b.Position) >= 16)
-                        && Distance(p, player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
+                var far = grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 16)
+                        && p.DistanceTo(player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, MissileHalfWidth), maxLength: 40);
                 var to = far is { Count: > 1 } ? far[^1] : escape[^1];
                 var teleported = TeleportTo(to, fleeing: true);
-                Log($"{bosses[0].Class} at {Distance(player.Position, bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {Distance(to, bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
+                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {Player().GetStat(StatId.Mana)}).");
                 if (!teleported)
                 {
                     Step = $"fighting {name} {id.Value} (away from the boss)";
@@ -398,11 +398,11 @@ internal sealed partial class Bot
             // seconds (76% to 24% in four, standing in it). When her life falls fast near him, a teleport sideways, off
             // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
             if (monster.Class == MonsterId.Diablo && beamDodges < 30 && DateTime.UtcNow - lastBeamDodge > TimeSpan.FromSeconds(1)
-                && Distance(player.Position, monster.Position) <= 40 && CanCast(player, SkillId.Teleport)
+                && player.Position.DistanceTo(monster.Position) <= 40 && CanCast(player, SkillId.Teleport)
                 && _lifeSeen.Where(l => DateTime.UtcNow - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
                     .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
                 && grid.FindPathTo(player.Position, p => FromRay(monster.Position, player.Position, p) >= 6
-                    && Distance(p, monster.Position) is >= 14 and <= 24 && Distance(p, player.Position) <= 22
+                    && p.DistanceTo(monster.Position) is >= 14 and <= 24 && p.DistanceTo(player.Position) <= 22
                     && !InFire(p, GroundFire()) && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
             {
                 beamDodges++;
@@ -422,20 +422,20 @@ internal sealed partial class Bot
             // Not when it cannot be done: pinned by others at arm's length, or the last step off did not get her anywhere
             // (the narrow tunnels, monsters on every side: she stepped and stepped and was hit meanwhile): she fights
             // from where she stands instead.
-            if (ShocksWhenHit(monster) && shockSteps < 3 && Distance(player.Position, monster.Position) < 8
-                && (Enemies(player.Position, 3).Any(m => m.Id != monster.Id) || shockFrom is { } from && Distance(from, player.Position) < 3))
+            if (ShocksWhenHit(monster) && shockSteps < 3 && player.Position.DistanceTo(monster.Position) < 8
+                && (Enemies(player.Position, 3).Any(m => m.Id != monster.Id) || shockFrom is { } from && from.DistanceTo(player.Position) < 3))
             {
                 Log($"{name} throws lightning when hit, but she cannot get off it ({(shockFrom is null ? "pinned by others" : "the last step got her nowhere")}): fighting from here.");
                 shockSteps = 3;
             }
 
-            if (ShocksWhenHit(monster) && Distance(player.Position, monster.Position) < 8 && shockSteps < 3
-                && grid.FindPathTo(player.Position, p => Distance(p, monster.Position) >= 10 && Distance(p, player.Position) <= 15
+            if (ShocksWhenHit(monster) && player.Position.DistanceTo(monster.Position) < 8 && shockSteps < 3
+                && grid.FindPathTo(player.Position, p => p.DistanceTo(monster.Position) >= 10 && p.DistanceTo(player.Position) <= 15
                     && grid.IsLineClear(p, monster.Position, MissileHalfWidth), maxLength: 30) is { Count: > 1 } off)
             {
                 shockSteps++;
                 shockFrom = player.Position;
-                Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({Distance(off[^1], monster.Position):F0} from it).");
+                Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
                 Step = $"fighting {name} {id.Value} (off a lightning thrower)";
                 MoveTo(off[^1]);
                 continue;
@@ -443,7 +443,7 @@ internal sealed partial class Bot
 
             // Hit at arm's length by another (a pack pinning her in a doorway while she moved for a shot at a shaman
             // behind it, her mana full and her life going): the one beside her first, before any walking for the target.
-            if (Distance(player.Position, monster.Position) > 3
+            if (player.Position.DistanceTo(monster.Position) > 3
                 && Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !IsImmune(player, m)) is { } pressing)
             {
                 firstCast ??= (DateTime.UtcNow - started).TotalMilliseconds;
@@ -459,8 +459,8 @@ internal sealed partial class Bot
             // grid counts doors in sight as open) without the door being on the straight line (Tal Rasha's tombs: half
             // a minute pressed against it).
             if (closedDoor is null && movesWithoutAttack >= 1)
-                closedDoor = reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Distance(o.Position, player.Position) <= 5)
-                    .MinBy(o => Distance(o.Position, player.Position));
+                closedDoor = reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && o.Position.DistanceTo(player.Position) <= 5)
+                    .MinBy(o => o.Position.DistanceTo(player.Position));
             if (closedDoor is not null && !_openingDoor && !_stuckDoors.Contains((player.Area, closedDoor.Position)))
             {
                 Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
@@ -533,12 +533,12 @@ internal sealed partial class Bot
 
             // Too far for a bolt to reach (summoners are gone for from further than the fight range, and an aim off
             // the screen is pulled in): walk closer first.
-            if (Distance(player.Position, monster.Position) > CastRange
+            if (player.Position.DistanceTo(monster.Position) > CastRange
                 && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
             {
                 // Only as far as casting range: the first point of the path within it, at most 6 steps on.
                 // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
-                var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => Distance(x.p, monster.Position) <= CastRange - 1).i;
+                var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
                 Step = $"fighting {name} {id.Value} (closer, out of range)";
                 var before = player.Position;
                 var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
@@ -547,7 +547,7 @@ internal sealed partial class Bot
                 // fast and with an aura, was not walked to round a wall, but a plain one beside it was walked to: 68% to
                 // dead in three seconds, Claw Viper Temple, Nightmare).
                 var others = Enemies(closer, 10).Where(m => m.Id != id).ToList();
-                if (others.Count(m => Distance(m.Position, closer) <= 8) >= 3
+                if (others.Count(m => m.Position.DistanceTo(closer) <= 8) >= 3
                     || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
                 {
                     Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
@@ -558,17 +558,17 @@ internal sealed partial class Bot
                 MoveTo(closer);
                 // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
                 // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
-                if (Distance(Player().Position, before) < 1 && ++approachFailures >= 2)
+                if (Player().Position.DistanceTo(before) < 1 && ++approachFailures >= 2)
                 {
                     if (approachFailures == 2 && CanCast(Player(), SkillId.Teleport)
                         && nearer.Take(Math.Min(TeleportHop, nearer.Count)).Where(grid.IsWalkable)
-                            .LastOrDefault(q => Distance(q, monster.Position) >= 6) is { } hopTo && hopTo != default && TeleportTo(hopTo, quick: true))
+                            .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default && TeleportTo(hopTo, quick: true))
                     {
                         Log($"Could not walk closer to {name}: teleported to {hopTo}.");
                         continue;
                     }
 
-                    Log($"Could not get closer to {name} ({Distance(Player().Position, monster.Position):F0} away): giving it up.");
+                    Log($"Could not get closer to {name} ({Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
                     outcome = "no shot";
                     break;
                 }
@@ -614,7 +614,7 @@ internal sealed partial class Bot
                          || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && FlinchedLately(player)));
             var rested = bossNear.Count > 0 || DateTime.UtcNow - lastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
             // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
-            if (kiteFrom is { } kitedFrom && kites < kiteLimit && Distance(kitedFrom, player.Position) < 3 && danger)
+            if (kiteFrom is { } kitedFrom && kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
             {
                 Log($"The last step back from {name} got her nowhere: fighting from here instead.");
                 kites = kiteLimit;
@@ -623,7 +623,7 @@ internal sealed partial class Bot
 
             if ((kites < kiteLimit && danger && rested || drainerKites < 8 && drainerClose)
                 && Enemies(player.Position, 30).ToList() is var near
-                && grid.FindPathTo(player.Position, p => near.All(m => Distance(p, m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
+                && grid.FindPathTo(player.Position, p => near.All(m => p.DistanceTo(m.Position) >= (DrainsMana(m) && AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
                     && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && !InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
             {
                 if (drainerClose)
@@ -686,7 +686,7 @@ internal sealed partial class Bot
             else if (castsWithoutDamage >= 8 && grid.FindPath(player.Position, monster.Position) is { Count: > 3 } closer)
             {
                 var others = Enemies(player.Position, 40).ToList();
-                Log($"{castsWithoutDamage} attacks did not hurt {name}: moving closer. It is {Distance(player.Position, monster.Position):F1} away at {monster.Position} (me {player.Position}), " +
+                Log($"{castsWithoutDamage} attacks did not hurt {name}: moving closer. It is {player.Position.DistanceTo(monster.Position):F1} away at {monster.Position} (me {player.Position}), " +
                     $"line {(grid.IsLineClear(player.Position, monster.Position, MissileHalfWidth) ? "clear" : "blocked")}, in the way {InTheWay(player.Position, monster, others)?.Class.ToString() ?? "nothing"}, " +
                     $"close {string.Join("/", Enemies(player.Position, 3).Select(m => m.Class))}, mana {player.GetStat(StatId.Mana)}, right skill {player.RightSkill}, " +
                     $"resistances fire {Resistance(monster, StatId.FireResist)} cold {Resistance(monster, StatId.ColdResist)} lightning {Resistance(monster, StatId.LightningResist)}, type {monster.Type}.");
@@ -694,7 +694,7 @@ internal sealed partial class Bot
                 // Another spot with a clear shot (not this one), else a few steps closer.
                 var here = player.Position;
                 var elsewhere = grid.FindPathTo(here, p =>
-                    Distance(p, here) >= 3 && Distance(p, monster.Position) is var d && d >= 4 && d <= CastRange - 2
+                    p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
                     && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && InTheWay(p, monster, others) is null, maxLength: 12);
                 Step = $"fighting {name} {id.Value} (casts not hurting)";
                 MoveTo(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)]);
@@ -754,9 +754,9 @@ internal sealed partial class Bot
     // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
     private string Surroundings(Point at) =>
         "near: " + string.Join("; ", Enemies(at, 12).Take(10).Select(m =>
-            $"{m.Class} {m.Type} mods [{string.Join(",", m.Mods)}] mode {m.Mode} at {Distance(at, m.Position):F0}"))
-        + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => Distance(at, m.Position) <= 12)
-            .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {Distance(at, m.Position):F0}")) + ".";
+            $"{m.Class} {m.Type} mods [{string.Join(",", m.Mods)}] mode {m.Mode} at {at.DistanceTo(m.Position):F0}"))
+        + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => at.DistanceTo(m.Position) <= 12)
+            .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {at.DistanceTo(m.Position):F0}")) + ".";
 
     // The target's animation modes seen during a fight, in order (a river stalker's).
     private readonly List<uint> _modesSeen = [];

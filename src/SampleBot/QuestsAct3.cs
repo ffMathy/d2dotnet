@@ -151,8 +151,8 @@ internal sealed class MephistoQuest : IQuest
         bot.TravelTo(AreaId.DuranceOfHateLevel3);
         Monster? Mephisto() => bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsEnemy && m.Class == MonsterId.Mephisto);
         // (The walk stops once he is near: fought on the way, he is not lured.)
-        bool Near() => Mephisto() is { } m && Bot.Distance(bot.Player().Position, m.Position) <= 40;
-        bool AtTheMoat() => Bot.Distance(bot.Player().Position, Stand) <= 8 && Mephisto() is { } m && Bot.Distance(Stand, m.Position) <= 30;
+        bool Near() => Mephisto() is { } m && bot.Player().Position.DistanceTo(m.Position) <= 40;
+        bool AtTheMoat() => bot.Player().Position.DistanceTo(Stand) <= 8 && Mephisto() is { } m && Stand.DistanceTo(m.Position) <= 30;
         // Back through her own portal (it stands at the moat) with him still there: the fight at once, no new lure (the
         // walk back to the bait took her through his lightning).
         var lured = AtTheMoat();
@@ -191,13 +191,13 @@ internal sealed class MephistoQuest : IQuest
                 var until = DateTime.UtcNow.AddMilliseconds(pause);
                 if (bot.OpenPortalHere())
                     Bot.Log("A town portal standing at the moat.");
-                while (DateTime.UtcNow < until && !(Mephisto() is { } m && Bot.Distance(bot.Player().Position, m.Position) <= 27))
+                while (DateTime.UtcNow < until && !(Mephisto() is { } m && bot.Player().Position.DistanceTo(m.Position) <= 27))
                     Thread.Sleep(100);
             }
 
             bot.FightNearby(10);
             MoveTo(bot, Stand);
-            lured = Mephisto() is { } him && Bot.Distance(bot.Player().Position, him.Position) <= 27;
+            lured = Mephisto() is { } him && bot.Player().Position.DistanceTo(him.Position) <= 27;
             Bot.Log(lured ? $"Mephisto lured to the moat (at {Mephisto()!.Position})." : $"Mephisto not lured (round {round + 1}).");
         }
 
@@ -210,9 +210,9 @@ internal sealed class MephistoQuest : IQuest
         bot.Proof("Mephisto at the moat");
         if (bot.OpenPortalHere())
             Bot.Log("A town portal standing for the fight with Mephisto.");
-        for (var fight = 0; fight < 10 && Mephisto() is { } him && !(him.LifePercent == 0 && Bot.Distance(bot.Player().Position, him.Position) <= 30); fight++)
+        for (var fight = 0; fight < 10 && Mephisto() is { } him && !(him.LifePercent == 0 && bot.Player().Position.DistanceTo(him.Position) <= 30); fight++)
         {
-            if (Bot.Distance(bot.Player().Position, Stand) > 3)
+            if (bot.Player().Position.DistanceTo(Stand) > 3)
                 MoveTo(bot, Stand);
             bot.Fight(him.Id, seconds: 60);
         }
@@ -236,7 +236,7 @@ internal sealed class MephistoQuest : IQuest
     // A teleport there (across the water when need be), else a walk.
     private static void MoveTo(Bot bot, Point spot)
     {
-        if (Bot.Distance(bot.Player().Position, spot) <= 3)
+        if (bot.Player().Position.DistanceTo(spot) <= 3)
             return;
         if (!bot.TeleportTo(spot))
             bot.WalkTo(bot.GridHere(), spot, arriveWithin: 2, fight: false);
@@ -262,7 +262,7 @@ internal sealed class HellGateQuest : IQuest
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
             bot.WalkTo(bot.GridHere(), gate, arriveWithin: 8, fight: true,
-                until: () => Through() || bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.HellGate && Bot.Distance(bot.Player().Position, o.Position) < 10));
+                until: () => Through() || bot.Reader.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10));
         if (!Through())
             bot.UseObject(ObjectId.HellGate, until: Through);
         if (!bot.WaitThroughCinematic(AreaId.PandemoniumFortress))
@@ -460,7 +460,7 @@ internal static class Act3
     {
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new Stuck("Travincal has no Compelling Orb.");
         bool CouncilNear() => bot.Reader.ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.SuperUnique
-            && Bot.Distance(bot.Player().Position, m.Position) <= 35);
+            && bot.Player().Position.DistanceTo(m.Position) <= 35);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
         bot.WalkTo(bot.GridHere(), orb, arriveWithin: 10, fight: true, until: CouncilNear);
@@ -473,7 +473,7 @@ internal static class Act3
             bot.PickUpNearby(30);
             // The council members wander off the temple: the nearest one still standing next.
             if (bot.Reader.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
-                    .MinBy(m => Bot.Distance(bot.Player().Position, m.Position)) is not { } member)
+                    .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
                 break;
             bot.WalkTo(bot.GridHere(), member.Position, arriveWithin: 10, fight: true);
         }
@@ -494,7 +494,7 @@ internal static class Act3
         bot.FightNearby(25);
         // Whichever of the classes the game shows there (the decoy preset may be made the real one).
         var player = bot.Player();
-        var shown = bot.Reader.ReadObjects().Where(o => classes.Contains(o.Class)).MinBy(o => Bot.Distance(player.Position, o.Position))?.Class ?? placed;
+        var shown = bot.Reader.ReadObjects().Where(o => classes.Contains(o.Class)).MinBy(o => player.Position.DistanceTo(o.Position))?.Class ?? placed;
         Bot.Log($"At the {shown} (the map places a {placed}).");
         bool Dropped() => bot.Reader.ReadInventory().Items.Any(i => i.Class == item);
         if (!Dropped())
@@ -507,7 +507,7 @@ internal static class Act3
         {
             Thread.Sleep(800);
             var here = bot.Player().Position;
-            var near = bot.Reader.ReadMonsters().Count(m => m.IsEnemy && Bot.Distance(here, m.Position) <= 30);
+            var near = bot.Reader.ReadMonsters().Count(m => m.IsEnemy && here.DistanceTo(m.Position) <= 30);
             quiet = near == 0 ? quiet + 1 : 0;
             bot.FightNearby(30);
             bot.PickUpNearby(30);
