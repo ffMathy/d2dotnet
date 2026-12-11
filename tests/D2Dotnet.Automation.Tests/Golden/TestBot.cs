@@ -165,6 +165,11 @@ internal sealed class TestBot
         of.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
         ?? throw new MissingFieldException(of.GetType().Name, name);
 
+    /// <summary>The value of a private or internal static field of <paramref name="type"/>, by name.</summary>
+    public static T Field<T>(Type type, string name) =>
+        (T)(type.GetField(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+            ?? throw new MissingFieldException(type.Name, name)).GetValue(null)!;
+
     /// <summary>Calls a private or internal member of <paramref name="of"/> (a type for a static one) by name.</summary>
     public static T Call<T>(object of, string name, params object?[] args)
     {
