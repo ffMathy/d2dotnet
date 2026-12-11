@@ -623,123 +623,18 @@ internal static class Act3
 /// Stage 22 of docs/architecture.md: the panel's clicks, grid and button are the library's CubePanel (Bot.CubeUi);
 /// what goes in, the room made and the checks stay here until the cube service moves.
 /// </remarks>
+// Stage 38 of docs/architecture.md: the library's Town.HoradricCube (Bot.Cube); the members below forward to it until
+// stage 69.
 internal static class HoradricCube
 {
-
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
-    public static void Transmute(Bot bot, IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true)
-    {
-        var panel = bot.CubeUi;
-        bot.ClosePanels();
-        var outputInfo = bot.Data.Items.Find(output);
-        int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
-        // (Not for one rune out of three: the inputs leave the room it takes.)
-        if (makeRoom)
-            bot.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
-        InventoryPanel.Open(bot);
-        var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
-        if (!panel.Open(cube, "HoradricCube.Transmute"))
-            throw new Stuck("The Horadric Cube did not open.");
-
-        // Whatever is in it already (an axe, a failed recipe's leftovers) would spoil the recipe: out first.
-        if (EmptyCube(bot))
-        {
-            InventoryPanel.Open(bot);
-            cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new Stuck("No Horadric Cube in the inventory.");
-            if (!panel.Open(cube, "HoradricCube.Transmute"))
-                throw new Stuck("The Horadric Cube did not open again after emptying it.");
-        }
-
-        // Packed column by column, the biggest first.
-        var cubeGrid = panel.EmptyGrid();
-        foreach (var input in inputs.OrderByDescending(i => Size(bot, i)))
-        {
-            var item = Carried(bot).FirstOrDefault(i => i.Class == input) ?? throw new Stuck($"No {input} in the inventory.");
-            int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-            var cell = cubeGrid.FreePlace(width, height) ?? throw new Stuck($"No room in the cube for {input}.");
-            cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
-            panel.PickUpFromInventory(item, "HoradricCube.Transmute");
-            // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
-            if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
-            {
-                bot.ClosePanels();
-                bot.ClearCursor();
-                throw new Stuck($"The {input} for the cube was not picked up.");
-            }
-
-            panel.ClickCells(cell, width, height, "HoradricCube.Transmute");
-        }
-
-        panel.Transmute("HoradricCube.Transmute");
-
-        // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
-        // place of the inventory.
-        var made = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube && i.Class == output);
-        if (made is null)
-        {
-            var left = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class);
-            bot.ClosePanels();
-            throw new Stuck($"No {output} in the cube after the transmute (in it: {string.Join(", ", left)}).");
-        }
-
-        Bot.Log($"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
-        panel.ClickCells((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute");
-        if (InventoryPanel.FreePlace(Carried(bot), outWidth, outHeight) is { } place)
-            panel.PutInInventory(place, outWidth, outHeight, "HoradricCube.Transmute");
-
-        bot.ClosePanels();
-        bot.ClearCursor();
-        bot.PickUpNearby(10);
-        if (!bot.HasItem(output))
-            throw new Stuck($"No {output} after the transmute.");
-    }
+    public static void Transmute(Bot bot, IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true) =>
+        bot.Cube.Transmute(inputs, output, makeRoom);
 
     /// <summary>
     /// Takes everything out of the open cube, one item at a time: picked up from its cell, then into the inventory where
     /// it fits, else dropped at her feet (ClearCursor) and left there. True when something was
     /// taken out (the panels are closed then).
     /// </summary>
-    internal static bool EmptyCube(Bot bot)
-    {
-        var panel = bot.CubeUi;
-        var emptied = false;
-        for (var n = 0; n < 12; n++)
-        {
-            if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube) is not { } stray)
-                break;
-            if (!bot.Reader.ReadMenus().Cube)
-            {
-                InventoryPanel.Open(bot);
-                var cube = Carried(bot).FirstOrDefault(i => i.Class == ItemId.HoradricCube);
-                if (cube is null)
-                    break;
-                panel.OpenAndSettle(cube, "HoradricCube.EmptyCube");
-            }
-
-            int width = stray.Info?.InventoryWidth ?? 1, height = stray.Info?.InventoryHeight ?? 1;
-            Bot.Log($"Taking {stray.Class} out of the Horadric Cube (it was left in it).");
-            panel.ClickCells((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube");
-            if (!bot.Reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Cursor))
-            {
-                Bot.Log($"The {stray.Class} in the cube was not picked up.");
-                break;
-            }
-
-            bot.ClosePanels();
-            bot.ClearCursor();
-            // Dropped for want of room: left there (picking it up again would only want a trip to town to sell).
-            if (bot.Reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Ground))
-                bot.IgnoreItem(stray.Id);
-            emptied = true;
-        }
-
-        if (emptied)
-            bot.ClosePanels();
-        return emptied;
-    }
-
-    private static int Size(Bot bot, ItemId item) => bot.Data.Items.Find(item) is { } info ? info.InventoryWidth * info.InventoryHeight : 1;
-
-    private static List<Item> Carried(Bot bot) =>
-        bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+    internal static bool EmptyCube(Bot bot) => bot.Cube.EmptyCube();
 }

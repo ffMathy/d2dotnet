@@ -1,0 +1,168 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 38 of docs/architecture.md: the SampleBot's HoradricCube (QuestsAct3.cs: Transmute and EmptyCube, used by
+// Khalim's Will, the rune upgrades, the rejuvenations and Program's tools), moved verbatim with its comments. The cube's
+// clicks are the CubePanel's (stage 22), the inventory's the InventoryPanel's; the room made for the output, the pickups
+// and the cursor are still the bot's (ILegacyTownServices). A failure throws NavigationStuckException (the bot's Stuck),
+// as before.
+
+/// <summary>The Horadric Cube: a recipe transmuted, and the cube emptied of what was left in it.</summary>
+public sealed partial class HoradricCube
+{
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly CubePanel _panel;
+    private readonly InventoryPanel _inventory;
+    private readonly ILegacyTownServices _legacy;
+    private readonly ILogger _logger;
+
+    /// <summary>The cube clicked through <paramref name="panel"/>.</summary>
+    /// <param name="reader">The inventory and the cube's contents, the menus.</param>
+    /// <param name="data">The items' sizes.</param>
+    /// <param name="panel">The cube's panel.</param>
+    /// <param name="inventory">The inventory panel, opened for the cube.</param>
+    /// <param name="legacy">What is still the SampleBot's (the panels, the cursor, the room made, the pickups).</param>
+    /// <param name="logger">The log lines.</param>
+    public HoradricCube(GameReader reader, GameDatabase data, CubePanel panel, InventoryPanel inventory, ILegacyTownServices legacy,
+        ILogger<HoradricCube>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(panel);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_reader, _data, _panel, _inventory, _legacy) = (reader, data, panel, inventory, legacy);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
+    /// <exception cref="NavigationStuckException">The cube did not open, an input was missing or not picked up, or nothing came out.</exception>
+    public void Transmute(IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        var panel = _panel;
+        _legacy.ClosePanels();
+        var outputInfo = _data.Items.Find(output);
+        int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
+        // (Not for one rune out of three: the inputs leave the room it takes.)
+        if (makeRoom)
+            _legacy.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
+        _inventory.Open();
+        var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
+        if (!panel.Open(cube, "HoradricCube.Transmute"))
+            throw new NavigationStuckException("The Horadric Cube did not open.");
+
+        // Whatever is in it already (an axe, a failed recipe's leftovers) would spoil the recipe: out first.
+        if (EmptyCube())
+        {
+            _inventory.Open();
+            cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
+            if (!panel.Open(cube, "HoradricCube.Transmute"))
+                throw new NavigationStuckException("The Horadric Cube did not open again after emptying it.");
+        }
+
+        // Packed column by column, the biggest first.
+        var cubeGrid = panel.EmptyGrid();
+        foreach (var input in inputs.OrderByDescending(Size))
+        {
+            var item = Carried().FirstOrDefault(i => i.Class == input) ?? throw new NavigationStuckException($"No {input} in the inventory.");
+            int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+            var cell = cubeGrid.FreePlace(width, height) ?? throw new NavigationStuckException($"No room in the cube for {input}.");
+            cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
+            panel.PickUpFromInventory(item, "HoradricCube.Transmute");
+            // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
+            if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
+            {
+                _legacy.ClosePanels();
+                _legacy.ClearCursor();
+                throw new NavigationStuckException($"The {input} for the cube was not picked up.");
+            }
+
+            panel.ClickCells(cell, width, height, "HoradricCube.Transmute");
+        }
+
+        panel.Transmute("HoradricCube.Transmute");
+
+        // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
+        // place of the inventory.
+        var made = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube && i.Class == output);
+        if (made is null)
+        {
+            var left = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class);
+            _legacy.ClosePanels();
+            throw new NavigationStuckException($"No {output} in the cube after the transmute (in it: {string.Join(", ", left)}).");
+        }
+
+        Log(_logger, $"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
+        panel.ClickCells((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute");
+        if (InventoryPanel.FreePlace(Carried(), outWidth, outHeight) is { } place)
+            panel.PutInInventory(place, outWidth, outHeight, "HoradricCube.Transmute");
+
+        _legacy.ClosePanels();
+        _legacy.ClearCursor();
+        _legacy.PickUpNearby(10);
+        if (!_legacy.HasItem(output))
+            throw new NavigationStuckException($"No {output} after the transmute.");
+    }
+
+    /// <summary>
+    /// Takes everything out of the open cube, one item at a time: picked up from its cell, then into the inventory where
+    /// it fits, else dropped at her feet (ClearCursor) and left there. True when something was
+    /// taken out (the panels are closed then).
+    /// </summary>
+    public bool EmptyCube()
+    {
+        var panel = _panel;
+        var emptied = false;
+        for (var n = 0; n < 12; n++)
+        {
+            if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube) is not { } stray)
+                break;
+            if (!_reader.ReadMenus().Cube)
+            {
+                _inventory.Open();
+                var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube);
+                if (cube is null)
+                    break;
+                panel.OpenAndSettle(cube, "HoradricCube.EmptyCube");
+            }
+
+            int width = stray.Info?.InventoryWidth ?? 1, height = stray.Info?.InventoryHeight ?? 1;
+            Log(_logger, $"Taking {stray.Class} out of the Horadric Cube (it was left in it).");
+            panel.ClickCells((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube");
+            if (!_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Cursor))
+            {
+                Log(_logger, $"The {stray.Class} in the cube was not picked up.");
+                break;
+            }
+
+            _legacy.ClosePanels();
+            _legacy.ClearCursor();
+            // Dropped for want of room: left there (picking it up again would only want a trip to town to sell).
+            if (_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Ground))
+                _legacy.IgnoreItem(stray.Id);
+            emptied = true;
+        }
+
+        if (emptied)
+            _legacy.ClosePanels();
+        return emptied;
+    }
+
+    private int Size(ItemId item) => _data.Items.Find(item) is { } info ? info.InventoryWidth * info.InventoryHeight : 1;
+
+    private List<Item> Carried() =>
+        _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

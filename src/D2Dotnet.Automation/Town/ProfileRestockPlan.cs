@@ -1,0 +1,156 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 38 of docs/architecture.md: the SampleBot's Shop.cs decisions of what to buy (PotionsWanted, ManaMissing,
+// Antidotes, Thawings, BeltLayout, Surplus, the rejuvenations carried and wanted, and the numbers SpareHealing, SpareMana,
+// MinimumSpareMana, MinKeys and Rejuvenations), moved verbatim with their comments. The caster predicate (Sorceress,
+// Necromancer, Warlock: Shop.cs's three copies) is UsesMana here, until the profile's UsesMana (stage 42). The purse is the
+// VendorPanel's (carried and stashed), read the same way.
+
+/// <summary>The default restock plan: today's belt layout and potion numbers, by her class and what lies ahead.</summary>
+public sealed class ProfileRestockPlan : IRestockPlan
+{
+    /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
+    public const int SpareHealing = 6;
+
+    /// <summary>
+    /// How many mana potions a caster carries in the inventory besides the belt. (5 were drunk before the last of the
+    /// three Ancients, who are whole again once she leaves for more.)
+    /// </summary>
+    public const int SpareMana = 14;
+
+    /// <summary>The mana potions a caster carries besides the belt even when the inventory is short of loot room.</summary>
+    public const int MinimumSpareMana = 4;
+
+    /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
+    public const int MinKeys = 6;
+
+    /// <summary>The rejuvenation potions to carry (no vendor sells them: made in the Horadric Cube).</summary>
+    public const int Rejuvenations = 3;
+
+    /// <summary>Inventory cells kept free of bought potions for loot.</summary>
+    public const int LootRoom = InventoryRoom.LootRoom;
+
+    private readonly GameReader _reader;
+    private readonly ILegacyTownServices _legacy;
+
+    /// <summary>The plan over what <paramref name="reader"/> reads of her and her quests.</summary>
+    /// <param name="reader">The inventory, the belt and the quests.</param>
+    /// <param name="legacy">What is still the SampleBot's (the player, the town, gold farming's switch, what she carries).</param>
+    public ProfileRestockPlan(GameReader reader, ILegacyTownServices legacy)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_reader, _legacy) = (reader, legacy);
+    }
+
+    int IRestockPlan.SpareHealing => SpareHealing;
+
+    int IRestockPlan.SpareMana => SpareMana;
+
+    int IRestockPlan.MinimumSpareMana => MinimumSpareMana;
+
+    int IRestockPlan.MinKeys => MinKeys;
+
+    int IRestockPlan.Rejuvenations => Rejuvenations;
+
+    /// <summary>A caster: a Sorceress, a Necromancer or a Warlock (Shop.cs's predicate).</summary>
+    public bool UsesMana(CharacterClass characterClass) => characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock;
+
+    /// <summary>
+    /// The potions to buy: the belt's free slots, and the spare healing potions to carry in the inventory, for when a
+    /// fight empties the belt (a champion pack can); no spares when the inventory is nearly full.
+    /// </summary>
+    public (int Belt, int Spare) PotionsWanted()
+    {
+        var inventory = _reader.ReadInventory();
+        var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
+        var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        // Spares only while LootRoom cells stay free (loot to sell, to wear, to give the mercenary).
+        // (Half the loot room, as for mana, and before it: with the loot room whole, the mana spares took the cells and
+        // she went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
+        var free = InventoryRoom.FreeCellsOf(carried) - LootRoom / 2;
+        var spare = Math.Max(0, Math.Min(SpareHealing - carried.Count(i => i.IsHealingPotion), free));
+        return (Math.Max(0, room), spare);
+    }
+
+    /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
+    public bool ManaMissing() =>
+        UsesMana(_legacy.Player().Class) && !_legacy.NoPotions
+        // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
+        // five times in 18 minutes of Baal's waves.)
+        && Purse() >= 500
+        && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion) < SpareMana;
+
+    /// <summary>Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.</summary>
+    public int Antidotes() =>
+        BossAhead(QuestId.Act1SistersToTheSlaughter, _legacy.Town == AreaId.RogueEncampment)
+        || BossAhead(QuestId.Act2RadamentsLair, _legacy.Town == AreaId.LutGholein) ? 4 : 2;
+
+    /// <summary>Thawing potions carried: 4 while Duriel is next (Act 2), else none.</summary>
+    // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt
+    // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
+    public int Thawings() => BossAhead(QuestId.Act2TheSevenTombs, _legacy.Town == AreaId.LutGholein)
+        && _reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner) is var summoner
+        && summoner.IsGoalMet() ? 4 : 0;
+
+    /// <summary>
+    /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
+    /// or two (a caster lives on it: two, the others one); a boss ahead whose blows poison (Andariel, Radament) gets the
+    /// last column for antidotes, Duriel for thawing potions, so they are drunk with a key, not from the inventory.
+    /// </summary>
+    public PotionType[] BeltLayout()
+    {
+        var caster = UsesMana(_legacy.Player().Class);
+        PotionType? special = Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null;
+        return special is { } kind
+            ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, kind]
+            : caster
+                ? [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana]
+                : [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
+    }
+
+    /// <summary>
+    /// The bottom potion of a column holding <paramref name="type"/> beyond what the layout plans for it (healing potions
+    /// picked up fill any empty column, the mana columns too, and the mana potions then stay in the inventory: none were
+    /// bought, the inventory counted), the column with the fewest first; null when the kind has no more columns than
+    /// planned. Drunk before the others, so the column empties for its own kind.
+    /// </summary>
+    public Item? Surplus(Belt belt, PotionType type)
+    {
+        ArgumentNullException.ThrowIfNull(belt);
+        var columns = Enumerable.Range(0, 4)
+            .Select(c => belt.Items.Where(i => i.Position.X % 4 == c).OrderBy(i => i.Position.X).ToList())
+            .Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], type) && column[0].Position.X < 4)
+            .ToList();
+        return columns.Count > BeltLayout().Count(t => t == type) ? columns.MinBy(column => column.Count)![0] : null;
+    }
+
+    /// <summary>Rejuvenations carried, in the belt and the inventory (full ones too).</summary>
+    public int RejuvenationsCarried()
+    {
+        var inventory = _reader.ReadInventory();
+        return inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsRejuvenationPotion)
+            + inventory.Belt.Items.Count(i => i.IsRejuvenationPotion);
+    }
+
+    /// <summary>
+    /// A rejuvenation to make: the cube and a chipped or standard gem carried, fewer than Rejuvenations, room to work.
+    /// (Room is wanted only to buy the potions for it: the cube itself takes its seven inputs out of the inventory.)
+    /// </summary>
+    public bool WantsCubeRejuvenation(bool toBuy = true) =>
+        _legacy.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < Rejuvenations
+        && Carried().Any(i => i.IsChippedGem || i.IsStandardGem) && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
+
+    private bool BossAhead(QuestId quest, bool inItsAct) =>
+        inItsAct && !_reader.ReadQuests().GetValueOrDefault(quest).IsGoalMet();
+
+    // The VendorPanel's purse: carried and stashed.
+    private int Purse() => _reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
+
+    private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+}

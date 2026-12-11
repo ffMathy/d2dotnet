@@ -293,6 +293,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         bot.ClosePanels();
     }
 
+    /// <summary>The panels closed, the cursor's item stowed first (the town services' close, stage 38).</summary>
+    public void CloseStowingCursor() => ClosePanels();
+
     /// <summary>
     /// Puts the item on the cursor (if any) into the inventory: into the first free place it fits, with the inventory
     /// open; where none is free, dropped on the ground rather than left on the cursor. True when the cursor is empty.
@@ -333,45 +336,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// Gold kept carried for the town's purchases (potions about 100 each, repairs, the reserve): a visit then needs no
     /// trip to the stash to pay, and a death costs a share of this, not of all of it.
     /// </summary>
-    public const int CarryFloat = 12_000;
+    public const int CarryFloat = D2Dotnet.Automation.Town.GoldService.CarryFloat;
 
     /// <summary>
     /// At the stash (only on a visit that goes there anyway): what she carries over <see cref="CarryFloat"/> into it, or
     /// what she lacks of it taken out.
     /// </summary>
-    public void StashGold()
-    {
-        var purse = bot.Reader.ReadInventory();
-        if (purse.Gold < CarryFloat && purse.StashGold.Sum() > 0)
-        {
-            WithdrawGold(Math.Min(CarryFloat - purse.Gold, purse.StashGold.Sum()));
-            return;
-        }
-
-        if (purse.Gold <= CarryFloat)
-            return;
-        var deposit = purse.Gold - CarryFloat;
-        if (!bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
-        {
-            bot.Failure("Could not open the stash.");
-            return;
-        }
-
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.StashGold");
-        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        StashPanel.ShowTab(bot, StashPanel.PersonalTab);
-        OpenInventory();
-        var gold = bot.Reader.ReadInventory().Gold;
-        // (The gold dialog of stage 21: its button, the amount typed over the one it offers, all of it, and Enter.)
-        bot.GoldUi.OpenDeposit("TownChores.StashGold");
-        bot.GoldUi.TypeAmount(deposit, "TownChores.StashGold");
-        bot.GoldUi.Confirm();
-        if (Wait(() => bot.Reader.ReadInventory().Gold < gold, 2))
-            Bot.Log($"Stashed {gold - bot.Reader.ReadInventory().Gold} gold (stash: {bot.Reader.ReadInventory().StashGold.Sum()}).");
-        else
-            bot.Failure("Could not stash the gold.");
-        ClosePanels();
-    }
+    // (Stage 38: the library's Town.GoldService, Bot.Gold; a forwarder until stage 69.)
+    public void StashGold() => bot.Gold.StashGold(ui);
 
     /// <summary>
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button offers all of
@@ -594,58 +566,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// Takes gold out of the stash: all of it, or <paramref name="amount"/> (typed over the dialog's amount, which is all
     /// of it), for a purchase that must not cost more than that.
     /// </summary>
-    public void WithdrawGold(int? amount = null)
-    {
-        if (bot.Reader.ReadInventory().StashGold.Sum() <= 0 || !bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
-            return;
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold");
-        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        StashPanel.ShowTab(bot, StashPanel.PersonalTab);
-        var gold = bot.Reader.ReadInventory().Gold;
-        bot.GoldUi.OpenWithdraw("TownChores.WithdrawGold");
-        if (amount is { } wanted)
-            bot.GoldUi.TypeAmount(wanted, "TownChores.WithdrawGold");
+    // (Stage 38: the library's Town.GoldService, Bot.Gold; forwarders until stage 69.)
+    public void WithdrawGold(int? amount = null) => bot.Gold.WithdrawGold(ui, amount);
 
-        bot.GoldUi.Confirm();
-        if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
-            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
-        ClosePanels();
-    }
-
-    public void WithdrawForPotions()
-    {
-        if (bot.NoPotions)
-            return;
-        var inventory = bot.Reader.ReadInventory();
-        var (room, spare) = Shop.PotionsWanted(bot);
-        var tomes = !bot.HasItem(ItemId.TomeOfIdentify) || !bot.HasItem(ItemId.TomeOfTownPortal);
-        // What it may cost: potions about 100 each, a tome 500, repairs a few thousand.
-        // (Mana potions missing count too, and the shop keeps the repair reserve unspent: with 1,595 carried, none was
-        // taken out and none bought, Shop.Buy stopping under the reserve; out of mana again at Baal's waves.)
-        var mana = Shop.ManaMissing(bot) ? Shop.SpareMana * 300 : 0;
-        var needed = (room + spare) * 100 + mana + (tomes ? 500 : 0) + (LowestDurability() < 0.5 ? 3000 : 0);
-        if (needed > 0)
-            needed += Shop.RepairReserve;
-        if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
-            return;
-        if (!bot.UseObject(ObjectId.Bank, until: () => bot.Reader.ReadMenus().Stash))
-        {
-            bot.Failure("Could not open the stash to take gold out.");
-            return;
-        }
-
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions");
-        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        StashPanel.ShowTab(bot, StashPanel.PersonalTab);
-        var gold = inventory.Gold;
-        bot.GoldUi.OpenWithdraw("TownChores.WithdrawForPotions");
-        bot.GoldUi.Confirm();
-        if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
-            Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
-        else
-            bot.Failure("Could not take gold out of the stash.");
-        ClosePanels();
-    }
+    public void WithdrawForPotions() => bot.Gold.WithdrawForPotions(ui);
 
     /// <summary>
     /// A belt with more than two columns of mana potions has too little room for healing ones: in town, the extra mana
@@ -671,75 +595,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     // ---- Identifying ----
 
     /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
-    // Deckard Cain, one in each act's town once he is freed.
-    // (A forwarder to TownNpcs.)
-    private static readonly HashSet<MonsterId> Cains = [.. TownNpcs.DeckardCains];
-
-    // The town's Cain: in every act's town, in the Rogue Encampment once he is freed from Tristram.
-    private static MonsterId? CainOf(Bot bot) =>
-        CainIn(bot.Town, bot.Town == AreaId.RogueEncampment && bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
-
+    // (Stage 38: the library's Town.IdentifyService, Bot.Identifier, with the town's Cain; forwarders until stage 69.)
     // A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.
-    private static MonsterId? CainIn(AreaId town, bool cainFreed) =>
-        town == AreaId.RogueEncampment && !cainFreed ? null : TownNpcs.Of(town)?.Cain;
+    private static MonsterId? CainIn(AreaId town, bool cainFreed) => D2Dotnet.Automation.Town.IdentifyService.CainIn(town, cainFreed);
 
-    public void Identify()
-    {
-        var unknown = Carried().Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
-        if (unknown.Count == 0)
-            return;
-
-        // Deckard Cain in town identifies everything at once, for nothing: his menu's second row (Talk, Identify Items).
-        // The tome only when he is not there (Act 1 before he is freed).
-        // (Out of sight too: the dialog walks to where the town's map places him, as for the vendors.)
-        if ((bot.Reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class))?.Class ?? CainOf(bot)) is { } cain)
-        {
-            bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
-            Shop.ChooseOptionByKeys(bot, cain, AllKnown, settle: 2, option: 1);
-            bot.CloseDialog();
-            if (AllKnown())
-            {
-                Bot.Log($"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
-                return;
-            }
-
-            bot.Failure("Deckard Cain did not identify the items: the tome instead.");
-            unknown = Carried().Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
-        }
-
-        OpenInventory();
-        foreach (var item in unknown)
-        {
-            // The tome, else a scroll.
-            // (An empty tome identifies nothing: a loose scroll then, else nothing.)
-            var tome = Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify && (i.GetStat(StatId.Quantity) ?? 0) > 0)
-                       ?? Carried().FirstOrDefault(i => i.Class == ItemId.ScrollOfIdentify);
-            if (tome is null)
-            {
-                Bot.Log("Nothing to identify with (no Tome or Scroll of Identify).");
-                return;
-            }
-
-            ui.ClickRightPanel(CentreOf(tome), right: true);
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Identify");
-            ui.ClickRightPanel(CentreOf(item));
-            if (Wait(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2))
-            {
-                Bot.Log($"Identified {item.Quality} {item.Class}.");
-                continue;
-            }
-
-            // The click picked the item up instead (identifying had not started): put it back.
-            bot.Failure($"Could not identify {item.Class}.");
-            if (OnCursor()?.Id == item.Id)
-            {
-                ui.ClickRightPanel(CentreOf(item));
-                Wait(() => OnCursor() is null, 2);
-            }
-
-            return;
-        }
-    }
+    public void Identify() => bot.Identifier.Identify(ui);
 
     // ---- Wearing ----
 
@@ -913,76 +773,21 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     // ---- Repairing ----
 
-    // The shop's (vendorpanellayouthd, a left panel) repair-all button (button_repair_all; button_repair at x 169 repairs one item at a time).
-    private static readonly (int X, int Y) RepairButton = (877 + 40, 1277 + 40);
-
     /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
     public double LowestDurability() => bot.LowestDurability();
 
     // (Stage 37: no repair until a time after one failed, and the gold she had when the smith last did not repair, are
-    // the Repair task's state: RepairTask.NoRepairUntil and FailedWithGold.)
+    // the Repair task's state; stage 38: the library's Town.RepairService's, Bot.Repairs, the repair itself too.)
 
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
-    public void Repair()
-    {
-        var lowest = LowestDurability();
-        var broken = Equipped().Any(i => i.IsBroken);
-        var gold = bot.Reader.ReadInventory().Gold + bot.Reader.ReadInventory().StashGold.Sum();
-        // (Not again with no more gold than when the smith last did not: the second try of a visit failed the same way.)
-        if (lowest >= 0.5 || gold < 100 || (DateTime.UtcNow < bot.TownTasks.Repair.NoRepairUntil && !broken) || gold <= bot.TownTasks.Repair.FailedWithGold)
-            return;
-        // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
-        if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve)
-            WithdrawGold();
-        var smith = Smith();
-        if (!Shop.OpenTrade(bot, smith))
-        {
-            bot.Failure($"Could not open {smith}'s shop to repair.");
-            return;
-        }
-
-        Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.Repair");
-        Bot.Log("Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}"
-            + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
-        ui.ClickLeftPanel(RepairButton);
-        Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Repair");
-        bot.Proof("after the repair click");
-        var repaired = Wait(() => LowestDurability() > lowest, 2);
-        // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
-        // again in the same shop. The repairs come before the visit's sale, which is where her gold comes from (run2611:
-        // "Could not repair at Charsi (gold 1,809)", the game's "You do not have enough gold for that", then 15,115 gold
-        // from the sale 11 s later and off to the quest with the armour at 39%). Tried once, here: a try after the sale
-        // came back at every later visit that sold anything, with a walk to the smith and the half hour's lock cleared
-        // (run2612: three failures in five minutes, the third after 88 gold from a key); the cost is not known, so no
-        // gold measures a later try.
-        if (!repaired && SellLootHere() > 0)
-        {
-            ui.ClickLeftPanel(RepairButton);
-            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Repair");
-            repaired = Wait(() => LowestDurability() > lowest, 2);
-        }
-
-        if (repaired)
-        {
-            Bot.Log($"Repaired at {smith} (lowest durability was {lowest:P0}).");
-            bot.TownTasks.Repair.FailedWithGold = -1;
-        }
-        else
-        {
-            var inventory = bot.Reader.ReadInventory();
-            bot.TownTasks.Repair.FailedWithGold = inventory.Gold + inventory.StashGold.Sum();
-            bot.Failure($"Could not repair at {smith} (gold {bot.TownTasks.Repair.FailedWithGold:N0}).");
-            // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
-            bot.TownTasks.Repair.NoRepairUntil = DateTime.UtcNow.AddMinutes(30);
-        }
-        bot.CloseDialog();
-    }
+    // (A forwarder until stage 69.)
+    public void Repair() => bot.Repairs.Repair(ui);
 
     /// <summary>
     /// Sells, in the open shop, the carried loot the rules sell, but nothing the mercenary would wear better (the visit's
     /// sale comes after his gear is seen to); the gold it brought.
     /// </summary>
-    private int SellLootHere()
+    internal int SellLootHere()
     {
         var player = bot.Player();
         var equipped = Equipped();
@@ -1358,7 +1163,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             Bot.Log($"The runeword {item.Class} is of no use to her (she cannot wear it) or the mercenary: sold.");
         toSell.AddRange(useless);
         // Stashed treasures a better one replaced (taken out of the full stash): sold, whatever the rules say of them.
-        var swapped = Carried().Where(i => StashPanel.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
+        var swapped = Carried().Where(i => bot.Stash.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
         toSell.AddRange(swapped);
         // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
         // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the

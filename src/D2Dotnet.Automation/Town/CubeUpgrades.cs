@@ -1,0 +1,143 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 38 of docs/architecture.md: the SampleBot's RuneUpgrades (Run, Next, StashFreeCells, Reserve, FullBelow and the
+// most transmutes a visit), moved verbatim with its comments. The recipes are D2Dotnet.Data.CubeRecipes (stage 11); the
+// inputs come out of the stash through the StashService and go through the HoradricCube.
+
+/// <summary>
+/// With the stash full, runes and gems combined in the Horadric Cube into fewer, higher ones (cubemain.txt): 3 of a rune
+/// into the next one (El to Ort with no gem; Thul to Lem with a gem as well, a chipped one up to Hel, then flawed), and
+/// 3 of a gem into the next grade (chipped to perfect). <see cref="Reserve"/> of each kept as it is for runewords and
+/// the cube's rejuvenations. The stash had filled up with runes (19 Nef, 17 Eth, 14 Tal, 11 Ith, 11 Tir, 10 El among
+/// 85 items): nothing more could be stashed, the inventory filled with what was carried on, and nothing was picked up
+/// any more.
+/// </summary>
+public sealed partial class CubeUpgrades
+{
+    /// <summary>Of each rune and gem, kept as it is (runewords take one or two of a kind).</summary>
+    public const int Reserve = 2;
+
+    /// <summary>The stash counts as full with fewer free cells than this (of its 100).</summary>
+    public const int FullBelow = 12;
+
+    // The most transmutes in a town visit (each about 8 s; the first visit has the most to do).
+    private const int MaxTransmutes = 60;
+
+    private readonly GameReader _reader;
+    private readonly HoradricCube _cube;
+    private readonly StashService _stash;
+    private readonly ILegacyTownServices _legacy;
+    private readonly ILogger _logger;
+
+    /// <summary>The upgrades made in <paramref name="cube"/>, their inputs taken through <paramref name="stash"/>.</summary>
+    /// <param name="reader">The runes and gems carried and stashed.</param>
+    /// <param name="cube">The Horadric Cube.</param>
+    /// <param name="stash">The stash, to take the inputs out.</param>
+    /// <param name="legacy">What is still the SampleBot's (what she carries, the panels, the diagnostics).</param>
+    /// <param name="logger">The log lines.</param>
+    public CubeUpgrades(GameReader reader, HoradricCube cube, StashService stash, ILegacyTownServices legacy, ILogger<CubeUpgrades>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(cube);
+        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_reader, _cube, _stash, _legacy) = (reader, cube, stash, legacy);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The recipes, runes (the lowest first: what each makes may round out the next) before gems.</summary>
+    public static IReadOnlyList<CubeUpgrade> Recipes => CubeRecipes.Upgrades;
+
+    /// <summary>The free cells of the stash's personal tab (of 100).</summary>
+    public static int StashFreeCells(IEnumerable<Item> items) =>
+        100 - items.Where(i => i.Location == ItemLocation.Stash).Sum(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1));
+
+    /// <summary>
+    /// The next recipe the runes and gems owned (by kind, carried and stashed) make, with <see cref="Reserve"/> of the
+    /// main input left over; the gem a rune wants may be the last of its kind.
+    /// </summary>
+    public static CubeUpgrade? Next(IReadOnlyDictionary<ItemId, int> owned, IReadOnlySet<CubeUpgrade>? skipped = null)
+    {
+        ArgumentNullException.ThrowIfNull(owned);
+        return Recipes.FirstOrDefault(r => skipped?.Contains(r) != true
+            && owned.GetValueOrDefault(r.Main) >= Reserve + 3 && (r.Gem is not { } gem || owned.GetValueOrDefault(gem) >= 1));
+    }
+
+    /// <summary>
+    /// With the stash full, combines the surplus runes and gems, carried and stashed. The cube must be carried; the
+    /// inputs go in a recipe at a time, taken from the stash when not carried.
+    /// </summary>
+    public void Run()
+    {
+        if (!_legacy.HasItem(ItemId.HoradricCube))
+            return;
+        var free = StashFreeCells(_reader.ReadInventory().Items);
+        if (free >= FullBelow)
+            return;
+        Log(_logger, $"The stash is full ({free} cells free): runes and gems combined in the cube.");
+        var made = 0;
+        // Recipes whose inputs could not be had (no room in the inventory to take them from the stash): left out, and
+        // tried again once another has freed cells.
+        var skipped = new HashSet<CubeUpgrade>();
+        while (made < MaxTransmutes)
+        {
+            var items = _reader.ReadInventory().Items;
+            var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
+                .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
+            var recipe = Next(owned, skipped);
+            if (recipe is null)
+                break;
+
+            // What is missing from the inventory, from the stash.
+            var missing = new List<Item>();
+            foreach (var kind in recipe.Inputs.GroupBy(i => i))
+            {
+                var carried = items.Count(i => i.Location == ItemLocation.Inventory && i.Class == kind.Key);
+                missing.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == kind.Key).Take(Math.Max(0, kind.Count() - carried)));
+            }
+
+            if (missing.Count > 0)
+            {
+                _stash.Take(missing, "for the cube");
+                _legacy.ClosePanels();
+                var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+                if (recipe.Inputs.GroupBy(i => i).Any(k => now.Count(i => i.Class == k.Key) < k.Count()))
+                {
+                    skipped.Add(recipe);
+                    continue;
+                }
+            }
+
+            Log(_logger, $"The Horadric Cube: {string.Join(", ", recipe.Inputs)} into a {recipe.Output} ({owned.GetValueOrDefault(recipe.Main)} {recipe.Main} owned, {Reserve} kept).");
+            try
+            {
+                _cube.Transmute(recipe.Inputs, recipe.Output, makeRoom: false);
+            }
+            catch (NavigationStuckException stuck)
+            {
+                _legacy.Failure($"Combining {recipe.Main}s in the cube failed: {stuck.Message}");
+                return;
+            }
+
+            made++;
+            skipped.Clear();
+        }
+
+        if (made > 0)
+        {
+            _legacy.Proof("runes and gems combined");
+            Log(_logger, $"Combined runes and gems in the cube {made} times: the stash now has {StashFreeCells(_reader.ReadInventory().Items)} cells free.");
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

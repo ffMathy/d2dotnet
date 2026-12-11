@@ -49,17 +49,28 @@ internal class ChoresTask(TownTasks town, string name, Func<TownVisit, TownTaskR
 }
 
 /// <summary>Repairs at the town's smith (TownChores.Repair), with what the last failure left.</summary>
+// (Stage 38: the state is the library's RepairService's, Bot.Repairs; these stay as forwarders until stage 69.)
 internal sealed class RepairTask(TownTasks town) : ChoresTask(town, Names.Repair, Do(v => v.Chores.Repair()))
 {
+    private readonly Bot _bot = town.Bot;
+
     /// <summary>No repair tried before this (after the smith asked nothing), unless something worn is broken.</summary>
-    public DateTime NoRepairUntil { get; set; } = DateTime.MinValue;
+    public DateTime NoRepairUntil
+    {
+        get => _bot.Repairs.NoRepairUntil;
+        set => _bot.Repairs.NoRepairUntil = value;
+    }
 
     /// <summary>
     /// The gold she had (carried and stashed) when the smith last did not repair (-1 after a repair): a trip to town for
     /// repairs with no more than that fails the same way (run2488: "Repair all equipment: 2030" with 1,809 gold, and a
     /// trip out of the Pit for it twice in three minutes while gold farming).
     /// </summary>
-    public int FailedWithGold { get; set; } = -1;
+    public int FailedWithGold
+    {
+        get => _bot.Repairs.FailedWithGold;
+        set => _bot.Repairs.FailedWithGold = value;
+    }
 }
 
 /// <summary>The mercenary hired, or brought back (TownChores.HireMercenary), with when a failed hire is tried again.</summary>
@@ -167,6 +178,12 @@ internal sealed class TownTasks
     /// <summary>The visit under way.</summary>
     /// <exception cref="InvalidOperationException">No visit is under way.</exception>
     public TownVisit Current => _visit ?? throw new InvalidOperationException("A town task run outside a town visit.");
+
+    /// <summary>The visit under way, or null outside one.</summary>
+    public TownVisit? CurrentOrNull => _visit;
+
+    /// <summary>The bot the tasks act for.</summary>
+    public Bot Bot => _bot;
 
     /// <summary>A visit of <paramref name="profile"/>, clicking through <paramref name="ui"/>.</summary>
     public TownContext Visit(TownVisitProfile profile, GameUi ui)
