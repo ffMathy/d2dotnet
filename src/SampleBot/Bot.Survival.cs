@@ -513,9 +513,12 @@ internal sealed partial class Bot
             && !player.Area.IsTown() && (mercenary is not null || reader.ReadCorpses().Any(c => c.Id == seen.Id)))
         {
             Log($"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {Enemies(player.Position, 15).Count()} monsters near her).");
+            TownChores.MercenaryDead = true;
             Proof("the mercenary died");
         }
 
+        if (life > 0)
+            TownChores.MercenaryDead = false;
         _mercenarySeen = mercenary is null ? _mercenarySeen is { } last && reader.ReadCorpses().Any(c => c.Id == last.Id) ? (last.Id, 0) : null : (mercenary.Id, life);
         if (mercenary is not null && life >= 50)
             _mercenaryReadsLife.Add(mercenary.Id);

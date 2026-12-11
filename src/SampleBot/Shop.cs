@@ -52,19 +52,27 @@ internal static class Shop
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
     public static bool OpenTrade(Bot bot, MonsterId npc) =>
-        ChooseOption(bot, npc, () => IsOpen(bot), settle: 1.5,
-            option: TradeOption(npc, mercenaryAlive: bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)));
+        ChooseOption(bot, npc, () => IsOpen(bot), settle: 1.5, option: TradeOption(npc, IsHireling(npc) && MercenaryDead(bot)));
+
+    private static bool IsHireling(MonsterId npc) => TownNpcs.NpcTown(npc) is { } town && TownNpcs.Of(town)?.Hireling == npc;
+
+    // Whether her mercenary is dead, for a hireling's menu: alive when one is read now, else what the bot last knew of
+    // him (his death seen, a resurrection failed or done, one seen alive: the town visit's HireMercenary looks for him for
+    // up to 5 s before any shop). Not known at all (a new process that has seen none yet): dead when he wears gear (a
+    // mercenary there is), else none hired.
+    private static bool MercenaryDead(Bot bot) =>
+        !bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)
+        && (TownChores.MercenaryDead ?? bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary));
 
     /// <summary>
     /// The row of Trade in the NPC's menu: the second (under Talk), but lower for a town's hireling who trades
     /// (Asheara), who hires out her mercenaries first (Talk, Hire, Trade: the second row opened her list of mercenaries,
     /// and her shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
     /// that (Talk, Resurrect, Hire, Trade: run2611's base hunt in Kurast, its mercenary dead, picked Hire, then
-    /// Resurrect, for 28 s). With none alive and none ever hired, the row below Trade (Cancel) is picked first and the
-    /// row above (Trade) next: <see cref="ChooseOption"/> tries the row above by the keys.
+    /// Resurrect, for 28 s). With none hired, or one alive, the menu has no Resurrect row.
     /// </summary>
-    public static int TradeOption(MonsterId npc, bool mercenaryAlive) =>
-        TownNpcs.NpcTown(npc) is { } town && TownNpcs.Of(town)?.Hireling == npc ? (mercenaryAlive ? 2 : 3) : 1;
+    public static int TradeOption(MonsterId npc, bool mercenaryDead) =>
+        IsHireling(npc) ? (mercenaryDead ? 3 : 2) : 1;
 
     /// <summary>
     /// Picks an option of the NPC's dialog menu (the trade, Warriv's "Go East"): the menu floats above the NPC, so its

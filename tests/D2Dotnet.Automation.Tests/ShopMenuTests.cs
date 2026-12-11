@@ -9,13 +9,13 @@ namespace D2Dotnet.Automation.Tests;
 public sealed class ShopMenuTests
 {
     [Theory]
-    [InlineData(MonsterId.Asheara, true, 2)]
-    [InlineData(MonsterId.Asheara, false, 3)]
-    [InlineData(MonsterId.Hratli, false, 1)]
-    [InlineData(MonsterId.Ormus, true, 1)]
-    [InlineData(MonsterId.Charsi, false, 1)]
-    [InlineData(MonsterId.Elzix, true, 1)]
-    [InlineData(MonsterId.Jamella, false, 1)]
-    public void Trade_is_under_Talk_or_under_the_hireling_rows(MonsterId npc, bool mercenaryAlive, int row) =>
-        Assert.Equal(row, Shop.TradeOption(npc, mercenaryAlive));
+    [InlineData(MonsterId.Asheara, false, 2)]
+    [InlineData(MonsterId.Asheara, true, 3)]
+    [InlineData(MonsterId.Hratli, true, 1)]
+    [InlineData(MonsterId.Ormus, false, 1)]
+    [InlineData(MonsterId.Charsi, true, 1)]
+    [InlineData(MonsterId.Elzix, false, 1)]
+    [InlineData(MonsterId.Jamella, true, 1)]
+    public void Trade_is_under_Talk_or_under_the_hireling_rows(MonsterId npc, bool mercenaryDead, int row) =>
+        Assert.Equal(row, Shop.TradeOption(npc, mercenaryDead));
 }
