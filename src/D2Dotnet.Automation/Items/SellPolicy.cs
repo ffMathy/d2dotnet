@@ -48,8 +48,16 @@ public sealed class SellPolicy : IGameLifecycleHandler
                && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))
                && !_gear.IsUpgrade(item, player, equipped)
                && !IsGoodCharm(item, player)
-               && !_gear.IsBase(item);
+               && !_gear.IsBase(item)
+               // (Stage 47: what her build keeps carried, a spare quiver for her bow, a wand for her weapon swap.)
+               && Keeps?.Invoke(item) != true;
     }
+
+    /// <summary>
+    /// What her build keeps carried besides the rules above (stage 47: a spare quiver for the bow, the Wand of Lower
+    /// Resistance waiting for the weapon swap), set by the bot; none: nothing more.
+    /// </summary>
+    public Func<Item, bool>? Keeps { get; set; }
 
     /// <summary>True the first time this game <paramref name="item"/>'s reason for not being sold is asked to be logged.</summary>
     public bool ExplainOnce(UnitId item) => _explained.Add(item);

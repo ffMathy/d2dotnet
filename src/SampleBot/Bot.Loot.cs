@@ -143,7 +143,12 @@ internal sealed partial class Bot
     /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
     // (Measured by D2Dotnet.Game.InventoryExtensions.LowestDurability over one read of the inventory, stage 11; it was
     // read twice, once for a broken item and once for the rest.)
-    public double LowestDurability() => reader.ReadInventory().LowestDurability();
+    // (Stage 47: or the share of throws left in the javelins in her hands, which the smith's repair fills again.)
+    public double LowestDurability()
+    {
+        var inventory = reader.ReadInventory();
+        return Math.Min(inventory.LowestDurability(), D2Dotnet.Automation.Items.WeaponSkills.ThrowsLeft(data, inventory.Items));
+    }
 
     /// <summary>True when the player carries an item of the class (inventory, belt or cursor).</summary>
     public bool HasItem(ItemId item) =>

@@ -30,7 +30,17 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
     private RunewordCrafter? _runewordCrafter;
 
     /// <summary>What gear is sold, and what a good charm is (ItemRules.IsToSell, IsCharm, IsGoodCharm, moved).</summary>
-    public SellPolicy Selling => _selling ??= new SellPolicy(data, Items);
+    public SellPolicy Selling => _selling ??= new SellPolicy(data, Items)
+    {
+        // (Stage 47: a spare quiver for her bow, the wand waiting for her weapon swap.)
+        Keeps = item =>
+        {
+            var items = reader.ReadInventory().Items;
+            var player = Player();
+            return D2Dotnet.Automation.Items.WeaponSkills.Keeps(data, items, item)
+                   || D2Dotnet.Automation.Items.SwapCurses.Keeps(ProfileProvider.For(player), player, item);
+        },
+    };
 
     /// <summary>What the stash asks of the item rules (the seam ILegacyItems before).</summary>
     public IStashPolicy StashPolicy => _stashPolicy ??= new GearStashPolicy(Items, Selling);
@@ -41,7 +51,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     /// <summary>The look over the shops and the hunt for runeword bases (TownChores.InspectShops and HuntBases, moved).</summary>
     public BaseHunter BaseHunter => _baseHunter ??= new BaseHunter(reader, Clock, data, Shops, Items, Runewords, Mercenaries, this, this,
-        new BotLogger<BaseHunter>());
+        new BotLogger<BaseHunter>(), ProfileProvider);
 
     /// <summary>The runewords made in the bases carried (Runewords.MakeAll, moved).</summary>
     public RunewordCrafter RunewordCrafter => _runewordCrafter ??= new RunewordCrafter(reader, Clock, Runewords, Stash, InventoryUi, Ui, this,

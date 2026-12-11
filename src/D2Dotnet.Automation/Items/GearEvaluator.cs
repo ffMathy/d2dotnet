@@ -323,6 +323,8 @@ public sealed class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(incoming);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(equipped);
+        // (Stage 47: what the weapon swap holds, a Wand of Lower Resistance, is not what she fights with.)
+        equipped = InHand(equipped);
         var after = equipped.ToList();
         foreach (var item in incoming)
         {
@@ -338,8 +340,53 @@ public sealed class GearEvaluator : IItemEvaluator
             after.Add(item);
         }
 
-        return ValueOf(after, player.Class) - ValueOf(equipped, player.Class);
+        // (Stage 47: a weapon her attack cannot be cast with is no upgrade over one it can, whatever it is worth: a bow for
+        // her arrows, javelins for her javelins; and one it can be cast with is worth that much more over one it cannot.)
+        var fit = 0.0;
+        if (incoming.Any(i => SlotOf(i) == GearSlot.Weapon) && WeaponsWanted(player) is { Count: > 0 } wanted)
+        {
+            var fitsNow = FitsWanted(equipped, wanted);
+            var fitsAfter = FitsWanted(after, wanted);
+            if (fitsNow && !fitsAfter)
+                return null;
+            if (!fitsNow && fitsAfter)
+                fit = WeaponFitWorth;
+        }
+
+        return ValueOf(after, player.Class) - ValueOf(equipped, player.Class) + fit;
     }
+
+    /// <summary>
+    /// What a weapon her attack is cast with is worth over one it is not (stage 47: a bow when her arrows have the points,
+    /// though the javelins she starts with weigh more): about a good item's worth.
+    /// </summary>
+    public const double WeaponFitWorth = 40;
+
+    /// <summary>
+    /// The item types the weapon must be of for the attack she plays now (stage 47): those of the first attack of her
+    /// profile as played (its phase) that she has points in; empty when that attack needs no weapon type (a spell), or she
+    /// has none yet.
+    /// </summary>
+    public IReadOnlyList<string> WeaponsWanted(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var played = _profiles.For(player).AsPlayed(player);
+        foreach (var skill in played.Skills.Attacks)
+        {
+            if (player.Skills.TryGetValue(skill, out var points) && points.Level > 0)
+                return WeaponSkills.WeaponsFor(_data, skill);
+        }
+
+        return [];
+    }
+
+    // True when the weapon among the items is of one of the types wanted.
+    private bool FitsWanted(IEnumerable<Item> items, IReadOnlyList<string> wanted) =>
+        items.Where(i => SlotOf(i) == GearSlot.Weapon).Any(w => w.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t)));
+
+    // The items worn in the hands she fights with and the rest of her gear, without the weapon swap's (stage 47).
+    private static IReadOnlyList<Item> InHand(IReadOnlyList<Item> equipped) =>
+        equipped.Any(WeaponSkills.IsOnSwap) ? equipped.Where(e => !WeaponSkills.IsOnSwap(e)).ToList() : equipped;
 
     /// <summary>
     /// Set items that are worth wearing together though not one by one (their bonuses together): the best group of
@@ -475,6 +522,7 @@ public sealed class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(equipped);
+        equipped = InHand(equipped);
         var slot = SlotOf(item);
         // Kept out by Strength alone, within 40 of hers (eight levels' points) and clearly better (8): Strength is raised
         // for it from then on ("enough Strength for the gear"). (Stage 39: GearStrengthGoal's.)
@@ -500,6 +548,7 @@ public sealed class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(upgrade);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(equipped);
+        equipped = InHand(equipped);
         var slot = SlotOf(upgrade);
         var worn = equipped.Where(e => SlotOf(e) == slot).ToList();
         if (worn.Count == 0 || (slot == GearSlot.Ring && worn.Count < 2))

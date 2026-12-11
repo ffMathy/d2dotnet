@@ -38,7 +38,24 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     private AreaClearer? _clearer;
 
     /// <summary>What the monsters near her are: enemies, worth their experience, immune, deadly, summoners.</summary>
-    public MonsterQueries MonsterQueries => _monsterQueries ??= new MonsterQueries(reader, data, this);
+    public MonsterQueries MonsterQueries => _monsterQueries ??= new MonsterQueries(reader, data, this) { Curses = CurseMarks };
+
+    private CurseMarks? _curseMarks;
+
+    /// <summary>The curses she cast lately, which count in the monsters' resistances (stage 47: Lower Resist from a wand).</summary>
+    public CurseMarks CurseMarks => _curseMarks ??= new CurseMarks(Clock.Time);
+
+    private D2Dotnet.Automation.Items.WeaponSkills? _weaponSkills;
+
+    /// <summary>Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws).</summary>
+    public D2Dotnet.Automation.Items.WeaponSkills WeaponSkills => _weaponSkills ??= new D2Dotnet.Automation.Items.WeaponSkills(data,
+        () => reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList(), Clock.Time);
+
+    private WeaponSwapCast? _swapCast;
+
+    /// <summary>A curse cast from the weapon swap's charges (stage 47: the Amazon's Wand of Lower Resistance).</summary>
+    public WeaponSwapCast SwapCast => _swapCast ??= new WeaponSwapCast(reader, this, input, Hotkeys, Caster, SkillCast, Clock,
+        new BotLogger<WeaponSwapCast>());
 
     /// <summary>The monsters given up on, and the kinds left alone in an area.</summary>
     public TargetBlacklist Blacklist => _blacklist ??= new TargetBlacklist(Clock);
@@ -77,7 +94,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
         // (Stage 45: the Necromancer's Corpse Explosion beside the Meteor; each does nothing for a build without its skill.)
         return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion,
             new AttackTacticsChain(_meteors, CorpseExplosions),
-            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, this, Caster, input, Clock));
+            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, this, Caster, input, Clock), WeaponSkills);
     }
 
     private SkillCast? _skillCast;
@@ -111,8 +128,8 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
         new LightningDodge(Hazards),
         new FireStep(Hazards),
         new ImmuneTarget(MonsterQueries, new ProfileImmunityPolicy((player, skill) => CanCast(player, skill, false), ProfileProvider,
-                CorpseExplosions.TakeCorpseNear), SkillCast,
-            new BotLogger<ImmuneTarget>()),
+                CorpseExplosions.TakeCorpseNear, (_, skill) => SwapCast.OnSwap(skill)), SkillCast,
+            new BotLogger<ImmuneTarget>(), SwapCast, CurseMarks),
         new CurseEvasion(MonsterQueries, Hazards, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
         new SummonerPriority(MonsterQueries, Blacklist, this),
         new BossKite(MonsterQueries, Movement, this, BotDiagnostics.Reporter, new BotLogger<BossKite>()),

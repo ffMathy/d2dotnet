@@ -132,8 +132,20 @@ public sealed class MonsterQueries
 
         // The game's own stat, when the monster carries it, already holds the base (monstats) and its modifiers: not
         // added to the table's (a Burning Dead's 50 fire read as 100, immune, and she hit them with her sword).
-        return monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
+        var resists = monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
+        // (Stage 47: Lower Resist cast at it lately, from the Amazon's wand: its elements' resistances counted lower, a fifth
+        // as much on an immune.)
+        if (resistance is StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist
+            && Curses?.LowerResistOn(monster.Id) is { } level)
+            resists = CurseMarks.Cursed(resists, level);
+        return resists;
     }
+
+    /// <summary>
+    /// The curses she cast lately (stage 47: Lower Resist from a wand), counted in <see cref="Resistance"/>; none: no curse
+    /// is counted, as before.
+    /// </summary>
+    public CurseMarks? Curses { get; set; }
 
     /// <summary>How much further than the fight range summoners are gone for.</summary>
     public const int SummonerReach = 10;

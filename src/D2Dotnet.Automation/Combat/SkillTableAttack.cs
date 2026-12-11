@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
@@ -52,6 +53,12 @@ public sealed class SkillTableAttack : IAttackStrategy
     // the bot of before.)
     private readonly MeleeSwing? _melee;
 
+    // (Stage 47 of docs/architecture.md: the Amazon's bows and javelins. A skill her weapon cannot cast, an arrow with
+    // javelins in her hands, is not usable; null for the bot of before.)
+    private readonly WeaponSkills? _weapons;
+
+    private bool WeaponCasts(SkillId skill) => _weapons?.CanCast(skill) ?? true;
+
     // The time of each part of the last choice (see Choose).
     private string _chooseLaps = "";
 
@@ -70,11 +77,16 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">The attack table of her class (the built-in profiles when null).</param>
     /// <param name="melee">The swing of a melee build (stage 43; none: every build swings as a caster's staff does).</param>
+    /// <param name="weapons">
+    /// Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
+    /// table, as before.
+    /// </param>
     public SkillTableAttack(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, ILegacyAttack legacy,
         ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
-        ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null)
+        ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
         _melee = melee;
+        _weapons = weapons;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(combat);
@@ -140,6 +152,9 @@ public sealed class SkillTableAttack : IAttackStrategy
         [SkillId.BlessedHammer] = StatId.MagicResist,
         // (Stage 45: the Bone Necromancer's Teeth and Bone Spear are magic damage too.)
         [SkillId.Teeth] = StatId.MagicResist, [SkillId.BoneSpear] = StatId.MagicResist,
+        // (Stage 47: the Javazon's arrows and javelins, as skills.txt's EType has them.)
+        [SkillId.FireArrow] = StatId.FireResist, [SkillId.ExplodingArrow] = StatId.FireResist,
+        [SkillId.PoisonJavelin] = StatId.PoisonResist, [SkillId.LightningFury] = StatId.LightningResist,
     };
 
     // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
@@ -160,6 +175,9 @@ public sealed class SkillTableAttack : IAttackStrategy
     private static readonly HashSet<SkillId> AreaSkills =
     [
         SkillId.FireBall, SkillId.Meteor, SkillId.Blizzard, SkillId.FrozenOrb, SkillId.ChainLightning,
+        // (Stage 47: the Javazon's Exploding Arrow bursts where it hits, Lightning Fury splits into bolts at every monster
+        // it hits, Poison Javelin trails a cloud: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
+        SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.PoisonJavelin,
     ];
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
@@ -277,6 +295,8 @@ public sealed class SkillTableAttack : IAttackStrategy
             var usable = table
                 .Select((skill, order) => (Skill: skill, Order: order))
                 .Where(s => _fight.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
+                // (Stage 47: cast with the weapon in her hands: no arrow from a javelin, none from a bow without a quiver.)
+                .Where(s => WeaponCasts(s.Skill))
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
                 .ToList();
             Lap("usable");
@@ -303,7 +323,7 @@ public sealed class SkillTableAttack : IAttackStrategy
             var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
             if (ready.Count > 0)
                 return ready[0].Skill;
-            if (target is not null && table.Any(s => player.Skills.ContainsKey(s)))
+            if (target is not null && table.Any(s => player.Skills.ContainsKey(s) && WeaponCasts(s)))
                 return null; // every attack skill the character has is resisted: the left skill
         }
 
@@ -321,8 +341,13 @@ public sealed class SkillTableAttack : IAttackStrategy
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        return TableOf(player) is not { Count: > 0 } table
-               || table.Where(s => player.Skills.ContainsKey(s)).Any(s => !TryResistance(s, out var element) || _monsters.Resistance(target, element) < 95);
+        if (TableOf(player) is not { Count: > 0 } table)
+            return true;
+        // (Stage 47: the skills her weapon casts. None of them at all, at level 1 before her first point or with a weapon
+        // for none: she swings or throws with the left skill, which this table does not judge; before, every monster was
+        // "immune to every attack" to a new build at level 1.)
+        var hers = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
+        return hers.Count == 0 || hers.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(target, element) < 95);
     }
 
     /// <summary>

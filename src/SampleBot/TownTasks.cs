@@ -158,6 +158,9 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.CloseDialog, Do(_ => bot.CloseDialog())),
             new ChoresTask(this, Names.HireWithSaleGold, Do(v => v.Chores.HireWithSaleGold())),
             new ChoresTask(this, Names.BuyMissingGear, Changes(v => v.Chores.BuyMissingGear())),
+            // (Stage 47: the bow's arrows; the wand for the weapon swap.)
+            new ChoresTask(this, Names.Ammunition, Changes(v => v.Chores.SeeToAmmunition())),
+            new ChoresTask(this, Names.WearOnSwap, Changes(v => v.Chores.WearOnSwap())),
             InspectShops,
             HuntBases,
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.

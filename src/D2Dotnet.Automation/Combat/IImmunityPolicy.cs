@@ -36,6 +36,11 @@ public sealed record ImmunityPlan(ImmunityAction Action, SkillId? Skill = null, 
     /// <summary>The corpse the skill is cast at (<see cref="ImmunityFallback.AtCorpse"/>), or none: at the target itself.</summary>
     public Monster? Corpse { get; init; }
 
+    // (Stage 47 of docs/architecture.md: the Amazon's Wand of Lower Resistance, worn on the weapon swap.)
+
+    /// <summary>True when the skill is cast from the weapon swap's charges (the hands swapped for the cast, then back).</summary>
+    public bool OnSwap { get; init; }
+
     /// <summary>Left alone.</summary>
     public static ImmunityPlan Skip { get; } = new(ImmunityAction.Skip);
 
@@ -67,13 +72,20 @@ public sealed class ProfileImmunityPolicy : IImmunityPolicy
     /// A corpse beside the target to cast <see cref="ImmunityFallback.AtCorpse"/> at, taken (not offered again), or none
     /// (<see cref="CorpseExplosionFollowUp.TakeCorpseNear"/>); none given: no corpse, the next answer.
     /// </param>
+    /// <param name="onSwap">
+    /// Whether the weapon swap holds charges of a curse she has no points in (stage 47: a Wand of Lower Resistance); none:
+    /// no swap is asked, as before.
+    /// </param>
     public ProfileImmunityPolicy(Func<MainPlayer, SkillId, bool>? canCast = null, ICharacterProfileProvider? profiles = null,
-        Func<MainPlayer, Monster, Monster?>? corpseNear = null)
+        Func<MainPlayer, Monster, Monster?>? corpseNear = null, Func<MainPlayer, SkillId, bool>? onSwap = null)
     {
         _canCast = canCast ?? ((_, _) => true);
         _profiles = profiles ?? CharacterProfileProvider.Default;
         _corpseNear = corpseNear ?? ((_, _) => null);
+        _onSwap = onSwap ?? ((_, _) => false);
     }
+
+    private readonly Func<MainPlayer, SkillId, bool> _onSwap;
 
     /// <inheritdoc/>
     public ImmunityPlan Plan(FightContext context, Monster target)
@@ -92,6 +104,9 @@ public sealed class ProfileImmunityPolicy : IImmunityPolicy
         {
             if (!context.Session.ImmunityCurses.Contains(curse) && Usable(curse))
                 return new ImmunityPlan(ImmunityAction.Cast, curse, IsCurse: true);
+            // (Stage 47: a curse of the weapon swap's charges, the Amazon's Lower Resist from a wand.)
+            if (!context.Session.ImmunityCurses.Contains(curse) && !Usable(curse) && _onSwap(player, curse))
+                return new ImmunityPlan(ImmunityAction.Cast, curse, IsCurse: true) { OnSwap = true };
         }
 
         if (fallback.Mercenary)

@@ -74,6 +74,12 @@ public static class TownTaskNames
     /// <summary>The shops looked over for something better to wear.</summary>
     public const string InspectShops = nameof(InspectShops);
 
+    /// <summary>The ammunition her bow shoots bought and worn (stage 47).</summary>
+    public const string Ammunition = nameof(Ammunition);
+
+    /// <summary>A weapon with a curse's charges put on her weapon swap (stage 47: the Amazon's Wand of Lower Resistance).</summary>
+    public const string WearOnSwap = nameof(WearOnSwap);
+
     /// <summary>Every reached town's shops looked over for a runeword's base.</summary>
     public const string HuntBases = nameof(HuntBases);
 
@@ -184,6 +190,8 @@ public sealed class TownVisitProfile
         new(TownTaskNames.CloseDialog),
         new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at her side: brought back with the sale's gold"),
         new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [WearUpgradesStep] },
+        // (Stage 47: a bow shoots from a quiver in the other hand.)
+        new(TownTaskNames.Ammunition, "her bow's arrows: a spare quiver carried, a full one in her other hand"),
         new(TownTaskNames.InspectShops, "gold to spare: the shops looked over for something better to wear")
         {
             IfChanged = [WearUpgradesStep, GearMercenaryStep],
@@ -192,6 +200,8 @@ public sealed class TownVisitProfile
         {
             IfChanged = [WearUpgradesStep, GearMercenaryStep],
         },
+        // (Stage 47: the wand the look over the shops bought for her weapon swap.)
+        new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on her weapon swap"),
         new(TownTaskNames.MakeRunewords) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
         new(TownTaskNames.BuyPotions),
         new(TownTaskNames.BuyKeys),

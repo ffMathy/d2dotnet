@@ -2193,7 +2193,6 @@ static D2Dotnet.Automation.Town.ShopService.SmithIn(D2Dotnet.AreaId town) -> D2D
 static D2Dotnet.Automation.Town.StashService.FreePlace(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! stashed, int width, int height) -> (int X, int Y)?
 static D2Dotnet.Automation.Town.RepairService.Wanted(double lowest, bool broken, int gold, System.DateTime now, System.DateTime noRepairUntil, int failedWithGold) -> bool
 D2Dotnet.Automation.Items.BaseHunter
-D2Dotnet.Automation.Items.BaseHunter.BaseHunter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Items.GearEvaluator! rules, D2Dotnet.Automation.Items.RunewordPlanner! runewords, D2Dotnet.Automation.Town.MercenaryService! mercenary, D2Dotnet.Automation.Migration.ILegacyTownServices! legacy, D2Dotnet.Automation.Migration.ILegacyMercenary! bot, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.BaseHunter!>? logger = null) -> void
 D2Dotnet.Automation.Items.BaseHunter.HuntBases(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> bool
 D2Dotnet.Automation.Items.BaseHunter.InspectShops(D2Dotnet.Automation.Steps.Panels.GameUi! ui, bool now = false) -> bool
 D2Dotnet.Automation.Items.BaseHunter.LookedOverIn.get -> uint?
@@ -2720,7 +2719,6 @@ D2Dotnet.Automation.Combat.ISummonStrategy
 D2Dotnet.Automation.Combat.ISummonStrategy.IsOwn(D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.ISummonStrategy.Maintain(D2Dotnet.Automation.Combat.BuffMoment moment) -> void
 D2Dotnet.Automation.Combat.ISummonStrategy.Wants(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Automation.Combat.BuffMoment moment) -> bool
-D2Dotnet.Automation.Combat.ImmuneTarget.ImmuneTarget(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.IImmunityPolicy? policy = null, D2Dotnet.Automation.Combat.SkillCast? cast = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.ImmunityAction
 D2Dotnet.Automation.Combat.ImmunityAction.Cast = 1 -> D2Dotnet.Automation.Combat.ImmunityAction
 D2Dotnet.Automation.Combat.ImmunityAction.Mercenary = 2 -> D2Dotnet.Automation.Combat.ImmunityAction
@@ -2773,7 +2771,6 @@ D2Dotnet.Automation.Combat.SkillCast.AtSpot(D2Dotnet.Game.MainPlayer! player, D2
 D2Dotnet.Automation.Combat.SkillCast.AtUnit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.SkillId skill, string! why) -> bool
 D2Dotnet.Automation.Combat.SkillCast.CanSelect(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> bool
 D2Dotnet.Automation.Combat.SkillCast.SkillCast(D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock) -> void
-D2Dotnet.Automation.Combat.SkillTableAttack.SkillTableAttack(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Combat.IAttackTactics? tactics = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Automation.Combat.MeleeSwing? melee = null) -> void
 D2Dotnet.Automation.Combat.SkillWords
 D2Dotnet.Automation.Combat.TrapPlacement
 D2Dotnet.Automation.Navigation.BuffInterjection
@@ -2885,7 +2882,6 @@ D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.CorpseExplosionFollowUp(D2Dot
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.TakeCorpseNear(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.Game.Monster?
 D2Dotnet.Automation.Combat.ImmunityPlan.Corpse.get -> D2Dotnet.Game.Monster?
 D2Dotnet.Automation.Combat.ImmunityPlan.Corpse.init -> void
-D2Dotnet.Automation.Combat.ProfileImmunityPolicy.ProfileImmunityPolicy(System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>? canCast = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Game.Monster?>? corpseNear = null) -> void
 const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.DeadMode = 12 -> uint
 const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.MinimumCaught = 2 -> int
 static D2Dotnet.Automation.Characters.Profiles.BoneNecro.get -> D2Dotnet.Automation.Characters.CharacterProfile!
@@ -2908,3 +2904,65 @@ static D2Dotnet.Automation.Movement.LeapMobility.Landing(D2Dotnet.Maps.MapGrid! 
 static D2Dotnet.Automation.Movement.LeapMobility.Reach(int points) -> int
 static D2Dotnet.Automation.Town.MercenaryService.IsRogue(D2Dotnet.Automation.Characters.MercenaryKind kind) -> bool
 static D2Dotnet.Automation.Town.MercenaryService.IsRogueKind(D2Dotnet.Game.Monster! mercenary, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Missile!>! missiles, D2Dotnet.Automation.Characters.MercenaryKind kind, double within = 5) -> bool?
+D2Dotnet.Automation.Combat.ImmuneTarget.ImmuneTarget(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.IImmunityPolicy? policy = null, D2Dotnet.Automation.Combat.SkillCast? cast = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Combat.WeaponSwapCast? swap = null, D2Dotnet.Automation.World.CurseMarks? marks = null) -> void
+D2Dotnet.Automation.Combat.ImmunityPlan.OnSwap.get -> bool
+D2Dotnet.Automation.Combat.ImmunityPlan.OnSwap.init -> void
+D2Dotnet.Automation.Combat.ProfileImmunityPolicy.ProfileImmunityPolicy(System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>? canCast = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Game.Monster?>? corpseNear = null, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>? onSwap = null) -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.SkillTableAttack(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Combat.IAttackTactics? tactics = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Automation.Combat.MeleeSwing? melee = null, D2Dotnet.Automation.Items.WeaponSkills? weapons = null) -> void
+D2Dotnet.Automation.Combat.WeaponSwapCast
+D2Dotnet.Automation.Combat.WeaponSwapCast.AtUnit(D2Dotnet.Game.Monster! target, D2Dotnet.SkillId skill, string! why) -> int?
+D2Dotnet.Automation.Combat.WeaponSwapCast.OnSwap(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Combat.WeaponSwapCast.WeaponSwapCast(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Migration.ILegacyCombat! her, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.ISkillHotkeys! hotkeys, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.WeaponSwapCast!>? logger = null) -> void
+D2Dotnet.Automation.Items.BaseHunter.BaseHunter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Items.GearEvaluator! rules, D2Dotnet.Automation.Items.RunewordPlanner! runewords, D2Dotnet.Automation.Town.MercenaryService! mercenary, D2Dotnet.Automation.Migration.ILegacyTownServices! legacy, D2Dotnet.Automation.Migration.ILegacyMercenary! bot, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.BaseHunter!>? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
+D2Dotnet.Automation.Items.GearEvaluator.WeaponsWanted(D2Dotnet.Game.MainPlayer! player) -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Items.SellPolicy.Keeps.get -> System.Func<D2Dotnet.Game.Item!, bool>?
+D2Dotnet.Automation.Items.SellPolicy.Keeps.set -> void
+D2Dotnet.Automation.Items.SwapCurses
+D2Dotnet.Automation.Items.WeaponSkills
+D2Dotnet.Automation.Items.WeaponSkills.CanCast(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Items.WeaponSkills.Forget() -> void
+D2Dotnet.Automation.Items.WeaponSkills.WeaponSkills(D2Dotnet.Data.GameDatabase! data, System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!>! equipped, System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.World.CurseMarks
+D2Dotnet.Automation.World.CurseMarks.CurseMarks(System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.World.CurseMarks.LowerResistOn(D2Dotnet.Game.UnitId monster) -> int?
+D2Dotnet.Automation.World.CurseMarks.Note(D2Dotnet.Game.UnitId monster, D2Dotnet.SkillId curse, int level) -> void
+D2Dotnet.Automation.World.MonsterQueries.Curses.get -> D2Dotnet.Automation.World.CurseMarks?
+D2Dotnet.Automation.World.MonsterQueries.Curses.set -> void
+const D2Dotnet.Automation.Activities.TownTaskNames.Ammunition = "Ammunition" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.WearOnSwap = "WearOnSwap" -> string!
+const D2Dotnet.Automation.Items.GearEvaluator.WeaponFitWorth = 40 -> double
+const D2Dotnet.Automation.Items.SwapCurses.FromDifficulty = D2Dotnet.Difficulty.Nightmare -> D2Dotnet.Difficulty
+const D2Dotnet.Automation.Items.SwapCurses.FromLevel = 30 -> int
+const D2Dotnet.Automation.Items.SwapCurses.MinCharges = 5 -> int
+const D2Dotnet.Automation.Items.WeaponSkills.AmmunitionLow = 0.25 -> double
+const D2Dotnet.Automation.Items.WeaponSkills.OtherHand = 5 -> int
+const D2Dotnet.Automation.Items.WeaponSkills.SpareAmmunition = 1 -> int
+const D2Dotnet.Automation.Items.WeaponSkills.SwapOtherHand = 12 -> int
+const D2Dotnet.Automation.Items.WeaponSkills.SwapWeaponHand = 11 -> int
+const D2Dotnet.Automation.Items.WeaponSkills.WeaponHand = 4 -> int
+static D2Dotnet.Automation.Characters.Profiles.Javazon.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+static D2Dotnet.Automation.Combat.WeaponSwapCast.OnSwap(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items, D2Dotnet.SkillId skill) -> bool
+static D2Dotnet.Automation.Items.SwapCurses.Holds(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! owned, D2Dotnet.SkillId curse) -> bool
+static D2Dotnet.Automation.Items.SwapCurses.Keeps(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Item! item) -> bool
+static D2Dotnet.Automation.Items.SwapCurses.ToBuy(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! goods, D2Dotnet.SkillId curse, System.Func<D2Dotnet.Game.Item!, bool>! canWear) -> D2Dotnet.Game.Item?
+static D2Dotnet.Automation.Items.SwapCurses.ToWear(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items, D2Dotnet.SkillId curse, System.Func<D2Dotnet.Game.Item!, bool>! canWear) -> D2Dotnet.Game.Item?
+static D2Dotnet.Automation.Items.SwapCurses.Wanted(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionOf(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Game.Item! weapon) -> string?
+static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToBuy(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> D2Dotnet.ItemId?
+static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToWear(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
+static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionWorn(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! equipped) -> D2Dotnet.Game.Item?
+static D2Dotnet.Automation.Items.WeaponSkills.CanCast(D2Dotnet.Data.GameDatabase! data, D2Dotnet.SkillId skill, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> bool
+static D2Dotnet.Automation.Items.WeaponSkills.ChargesOf(D2Dotnet.Game.Item! item, D2Dotnet.SkillId skill) -> (int Level, int Charges)?
+static D2Dotnet.Automation.Items.WeaponSkills.Fits(D2Dotnet.Data.GameDatabase! data, D2Dotnet.SkillId skill, D2Dotnet.Game.Item! weapon) -> bool
+static D2Dotnet.Automation.Items.WeaponSkills.InHands(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! equipped) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>!
+static D2Dotnet.Automation.Items.WeaponSkills.IsOnSwap(D2Dotnet.Game.Item! item) -> bool
+static D2Dotnet.Automation.Items.WeaponSkills.IsWeapon(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Game.Item! item) -> bool
+static D2Dotnet.Automation.Items.WeaponSkills.Keeps(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items, D2Dotnet.Game.Item! item) -> bool
+static D2Dotnet.Automation.Items.WeaponSkills.Left(D2Dotnet.Game.Item! item) -> int
+static D2Dotnet.Automation.Items.WeaponSkills.ShareLeft(D2Dotnet.Game.Item! item) -> double
+static D2Dotnet.Automation.Items.WeaponSkills.ThrowsLeft(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! equipped) -> double
+static D2Dotnet.Automation.Items.WeaponSkills.WeaponOf(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! equipped) -> D2Dotnet.Game.Item?
+static D2Dotnet.Automation.Items.WeaponSkills.WeaponsFor(D2Dotnet.Data.GameDatabase! data, D2Dotnet.SkillId skill) -> System.Collections.Generic.IReadOnlyList<string!>!
+static D2Dotnet.Automation.World.CurseMarks.Cursed(int resistance, int level) -> int
+static D2Dotnet.Automation.World.CurseMarks.LowerResistReduction(int level) -> int
+static readonly D2Dotnet.Automation.World.CurseMarks.Holds -> System.TimeSpan

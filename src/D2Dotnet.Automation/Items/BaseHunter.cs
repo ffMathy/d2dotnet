@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
@@ -42,6 +43,7 @@ public sealed partial class BaseHunter
     private readonly ILegacyTownServices _legacy;
     private readonly ILegacyMercenary _bot;
     private readonly ILogger _logger;
+    private readonly ICharacterProfileProvider? _profiles;
 
     /// <summary>The look over the shops and the hunt for bases.</summary>
     /// <param name="reader">The inventory, the gold, the mercenary.</param>
@@ -54,9 +56,12 @@ public sealed partial class BaseHunter
     /// <param name="legacy">What the town services still borrow of the bot.</param>
     /// <param name="bot">The travel, the acts reached, the game's seed.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her build's profile (stage 47: a curse wanted from a wand on the weapon swap); none: no such wand is bought.</param>
     public BaseHunter(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, GearEvaluator rules, RunewordPlanner runewords,
-        MercenaryService mercenary, ILegacyTownServices legacy, ILegacyMercenary bot, ILogger<BaseHunter>? logger = null)
+        MercenaryService mercenary, ILegacyTownServices legacy, ILegacyMercenary bot, ILogger<BaseHunter>? logger = null,
+        ICharacterProfileProvider? profiles = null)
     {
+        _profiles = profiles;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(data);
@@ -149,6 +154,7 @@ public sealed partial class BaseHunter
                     }
                 }
 
+                bought |= BuySwapCurse(ui, vendor, goods, player);
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {
                     if (!BudgetLeft() || _shops.Purse() < ShopService.RepairReserve * 2
@@ -171,6 +177,32 @@ public sealed partial class BaseHunter
 
         if (bought)
             _legacy.Proof("bought from the shops");
+
+        return bought;
+    }
+
+    // (Stage 47 of docs/architecture.md: the Lower Resist wand rule.) A curse her build wants from a weapon on the swap (the
+    // Amazon's Lower Resist, from Nightmare and level 30) that she owns no charges of: the shop's weapon with the most
+    // charges of it bought (the research: a Wand of Lower Resistance from Akara or Drognan), the repair reserve kept, past
+    // the look's budget (it is what her immunity fallback casts). Put on the swap by the visit's next step.
+    private bool BuySwapCurse(GameUi ui, MonsterId vendor, IReadOnlyList<Item> goods, MainPlayer player)
+    {
+        if (_profiles is not { } profiles)
+            return false;
+        var bought = false;
+        foreach (var curse in SwapCurses.Wanted(profiles.For(player), player, _rules.Difficulty))
+        {
+            var owned = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Stash
+                or ItemLocation.SharedStash);
+            if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
+                || _shops.Purse() < ShopService.RepairReserve * 2
+                || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
+                || !_shops.BuyThis(ui, weapon))
+                continue;
+            bought = true;
+            Log(_logger, $"From {vendor}'s shop: a {weapon.Info?.Name ?? weapon.Class.ToString()} with {WeaponSkills.ChargesOf(weapon, curse)?.Charges} charges of "
+                         + $"{Combat.SkillWords.Of(curse)}, for her weapon swap.");
+        }
 
         return bought;
     }

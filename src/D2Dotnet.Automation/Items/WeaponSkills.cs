@@ -1,0 +1,270 @@
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 47 of docs/architecture.md: the Amazon's bows and javelins. A skill names the weapon it is cast with
+// (skills.txt's itypea and etypea columns: Fire Arrow and Exploding Arrow a missile weapon, Poison Javelin and Lightning
+// Fury a javelin, Charged Strike a spear, Bash and Zeal a melee weapon); a bow shoots the ammunition its type names
+// (itemtypes.txt's Shoots: a quiver of arrows, worn in the other hand). Read from the game's tables, so any class's skill
+// (a Barbarian's Double Throw, an Assassin's claws) is told the same way, without a hand table.
+
+/// <summary>
+/// Which of her skills the weapon in her hands can cast: a skill that names a weapon type needs a weapon of that type
+/// (and, for a bow, a quiver with arrows; for javelins, some left to throw).
+/// </summary>
+public sealed class WeaponSkills
+{
+    /// <summary>The body location of the weapon hand (bodylocs.txt's <c>rarm</c>), as an equipped item's X reads.</summary>
+    public const int WeaponHand = 4;
+
+    /// <summary>The body location of the other hand (<c>larm</c>: a shield, a quiver).</summary>
+    public const int OtherHand = 5;
+
+    /// <summary>The body location of the weapon swap's weapon hand (D2R's second set of hands).</summary>
+    public const int SwapWeaponHand = 11;
+
+    /// <summary>The body location of the weapon swap's other hand.</summary>
+    public const int SwapOtherHand = 12;
+
+    private readonly GameDatabase _data;
+    private readonly Func<IReadOnlyList<Item>> _equipped;
+    private readonly TimeProvider _time;
+    private IReadOnlyList<Item>? _worn;
+    private DateTimeOffset _readAt;
+
+    /// <summary>The weapon's fit, the worn items read through <paramref name="equipped"/> (at most once a second).</summary>
+    /// <param name="data">The skills' and item types' tables.</param>
+    /// <param name="equipped">The items she wears (any order; the swap's are left out here).</param>
+    /// <param name="time">The clock of the read's second (the system's when null).</param>
+    public WeaponSkills(GameDatabase data, Func<IReadOnlyList<Item>> equipped, TimeProvider? time = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(equipped);
+        (_data, _equipped, _time) = (data, equipped, time ?? TimeProvider.System);
+    }
+
+    /// <summary>
+    /// True when the weapon she wears now can cast <paramref name="skill"/> (always for a skill that names no weapon: a
+    /// spell, a shout). The worn items are read at most once a second (a weapon changes in town only).
+    /// </summary>
+    public bool CanCast(SkillId skill)
+    {
+        if (WeaponsFor(_data, skill).Count == 0)
+            return true;
+        var now = _time.GetUtcNow();
+        if (_worn is null || now - _readAt > TimeSpan.FromSeconds(1))
+            (_worn, _readAt) = (_equipped(), now);
+        return CanCast(_data, skill, _worn);
+    }
+
+    /// <summary>Forgets the worn items read (a weapon was just put on or taken off).</summary>
+    public void Forget() => _worn = null;
+
+    /// <summary>The item types the weapon must be of to cast <paramref name="skill"/>; empty when any weapon, or none, will do.</summary>
+    public static IReadOnlyList<string> WeaponsFor(GameDatabase data, SkillId skill)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return data.Skills.Find(skill)?.Weapons ?? [];
+    }
+
+    /// <summary>True for an item worn in one of the weapon swap's hands (not the hands she fights with now).</summary>
+    public static bool IsOnSwap(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Location == ItemLocation.Equipped && item.Position.X is SwapWeaponHand or SwapOtherHand;
+    }
+
+    /// <summary>The items worn in her hands now (the weapon, and a shield or a quiver).</summary>
+    public static IEnumerable<Item> InHands(IEnumerable<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(equipped);
+        return equipped.Where(i => i.Location == ItemLocation.Equipped && i.Position.X is WeaponHand or OtherHand);
+    }
+
+    /// <summary>The weapon in her hands, or none.</summary>
+    public static Item? WeaponOf(GameDatabase data, IEnumerable<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return InHands(equipped).FirstOrDefault(i => IsWeapon(data, i));
+    }
+
+    /// <summary>True for a weapon (itemtypes.txt's <c>weap</c> and its kinds).</summary>
+    public static bool IsWeapon(GameDatabase data, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(item);
+        return item.TypeCode is { } type && data.IsItemType(type, "weap");
+    }
+
+    /// <summary>True when <paramref name="weapon"/> is of a type <paramref name="skill"/> is cast with (its kind is enough: a javelin is a spear).</summary>
+    public static bool Fits(GameDatabase data, SkillId skill, Item weapon)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(weapon);
+        if (data.Skills.Find(skill) is not { } info || info.Weapons.Count == 0)
+            return true;
+        return weapon.TypeCode is { } type
+               && info.Weapons.Any(w => data.IsItemType(type, w))
+               && !info.ExcludedWeapons.Any(e => data.IsItemType(type, e));
+    }
+
+    /// <summary>
+    /// The type of ammunition <paramref name="weapon"/> shoots (a bow's quiver, <c>bowq</c>; its kinds' too: an Amazon bow
+    /// is a bow), or null for a weapon that shoots none.
+    /// </summary>
+    public static string? AmmunitionOf(GameDatabase data, Item weapon)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(weapon);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>();
+        if (weapon.TypeCode is { } start)
+            pending.Push(start);
+        while (pending.TryPop(out var code))
+        {
+            if (code.Length == 0 || !seen.Add(code) || data.ItemTypes.Find(code) is not { } info)
+                continue;
+            if (info.Shoots.Length > 0)
+                return info.Shoots;
+            pending.Push(info.Equiv1);
+            pending.Push(info.Equiv2);
+        }
+
+        return null;
+    }
+
+    /// <summary>The ammunition worn with the weapon (a quiver in the other hand), or none.</summary>
+    public static Item? AmmunitionWorn(GameDatabase data, IEnumerable<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        var hands = InHands(equipped).ToList();
+        if (hands.FirstOrDefault(i => IsWeapon(data, i)) is not { } weapon || AmmunitionOf(data, weapon) is not { } ammunition)
+            return null;
+        return hands.FirstOrDefault(i => i.TypeCode is { } type && data.IsItemType(type, ammunition));
+    }
+
+    /// <summary>
+    /// True when the worn weapon can cast <paramref name="skill"/>: a skill that names no weapon always; else a weapon of
+    /// its type in her hands, with ammunition left when it shoots some (a quiver with arrows) and throws left when it is
+    /// thrown (javelins).
+    /// </summary>
+    public static bool CanCast(GameDatabase data, SkillId skill, IReadOnlyList<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(equipped);
+        if (WeaponsFor(data, skill).Count == 0)
+            return true;
+        if (WeaponOf(data, equipped) is not { } weapon || !Fits(data, skill, weapon))
+            return false;
+        if (AmmunitionOf(data, weapon) is not null)
+            return AmmunitionWorn(data, equipped) is { } quiver && Left(quiver) > 0;
+        return weapon.TypeCode is not { } type || !data.IsItemType(type, "thro") || Left(weapon) > 0;
+    }
+
+    /// <summary>What is left of a stack (a quiver's arrows, a javelin's throws): its quantity, or 1 for an item without one.</summary>
+    public static int Left(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.GetStat(StatId.Quantity) ?? 1;
+    }
+
+    /// <summary>
+    /// The share of a stack left, 0 to 1 (its quantity over the most it holds: <see cref="ItemInfo.MaxStack"/>); 1 for an
+    /// item that does not stack.
+    /// </summary>
+    public static double ShareLeft(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Info is { MaxStack: > 0 } info && item.GetStat(StatId.Quantity) is { } left ? Math.Clamp(left / (double)info.MaxStack, 0, 1) : 1;
+    }
+
+    // ---- The ammunition (a bow's quiver) and the throws (javelins) ----
+
+    /// <summary>The share left of a worn quiver from which a fuller carried one is put on instead.</summary>
+    public const double AmmunitionLow = 0.25;
+
+    /// <summary>The spare stacks of ammunition carried for a bow (bought when fewer).</summary>
+    public const int SpareAmmunition = 1;
+
+    /// <summary>
+    /// The carried ammunition to put in her other hand: the fullest stack of the type her worn weapon shoots, when she
+    /// wears none or what she wears is low (under <see cref="AmmunitionLow"/>) and the carried one has more; null for
+    /// none, or for a weapon that shoots none.
+    /// </summary>
+    public static Item? AmmunitionToWear(GameDatabase data, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(items);
+        if (WeaponOf(data, items) is not { } weapon || AmmunitionOf(data, weapon) is not { } type)
+            return null;
+        var worn = AmmunitionWorn(data, items);
+        if (worn is not null && ShareLeft(worn) >= AmmunitionLow)
+            return null;
+        return items.Where(i => i.Location == ItemLocation.Inventory && i.TypeCode is { } t && data.IsItemType(t, type)
+                                && Left(i) > (worn is null ? 0 : Left(worn)))
+            .MaxBy(Left);
+    }
+
+    /// <summary>
+    /// The base item of the ammunition to buy for her worn weapon (a bow's <see cref="ItemId.Arrows"/>, a crossbow's
+    /// <see cref="ItemId.Bolts"/>) while fewer than <see cref="SpareAmmunition"/> spare stacks are carried (or none is
+    /// worn); null for a weapon that shoots none, or enough carried.
+    /// </summary>
+    public static ItemId? AmmunitionToBuy(GameDatabase data, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(items);
+        if (WeaponOf(data, items) is not { } weapon || AmmunitionOf(data, weapon) is not { } type)
+            return null;
+        var spares = items.Count(i => i.Location == ItemLocation.Inventory && i.TypeCode is { } t && data.IsItemType(t, type));
+        var worn = AmmunitionWorn(data, items) is not null;
+        if (spares >= SpareAmmunition && worn)
+            return null;
+        // (misc.txt's ammunition: the type a stack is of; arrows for a bow's quiver, bolts for a crossbow's.)
+        return data.IsItemType(ItemTypeCode.CrossbowQuiver, type) ? ItemId.Bolts : ItemId.Arrows;
+    }
+
+    /// <summary>
+    /// The share of throws left in the thrown weapon in her hands (javelins), 0 to 1; 1 without one. The smith's repair
+    /// fills them again, as it mends durability.
+    /// </summary>
+    public static double ThrowsLeft(GameDatabase data, IEnumerable<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return InHands(equipped).Where(i => i.TypeCode is { } type && data.IsItemType(type, "thro") && data.IsItemType(type, "weap"))
+            .Select(ShareLeft).DefaultIfEmpty(1).Min();
+    }
+
+    /// <summary>
+    /// True for a carried item her weapon needs kept (not sold): a stack of the ammunition the bow she wears or carries
+    /// shoots.
+    /// </summary>
+    public static bool Keeps(GameDatabase data, IReadOnlyList<Item> items, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.TypeCode is not { } type)
+            return false;
+        return items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && !IsOnSwap(i) && IsWeapon(data, i))
+            .Select(w => AmmunitionOf(data, w)).OfType<string>().Any(a => data.IsItemType(type, a));
+    }
+
+    /// <summary>
+    /// The charges of <paramref name="skill"/> an item holds (a Wand of Lower Resistance's): the level they cast at and
+    /// the charges left, or null for an item without them. (itemstatcost.txt's <c>item_charged_skill</c>: its layer is
+    /// the skill shifted 6 bits with the level below, its value the charges left with the most it holds shifted 8 bits.)
+    /// </summary>
+    public static (int Level, int Charges)? ChargesOf(Item item, SkillId skill)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        foreach (var stat in item.Stats.Concat(item.BaseStats))
+        {
+            if (stat.Id == StatId.ItemChargedSkill && stat.Layer >> 6 == (int)skill)
+                return (stat.Layer & 0x3F, stat.Value & 0xFF);
+        }
+
+        return null;
+    }
+}

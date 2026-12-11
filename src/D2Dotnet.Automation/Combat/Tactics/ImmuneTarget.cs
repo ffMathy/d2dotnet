@@ -25,12 +25,18 @@ public sealed class ImmuneTarget : IFightTactic
     /// <param name="policy">What is done with it (none: it is left alone).</param>
     /// <param name="cast">The casts of the policy's skills (none: it is left alone).</param>
     /// <param name="logger">The log lines.</param>
-    public ImmuneTarget(MonsterQueries monsters, IImmunityPolicy? policy = null, SkillCast? cast = null, ILogger? logger = null)
+    /// <param name="swap">The casts from the weapon swap's charges (stage 47: a Wand of Lower Resistance); none: such a plan is left alone.</param>
+    /// <param name="marks">Where a curse cast is noted, so its resistances count lower (stage 47); none: not noted.</param>
+    public ImmuneTarget(MonsterQueries monsters, IImmunityPolicy? policy = null, SkillCast? cast = null, ILogger? logger = null,
+        WeaponSwapCast? swap = null, CurseMarks? marks = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
-        (_monsters, _policy, _cast) = (monsters, policy, cast);
+        (_monsters, _policy, _cast, _swap, _marks) = (monsters, policy, cast, swap, marks);
         _logger = logger ?? NullLogger.Instance;
     }
+
+    private readonly WeaponSwapCast? _swap;
+    private readonly CurseMarks? _marks;
 
     /// <inheritdoc/>
     public int Order => 300;
@@ -51,10 +57,21 @@ public sealed class ImmuneTarget : IFightTactic
                 if (plan.IsCurse)
                     session.ImmunityCurses.Add(skill);
                 // (Stage 45: a skill at a corpse beside it, Corpse Explosion, goes at the corpse the plan names.)
-                if (!_cast.AtUnit(context.Player, plan.Corpse ?? context.Target, skill, "ImmuneTarget"))
+                // (Stage 47: a curse of the weapon swap's charges, the hands swapped for it and back; the curse noted, so the
+                // monster's resistances count lower while it holds.)
+                int? level;
+                if (plan.OnSwap)
+                    level = _swap?.AtUnit(context.Target, skill, "ImmuneTarget");
+                else
+                    level = _cast.AtUnit(context.Player, plan.Corpse ?? context.Target, skill, "ImmuneTarget")
+                        ? context.Player.Skills.TryGetValue(skill, out var points) ? points.Level : 1
+                        : null;
+                if (level is not { } castAt)
                     return TacticResult.End("immune to every attack");
+                if (plan.IsCurse)
+                    _marks?.Note(context.Target.Id, skill, castAt);
                 CombatLog.Line(_logger, $"{session.Name} {session.Id.Value} resists her attacks: {(plan.IsCurse ? "cursed with" : "hit with")} {SkillWords.Of(skill)}"
-                    + (plan.Corpse is { } corpse ? $" (a dead {corpse.Class} beside it)." : "."));
+                    + (plan.Corpse is { } corpse ? $" (a dead {corpse.Class} beside it)." : plan.OnSwap ? " from the wand on her weapon swap." : "."));
                 if (!plan.IsCurse)
                 {
                     session.Attacks++;

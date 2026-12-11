@@ -521,13 +521,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     }
 
     /// <summary>Wears the carried item: picks it up, clicks its slot, and puts what comes off back where it was. True when worn.</summary>
-    private bool Wear(Item upgrade)
+    // (Stage 47: into a slot given, a quiver into the other hand, which the gear rules give no slot.)
+    private bool Wear(Item upgrade, Slot? into = null)
     {
         {
             var player = bot.Player();
             var equipped = Equipped();
-            var slot = rules.SlotOf(upgrade);
-            var replaced = rules.Replaces(upgrade, player, equipped);
+            var slot = into ?? rules.SlotOf(upgrade);
+            var replaced = into is null ? rules.Replaces(upgrade, player, equipped) : null;
             var rect = slot == Slot.Ring ? RingRects[RingIndex(replaced, equipped)] : SlotRects[slot];
             OpenInventory();
             ui.ClickRightPanel(CentreOf(upgrade));
@@ -561,6 +562,80 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
             return true;
         }
+    }
+
+    // ---- The bow's arrows and the weapon swap (stage 47 of docs/architecture.md) ----
+
+    /// <summary>
+    /// The ammunition her bow shoots: a stack bought from the town's smith while she carries no spare (WeaponSkills
+    /// .AmmunitionToBuy), and a carried quiver put in her other hand when she wears none or hers runs low. True when one was
+    /// bought or worn.
+    /// </summary>
+    public bool SeeToAmmunition()
+    {
+        var changed = false;
+        if (D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToBuy(bot.Data, bot.Reader.ReadInventory().Items) is { } ammunition
+            && Shop.Purse(bot) >= 500)
+        {
+            var smith = Smith();
+            var what = ammunition == ItemId.Bolts ? "bolts for her crossbow" : "arrows for her bow";
+            if (!Shop.OpenTrade(bot, smith))
+            {
+                bot.Failure($"Could not open {smith}'s shop for {what}.");
+            }
+            else
+            {
+                try
+                {
+                    Clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.SeeToAmmunition");
+                    changed = Shop.Buy(bot, ui, ammunition, 1) > 0;
+                    Bot.Log(changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}.");
+                }
+                finally
+                {
+                    bot.CloseDialog();
+                }
+            }
+        }
+
+        if (D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToWear(bot.Data, bot.Reader.ReadInventory().Items) is { } quiver && Wear(quiver, Slot.Shield))
+        {
+            bot.WeaponSkills.Forget();
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// A carried weapon with charges of a curse her build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
+    /// put in the swap's weapon hand: the inventory opened, the hands swapped, the wand worn, the hands swapped back. True
+    /// when worn.
+    /// </summary>
+    public bool WearOnSwap()
+    {
+        var player = bot.Player();
+        var profile = bot.ProfileProvider.For(player);
+        foreach (var curse in D2Dotnet.Automation.Items.SwapCurses.Wanted(profile, player, bot.Items.Difficulty))
+        {
+            if (D2Dotnet.Automation.Items.SwapCurses.ToWear(bot.Data, bot.Reader.ReadInventory().Items, curse, i => rules.CanWear(player, i)) is not { } wand)
+                continue;
+            OpenInventory();
+            bot.Press(bot.Keys.SwapWeapons);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap");
+            var worn = Wear(wand, Slot.Weapon);
+            bot.Press(bot.Keys.SwapWeapons);
+            Clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap");
+            bot.WeaponSkills.Forget();
+            if (!worn)
+                return false;
+            Bot.Log($"The {wand.Info?.Name ?? wand.Class.ToString()} with {D2Dotnet.Automation.Items.WeaponSkills.ChargesOf(wand, curse)?.Charges} charges of "
+                    + $"{D2Dotnet.Automation.Combat.SkillWords.Of(curse)} is on her weapon swap.");
+            bot.Proof("a wand put on the weapon swap");
+            return true;
+        }
+
+        return false;
     }
 
     // Stage 39: the mercenary's gear is the library's Town.MercenaryService (Bot.Mercenaries), with the items he refused
