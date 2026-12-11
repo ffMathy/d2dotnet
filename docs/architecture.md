@@ -2815,6 +2815,53 @@ flowchart TB
     layout), `StashService`, `GoldService`, `RepairService`, `IdentifyService`, `HoradricCube` (QuestsAct3.cs:626,
     used by RuneUpgrades, Shop and Program) and `CubeUpgrades` (RuneUpgrades.Run).
     *Working:* the tasks call the services. *Verify:* live: restock, repair, identify, a rune upgrade in the cube.
+    *Done.* In `Town`, moved verbatim with their comments: `ShopService` (Shop.cs's purse, trade, `Buy` with the repair
+    reserve, `BuyThis`, the goods and the potion shop over the VendorPanel, the bot's or one over a visit's GameUi; the
+    sellers of potions, scrolls and keys and the smith), `IRestockPlan` with `ProfileRestockPlan` (PotionsWanted,
+    ManaMissing, Antidotes, Thawings, BeltLayout, Surplus, the rejuvenations carried and wanted, the numbers 6/14/4/6/3;
+    the caster predicate is `UsesMana` until the profile's at stage 42), `RestockService` (BuyPotions with its tabs and
+    the Trade row's fallback, BuyScrolls, BuyKeysAtKeyVendor, BuyKeys, CubeRejuvenations), `StashService` (StashPanel.cs's
+    TakeUpgrades, Take, StoreTreasures, StoreStacked, Open, FreePlace, SwapOutWorse; the statics `_summarized` and
+    `ToSell` its state), `GoldService` (StashGold with `CarryFloat`, WithdrawGold, WithdrawForPotions), `RepairService`
+    (TownChores.Repair with its button; `NoRepairUntil` and `FailedWithGold`, stage 37's RepairTask state, now its own,
+    the task forwarding to it), `IdentifyService` (Identify, the Cains, `CainIn`), `HoradricCube` (QuestsAct3.cs's
+    Transmute and EmptyCube) and `CubeUpgrades` (RuneUpgrades: Run, Next, StashFreeCells, Reserve, FullBelow). The
+    SampleBot builds them in `Bot.TownServices.cs` (`Bot.Shops`, `RestockPlan`, `Restock`, `Stash`, `Gold`, `Repairs`,
+    `Identifier`, `Cube`, `CubeUpgrades`); the town tasks call them with the visit's GameUi; Shop, StashPanel,
+    RuneUpgrades, HoradricCube and TownChores' StashGold, WithdrawGold, WithdrawForPotions, Repair, Identify and CainIn
+    stay as one-line forwarders (the static field `StashPanel.ToSell` could not forward: its one reader, the sale, reads
+    `Bot.Stash.ToSell`). What they still borrow is the new seam `ILegacyTownServices` (the player and town, gold
+    farming's NoPotions, what she carries, the dialog's and panels' close and the chores' close that stows the cursor's
+    item, the cursor, the object click, the room made and the pickups, the durability, whether the mercenary is dead,
+    the sale of loot to the smith, Failure and Proof); what the stash asks of the item rules is the seam `ILegacyItems`
+    (stage 39's GearEvaluator and IStashPolicy). Departures, and why: synchronous (`Run`-style void members, not async),
+    like the steps round them; `IRestockPlan` asks the old questions, not `Lines(TownContext)`, because the old purchase
+    interleaves its buys with the gold and room left after each (a `RestockLine` form is a behaviour change of its own),
+    and `TownContext` is L4, above the L3 services; the services that clicked through a visit's own GameUi take it as a
+    parameter (`BuyPotions(ui)`, `Repair(ui)`, `Identify(ui)`, the gold's), as the old per-visit TownChores held it; the
+    old repair gate and StashGold's two checks are named (`RepairService.Wanted`, `GoldService.Movement`,
+    `NeededForPurchases`) so the tests can pin them, the same conditions; the waits are the game clock's (the bot's
+    Clock, as before) and the times its TimeProvider (the system's in the bot); the log lines go through [LoggerMessage]
+    in the same words. Tests: `TownServicesTests` (the belt's layout for each class and with Andariel or Duriel ahead,
+    the antidotes and thawings, the spares the loot room leaves, the mana missing and not while gold farming or poor, the
+    surplus column, a rejuvenation to make, the old numbers through Shop's forwarders, the gold moved at the stash and
+    the gold a purchase needs, the repair gate, the next rune upgrade with the reserve and the skipped, the stash's free
+    cells and free place, what is identified, Cain's towns, the sellers, the seams on the bot); the golden
+    `DecisionGoldenTests` (Shop.BeltLayout, now the plan's), `PureFactsGoldenTests` (RuneUpgrades.Next, now
+    CubeUpgrades'), `ItemGridGoldenTests` (StashPanel.FreePlace, now the StashService's) and `TownNpcsTests` (the Cains,
+    read in IdentifyService) are equal. Green with the Architecture tests. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run with full town visits in at least two acts' towns: the restock ("Bought N ...",
+    the belt filled healing first and mana last, "Keys: a -> b" at Hratli in Act 3, the tomes' scrolls at Drognan in Act
+    2, antidotes with Andariel ahead and thawings once Duriel is next), a repair ("Durability: ..." then "Repaired at
+    <smith> (lowest durability was N%)", gold taken out of the stash first when short, the loot sold to the smith and the
+    repair tried again when the gold ran short; a failed repair not retried for 30 minutes), identifying at Deckard Cain
+    ("Identified N items at Deckard Cain: ...") and with the tome in Act 1 before he is freed, the stash ("Stashed the
+    <quality> <item>: of no use now, never sold.", runes and gems on their tabs, "Took the ... from the stash: of use
+    now"), the gold ("Stashed N gold (stash: M)" over 12,000 carried, "Took N gold out of the stash" below it), a
+    rejuvenation made in the cube ("The Horadric Cube: ... into a RejuvenationPotion.") and, with the stash full, a rune
+    upgrade ("The stash is full (N cells free): runes and gems combined in the cube." and "Combined runes and gems in the
+    cube N times"); screenshots of the shop, the smith's repair, the stash and the cube at work; no dialog, panel or item
+    on the cursor left after a visit, and the Idle and Slow lines in town no worse than the baseline.
 
 39. **Items and mercenary.** `GearEvaluator` (GearValue + ItemRules scoring), `GearStrengthGoal`, the keep, sell and
     stash policies, `MercenaryService` (KindFor, hire, gear, refused sets), and `RunewordPlanner` + `RunewordCrafter`
