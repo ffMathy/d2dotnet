@@ -193,22 +193,12 @@ internal sealed class ClassCombat : ICombat
         Clock.Sleep(TimeSpan.FromMilliseconds(250), "ClassCombat.Attack");
     }
 
-    // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms).
+    // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms). (Stage 20
+    // of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.InFight.)
     private static void Select(Bot bot, MainPlayer player, SkillId chosen)
     {
-        if (player.RightSkill == chosen || KeyFor(bot, chosen) is not { } key)
-            return;
-        var switchBy = DateTime.UtcNow.AddMilliseconds(150);
-        bot.Input.PressKey(key);
-        while (DateTime.UtcNow < switchBy && bot.Player().RightSkill != chosen)
-        {
-            Clock.Sleep(TimeSpan.FromMilliseconds(15), "ClassCombat.Select");
-            if (bot.Player().RightSkill != chosen && DateTime.UtcNow.AddMilliseconds(75) > switchBy)
-                bot.Input.PressKey(key);
-        }
-
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
-        if (bot.Player().RightSkill != chosen)
+        if (bot.Caster.SelectRight(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select") is RightSkillSelection.NotSelected)
             bot.SkillKeyFailed(chosen);
     }
 
@@ -348,8 +338,16 @@ internal sealed class ClassCombat : ICombat
         !AttackSkills.TryGetValue(player.Class, out var table)
         || table.Where(s => player.Skills.ContainsKey(s)).Any(s => !Elements.TryGetValue(s, out var element) || bot.Resistance(target, element) < 95);
 
-    internal static int? KeyFor(Bot bot, SkillId skill) =>
-        bot.Keys.Skills.FirstOrDefault(b => b.Skill == skill) is { Skill: not SkillId.None } binding ? Bot.KeyOf(binding.Keys) : null;
+    // (Stage 20: the library's SkillCaster.KeyFor; a forwarder until stage 69.)
+    internal static int? KeyFor(Bot bot, SkillId skill) => bot.Caster.KeyFor(skill);
+
+    /// <summary>
+    /// The one list of skills the bot binds to hotkeys (stage 20 of docs/architecture.md, replacing the three of
+    /// Bot.BindSkillKeys, the quests' town visit and D2_BIND): the class's attack skills, Teleport (the one way of moving
+    /// that needs a skill today) and the Tome of Town Portal. A skill she does not have is skipped when bound.
+    /// </summary>
+    public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass) =>
+        SkillHotkeys.BindList(AttackSkillsOf(characterClass), [SkillId.Teleport]);
 
     /// <summary>The skill selected last, for the log.</summary>
     public SkillId? Selected => _selected;

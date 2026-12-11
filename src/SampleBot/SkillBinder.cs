@@ -20,68 +20,10 @@ internal static class SkillBinder
 
     /// <summary>
     /// Binds every skill of <paramref name="skills"/> the character has and has not bound yet to a free hotkey slot.
-    /// Returns how many were bound.
+    /// Returns how many were bound. (Stage 20 of docs/architecture.md: moved to the library's SkillHotkeys, written
+    /// through the hook's IProcessMemoryWriter; a forwarder until stage 69.)
     /// </summary>
-    public static int Bind(Bot bot, IEnumerable<SkillId> skills)
-    {
-        var player = bot.Player();
-        var keys = bot.Reader.ReadKeyBindings();
-        var had = skills.Where(s => player.Skills.ContainsKey(s)).Distinct().ToList();
-        if (had.All(s => keys.Skills.Any(b => b.Skill == s)))
-            return 0;
-
-        // Binding a skill to a key takes it off its old key, so probing the icons undoes earlier bindings: each skill
-        // goes back to the slot it had, the new ones to slots that have a key and no skill (the last of those probes).
-        var slotOf = new Dictionary<SkillId, int>();
-        for (var i = 0; i < keys.Skills.Count; i++)
-        {
-            if (had.Contains(keys.Skills[i].Skill))
-                slotOf.TryAdd(keys.Skills[i].Skill, i);
-        }
-
-        // Free: a slot with a key and no wanted skill (an earlier probe leaves a stray skill such as Attack in it).
-        var free = Enumerable.Range(0, keys.Skills.Count)
-            .Where(i => !had.Contains(keys.Skills[i].Skill) && Bot.KeyOf(keys.Skills[i].Keys) is not null).ToList();
-        if (free.Count < 2)
-            return 0;
-        var probeSlot = free[^1];
-        foreach (var skill in had.Where(s => !slotOf.ContainsKey(s)))
-        {
-            if (free.Count <= 1)
-                break;
-            slotOf[skill] = free[0];
-            free.RemoveAt(0);
-        }
-
-        // Written into the game's binding table (the skill id, and 0 for bound): the skill selection's way, a key on the
-        // hovered icon, took nothing since the bot's hover is not seen in that menu (twelve seconds of probing at every
-        // town visit, and the probes took Teleport, Fire Ball and the tome off their keys).
-        if (bot.Memory is not { } memory)
-            return 0;
-        var bound = 0;
-        foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key))
-        {
-            var address = bot.Reader.SkillKeyBindingAddress(slot);
-            var entry = bot.Reader.Process.ReadBytes(address, 0x1c);
-            BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
-            BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
-            memory.Write(address, entry);
-            Clock.Sleep(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind");
-            if (bot.Reader.ReadKeyBindings().Skills[slot].Skill == skill)
-            {
-                Bot.Log($"Bound {skill} to slot {slot + 1}.");
-                bound++;
-            }
-            else
-            {
-                bot.Failure($"Could not bind {skill} to slot {slot + 1} (it holds {bot.Reader.ReadKeyBindings().Skills[slot].Skill}).");
-            }
-        }
-
-        bot.ClosePanels();
-        bot.RefreshKeys();
-        return bound;
-    }
+    public static int Bind(Bot bot, IEnumerable<SkillId> skills) => bot.Hotkeys.EnsureBound(skills);
 
     // Opens the right skill's selection: a click on its button; the game says so through the SkillSelect panel flag.
     private static bool Open(Bot bot)

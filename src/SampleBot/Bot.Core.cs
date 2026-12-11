@@ -59,6 +59,22 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// <summary>Reads the key bindings again (after binding skills).</summary>
     public void RefreshKeys() => _keys = null;
 
+    private SkillHotkeys? _hotkeys;
+    private SkillCaster? _caster;
+
+    /// <summary>
+    /// The skill hotkeys, bound through the game's memory (stage 20 of docs/architecture.md: was SkillBinder.Bind). Without
+    /// the hook nothing is bound.
+    /// </summary>
+    public ISkillHotkeys Hotkeys => _hotkeys ??= new SkillHotkeys(reader, Memory, Player, Clock, ClosePanels, RefreshKeys, Failure,
+        new BotLogger<SkillHotkeys>());
+
+    /// <summary>
+    /// Selects skills by their hotkeys and casts them (stage 20 of docs/architecture.md: the select-and-cast of
+    /// ClassCombat.Select, TeleportTo and CastTownPortal).
+    /// </summary>
+    public ISkillCaster Caster => _caster ??= new SkillCaster(input, () => Keys, Player, Clock);
+
     /// <summary>
     /// Reads the game's skill hotkeys again and binds the skills the bot casts (the class's attack skills, Teleport and
     /// the town portal tome) where one has lost its key: a new game loads the character's saved hotkeys (IceBolt on F1,
@@ -68,7 +84,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public int BindSkillKeys()
     {
         RefreshKeys();
-        var bound = SkillBinder.Bind(this, ClassCombat.AttackSkillsOf(Player().Class).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal));
+        var bound = Hotkeys.EnsureBound(ClassCombat.SkillsToBind(Player().Class));
         RefreshKeys();
         return bound;
     }
@@ -230,21 +246,9 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
         return screen;
     }
 
-    public void Press(KeyBinding binding)
-    {
-        var key = KeyOf(binding) ?? throw new BotStopped("A key the bot needs (force move or a belt slot) is not bound.");
-        input.PressKey(key);
-    }
+    // (Stage 20 of docs/architecture.md: Press and KeyOf are the library's VirtualKeys extensions; forwarders until stage 69.)
+    public void Press(KeyBinding binding) => input.Press(binding);
 
     /// <summary>The virtual key of a binding (its primary key, else its secondary), or null when it has none.</summary>
-    public static int? KeyOf(KeyBinding binding)
-    {
-        foreach (var key in new[] { binding.Primary, binding.Secondary })
-        {
-            if (!key.IsNone && key.First is not (0 or 0xFF))
-                return key.First;
-        }
-
-        return null;
-    }
+    public static int? KeyOf(KeyBinding binding) => binding.VirtualKey();
 }

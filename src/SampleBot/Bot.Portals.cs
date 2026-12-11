@@ -323,9 +323,7 @@ internal sealed partial class Bot
     // portal came seconds later.) True once the portal stands by her; false when the tome has no key or none opened.
     private bool CastTownPortal(Item book)
     {
-        if (book.Class != ItemId.TomeOfTownPortal
-            || Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.TomeOfTownPortal) is not { Skill: SkillId.TomeOfTownPortal } binding
-            || KeyOf(binding.Keys) is not { } key)
+        if (book.Class != ItemId.TomeOfTownPortal || Caster.KeyFor(SkillId.TomeOfTownPortal) is not { } key)
             return false;
         ClosePanels();
         int Charges() => reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id)?.GetStat(StatId.Quantity) ?? 0;
@@ -351,16 +349,8 @@ internal sealed partial class Bot
                 continue;
             }
 
-            if (me.RightSkill != SkillId.TomeOfTownPortal)
-            {
-                input.PressKey(key);
-                Clock.Sleep(TimeSpan.FromMilliseconds(20), "CastTownPortal");
-                continue;
-            }
-
-            Aim(me.Position, me.Position, aimHeight: 0);
-            input.RightClick();
-            Clock.Sleep(TimeSpan.FromMilliseconds(40), "CastTownPortal");
+            // (Stage 20 of docs/architecture.md: the key, or the aim at her and the click, is the library's SkillCaster.)
+            Caster.PressOrCast(me, SkillId.TomeOfTownPortal, key, () => Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal");
         }
 
         Log($"Town portal: none opened from the skill key in 4 s (cast {cast}).");

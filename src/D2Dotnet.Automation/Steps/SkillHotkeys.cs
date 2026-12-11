@@ -1,0 +1,138 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+
+namespace D2Dotnet.Automation.Steps;
+
+// Moved verbatim from the SampleBot's SkillBinder.Bind at stage 20 of docs/architecture.md: the bot's reader, memory
+// writer, player, clock, panels, key cache and failure screenshot given to it; its "Bound ..." line in the same words
+// through [LoggerMessage]. The skills to bind come from one list (BindList: what the class casts, the mobility skills
+// and the Tome of Town Portal), which replaces the three lists of Bot.cs:70, Quests.cs:916 and Program.cs:1746.
+// Making the plain attack the left skill (SkillBinder.MakeLeftAttack, section 5.2's SetLeftSkillAsync) stays in the
+// SampleBot for now: it clicks icons found in pictures of the game's window, which this OS-neutral project cannot take.
+
+/// <summary>Binds skills to the game's skill hotkeys by writing its key binding table.</summary>
+public interface ISkillHotkeys
+{
+    /// <summary>
+    /// Binds every skill of <paramref name="skills"/> the character has and has not bound yet to a free hotkey slot.
+    /// Returns how many were bound.
+    /// </summary>
+    int EnsureBound(IEnumerable<SkillId> skills);
+}
+
+/// <summary>
+/// The skill hotkeys bound through the game's memory: each skill's slot entry written (the skill id, and 0 for bound),
+/// then read back.
+/// </summary>
+public sealed partial class SkillHotkeys : ISkillHotkeys
+{
+    private readonly GameReader _reader;
+    private readonly IProcessMemoryWriter? _memory;
+    private readonly Func<MainPlayer> _player;
+    private readonly IGameClock _clock;
+    private readonly Action _closePanels;
+    private readonly Action _keysChanged;
+    private readonly Action<string> _failed;
+    private readonly ILogger _logger;
+
+    /// <summary>Skill hotkeys over the game's key binding table.</summary>
+    /// <param name="reader">Reads the key bindings and finds each slot's entry.</param>
+    /// <param name="memory">Writes the entries (the hook's writer); null without the hook, and then nothing is bound.</param>
+    /// <param name="player">Reads the player afresh (the skills she has).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="closePanels">Closes the game's panels once the skills are bound.</param>
+    /// <param name="keysChanged">Tells the bot's cached key bindings they changed (read again on next use).</param>
+    /// <param name="failed">Reports a skill that could not be bound (logged with a screenshot).</param>
+    /// <param name="logger">Where the bindings are logged.</param>
+    public SkillHotkeys(GameReader reader, IProcessMemoryWriter? memory, Func<MainPlayer> player, IGameClock clock,
+        Action closePanels, Action keysChanged, Action<string> failed, ILogger<SkillHotkeys>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(closePanels);
+        ArgumentNullException.ThrowIfNull(keysChanged);
+        ArgumentNullException.ThrowIfNull(failed);
+        (_reader, _memory, _player, _clock, _closePanels, _keysChanged, _failed) = (reader, memory, player, clock, closePanels, keysChanged, failed);
+        _logger = logger ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// The one list of skills to bind: the skills the class casts (<paramref name="castSkills"/>; the profile's
+    /// <c>SkillsToBind</c> once it exists), the skills its ways of moving need (<paramref name="mobilitySkills"/>:
+    /// Teleport), and the Tome of Town Portal, each once, in that order. A skill she does not have is skipped when bound.
+    /// </summary>
+    public static IReadOnlyList<SkillId> BindList(IEnumerable<SkillId> castSkills, IEnumerable<SkillId> mobilitySkills)
+    {
+        ArgumentNullException.ThrowIfNull(castSkills);
+        ArgumentNullException.ThrowIfNull(mobilitySkills);
+        return castSkills.Concat(mobilitySkills).Append(SkillId.TomeOfTownPortal).Distinct().ToList();
+    }
+
+    /// <inheritdoc/>
+    public int EnsureBound(IEnumerable<SkillId> skills)
+    {
+        var player = _player();
+        var keys = _reader.ReadKeyBindings();
+        var had = skills.Where(s => player.Skills.ContainsKey(s)).Distinct().ToList();
+        if (had.All(s => keys.Skills.Any(b => b.Skill == s)))
+            return 0;
+
+        // Binding a skill to a key takes it off its old key, so probing the icons undoes earlier bindings: each skill
+        // goes back to the slot it had, the new ones to slots that have a key and no skill (the last of those probes).
+        var slotOf = new Dictionary<SkillId, int>();
+        for (var i = 0; i < keys.Skills.Count; i++)
+        {
+            if (had.Contains(keys.Skills[i].Skill))
+                slotOf.TryAdd(keys.Skills[i].Skill, i);
+        }
+
+        // Free: a slot with a key and no wanted skill (an earlier probe leaves a stray skill such as Attack in it).
+        var free = Enumerable.Range(0, keys.Skills.Count)
+            .Where(i => !had.Contains(keys.Skills[i].Skill) && keys.Skills[i].Keys.VirtualKey() is not null).ToList();
+        if (free.Count < 2)
+            return 0;
+        var probeSlot = free[^1];
+        foreach (var skill in had.Where(s => !slotOf.ContainsKey(s)))
+        {
+            if (free.Count <= 1)
+                break;
+            slotOf[skill] = free[0];
+            free.RemoveAt(0);
+        }
+
+        // Written into the game's binding table (the skill id, and 0 for bound): the skill selection's way, a key on the
+        // hovered icon, took nothing since the bot's hover is not seen in that menu (twelve seconds of probing at every
+        // town visit, and the probes took Teleport, Fire Ball and the tome off their keys).
+        if (_memory is not { } memory)
+            return 0;
+        var bound = 0;
+        foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key))
+        {
+            var address = _reader.SkillKeyBindingAddress(slot);
+            var entry = _reader.Process.ReadBytes(address, 0x1c);
+            BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
+            BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
+            memory.Write(address, entry);
+            _clock.Sleep(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind");
+            if (_reader.ReadKeyBindings().Skills[slot].Skill == skill)
+            {
+                LogBound(_logger, skill, slot + 1);
+                bound++;
+            }
+            else
+            {
+                _failed($"Could not bind {skill} to slot {slot + 1} (it holds {_reader.ReadKeyBindings().Skills[slot].Skill}).");
+            }
+        }
+
+        _closePanels();
+        _keysChanged();
+        return bound;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bound {Skill} to slot {Slot}.")]
+    private static partial void LogBound(ILogger logger, SkillId skill, int slot);
+}

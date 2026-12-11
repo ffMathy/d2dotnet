@@ -449,3 +449,45 @@ static D2Dotnet.Automation.Steps.BlockedCalls.operator !=(D2Dotnet.Automation.St
 static D2Dotnet.Automation.Steps.BlockedCalls.operator ==(D2Dotnet.Automation.Steps.BlockedCalls left, D2Dotnet.Automation.Steps.BlockedCalls right) -> bool
 ~override D2Dotnet.Automation.Steps.BlockedCalls.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.BlockedCalls.ToString() -> string
+D2Dotnet.Automation.Steps.ISkillCaster
+D2Dotnet.Automation.Steps.ISkillCaster.KeyFor(D2Dotnet.SkillId skill) -> int?
+D2Dotnet.Automation.Steps.ISkillCaster.PressOrCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, int key, System.Action! aim, string! why) -> bool
+D2Dotnet.Automation.Steps.ISkillCaster.SelectRight(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why) -> D2Dotnet.Automation.Steps.RightSkillSelection
+D2Dotnet.Automation.Steps.ISkillHotkeys
+D2Dotnet.Automation.Steps.ISkillHotkeys.EnsureBound(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! skills) -> int
+D2Dotnet.Automation.Steps.RightSkillSelection
+D2Dotnet.Automation.Steps.RightSkillSelection.NoKey = 1 -> D2Dotnet.Automation.Steps.RightSkillSelection
+D2Dotnet.Automation.Steps.RightSkillSelection.NotSelected = 2 -> D2Dotnet.Automation.Steps.RightSkillSelection
+D2Dotnet.Automation.Steps.RightSkillSelection.Selected = 0 -> D2Dotnet.Automation.Steps.RightSkillSelection
+D2Dotnet.Automation.Steps.SkillCaster
+D2Dotnet.Automation.Steps.SkillCaster.KeyFor(D2Dotnet.SkillId skill) -> int?
+D2Dotnet.Automation.Steps.SkillCaster.PressOrCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, int key, System.Action! aim, string! why) -> bool
+D2Dotnet.Automation.Steps.SkillCaster.SelectRight(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Automation.Steps.SkillSelectTiming timing, string! why) -> D2Dotnet.Automation.Steps.RightSkillSelection
+D2Dotnet.Automation.Steps.SkillCaster.SkillCaster(D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, System.Func<D2Dotnet.Game.MainPlayer!>! readPlayer, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Steps.SkillHotkeys
+D2Dotnet.Automation.Steps.SkillHotkeys.EnsureBound(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! skills) -> int
+D2Dotnet.Automation.Steps.SkillHotkeys.SkillHotkeys(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.IGameClock! clock, System.Action! closePanels, System.Action! keysChanged, System.Action<string!>! failed, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.SkillHotkeys!>? logger = null) -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming
+D2Dotnet.Automation.Steps.SkillSelectTiming.Deconstruct(out System.TimeSpan Window, out System.TimeSpan PressAgainAbove, out System.TimeSpan PressAgainBelow, out bool FromPress) -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming.Equals(D2Dotnet.Automation.Steps.SkillSelectTiming other) -> bool
+D2Dotnet.Automation.Steps.SkillSelectTiming.FromPress.get -> bool
+D2Dotnet.Automation.Steps.SkillSelectTiming.FromPress.init -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming.PressAgainAbove.get -> System.TimeSpan
+D2Dotnet.Automation.Steps.SkillSelectTiming.PressAgainAbove.init -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming.PressAgainBelow.get -> System.TimeSpan
+D2Dotnet.Automation.Steps.SkillSelectTiming.PressAgainBelow.init -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming.SkillSelectTiming() -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming.SkillSelectTiming(System.TimeSpan Window, System.TimeSpan PressAgainAbove, System.TimeSpan PressAgainBelow, bool FromPress) -> void
+D2Dotnet.Automation.Steps.SkillSelectTiming.Window.get -> System.TimeSpan
+D2Dotnet.Automation.Steps.SkillSelectTiming.Window.init -> void
+D2Dotnet.Automation.Steps.VirtualKeys
+override D2Dotnet.Automation.Steps.SkillSelectTiming.GetHashCode() -> int
+static D2Dotnet.Automation.Steps.SkillHotkeys.BindList(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! castSkills, System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! mobilitySkills) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+static D2Dotnet.Automation.Steps.SkillSelectTiming.InFight.get -> D2Dotnet.Automation.Steps.SkillSelectTiming
+static D2Dotnet.Automation.Steps.SkillSelectTiming.Travel.get -> D2Dotnet.Automation.Steps.SkillSelectTiming
+static D2Dotnet.Automation.Steps.SkillSelectTiming.operator !=(D2Dotnet.Automation.Steps.SkillSelectTiming left, D2Dotnet.Automation.Steps.SkillSelectTiming right) -> bool
+static D2Dotnet.Automation.Steps.SkillSelectTiming.operator ==(D2Dotnet.Automation.Steps.SkillSelectTiming left, D2Dotnet.Automation.Steps.SkillSelectTiming right) -> bool
+static D2Dotnet.Automation.Steps.VirtualKeys.Press(this D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Game.KeyBinding binding) -> void
+static D2Dotnet.Automation.Steps.VirtualKeys.VirtualKey(this D2Dotnet.Game.KeyBinding binding) -> int?
+~override D2Dotnet.Automation.Steps.SkillSelectTiming.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.SkillSelectTiming.ToString() -> string

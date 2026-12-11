@@ -905,7 +905,7 @@ internal sealed class QuestRunner(Bot bot)
                 }
                 bot.HealInTown();
                 CharacterBuild.SpendPoints(bot, ui);
-                SkillBinder.Bind(bot, ClassCombat.AttackSkillsOf(bot.Player().Class).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal));
+                bot.Hotkeys.EnsureBound(ClassCombat.SkillsToBind(bot.Player().Class));
                 CollectRewards();
                 ReadBooks();
                 if (bot.Player().Area == bot.Town && !choresDone)

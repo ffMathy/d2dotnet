@@ -24,30 +24,19 @@ internal sealed partial class Bot
             return false;
         }
 
-        if (Keys.Skills.FirstOrDefault(b => b.Skill == SkillId.Teleport) is not { Skill: SkillId.Teleport } binding
-            || KeyOf(binding.Keys) is not { } key)
+        if (Caster.KeyFor(SkillId.Teleport) is null)
         {
             Log("No Teleport: it has no key.");
             return false;
         }
 
-        if (player.RightSkill != SkillId.Teleport)
+        // (Stage 20 of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.Travel: up to
+        // 500 ms, the key again once in a while, as one lost to a stun or a frame changed nothing.)
+        if (Caster.SelectRight(player, SkillId.Teleport, SkillSelectTiming.Travel, "TeleportTo") is not RightSkillSelection.Selected)
         {
-            input.PressKey(key);
-            var switched = DateTime.UtcNow.AddMilliseconds(500);
-            while (DateTime.UtcNow < switched && Player().RightSkill != SkillId.Teleport)
-            {
-                Clock.Sleep(TimeSpan.FromMilliseconds(15), "TeleportTo");
-                // The key again once in a while: one lost to a stun or a frame changed nothing.
-                if ((switched - DateTime.UtcNow).TotalMilliseconds is > 300 and < 330 && Player().RightSkill != SkillId.Teleport)
-                    input.PressKey(key);
-            }
-            if (Player().RightSkill != SkillId.Teleport)
-            {
-                Log($"No Teleport: its key did not make it the right skill (it is {Player().RightSkill}).");
-                SkillKeyFailed(SkillId.Teleport);
-                return false;
-            }
+            Log($"No Teleport: its key did not make it the right skill (it is {Player().RightSkill}).");
+            SkillKeyFailed(SkillId.Teleport);
+            return false;
         }
 
         var start = player.Position;
