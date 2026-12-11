@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Game;
 using System.Collections.Concurrent;
 using D2Dotnet.Files;
@@ -414,7 +415,7 @@ public sealed class GameDatabase
     }
 
     // Monster skills (skills.txt names) that make more monsters.
-    private static readonly HashSet<string> SummoningSkills = new(StringComparer.OrdinalIgnoreCase) { "Resurrect", "Resurrect2", "Nest", "MagottLay" };
+    private static readonly FrozenSet<string> SummoningSkills = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Resurrect", "Resurrect2", "Nest", "MagottLay" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     private GameTable<int, SuperUniqueInfo> LoadSuperUniques()
     {

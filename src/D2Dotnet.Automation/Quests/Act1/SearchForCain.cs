@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
@@ -17,7 +18,7 @@ namespace D2Dotnet.Automation.Quests.Act1;
 /// </summary>
 public sealed class SearchForCain : QuestActivity
 {
-    private static readonly ObjectId[] Stones =
+    private static readonly ImmutableArray<ObjectId> Stones =
     [
         ObjectId.CairnStoneAlpha, ObjectId.CairnStoneBeta, ObjectId.CairnStoneGamma,
         ObjectId.CairnStoneDelta, ObjectId.CairnStoneLambda, ObjectId.CairnStoneTheta,

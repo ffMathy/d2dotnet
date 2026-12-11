@@ -8,23 +8,20 @@ public class SavedCharactersTests
     public void OnlyACharacterWithADotD2sIsOffline()
     {
         var folder = Directory.CreateTempSubdirectory("saves").FullName;
-        var before = SavedCharacters.Folder;
         try
         {
-            SavedCharacters.Folder = folder;
             File.WriteAllText(Path.Combine(folder, "Testing.d2s"), "");
             File.WriteAllText(Path.Combine(folder, "McDruidFace166942431.keyo"), "");
             File.WriteAllText(Path.Combine(folder, "McDruidFace166942431.ctlo"), "");
 
-            Assert.True(SavedCharacters.IsOffline("Testing"));
-            Assert.False(SavedCharacters.IsOffline("McDruidFace"));
-            Assert.False(SavedCharacters.IsOffline(""));
-            Assert.False(SavedCharacters.IsOffline(null));
-            Assert.False(SavedCharacters.IsOffline(@"..\Testing"));
+            Assert.True(SavedCharacters.IsOffline("Testing", folder));
+            Assert.False(SavedCharacters.IsOffline("McDruidFace", folder));
+            Assert.False(SavedCharacters.IsOffline("", folder));
+            Assert.False(SavedCharacters.IsOffline(null, folder));
+            Assert.False(SavedCharacters.IsOffline(@"..\Testing", folder));
         }
         finally
         {
-            SavedCharacters.Folder = before;
             Directory.Delete(folder, recursive: true);
         }
     }
@@ -33,11 +30,9 @@ public class SavedCharactersTests
     public void TheLastPlayedIsTheOfflineSaveWrittenLast()
     {
         var folder = Directory.CreateTempSubdirectory("saves").FullName;
-        var before = SavedCharacters.Folder;
         try
         {
-            SavedCharacters.Folder = folder;
-            Assert.Null(SavedCharacters.LastPlayed());
+            Assert.Null(SavedCharacters.LastPlayed(folder));
 
             var old = Path.Combine(folder, "McBotFace.d2s");
             var recent = Path.Combine(folder, "Testing.d2s");
@@ -49,11 +44,10 @@ public class SavedCharactersTests
             File.SetLastWriteTimeUtc(recent, new DateTime(2026, 12, 9, 0, 0, 0, DateTimeKind.Utc));
             File.SetLastWriteTimeUtc(online, new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc));
 
-            Assert.Equal("Testing", SavedCharacters.LastPlayed());
+            Assert.Equal("Testing", SavedCharacters.LastPlayed(folder));
         }
         finally
         {
-            SavedCharacters.Folder = before;
             Directory.Delete(folder, recursive: true);
         }
     }

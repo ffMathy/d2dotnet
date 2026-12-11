@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Data;
@@ -29,30 +31,30 @@ public sealed class GearEvaluator : IItemEvaluator
     public const int GoldEnough = 100_000;
 
     // itemtypes.txt codes, the most specific first where one is a kind of another.
-    private static readonly (string Type, GearSlot Slot)[] SlotTypes =
+    private static readonly ImmutableArray<(string Type, GearSlot Slot)> SlotTypes =
     [
         ("helm", GearSlot.Head), ("circ", GearSlot.Head), ("tors", GearSlot.Torso), ("shie", GearSlot.Shield), ("glov", GearSlot.Gloves),
         ("boot", GearSlot.Feet), ("belt", GearSlot.Belt), ("amul", GearSlot.Neck), ("ring", GearSlot.Ring), ("weap", GearSlot.Weapon),
     ];
 
     // itemtypes.txt class codes.
-    private static readonly Dictionary<CharacterClass, string> ClassCodes = new()
+    private static readonly FrozenDictionary<CharacterClass, string> ClassCodes = new Dictionary<CharacterClass, string>()
     {
         [CharacterClass.Amazon] = "ama", [CharacterClass.Sorceress] = "sor", [CharacterClass.Necromancer] = "nec",
         [CharacterClass.Paladin] = "pal", [CharacterClass.Barbarian] = "bar", [CharacterClass.Druid] = "dru",
         [CharacterClass.Assassin] = "ass", [CharacterClass.Warlock] = "war",
-    };
+    }.ToFrozenDictionary();
 
     // The weapons each hireling uses (itemtypes.txt codes): the Act 1 rogue bows, the Act 2 guard polearms and spears,
     // the Act 3 iron wolf swords (and a shield), the Act 5 barbarian swords. All wear helms and body armour.
-    private static readonly Dictionary<MonsterId, string[]> MercenaryWeapons = new()
+    private static readonly FrozenDictionary<MonsterId, string[]> MercenaryWeapons = new Dictionary<MonsterId, string[]>()
     {
         [MonsterId.Rogue2] = ["bow"],
         [MonsterId.Guard] = ["pole", "spea"],
         [MonsterId.IronWolf] = ["swor"],
         [MonsterId.Act5Hireling1Hand] = ["swor"],
         [MonsterId.Act5Hireling2Hand] = ["swor"],
-    };
+    }.ToFrozenDictionary();
 
     private readonly GameDatabase _data;
     private readonly Func<CharacterClass, IReadOnlyList<(SkillId Skill, int Level)>?> _buildSkills;

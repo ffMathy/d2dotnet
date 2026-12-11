@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
@@ -20,7 +21,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 /// </summary>
 public sealed class LamEsensTome : QuestActivity
 {
-    private static readonly AreaId[] Temples =
+    private static readonly ImmutableArray<AreaId> Temples =
     [
         AreaId.RuinedTemple, AreaId.DisusedFane, AreaId.ForgottenReliquary, AreaId.ForgottenTemple, AreaId.RuinedFane, AreaId.DisusedReliquary,
     ];
@@ -138,7 +139,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
 /// </summary>
 public sealed class GoldenBird : QuestActivity
 {
-    private static readonly AreaId[] Hunting = [AreaId.SpiderForest, AreaId.GreatMarsh, AreaId.FlayerJungle, AreaId.LowerKurast];
+    private static readonly ImmutableArray<AreaId> Hunting = [AreaId.SpiderForest, AreaId.GreatMarsh, AreaId.FlayerJungle, AreaId.LowerKurast];
 
     private readonly ILegacyActQuests _acts;
 

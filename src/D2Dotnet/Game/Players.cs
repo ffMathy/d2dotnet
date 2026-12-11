@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Collections.Frozen;
 
 namespace D2Dotnet.Game;
@@ -97,7 +98,7 @@ public sealed record MainPlayer : PlayerUnit
     private const long GoldPerLevel = 10_000;
 
     // Curses and other debuffs (d2go HasDebuff's list).
-    private static readonly StateId[] Debuffs =
+    private static readonly ImmutableArray<StateId> Debuffs =
     [
         StateId.AmplifyDamage, StateId.Attract, StateId.Confuse, StateId.Conversion, StateId.Decrepify, StateId.DimVision,
         StateId.IronMaiden, StateId.LifeTap, StateId.LowerResist, StateId.Terror, StateId.Weaken, StateId.Convicted,

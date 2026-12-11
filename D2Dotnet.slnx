@@ -14,5 +14,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/D2Dotnet.Automation.Tests/D2Dotnet.Automation.Tests.csproj" />
     <Project Path="tests/D2Dotnet.Tests/D2Dotnet.Tests.csproj" />
+    <Project Path="tests/SampleBot.Tests/SampleBot.Tests.csproj" />
   </Folder>
 </Solution>

@@ -12,11 +12,11 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// namespace at all. The consumers outside <c>D2Dotnet.Automation</c> (the Overlay, the DI extensions) may use any of
 /// it. Checked on the <c>using</c> directives of each file, by the namespace the file declares, as
 /// <c>NoRealInputTests</c> checks the input APIs.
-/// Report-only until stage 69.
+/// Enforcing from stage 69 (the migration seams stay the exception while the SampleBot's Bot still implements them).
 /// </summary>
 public sealed class LayeringTests(ITestOutputHelper output)
 {
-    private const bool Enforcing = false;
+    private const bool Enforcing = true;
 
     private const string Automation = "D2Dotnet.Automation";
 

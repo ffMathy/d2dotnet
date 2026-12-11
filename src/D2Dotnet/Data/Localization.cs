@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using D2Dotnet.Files;
 
@@ -37,7 +38,7 @@ public sealed class Localization
     };
 
     /// <summary>Classic (D2 1.x <c>data/local/lng/XXX</c>) language codes and their D2R field.</summary>
-    private static readonly Dictionary<string, string> ClassicLanguages = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, string> ClassicLanguages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["ENG"] = "enUS",
         ["DEU"] = "deDE",
@@ -51,7 +52,7 @@ public sealed class Localization
         ["RUS"] = "ruRU",
         ["CHI"] = "zhTW",
         ["SIN"] = "zhCN",
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private readonly (string File, Dictionary<string, string> Values)[] _files;
     private readonly GameDatabase? _database;

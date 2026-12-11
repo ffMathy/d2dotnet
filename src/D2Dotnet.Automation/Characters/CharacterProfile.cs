@@ -399,7 +399,7 @@ public sealed record CharacterProfile
         for (var i = Phases.Count - 1; i >= 0; i--)
         {
             if (HasPoints(player, Phases[i].When))
-                return PhaseVariants.GetValue(this, p => new PhaseCache(p)).Variant(i);
+                return this with { Style = Phases[i].Style, Skills = Phases[i].Skills };
         }
 
         return this;
@@ -420,16 +420,8 @@ public sealed record CharacterProfile
 
     private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
 
-    // Each phase's profile, made once per profile (a record's own fields would take part in its equality).
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CharacterProfile, PhaseCache> PhaseVariants = new();
-
-    private sealed class PhaseCache(CharacterProfile profile)
-    {
-        private readonly CharacterProfile?[] _variants = new CharacterProfile?[profile.Phases.Count];
-
-        public CharacterProfile Variant(int phase) =>
-            _variants[phase] ??= profile with { Style = profile.Phases[phase].Style, Skills = profile.Phases[phase].Skills };
-    }
+    // (Stage 69: each phase's profile is made at each ask, no longer cached in a static table: a copy of a record is
+    // cheap, and equal to the cached one, as its lists are the same.)
 
     /// <summary>
     /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, fight buffs (stage 48), summons and

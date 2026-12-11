@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
@@ -29,7 +30,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4, ObjectId.DiabloSeal5];
 
     // The seal bosses (superuniques.txt): the Infector of Souls, Lord De Seis and the Grand Vizier of Chaos.
-    private static readonly int[] SealBosses = [36, 37, 38];
+    private static readonly ImmutableArray<int> SealBosses = [36, 37, 38];
 
     private readonly QuestServices _services;
     private readonly ILegacyActQuests _acts;

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
@@ -38,14 +39,14 @@ public sealed class QuestCatalog
 {
     // The quests that open the way on: each act's boss and what leads to it (the Horadric Staff and its pieces, the
     // Summoner and his sanctuary, Khalim's Will, the council that guards the orb). The rest are side quests.
-    private static readonly HashSet<QuestId> Required =
-    [
+    private static readonly FrozenSet<QuestId> Required =
+    new HashSet<QuestId>([
         QuestId.Act1SistersToTheSlaughter,
         QuestId.Act2TheHoradricStaff, QuestId.Act2TaintedSun, QuestId.Act2ArcaneSanctuary, QuestId.Act2TheSummoner, QuestId.Act2TheSevenTombs,
         QuestId.Act3KhalimsWill, QuestId.Act3TheBlackenedTemple, QuestId.Act3TheGuardian,
         QuestId.Act4TerrorsEnd,
         QuestId.Act5RiteOfPassage, QuestId.Act5EveOfDestruction,
-    ];
+    ]).ToFrozenSet();
 
     private readonly QuestServices _services;
     private readonly ILegacyActQuests _acts;

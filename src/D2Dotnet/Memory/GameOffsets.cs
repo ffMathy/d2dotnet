@@ -1,6 +1,7 @@
 // Patterns and offset decoding from d2go pkg/memory/offset.go and addresses.go (github.com/hectorgimenez/d2go, MIT,
 // (c) 2023 Héctor Giménez).
 
+using System.Collections.Immutable;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
@@ -55,7 +56,7 @@ public readonly record struct GameOffsets(
     internal const nuint TerrorZonesOffline = 0x22D6D44;
     internal const nuint TerrorZonesOnline = 0x29BD4D8;
 
-    private static readonly string[] Names = ["GameData", "UnitTable", "UI", "Hover", "Expansion", "Roster", "PanelManager"];
+    private static readonly ImmutableArray<string> Names = ["GameData", "UnitTable", "UI", "Hover", "Expansion", "Roster", "PanelManager"];
 
     /// <summary>
     /// The offsets as text, to keep a build's offsets between runs (see <see cref="Parse"/>): one <c>Name=0x...</c>
@@ -87,7 +88,7 @@ public readonly record struct GameOffsets(
                 throw new FormatException($"'{line}' is not Name=value.");
             var name = line[..equals].Trim();
             var value = line[(equals + 1)..].Trim();
-            if (Array.IndexOf(Names, name) < 0)
+            if (!Names.Contains(name))
                 throw new FormatException($"'{name}' is not an offset.");
             if (!values.TryAdd(name, value.Length == 0 ? null : Hex(name, value)))
                 throw new FormatException($"'{name}' is given twice.");

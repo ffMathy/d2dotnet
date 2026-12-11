@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 namespace D2Dotnet.Screen;
 
 /// <summary>
@@ -8,31 +9,31 @@ namespace D2Dotnet.Screen;
 internal static class JpegEncoder
 {
     // The natural (row-major) index of each coefficient in zigzag order.
-    private static readonly byte[] ZigZag =
+    private static readonly ImmutableArray<byte> ZigZag =
     [
         0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
         35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
     ];
 
-    private static readonly byte[] LuminanceQuantization =
+    private static readonly ImmutableArray<byte> LuminanceQuantization =
     [
         16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62,
         18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
     ];
 
-    private static readonly byte[] ChrominanceQuantization =
+    private static readonly ImmutableArray<byte> ChrominanceQuantization =
     [
         17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99,
         99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
     ];
 
-    private static readonly byte[] DcLuminanceBits = [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
-    private static readonly byte[] DcChrominanceBits = [0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0];
-    private static readonly byte[] DcValues = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-    private static readonly byte[] AcLuminanceBits = [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d];
-    private static readonly byte[] AcChrominanceBits = [0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77];
+    private static readonly ImmutableArray<byte> DcLuminanceBits = [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
+    private static readonly ImmutableArray<byte> DcChrominanceBits = [0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0];
+    private static readonly ImmutableArray<byte> DcValues = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    private static readonly ImmutableArray<byte> AcLuminanceBits = [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d];
+    private static readonly ImmutableArray<byte> AcChrominanceBits = [0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77];
 
-    private static readonly byte[] AcLuminanceValues =
+    private static readonly ImmutableArray<byte> AcLuminanceValues =
     [
         0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07, 0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,
         0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0, 0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,
@@ -43,7 +44,7 @@ internal static class JpegEncoder
         0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa,
     ];
 
-    private static readonly byte[] AcChrominanceValues =
+    private static readonly ImmutableArray<byte> AcChrominanceValues =
     [
         0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21, 0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71, 0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,
         0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0, 0x15, 0x62, 0x72, 0xd1, 0x0a, 0x16, 0x24, 0x34, 0xe1, 0x25, 0xf1, 0x17, 0x18, 0x19, 0x1a, 0x26,
@@ -55,7 +56,7 @@ internal static class JpegEncoder
     ];
 
     // cos((2x + 1) u pi / 16) scaled by C(u) / 2: the forward DCT's basis, [u * 8 + x].
-    private static readonly float[] Basis = BuildBasis();
+    private static readonly ImmutableArray<float> Basis = [.. BuildBasis()];
 
     private static float[] BuildBasis()
     {
@@ -75,8 +76,8 @@ internal static class JpegEncoder
     {
         quality = Math.Clamp(quality, 1, 100);
         var scale = quality < 50 ? 5000 / quality : 200 - quality * 2;
-        var luminance = Scaled(LuminanceQuantization, scale);
-        var chrominance = Scaled(ChrominanceQuantization, scale);
+        var luminance = Scaled(LuminanceQuantization.AsSpan(), scale);
+        var chrominance = Scaled(ChrominanceQuantization.AsSpan(), scale);
 
         // Header: SOI, JFIF, the two quantization tables (in zigzag order), the frame, the four Huffman tables, the scan.
         output.Write([0xFF, 0xD8]);
@@ -84,16 +85,16 @@ internal static class JpegEncoder
         WriteQuantization(output, 0, luminance);
         WriteQuantization(output, 1, chrominance);
         output.Write([0xFF, 0xC0, 0, 17, 8, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width, 3, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1]);
-        WriteHuffman(output, 0x00, DcLuminanceBits, DcValues);
-        WriteHuffman(output, 0x10, AcLuminanceBits, AcLuminanceValues);
-        WriteHuffman(output, 0x01, DcChrominanceBits, DcValues);
-        WriteHuffman(output, 0x11, AcChrominanceBits, AcChrominanceValues);
+        WriteHuffman(output, 0x00, DcLuminanceBits.AsSpan(), DcValues.AsSpan());
+        WriteHuffman(output, 0x10, AcLuminanceBits.AsSpan(), AcLuminanceValues.AsSpan());
+        WriteHuffman(output, 0x01, DcChrominanceBits.AsSpan(), DcValues.AsSpan());
+        WriteHuffman(output, 0x11, AcChrominanceBits.AsSpan(), AcChrominanceValues.AsSpan());
         output.Write([0xFF, 0xDA, 0, 12, 3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 63, 0]);
 
-        var dcLuminance = Codes(DcLuminanceBits, DcValues);
-        var acLuminance = Codes(AcLuminanceBits, AcLuminanceValues);
-        var dcChrominance = Codes(DcChrominanceBits, DcValues);
-        var acChrominance = Codes(AcChrominanceBits, AcChrominanceValues);
+        var dcLuminance = Codes(DcLuminanceBits.AsSpan(), DcValues.AsSpan());
+        var acLuminance = Codes(AcLuminanceBits.AsSpan(), AcLuminanceValues.AsSpan());
+        var dcChrominance = Codes(DcChrominanceBits.AsSpan(), DcValues.AsSpan());
+        var acChrominance = Codes(AcChrominanceBits.AsSpan(), AcChrominanceValues.AsSpan());
 
         var bits = new BitWriter(output);
         var (y, cb, cr) = (new float[64], new float[64], new float[64]);
@@ -129,7 +130,7 @@ internal static class JpegEncoder
         output.Write([0xFF, 0xD9]);
     }
 
-    private static byte[] Scaled(byte[] table, int scale)
+    private static byte[] Scaled(ReadOnlySpan<byte> table, int scale)
     {
         var scaled = new byte[64];
         for (var i = 0; i < 64; i++)
@@ -137,14 +138,14 @@ internal static class JpegEncoder
         return scaled;
     }
 
-    private static void WriteQuantization(Stream output, byte id, byte[] table)
+    private static void WriteQuantization(Stream output, byte id, ReadOnlySpan<byte> table)
     {
         output.Write([0xFF, 0xDB, 0, 67, id]);
         for (var k = 0; k < 64; k++)
             output.WriteByte(table[ZigZag[k]]);
     }
 
-    private static void WriteHuffman(Stream output, byte classAndId, byte[] bits, byte[] values)
+    private static void WriteHuffman(Stream output, byte classAndId, ReadOnlySpan<byte> bits, ReadOnlySpan<byte> values)
     {
         var length = 2 + 1 + 16 + values.Length;
         output.Write([0xFF, 0xC4, (byte)(length >> 8), (byte)length, classAndId]);
@@ -153,7 +154,7 @@ internal static class JpegEncoder
     }
 
     // The canonical Huffman code (code, length) of each symbol (T.81 Annex C).
-    private static (ushort Code, byte Length)[] Codes(byte[] bits, byte[] values)
+    private static (ushort Code, byte Length)[] Codes(ReadOnlySpan<byte> bits, ReadOnlySpan<byte> values)
     {
         var codes = new (ushort, byte)[256];
         var code = 0;

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -85,14 +86,14 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
 
     // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
     // levelling before that, she walked into the guards for a minute at a time, again and again (Nightmare, level 49).
-    private static readonly HashSet<AreaId> Palace = [AreaId.HaremLevel1, AreaId.HaremLevel2, AreaId.PalaceCellarLevel1, AreaId.PalaceCellarLevel2, AreaId.PalaceCellarLevel3];
+    private static readonly FrozenSet<AreaId> Palace = new HashSet<AreaId>([AreaId.HaremLevel1, AreaId.HaremLevel2, AreaId.PalaceCellarLevel1, AreaId.PalaceCellarLevel2, AreaId.PalaceCellarLevel3]).ToFrozenSet();
 
     private bool PalaceOpen(AreaId area) =>
         !Palace.Contains(area) || _bot.HasWaypoint(_bot.Player(), AreaId.PalaceCellarLevel1)
         || _bot.QuestDone(QuestId.Act2TaintedSun);
 
     // Areas left out of levelling: a portal leads to Tristram; Andariel's lair and the Den of Evil are quest places.
-    private static readonly HashSet<AreaId> NotForLevelling = [AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DenOfEvil];
+    private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DenOfEvil]).ToFrozenSet();
 
     /// <summary>
     /// The act's areas to level in, best last: reachable on foot from town, with monsters at most a level above the

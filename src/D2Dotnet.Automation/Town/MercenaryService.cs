@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
@@ -69,11 +70,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
 
     // The mercenary's panel (hirelinginventorypanelhd.json, a left panel): its slots for the head, the torso, the weapon
     // hand and the shield hand.
-    private static readonly Dictionary<GearSlot, (int X, int Y, int Width, int Height)> MercenarySlotRects = new()
+    private static readonly FrozenDictionary<GearSlot, (int X, int Y, int Width, int Height)> MercenarySlotRects = new Dictionary<GearSlot, (int X, int Y, int Width, int Height)>()
     {
         [GearSlot.Head] = (481, 193, 196, 196), [GearSlot.Torso] = (481, 433, 196, 294),
         [GearSlot.Weapon] = (108, 336, 196, 392), [GearSlot.Shield] = (861, 336, 196, 392),
-    };
+    }.ToFrozenDictionary();
 
     private readonly GameReader _reader;
     private readonly IGameClock _clock;

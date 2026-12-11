@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 namespace D2Dotnet.Maps;
 
 /// <summary>
@@ -12,7 +13,7 @@ namespace D2Dotnet.Maps;
 /// </remarks>
 public sealed class MapGrid
 {
-    private static readonly (int Dx, int Dy, float Cost)[] Steps =
+    private static readonly ImmutableArray<(int Dx, int Dy, float Cost)> Steps =
     [
         (1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1),
         (1, 1, 1.4142135f), (1, -1, 1.4142135f), (-1, 1, 1.4142135f), (-1, -1, 1.4142135f),

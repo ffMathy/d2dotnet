@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Buffers.Binary;
 using System.IO.Compression;
 
@@ -174,7 +175,7 @@ public sealed class Screenshot
     // The CRC-32 PNG chunks end with (polynomial 0xEDB88320, the zlib one).
     private static class Crc32
     {
-        private static readonly uint[] Table = Build();
+        private static readonly ImmutableArray<uint> Table = [.. Build()];
 
         private static uint[] Build()
         {
@@ -193,7 +194,7 @@ public sealed class Screenshot
         public static uint Update(uint crc, ReadOnlySpan<byte> data)
         {
             foreach (var b in data)
-                crc = Table[(crc ^ b) & 0xFF] ^ (crc >> 8);
+                crc = Table[(int)((crc ^ b) & 0xFF)] ^ (crc >> 8);
             return crc;
         }
     }

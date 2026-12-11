@@ -824,4 +824,24 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(["Countess runes: the runes for Leaf are all owned now."], logger.Lines);
         Assert.Equal(DateTimeOffset.MinValue, state.TargetAt);
     }
+
+    private static readonly ActivityContext GoalContext = new(new ActivityReporter());
+
+    // (Stage 69: moved from GoalsTests, which went to SampleBot.Tests with the quest fakes.)
+    [Fact]
+    public void ReachLevel_levels_until_her_level_is_reached()
+    {
+        var bot = new FakeLevelling { Me = Her(12) };
+        var levelling = new LevellingActivity(bot, new FakeAreas(),
+            new AreaDifficultyMemory(new MemoryStore()));
+
+        var goal = D2Dotnet.Automation.Goals.Goals.ReachLevel(15, levelling);
+
+        var reach = Assert.Single(goal.Candidates(GoalContext));
+        Assert.Equal("Levelling to 15", reach.Title);
+        Assert.False(reach.IsDone(GoalContext));
+        Assert.False(goal.IsAchieved(GoalContext));
+        Assert.True(D2Dotnet.Automation.Goals.Goals.ReachLevel(12, levelling).IsAchieved(GoalContext));
+        Assert.Throws<ArgumentOutOfRangeException>(() => D2Dotnet.Automation.Goals.Goals.ReachLevel(0, levelling));
+    }
 }

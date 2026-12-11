@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -302,7 +303,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
     }
 
     /// <summary>The steps aside tried, from where she stands.</summary>
-    internal static readonly (int X, int Y)[] Steps = [(6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5)];
+    internal static readonly ImmutableArray<(int X, int Y)> Steps = [(6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5)];
 
     /// <inheritdoc />
     public int Order => 400;

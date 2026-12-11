@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using D2Dotnet.Automation.Steps;
 using Microsoft.Extensions.Logging;
@@ -42,20 +44,20 @@ public sealed partial class InputHook : IInputHook, IDisposable
     private const int GuardOn = 0x6C, SetCursorPosOriginal = 0x70, ClipCursorOriginal = 0x78, ForegroundOriginal = 0x80;
     private const int SetCursorPosCalls = 0x88, ClipCursorCalls = 0x8C, ForegroundCalls = 0x90;
     private const int SetCursorPosStub = 0x800, ClipCursorStub = 0x900, ForegroundStub = 0xA00;
-    private static readonly byte[] MagicBytes = "D2DHOOK5"u8.ToArray();
+    private static readonly ImmutableArray<byte> MagicBytes = [.. "D2DHOOK5"u8];
 
     // Each slot stub and where its original pointer is kept.
-    private static readonly Dictionary<int, int> OriginalOf = new()
+    private static readonly FrozenDictionary<int, int> OriginalOf = new Dictionary<int, int>()
     {
         [CursorStub] = CursorOriginal, [CursorInfoStub] = CursorInfoOriginal, [MessagePosStub] = MessagePosOriginal,
         [KeyboardStateStub] = KeyboardStateOriginal, [RawInputStub] = RawInputOriginal,
         [SetCursorPosStub] = SetCursorPosOriginal, [ClipCursorStub] = ClipCursorOriginal, [ForegroundStub] = ForegroundOriginal,
-    };
-    private static readonly byte[] MagicPrefix = "D2DHOOK"u8.ToArray();
+    }.ToFrozenDictionary();
+    private static readonly ImmutableArray<byte> MagicPrefix = [.. "D2DHOOK"u8];
 
     // What the key state functions start with on this Windows (checked before patching): position independent.
-    private static readonly byte[] KeyStatePrologue = [0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x65, 0x48, 0x8B, 0x04, 0x25, 0x30, 0x00, 0x00, 0x00];
-    private static readonly byte[] AsyncKeyStatePrologue =
+    private static readonly ImmutableArray<byte> KeyStatePrologue = [0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x65, 0x48, 0x8B, 0x04, 0x25, 0x30, 0x00, 0x00, 0x00];
+    private static readonly ImmutableArray<byte> AsyncKeyStatePrologue =
         [0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x65, 0x48, 0x8B, 0x04, 0x25, 0x30, 0x00, 0x00, 0x00];
 
     private readonly nint _process;
@@ -118,8 +120,8 @@ public sealed partial class InputHook : IInputHook, IDisposable
                 foreach (var each in new[] { slot, cursorInfoSlot, messagePosSlot, keyboardStateSlot, rawInputSlot, setCursorPosSlot, clipCursorSlot, foregroundSlot })
                     Unhook(process, each, old);
                 pointed = (nint)BitConverter.ToInt64(Read(process, slot, 8));
-                Restore(process, keyState, KeyStatePrologue);
-                Restore(process, asyncKeyState, AsyncKeyStatePrologue);
+                Restore(process, keyState, KeyStatePrologue.ToArray());
+                Restore(process, asyncKeyState, AsyncKeyStatePrologue.ToArray());
                 LogReplacedOlder(log);
             }
 
@@ -130,9 +132,9 @@ public sealed partial class InputHook : IInputHook, IDisposable
                     throw new InvalidOperationException($"no memory in the game (error {Marshal.GetLastWin32Error()})");
                 Write(process, page + CursorOriginal, BitConverter.GetBytes((long)pointed));
                 Write(process, page + CursorStub, CursorCode(page + CursorStub));
-                PatchInline(process, page, keyState, KeyStatePrologue, KeyStateStub, KeyStateBack, KeyStateCalls);
-                PatchInline(process, page, asyncKeyState, AsyncKeyStatePrologue, AsyncKeyStateStub, AsyncKeyStateBack, AsyncKeyStateCalls);
-                Write(process, page + Magic, MagicBytes);
+                PatchInline(process, page, keyState, KeyStatePrologue.ToArray(), KeyStateStub, KeyStateBack, KeyStateCalls);
+                PatchInline(process, page, asyncKeyState, AsyncKeyStatePrologue.ToArray(), AsyncKeyStateStub, AsyncKeyStateBack, AsyncKeyStateCalls);
+                Write(process, page + Magic, MagicBytes.ToArray());
                 HookSlot(process, page, cursorInfoSlot, CursorInfoStub, CursorInfoCode(page + CursorInfoStub));
                 HookSlot(process, page, messagePosSlot, MessagePosStub, MessagePosCode(page + MessagePosStub));
                 HookSlot(process, page, keyboardStateSlot, KeyboardStateStub, KeyboardStateCode(page + KeyboardStateStub));
@@ -346,7 +348,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
     {
         try
         {
-            return Read(process, candidate + Magic, MagicPrefix.Length).AsSpan().SequenceEqual(MagicPrefix);
+            return Read(process, candidate + Magic, MagicPrefix.Length).AsSpan().SequenceEqual(MagicPrefix.AsSpan());
         }
         catch (InvalidOperationException)
         {
@@ -366,7 +368,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
     {
         try
         {
-            return Read(process, candidate + Magic, MagicBytes.Length).AsSpan().SequenceEqual(MagicBytes) ? candidate : 0;
+            return Read(process, candidate + Magic, MagicBytes.Length).AsSpan().SequenceEqual(MagicBytes.AsSpan()) ? candidate : 0;
         }
         catch (InvalidOperationException)
         {

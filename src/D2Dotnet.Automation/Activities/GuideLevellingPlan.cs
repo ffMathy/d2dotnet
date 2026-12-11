@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 52 of docs/architecture.md, section 5.6: the SampleBot's LevellingGuide (LevellingGuide.cs), moved verbatim behind
@@ -58,7 +59,7 @@ public sealed class GuideLevellingPlan : ILevellingPlan
         _ => 0,
     };
 
-    private static readonly AreaId[] Tombs =
+    private static readonly ImmutableArray<AreaId> Tombs =
     [
         AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3, AreaId.TalRashasTomb4,
         AreaId.TalRashasTomb5, AreaId.TalRashasTomb6, AreaId.TalRashasTomb7,
@@ -66,7 +67,7 @@ public sealed class GuideLevellingPlan : ILevellingPlan
 
     // Where the guides level, by difficulty, act and level range (from, up to but not with): Act 1 Normal's Den of Evil,
     // Tristram and the Countess stay with LevellingAreaSelector.Choose (they depend on the quests done).
-    private static readonly (Difficulty Difficulty, ActId Act, int From, int To, AreaId[] Areas)[] Spots =
+    private static readonly ImmutableArray<(Difficulty Difficulty, ActId Act, int From, int To, ImmutableArray<AreaId> Areas)> Spots =
     [
         (Difficulty.Normal, ActId.Act2, 13, 25, Tombs),
         (Difficulty.Normal, ActId.Act3, 20, 25, [AreaId.Travincal]),

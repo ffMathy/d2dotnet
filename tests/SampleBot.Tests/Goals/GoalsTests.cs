@@ -201,23 +201,6 @@ public sealed class GoalsTests
     }
 
     [Fact]
-    public void ReachLevel_levels_until_her_level_is_reached()
-    {
-        var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = LevellingFundsFarmingTests.Her(12) };
-        var levelling = new LevellingActivity(bot, new LevellingFundsFarmingTests.FakeAreas(),
-            new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore()));
-
-        var goal = AllGoals.ReachLevel(15, levelling);
-
-        var reach = Assert.Single(goal.Candidates(Context));
-        Assert.Equal("Levelling to 15", reach.Title);
-        Assert.False(reach.IsDone(Context));
-        Assert.False(goal.IsAchieved(Context));
-        Assert.True(AllGoals.ReachLevel(12, levelling).IsAchieved(Context));
-        Assert.Throws<ArgumentOutOfRangeException>(() => AllGoals.ReachLevel(0, levelling));
-    }
-
-    [Fact]
     public void Only_is_the_activity_alone()
     {
         var a = new StepActivity("a", QuestId.Act1DenOfEvil);

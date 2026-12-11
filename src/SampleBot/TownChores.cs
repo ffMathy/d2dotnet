@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -23,14 +25,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     private const int PotionReserve = 11;
     private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
 
-    internal static readonly Dictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new()
+    internal static readonly FrozenDictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new Dictionary<Slot, (int X, int Y, int Width, int Height)>()
     {
         [Slot.Head] = (482, 185, 196, 196), [Slot.Neck] = (718, 353, 98, 98), [Slot.Torso] = (482, 428, 196, 294),
         [Slot.Weapon] = (108, 232, 196, 392), [Slot.Shield] = (860, 232, 196, 392), [Slot.Belt] = (483, 769, 196, 98),
         [Slot.Feet] = (859, 672, 196, 196), [Slot.Gloves] = (107, 672, 196, 196),
-    };
+    }.ToFrozenDictionary();
 
-    private static readonly (int X, int Y, int Width, int Height)[] RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
+    private static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
 
     // Stage 37 of docs/architecture.md: the visit is the library's Activities.TownRoutine, its steps the town tasks of
     // TownTasks.cs, in exactly this method's old order (TownVisitProfile.Full and Quick); this stays a forwarder until
@@ -351,7 +353,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// it (as much as can be carried), confirmed with Enter. The rest goes back with <see cref="StashGoldAsync"/>.
     /// </summary>
     // The slots worth filling from a shop when empty.
-    private static readonly Slot[] ShopSlots = [Slot.Belt, Slot.Gloves, Slot.Feet, Slot.Head];
+    private static readonly ImmutableArray<Slot> ShopSlots = [Slot.Belt, Slot.Gloves, Slot.Feet, Slot.Head];
 
     /// <summary>
     /// An empty belt, gloves, boots or helm slot: the best item for it she can wear bought from the town's smith (gold

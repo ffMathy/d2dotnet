@@ -22,7 +22,7 @@
 
     <ItemGroup>
       <!-- A test-only grant: the golden and architecture tests reach the bot's internals. Not a bridge between products. -->
-      <InternalsVisibleTo Include="D2Dotnet.Automation.Tests" />
+      <InternalsVisibleTo Include="SampleBot.Tests" />
     </ItemGroup>
 
     <ItemGroup>

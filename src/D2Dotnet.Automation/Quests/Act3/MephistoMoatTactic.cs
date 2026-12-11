@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
@@ -38,7 +39,7 @@ public sealed class MephistoMoatTactic : IBossTactic
     private static readonly Point Bait = new(17563, 8072);
     private static readonly Point Stand = new(17610, 8094);
     private static readonly Point ShortOfHim = new(17566, 8069);
-    private static readonly (Point Spot, int Pause)[] Round =
+    private static readonly ImmutableArray<(Point Spot, int Pause)> Round =
         [(new(17575, 8086), 350), (new(17584, 8091), 1200), (new(17600, 8095), 550), (Stand, 2500)];
 
     private readonly QuestServices _services;

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -61,7 +62,7 @@ internal sealed partial class Bot
     // goes at it; one on the ground beside it goes where the cursor is.
     private readonly Dictionary<MonsterId, int> _aimHeights = [];
     private readonly Dictionary<MonsterId, int> _aimMisses = [];
-    private static readonly int[] AimHeights = [55, 35, 75, 20];
+    private static readonly ImmutableArray<int> AimHeights = [55, 35, 75, 20];
 
     /// <summary>
     /// The height above its feet to aim at the monster: the one that puts it under the cursor (read back from the game,

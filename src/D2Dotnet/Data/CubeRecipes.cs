@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Data;
@@ -27,11 +28,11 @@ public sealed record CubeUpgrade(ItemId Main, ItemId? Gem, ItemId Output)
 public static class CubeRecipes
 {
     // Gem colours by their chipped grade (chipped, flawed, standard, flawless, perfect follow it).
-    private static readonly ItemId[] Colours =
+    private static readonly ImmutableArray<ItemId> Colours =
         [ItemId.ChippedAmethyst, ItemId.ChippedTopaz, ItemId.ChippedSapphire, ItemId.ChippedEmerald, ItemId.ChippedRuby, ItemId.ChippedDiamond, ItemId.ChippedSkull];
 
     // The gem each rune from Thul to Lem wants with it (cubemain.txt).
-    private static readonly (ItemId Rune, ItemId Gem)[] RuneGems =
+    private static readonly ImmutableArray<(ItemId Rune, ItemId Gem)> RuneGems =
     [
         (ItemId.ThulRune, ItemId.ChippedTopaz), (ItemId.AmnRune, ItemId.ChippedAmethyst), (ItemId.SolRune, ItemId.ChippedSapphire),
         (ItemId.ShaelRune, ItemId.ChippedRuby), (ItemId.DolRune, ItemId.ChippedEmerald), (ItemId.HelRune, ItemId.ChippedDiamond),

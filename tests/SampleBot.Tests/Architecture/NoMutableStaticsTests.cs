@@ -15,11 +15,15 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// readonly field of a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen
 /// collections and the read-only wrappers are fine). Constants, compiler-made fields (lambda caches, state machines) and the code of source
 /// generators are left out. Read over the compiled assemblies: the facts library, the SampleBot (where the automation
-/// code is until it moves) and each automation assembly once it exists. Report-only until stage 69.
+/// code is until it moves) and each automation assembly once it exists. Enforcing from stage 69, with two exemptions,
+/// each for a reason: a [ThreadStatic] field (the state of one call on one thread, set and put back around that call:
+/// the clock's "inside a beat" marks and the map generator's per-generation context, pool and tables), and the static
+/// readonly arrays of the map generator's line-for-line port of libd2 (D2Dotnet.Maps.Engine: the C original's constant
+/// tables, read by index and by pointer; nothing writes them).
 /// </summary>
 public sealed class NoMutableStaticsTests(ITestOutputHelper output)
 {
-    private const bool Enforcing = false;
+    private const bool Enforcing = true;
 
     // The automation assemblies, from stage 7 on; read when they are beside the tests.
     private static readonly string[] AutomationAssemblies =
@@ -105,10 +109,12 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
             else if (field.IsDefined(typeof(CompilerGeneratedAttribute), false))
                 continue;
 
+            if (field.IsDefined(typeof(ThreadStaticAttribute), false))
+                continue;
             var where = $"{TypeName(type)}.{name} ({TypeName(field.FieldType)})";
             if (!field.IsInitOnly)
                 yield return $"{where}: static and not readonly";
-            else if (IsMutableCollection(field.FieldType))
+            else if (IsMutableCollection(field.FieldType) && !IsPortedTable(type, field))
                 yield return $"{where}: a static readonly mutable collection";
         }
     }
@@ -127,6 +133,11 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
 
         return false;
     }
+
+    // A constant table of the map generator's port of libd2 (see the summary).
+    private static bool IsPortedTable(Type type, FieldInfo field) =>
+        field.FieldType.IsArray
+        && (type.Namespace ?? "").StartsWith("D2Dotnet.Maps.Engine", StringComparison.Ordinal);
 
     private static bool IsMutableCollection(Type type)
     {

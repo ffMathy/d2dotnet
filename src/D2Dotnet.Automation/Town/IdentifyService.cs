@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -17,7 +18,7 @@ namespace D2Dotnet.Automation.Town;
 public sealed partial class IdentifyService
 {
     // Deckard Cain, one in each act's town once he is freed.
-    private static readonly HashSet<MonsterId> Cains = [.. TownNpcs.DeckardCains];
+    private static readonly FrozenSet<MonsterId> Cains = new HashSet<MonsterId>([.. TownNpcs.DeckardCains]).ToFrozenSet();
 
     private readonly GameReader _reader;
     private readonly IGameClock _clock;

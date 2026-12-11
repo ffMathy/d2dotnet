@@ -42,6 +42,6 @@
 
   <ItemGroup>
     <!-- A test-only grant: the overlay's tests reach its internals. -->
-    <InternalsVisibleTo Include="D2Dotnet.Automation.Tests" />
+    <InternalsVisibleTo Include="SampleBot.Tests" />
   </ItemGroup>
 </Project>

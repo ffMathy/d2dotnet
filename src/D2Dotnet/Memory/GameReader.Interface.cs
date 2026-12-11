@@ -1,6 +1,7 @@
 // Memory layout from d2go pkg/memory/process.go (widgets), roster.go, quests.go, keybindings.go and terrorzones.go
 // (github.com/hectorgimenez/d2go, MIT, (c) 2023 Héctor Giménez).
 
+using System.Collections.Immutable;
 using System.Buffers.Binary;
 using D2Dotnet.Game;
 
@@ -17,7 +18,7 @@ public sealed partial class GameReader
     internal const nuint SkillKeyBindingsAddress = 0x1E12330; // d2go 0x21E29B0 before Reign of the Warlock
 
     // Where each quest's status word starts in the quest buffer, after its first 2 bytes (Act I's introduction).
-    internal static readonly (QuestId Quest, int Start)[] QuestBytes =
+    internal static readonly ImmutableArray<(QuestId Quest, int Start)> QuestBytes =
     [
         (QuestId.Act1DenOfEvil, 0),
         (QuestId.Act1SistersBurialGrounds, 2),

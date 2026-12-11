@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 /// <summary>
 /// The SampleBot's options (stage 65 of docs/architecture.md, section 9), bound from the host's configuration section
 /// <see cref="Section"/>. The command line keeps its old names (<c>--plan</c>, <c>--trail</c>, <c>--record</c>... and
@@ -55,7 +57,7 @@ internal sealed class BotOptions
     public int? HangSeconds { get; set; }
 
     // The flags of the command line, by their old names, and the option each sets.
-    private static readonly Dictionary<string, string> Flags = new(StringComparer.Ordinal)
+    private static readonly FrozenDictionary<string, string> Flags = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["--plan"] = nameof(Plan),
         ["--spend-points"] = nameof(SpendPoints),
@@ -65,7 +67,7 @@ internal sealed class BotOptions
         ["--trail"] = nameof(Trail),
         ["--quest-log"] = nameof(QuestLog),
         ["--record"] = nameof(Record),
-    };
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private const string InstallSwitch = "--install";
 
@@ -73,7 +75,8 @@ internal sealed class BotOptions
     /// The switch mappings of <c>AddCommandLine</c>: each old flag (and <c>--install</c>, the game's folder) to its key
     /// in <see cref="Section"/>.
     /// </summary>
-    public static IDictionary<string, string> Switches { get; } =
+    // (Stage 69: made anew at each ask, as AddCommandLine takes a mutable dictionary and no static may hold one.)
+    public static IDictionary<string, string> Switches =>
         Flags.Append(new(InstallSwitch, nameof(InstallPath)))
             .ToDictionary(f => f.Key, f => $"{Section}:{f.Value}", StringComparer.Ordinal);
 

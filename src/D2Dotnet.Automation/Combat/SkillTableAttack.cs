@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
@@ -134,8 +135,8 @@ public sealed class SkillTableAttack : IAttackStrategy
     private IReadOnlyList<SkillId> TableOf(MainPlayer player) => _profiles.For(player).Skills.Attacks;
 
     // Skills that land where they are aimed, go through monsters or jump between them.
-    private static readonly HashSet<SkillId> PassOver =
-    [
+    private static readonly FrozenSet<SkillId> PassOver =
+    new HashSet<SkillId>([
         SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.Lightning,
         // (Stage 44: the Hammerdin's hammers spiral through everything round her.)
         SkillId.BlessedHammer,
@@ -150,10 +151,10 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 50: the Abyss Warlock's Miasma Chains leap from monster to monster, Abyss pulls in and bursts where it is
         // cast: missiles.txt's, which SkillTraitsTests hold. Miasma Bolt stops at the first it hits.)
         SkillId.MiasmaChains, SkillId.Abyss,
-    ];
+    ]).ToFrozenSet();
 
     // The element of each attack skill, by the resistance that stops it.
-    private static readonly Dictionary<SkillId, StatId> Elements = new()
+    private static readonly FrozenDictionary<SkillId, StatId> Elements = new Dictionary<SkillId, StatId>()
     {
         [SkillId.FireBolt] = StatId.FireResist, [SkillId.FireBall] = StatId.FireResist, [SkillId.Meteor] = StatId.FireResist,
         [SkillId.IceBolt] = StatId.ColdResist, [SkillId.IceBlast] = StatId.ColdResist, [SkillId.GlacialSpike] = StatId.ColdResist,
@@ -175,13 +176,13 @@ public sealed class SkillTableAttack : IAttackStrategy
         [SkillId.LightningSentry] = StatId.LightningResist, [SkillId.ChargedBoltSentry] = StatId.LightningResist,
         // (Stage 50: the Abyss Warlock's Miasma Bolt, Miasma Chains and Abyss are magic, as skills.txt's EType has them.)
         [SkillId.MiasmaBolt] = StatId.MagicResist, [SkillId.MiasmaChains] = StatId.MagicResist, [SkillId.Abyss] = StatId.MagicResist,
-    };
+    }.ToFrozenDictionary();
 
     // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
     // stop (their damage resistance). Apart from Elements, which holds what skills.txt's EType says (SkillTraitsTests):
     // a physical skill has none there.
     // (Stage 48: the Wind Druid's Tornado, whose damage is physical.)
-    private static readonly HashSet<SkillId> Physical = [SkillId.Bash, SkillId.WarCry, SkillId.Tornado];
+    private static readonly FrozenSet<SkillId> Physical = new HashSet<SkillId>([SkillId.Bash, SkillId.WarCry, SkillId.Tornado]).ToFrozenSet();
 
     // The resistance that stops the skill: its element's, the damage resistance for a physical one; none for the others.
     private static bool TryResistance(SkillId skill, out StatId resistance)
@@ -193,8 +194,8 @@ public sealed class SkillTableAttack : IAttackStrategy
     }
 
     // Skills that hit everything round where they land.
-    private static readonly HashSet<SkillId> AreaSkills =
-    [
+    private static readonly FrozenSet<SkillId> AreaSkills =
+    new HashSet<SkillId>([
         SkillId.FireBall, SkillId.Meteor, SkillId.Blizzard, SkillId.FrozenOrb, SkillId.ChainLightning,
         // (Stage 47: the Javazon's Exploding Arrow bursts where it hits, Lightning Fury splits into bolts at every monster
         // it hits, Poison Javelin trails a cloud: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
@@ -207,16 +208,16 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 50: the Abyss Warlock's Miasma Bolt leaves a cloud where it hits, Miasma Chains a cloud at each monster,
         // Abyss bursts round where it is cast: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
         SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss,
-    ];
+    ]).ToFrozenSet();
 
     // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) Skills the game will not cast again for a while after a
     // cast (skills.txt's localdelay, in frames of 40 ms): cast once, not in a burst (the clicks after the first do nothing
     // until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast. No build
     // before had one in its table.
-    private static readonly Dictionary<SkillId, TimeSpan> Cooldowns = new()
+    private static readonly FrozenDictionary<SkillId, TimeSpan> Cooldowns = new Dictionary<SkillId, TimeSpan>()
     {
         [SkillId.Abyss] = TimeSpan.FromMilliseconds(30 * 40),
-    };
+    }.ToFrozenDictionary();
 
     // When each skill with a cooldown was last cast.
     private readonly Dictionary<SkillId, DateTime> _castAt = [];
@@ -230,7 +231,7 @@ public sealed class SkillTableAttack : IAttackStrategy
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
     // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
-    private static readonly HashSet<SkillId> AroundHer = [SkillId.WarCry];
+    private static readonly FrozenSet<SkillId> AroundHer = new HashSet<SkillId>([SkillId.WarCry]).ToFrozenSet();
 
     /// <inheritdoc/>
     public StatId? ResistanceAgainst(MainPlayer player) =>
