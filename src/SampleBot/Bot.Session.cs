@@ -22,8 +22,8 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
         reason => Screenshot(reason), new BotLogger<GameEntry>());
 
     /// <summary>
-    /// The one new-game path: Save and Exit, Play, and around it the skill keys bound again and her corpse picked up (and,
-    /// from the behaviour commit of stage 26, the portal forgotten).
+    /// The one new-game path: Save and Exit, Play, and around it the old game's portal forgotten, the skill keys bound
+    /// again and her corpse picked up.
     /// </summary>
     public GameSessionManager Session => _session ??= new GameSessionManager(Entry, reader, input, Clock, Death, this,
         LifecycleHandlers(), new BotLogger<GameSessionManager>());
@@ -45,9 +45,11 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     /// <summary>True while she is retreating to town (the retreat's).</summary>
     internal bool Retreating => Retreater.Retreating;
 
-    // What is done around a new game, by their order: the skill keys bound again (100), her corpse picked up (200).
+    // What is done around a new game, by their order: the portal of the old game forgotten (0), the skill keys bound again
+    // (100), her corpse picked up (200).
     private List<IGameLifecycleHandler> LifecycleHandlers() =>
     [
+        new ForgetPortalOnNewGame(this),
         new SkillKeysOnEntry(this),
         new CorpsePickupHandler(Corpses, reader, this, new BotLogger<CorpsePickupHandler>()),
     ];
@@ -88,4 +90,19 @@ internal sealed class SkillKeysOnEntry(Bot bot) : IGameLifecycleHandler
     }
 
     public void AfterEntering(GameLifecycleContext context) => bot.BindSkillKeys();
+}
+
+/// <summary>
+/// A portal belongs to the game it was cast in: the area of the one left standing (Bot._portalArea) is forgotten with
+/// every new game, before leaving and after entering. (Until stage 26 only ExitAndRetry forgot it: a new game by any other
+/// path, the Countess's runs, gold farming, a death, the next difficulty, left the old game's area remembered, and a
+/// town visit could look for a portal back to it.) The PortalTracker of stage 27 takes this over.
+/// </summary>
+internal sealed class ForgetPortalOnNewGame(Bot bot) : IGameLifecycleHandler
+{
+    public int Order => 0;
+
+    public void BeforeLeaving(GameLifecycleContext context) => bot.ForgetPortal();
+
+    public void AfterEntering(GameLifecycleContext context) => bot.ForgetPortal();
 }
