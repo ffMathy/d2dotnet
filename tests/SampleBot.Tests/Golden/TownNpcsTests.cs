@@ -137,7 +137,7 @@ public sealed class TownNpcsTests
         foreach (var npc in Enum.GetValues<MonsterId>())
             Assert.True(OldNpcTowns.TryGetValue(npc, out var old) ? TownNpcs.NpcTown(npc) == old : TownNpcs.NpcTown(npc) is null, $"{npc}");
         // The bot's own table, a forwarder now.
-        Assert.Equal(OldNpcTowns.OrderBy(p => p.Key), TestBot.Field<Dictionary<MonsterId, AreaId>>(typeof(Bot), "NpcTowns").OrderBy(p => p.Key));
+        Assert.Equal(OldNpcTowns.OrderBy(p => p.Key), TestBot.Field<IReadOnlyDictionary<MonsterId, AreaId>>(typeof(Bot), "NpcTowns").OrderBy(p => p.Key));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class TownNpcsTests
     {
         Assert.Equal(OldCains.Order(), TownNpcs.DeckardCains.Order());
         // (Stage 38: the Cains moved with Identify to the library's Town.IdentifyService; TownChores.CainIn forwards to it.)
-        Assert.Equal(OldCains.Order(), TestBot.Field<HashSet<MonsterId>>(typeof(D2Dotnet.Automation.Town.IdentifyService), "Cains").Order());
+        Assert.Equal(OldCains.Order(), TestBot.Field<IReadOnlySet<MonsterId>>(typeof(D2Dotnet.Automation.Town.IdentifyService), "Cains").Order());
         foreach (var area in AllAreas)
             foreach (var freed in new[] { false, true })
             {

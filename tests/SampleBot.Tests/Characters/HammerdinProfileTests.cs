@@ -55,9 +55,9 @@ public sealed class HammerdinProfileTests
         var after = provider.For(Her(19, skills: [(SkillId.BlessedHammer, 2), (SkillId.Concentration, 2)]));
         Assert.Equal(CombatKind.Stationary, after.Style.Kind);
         Assert.Equal([SkillId.BlessedHammer, SkillId.Zeal, SkillId.Sacrifice], after.Skills.Attacks);
-        // The same profile otherwise, made once.
+        // The same profile otherwise (a record copy at each ask since stage 69: no static cache of the variants).
         Assert.Equal(Hammerdin with { Style = after.Style, Skills = after.Skills }, after);
-        Assert.Same(after, provider.For(Her(30, skills: [(SkillId.BlessedHammer, 13)])));
+        Assert.Equal(after, provider.For(Her(30, skills: [(SkillId.BlessedHammer, 13)])));
         // Asked by her class alone, the first stage.
         Assert.Equal(CombatKind.Melee, provider.For(CharacterClass.Paladin).Style.Kind);
         // The Fire Sorceress has no phases: herself whatever her skills.

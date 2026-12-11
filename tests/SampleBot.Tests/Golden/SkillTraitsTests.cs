@@ -20,7 +20,7 @@ public sealed class SkillTraitsTests
     [GoldenFact]
     public void Elements_AreCombatsElements()
     {
-        var elements = TestBot.Field<Dictionary<SkillId, StatId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "Elements");
+        var elements = TestBot.Field<IReadOnlyDictionary<SkillId, StatId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "Elements");
         foreach (var skill in SorceressAttacks.Concat(elements.Keys).Distinct())
         {
             var expected = elements.TryGetValue(skill, out var stat) ? stat : (StatId?)null;
@@ -31,7 +31,7 @@ public sealed class SkillTraitsTests
     [GoldenFact]
     public void Pierces_IsCombatsPassOver()
     {
-        var passOver = TestBot.Field<HashSet<SkillId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "PassOver");
+        var passOver = TestBot.Field<IReadOnlySet<SkillId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "PassOver");
         foreach (var skill in SorceressAttacks.Concat(passOver).Distinct())
         {
             var trait = Traits.Find(skill);
@@ -43,7 +43,7 @@ public sealed class SkillTraitsTests
     [GoldenFact]
     public void Area_IsCombatsAreaSkills()
     {
-        var area = TestBot.Field<HashSet<SkillId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "AreaSkills");
+        var area = TestBot.Field<IReadOnlySet<SkillId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "AreaSkills");
         foreach (var skill in SorceressAttacks.Concat(area).Distinct())
         {
             var trait = Traits.Find(skill);
