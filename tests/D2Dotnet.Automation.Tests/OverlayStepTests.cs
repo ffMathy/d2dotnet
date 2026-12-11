@@ -19,6 +19,10 @@ public sealed class OverlayStepTests
     // A name's trailing number (the game's "Meshif2") is not the player's.
     [InlineData("opening Meshif2's dialog, attempt 0", "Opening Meshif's dialog, attempt 0")]
     [InlineData("walking to Meshif2", "Walking to Meshif")]
+    // An area's number is the floor she is on, and the player's: it stays.
+    [InlineData("walking to the way into TowerCellarLevel4", "Walking to the way into Tower Cellar Level 4")]
+    [InlineData("walking on through PitLevel1 (teleporting)", "Walking on through Pit Level 1: teleporting")]
+    [InlineData("walking to the way into TalRashasTomb3", "Walking to the way into Tal Rashas Tomb 3")]
     public void The_step_is_said_as_a_player_would(string step, string expected) =>
         Assert.Equal(expected, Overlay.OverlayForm.Short(step));
 
@@ -26,6 +30,7 @@ public sealed class OverlayStepTests
     // The last events (bottom left) name the game's things as words too.
     [InlineData("Killed DarkStalker", "Killed Dark Stalker")]
     [InlineData("Killed CouncilMember2", "Killed Council Member")]
+    [InlineData("Entered CatacombsLevel2", "Entered Catacombs Level 2")]
     [InlineData("Picked up GreaterHealingPotion", "Picked up Greater Healing Potion")]
     [InlineData("Potion: drinking from belt column 3", "Potion: drinking from belt column 3")]
     [InlineData("Teleported 3 times", "Teleported 3 times")]

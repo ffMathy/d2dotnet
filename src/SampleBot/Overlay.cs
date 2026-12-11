@@ -663,7 +663,14 @@ internal static class Overlay
         // An event's text with the game's names as words, their trailing number dropped: "Killed CouncilMember2" ->
         // "Killed Council Member", "Picked up GreaterHealingPotion" -> "Picked up Greater Healing Potion".
         internal static string Words(string text) =>
-            Pretty(System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])\d\b", ""));
+            Pretty(DropNameNumbers(text));
+
+        // A name's trailing number that is the game's, not the player's: "Meshif2" -> "Meshif", "CouncilMember2" ->
+        // "CouncilMember". An area's number is the player's (the floor she is on: "PitLevel1", "TowerCellarLevel4",
+        // "TalRashasTomb3"), so an area's name keeps it.
+        private static string DropNameNumbers(string text) =>
+            System.Text.RegularExpressions.Regex.Replace(text, @"\b([A-Za-z]\w*?[a-z])\d\b",
+                m => Enum.TryParse<D2Dotnet.AreaId>(m.Value, out _) ? m.Value : m.Groups[1].Value);
 
         // What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
         // Three lines of the small font.
@@ -691,7 +698,7 @@ internal static class Overlay
             // (The id of the unit she fights, "fighting DevilkinShaman 284": an offline game numbers its units from 1,
             // so it is short.)
             text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\bfighting [A-Za-z]\w*)\s\d+\b", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])\d\b", "");
+            text = DropNameNumbers(text);
             text = Pretty(text);
             return text.Length == 0 ? "" : char.ToUpperInvariant(text[0]) + text[1..];
         }
