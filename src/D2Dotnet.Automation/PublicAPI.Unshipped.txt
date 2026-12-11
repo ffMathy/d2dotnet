@@ -2891,3 +2891,19 @@ const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.MinimumCaught = 2 -> in
 static D2Dotnet.Automation.Characters.Profiles.BoneNecro.get -> D2Dotnet.Automation.Characters.CharacterProfile!
 static D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Pick(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! corpses, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! enemies, D2Dotnet.Point her, double radius, int castRange, System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! used, int minimum = 2, D2Dotnet.Game.Monster? near = null) -> (D2Dotnet.Game.Monster! Corpse, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! Caught)?
 static D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Radius(int level) -> double
+D2Dotnet.Automation.Characters.MercenaryKind.Act1Fire = 2 -> D2Dotnet.Automation.Characters.MercenaryKind
+D2Dotnet.Automation.Movement.LeapMobility
+D2Dotnet.Automation.Movement.LeapMobility.CanCrossHiddenWalls.get -> bool
+D2Dotnet.Automation.Movement.LeapMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
+D2Dotnet.Automation.Movement.LeapMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Movement.LeapMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
+D2Dotnet.Automation.Movement.LeapMobility.LeapMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.LeapMobility!>? logger = null) -> void
+D2Dotnet.Automation.Movement.LeapMobility.LeapTo(D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Movement.LeapMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Movement.LeapMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Movement.LeapMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
+const D2Dotnet.Automation.Movement.LeapMobility.ShortestLeap = 3 -> int
+static D2Dotnet.Automation.Movement.LeapMobility.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point to, int reach) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Movement.LeapMobility.Reach(int points) -> int
+static D2Dotnet.Automation.Town.MercenaryService.IsRogue(D2Dotnet.Automation.Characters.MercenaryKind kind) -> bool
+static D2Dotnet.Automation.Town.MercenaryService.IsRogueKind(D2Dotnet.Game.Monster! mercenary, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Missile!>! missiles, D2Dotnet.Automation.Characters.MercenaryKind kind, double within = 5) -> bool?

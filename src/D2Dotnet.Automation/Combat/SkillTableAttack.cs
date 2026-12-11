@@ -142,15 +142,33 @@ public sealed class SkillTableAttack : IAttackStrategy
         [SkillId.Teeth] = StatId.MagicResist, [SkillId.BoneSpear] = StatId.MagicResist,
     };
 
+    // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
+    // stop (their damage resistance). Apart from Elements, which holds what skills.txt's EType says (SkillTraitsTests):
+    // a physical skill has none there.
+    private static readonly HashSet<SkillId> Physical = [SkillId.Bash, SkillId.WarCry];
+
+    // The resistance that stops the skill: its element's, the damage resistance for a physical one; none for the others.
+    private static bool TryResistance(SkillId skill, out StatId resistance)
+    {
+        if (Elements.TryGetValue(skill, out resistance))
+            return true;
+        resistance = StatId.DamageReduced;
+        return Physical.Contains(skill);
+    }
+
     // Skills that hit everything round where they land.
     private static readonly HashSet<SkillId> AreaSkills =
     [
         SkillId.FireBall, SkillId.Meteor, SkillId.Blizzard, SkillId.FrozenOrb, SkillId.ChainLightning,
     ];
 
+    // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
+    // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
+    private static readonly HashSet<SkillId> AroundHer = [SkillId.WarCry];
+
     /// <inheritdoc/>
     public StatId? ResistanceAgainst(MainPlayer player) =>
-        Choose(player) is { } skill && Elements.TryGetValue(skill, out var element) ? element : null;
+        Choose(player) is { } skill && TryResistance(skill, out var element) ? element : null;
 
     /// <inheritdoc/>
     public bool StopsAtFirstHit(MainPlayer player) => Choose(player) is not { } skill || !PassOver.Contains(skill);
@@ -259,7 +277,7 @@ public sealed class SkillTableAttack : IAttackStrategy
             var usable = table
                 .Select((skill, order) => (Skill: skill, Order: order))
                 .Where(s => _fight.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
-                .Where(s => target is null || !Elements.TryGetValue(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
+                .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
                 .ToList();
             Lap("usable");
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
@@ -273,7 +291,7 @@ public sealed class SkillTableAttack : IAttackStrategy
             // (Also four or more within 10 of her: a crowd closing in from several sides was fought with Fire Bolt, one at
             // a time, because they were weak.)
             if (target is not null && (_monsters.Enemies(target.Position, 6).Count() >= 3 || _monsters.Enemies(player.Position, 10).Count() >= 4)
-                && usable.Where(s => AreaSkills.Contains(s.Skill) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
+                && usable.Where(s => (AreaSkills.Contains(s.Skill) || AroundHer.Contains(s.Skill)) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
                 return area;
             Lap("pack");
             // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
@@ -304,7 +322,7 @@ public sealed class SkillTableAttack : IAttackStrategy
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
         return TableOf(player) is not { Count: > 0 } table
-               || table.Where(s => player.Skills.ContainsKey(s)).Any(s => !Elements.TryGetValue(s, out var element) || _monsters.Resistance(target, element) < 95);
+               || table.Where(s => player.Skills.ContainsKey(s)).Any(s => !TryResistance(s, out var element) || _monsters.Resistance(target, element) < 95);
     }
 
     /// <summary>

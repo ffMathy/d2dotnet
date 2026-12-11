@@ -11,4 +11,12 @@ public enum MercenaryKind
 
     /// <summary>Act 2 Offensive: Blessed Aim in Normal and Hell, Might in Nightmare.</summary>
     Act2Offensive,
+
+    // (Stage 46 of docs/architecture.md: the War Cry Barbarian's mercenary, as Maxroll's Barbarian leveling guide has it.)
+
+    /// <summary>
+    /// Act 1 Fire: a Rogue from Kashya's list who shoots Fire Arrow (not Cold Arrow), whose fire hurts what her physical
+    /// attacks do not.
+    /// </summary>
+    Act1Fire,
 }

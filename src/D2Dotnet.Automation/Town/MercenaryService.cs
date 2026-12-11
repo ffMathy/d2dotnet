@@ -27,6 +27,9 @@ namespace D2Dotnet.Automation.Town;
 // Proof) and ILegacyMercenary (travel, the acts reached, the difficulty, gold farming, the cursor's stow). The log lines
 // go through [LoggerMessage] in the same words. Stage 42: the kind is her class's profile's MercenaryPlan on the difficulty
 // played (KindFor's table is Profiles.Generic's, the Fire Sorceress's plan the same Act 2 Defensive guard throughout).
+// Stage 46: the hire is at the plan's town (MercenaryPlan.HireIn: Lut Gholein's Greiz for every build before, so the same
+// for them; the Rogue Encampment's Kashya for the War Cry Barbarian's Act 1 Fire Rogue), and a Rogue's kind is read from
+// the arrows he shoots (Fire Arrow or Cold Arrow), as a Rogue puts no aura on her.
 
 /// <summary>
 /// What the town visits and the field keep of the mercenary between visits: whether he is of the class's kind, since
@@ -167,6 +170,36 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     /// <summary>The kind of mercenary her class's profile takes on <paramref name="difficulty"/>.</summary>
     public MercenaryKind KindFor(CharacterClass characterClass, Difficulty difficulty) => _profiles.For(characterClass).Mercenary.For(difficulty);
 
+    /// <summary>
+    /// A Rogue's kind (Act 1: Fire Arrow or Cold Arrow) by the arrows he shoots: true when one of his element flies by him
+    /// (within <paramref name="within"/>), false when one of the other's does, null when neither does (not shooting yet).
+    /// Not a Rogue: false (another act's mercenary is not of an Act 1 kind). (Stage 46 of docs/architecture.md: a Rogue puts
+    /// no aura on her, so <see cref="IsKind"/> cannot tell; her own arrows are not hers to count, a Barbarian shoots none.)
+    /// </summary>
+    public static bool? IsRogueKind(Monster mercenary, IEnumerable<Missile> missiles, MercenaryKind kind, double within = 5)
+    {
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(missiles);
+        if (mercenary.Class != MonsterId.Rogue2)
+            return false;
+        var wanted = kind == MercenaryKind.Act1Fire ? "fire" : "cold";
+        foreach (var missile in missiles)
+        {
+            if (missile.Position.DistanceTo(mercenary.Position) > within || missile.Name is not { } name
+                || !name.Contains("arrow", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (missile.Element.Equals(wanted, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (missile.Element.Equals("fire", StringComparison.OrdinalIgnoreCase) || missile.Element.Equals("cold", StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return null;
+    }
+
+    /// <summary>True for a kind hired in Act 1 (a Rogue), whose kind shows in his arrows, not in an aura.</summary>
+    public static bool IsRogue(MercenaryKind kind) => kind == MercenaryKind.Act1Fire;
+
     // True when the mercenary by her is of the kind: by the aura state it puts on her (Holy Freeze puts none on her:
     // then neither of the Nightmare guard's others, Might or Thorns). Only out of town: auras do nothing in town (four
     // were hired in a row there, each "not of the kind", none with any aura).
@@ -190,7 +223,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     {
         if (State.RightMercenaryKind is not null || _reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
             return;
-        if (!_reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 6))
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 6)
+            is not { } beside)
         {
             State.MercenaryBesideSince = DateTime.MaxValue;
             return;
@@ -201,6 +235,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
         if (UtcNow - State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
             return;
         var kind = KindFor(player.Class, _bot.Difficulty);
+        // (Stage 46: a Rogue by his arrows, once he shoots; not judged before.)
+        if (IsRogue(kind))
+        {
+            if (IsRogueKind(beside, _reader.ReadMissiles(), kind) is not { } rogue)
+                return;
+            State.RightMercenaryKind = rogue;
+            Log(_logger, rogue
+                ? $"The mercenary is {kind} (his arrows are of its element)."
+                : $"The mercenary is not {kind} (a {beside.Class} whose arrows are not of its element): swapped at the next town visit only if he wears nothing.");
+            return;
+        }
+
         // No Act 2 aura on her at all (stunned, or his aura not reached her yet: "states Stunned, Warmth, FireMastery,
         // Alignment" judged one wrong and he was swapped, his gear lost): not judged now.
         if (_bot.Difficulty != Difficulty.Nightmare
@@ -255,7 +301,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
         // Never one who wears gear: a new one comes bare, and his armour, helm and polearm were bought again each time
         // (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day). His aura matters far less.
         var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
-        var swap = hired && State.RightMercenaryKind == false && !geared && State.NextHireEntry < 4 && total >= 10_000 && _bot.HasBeenInAct(ActId.Act2);
+        // (Stage 46: the hirer of her plan's town: Greiz in Lut Gholein for every build before, Kashya for an Act 1 Rogue.)
+        var hireIn = _profiles.For(_legacy.Player().Class).Mercenary.HireIn;
+        var hirer = Hireling(hireIn) ?? MonsterId.Greiz;
+        var hirerAct = hireIn.GetAct();
+        var swap = hired && State.RightMercenaryKind == false && !geared && State.NextHireEntry < 4 && total >= 10_000 && _bot.HasBeenInAct(hirerAct);
         if (!hired && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
@@ -266,22 +316,23 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
         if ((hired && !swap) || UtcNow < NoHireUntil)
             return mercenaryWantsGold;
         if (swap)
-            Log(_logger, $"The mercenary is not {kind}: Greiz's entry {State.NextHireEntry + 1} instead.");
+            Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
 
         // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
         _gold.WithdrawGold(ui);
 
         var home = _legacy.Town;
-        if (Hireling(home) is null && !_bot.HasBeenInAct(ActId.Act2))
+        if (Hireling(home) is null && !_bot.HasBeenInAct(hirerAct))
             return mercenaryWantsGold;
         try
         {
             // A town with no hireling (Act 4's: Tyrael resurrects none, his menu is Talk and Cancel): Lut Gholein's
             // Greiz, for the resurrection first (a dead one was replaced there at once, his gear lost).
-            if (Hireling(home) is null || (swap && home != AreaId.LutGholein))
+            // (Stage 46: the plan's town, Lut Gholein for every build before.)
+            if (Hireling(home) is null || (swap && home != hireIn))
             {
-                Log(_logger, swap ? $"To Lut Gholein for another {kind} one." : "No mercenary: to Lut Gholein, to bring him back or hire one.");
-                _bot.TravelTo(AreaId.LutGholein);
+                Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring him back or hire one.");
+                _bot.TravelTo(hireIn);
             }
 
             // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
@@ -320,20 +371,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             }
 
             // A new one: before Act 2, the first of the town's list (Kashya's rogues); else of the class's kind, from Greiz.
-            if (_legacy.Town != AreaId.LutGholein)
+            // (Stage 46: before the plan's act, the first of the town's list; else from the plan's hirer.)
+            if (_legacy.Town != hireIn)
             {
-                if (!_bot.HasBeenInAct(ActId.Act2))
+                if (!_bot.HasBeenInAct(hirerAct))
                 {
                     HireFirst(Hireling(_legacy.Town));
                     return mercenaryWantsGold;
                 }
 
-                _bot.TravelTo(AreaId.LutGholein);
+                _bot.TravelTo(hireIn);
             }
 
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
             var entry = swap ? State.NextHireEntry : 0;
-            if (_shops.ChooseOptionByKeys(MonsterId.Greiz, ListOpen, settle: 2, option: 1))
+            if (_shops.ChooseOptionByKeys(hirer, ListOpen, settle: 2, option: 1))
             {
                 for (var i = 0; i < entry; i++)
                 {
@@ -350,12 +402,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
                 State.NextHireEntry = entry + 1;
                 State.MercenaryDead = false;
                 (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
-                Log(_logger, $"Hired a mercenary at Greiz (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
+                Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
                 _legacy.Proof("hired a mercenary");
             }
             else
             {
-                _legacy.Failure($"Could not hire a mercenary at Greiz (gold {_reader.ReadInventory().Gold}).");
+                _legacy.Failure($"Could not hire a mercenary at {hirer} (gold {_reader.ReadInventory().Gold}).");
                 NoHireUntil = UtcNow.AddMinutes(20);
                 _bot.RequestGold("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
             }
@@ -400,6 +452,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     private bool Hired() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
     private bool ListOpen() => _reader.IsWidgetShown("HireMenuPanel");
+
+    // A town by name, as a player says it ("Lut Gholein", "the Rogue Encampment"). (Stage 46.)
+    private static string TownWords(AreaId town) => town switch
+    {
+        AreaId.RogueEncampment => "the Rogue Encampment",
+        AreaId.LutGholein => "Lut Gholein",
+        AreaId.KurastDocks => "the Kurast Docks",
+        AreaId.PandemoniumFortress => "the Pandemonium Fortress",
+        AreaId.Harrogath => "Harrogath",
+        _ => town.ToString(),
+    };
 
     // A forwarder to TownNpcs.
     private static MonsterId? Hireling(AreaId town) => TownNpcs.Of(town)?.Hireling;

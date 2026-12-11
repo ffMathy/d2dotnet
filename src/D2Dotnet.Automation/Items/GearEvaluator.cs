@@ -222,6 +222,24 @@ public sealed class GearEvaluator : IItemEvaluator
         return (element, tabs);
     }
 
+    // A fighter with no build: the Barbarian's needs before he had a build (no skills, no pages, no element, not a caster).
+    private GearNeeds MercenaryNeeds()
+    {
+        var generic = Profiles.Generic(CharacterClass.Barbarian);
+        return new GearNeeds
+        {
+            Class = CharacterClass.Barbarian,
+            Caster = generic.UsesMana,
+            Skills = new Dictionary<SkillId, double>(),
+            SkillTabs = new Dictionary<int, double>(),
+            SpellElement = null,
+            ElementSkills = 0,
+            Difficulty = Difficulty,
+            LifePerVitality = generic.LifePerVitality,
+            ManaPerEnergy = generic.ManaPerEnergy,
+        };
+    }
+
     private GearNeeds Needs(CharacterClass characterClass) =>
         _needs.TryGetValue((characterClass, Difficulty), out var needs) ? needs : _needs[(characterClass, Difficulty)] = NeedsOf(characterClass);
 
@@ -233,12 +251,19 @@ public sealed class GearEvaluator : IItemEvaluator
     public double? Score(Item item, CharacterClass characterClass)
     {
         ArgumentNullException.ThrowIfNull(item);
+        return Score(item, Needs(characterClass));
+    }
+
+    // (Stage 46 of docs/architecture.md: Score by the needs given, so the mercenary's weighing keeps a fighter's with no
+    // build, as the Barbarian's needs were before he had one.)
+    private double? Score(Item item, GearNeeds needs)
+    {
         if (!item.IsIdentified && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
             return null;
         // Broken (no durability left: the stat is gone): worth nothing worn, so anything for the slot replaces it.
         if (KeepPolicy.IsBroken(item))
             return 0;
-        return GearValue.Alone(item, Needs(characterClass)) + Extra(item);
+        return GearValue.Alone(item, needs) + Extra(item);
     }
 
     // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read).
@@ -416,8 +441,12 @@ public sealed class GearEvaluator : IItemEvaluator
     }
 
     /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
+    /// <remarks>
+    /// (Stage 46 of docs/architecture.md: a Barbarian's with no build, the needs that weighing borrowed before the Barbarian
+    /// had a build of his own (his War Cry Barbarian's skills are not the mercenary's), from <see cref="Profiles.Generic"/>.)
+    /// </remarks>
     public double? MercenaryScore(Item item) =>
-        Score(item, CharacterClass.Barbarian) is { } score
+        Score(item ?? throw new ArgumentNullException(nameof(item)), MercenaryNeeds()) is { } score
             // An aura he carries (Insight's Meditation: mana back for her, fast): a lot, by its level.
             ? score + item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15
             : null;

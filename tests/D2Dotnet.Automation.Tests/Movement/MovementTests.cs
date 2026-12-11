@@ -224,6 +224,129 @@ public sealed class MovementTests
         Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.06:F2} s, between hops {0.49:F2} s, 0 casts that did not move her ({0.0:F1} s).", log.Lines[^1]);
     }
 
+    // ---- LeapMobility (stage 46) ----
+
+    [Fact]
+    public void A_leap_reaches_farther_with_each_point_less_each_time()
+    {
+        Assert.Equal(0, LeapMobility.Reach(0));
+        // (4.6 yards at a point, about 7 at two, 9 at three, 11.4 at five: at two thirds of a yard a subtile, less one.)
+        Assert.Equal(5, LeapMobility.Reach(1));
+        Assert.Equal(9, LeapMobility.Reach(2));
+        Assert.Equal(12, LeapMobility.Reach(3));
+        Assert.Equal(16, LeapMobility.Reach(5));
+        var reaches = Enumerable.Range(1, 20).Select(LeapMobility.Reach).ToList();
+        Assert.Equal(reaches.Order(), reaches);
+        Assert.True(reaches[^1] <= 29);
+    }
+
+    [Fact]
+    public void A_leap_lands_within_its_reach_along_the_line_short_of_a_wall()
+    {
+        var at = new Point(100, 100);
+        // Within reach: the spot itself.
+        Assert.Equal(new Point(104, 100), LeapMobility.Landing(Open(), at, new Point(104, 100), 5));
+        // Farther: as far as it reaches along the line.
+        Assert.Equal(new Point(105, 100), LeapMobility.Landing(Open(), at, new Point(130, 100), 5));
+        Assert.Equal(new Point(100, 91), LeapMobility.Landing(Open(), at, new Point(100, 60), 9));
+        // A wall across the line: short of it.
+        Assert.Equal(new Point(103, 100), LeapMobility.Landing(Walled(104, 106), at, new Point(130, 100), 9));
+        // Too near to be worth a leap, or no reach: none.
+        Assert.Null(LeapMobility.Landing(Open(), at, new Point(102, 100), 9));
+        Assert.Null(LeapMobility.Landing(Open(), at, new Point(130, 100), 0));
+        Assert.Null(LeapMobility.Landing(Walled(102, 106), at, new Point(130, 100), 9));
+    }
+
+    [Fact]
+    public void Leap_is_a_dash_that_crosses_no_hidden_wall_and_needs_a_point_and_its_mana_out_of_town()
+    {
+        var (leap, legacy, _) = Leap();
+        Assert.Equal(MobilityKind.Dash, leap.Kind);
+        Assert.False(leap.CanCrossHiddenWalls);
+        Assert.Equal([SkillId.Leap], leap.RequiredSkills);
+        legacy.Skills = null;
+        Assert.False(leap.CanUse(new MoveContext(legacy.Player())));
+        Assert.False(leap.Has(legacy.Player()));
+        legacy.Skills = LeapPoints(1);
+        Assert.True(leap.CanUse(new MoveContext(legacy.Player())));
+        legacy.Mana = false;
+        Assert.False(leap.CanUse(new MoveContext(legacy.Player())));
+        Assert.True(leap.CanUse(new MoveContext(legacy.Player(), Fleeing: true)));
+        legacy.Mana = true;
+        legacy.Area = AreaId.RogueEncampment;
+        Assert.False(leap.CanUse(new MoveContext(legacy.Player())));
+        Assert.True(leap.Has(legacy.Player()));
+    }
+
+    [Fact]
+    public void Fleeing_a_leap_beats_the_run_otherwise_the_walk_comes_first()
+    {
+        var (leap, legacy, _) = Leap();
+        var walk = Walk().Walk;
+        var to = new Point(120, 100);
+        Assert.True(leap.Score(new MoveContext(legacy.Player(), Fleeing: true), to) > walk.Score(new MoveContext(legacy.Player(), Fleeing: true), to));
+        Assert.True(leap.Score(new MoveContext(legacy.Player()), to) < walk.Score(new MoveContext(legacy.Player()), to));
+        // Neither takes a teleport's place.
+        Assert.True(leap.Score(new MoveContext(legacy.Player(), Fleeing: true), to) < 2);
+    }
+
+    [Fact]
+    public void A_leap_aims_at_its_landing_right_clicks_and_is_done_once_she_moved()
+    {
+        var (leap, legacy, input) = Leap();
+        input.OnRightClick = () => legacy.At = new Point(105, 100);
+        Assert.True(leap.LeapTo(new Point(130, 100)));
+        Assert.Equal(["first move leaping", "aim 105,100"], legacy.Calls);
+        Assert.Single(input.Clicks);
+        // A leap that does not move her fails; none is cast in a town or where there is no landing.
+        input.OnRightClick = null;
+        Assert.False(leap.LeapTo(new Point(140, 100)));
+        legacy.Area = AreaId.RogueEncampment;
+        Assert.False(leap.LeapTo(new Point(140, 100)));
+        legacy.Area = AreaId.BloodMoor;
+        Assert.False(leap.LeapTo(new Point(legacy.At.X + 1, legacy.At.Y)));
+    }
+
+    [Fact]
+    public void A_leap_whose_key_does_not_select_it_rebinds_the_keys()
+    {
+        var legacy = new Legacy { Skills = LeapPoints(1) };
+        var input = new Input();
+        var leap = new LeapMobility(legacy, new Caster { Selection = RightSkillSelection.NotSelected }, input, new FakeClock());
+        Assert.False(leap.LeapTo(new Point(130, 100)));
+        Assert.Contains("keys failed Leap", legacy.Calls);
+        Assert.Empty(input.Clicks);
+    }
+
+    [Fact]
+    public void An_escape_leaps_out_when_she_has_leap_and_runs_without()
+    {
+        var legacy = new Legacy { Skills = LeapPoints(1) };
+        var input = new Input();
+        var clock = new FakeClock();
+        var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
+        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
+        var leap = new LeapMobility(legacy, new Caster(), input, clock);
+        var movement = new DefaultMovement(legacy, [leap, walk]);
+        input.OnRightClick = () => legacy.At = new Point(105, 100);
+        Assert.True(movement.Escape(new Point(130, 100)));
+        Assert.Single(input.Clicks);
+        // Not a blink: the rules that need one do not take it.
+        Assert.False(movement.Can(MobilityKind.Blink));
+        Assert.True(movement.Can(MobilityKind.Dash));
+        Assert.Equal([SkillId.Leap], movement.RequiredSkills);
+    }
+
+    private static System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints> LeapPoints(int points) =>
+        System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new Dictionary<SkillId, SkillPoints> { [SkillId.Leap] = new((ushort)points, 0, 0) });
+
+    private static (LeapMobility Leap, Legacy Legacy, Input Input) Leap()
+    {
+        var legacy = new Legacy { Skills = LeapPoints(1) };
+        var input = new Input();
+        return (new LeapMobility(legacy, new Caster(), input, new FakeClock()), legacy, input);
+    }
+
     // ---- WalkMobility ----
 
     [Fact]
@@ -641,7 +764,14 @@ public sealed class MovementTests
 
         public Point Aimed { get; private set; }
 
-        public MainPlayer Player() => FakeGame.Alive(Area, Life) with { Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress };
+        // (Stage 46: her skills, for Leap's points; none: the player FakeGame makes.)
+        public System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints>? Skills { get; set; }
+
+        public MainPlayer Player()
+        {
+            var player = FakeGame.Alive(Area, Life) with { Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress };
+            return Skills is { } skills ? player with { Skills = skills } : player;
+        }
 
         public void StepTowardAim(int by)
         {

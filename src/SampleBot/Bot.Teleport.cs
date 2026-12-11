@@ -14,6 +14,7 @@ internal sealed partial class Bot : ILegacyMovement
     private TeleportPlanner? _teleportPlanner;
     private TeleportMobility? _teleporting;
     private WalkMobility? _walking;
+    private LeapMobility? _leaping;
     private DefaultMovement? _movement;
     private IReadOnlyList<IMobility>? _mobilities;
 
@@ -29,14 +30,21 @@ internal sealed partial class Bot : ILegacyMovement
     public WalkMobility Walking => _walking ??= new WalkMobility(this, input, () => Keys, reader, Clock, BotDiagnostics.Reporter,
         new BotLogger<WalkMobility>());
 
+    /// <summary>
+    /// Leap (stage 46 of docs/architecture.md): a Barbarian's jump, out of a danger and when a walk did not get her there;
+    /// unused by a class without the skill.
+    /// </summary>
+    public LeapMobility Leaping => _leaping ??= new LeapMobility(this, Caster, input, Clock, new BotLogger<LeapMobility>());
+
     /// <summary>Moves with the best usable mobility: a teleport, else a walk.</summary>
     public IMovement Movement => _movement ??= new DefaultMovement(this, Mobilities);
 
     /// <summary>
     /// Her ways of moving (stage 41 of docs/architecture.md: the one list the movement, the hidden wall's handler and the
-    /// keys bound read): Teleport and the walk.
+    /// keys bound read): Teleport and the walk; since stage 46 Leap too (a Barbarian's: none can use it without the skill,
+    /// and a skill she does not have is skipped when the keys are bound).
     /// </summary>
-    public IReadOnlyList<IMobility> Mobilities => _mobilities ??= [Teleporting, Walking];
+    public IReadOnlyList<IMobility> Mobilities => _mobilities ??= [Teleporting, Leaping, Walking];
 
     /// <summary>
     /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the
