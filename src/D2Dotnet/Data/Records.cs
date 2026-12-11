@@ -213,6 +213,12 @@ public sealed record ItemInfo(
 
     /// <summary>The <c>gemsockets</c> column: the most sockets the item can have (fewer at low item levels; 0 for misc items).</summary>
     public int MaxSockets { get; init; }
+
+    /// <summary>
+    /// The <c>maxstack</c> column: the most a stack of it holds (a quiver's arrows, a javelin's throws); 0 for an item
+    /// that does not stack. (Stage 47 of docs/architecture.md.)
+    /// </summary>
+    public int MaxStack { get; init; }
 }
 
 
@@ -228,6 +234,13 @@ public sealed record ItemTypeInfo(int Index, string Name, string Code, string Eq
 {
     /// <summary>The class that alone can use the type (the <c>Class</c> column: <c>ama</c>, <c>sor</c>, <c>dru</c>...), or empty.</summary>
     public string Class { get; init; } = "";
+
+    /// <summary>
+    /// The type of the ammunition a weapon of this type shoots (the <c>Shoots</c> column: <c>bowq</c> for a bow's quiver
+    /// of arrows, <c>xboq</c> for a crossbow's bolts), worn in the other hand; empty for a weapon that needs none. (Stage
+    /// 47 of docs/architecture.md.)
+    /// </summary>
+    public string Shoots { get; init; } = "";
 }
 
 /// <summary>A skill: a row of skills.txt.</summary>
@@ -259,6 +272,16 @@ public sealed record SkillInfo(SkillId Id, string Name, string CharacterClass, s
     /// names no row has are left out.
     /// </summary>
     public IReadOnlyList<SkillId> RequiredSkills { get; init; } = Array.Empty<SkillId>();
+
+    /// <summary>
+    /// The item types the weapon in her hand must be of to cast the skill: the <c>itypea1</c> to <c>itypea3</c> columns
+    /// (<c>miss</c> for a bow's arrows, <c>jave</c> for a javelin's, <c>mele</c> for a swing); empty when any weapon, or
+    /// none, will do (a spell). (Stage 47 of docs/architecture.md: the Amazon's bows and javelins.)
+    /// </summary>
+    public IReadOnlyList<string> Weapons { get; init; } = Array.Empty<string>();
+
+    /// <summary>The item types the weapon must not be of: the <c>etypea1</c> and <c>etypea2</c> columns; empty for none.</summary>
+    public IReadOnlyList<string> ExcludedWeapons { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// The mana the skill costs at <paramref name="level"/> (hard points plus bonuses; 1 when below 1), in mana points:
