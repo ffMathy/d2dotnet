@@ -28,6 +28,9 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     AreaId ILegacyQuestSteps.Town => Town;
 
+    /// <summary>The weapon Khalim's Will replaced, worn again once the orb is smashed (stage 69: was the static Act3.OldWeapon).</summary>
+    internal UnitId? OldWeapon { get; set; }
+
     MainPlayer ILegacyQuestSteps.Player() => Player();
 
     MainPlayer? ILegacyQuestSteps.ReadPlayer() => reader.ReadMainPlayer();
@@ -77,9 +80,9 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     string ILegacyEquipment.CharacterName => Player().Name;
 
-    async Task<UnitId?> ILegacyEquipment.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => await Act3.WearInHandAsync(this, item, cancellationToken: cancellationToken);
+    async Task<UnitId?> ILegacyEquipment.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => await QuestEquipment.WearInHandAsync(this, item, cancellationToken: cancellationToken);
 
-    async Task ILegacyEquipment.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken) => await Act3.WearOldWeaponAsync(this, instead, old, cancellationToken: cancellationToken);
+    async Task ILegacyEquipment.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken) => await QuestEquipment.WearOldWeaponAsync(this, instead, old, cancellationToken: cancellationToken);
 
     GameDatabase ILegacyActQuests.Data => Data;
 
@@ -128,7 +131,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     async Task<bool> ILegacyActQuests.ActivateWaypointAsync(bool force, CancellationToken cancellationToken) => await ActivateWaypointAsync(force, cancellationToken: cancellationToken);
 
-    async Task<bool> ILegacyActQuests.AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken) => await RewardsQuest.AnvilAsync(this, quest, giver, what, fits, cancellationToken: cancellationToken);
+    async Task<bool> ILegacyActQuests.AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken) => await QuestEquipment.AnvilAsync(this, quest, giver, what, fits, cancellationToken: cancellationToken);
 
     ActId ILegacyActQuests.CurrentAct => Act.Act;
 

@@ -197,8 +197,8 @@ public sealed class TownNpcsTests
     [Fact]
     public void RewardGivers_equals_RewardsQuest_Givers_in_order()
     {
+        // (Stage 69: RewardsQuest's forwarder of them went with the quest list.)
         Assert.Equal(OldGivers.ToList(), TownNpcs.RewardGivers.ToList());
-        Assert.Equal(OldGivers.ToList(), TestBot.Field<Dictionary<QuestId, MonsterId>>(typeof(RewardsQuest), "Givers").ToList());
         foreach (var town in TownNpcs.All)
             Assert.Equal(OldGivers.Keys.Where(q => q.Act() == town.Act), TownNpcs.RewardsGivenIn(town.Town));
     }

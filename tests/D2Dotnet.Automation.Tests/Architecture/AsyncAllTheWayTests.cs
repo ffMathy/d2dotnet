@@ -64,10 +64,11 @@ public sealed class AsyncAllTheWayTests
     [Fact]
     public void A_quest_of_the_SampleBot_is_run_asynchronously()
     {
-        var run = typeof(IQuest).GetMethod("RunAsync");
+        // (Stage 69: the SampleBot's IQuest went; its quests are the library's activities, run by the QuestRunner's goal.)
+        Assert.Null(typeof(QuestRunner).Assembly.GetType("IQuest"));
+        var run = typeof(QuestRunner).GetMethod("RunAsync");
         Assert.NotNull(run);
         Assert.Equal(typeof(Task), run!.ReturnType);
         Assert.Equal(typeof(CancellationToken), run.GetParameters()[^1].ParameterType);
-        Assert.Null(typeof(IQuest).GetMethod("Run"));
     }
 }

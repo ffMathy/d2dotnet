@@ -257,10 +257,10 @@ public sealed class BoneNecroProfileTests
         Assert.False(respec.Holds(Her(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(RespecQuest.Wanted(Necro, Her(30), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Her(30), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.False(RespecQuest.Wanted(Necro, Her(26), Difficulty.Nightmare, _ => false));
-        Assert.True(RespecQuest.Wanted(Necro, Her(26), Difficulty.Nightmare, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Her(26), Difficulty.Nightmare, _ => false));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Necro, Her(26), Difficulty.Nightmare, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 

@@ -168,7 +168,7 @@ public sealed partial class PanelsTests
         foreach (var (type, field) in new[]
                  {
                      (typeof(global::Shop), "TabX"), (typeof(global::Shop), "GridX"), (typeof(global::Shop), "VkHome"),
-                     (typeof(global::HoradricCube), "GridX"), (typeof(global::HoradricCube), "ButtonX"),
+                     // (Stage 69: the SampleBot's HoradricCube forwarder went; the cube is the library's Town.HoradricCube.)
                      (typeof(global::Bot), "WaypointTabX"), (typeof(global::Bot), "WaypointRowX"),
                  })
             Assert.Null(type.GetField(field, all));

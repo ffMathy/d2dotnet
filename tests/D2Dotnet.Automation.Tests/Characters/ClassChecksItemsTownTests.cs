@@ -171,7 +171,7 @@ public sealed class ClassChecksItemsTownTests
                 var oldWanted = characterClass == CharacterClass.Sorceress && energy > 45 && completed;
                 // (Stage 44: the Hammerdin asks at 19 in Normal whatever her Energy; she is 30 here.)
                 var expected = characterClass == CharacterClass.Paladin ? completed : oldWanted;
-                Assert.Equal(expected, RespecQuest.Wanted(profile, With(characterClass, energy), Difficulty.Normal, _ => completed));
+                Assert.Equal(expected, D2Dotnet.Automation.Activities.RespecActivity.Wanted(profile, With(characterClass, energy), Difficulty.Normal, _ => completed));
             }
         }
     }
@@ -180,9 +180,9 @@ public sealed class ClassChecksItemsTownTests
     public void The_respec_asks_the_reward_s_quest_and_only_past_the_mark()
     {
         QuestId? asked = null;
-        Assert.False(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 45), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 45), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.True(RespecQuest.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 46), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Profiles.FireSorceress, With(CharacterClass.Sorceress, 46), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 

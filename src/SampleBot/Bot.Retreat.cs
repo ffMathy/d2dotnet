@@ -38,7 +38,7 @@ internal sealed partial class Bot
     // more, 1,814 against 2,030, and out of the Pit for it at once).
     private bool RepairsAffordable() =>
         reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownTasks.Repair.FailedWithGold
-        && !(GoldFarmQuest.Farming && TownTasks.Repair.FailedWithGold >= 0);
+        && !(Funds.Farming && TownTasks.Repair.FailedWithGold >= 0);
 
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back (the Retreat's).</summary>
     public bool QuickReturn

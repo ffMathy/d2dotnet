@@ -142,10 +142,10 @@ public sealed class HammerdinProfileTests
         Assert.False(respec.Holds(Her(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(RespecQuest.Wanted(Hammerdin, Her(18), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Her(18), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.False(RespecQuest.Wanted(Hammerdin, Her(19), Difficulty.Normal, _ => false));
-        Assert.True(RespecQuest.Wanted(Hammerdin, Her(19), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Her(19), Difficulty.Normal, _ => false));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Hammerdin, Her(19), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 

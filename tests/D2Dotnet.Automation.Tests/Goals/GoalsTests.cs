@@ -232,9 +232,61 @@ public sealed class GoalsTests
 
     // ---- The world ----
 
-    // The SampleBot's list as (its type, its id, its title): what the catalogue must reproduce.
+    // The SampleBot's list as (its type, its id, its title): what the catalogue must reproduce. (Stage 69: the list went,
+    // its quests the catalogue's; pinned here as it was, from the QuestRunner golden file of stage 51.)
     private static List<(string Kind, QuestId Id, string Title)> SampleBotQuests() =>
-        QuestRunner.Quests.Select(q => (q.GetType().Name, q.Id, q.Title)).ToList();
+    [
+        ("GoldFarmQuest", QuestId.Act1DenOfEvil, "Gold farming (to 5.000)"),
+        ("ClearAreaQuest", QuestId.Act1DenOfEvil, "Act1DenOfEvil"),
+        ("RespecQuest", QuestId.Act1DenOfEvil, "Respec at Akara"),
+        ("CountessRunesQuest", QuestId.Act1TheForgottenTower, "Countess runes"),
+        ("ClearAreaQuest", QuestId.Act1SistersBurialGrounds, "Act1SistersBurialGrounds"),
+        ("SearchForCainQuest", QuestId.Act1TheSearchForCain, "Act1TheSearchForCain"),
+        ("ClearAreaQuest", QuestId.Act1TheForgottenTower, "Act1TheForgottenTower"),
+        ("ToolsOfTheTradeQuest", QuestId.Act1ToolsOfTheTrade, "Act1ToolsOfTheTrade"),
+        ("ClearAreaQuest", QuestId.Act1SistersToTheSlaughter, "Act1SistersToTheSlaughter"),
+        ("RewardsQuest", QuestId.Act1SistersToTheSlaughter, "Act1: every reward"),
+        ("WaypointsQuest", QuestId.Act1SistersToTheSlaughter, "Act1: every waypoint"),
+        ("TravelEastQuest", QuestId.Act1SistersToTheSlaughter, "To LutGholein with Warriv"),
+        ("ClearAreaQuest", QuestId.Act2RadamentsLair, "Act2RadamentsLair"),
+        ("FetchQuestItem", QuestId.Act2TheHoradricStaff, "Act2TheHoradricStaff"),
+        ("FetchQuestItem", QuestId.Act2TheHoradricStaff, "Act2TheHoradricStaff"),
+        ("FetchQuestItem", QuestId.Act2TaintedSun, "Act2TaintedSun"),
+        ("TransmuteStaffQuest", QuestId.Act2TheHoradricStaff, "Act2TheHoradricStaff"),
+        ("SummonerQuest", QuestId.Act2TheSummoner, "Act2TheSummoner"),
+        ("SevenTombsQuest", QuestId.Act2TheSevenTombs, "Act2TheSevenTombs"),
+        ("RewardsQuest", QuestId.Act2TheSevenTombs, "Act2: every reward"),
+        ("WaypointsQuest", QuestId.Act2TheSevenTombs, "Act2: every waypoint"),
+        ("TravelEastQuest", QuestId.Act2TheSevenTombs, "To KurastDocks with Meshif"),
+        ("KhalimPartQuest", QuestId.Act3KhalimsWill, "Act3KhalimsWill"),
+        ("KhalimPartQuest", QuestId.Act3KhalimsWill, "Act3KhalimsWill"),
+        ("KhalimPartQuest", QuestId.Act3KhalimsWill, "Act3KhalimsWill"),
+        ("GidbinnQuest", QuestId.Act3BladeOfTheOldReligion, "Act3BladeOfTheOldReligion"),
+        ("LamEsensTomeQuest", QuestId.Act3LamEsensTome, "Act3LamEsensTome"),
+        ("GoldenBirdQuest", QuestId.Act3TheGoldenBird, "Act3TheGoldenBird"),
+        ("KhalimsFlailQuest", QuestId.Act3KhalimsWill, "Act3KhalimsWill"),
+        ("BlackenedTempleQuest", QuestId.Act3TheBlackenedTemple, "Act3TheBlackenedTemple"),
+        ("TransmuteWillQuest", QuestId.Act3KhalimsWill, "Act3KhalimsWill"),
+        ("CompellingOrbQuest", QuestId.Act3KhalimsWill, "Act3KhalimsWill"),
+        ("MephistoQuest", QuestId.Act3TheGuardian, "Act3TheGuardian"),
+        ("RewardsQuest", QuestId.Act3TheGuardian, "Act3: every reward"),
+        ("WaypointsQuest", QuestId.Act3TheGuardian, "Act3: every waypoint"),
+        ("HellGateQuest", QuestId.Act3TheGuardian, "To Act 4 through the Hell Gate"),
+        ("ClearAreaQuest", QuestId.Act4TheFallenAngel, "Act4TheFallenAngel"),
+        ("HellForgeQuest", QuestId.Act4HellForge, "Act4HellForge"),
+        ("TerrorsEndQuest", QuestId.Act4TerrorsEnd, "Act4TerrorsEnd"),
+        ("RewardsQuest", QuestId.Act4TerrorsEnd, "Act4: every reward"),
+        ("WaypointsQuest", QuestId.Act4TerrorsEnd, "Act4: every waypoint"),
+        ("TravelEastQuest", QuestId.Act4TerrorsEnd, "To Harrogath with Tyrael2"),
+        ("ClearAreaQuest", QuestId.Act5SiegeOnHarrogath, "Act5SiegeOnHarrogath"),
+        ("RescueOnMountArreatQuest", QuestId.Act5RescueOnMountArreat, "Act5RescueOnMountArreat"),
+        ("PrisonOfIceQuest", QuestId.Act5PrisonOfIce, "Act5PrisonOfIce"),
+        ("BetrayalOfHarrogathQuest", QuestId.Act5BetrayalOfHarrogath, "Act5BetrayalOfHarrogath"),
+        ("RiteOfPassageQuest", QuestId.Act5RiteOfPassage, "Act5RiteOfPassage"),
+        ("RewardsQuest", QuestId.Act5EveOfDestruction, "Act5: every reward"),
+        ("WaypointsQuest", QuestId.Act5EveOfDestruction, "Act5: every waypoint"),
+        ("EveOfDestructionQuest", QuestId.Act5EveOfDestruction, "Act5EveOfDestruction"),
+    ];
 
     internal static QuestServices Services(FakeActBot bot) => new(bot, bot.Clock, new EquipmentService(bot, bot.Store), new ListLogger());
 

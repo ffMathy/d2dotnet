@@ -1,40 +1,21 @@
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>
-/// Every reward of the act collected before going on (see the library's
-/// <see cref="D2Dotnet.Automation.Activities.RewardsActivity"/>).
+/// The clicks of the quests' equipment that stay the SampleBot's: an item onto a reward giver's anvil (Charsi's imbue,
+/// Larzuk's sockets, Anya's personalizing) and a quest weapon worn for a moment (Khalim's Will, the Hellforge Hammer).
 /// </summary>
-// Stage 54 of docs/architecture.md: moved verbatim to the library's Activities.RewardsActivity; the rewards that could not
-// be collected in the run stay here (the quest's field was), and the anvil's clicks (Anvil, below, unchanged) stay the
-// SampleBot's behind the ILegacyActQuests seam until the equipment's clicks move. A forwarder until stage 69 (its place,
-// its id and its title are the list's).
-internal sealed class RewardsQuest(ActId act) : IQuest
+// Stage 69 of docs/architecture.md: what was left of the quest forwarders when they went (RewardsQuest.Anvil, Act3's
+// WearInHand and WearOldWeapon), moved verbatim, their wait names with them; the library's RewardsActivity and
+// EquipmentService ask them through the ILegacyActQuests and ILegacyEquipment seams. The weapon Khalim's Will replaced is
+// the bot's (Bot.OldWeapon), no longer a static.
+internal static class QuestEquipment
 {
-    // Who gives each quest's reward (in quest order: the order the rewards are collected in). A forwarder to TownNpcs.
-    private static readonly Dictionary<QuestId, MonsterId> Givers = new(TownNpcs.RewardGivers);
-
     // The imbue panel (imbueitemspanelhd.json, a left panel): the item dropped at the middle of its region from
     // (411, 570), 335 by 444; the accept button (the cube's Transmute image) at (520, 1084).
     private static readonly (int X, int Y) DropRegion = (411 + 335 / 2, 570 + 444 / 2), AcceptButton = (520 + 60, 1084 + 40);
-
-    // Rewards that could not be collected in this run: not tried again (the quest would never end).
-    private readonly HashSet<QuestId> _failed = [];
-
-    public string Title => $"{act}: every reward";
-
-    public QuestId Id => Enum.GetValues<QuestId>().Last(q => q.Act() == act);
-
-    public int MinimumLevel => 1;
-
-    private D2Dotnet.Automation.Activities.RewardsActivity RunOf(Bot bot) => new(bot.QuestServices, bot, bot.Items, act, _failed);
-
-    private static D2Dotnet.Automation.Activities.ActivityContext Context => new(BotDiagnostics.Reporter);
-
-    public bool IsDone(Bot bot) => RunOf(bot).IsDone(Context);
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(Context, cancellationToken);
 
     private static bool Waiting(Bot bot, QuestId quest) => (bot.Reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardPending) != 0;
 
@@ -128,5 +109,91 @@ internal sealed class RewardsQuest(ActId act) : IQuest
             && i.Location is ItemLocation.Inventory or ItemLocation.Equipped or ItemLocation.Cursor);
         Bot.Log(rare is not null ? $"Imbued: the {item.Class} came back rare." : $"Imbued: no rare {item.Class} came back.");
         return rare is not null || !Waiting(bot, quest);
+    }
+
+    /// <summary>
+    /// The weapon worn before Khalim's Will back in its slot (the will is no use once the orb is smashed: she went to
+    /// Mephisto with it in hand); the will into the inventory, or dropped and left when it has no room.
+    /// </summary>
+    // (Stage 53 of docs/architecture.md: the library's EquipmentService passes the weapon it kept on disk as old; the
+    // one remembered otherwise is the bot's (stage 69: was the static Act3.OldWeapon), as before.)
+    public static async Task WearOldWeaponAsync(Bot bot, ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default)
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (!inventory.Items.Any(i => i.Class == instead && i.Location == ItemLocation.Equipped))
+            return;
+        // (Not remembered after a restart: the best weapon she carries.)
+        var player = bot.Player();
+        var weapon = inventory.Items.FirstOrDefault(i => i.Id == (old ?? bot.OldWeapon) && i.Location == ItemLocation.Inventory)
+            ?? inventory.Items.Where(i => i.Location == ItemLocation.Inventory && !i.IsQuestItem && bot.Items.SlotOf(i) == Slot.Weapon
+                                          && bot.Items.CanWear(player, i))
+                .MaxBy(i => bot.Items.Score(i, player.Class) ?? 0);
+        if (weapon is null)
+        {
+            Bot.Log($"No weapon of hers to wear again instead of {instead}.");
+            return;
+        }
+
+        bot.ClosePanels();
+        await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
+        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(weapon));
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon", cancellationToken);
+        var rect = TownChores.SlotRects[Slot.Weapon];
+        bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Act3.WearOldWeapon", cancellationToken);
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } will)
+        {
+            int width = will.Info?.InventoryWidth ?? 2, height = will.Info?.InventoryHeight ?? 3;
+            var carried = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            if (InventoryPanel.FreePlace(carried, width, height) is { } place)
+            {
+                bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
+                await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon", cancellationToken);
+            }
+        }
+
+        bot.ClosePanels();
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor && i.Class == instead) is { } held)
+        {
+            bot.QuestItems.Remove(instead);
+            await bot.ClearCursorAsync(cancellationToken: cancellationToken);
+            bot.IgnoreItem(held.Id);
+        }
+
+        var worn = bot.Reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);
+        Bot.Log(worn ? $"Wearing her {weapon.Class} again instead of {instead}." : $"Could not wear her {weapon.Class} again.");
+    }
+
+    /// <summary>A quest weapon (Khalim's Will, the Hellforge Hammer) from the inventory into the weapon slot; what was there goes where it was, remembered.</summary>
+    // (Stage 53: returns the weapon taken off, null when none was, for the library's EquipmentService.)
+    public static async Task<UnitId?> WearInHandAsync(Bot bot, ItemId item, CancellationToken cancellationToken = default)
+    {
+        var inventory = bot.Reader.ReadInventory();
+        if (inventory.Items.Any(i => i.Class == item && i.Location == ItemLocation.Equipped))
+            return null;
+        var will = inventory.Items.FirstOrDefault(i => i.Class == item && i.Location == ItemLocation.Inventory)
+            ?? throw new Stuck($"{item} is not in the inventory.");
+        bot.ClosePanels();
+        await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
+        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearInHand", cancellationToken);
+        var rect = TownChores.SlotRects[Slot.Weapon];
+        bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+        await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Act3.WearInHand", cancellationToken);
+        // What came off (the old weapon) back where the will was; remembered, to be worn again after the orb.
+        UnitId? tookOff = null;
+        if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } old)
+        {
+            bot.OldWeapon = tookOff = old.Id;
+            bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
+            await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearInHand", cancellationToken);
+        }
+
+        bot.ClosePanels();
+        await bot.ClearCursorAsync(cancellationToken: cancellationToken);
+        if (!bot.Reader.ReadInventory().Items.Any(i => i.Class == item && i.Location == ItemLocation.Equipped))
+            throw new Stuck($"Could not wear {item}.");
+        Bot.Log($"Wearing {item}.");
+        return tookOff;
     }
 }

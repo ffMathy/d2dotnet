@@ -155,7 +155,7 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.Identify, Do((v, cancellationToken) => bot.Identifier.IdentifyAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => bot.Stash.TakeUpgradesAsync(cancellationToken: cancellationToken))),
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
-            new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => Act3.WearOldWeaponAsync(bot, cancellationToken: cancellationToken)), _ => Act3.OrbSmashed(bot),
+            new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => QuestEquipment.WearOldWeaponAsync(bot, cancellationToken: cancellationToken)), _ => D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.OrbSmashed(bot),
                 "the Compelling Orb is smashed: Khalim's Will is done with", "the Compelling Orb still stands"),
             Repair,
             new ChoresTask(this, Names.WearUpgrades, Do((v, cancellationToken) => v.Chores.WearUpgradesAsync(cancellationToken: cancellationToken))),

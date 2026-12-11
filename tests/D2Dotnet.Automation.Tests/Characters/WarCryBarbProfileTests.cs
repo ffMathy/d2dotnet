@@ -150,9 +150,9 @@ public sealed class WarCryBarbProfileTests
         Assert.False(respec.Holds(Her(70), Difficulty.Hell));
 
         QuestId? asked = null;
-        Assert.False(RespecQuest.Wanted(Barb, Her(30), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.False(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Barb, Her(30), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Null(asked);
-        Assert.True(RespecQuest.Wanted(Barb, Her(31), Difficulty.Normal, q => (asked = q) is not null));
+        Assert.True(D2Dotnet.Automation.Activities.RespecActivity.Wanted(Barb, Her(31), Difficulty.Normal, q => (asked = q) is not null));
         Assert.Equal(QuestId.Act1DenOfEvil, asked);
     }
 

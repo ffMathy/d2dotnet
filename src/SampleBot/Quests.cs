@@ -3,175 +3,9 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Game;
 using D2Dotnet.Automation.World;
-
-/// <summary>One quest the bot can do.</summary>
-internal interface IQuest
-{
-    QuestId Id { get; }
-
-    /// <summary>The character level the bot wants before trying the quest; below it, it levels in the act's wilderness first.</summary>
-    int MinimumLevel { get; }
-
-    /// <summary>True when there is nothing left for the bot to do: the quest is done, or its goal is (and only the reward is left).</summary>
-    bool IsDone(Bot bot);
-
-    /// <summary>Who gives the reward once the goal is met (talked to while the log says it is pending), or null.</summary>
-    MonsterId[] RewardGivers => [];
-
-    /// <summary>What the task is, for the log and the overlay (the bot's own tasks borrow a quest's id).</summary>
-    string Title => Id.ToString();
-
-    // (Stage 64: asynchronous, as the library's activities it runs are.)
-    Task RunAsync(Bot bot, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// A quest whose goal is to clear a level (the Den of Evil) or to kill one monster in it (Blood Raven in the Burial
-/// Grounds): see the library's <see cref="D2Dotnet.Automation.Quests.ClearAreaQuest"/>.
-/// </summary>
-// Stage 54 of docs/architecture.md: moved verbatim to the library's Quests.ClearAreaQuest; Act 1's are its Quests.Act1
-// classes (DenOfEvil, SistersBurialGrounds, ForgottenTower, SistersToTheSlaughter), the later acts' the shape with this
-// list's arguments until their stages (stage 55: Act 2's Radament is Quests.Act2.RadamentsLair; stage 57: Act 4's Izual is
-// Quests.Act4.TheFallenAngel; stage 58: Act 5's Shenk is Quests.Act5.SiegeOnHarrogath). A forwarder until stage 69
-// (its place, its id and its title are the list's).
-internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, MonsterId giver, MonsterId? boss = null, string? superUnique = null) : IQuest
-{
-    public QuestId Id => id;
-
-    public int MinimumLevel => minimumLevel;
-
-    public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
-
-    // The giver has the reward once the goal is met (Tyrael's two skill points for Izual, Atma's for Radament).
-    public MonsterId[] RewardGivers => [giver];
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
-
-    // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1, 2, 4 and 5's by its class, the others by the shape.
-    private D2Dotnet.Automation.Quests.ClearAreaQuest RunOf(Bot bot) => id switch
-    {
-        QuestId.Act1DenOfEvil => new D2Dotnet.Automation.Quests.Act1.DenOfEvil(bot.QuestServices, bot),
-        QuestId.Act1SistersBurialGrounds => new D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds(bot.QuestServices, bot),
-        QuestId.Act1TheForgottenTower => new D2Dotnet.Automation.Quests.Act1.ForgottenTower(bot.QuestServices, bot),
-        QuestId.Act1SistersToTheSlaughter => new D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter(bot.QuestServices, bot),
-        QuestId.Act2RadamentsLair => new D2Dotnet.Automation.Quests.Act2.RadamentsLair(bot.QuestServices, bot),
-        QuestId.Act4TheFallenAngel => new D2Dotnet.Automation.Quests.Act4.TheFallenAngel(bot.QuestServices, bot),
-        QuestId.Act5SiegeOnHarrogath => new D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath(bot.QuestServices, bot),
-        _ => new D2Dotnet.Automation.Quests.ClearAreaQuest(bot.QuestServices, bot, id, area, minimumLevel, giver, boss, superUnique),
-    };
-}
-
-/// <summary>What the forwarders of the moved quests share (stage 54).</summary>
-internal static class MovedQuests
-{
-    /// <summary>The goal runner's context, as the forwarders of stage 52 made it.</summary>
-    public static ActivityContext Context => new(BotDiagnostics.Reporter);
-}
-
-/// <summary>The Search for Cain: see the library's <see cref="D2Dotnet.Automation.Quests.Act1.SearchForCain"/>.</summary>
-// Stage 54 of docs/architecture.md: moved verbatim to the library's Quests.Act1.SearchForCain. A forwarder until stage 69.
-internal sealed class SearchForCainQuest : IQuest
-{
-    private static D2Dotnet.Automation.Quests.Act1.SearchForCain RunOf(Bot bot) => new(bot.QuestServices, bot, BotStores.QuestProgress);
-
-    public QuestId Id => QuestId.Act1TheSearchForCain;
-
-    // "Visit Cain and Akara in the Rogue Encampment": Akara gives the reward.
-    public MonsterId[] RewardGivers => [MonsterId.Akara];
-
-    public int MinimumLevel => Bot.DeadlyBelowLevel;
-
-    public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
-
-    /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>
-    public static Task EnterTristramAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).EnterTristramAsync(cancellationToken);
-}
-
-/// <summary>Tools of the Trade: see the library's <see cref="D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade"/>.</summary>
-// Stage 54 of docs/architecture.md: moved to the library's Quests.Act1.ToolsOfTheTrade, on QuestSteps' FetchFrom and
-// DeliverTo. A forwarder until stage 69.
-internal sealed class ToolsOfTheTradeQuest : IQuest
-{
-    public QuestId Id => QuestId.Act1ToolsOfTheTrade;
-
-    public int MinimumLevel => 1;
-
-    public bool IsDone(Bot bot) => new D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade(bot.QuestServices).IsDone(MovedQuests.Context);
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => new D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade(bot.QuestServices).RunAsync(MovedQuests.Context, cancellationToken);
-}
-
-/// <summary>To the next act once its last quest is done: see the library's <see cref="D2Dotnet.Automation.Quests.TravelEast"/>.</summary>
-// Stage 54 of docs/architecture.md: moved verbatim to the library's Quests.TravelEast. A forwarder until stage 69 (its
-// place, its id and its title are the list's; LegacyQuestActivity still knows it by its type).
-internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nextTown) : IQuest
-{
-    public string Title => $"To {nextTown} with {guide}";
-
-    // Logged and counted as the quest whose end it follows.
-    public QuestId Id => after;
-
-    public int MinimumLevel => 1;
-
-    private D2Dotnet.Automation.Quests.TravelEast RunOf(Bot bot) => new(bot.QuestServices, bot, after, guide, nextTown);
-
-    public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
-}
-
-/// <summary>
-/// An old quest as an activity the goal runner chooses (stage 51 of docs/architecture.md): its checks and its run, with
-/// the bot. Ready at all times (the quests have no readiness of their own yet); one adapter a quest, so the runner's "the
-/// same quest again" holds. Goes when the quests move into the library (stages 54 to 58).
-/// </summary>
-// (Stage 52: an IQuestActivity, so the library's EscalatingLevelPolicy counts by its quest and asks the guide's level
-// for it, as QuestRunner did by IQuest.Id, the way on to the next act left out as before; the gold farming is an
-// IFundsActivity, which the selector puts first while a purchase waits for gold.)
-internal class LegacyQuestActivity(IQuest quest, Bot bot) : IQuestActivity
-{
-    /// <summary>The quest as an activity: the gold farming as the activity that answers requests for gold.</summary>
-    public static LegacyQuestActivity Of(IQuest quest, Bot bot) =>
-        quest is GoldFarmQuest ? new LegacyFundsActivity(quest, bot) : new LegacyQuestActivity(quest, bot);
-
-    /// <summary>The quest.</summary>
-    public IQuest Quest => quest;
-
-    QuestId IQuestActivity.Quest => quest.Id;
-
-    public bool WaitsForGuideLevel => quest is not (TravelEastQuest or HellGateQuest);
-
-    public string Title => quest.Title;
-
-    public string LogName => quest.Id.ToString();
-
-    public bool IsDone(ActivityContext context) => quest.IsDone(bot);
-
-    public Readiness Readiness(ActivityContext context) => D2Dotnet.Automation.Activities.Readiness.Ready;
-
-    public int MinimumLevel(ActivityContext context) => quest.MinimumLevel;
-
-    public IReadOnlyList<MonsterId> RewardGivers => quest.RewardGivers;
-
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => quest.RunAsync(bot, cancellationToken);
-}
-
-/// <summary>The gold farming as an activity: put first while a purchase waits for gold (stage 52).</summary>
-internal sealed class LegacyFundsActivity(IQuest quest, Bot bot) : LegacyQuestActivity(quest, bot), D2Dotnet.Automation.Farming.IFundsActivity;
-
-/// <summary>Every quest the bot knows, in its order (stage 51: the goal the runner runs, a difficulty at a time).</summary>
-internal sealed class LegacyQuestGoal(IReadOnlyList<LegacyQuestActivity> activities) : IGoal
-{
-    public string Name => "Every quest the bot knows";
-
-    public bool IsAchieved(ActivityContext context) => activities.All(a => a.IsDone(context));
-
-    public IEnumerable<IActivity> Candidates(ActivityContext context) => activities;
-}
 
 /// <summary>The quests in the order the bot does them; it runs the first one that is not done.</summary>
 // Stage 51 of docs/architecture.md: the loop of Run and NextAlive moved verbatim to the library's Goals.GoalRunner, the
@@ -186,7 +20,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 {
     private readonly Bot bot;
     private readonly GameUi ui;
-    private readonly LegacyQuestGoal _goal;
+    private readonly IGoal _goal;
     private readonly ActivityContext _context;
     private readonly GoalRunner _runner;
     private readonly LevellingAreaSelector _areas;
@@ -196,13 +30,23 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     {
         this.bot = bot;
         ui = bot.NewUi();
-        _goal = new LegacyQuestGoal(Activities(bot));
         _context = new ActivityContext(BotDiagnostics.Reporter);
+        Catalog = QuestCatalog.Build(bot.QuestServices, bot, BotStores.QuestProgress, bot.Items, bot.Movement, bot.Mobilities);
+        // Broke (below 1,000 gold past level 10): gold farmed before anything else. Countess runs (three at a time) for a
+        // runeword worth having whose missing runes she drops often, right after Akara's respec.
+        var goldFarm = new GoldFarmRun(bot, bot.Data, bot.Funds,
+            new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel },
+            new BotLogger<GoldFarmRun>());
+        var countess = new BossRun(bot, Clock, BossRuns.CountessForRunewordRunes, CountessState, new BossRunOptions { MinimumLevel = 12 },
+            new BotLogger<BossRun>());
+        PlacedActivity[] extras = [PlacedActivity.First(goldFarm), PlacedActivity.AfterActivity(countess, a => a is RespecActivity)];
+        _goal = Goals.CompleteDifficulty(QuestScope.AllQuests, Catalog, extras);
+        _activities = PlacedActivity.Place(Catalog.All, extras);
         var memory = new AreaDifficultyMemory(BotStores.TooHardToLevel);
         _areas = new LevellingAreaSelector(this, bot.Data, GuideLevellingPlan.Instance, memory);
         _levelling = new LevellingActivity(this, _areas, memory, new BotLogger<LevellingActivity>());
         var levels = new EscalatingLevelPolicy(this, bot.Data, GuideLevellingPlan.Instance, _levelling, memory, logger: new BotLogger<EscalatingLevelPolicy>());
-        _runner = new GoalRunner(new PriorityActivitySelector(GoldFarmQuest.Funds),
+        _runner = new GoalRunner(new PriorityActivitySelector(bot.Funds),
             GoalRunner.DefaultHandlers(this, levels, new BotLogger<NeedTownInterruptHandler>(), new BotLogger<StuckInterruptHandler>()),
             new UnexpectedErrorHandler(this, logger: new BotLogger<UnexpectedErrorHandler>()),
             levels, BotDiagnostics.Reporter, this, new BotLogger<GoalRunner>());
@@ -214,89 +58,33 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     /// The library's easy methods (stage 59) round this bot: the library's catalogue of quests (Act 1 to 5, made once for
     /// the agent), run by this runner, so a script's activity gets the town chores before it and the same interrupt handlers.
     /// </summary>
-    public D2Dotnet.Automation.GameAgent Agent => _agent ??= new D2Dotnet.Automation.GameAgent(bot.QuestServices, bot,
-        D2Dotnet.Automation.Quests.QuestCatalog.Build(bot.QuestServices, bot, BotStores.QuestProgress, bot.Items, bot.Movement, bot.Mobilities),
+    // (Stage 69: the catalogue is the run's own, made once.)
+    public D2Dotnet.Automation.GameAgent Agent => _agent ??= new D2Dotnet.Automation.GameAgent(bot.QuestServices, bot, Catalog,
         _runner, _context, bot, bot.Runewords, bot.RunewordCrafter);
 
-    /// <summary>The quests as the goal runner's activities, in their order.</summary>
-    public static List<LegacyQuestActivity> Activities(Bot bot) => Quests.Select(q => LegacyQuestActivity.Of(q, bot)).ToList();
+    /// <summary>
+    /// Every quest the bot knows, in its order, as the goal runner's activities: the library's catalogue (Act 1 to 5, the
+    /// rewards, the waypoints and the way on to the next act among them) with the gold farming first and the Countess runs
+    /// right after Akara's respec.
+    /// </summary>
+    // (Stage 69 of docs/architecture.md: the quest list of IQuest forwarders (Quests, QuestsAct2 to QuestsAct5, RewardsQuest,
+    // GoldFarmQuest, CountessRunesQuest) went: its quests were the library's, made anew round the bot at each ask; the list
+    // is now the library's QuestCatalog and Goals.CompleteDifficulty with the two placed beside it, each made once. The
+    // DecisionGoldenTests' QuestRunner golden file pins the list and the picks.)
+    public IReadOnlyList<IActivity> Activities => _activities;
 
-    public static IReadOnlyList<IQuest> Quests { get; } =
-    [
-        // Broke (below 1,000 gold past level 10): gold farmed to 10,000 before anything else.
-        new GoldFarmQuest(),
-        new ClearAreaQuest(QuestId.Act1DenOfEvil, AreaId.DenOfEvil, minimumLevel: 3, MonsterId.Akara),
-        new RespecQuest(),
-        // Countess runs (three at a time) for a runeword worth having whose missing runes she drops often.
-        new CountessRunesQuest(),
-        // A Sorceress's Leaf staff (Tir and Ral in a 2-socket staff) from level 19.
-        new ClearAreaQuest(QuestId.Act1SistersBurialGrounds, AreaId.BurialGrounds, minimumLevel: 7, MonsterId.Kashya, MonsterId.BloodRaven),
-        new SearchForCainQuest(),
-        new ClearAreaQuest(QuestId.Act1TheForgottenTower, AreaId.TowerCellarLevel5, minimumLevel: 10, MonsterId.Akara, superUnique: "TheCountess"),
-        new ToolsOfTheTradeQuest(),
-        new ClearAreaQuest(QuestId.Act1SistersToTheSlaughter, AreaId.CatacombsLevel4, minimumLevel: 1, MonsterId.Akara, MonsterId.Andariel),
-        new RewardsQuest(ActId.Act1),
-        new WaypointsQuest(ActId.Act1),
-        new TravelEastQuest(QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein),
+    /// <summary>The library's catalogue of the quests (shared with the <see cref="Agent"/>).</summary>
+    public QuestCatalog Catalog { get; }
 
-        // Act 2: Radament (a skill point: his Book of Skill read), the three pieces of the Horadric Staff and the staff,
-        // the Summoner (and with him the Canyon of the Magi), the true tomb and Duriel, then by boat to Act 3.
-        new ClearAreaQuest(QuestId.Act2RadamentsLair, AreaId.SewersLevel3Act2, minimumLevel: 1, MonsterId.Atma, MonsterId.Radament),
-        // (Stage 55: the fetches are the library's Quests.Act2 classes, each with its area, container and done rule: the
-        // Horadric Cube from the Halls of the Dead 3 until carried; the Staff of Kings from the Maggot Lair 3 and the Amulet
-        // of the Viper from the Claw Viper Temple 2 until carried or the staff is made or used.)
-        new FetchQuestItem(QuestId.Act2TheHoradricStaff, ItemId.HoradricCube),
-        new FetchQuestItem(QuestId.Act2TheHoradricStaff, ItemId.StaffOfKings),
-        new FetchQuestItem(QuestId.Act2TaintedSun, ItemId.AmuletOfTheViper),
-        new TransmuteStaffQuest(),
-        new SummonerQuest(),
-        new SevenTombsQuest(),
-        new RewardsQuest(ActId.Act2),
-        new WaypointsQuest(ActId.Act2),
-        new TravelEastQuest(QuestId.Act2TheSevenTombs, MonsterId.Meshif, AreaId.KurastDocks),
+    /// <summary>What the Countess runs keep between them (the runs left, the next round, the target).</summary>
+    public BossRunState CountessState { get; } = new();
 
-        // Act 3, every quest: Khalim's Will (his eye, brain and heart from their chests, his flail from the High Council at
-        // Travincal, transmuted), the Gidbinn to Ormus, Lam Esen's Tome to Alkor, the Golden Bird (a Jade Figurine to
-        // Meshif, the bird to Alkor, his Potion of Life drunk), the council dead (the Blackened Temple), the Compelling Orb
-        // smashed with the will, Mephisto in the Durance of Hate, and his Hell Gate to Act 4.
-        new KhalimPartQuest(AreaId.SpiderCavern, ItemId.KhalimsEye),
-        new KhalimPartQuest(AreaId.FlayerDungeonLevel3, ItemId.KhalimsBrain),
-        new KhalimPartQuest(AreaId.SewersLevel2Act3, ItemId.KhalimsHeart),
-        new GidbinnQuest(),
-        new LamEsensTomeQuest(),
-        new GoldenBirdQuest(),
-        new KhalimsFlailQuest(),
-        new BlackenedTempleQuest(),
-        new TransmuteWillQuest(),
-        new CompellingOrbQuest(),
-        new MephistoQuest(),
-        new RewardsQuest(ActId.Act3),
-        new WaypointsQuest(ActId.Act3),
-        new HellGateQuest(),
+    // Broke (below 1,000 gold past level 10): gold farmed to 5,000 before anything else (quests, rewards, waypoints, the Leaf
+    // staff); then played on until it falls below that again. (5,000, not 50,000: the user's call; the Leaf staff costs
+    // about 1,000.) (Stage 69: GoldFarmQuest's constants.)
+    private const int GoldStartBelow = 1_000, GoldFromLevel = 11;
 
-        // Act 4, every quest: Izual in the Plains of Despair (Tyrael's two skill points), the Hellforge (Mephisto's
-        // Soulstone smashed), the seals of the Chaos Sanctuary and Diablo, then Tyrael's way to Harrogath.
-        new ClearAreaQuest(QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, minimumLevel: 1, MonsterId.Tyrael2, MonsterId.Izual),
-        new HellForgeQuest(),
-        new TerrorsEndQuest(),
-        new RewardsQuest(ActId.Act4),
-        new WaypointsQuest(ActId.Act4),
-        new TravelEastQuest(QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
-
-        // Act 5, every quest: Shenk in the Bloody Foothills (Larzuk's socket), the barbarians freed in the Frigid
-        // Highlands (Qual-Kehk's runes), Anya thawed (Malah's Scroll of Resistance), Nihlathak (Anya's personalizing),
-        // the Ancients on Arreat Summit, and Baal.
-        // Shenk the Overseer is "Siege Boss" in superuniques.txt (by "Shenk the Overseer" the name matched none, and Dac Farren,
-        // the level's other super unique, was taken for him).
-        new ClearAreaQuest(QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Siege Boss"),
-        new RescueOnMountArreatQuest(),
-        new PrisonOfIceQuest(),
-        new BetrayalOfHarrogathQuest(),
-        new RiteOfPassageQuest(),
-        new RewardsQuest(ActId.Act5),
-        new WaypointsQuest(ActId.Act5),
-        new EveOfDestructionQuest(),
-    ];
+    private readonly IReadOnlyList<IActivity> _activities;
 
     // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
     private async Task ReadBooksAsync(CancellationToken cancellationToken)
@@ -327,17 +115,18 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     {
         if (bot.Player().Area != bot.Town)
             return;
-        foreach (var quest in Quests)
+        // (Stage 69: the activities that count by a quest, as the old list's quests all did.)
+        foreach (var quest in _activities.OfType<IQuestActivity>())
         {
-            var status = bot.Reader.ReadQuests().GetValueOrDefault(quest.Id);
+            var status = bot.Reader.ReadQuests().GetValueOrDefault(quest.Quest);
             // (Only the givers of this town: a reward left in an earlier act waits for a trip back there.)
-            if (quest.RewardGivers.Length == 0 || (status & QuestStatus.RewardPending) == 0 || quest.Id.Act() != bot.Act.Act
-                || !_rewardsAsked.Add(quest.Id))
+            if (quest.RewardGivers.Count == 0 || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != bot.Act.Act
+                || !_rewardsAsked.Add(quest.Quest))
                 continue;
-            Bot.Log($"{quest.Id}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
+            Bot.Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
                 await bot.TalkToAsync(giver, speech: 5, cancellationToken: cancellationToken);
-            bot.ProofQuestLog($"{quest.Id} reward");
+            bot.ProofQuestLog($"{quest.Quest} reward");
         }
     }
 
@@ -347,13 +136,15 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
     // (Stage 51: the selector's, PriorityActivitySelector, which asks twice over as this did; NextAlive and the error count
     // went to the GoalRunner.)
-    public IQuest? Next() => (_runner.Next(_goal, _context)?.Activity as LegacyQuestActivity)?.Quest;
+    public IActivity? Next() => _runner.Next(_goal, _context)?.Activity;
+
+    /// <summary>The quest an activity counts by (an <see cref="IQuestActivity"/>'s), else its log name: for the log and --plan.</summary>
+    public static string IdOf(IActivity activity) => activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
 
     // ---- The goal runner's seam (stage 51): QuestRunner.Run's loop body round each try, moved here verbatim ----
 
     // (Stage 59: by the activity, not the old quest it adapts, so the GameAgent's library activities run through the same
     // runner: the same title, the same gold farming, the same id in the pictures' names for every adapted quest.)
-    private static string IdOf(IActivity activity) => activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
 
     int? ILegacyGoalRunner.ReadLevel() => bot.Reader.ReadMainPlayer()?.Level;
 
@@ -494,16 +285,16 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     // The quest list's checks as GuideAreas and PalaceOpen asked them.
     bool ILegacyLevelling.QuestDone(QuestId quest) => quest switch
     {
-        QuestId.Act1TheSearchForCain => Quests.OfType<SearchForCainQuest>().First().IsDone(bot),
-        QuestId.Act5EveOfDestruction => Quests.OfType<EveOfDestructionQuest>().All(q => q.IsDone(bot)),
-        _ => Quests.Any(q => q.Id == quest && q.IsDone(bot)),
+        QuestId.Act1TheSearchForCain => _activities.OfType<D2Dotnet.Automation.Quests.Act1.SearchForCain>().First().IsDone(_context),
+        QuestId.Act5EveOfDestruction => _activities.OfType<D2Dotnet.Automation.Quests.Act5.EveOfDestruction>().All(q => q.IsDone(_context)),
+        _ => _activities.Any(a => a is IQuestActivity q && q.Quest == quest && a.IsDone(_context)),
     };
 
     bool ILegacyLevelling.IsAvoided(AreaId area) => bot.IsAvoided(area);
 
     async Task ILegacyLevelling.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => await bot.TravelToAsync(area, fight, cancellationToken: cancellationToken);
 
-    async Task ILegacyLevelling.EnterTristramAsync(CancellationToken cancellationToken) => await SearchForCainQuest.EnterTristramAsync(bot, cancellationToken: cancellationToken);
+    async Task ILegacyLevelling.EnterTristramAsync(CancellationToken cancellationToken) => await _activities.OfType<D2Dotnet.Automation.Quests.Act1.SearchForCain>().First().EnterTristramAsync(cancellationToken);
 
     async Task ILegacyLevelling.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await bot.ExploreLevelAsync(until, cancellationToken: cancellationToken);
 
@@ -527,74 +318,13 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         await _runner.RunAsync(_goal, _context, cancellationToken: cancellationToken);
 
         await CollectRewardsAsync(cancellationToken: cancellationToken);
-        Bot.Log($"Every quest the bot knows is done ({string.Join(", ", Quests.Select(q => q.Id))}).");
+        Bot.Log($"Every quest the bot knows is done ({string.Join(", ", _activities.Select(IdOf))}).");
 
         // The difficulty's end: Tyrael and his red portal, then the next difficulty (Normal, Nightmare, Hell), from its
-        // first quest. (Stage 58: the library's Quests.Act5.NextDifficulty, moved verbatim; Hell's end returns.)
-        if (!await new D2Dotnet.Automation.Quests.Act5.NextDifficulty(bot.QuestServices, bot, Activities(bot)).AdvanceAsync(cancellationToken))
+        // first quest. (Stage 58: the library's Quests.Act5.NextDifficulty, moved verbatim; Hell's end returns. Stage 69:
+        // the catalogue's.)
+        if (!await Catalog.NextDifficulty(QuestScope.AllQuests).AdvanceAsync(cancellationToken))
             return;
         await RunAsync(cancellationToken: cancellationToken);
     }
-}
-
-/// <summary>A boss fought until dead.</summary>
-// (Stage 36 of docs/architecture.md: Boss.Fight is the library's Combat.BossFighter with its PlainBossTactic and, in an act
-// boss's level, PortalFirstBossTactic, moved verbatim and built in Bot.Combat.cs; a forwarder until stage 69.)
-internal static class Boss
-{
-    /// <summary>
-    /// The boss (in sight) fought until dead: a fight ends when it is out of sight a moment (Andariel's "lost after
-    /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
-    /// False when it is still alive (or never seen).
-    /// </summary>
-    public static Task<bool> FightAsync(Bot bot, Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) => bot.Bosses.FightAsync(isBoss, name, cancellationToken: cancellationToken);
-}
-
-/// <summary>
-/// Every waypoint of the act activated before going on to the next act: see the library's
-/// <see cref="D2Dotnet.Automation.Activities.CollectWaypointsActivity"/>.
-/// </summary>
-// Stage 54 of docs/architecture.md: moved verbatim to the library's Activities.CollectWaypointsActivity; the waypoints that
-// could not be activated in the run stay here (the quest's field was). A forwarder until stage 69.
-internal sealed class WaypointsQuest(ActId act) : IQuest
-{
-    public string Title => $"{act}: every waypoint";
-
-    // A waypoint that could not be activated in this run: not tried again (the quest would never end).
-    private readonly HashSet<AreaId> _failed = [];
-
-    // Logged as the act's last quest.
-    public QuestId Id => Enum.GetValues<QuestId>().Last(q => q.Act() == act);
-
-    public int MinimumLevel => 1;
-
-    private CollectWaypointsActivity RunOf(Bot bot) => new(bot.QuestServices, bot, act, _failed);
-
-    public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
-}
-
-/// <summary>
-/// The Den of Evil's reward used once: Akara resets every stat and skill point (see the library's
-/// <see cref="RespecActivity"/>).
-/// </summary>
-// Stage 54 of docs/architecture.md: moved verbatim to the library's Activities.RespecActivity. A forwarder until stage 69.
-internal sealed class RespecQuest : IQuest
-{
-    public string Title => "Respec at Akara";
-
-    public QuestId Id => QuestId.Act1DenOfEvil;
-
-    public int MinimumLevel => 1;
-
-    private static RespecActivity RunOf(Bot bot) => new(bot.QuestServices, bot, BotStores.QuestProgress);
-
-    public bool IsDone(Bot bot) => RunOf(bot).IsDone(MovedQuests.Context);
-
-    /// <summary>True when her build asks for the reset now (see <see cref="RespecActivity.Wanted"/>).</summary>
-    internal static bool Wanted(D2Dotnet.Automation.Characters.CharacterProfile profile, MainPlayer player, Difficulty difficulty, Func<QuestId, bool> completed) =>
-        RespecActivity.Wanted(profile, player, difficulty, completed);
-
-    public Task RunAsync(Bot bot, CancellationToken cancellationToken = default) => RunOf(bot).RunAsync(MovedQuests.Context, cancellationToken);
 }

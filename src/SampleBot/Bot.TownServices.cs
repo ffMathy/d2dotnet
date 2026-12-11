@@ -147,7 +147,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     uint ILegacyMercenary.GameSeed => Act.Seed;
 
-    void ILegacyMercenary.RequestGold(string why, int until) => GoldFarmQuest.Request(why, until);
+    void ILegacyMercenary.RequestGold(string why, int until) => Funds.Request(until, why);
 
     // TownChores.StowCursorItem of the visit clicking through this ui.
     Task<bool> ILegacyMercenary.StowCursorItemAsync(GameUi ui, CancellationToken cancellationToken) => ChoresOn(ui).StowCursorItemAsync(cancellationToken);

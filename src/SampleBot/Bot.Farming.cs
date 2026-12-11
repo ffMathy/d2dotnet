@@ -8,6 +8,13 @@ using D2Dotnet.Game;
 // this seam until those steps move (stages 53 to 69).
 internal sealed partial class Bot : ILegacyFarming
 {
+    /// <summary>
+    /// The purchases waiting for gold, and the farming: one for the bot (stage 69: was the static GoldFarmQuest.Funds), read
+    /// by the goal runner's selector and answered by the gold farming.
+    /// </summary>
+    public D2Dotnet.Automation.Farming.FundsRequests Funds { get; } =
+        new(D2Dotnet.Automation.Farming.GoldFarmOptions.DefaultStopAt, new BotLogger<D2Dotnet.Automation.Farming.FundsRequests>());
+
     Difficulty ILegacyFarming.Difficulty => Act.Difficulty;
 
     AreaId ILegacyFarming.Town => Town;
