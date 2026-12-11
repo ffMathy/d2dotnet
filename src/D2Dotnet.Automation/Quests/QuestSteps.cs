@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Quests;
 // WearOldWeapon round the Compelling Orb). Departures from the copies, and why: one wording for the lines the copies
 // worded each their own way ("<quest>: got the <item>."); the "At the <shown> (the map places a <placed>)." line only when
 // the two differ; a failure is a NavigationStuckException (the copies' Stuck) unless FailingWith says otherwise (the Act 1
-// quests stopped with BotStopped, an AutomationStoppedException). Only tests use it at this stage.
+// quests stopped with BotStopped, an AutomationStoppedException). Tools of the Trade is on it since stage 54.
 
 /// <summary>How <see cref="QuestSteps.FetchFrom"/> reaches the container and waits for its item.</summary>
 public sealed record FetchOptions

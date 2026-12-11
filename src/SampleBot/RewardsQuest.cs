@@ -3,14 +3,15 @@ using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>
-/// Every reward of the act collected before going on (the quest log says <see cref="QuestStatus.RewardPending"/>):
-/// the giver talked to in the act's town (Kashya, Atma, ...), and Charsi's imbue (Tools of the Trade) given to a normal
-/// item she wears, which comes back rare. From a later act, the towns' waypoints lead back.
+/// Every reward of the act collected before going on (see the library's
+/// <see cref="D2Dotnet.Automation.Activities.RewardsActivity"/>).
 /// </summary>
+// Stage 54 of docs/architecture.md: moved verbatim to the library's Activities.RewardsActivity; the rewards that could not
+// be collected in the run stay here (the quest's field was), and the anvil's clicks (Anvil, below, unchanged) stay the
+// SampleBot's behind the ILegacyActQuests seam until the equipment's clicks move. A forwarder until stage 69 (its place,
+// its id and its title are the list's).
 internal sealed class RewardsQuest(ActId act) : IQuest
 {
-    public string Title => $"{act}: every reward";
-
     // Who gives each quest's reward (in quest order: the order the rewards are collected in). A forwarder to TownNpcs.
     private static readonly Dictionary<QuestId, MonsterId> Givers = new(TownNpcs.RewardGivers);
 
@@ -21,84 +22,30 @@ internal sealed class RewardsQuest(ActId act) : IQuest
     // Rewards that could not be collected in this run: not tried again (the quest would never end).
     private readonly HashSet<QuestId> _failed = [];
 
+    public string Title => $"{act}: every reward";
+
     public QuestId Id => Enum.GetValues<QuestId>().Last(q => q.Act() == act);
 
     public int MinimumLevel => 1;
 
-    public bool IsDone(Bot bot) => Pending(bot).Count == 0;
+    private D2Dotnet.Automation.Activities.RewardsActivity RunOf(Bot bot) => new(bot.QuestServices, bot, bot.Items, act, _failed);
 
-    private List<QuestId> Pending(Bot bot)
-    {
-        var states = bot.Reader.ReadQuests();
-        return Givers.Keys.Where(q => q.Act() == act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue(bot))
-                                      && (states.GetValueOrDefault(q) & QuestStatus.RewardPending) != 0).ToList();
-    }
+    private static D2Dotnet.Automation.Activities.ActivityContext Context => new(BotDiagnostics.Reporter);
 
-    public void Run(Bot bot)
-    {
-        var pending = Pending(bot);
-        Bot.Log($"{act}'s rewards waiting: {string.Join(", ", pending)}.");
-        var town = bot.Data.Levels.Where(l => l.Act == act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
-            or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
-        bot.TravelTo(town);
-        foreach (var quest in pending)
-        {
-            // The rewards given on the anvil (an item handed over): Charsi's imbue, Larzuk's sockets, Anya's name on an
-            // item; talking to Larzuk and Anya left them waiting.
-            var collected = quest switch
-            {
-                // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
-                // came back as it was, the reward still waiting, at every restart.)
-                QuestId.Act1ToolsOfTheTrade => Anvil(bot, quest, "Charsi's imbue", Imbuable),
-                // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
-                // gets one or two.)
-                // (Weapons and armour only: an amulet was handed over, and refused.)
-                QuestId.Act5SiegeOnHarrogath => Anvil(bot, quest, "Larzuk's sockets",
-                    i => !i.IsSocketed && bot.Items.SlotOf(i) is Slot.Head or Slot.Torso or Slot.Weapon or Slot.Shield),
-                QuestId.Act5BetrayalOfHarrogath => Anvil(bot, quest, "Anya's personalizing",
-                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique),
-                _ => Talk(bot, quest),
-            };
-            if (!collected)
-            {
-                _failed.Add(quest);
-                bot.Failure($"The {quest} reward could not be collected ({bot.Reader.ReadQuests().GetValueOrDefault(quest)}).");
-                continue;
-            }
+    public bool IsDone(Bot bot) => RunOf(bot).IsDone(Context);
 
-            Bot.Log($"The {quest} reward is collected.");
-            bot.ProofQuestLog($"{quest} reward");
-        }
-    }
-
-    private static bool Imbuable(Item i) =>
-        i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed && i.GetStat(StatId.NumSockets) is null or 0;
-
-    // Charsi's imbue with no item for it (none carried or worn that she can wear): not travelled to Act 1 for (two
-    // minutes at every restart, the reward given up there each time).
-    private static bool NothingToImbue(Bot bot)
-    {
-        var player = bot.Player();
-        return !bot.Reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
-                                                          && bot.Items.SlotOf(i) != Slot.None && bot.Items.CanWear(player, i) && !i.IsQuestItem);
-    }
+    public void Run(Bot bot) => RunOf(bot).Run(Context);
 
     private static bool Waiting(Bot bot, QuestId quest) => (bot.Reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardPending) != 0;
-
-    private static bool Talk(Bot bot, QuestId quest)
-    {
-        bot.TalkTo(Givers[quest], speech: 5);
-        Clock.Sleep(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk");
-        return !Waiting(bot, quest);
-    }
 
     // An item she can wear that the giver takes onto the anvil, accepted: Charsi's imbue (a normal or superior one comes
     // back rare), Larzuk's sockets (one without sockets gets them), Anya's personalizing (a rare, set or unique one gets
     // her name). Her worn armour or weapon of the kind is taken off for it when she carries none.
-    private static bool Anvil(Bot bot, QuestId quest, string what, Func<Item, bool> fits)
+    // (Stage 54: the library's RewardsActivity asks it through the ILegacyActQuests seam, with the giver it read from the
+    // same TownNpcs.RewardGivers.)
+    internal static bool Anvil(Bot bot, QuestId quest, MonsterId giver, string what, Func<Item, bool> fits)
     {
         var player = bot.Player();
-        var giver = Givers[quest];
         bool Imbuable(Item i) => fits(i) && bot.Items.SlotOf(i) != Slot.None && bot.Items.CanWear(player, i) && !i.IsQuestItem;
         var inventory = bot.Reader.ReadInventory();
         var item = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && Imbuable(i)).MaxBy(i => bot.Items.Score(i, player.Class) ?? 0);

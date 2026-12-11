@@ -1,12 +1,25 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 // Stage 53 of docs/architecture.md: the library's quest shapes (Quests.QuestActivity, QuestSteps) and the quest weapon worn
 // for a moment (Items.EquipmentService and its WieldScope) take their steps through these seams, each member the call the
 // old quests made (fighting on the way, as they all walked), until those steps move (stages 54 to 69).
-internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment
+// Stage 54: the moved quests of the acts (Quests.Act1, the ClearAreaQuest and TravelEast shapes, the rewards, waypoints
+// and respec activities) take what they borrow beyond these through ILegacyActQuests, and their steps from QuestServices.
+internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacyActQuests
 {
+    private QuestServices? _questServices;
+
+    /// <summary>What the library's quests take their steps with: this bot, the clock, the quest weapons worn for a moment.</summary>
+    public QuestServices QuestServices => _questServices ??= new QuestServices(this, Clock,
+        new EquipmentService(this, new WieldFileStore(BotStores.Folder), new BotLogger<EquipmentService>()), new BotLogger<QuestActivity>());
+
     AreaId ILegacyQuestSteps.Town => Town;
 
     MainPlayer ILegacyQuestSteps.Player() => Player();
@@ -61,4 +74,51 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment
     UnitId? ILegacyEquipment.WearInHand(ItemId item) => Act3.WearInHand(this, item);
 
     void ILegacyEquipment.WearOldWeapon(ItemId instead, UnitId? old) => Act3.WearOldWeapon(this, instead, old);
+
+    GameDatabase ILegacyActQuests.Data => Data;
+
+    Difficulty ILegacyActQuests.Difficulty => Act.Difficulty;
+
+    CharacterProfile ILegacyActQuests.Profile => Profile;
+
+    OpenMenus ILegacyActQuests.ReadMenus() => reader.ReadMenus();
+
+    IReadOnlyList<(int ClassId, Point Position)> ILegacyActQuests.NpcPresets() =>
+        Act[Player().Area] is { } here
+            ? here.Presets.Where(p => p.Kind == D2Dotnet.Maps.PresetKind.Npc).Select(p => (p.ClassId, here.ToWorld(p.Position))).ToList()
+            : [];
+
+    void ILegacyActQuests.WalkWithoutFighting(Point target, int arriveWithin, Func<bool>? until) =>
+        WalkTo(GridHere(), target, arriveWithin, fight: false, until);
+
+    bool ILegacyActQuests.UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until) => UseObject(objectClass, until, only);
+
+    void ILegacyActQuests.NewGame() => Session.NewGame();
+
+    bool ILegacyActQuests.HasBeenInAct(ActId act) => HasBeenInAct(act);
+
+    bool ILegacyActQuests.WaitThroughCinematic(AreaId area, int seconds) => WaitThroughCinematic(area, seconds);
+
+    void ILegacyActQuests.SkipArrival() => Cinematics.SkipArrival();
+
+    bool ILegacyActQuests.ChooseOption(MonsterId npc, Func<bool> done, double settle, int option) => Shop.ChooseOption(this, npc, done, settle, option);
+
+    bool ILegacyActQuests.ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option) =>
+        Shop.ChooseOptionByKeys(this, npc, done, settle, option);
+
+    void ILegacyActQuests.PressKey(int virtualKey) => Input.PressKey(virtualKey);
+
+    void ILegacyActQuests.CloseDialog() => CloseDialog();
+
+    void ILegacyActQuests.Failure(string message) => Failure(message);
+
+    void ILegacyActQuests.ProofQuestLog(string moment) => ProofQuestLog(moment);
+
+    IReadOnlyList<AreaId> ILegacyActQuests.WaypointsOf(ActId act) => WaypointsOf(act);
+
+    bool ILegacyActQuests.HasWaypoint(MainPlayer player, AreaId area) => HasWaypoint(player, area);
+
+    bool ILegacyActQuests.ActivateWaypoint(bool force) => ActivateWaypoint(force);
+
+    bool ILegacyActQuests.Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits) => RewardsQuest.Anvil(this, quest, giver, what, fits);
 }

@@ -3474,3 +3474,75 @@ virtual D2Dotnet.Automation.Quests.QuestActivity.Readiness(D2Dotnet.Automation.A
 virtual D2Dotnet.Automation.Quests.QuestActivity.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
 virtual D2Dotnet.Automation.Quests.QuestActivity.Title.get -> string!
 virtual D2Dotnet.Automation.Quests.QuestActivity.WaitsForGuideLevel.get -> bool
+D2Dotnet.Automation.Activities.CollectWaypointsActivity
+D2Dotnet.Automation.Activities.CollectWaypointsActivity.CollectWaypointsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.AreaId>? failed = null) -> void
+D2Dotnet.Automation.Activities.RespecActivity
+D2Dotnet.Automation.Activities.RespecActivity.RespecActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
+D2Dotnet.Automation.Activities.RewardsActivity
+D2Dotnet.Automation.Activities.RewardsActivity.RewardsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.QuestId>? failed = null) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests
+D2Dotnet.Automation.Migration.ILegacyActQuests.ActivateWaypoint(bool force) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.Anvil(D2Dotnet.QuestId quest, D2Dotnet.MonsterId giver, string! what, System.Func<D2Dotnet.Game.Item!, bool>! fits) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.ChooseOption(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.ChooseOptionByKeys(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.CloseDialog() -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.Data.get -> D2Dotnet.Data.GameDatabase!
+D2Dotnet.Automation.Migration.ILegacyActQuests.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Migration.ILegacyActQuests.Failure(string! message) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.HasBeenInAct(D2Dotnet.ActId act) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.HasWaypoint(D2Dotnet.Game.MainPlayer! player, D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.NewGame() -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.NpcPresets() -> System.Collections.Generic.IReadOnlyList<(int ClassId, D2Dotnet.Point Position)>!
+D2Dotnet.Automation.Migration.ILegacyActQuests.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Migration.ILegacyActQuests.ProofQuestLog(string! moment) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.ReadMenus() -> D2Dotnet.Game.OpenMenus
+D2Dotnet.Automation.Migration.ILegacyActQuests.SkipArrival() -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.UseObjectUnit(D2Dotnet.ObjectId objectClass, D2Dotnet.Game.UnitId only, System.Func<bool>? until = null) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.WaitThroughCinematic(D2Dotnet.AreaId area, int seconds) -> bool
+D2Dotnet.Automation.Migration.ILegacyActQuests.WalkWithoutFighting(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null) -> void
+D2Dotnet.Automation.Migration.ILegacyActQuests.WaypointsOf(D2Dotnet.ActId act) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Quests.Act1.Act1Quests
+D2Dotnet.Automation.Quests.Act1.DenOfEvil
+D2Dotnet.Automation.Quests.Act1.DenOfEvil.DenOfEvil(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act1.ForgottenTower
+D2Dotnet.Automation.Quests.Act1.ForgottenTower.ForgottenTower(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act1.SearchForCain
+D2Dotnet.Automation.Quests.Act1.SearchForCain.EnterTristram() -> void
+D2Dotnet.Automation.Quests.Act1.SearchForCain.SearchForCain(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
+D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds
+D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds.SistersBurialGrounds(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter
+D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter.SistersToTheSlaughter(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade
+D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade.ToolsOfTheTrade(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.ClearAreaQuest
+D2Dotnet.Automation.Quests.ClearAreaQuest.ClearAreaQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, int minimumLevel, D2Dotnet.MonsterId giver, D2Dotnet.MonsterId? boss = null, string? superUnique = null) -> void
+D2Dotnet.Automation.Quests.TravelEast
+D2Dotnet.Automation.Quests.TravelEast.TravelEast(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.QuestId after, D2Dotnet.MonsterId guide, D2Dotnet.AreaId nextTown) -> void
+override D2Dotnet.Automation.Activities.CollectWaypointsActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Activities.CollectWaypointsActivity.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Activities.CollectWaypointsActivity.Title.get -> string!
+override D2Dotnet.Automation.Activities.RespecActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Activities.RespecActivity.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Activities.RespecActivity.Title.get -> string!
+override D2Dotnet.Automation.Activities.RewardsActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Activities.RewardsActivity.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Activities.RewardsActivity.Title.get -> string!
+override D2Dotnet.Automation.Quests.Act1.SearchForCain.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act1.SearchForCain.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+override D2Dotnet.Automation.Quests.Act1.SearchForCain.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act1.SearchForCain.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.Act1.ToolsOfTheTrade.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.ClearAreaQuest.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+override D2Dotnet.Automation.Quests.ClearAreaQuest.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.ClearAreaQuest.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.ClearAreaQuest.RunQuest(D2Dotnet.Automation.Quests.QuestContext! q) -> void
+override D2Dotnet.Automation.Quests.TravelEast.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+override D2Dotnet.Automation.Quests.TravelEast.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.TravelEast.Title.get -> string!
+override D2Dotnet.Automation.Quests.TravelEast.WaitsForGuideLevel.get -> bool
+static D2Dotnet.Automation.Activities.RespecActivity.Wanted(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.QuestId, bool>! completed) -> bool
+static D2Dotnet.Automation.Activities.RewardsActivity.Imbuable(D2Dotnet.Game.Item! i) -> bool
+static D2Dotnet.Automation.Quests.Act1.Act1Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!

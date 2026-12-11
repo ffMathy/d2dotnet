@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Quests;
 // log says the goal is met as ClearAreaQuest asked it) and does the quest items itself before the quest's own steps.
 // Departures from section 4.3's sketch, and why: synchronous (RunQuest, not RunQuestAsync), as IActivity is (stage 51);
 // the context carries the steps' services through QuestServices (the ILegacyQuestSteps seam, the clock, the equipment)
-// until the GameAgent of stage 59 is its Agent. Only tests use it at this stage; the quests move onto it from stage 54.
+// until the GameAgent of stage 59 is its Agent. Act 1's quests are on it since stage 54 (Quests.Act1).
 
 /// <summary>What a quest's steps are taken with.</summary>
 public sealed class QuestServices
