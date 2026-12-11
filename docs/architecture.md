@@ -4368,6 +4368,65 @@ flowchart TB
     the raw reverse-engineering probes under `d2dotnet re`. Delete the probes that aim by screen position or write
     the hover by hand (D2_HOVERCLICK, 1259-1270).
     *Verify:* `d2dotnet run visit Akara`, live.
+    *Done:* `IGameCommand { Name; Usage; IsRun; RunAsync(GameSession, DiagnosticArguments, CancellationToken) }` in
+    D2Dotnet.Tools, run in a `GameSession` (the `GameAgent` of the game she is in, the reader, the clock, the walkable grid
+    of her level, the gear's judgements, the screenshot, the game's services), and `GameCommandRunner` (the longest name the
+    script's words spell; the words split at line breaks when there are any, else at spaces; words that name no group are a
+    `run` command, so D2_RUN="act 2" still works). On the library's L3/L4 types, moved with their comments (D2Dotnet.Tools'
+    `GameCommands`): `run goto <Area:x,y> [--via <Area>]` (D2_GOTO, D2_VIA), `run visit <Area[:via]> [--dump <file>]`
+    (D2_VISIT, D2_DUMP), `run home` (D2_HOME), `run chores` (D2_CHORES), and stage 59's AgentScript as `run act|quest|travel|
+    talk|kill|town|runeword|game` (AgentScript.cs deleted; `IsRun`: they run as the bot's run, after the start, her corpse
+    first, logged "D2_RUN ...: done"). The GameAgent gained what they called the bot for: `Travel.WalkUpToAsync(Point,
+    arriveWithin = 3)` (the bot's walk with the fight on the way; not an overload of `WalkToAsync`, RS0026) and
+    `Town.RetreatAsync(reason)` (the bot's own retreat, through a new member of the `ILegacyAgent` seam, which `Bot`'s
+    public `RetreatAsync` implements). The read-only raw probes are `d2dotnet re ...` of the tool, `LiveProbeCommand`s over
+    `LiveGame`, run beside a playing bot: `re ui-flags` (D2_UI_FLAGS and `--ui-flags`), `re walls` (`--walls`, its
+    screenshot `LiveGame.Screenshot`, the window captured read only), `re warps`, `re mercs`, `re cursor`, `re quests`, `re
+    collision` (D2_COLL), `re levels`, `re level-rooms` (D2_LEVELSCAN), `re room2`, `re room`; `BotOptions` lost `Walls`
+    and `UiFlags`. Deleted, as they aimed by screen position or wrote the hover by hand (CLAUDE.md: a unit is clicked through
+    `ClickTargets.Interact`): D2_HOVERCLICK, D2_CLICKWARP, D2_OPENDOOR, D2_CLICKBOX, D2_SWEEP and D2_HOOK (the hook's call
+    counts went with it: its body peeked at screen points). The SampleBot reads no D2_* variable by name any more (D2_RUN and
+    D2_HANG come through `BotOptions.FromEnvironment`). Departures, and why: (1) until stage 69 only the SampleBot can make a
+    `GameAgent` (it is built round `Bot` and the migration seams), so the tool cannot play the game in its own process:
+    every command that plays it is, in the tool, a `SampleBotCommand` that starts the SampleBot (`--bot <SampleBot.exe>`,
+    else beside the tool, else the newest `src/SampleBot/bin/*/net10.0-windows` above it) with the command as its D2_RUN (the
+    words one a line, the options `--name=value`, the game's folder its first word) and waits for it, its output on the
+    console and its exit code the command's; the SampleBot references D2Dotnet.Tools and runs the command in a GameSession
+    round its bot, where the D2_* probes ran (the old probes at once, the scripts as the run). The tool sends nothing itself,
+    so its `SampleBotCommand`s say `SendsInput` false and take no lock: the SampleBot takes its own single-instance lock and
+    refuses beside another bot in its own words (the tool holding the lock would have made the child refuse). (2) The probes
+    that send input but use the bot beyond the agent (its keys, panels, clicks, aim, screenshots) stay the SampleBot's own
+    `HostedCommands` (moved verbatim out of GoalHost.Run.cs into `IGameCommand`s, their variables options): `run orifice`
+    (D2_ORIFICE) and `re move [--tele]`, `re moves`, `re telerange [--pixels] [--directions]`, `re tp`, `re trapdoor`, `re
+    enter <Area> [--step]`, `re hovercast` (the hover override's proof: kept, it holds the hover through the library's
+    `HoveredUnitOverride`), `re recover`, `re press <hex,...>`, `re hire <n>`, `re emptycube`, `re potstat|potscan|potlists
+    [--column] [--twice]`, `re states`, `re players`, `re inv [--tables]`, `re stashtabs`, `re bind`; D2Dotnet.Tools names
+    them (`SampleBotCommands.Hosted`) so the tool lists and starts them, and a test holds the two lists together; stage 69
+    deletes them with `Bot` ("the probes in Program.cs"). (3) `run chores` goes through the agent's town visit, which sees
+    the healer first as `--town` does; D2_CHORES went to town and visited it without the healer. (4) `run visit` also takes
+    someone (`run visit Akara`: to the NPC's town, then up to them where seen, else where the level places them; exit 1 when
+    not in sight), which the plan's check asks for and D2_VISIT (an area) did not do. (5) An unknown D2_RUN now says so and
+    exits 2 before the start's three seconds, listing every command. Tests: `GameCommandsTests` (the words and the `run`
+    default; the runner's pick and its message; scripts are `IsRun`, probes not; `run travel`, `goto --via`, `home`,
+    `chores`, `visit Akara` and a script's wrong words over the agent tests' rig; a missing argument shows the usage; the
+    script the SampleBot is given and its round trip; a game command starts the SampleBot found, with the game's folder,
+    beside a held lock and without taking it; no SampleBot found; the locator; the SampleBot's commands are exactly those the
+    tool names; every command that plays the game is started by the tool, none of the tool's sends input; each moved
+    variable is a command and no SampleBot source reads it; the six deleted probes are nowhere); `GameAgentTests` (the walk
+    to a point, the retreat); `DiagnosticToolsTests`' count kept to stage 66's groups; `GenericHostTests` without
+    `--walls`/`--ui-flags`; `NoSwallowedInterruptsTests` names HostedCommands.cs for `run orifice`'s NeedTown. The solution
+    compiles; the new, architecture, host and NoRealInput tests pass. Built and unit-tested only, as this run asked.
+    Deferred live check: with the bot stopped (or under `supervise.sh`'s hold), `d2dotnet run visit Akara` from another
+    town or the field: the SampleBot starts (no second one beside a running bot: "Another SampleBot is running"), travels to
+    the Rogue Encampment, walks up to Akara, prints "At ... from Akara." and exits 0, with screenshots under `--trail` (set
+    by hand: the tool passes none) or the trail folder showing her beside Akara; `d2dotnet run goto ColdPlains:x,y --via
+    ColdPlains`, `run home` (by portal, healed), `run chores` (healer, then the chores, the mercenary line), `run visit
+    BlackMarsh` (the collision dump written, back to town), `run act 1` and `D2_RUN="act 1"` on the SampleBot directly (the
+    same run, "D2_RUN ...: done" logged), `run orifice` in Act 2 with the staff; a few hosted `re` probes (`re move x,y`,
+    `re tp`, `re potstat`, `re bind`) print as their variables did; the read-only `re` probes (`re walls` with its
+    screenshot, `re ui-flags`, `re warps`, `re quests`, `re collision`, `re levels`, `re room`) run beside the playing bot
+    without disturbing it (no hook line, her aim and play untouched in its log and screenshots) and exit 0; `d2dotnet help`
+    lists the `run` and `re` commands; Ctrl+C in the tool stops the SampleBot it started and the tool exits with its code.
 
 68. **Overlay.** `D2Dotnet.Overlay` with `LayeredOverlayWindow`, `OverlayRenderer` and the contributors
     (WorldMarkers, MovementTrace, ActQuests, EventFeed, CharacterPanel) on events and `IGameState`.
