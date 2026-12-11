@@ -3848,6 +3848,50 @@ flowchart TB
 56. **Act 3.** Golden Bird, Blackened Temple, Khalim's Will (FetchFrom merges KhalimPartQuest and Act3.FetchFrom),
     Lam Esen, Gidbinn, Mephisto with `MephistoMoatTactic` and `CouncilTactic` beside it, Hell Gate.
     *Verify:* a live Act 3, the moat trick in the screenshots.
+    *Done:* `Quests.Act3`, moved verbatim onto `QuestActivity` (the bot's calls the seams', `Bot.Log` the quest's logger,
+    `Stuck` a `NavigationStuckException`, `BotStopped` an `AutomationStoppedException`, the waits the services' clock with
+    their old names): `KhalimPartQuest` is the `FetchQuest` shape as `KhalimsPart` (`FetchKhalimsEye`, `FetchKhalimsBrain`,
+    `FetchKhalimsHeart`; `FetchQuest` now takes `FetchOptions`, the three Khalim chests the classes the level may place);
+    `KhalimsFlail`, `TransmuteKhalimsWill`, `CompellingOrb` (the will worn by `QuestSteps.Wield` and put back by
+    `PutBackWeapon`, the `EquipmentService` of stage 53 that calls the SampleBot's `Act3.WearInHand`/`WearOldWeapon`, the
+    old weapon kept on disk too; a throw leaves the will worn for the town's `WearOldWeapon` chore, as before);
+    `BlackenedTemple`; `Act3.FightCouncil` as `CouncilTactic.FightUntil`; `MephistoQuest` as `TheGuardian` with the moat
+    trick as `MephistoMoatTactic` (`CanUse`: a blink that crosses the water and that she has, stage 41 and 50's rule;
+    `FightAtTheMoat` returns `MoatOutcome.NotLured` or `Fought`, the quest then falling back to the plain fight, the
+    `ClearAreaQuest` shape with the old arguments); `HellGate`; `LamEsensTome`, `BladeOfTheOldReligion` and `GoldenBird`
+    (`Act3.FetchFrom` is `QuestSteps.FetchFrom` within 6 with `FightWhatItCalls`); `Act3.WillMade`/`OrbSmashed` as
+    `KhalimsWillProgress`; `Act3Quests.All` (given the movement and mobilities for the moat). Seam `ILegacyActQuests`
+    gains `TopUpMana` and `RightClickInInventory` (the Potion of Life), implemented by `Bot`. The SampleBot's Act 3 quests
+    stay as forwarders (types, ids, titles and reward givers unchanged, so `QuestRunner_next` and the selector's order
+    are); `Act3` keeps `GoalMet`, `WillMade`/`OrbSmashed` (forwarders) and the weapon swaps of `ILegacyEquipment`;
+    `FightCouncil`, `FetchFrom` and `WearWill` went with their callers. Departures, and why: neither tactic is registered
+    in the `BossFighter`'s chain: the quests hold them and ask them, as the old code called them, because the chain is
+    asked by `KillBoss` after the walk up to the boss (fought on the way, Mephisto is not lured; nothing fights the
+    council through that walk) and the Guardian's plain fallback would ask the moat again; each still implements
+    `IBossTactic` (priority 20; the council's `CanUse` in Travincal and its `Fight` until the boss the context tells is
+    down; the moat's `Fight` true when lured and dead). The Khalim parts' lines are `FetchFrom`'s ("Act3KhalimsWill: the
+    KhalimsEye from the KhalimChest2 in SpiderCavern." on arrival, "Act3KhalimsWill: got the KhalimsEye."), a level with
+    no chest failing with "SpiderCavern has no KhalimChest1."; the altars' fetches add an "at the <container>" screenshot,
+    write "At the <shown> (the map places a <placed>)." only when the two differ, and "<quest>: got the <item>." for
+    "Got <item>."; the library classes' panel titles name what they fetch or do ("Khalim's Eye", "Khalim's Flail",
+    "Khalim's Will", "The Compelling Orb"; the forwarders keep the list's). Khalim's Will's transmute stays verbatim (its
+    own lines, no failure when no will comes out) rather than `QuestSteps.Transmute` as the Horadric Staff's became at
+    stage 55: the same cube service either way, and no behaviour change was needed. Tests: `Act3QuestsTests` (27, over
+    the act quests' fake, which gains `TopUpMana`, the right click and `StandAt`); `LayeringTests` and
+    `NoSwallowedInterruptsTests` green. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run of Act 3 with a quest-done screenshot for each: the three Khalim parts through
+    FetchFrom ("Act3KhalimsWill: the KhalimsEye from the KhalimChestN in SpiderCavern.", the "at the" and "got the"
+    screenshots, the same for the brain in FlayerDungeonLevel3 and the heart in SewersLevel2Act3); the Gidbinn (Ormus first
+    when not started, the altar or its decoy, the Flayers it calls fought, "got the TheGidbinn", Ormus and Asheara, the
+    quest log); Lam Esen's Tome (the temple named, the tome fetched, Alkor, the quest log); the Golden Bird (the hunt,
+    Meshif, Alkor, "Drank the Potion of Life." with her life up); the flail from the council ("The High Council near: a
+    town portal left standing for the fight.", the portal in a screenshot, "got Khalim's Flail"); the Blackened Temple
+    (Cain when the log has not moved on); Khalim's Will transmuted; the Compelling Orb with the will in hand ("Wearing
+    KhalimsWill", the orb clicked, "The Compelling Orb is smashed.", "Wearing her <weapon> again"); Mephisto by the moat
+    trick (the mana topped up short of him, the round of teleports, "A town portal standing at the moat.", "Mephisto lured
+    to the moat", the "Mephisto at the moat" and "Mephisto killed" screenshots, Cain), and once with a character without
+    Teleport the plain fight; the Hell Gate to the Pandemonium Fortress; the act's rewards and waypoints; the panel naming
+    each quest as before; no new Idle or Slow lines.
 
 57. **Act 4.** Fallen Angel, Hell Forge, Terror's End with `DiabloSealsTactic`. *Verify:* a live Act 4.
 
