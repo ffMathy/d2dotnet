@@ -72,6 +72,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     /// <inheritdoc/>
     public bool IsDone(ActivityContext context) => (_bot.ReadPlayer()?.Level ?? 0) >= TargetLevel;
 
+    /// <summary>True once her level is <paramref name="level"/> or more (the ReachLevel goal's, stage 59).</summary>
+    public bool Reached(int level) => (_bot.ReadPlayer()?.Level ?? 0) >= level;
+
     /// <inheritdoc/>
     public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
 

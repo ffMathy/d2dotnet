@@ -73,8 +73,13 @@ public sealed partial class RunewordCrafter
         return made;
     }
 
-    private bool Make(RunewordPlan plan)
+    /// <summary>
+    /// In town: <paramref name="plan"/>'s runeword made in its carried base: the runes taken from the stash, put in in order.
+    /// True when the base is the runeword after them. (Public from stage 59, for the GameAgent's runeword asked by name.)
+    /// </summary>
+    public bool Make(RunewordPlan plan)
     {
+        ArgumentNullException.ThrowIfNull(plan);
         // The runes into the inventory: those carried first, the rest from the stash.
         var items = _reader.ReadInventory().Items;
         var carried = items.Where(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsRune(i)).ToList();

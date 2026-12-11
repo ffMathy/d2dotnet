@@ -3754,3 +3754,101 @@ static D2Dotnet.Automation.Quests.Act5.Act5Quests.All(D2Dotnet.Automation.Quests
 static D2Dotnet.Automation.Quests.Act5.EveOfDestruction.Baal(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
 static D2Dotnet.Automation.Quests.Act5.RiteOfPassage.TheAncients(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
 static readonly D2Dotnet.Automation.Quests.Act5.RiteOfPassage.Ancients -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Activities.LevellingActivity.Reached(int level) -> bool
+D2Dotnet.Automation.Activities.ObtainRunewordActivity
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.LogName.get -> string!
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.ObtainRunewordActivity(string? name, bool forMercenary, D2Dotnet.Automation.Items.RunewordPlanner! planner, D2Dotnet.Automation.Items.RunewordCrafter! crafter, D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot, D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.Title.get -> string!
+D2Dotnet.Automation.AgentActs
+D2Dotnet.Automation.AgentActs.CompleteAsync(D2Dotnet.ActId act, D2Dotnet.Automation.Quests.QuestScope scope = D2Dotnet.Automation.Quests.QuestScope.AllQuests, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentCombat
+D2Dotnet.Automation.AgentCombat.ClearAreaAsync(int radius, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.AgentCombat.KillAsync(D2Dotnet.MonsterId monster, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentItems
+D2Dotnet.Automation.AgentItems.PickUpNearbyAsync(int range = 15, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.AgentNpcs
+D2Dotnet.Automation.AgentNpcs.TalkToAsync(D2Dotnet.MonsterId npc, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentQuests
+D2Dotnet.Automation.AgentQuests.CompleteAsync(D2Dotnet.QuestId quest, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentRunewords
+D2Dotnet.Automation.AgentRunewords.Activity(string? name, bool forMercenary) -> D2Dotnet.Automation.Activities.ObtainRunewordActivity!
+D2Dotnet.Automation.AgentRunewords.Best() -> D2Dotnet.Automation.Items.RunewordPlan?
+D2Dotnet.Automation.AgentRunewords.ObtainAsync(string! name, bool forMercenary = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentRunewords.ObtainBestAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentSession
+D2Dotnet.Automation.AgentSession.NewGameAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentState
+D2Dotnet.Automation.AgentState.Act.get -> D2Dotnet.ActId
+D2Dotnet.Automation.AgentState.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.AgentState.Items.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.AgentState.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.AgentState.Quest(D2Dotnet.QuestId quest) -> D2Dotnet.Game.QuestStatus
+D2Dotnet.Automation.AgentState.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.AgentTown
+D2Dotnet.Automation.AgentTown.PortalHomeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.AgentTown.VisitAsync(D2Dotnet.Automation.Activities.TownVisitProfile! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.AgentTravel
+D2Dotnet.Automation.AgentTravel.ToAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.AgentTravel.WalkToAsync(D2Dotnet.MonsterId who, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.GameAgent
+D2Dotnet.Automation.GameAgent.Acts.get -> D2Dotnet.Automation.AgentActs!
+D2Dotnet.Automation.GameAgent.Catalog.get -> D2Dotnet.Automation.Quests.QuestCatalog!
+D2Dotnet.Automation.GameAgent.Combat.get -> D2Dotnet.Automation.AgentCombat!
+D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Migration.ILegacyAgent? legacy = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null) -> void
+D2Dotnet.Automation.GameAgent.Items.get -> D2Dotnet.Automation.AgentItems!
+D2Dotnet.Automation.GameAgent.Npcs.get -> D2Dotnet.Automation.AgentNpcs!
+D2Dotnet.Automation.GameAgent.Quests.get -> D2Dotnet.Automation.AgentQuests!
+D2Dotnet.Automation.GameAgent.RunAsync(D2Dotnet.Automation.Activities.IActivity! activity, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.GameAgent.Runewords.get -> D2Dotnet.Automation.AgentRunewords!
+D2Dotnet.Automation.GameAgent.Session.get -> D2Dotnet.Automation.AgentSession!
+D2Dotnet.Automation.GameAgent.State.get -> D2Dotnet.Automation.AgentState!
+D2Dotnet.Automation.GameAgent.Town.get -> D2Dotnet.Automation.AgentTown!
+D2Dotnet.Automation.GameAgent.Travel.get -> D2Dotnet.Automation.AgentTravel!
+D2Dotnet.Automation.Goals.Goals
+D2Dotnet.Automation.Goals.PlacedActivity
+D2Dotnet.Automation.Goals.PlacedActivity.<Clone>$() -> D2Dotnet.Automation.Goals.PlacedActivity!
+D2Dotnet.Automation.Goals.PlacedActivity.Activity.get -> D2Dotnet.Automation.Activities.IActivity!
+D2Dotnet.Automation.Goals.PlacedActivity.Activity.init -> void
+D2Dotnet.Automation.Goals.PlacedActivity.After.get -> System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>?
+D2Dotnet.Automation.Goals.PlacedActivity.After.init -> void
+D2Dotnet.Automation.Goals.PlacedActivity.Deconstruct(out D2Dotnet.Automation.Activities.IActivity! Activity, out System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>? After) -> void
+D2Dotnet.Automation.Goals.PlacedActivity.Equals(D2Dotnet.Automation.Goals.PlacedActivity? other) -> bool
+D2Dotnet.Automation.Goals.PlacedActivity.PlacedActivity(D2Dotnet.Automation.Activities.IActivity! Activity, System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>? After = null) -> void
+D2Dotnet.Automation.Items.RunewordCrafter.Make(D2Dotnet.Automation.Items.RunewordPlan! plan) -> bool
+D2Dotnet.Automation.Migration.ILegacyAgent
+D2Dotnet.Automation.Migration.ILegacyAgent.TownPortalHome(string! why) -> bool
+D2Dotnet.Automation.Migration.ILegacyAgent.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile! profile) -> void
+D2Dotnet.Automation.Quests.QuestCatalog
+D2Dotnet.Automation.Quests.QuestCatalog.All.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Quests.QuestCatalog.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Quests.QuestCatalog.Find(D2Dotnet.QuestId quest) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Quests.QuestCatalog.ForAct(D2Dotnet.ActId act, D2Dotnet.Automation.Quests.QuestScope scope) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Quests.QuestCatalog.ForDifficulty(D2Dotnet.Difficulty difficulty, D2Dotnet.Automation.Quests.QuestScope scope) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Quests.QuestCatalog.NextDifficulty(D2Dotnet.Automation.Quests.QuestScope scope) -> D2Dotnet.Automation.Quests.Act5.NextDifficulty!
+D2Dotnet.Automation.Quests.QuestCatalog.QuestCatalog(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! activities, D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.QuestScope
+D2Dotnet.Automation.Quests.QuestScope.AllQuests = 0 -> D2Dotnet.Automation.Quests.QuestScope
+D2Dotnet.Automation.Quests.QuestScope.RequiredQuests = 1 -> D2Dotnet.Automation.Quests.QuestScope
+override D2Dotnet.Automation.Goals.PlacedActivity.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Goals.PlacedActivity.GetHashCode() -> int
+override D2Dotnet.Automation.Goals.PlacedActivity.ToString() -> string!
+static D2Dotnet.Automation.Goals.Goals.CompleteAct(D2Dotnet.ActId act, D2Dotnet.Automation.Quests.QuestScope scope, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? extras = null) -> D2Dotnet.Automation.Goals.IGoal!
+static D2Dotnet.Automation.Goals.Goals.CompleteDifficulty(D2Dotnet.Automation.Quests.QuestScope scope, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? extras = null) -> D2Dotnet.Automation.Goals.IGoal!
+static D2Dotnet.Automation.Goals.Goals.CompleteGame(D2Dotnet.Difficulty upTo, D2Dotnet.Automation.Quests.QuestScope scope, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? extras = null) -> D2Dotnet.Automation.Goals.IGoal!
+static D2Dotnet.Automation.Goals.Goals.ObtainRuneword(D2Dotnet.Automation.Activities.IActivity! obtain, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Activities.IActivity!>? helpers = null) -> D2Dotnet.Automation.Goals.IGoal!
+static D2Dotnet.Automation.Goals.Goals.Only(D2Dotnet.Automation.Activities.IActivity! activity) -> D2Dotnet.Automation.Goals.IGoal!
+static D2Dotnet.Automation.Goals.Goals.ReachLevel(int level, D2Dotnet.Automation.Activities.LevellingActivity! levelling) -> D2Dotnet.Automation.Goals.IGoal!
+static D2Dotnet.Automation.Goals.PlacedActivity.AfterActivity(D2Dotnet.Automation.Activities.IActivity! activity, System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>! after) -> D2Dotnet.Automation.Goals.PlacedActivity!
+static D2Dotnet.Automation.Goals.PlacedActivity.First(D2Dotnet.Automation.Activities.IActivity! activity) -> D2Dotnet.Automation.Goals.PlacedActivity!
+static D2Dotnet.Automation.Goals.PlacedActivity.Place(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! activities, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? placed) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+static D2Dotnet.Automation.Goals.PlacedActivity.operator !=(D2Dotnet.Automation.Goals.PlacedActivity? left, D2Dotnet.Automation.Goals.PlacedActivity? right) -> bool
+static D2Dotnet.Automation.Goals.PlacedActivity.operator ==(D2Dotnet.Automation.Goals.PlacedActivity? left, D2Dotnet.Automation.Goals.PlacedActivity? right) -> bool
+static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> D2Dotnet.Automation.Quests.QuestCatalog!
+static D2Dotnet.Automation.Quests.QuestCatalog.InScope(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Quests.QuestScope scope) -> bool
+static D2Dotnet.Automation.Quests.QuestCatalog.IsRequired(D2Dotnet.QuestId quest) -> bool
+D2Dotnet.Automation.GameAgent.RunGoalAsync(D2Dotnet.Automation.Goals.IGoal! goal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

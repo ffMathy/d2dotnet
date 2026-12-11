@@ -1917,6 +1917,14 @@ try
     {
         CharacterBuild.SpendPoints(bot, bot.NewUi());
     }
+    else if (Environment.GetEnvironmentVariable("D2_RUN") is { Length: > 0 } runSpec)
+    {
+        // A script over the library's GameAgent (stage 59): D2_RUN="act 2" completes Act 2 through the goal runner, her
+        // corpse first as below.
+        bot.Death.RecoverAtStart();
+        bot.Corpses.RememberGear();
+        return AgentScript.Run(quests.Agent, runSpec);
+    }
     else
     {
         // Her corpse first, wherever an earlier run left it.

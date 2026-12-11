@@ -206,6 +206,16 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
             levels, BotDiagnostics.Reporter, this, new BotLogger<GoalRunner>());
     }
 
+    private D2Dotnet.Automation.GameAgent? _agent;
+
+    /// <summary>
+    /// The library's easy methods (stage 59) round this bot: the library's catalogue of quests (Act 1 to 5, made once for
+    /// the agent), run by this runner, so a script's activity gets the town chores before it and the same interrupt handlers.
+    /// </summary>
+    public D2Dotnet.Automation.GameAgent Agent => _agent ??= new D2Dotnet.Automation.GameAgent(bot.QuestServices, bot,
+        D2Dotnet.Automation.Quests.QuestCatalog.Build(bot.QuestServices, bot, BotStores.QuestProgress, bot.Items, bot.Movement, bot.Mobilities),
+        _runner, _context, bot, bot.Runewords, bot.RunewordCrafter);
+
     /// <summary>The quests as the goal runner's activities, in their order.</summary>
     public static List<LegacyQuestActivity> Activities(Bot bot) => Quests.Select(q => LegacyQuestActivity.Of(q, bot)).ToList();
 
@@ -339,7 +349,9 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     // ---- The goal runner's seam (stage 51): QuestRunner.Run's loop body round each try, moved here verbatim ----
 
-    private static IQuest QuestOf(IActivity activity) => ((LegacyQuestActivity)activity).Quest;
+    // (Stage 59: by the activity, not the old quest it adapts, so the GameAgent's library activities run through the same
+    // runner: the same title, the same gold farming, the same id in the pictures' names for every adapted quest.)
+    private static string IdOf(IActivity activity) => activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
 
     int? ILegacyGoalRunner.ReadLevel() => bot.Reader.ReadMainPlayer()?.Level;
 
@@ -347,10 +359,9 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     void ILegacyGoalRunner.Trying(IActivity activity)
     {
-        var quest = QuestOf(activity);
-        Overlay.Quest = quest.Title;
+        Overlay.Quest = activity.Title;
         // Gold farming: no potions bought or drunk, its town chores included.
-        bot.NoPotions = quest is GoldFarmQuest;
+        bot.NoPotions = activity is D2Dotnet.Automation.Farming.IFundsActivity;
         if (bot.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
         {
             _blockedLogged = blocked;
@@ -443,13 +454,12 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     void ILegacyGoalRunner.Starting(IActivity activity)
     {
-        var quest = QuestOf(activity);
-        bot.Proof($"{quest.Id} start");
-        Overlay.Quest = quest.Title;
+        bot.Proof($"{IdOf(activity)} start");
+        Overlay.Quest = activity.Title;
         _levelling.ActivityStarting();
     }
 
-    void ILegacyGoalRunner.Completed(IActivity activity) => bot.ProofQuestLog($"{QuestOf(activity).Id} done");
+    void ILegacyGoalRunner.Completed(IActivity activity) => bot.ProofQuestLog($"{IdOf(activity)} done");
 
     void ILegacyGoalRunner.ExitAndRetry(string reason) => bot.ExitAndRetry(reason);
 
