@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 
 /// <summary>
@@ -11,10 +12,8 @@ using D2Dotnet.Game;
 /// </summary>
 internal sealed class ClickTargets(Bot bot)
 {
-    private static readonly string FilePath =
-        Path.Combine(BotFiles.Folder, "click-points.txt");
-
-    private static readonly Dictionary<string, (int X, int Y)> Learned = Load();
+    // The points learned, kept in click-points.txt (BotStores.Clicks, read on first use).
+    private static ILearnedClickStore Learned => BotStores.Clicks;
 
     /// <summary>
     /// Clicks the unit once the game says it is under the cursor at its kind's point; learns the point first (one
@@ -51,7 +50,7 @@ internal sealed class ClickTargets(Bot bot)
             return true;
         }
 
-        var point = Learned.TryGetValue(key, out var learned) ? learned : dataPoint ?? fallback;
+        var point = Learned.TryGetClickPoint(key, out var learned) ? learned : dataPoint ?? fallback;
         var screen = bot.Window.ToScreen(bot.Player().Position, position, point);
         if (Under(screen))
         {
@@ -74,10 +73,9 @@ internal sealed class ClickTargets(Bot bot)
                     seen.Add($"{h.Type} {h.Id}");
                 continue;
             }
-            if (!Learned.TryGetValue(key, out var old) || old != candidate)
+            if (!Learned.TryGetClickPoint(key, out var old) || old != candidate)
             {
-                Learned[key] = candidate;
-                Save();
+                Learned.SetClickPoint(key, candidate);
                 Bot.Log($"Learned where to click a {key}: {candidate} original pixels from its spot.");
             }
 
@@ -147,36 +145,5 @@ internal sealed class ClickTargets(Bot bot)
         }
 
         return points.OrderBy(p => Math.Abs(p.X - start.X) + Math.Abs(p.Y - start.Y));
-    }
-
-    private static Dictionary<string, (int X, int Y)> Load()
-    {
-        var points = new Dictionary<string, (int X, int Y)>();
-        try
-        {
-            foreach (var line in File.Exists(FilePath) ? File.ReadAllLines(FilePath) : [])
-            {
-                var parts = line.Split('=', ',');
-                if (parts.Length == 3 && int.TryParse(parts[1], out var x) && int.TryParse(parts[2], out var y))
-                    points[parts[0]] = (x, y);
-            }
-        }
-        catch (IOException)
-        {
-        }
-
-        return points;
-    }
-
-    private static void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllLines(FilePath, Learned.Select(p => $"{p.Key}={p.Value.X},{p.Value.Y}"));
-        }
-        catch (IOException)
-        {
-        }
     }
 }

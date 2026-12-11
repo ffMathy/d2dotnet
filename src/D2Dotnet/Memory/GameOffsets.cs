@@ -108,6 +108,28 @@ public readonly record struct GameOffsets(
     }
 
     /// <summary>
+    /// The offsets of the running build kept in <paramref name="store"/>, or a fresh scan of <paramref name="process"/>
+    /// (kept for next time) when there are none. A build that cannot be told (its timestamp reads 0) is scanned each
+    /// time and not kept.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The scan misses a required pattern (see <see cref="Find"/>).</exception>
+    public static GameOffsets LoadOrScan(GameProcess process, IGameOffsetsStore store)
+    {
+        // (The SampleBot's OffsetCache.LoadOrScan, moved at stage 13 of docs/architecture.md: the store keeps the file.)
+        ArgumentNullException.ThrowIfNull(process);
+        ArgumentNullException.ThrowIfNull(store);
+        var build = process.ReadBuildTimestamp();
+        if (build != 0 && store.Load(build) is { } kept)
+            return kept;
+
+        var offsets = Find(process.ReadModule());
+        if (build != 0)
+            store.Save(build, offsets);
+
+        return offsets;
+    }
+
+    /// <summary>
     /// Scans a module image for the patterns and decodes the offsets. <c>rip</c>-relative displacements are signed;
     /// the unit table and hover operands are module-relative addresses. The game data, expansion and roster patterns
     /// are optional: when one is not found its offset is null (see <see cref="Missing"/>).

@@ -9,12 +9,11 @@ using D2Dotnet.Game;
 /// </summary>
 internal static class CorpseGuard
 {
-    private static readonly string Folder = BotFiles.Folder;
-    private static readonly string PendingFile = Path.Combine(Folder, "corpse-pending.txt");
-    private static readonly string GearFile = Path.Combine(Folder, "gear.txt");
+    // The marker and the gear, in corpse-pending.txt and gear.txt (BotStores.Corpse).
+    private static D2Dotnet.Automation.Persistence.ICorpseStore Store => BotStores.Corpse;
 
     /// <summary>True while a corpse of hers is waiting to be picked up (in this run or one before).</summary>
-    public static bool Pending => File.Exists(PendingFile);
+    public static bool Pending => Store.Pending;
 
     /// <summary>What she wears, remembered (on disk) to check a picked-up corpse against.</summary>
     public static void RememberGear(Bot bot)
@@ -25,7 +24,7 @@ internal static class CorpseGuard
         // (Naked is no gear to remember: she may stand there just before picking up her corpse.)
         if (gear.Count == 0)
             return;
-        Write(GearFile, string.Join('\n', gear));
+        Store.RememberGear(string.Join('\n', gear));
     }
 
     /// <summary>She died: the marker written (where, when, and the gear remembered) before anything else happens.</summary>
@@ -33,8 +32,8 @@ internal static class CorpseGuard
     {
         if (Pending)
             return;
-        var gear = File.Exists(GearFile) ? File.ReadAllText(GearFile) : "";
-        Write(PendingFile, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} in {area}\n{gear}");
+        var gear = Store.RememberedGear();
+        Store.MarkPending($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} in {area}\n{gear}");
         Bot.Log($"A corpse to pick up (died in {area}): marked until it is.");
     }
 
@@ -44,7 +43,7 @@ internal static class CorpseGuard
         if (!Pending)
             return;
         Thread.Sleep(1000);
-        var before = File.ReadAllLines(PendingFile).Skip(1).Where(l => l.Length > 0).ToList();
+        var before = Store.PendingLines().Skip(1).Where(l => l.Length > 0).ToList();
         var now = Gear(bot);
         var missing = before.ToList();
         foreach (var item in now)
@@ -53,7 +52,7 @@ internal static class CorpseGuard
             bot.Failure($"The corpse is picked up, but she does not wear {string.Join(", ", missing)} again (worn now: {string.Join(", ", now)}).");
         else
             Bot.Log($"The corpse is picked up: all her gear is back ({now.Count} items).");
-        File.Delete(PendingFile);
+        Store.ClearPending();
         RememberGear(bot);
     }
 
@@ -80,7 +79,7 @@ internal static class CorpseGuard
         var corpse = bot.Reader.ReadPlayers().Any(p => p.IsCorpse);
         if (!corpse && !Pending)
             return;
-        Bot.Log(corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({File.ReadLines(PendingFile).First()}): a new game, to bring it to town.");
+        Bot.Log(corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({Store.PendingLines().First()}): a new game, to bring it to town.");
         if (!corpse || bot.Player().Area != bot.Town)
             GameSession.NewGame(bot); // (it picks up the corpse it finds in town)
         else
@@ -99,18 +98,12 @@ internal static class CorpseGuard
             throw new BotStopped("Her corpse lies in town and could not be picked up: stopping rather than playing on without her gear.");
         if (Pending)
         {
-            bot.Failure($"The marked corpse ({File.ReadLines(PendingFile).First()}) is not in town after a new game: its gear is lost.");
-            File.Delete(PendingFile);
+            bot.Failure($"The marked corpse ({Store.PendingLines().First()}) is not in town after a new game: its gear is lost.");
+            Store.ClearPending();
         }
     }
 
     private static List<string> Gear(Bot bot) =>
         bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped)
             .Select(i => $"{i.Quality} {i.Class}").OrderBy(s => s).ToList();
-
-    private static void Write(string path, string text)
-    {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(path, text);
-    }
 }

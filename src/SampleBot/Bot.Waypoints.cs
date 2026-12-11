@@ -77,8 +77,8 @@ internal sealed partial class Bot
     private Difficulty? _knownWaypointsOf;
     private readonly HashSet<AreaId> _failedWaypoints = [];
 
-    private string WaypointsFile(string character) =>
-        Path.Combine(BotFiles.Folder, $"waypoints-{character}{(reader.ReadMapContext()?.Difficulty is { } d and not Difficulty.Normal ? $"-{d}" : "")}.txt");
+    // The difficulty the waypoints file is kept for (waypoints-<character>[-<difficulty>].txt, BotStores.Waypoints).
+    private Difficulty WaypointsDifficulty() => reader.ReadMapContext()?.Difficulty ?? Difficulty.Normal;
 
     private HashSet<AreaId> KnownWaypoints(MainPlayer player)
     {
@@ -87,19 +87,7 @@ internal sealed partial class Bot
         if (_knownWaypoints is not null && _knownWaypointsOf == difficulty)
             return _knownWaypoints;
         _knownWaypointsOf = difficulty;
-        _knownWaypoints = [];
-        try
-        {
-            foreach (var line in File.Exists(WaypointsFile(player.Name)) ? File.ReadAllLines(WaypointsFile(player.Name)) : [])
-            {
-                if (Enum.TryParse<AreaId>(line, out var area))
-                    _knownWaypoints.Add(area);
-            }
-        }
-        catch (IOException)
-        {
-        }
-
+        _knownWaypoints = [.. BotStores.Waypoints.Load(player.Name, WaypointsDifficulty())];
         return _knownWaypoints;
     }
 
@@ -130,14 +118,7 @@ internal sealed partial class Bot
         var player = Player();
         if (!KnownWaypoints(player).Add(area))
             return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(WaypointsFile(player.Name))!);
-            File.WriteAllLines(WaypointsFile(player.Name), KnownWaypoints(player).Select(a => a.ToString()));
-        }
-        catch (IOException)
-        {
-        }
+        BotStores.Waypoints.Save(player.Name, WaypointsDifficulty(), KnownWaypoints(player));
     }
 
     // Warps that could not be entered (the map's seed, from, to): no waypoint that leads straight back to one.
@@ -214,13 +195,7 @@ internal sealed partial class Bot
         if (_knownWaypoints?.Remove(destination) == true)
         {
             Log($"Forgetting the {destination} waypoint.");
-            try
-            {
-                File.WriteAllLines(WaypointsFile(Player().Name), _knownWaypoints.Select(a => a.ToString()));
-            }
-            catch (IOException)
-            {
-            }
+            BotStores.Waypoints.Save(Player().Name, WaypointsDifficulty(), _knownWaypoints);
         }
         CloseDialog();
         if (reader.ReadMenus().Waypoint)

@@ -196,16 +196,12 @@ internal sealed class SearchForCainQuest : IQuest
 
     // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
-    private static string StonesFile(Bot bot) =>
-        Path.Combine(BotFiles.Folder, $"cairn-stones-{bot.Player().Name}{(bot.Act.Difficulty == Difficulty.Normal ? "" : $"-{bot.Act.Difficulty}")}.txt");
+    // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
+    private static bool StonesOpened(Bot bot) => BotStores.QuestProgress.CairnStonesOpened(bot.Player().Name, bot.Act.Difficulty);
 
-    private static bool StonesOpened(Bot bot) => File.Exists(StonesFile(bot));
-
-    private static void MarkStonesOpened(Bot bot)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(StonesFile(bot))!);
-        File.WriteAllText(StonesFile(bot), $"{bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain)}");
-    }
+    private static void MarkStonesOpened(Bot bot) =>
+        BotStores.QuestProgress.MarkCairnStonesOpened(bot.Player().Name, bot.Act.Difficulty,
+            $"{bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain)}");
 
     /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>
     public static void EnterTristram(Bot bot)
@@ -601,25 +597,8 @@ internal sealed class QuestRunner(Bot bot)
     // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
     // (Kept in a file: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the
     // levelling went to Act 3 again.)
-    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = LoadTooHard();
-
-    private static readonly string TooHardFile = Path.Combine(
-        BotFiles.Folder, "too-hard-to-level.txt");
-
-    private static HashSet<(AreaId, int)> LoadTooHard()
-    {
-        try
-        {
-            return File.Exists(TooHardFile)
-                ? File.ReadAllLines(TooHardFile).Select(l => l.Split(' ')).Where(p => p.Length == 2 && Enum.TryParse<AreaId>(p[0], out _) && int.TryParse(p[1], out _))
-                    .Select(p => (Enum.Parse<AreaId>(p[0]), int.Parse(p[1]))).ToHashSet()
-                : [];
-        }
-        catch (IOException)
-        {
-            return [];
-        }
-    }
+    // (too-hard-to-level.txt, "area level" lines: BotStores.TooHardToLevel.)
+    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [.. BotStores.TooHardToLevel.Load()];
 
     private bool SaveTooHardAnd()
     {
@@ -627,18 +606,7 @@ internal sealed class QuestRunner(Bot bot)
         return true;
     }
 
-    private void SaveTooHard()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(TooHardFile)!);
-            File.WriteAllLines(TooHardFile, _tooHardToLevel.Select(t => $"{t.Area} {t.Level}"));
-        }
-        catch (IOException)
-        {
-            // only a memory across restarts
-        }
-    }
+    private void SaveTooHard() => BotStores.TooHardToLevel.Save(_tooHardToLevel); // only a memory across restarts
     private AreaId? _levellingIn;
     private readonly HashSet<(AreaId, int)> _drivenOutOnce = [];
 
@@ -1235,16 +1203,15 @@ internal sealed class RespecQuest : IQuest
     public string Title => "Respec at Akara";
 
     // One per difficulty (Akara's reset after the Den of Evil is the difficulty's own). Normal's was used.
-    private static string Marker(Bot bot) =>
-        Path.Combine(BotFiles.Folder,
-            bot.Act.Difficulty == Difficulty.Normal ? "respec-used.txt" : $"respec-used-{bot.Act.Difficulty}.txt");
+    // (respec-used[-<difficulty>].txt, BotStores.QuestProgress.)
+    private static bool Used(Bot bot) => BotStores.QuestProgress.RespecUsed(bot.Act.Difficulty);
 
     public QuestId Id => QuestId.Act1DenOfEvil;
 
     public int MinimumLevel => 1;
 
     public bool IsDone(Bot bot) =>
-        File.Exists(Marker(bot)) || bot.Player() is not { Class: CharacterClass.Sorceress } player
+        Used(bot) || bot.Player() is not { Class: CharacterClass.Sorceress } player
         // Points the build no longer spends: Energy past a Sorceress's 35 (the guides put none there; 80 went in before).
         || (player.BaseStats.GetValue(StatId.Energy) ?? 0) <= 45
         || !bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1DenOfEvil).IsCompleted();
@@ -1273,8 +1240,7 @@ internal sealed class RespecQuest : IQuest
         // Talk, Trade, Reset Stat/Skill Points (seen in the game).
         var done = Shop.ChooseOptionByKeys(bot, MonsterId.Akara, Reset, settle: 5, option: 2);
         bot.CloseDialog();
-        Directory.CreateDirectory(Path.GetDirectoryName(Marker(bot))!);
-        File.WriteAllText(Marker(bot), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
+        BotStores.QuestProgress.MarkRespecUsed(bot.Act.Difficulty, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
         if (!done)
         {
             bot.Failure("Akara's respec did not reset the points.");

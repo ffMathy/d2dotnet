@@ -1,1 +1,131 @@
 #nullable enable
+D2Dotnet.Automation.Persistence.AreaDifficultyFileStore
+D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.AreaDifficultyFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.Load() -> System.Collections.Generic.IReadOnlyCollection<(D2Dotnet.AreaId Area, int Level)>!
+D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.Save(System.Collections.Generic.IEnumerable<(D2Dotnet.AreaId Area, int Level)>! tooHard) -> void
+D2Dotnet.Automation.Persistence.ChosenDifficultyFileStore
+D2Dotnet.Automation.Persistence.ChosenDifficultyFileStore.ChosenDifficultyFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.ChosenDifficultyFileStore.Load() -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Persistence.ChosenDifficultyFileStore.Save(D2Dotnet.Difficulty difficulty) -> void
+D2Dotnet.Automation.Persistence.CorpseFileStore
+D2Dotnet.Automation.Persistence.CorpseFileStore.ClearPending() -> void
+D2Dotnet.Automation.Persistence.CorpseFileStore.CorpseFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.CorpseFileStore.MarkPending(string! text) -> void
+D2Dotnet.Automation.Persistence.CorpseFileStore.Pending.get -> bool
+D2Dotnet.Automation.Persistence.CorpseFileStore.PendingLines() -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Persistence.CorpseFileStore.RememberGear(string! gear) -> void
+D2Dotnet.Automation.Persistence.CorpseFileStore.RememberedGear() -> string!
+D2Dotnet.Automation.Persistence.DataFolder
+D2Dotnet.Automation.Persistence.DataFolder.DataFolder(string! path) -> void
+D2Dotnet.Automation.Persistence.DataFolder.Path.get -> string!
+D2Dotnet.Automation.Persistence.DataFolder.PathOf(D2Dotnet.Automation.Persistence.StoreKey key, string! extension) -> string!
+D2Dotnet.Automation.Persistence.DataFolder.PathOf(string! fileName) -> string!
+D2Dotnet.Automation.Persistence.GameOffsetsFileStore
+D2Dotnet.Automation.Persistence.GameOffsetsFileStore.GameOffsetsFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.GameOffsetsFileStore.Load(uint build) -> D2Dotnet.Memory.GameOffsets?
+D2Dotnet.Automation.Persistence.GameOffsetsFileStore.Save(uint build, D2Dotnet.Memory.GameOffsets offsets) -> void
+D2Dotnet.Automation.Persistence.IAreaDifficultyStore
+D2Dotnet.Automation.Persistence.IAreaDifficultyStore.Load() -> System.Collections.Generic.IReadOnlyCollection<(D2Dotnet.AreaId Area, int Level)>!
+D2Dotnet.Automation.Persistence.IAreaDifficultyStore.Save(System.Collections.Generic.IEnumerable<(D2Dotnet.AreaId Area, int Level)>! tooHard) -> void
+D2Dotnet.Automation.Persistence.IChosenDifficultyStore
+D2Dotnet.Automation.Persistence.IChosenDifficultyStore.Load() -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Persistence.IChosenDifficultyStore.Save(D2Dotnet.Difficulty difficulty) -> void
+D2Dotnet.Automation.Persistence.ICorpseStore
+D2Dotnet.Automation.Persistence.ICorpseStore.ClearPending() -> void
+D2Dotnet.Automation.Persistence.ICorpseStore.MarkPending(string! text) -> void
+D2Dotnet.Automation.Persistence.ICorpseStore.Pending.get -> bool
+D2Dotnet.Automation.Persistence.ICorpseStore.PendingLines() -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Persistence.ICorpseStore.RememberGear(string! gear) -> void
+D2Dotnet.Automation.Persistence.ICorpseStore.RememberedGear() -> string!
+D2Dotnet.Automation.Persistence.ILearnedClickStore
+D2Dotnet.Automation.Persistence.ILearnedClickStore.SetClickPoint(string! kind, (int X, int Y) point) -> void
+D2Dotnet.Automation.Persistence.ILearnedClickStore.SetTradeHeight(D2Dotnet.MonsterId npc, int height) -> void
+D2Dotnet.Automation.Persistence.ILearnedClickStore.TryGetClickPoint(string! kind, out (int X, int Y) point) -> bool
+D2Dotnet.Automation.Persistence.ILearnedClickStore.TryGetTradeHeight(D2Dotnet.MonsterId npc, out int height) -> bool
+D2Dotnet.Automation.Persistence.IPersistentStore
+D2Dotnet.Automation.Persistence.IPersistentStore.Get<T>(D2Dotnet.Automation.Persistence.StoreKey key) -> T?
+D2Dotnet.Automation.Persistence.IPersistentStore.Remove(D2Dotnet.Automation.Persistence.StoreKey key) -> bool
+D2Dotnet.Automation.Persistence.IPersistentStore.Set<T>(D2Dotnet.Automation.Persistence.StoreKey key, T value) -> void
+D2Dotnet.Automation.Persistence.IQuestProgressStore
+D2Dotnet.Automation.Persistence.IQuestProgressStore.CairnStonesOpened(string! character, D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Persistence.IQuestProgressStore.MarkCairnStonesOpened(string! character, D2Dotnet.Difficulty difficulty, string! questState) -> void
+D2Dotnet.Automation.Persistence.IQuestProgressStore.MarkRespecUsed(D2Dotnet.Difficulty difficulty, string! note) -> void
+D2Dotnet.Automation.Persistence.IQuestProgressStore.RespecUsed(D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Persistence.ISocketCountStore
+D2Dotnet.Automation.Persistence.ISocketCountStore.Set(string! fingerprint, int sockets) -> void
+D2Dotnet.Automation.Persistence.ISocketCountStore.TryGet(string! fingerprint, out int sockets) -> bool
+D2Dotnet.Automation.Persistence.IUiCalibrationStore
+D2Dotnet.Automation.Persistence.IUiCalibrationStore.Load(int width, int height) -> D2Dotnet.Automation.Persistence.UiCalibration
+D2Dotnet.Automation.Persistence.IUiCalibrationStore.Save(int width, int height, D2Dotnet.Automation.Persistence.UiCalibration calibration) -> void
+D2Dotnet.Automation.Persistence.IWaypointStore
+D2Dotnet.Automation.Persistence.IWaypointStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Persistence.IWaypointStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.AreaId>! areas) -> void
+D2Dotnet.Automation.Persistence.JsonFileStore
+D2Dotnet.Automation.Persistence.JsonFileStore.Get<T>(D2Dotnet.Automation.Persistence.StoreKey key) -> T?
+D2Dotnet.Automation.Persistence.JsonFileStore.JsonFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Text.Json.Serialization.Metadata.IJsonTypeInfoResolver! resolver) -> void
+D2Dotnet.Automation.Persistence.JsonFileStore.Remove(D2Dotnet.Automation.Persistence.StoreKey key) -> bool
+D2Dotnet.Automation.Persistence.JsonFileStore.Set<T>(D2Dotnet.Automation.Persistence.StoreKey key, T value) -> void
+D2Dotnet.Automation.Persistence.LearnedClickFileStore
+D2Dotnet.Automation.Persistence.LearnedClickFileStore.LearnedClickFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.MonsterId, int>? tradeHeightSeeds = null) -> void
+D2Dotnet.Automation.Persistence.LearnedClickFileStore.SetClickPoint(string! kind, (int X, int Y) point) -> void
+D2Dotnet.Automation.Persistence.LearnedClickFileStore.SetTradeHeight(D2Dotnet.MonsterId npc, int height) -> void
+D2Dotnet.Automation.Persistence.LearnedClickFileStore.TryGetClickPoint(string! kind, out (int X, int Y) point) -> bool
+D2Dotnet.Automation.Persistence.LearnedClickFileStore.TryGetTradeHeight(D2Dotnet.MonsterId npc, out int height) -> bool
+D2Dotnet.Automation.Persistence.QuestProgressFileStore
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.CairnStonesOpened(string! character, D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.MarkCairnStonesOpened(string! character, D2Dotnet.Difficulty difficulty, string! questState) -> void
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.MarkRespecUsed(D2Dotnet.Difficulty difficulty, string! note) -> void
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.QuestProgressFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.RespecUsed(D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Persistence.SocketCountFileStore
+D2Dotnet.Automation.Persistence.SocketCountFileStore.Set(string! fingerprint, int sockets) -> void
+D2Dotnet.Automation.Persistence.SocketCountFileStore.SocketCountFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.SocketCountFileStore.TryGet(string! fingerprint, out int sockets) -> bool
+D2Dotnet.Automation.Persistence.StoreKey
+D2Dotnet.Automation.Persistence.StoreKey.Character.get -> string?
+D2Dotnet.Automation.Persistence.StoreKey.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Persistence.StoreKey.Equals(D2Dotnet.Automation.Persistence.StoreKey other) -> bool
+D2Dotnet.Automation.Persistence.StoreKey.FileStem.get -> string!
+D2Dotnet.Automation.Persistence.StoreKey.Name.get -> string!
+D2Dotnet.Automation.Persistence.StoreKey.Scope.get -> D2Dotnet.Automation.Persistence.StoreScope
+D2Dotnet.Automation.Persistence.StoreKey.StoreKey() -> void
+D2Dotnet.Automation.Persistence.StoreScope
+D2Dotnet.Automation.Persistence.StoreScope.Character = 2 -> D2Dotnet.Automation.Persistence.StoreScope
+D2Dotnet.Automation.Persistence.StoreScope.CharacterDifficulty = 3 -> D2Dotnet.Automation.Persistence.StoreScope
+D2Dotnet.Automation.Persistence.StoreScope.Difficulty = 1 -> D2Dotnet.Automation.Persistence.StoreScope
+D2Dotnet.Automation.Persistence.StoreScope.Process = 0 -> D2Dotnet.Automation.Persistence.StoreScope
+D2Dotnet.Automation.Persistence.UiCalibration
+D2Dotnet.Automation.Persistence.UiCalibration.Deconstruct(out int ScaleIndex, out int InsideX, out int InsideY) -> void
+D2Dotnet.Automation.Persistence.UiCalibration.Equals(D2Dotnet.Automation.Persistence.UiCalibration other) -> bool
+D2Dotnet.Automation.Persistence.UiCalibration.InsideX.get -> int
+D2Dotnet.Automation.Persistence.UiCalibration.InsideX.init -> void
+D2Dotnet.Automation.Persistence.UiCalibration.InsideY.get -> int
+D2Dotnet.Automation.Persistence.UiCalibration.InsideY.init -> void
+D2Dotnet.Automation.Persistence.UiCalibration.ScaleIndex.get -> int
+D2Dotnet.Automation.Persistence.UiCalibration.ScaleIndex.init -> void
+D2Dotnet.Automation.Persistence.UiCalibration.UiCalibration() -> void
+D2Dotnet.Automation.Persistence.UiCalibration.UiCalibration(int ScaleIndex, int InsideX, int InsideY) -> void
+D2Dotnet.Automation.Persistence.UiCalibrationFileStore
+D2Dotnet.Automation.Persistence.UiCalibrationFileStore.Load(int width, int height) -> D2Dotnet.Automation.Persistence.UiCalibration
+D2Dotnet.Automation.Persistence.UiCalibrationFileStore.Save(int width, int height, D2Dotnet.Automation.Persistence.UiCalibration calibration) -> void
+D2Dotnet.Automation.Persistence.UiCalibrationFileStore.UiCalibrationFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.WaypointFileStore
+D2Dotnet.Automation.Persistence.WaypointFileStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Persistence.WaypointFileStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.AreaId>! areas) -> void
+D2Dotnet.Automation.Persistence.WaypointFileStore.WaypointFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+const D2Dotnet.Automation.Persistence.DataFolder.Variable = "D2DOTNET_DATA" -> string!
+override D2Dotnet.Automation.Persistence.StoreKey.GetHashCode() -> int
+override D2Dotnet.Automation.Persistence.StoreKey.ToString() -> string!
+override D2Dotnet.Automation.Persistence.UiCalibration.GetHashCode() -> int
+static D2Dotnet.Automation.Persistence.DataFolder.DefaultPath() -> string!
+static D2Dotnet.Automation.Persistence.StoreKey.ForCharacter(string! name, string! character) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.ForCharacterDifficulty(string! name, string! character, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.ForDifficulty(string! name, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.ForProcess(string! name) -> D2Dotnet.Automation.Persistence.StoreKey
+static D2Dotnet.Automation.Persistence.StoreKey.operator !=(D2Dotnet.Automation.Persistence.StoreKey left, D2Dotnet.Automation.Persistence.StoreKey right) -> bool
+static D2Dotnet.Automation.Persistence.StoreKey.operator ==(D2Dotnet.Automation.Persistence.StoreKey left, D2Dotnet.Automation.Persistence.StoreKey right) -> bool
+static D2Dotnet.Automation.Persistence.UiCalibration.operator !=(D2Dotnet.Automation.Persistence.UiCalibration left, D2Dotnet.Automation.Persistence.UiCalibration right) -> bool
+static D2Dotnet.Automation.Persistence.UiCalibration.operator ==(D2Dotnet.Automation.Persistence.UiCalibration left, D2Dotnet.Automation.Persistence.UiCalibration right) -> bool
+~override D2Dotnet.Automation.Persistence.StoreKey.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Persistence.UiCalibration.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Persistence.UiCalibration.ToString() -> string

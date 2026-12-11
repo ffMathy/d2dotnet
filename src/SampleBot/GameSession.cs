@@ -177,20 +177,7 @@ internal static class GameSession
     /// The difficulty the bot last chose (kept in a file, for a run that starts at the character selection); Normal at
     /// first. (Not the save's progression byte: the game's version 105 saves hold 255 there.)
     /// </summary>
-    public static Difficulty HighestOpen()
-    {
-        try
-        {
-            return File.Exists(ChosenFile) && Enum.TryParse<Difficulty>(File.ReadAllText(ChosenFile).Trim(), out var d) ? d : Difficulty.Normal;
-        }
-        catch (IOException)
-        {
-            return Difficulty.Normal;
-        }
-    }
-
-    private static string ChosenFile => Path.Combine(
-        BotFiles.Folder, "difficulty.txt");
+    public static Difficulty HighestOpen() => BotStores.ChosenDifficulty.Load(); // (difficulty.txt)
 
     /// <summary>
     /// From the character selection (after the end cinematic): Play on <paramref name="difficulty"/>, and waits until in
@@ -236,15 +223,7 @@ internal static class GameSession
             Click(bot, x: -32, y + row, anchorY: 0.5);
             if (WaitUntil(() => !bot.Reader.IsWidgetShown("CharacterDifficultyModal"), seconds: 3))
             {
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(ChosenFile)!);
-                    File.WriteAllText(ChosenFile, difficulty.ToString());
-                }
-                catch (IOException)
-                {
-                }
-
+                BotStores.ChosenDifficulty.Save(difficulty);
                 return;
             }
         }

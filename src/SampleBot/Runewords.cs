@@ -19,10 +19,8 @@ internal sealed class Runewords(Bot bot)
 
     // Socket counts read at purchase or on the ground (a carried item's socket count does not always read), by the
     // item's fingerprint (its unit id changes with every game), kept in a file so a restart keeps its bases.
-    private static readonly string SocketsFile = Path.Combine(
-        BotFiles.Folder, "known-sockets.txt");
-
-    private static readonly Dictionary<string, int> KnownSockets = LoadSockets();
+    // (known-sockets.txt, "fingerprint=count" lines: BotStores.Sockets, read on first use.)
+    private static D2Dotnet.Automation.Persistence.ISocketCountStore KnownSockets => BotStores.Sockets;
 
     /// <summary>
     /// What tells an item apart across games: its kind, quality, ethereal flag and its stats (but the socket count, which
@@ -33,37 +31,6 @@ internal sealed class Runewords(Bot bot)
         + string.Join(",", item.Stats.Concat(item.BaseStats)
             .Where(s => s.Id is not (StatId.NumSockets or StatId.Durability or StatId.MaxDurability or StatId.Quantity))
             .Select(s => $"{(int)s.Id}.{s.Layer}={s.Value}").Distinct().Order(StringComparer.Ordinal));
-
-    private static Dictionary<string, int> LoadSockets()
-    {
-        var known = new Dictionary<string, int>();
-        try
-        {
-            foreach (var line in File.Exists(SocketsFile) ? File.ReadAllLines(SocketsFile) : [])
-            {
-                var at = line.LastIndexOf('=');
-                if (at > 0 && int.TryParse(line[(at + 1)..], out var sockets))
-                    known[line[..at]] = sockets;
-            }
-        }
-        catch (IOException)
-        {
-        }
-
-        return known;
-    }
-
-    private static void SaveSockets()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(SocketsFile)!);
-            File.WriteAllLines(SocketsFile, KnownSockets.Select(k => $"{k.Key}={k.Value}"));
-        }
-        catch (IOException)
-        {
-        }
-    }
 
     private DateTime _loggedAt = DateTime.MinValue;
 
@@ -93,7 +60,7 @@ internal sealed class Runewords(Bot bot)
         // before, Malice was tried in them every town visit, and the rune click picked the base up instead.)
         if (!item.IsSocketed)
             return 0;
-        return KnownSockets.TryGetValue(Fingerprint(item), out var known) ? known : null;
+        return KnownSockets.TryGet(Fingerprint(item), out var known) ? known : null;
     }
 
     /// <summary>Remembers an item's socket count (from a shop or the ground, where it reads) for when it is carried, across restarts.</summary>
@@ -102,10 +69,9 @@ internal sealed class Runewords(Bot bot)
         if (item.GetStat(StatId.NumSockets) is not { } sockets)
             return;
         var key = Fingerprint(item);
-        if (KnownSockets.TryGetValue(key, out var known) && known == sockets)
+        if (KnownSockets.TryGet(key, out var known) && known == sockets)
             return;
-        KnownSockets[key] = sockets;
-        SaveSockets();
+        KnownSockets.Set(key, sockets);
     }
 
     /// <summary>A base made up to weigh a runeword in (see <see cref="Planned"/>), not one in the game.</summary>

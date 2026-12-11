@@ -231,7 +231,7 @@ if (!readOnly && !GameLauncher.IsRunning())
 }
 
 using var process = GameProcess.Attach();
-var reader = new GameReader(process, game.Data, OffsetCache.LoadOrScan(process));
+var reader = new GameReader(process, game.Data, GameOffsets.LoadOrScan(process, BotStores.Offsets));
 using var recorder = recording ? SnapshotRecorder.Start(reader) : null;
 if (recorder is not null)
     Bot.Log($"Recording what is read of the game and the input sent to {recorder.Path}.");
@@ -632,9 +632,10 @@ if (Environment.GetEnvironmentVariable("D2_NEAR") == "1")
                           + (m.IsMercenary ? $", MERCENARY life {m.GetStat(StatId.Life)} max {m.GetStat(StatId.MaxLife)} ({m.LifePercent}%), stats: {string.Join(" ", m.Stats.Select(st => $"{st.Id}={st.Value}"))}" : ""));
     if (Environment.GetEnvironmentVariable("D2_SCAN") is { Length: > 0 } scanTables)
     {
-        if (Environment.GetEnvironmentVariable("D2_SCANNEXT") is { Length: > 0 } next)
-            GameReader.ScanNext = Convert.ToInt32(next, 16);
-        foreach (var g in reader.ScanUnitTables(int.Parse(scanTables)).GroupBy(u => (u.Table, u.Type)))
+        var next = Environment.GetEnvironmentVariable("D2_SCANNEXT") is { Length: > 0 } scanNext
+            ? Convert.ToInt32(scanNext, 16)
+            : GameReader.DefaultScanNext;
+        foreach (var g in reader.ScanUnitTables(int.Parse(scanTables), next).GroupBy(u => (u.Table, u.Type)))
             Console.WriteLine($"  table {g.Key.Table}: {g.Count()} units of type {g.Key.Type}, buckets {g.Min(u => u.Bucket)}-{g.Max(u => u.Bucket)}"
                               + (g.Key.Type == 1 ? $": classes {string.Join(" ", g.Select(u => u.Class).Distinct().Order())}" : ""));
     }

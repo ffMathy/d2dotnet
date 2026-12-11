@@ -43,11 +43,12 @@ internal sealed class GameUi(Bot bot)
     private (Func<double> Scale, (int X, int Y) Inside)? _calibration;
     private bool _loaded;
 
-    // The calibration of a window size, kept between runs: "scale index;inside x;inside y".
-    private string CalibrationFile()
+    // The calibration of a window size, kept between runs: "scale index;inside x;inside y" in ui-<width>x<height>.txt
+    // (BotStores.UiCalibration).
+    private (int Width, int Height) WindowSize()
     {
         var (_, _, width, height) = bot.Window.ClientArea();
-        return Path.Combine(BotFiles.Folder, $"ui-{width}x{height}.txt");
+        return (width, height);
     }
 
     private void LoadCalibration()
@@ -57,8 +58,9 @@ internal sealed class GameUi(Bot bot)
         _loaded = true;
         try
         {
-            var parts = File.ReadAllText(CalibrationFile()).Split(';').Select(int.Parse).ToArray();
-            _calibration = (Scales()[parts[0]], (parts[1], parts[2]));
+            var (width, height) = WindowSize();
+            var kept = BotStores.UiCalibration.Load(width, height);
+            _calibration = (Scales()[kept.ScaleIndex], (kept.InsideX, kept.InsideY));
         }
         catch (Exception e) when (e is IOException or FormatException or IndexOutOfRangeException or UnauthorizedAccessException)
         {
@@ -68,9 +70,8 @@ internal sealed class GameUi(Bot bot)
 
     private void SaveCalibration(int scaleIndex, (int X, int Y) inside)
     {
-        var file = CalibrationFile();
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, $"{scaleIndex};{inside.X};{inside.Y}");
+        var (width, height) = WindowSize();
+        BotStores.UiCalibration.Save(width, height, new D2Dotnet.Automation.Persistence.UiCalibration(scaleIndex, inside.X, inside.Y));
     }
 
     /// <summary>Spends one stat point on <paramref name="stat"/> (strength, dexterity, vitality or energy).</summary>

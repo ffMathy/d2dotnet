@@ -1,0 +1,4 @@
+Object:64=0,-40
+Item=10,-20
+Warp:14=-5,-90
+not a point

@@ -11,46 +11,11 @@ internal static class Shop
     /// </summary>
     public static int Purse(Bot bot) => bot.Reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
 
-    // The heights learned in earlier runs (%LOCALAPPDATA%\D2Dotnet	rade-heights.txt, "npc=height" lines). Declared
-    // before TradeHeights: static fields start in the order they are written, and TradeHeights, first, read a path
-    // still null (File.Exists(null) is false), so no learned height was ever read back.
-    private static readonly string HeightsFile =
-        Path.Combine(BotFiles.Folder, "trade-heights.txt");
-
     // How far above each NPC's feet their dialog's Trade is (pixels at a height of 720), found by clicking upwards
-    // from 130 until the shop opens; measured for Akara: 166 (Cancel or Akara below 130, Talk at 142 to 154).
-    private static readonly Dictionary<MonsterId, int> TradeHeights = LoadHeights();
-
-    private static Dictionary<MonsterId, int> LoadHeights()
-    {
-        var heights = new Dictionary<MonsterId, int> { [MonsterId.Akara] = 166 };
-        try
-        {
-            foreach (var line in File.Exists(HeightsFile) ? File.ReadAllLines(HeightsFile) : [])
-            {
-                var parts = line.Split('=');
-                if (parts.Length == 2 && Enum.TryParse<MonsterId>(parts[0], out var npc) && int.TryParse(parts[1], out var height))
-                    heights[npc] = height;
-            }
-        }
-        catch (IOException)
-        {
-        }
-
-        return heights;
-    }
-
-    private static void SaveHeights()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(HeightsFile)!);
-            File.WriteAllLines(HeightsFile, TradeHeights.Select(h => $"{h.Key}={h.Value}"));
-        }
-        catch (IOException)
-        {
-        }
-    }
+    // from 130 until the shop opens; measured for Akara: 166 (Cancel or Akara below 130, Talk at 142 to 154). The
+    // heights learned in earlier runs are kept in trade-heights.txt ("npc=height" lines; BotStores.Clicks, seeded
+    // with Akara's).
+    private static D2Dotnet.Automation.Persistence.ILearnedClickStore TradeHeights => BotStores.Clicks;
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
     public static bool OpenTrade(Bot bot, MonsterId npc) =>
@@ -93,7 +58,7 @@ internal static class Shop
         // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
         // Points" after the Den of Evil), then the whole range again.
         var scan = Enumerable.Range(0, 20).Select(i => 130 + 12 * i);
-        IEnumerable<int> heights = TradeHeights.TryGetValue(npc, out var known)
+        IEnumerable<int> heights = TradeHeights.TryGetTradeHeight(npc, out var known)
             ? new[] { 0, 8, -8, 16, -16, 24, -24 }.Select(d => known + d).Concat(scan).Distinct()
             : scan;
         foreach (var height in heights)
@@ -110,11 +75,8 @@ internal static class Shop
                 Thread.Sleep(150);
             if (done())
             {
-                if (!TradeHeights.TryGetValue(npc, out var before) || before != height)
-                {
-                    TradeHeights[npc] = height;
-                    SaveHeights();
-                }
+                if (!TradeHeights.TryGetTradeHeight(npc, out var before) || before != height)
+                    TradeHeights.SetTradeHeight(npc, height);
 
                 return true;
             }
