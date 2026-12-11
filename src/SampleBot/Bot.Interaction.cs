@@ -54,7 +54,7 @@ internal sealed partial class Bot : ILegacyInteraction
 
     bool ILegacyInteraction.IsImmune(MainPlayer player, Monster monster) => IsImmune(player, monster);
 
-    void ILegacyInteraction.SellingVisit() => new TownChores(this, NewUi(), Items).SellingVisit();
+    void ILegacyInteraction.SellingVisit() => VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Selling, NewUi());
 
     bool ILegacyInteraction.RepairsAffordable() => RepairsAffordable();
 

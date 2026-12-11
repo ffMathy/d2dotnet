@@ -1983,3 +1983,117 @@ D2Dotnet.Automation.Migration.ILegacyAttack.SkillKeyFailed(D2Dotnet.SkillId skil
 static D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(D2Dotnet.Game.CharacterClass characterClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Game.CharacterClass characterClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Combat.DoorOnLine.Find(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Game.GameObject?
+D2Dotnet.Automation.Activities.ITownTask
+D2Dotnet.Automation.Activities.ITownTask.Name.get -> string!
+D2Dotnet.Automation.Activities.ITownTask.Run(D2Dotnet.Automation.Activities.TownContext! context) -> D2Dotnet.Automation.Activities.TownTaskResult
+D2Dotnet.Automation.Activities.ITownTask.ShouldRun(D2Dotnet.Automation.Activities.TownContext! context, out string! reason) -> bool
+D2Dotnet.Automation.Activities.TownContext
+D2Dotnet.Automation.Activities.TownContext.Profile.get -> D2Dotnet.Automation.Activities.TownVisitProfile!
+D2Dotnet.Automation.Activities.TownContext.Ran.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.TownStepRun!>!
+D2Dotnet.Automation.Activities.TownContext.State.get -> D2Dotnet.Automation.Activities.TownVisitState!
+D2Dotnet.Automation.Activities.TownContext.TownContext(D2Dotnet.Automation.Activities.TownVisitProfile! profile, D2Dotnet.Automation.Activities.TownVisitState! state) -> void
+D2Dotnet.Automation.Activities.TownRoutine
+D2Dotnet.Automation.Activities.TownRoutine.Run(D2Dotnet.Automation.Activities.TownVisitProfile! profile) -> D2Dotnet.Automation.Activities.TownContext!
+D2Dotnet.Automation.Activities.TownRoutine.State.get -> D2Dotnet.Automation.Activities.TownVisitState!
+D2Dotnet.Automation.Activities.TownRoutine.Tasks.get -> System.Collections.Generic.IReadOnlyDictionary<string!, D2Dotnet.Automation.Activities.ITownTask!>!
+D2Dotnet.Automation.Activities.TownRoutine.TownRoutine(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Activities.ITownTask!>! tasks, D2Dotnet.Automation.Migration.ILegacyTown! town, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Activities.TownVisitState? state = null) -> void
+D2Dotnet.Automation.Activities.TownStep
+D2Dotnet.Automation.Activities.TownStep.<Clone>$() -> D2Dotnet.Automation.Activities.TownStep!
+D2Dotnet.Automation.Activities.TownStep.Because.get -> string?
+D2Dotnet.Automation.Activities.TownStep.Because.init -> void
+D2Dotnet.Automation.Activities.TownStep.Deconstruct(out string! Task, out string? Because) -> void
+D2Dotnet.Automation.Activities.TownStep.Equals(D2Dotnet.Automation.Activities.TownStep? other) -> bool
+D2Dotnet.Automation.Activities.TownStep.IfChanged.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.TownStep!>!
+D2Dotnet.Automation.Activities.TownStep.IfChanged.init -> void
+D2Dotnet.Automation.Activities.TownStep.Task.get -> string!
+D2Dotnet.Automation.Activities.TownStep.Task.init -> void
+D2Dotnet.Automation.Activities.TownStep.TownStep(string! Task, string? Because = null) -> void
+D2Dotnet.Automation.Activities.TownStepRun
+D2Dotnet.Automation.Activities.TownStepRun.<Clone>$() -> D2Dotnet.Automation.Activities.TownStepRun!
+D2Dotnet.Automation.Activities.TownStepRun.Deconstruct(out string! Task, out D2Dotnet.Automation.Activities.TownTaskResult Result, out string! Reason, out int Depth) -> void
+D2Dotnet.Automation.Activities.TownStepRun.Depth.get -> int
+D2Dotnet.Automation.Activities.TownStepRun.Depth.init -> void
+D2Dotnet.Automation.Activities.TownStepRun.Equals(D2Dotnet.Automation.Activities.TownStepRun? other) -> bool
+D2Dotnet.Automation.Activities.TownStepRun.Reason.get -> string!
+D2Dotnet.Automation.Activities.TownStepRun.Reason.init -> void
+D2Dotnet.Automation.Activities.TownStepRun.Result.get -> D2Dotnet.Automation.Activities.TownTaskResult
+D2Dotnet.Automation.Activities.TownStepRun.Result.init -> void
+D2Dotnet.Automation.Activities.TownStepRun.Task.get -> string!
+D2Dotnet.Automation.Activities.TownStepRun.Task.init -> void
+D2Dotnet.Automation.Activities.TownStepRun.TownStepRun(string! Task, D2Dotnet.Automation.Activities.TownTaskResult Result, string! Reason, int Depth) -> void
+D2Dotnet.Automation.Activities.TownTaskNames
+D2Dotnet.Automation.Activities.TownTaskResult
+D2Dotnet.Automation.Activities.TownTaskResult.Changed = 2 -> D2Dotnet.Automation.Activities.TownTaskResult
+D2Dotnet.Automation.Activities.TownTaskResult.Done = 1 -> D2Dotnet.Automation.Activities.TownTaskResult
+D2Dotnet.Automation.Activities.TownTaskResult.Skipped = 0 -> D2Dotnet.Automation.Activities.TownTaskResult
+D2Dotnet.Automation.Activities.TownVisitProfile
+D2Dotnet.Automation.Activities.TownVisitProfile.InTownOnly.get -> bool
+D2Dotnet.Automation.Activities.TownVisitProfile.InTownOnly.init -> void
+D2Dotnet.Automation.Activities.TownVisitProfile.Name.get -> string!
+D2Dotnet.Automation.Activities.TownVisitProfile.Steps.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.TownStep!>!
+D2Dotnet.Automation.Activities.TownVisitProfile.TownVisitProfile(string! name, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.TownStep!>! steps) -> void
+D2Dotnet.Automation.Activities.TownVisitProfile.WithCorpseInTown.get -> D2Dotnet.Automation.Activities.TownVisitProfile?
+D2Dotnet.Automation.Activities.TownVisitProfile.WithCorpseInTown.init -> void
+D2Dotnet.Automation.Activities.TownVisitState
+D2Dotnet.Automation.Activities.TownVisitState.MercenaryBesideSince.get -> System.DateTime
+D2Dotnet.Automation.Activities.TownVisitState.MercenaryBesideSince.set -> void
+D2Dotnet.Automation.Activities.TownVisitState.MercenaryDead.get -> bool?
+D2Dotnet.Automation.Activities.TownVisitState.MercenaryDead.set -> void
+D2Dotnet.Automation.Activities.TownVisitState.NextHireEntry.get -> int
+D2Dotnet.Automation.Activities.TownVisitState.NextHireEntry.set -> void
+D2Dotnet.Automation.Activities.TownVisitState.RightMercenaryKind.get -> bool?
+D2Dotnet.Automation.Activities.TownVisitState.RightMercenaryKind.set -> void
+D2Dotnet.Automation.Activities.TownVisitState.TownVisitState() -> void
+D2Dotnet.Automation.Migration.ILegacyTown
+D2Dotnet.Automation.Migration.ILegacyTown.CorpseInTown.get -> bool
+D2Dotnet.Automation.Migration.ILegacyTown.EndVisit() -> void
+D2Dotnet.Automation.Migration.ILegacyTown.InTown.get -> bool
+const D2Dotnet.Automation.Activities.TownTaskNames.AnnounceQuickVisit = "AnnounceQuickVisit" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.BuyKeys = "BuyKeys" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.BuyMissingGear = "BuyMissingGear" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.BuyPotions = "BuyPotions" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.CloseDialog = "CloseDialog" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.CubeRejuvenations = "CubeRejuvenations" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.CubeUpgrades = "CubeUpgrades" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.FreeBeltForHealing = "FreeBeltForHealing" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.GearMercenary = "GearMercenary" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.HireMercenary = "HireMercenary" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.HireWithSaleGold = "HireWithSaleGold" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.HuntBases = "HuntBases" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.Identify = "Identify" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.IdentifyLeftovers = "IdentifyLeftovers" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.InspectShops = "InspectShops" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.KeepReserve = "KeepReserve" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.LogCarried = "LogCarried" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.LogMakeableRunewords = "LogMakeableRunewords" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.MakeRunewords = "MakeRunewords" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.MergeKeys = "MergeKeys" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.PackInventory = "PackInventory" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.PickUpCorpse = "PickUpCorpse" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.RecoverQuestItems = "RecoverQuestItems" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.RefillBelt = "RefillBelt" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.RememberGear = "RememberGear" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.Repair = "Repair" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.RepairBroken = "RepairBroken" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.ReplaceBroken = "ReplaceBroken" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.Sell = "Sell" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.StashGold = "StashGold" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.StoreTreasures = "StoreTreasures" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.TakeStashedUpgrades = "TakeStashedUpgrades" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.TopUpPotions = "TopUpPotions" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.WearOldWeapon = "WearOldWeapon" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.WearSetGroup = "WearSetGroup" -> string!
+const D2Dotnet.Automation.Activities.TownTaskNames.WearUpgrades = "WearUpgrades" -> string!
+override D2Dotnet.Automation.Activities.TownStep.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Activities.TownStep.GetHashCode() -> int
+override D2Dotnet.Automation.Activities.TownStep.ToString() -> string!
+override D2Dotnet.Automation.Activities.TownStepRun.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Activities.TownStepRun.GetHashCode() -> int
+override D2Dotnet.Automation.Activities.TownStepRun.ToString() -> string!
+static D2Dotnet.Automation.Activities.TownStep.operator !=(D2Dotnet.Automation.Activities.TownStep? left, D2Dotnet.Automation.Activities.TownStep? right) -> bool
+static D2Dotnet.Automation.Activities.TownStep.operator ==(D2Dotnet.Automation.Activities.TownStep? left, D2Dotnet.Automation.Activities.TownStep? right) -> bool
+static D2Dotnet.Automation.Activities.TownStepRun.operator !=(D2Dotnet.Automation.Activities.TownStepRun? left, D2Dotnet.Automation.Activities.TownStepRun? right) -> bool
+static D2Dotnet.Automation.Activities.TownStepRun.operator ==(D2Dotnet.Automation.Activities.TownStepRun? left, D2Dotnet.Automation.Activities.TownStepRun? right) -> bool
+static D2Dotnet.Automation.Activities.TownVisitProfile.Full.get -> D2Dotnet.Automation.Activities.TownVisitProfile!
+static D2Dotnet.Automation.Activities.TownVisitProfile.Quick.get -> D2Dotnet.Automation.Activities.TownVisitProfile!
+static D2Dotnet.Automation.Activities.TownVisitProfile.Selling.get -> D2Dotnet.Automation.Activities.TownVisitProfile!

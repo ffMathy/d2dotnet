@@ -904,7 +904,7 @@ internal sealed class QuestRunner(Bot bot)
                 CollectRewards();
                 ReadBooks();
                 if (bot.Player().Area == bot.Town && !choresDone)
-                    new TownChores(bot, ui, bot.Items).Run(quick: bot.QuickReturn);
+                    bot.VisitTown(bot.QuickReturn ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui);
                 choresDone = false;
                 bot.QuickReturn = false;
                 // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest

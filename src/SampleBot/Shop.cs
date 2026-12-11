@@ -25,7 +25,7 @@ internal static class Shop
     // mercenary there is), else none hired.
     private static bool MercenaryDead(Bot bot) =>
         !bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)
-        && (TownChores.MercenaryDead ?? bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary));
+        && (bot.TownRoutine.State.MercenaryDead ?? bot.Reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary));
 
     /// <summary>The row of Trade in the NPC's menu (see <see cref="VendorPanel.TradeOption"/>).</summary>
     public static int TradeOption(MonsterId npc, bool mercenaryDead) => VendorPanel.TradeOption(npc, mercenaryDead);

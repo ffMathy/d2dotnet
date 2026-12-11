@@ -994,7 +994,7 @@ if (Environment.GetEnvironmentVariable("D2_CHORES") == "1")
 {
     // To town and the town chores only (hiring and dressing the mercenary among them), then what the mercenary wears.
     bot.TravelTo(bot.Town);
-    new TownChores(bot, bot.Ui, bot.Items).Run();
+    bot.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, bot.Ui);
     var mercenary = reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
     Console.WriteLine($"Mercenary: {mercenary?.Class.ToString() ?? "none"} (level {mercenary?.GetStat(StatId.Level)}, strength {mercenary?.GetStat(StatId.Strength)}, dexterity {mercenary?.GetStat(StatId.Dexterity)}); wears [{string.Join(", ", reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).Select(i => $"{i.Quality} {i.Class}"))}].");
     foreach (var item in reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory))
@@ -1042,7 +1042,7 @@ if (Environment.GetEnvironmentVariable("D2_ORIFICE") == "1")
     bot.ClearCursor();
     bot.ClosePanels();
     bot.TravelTo(bot.Town);
-    new TownChores(bot, bot.Ui, bot.Items).Run();
+    bot.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, bot.Ui);
     for (var trip = 0; trip < 4; trip++)
     {
         try
@@ -1896,7 +1896,7 @@ try
         if (bot.Player().Area != bot.Town)
             bot.TravelTo(bot.Town);
         bot.HealInTown();
-        new TownChores(bot, ui, bot.Items).Run();
+        bot.VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui);
     }
     else if (newGame)
     {
