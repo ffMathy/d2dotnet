@@ -336,6 +336,20 @@ public sealed partial class HeartbeatTests
     }
 
     [Fact]
+    public void TheSampleBotsClock_BeatsAtWaits_AndTheCompositionRootSaysSo()
+    {
+        Assert.True(BotClock.Clock.Options.BeatOnWait);
+        Assert.Equal(TimeSpan.FromMilliseconds(100), BotClock.Clock.Options.BeatEvery);
+        using var provider = new ServiceCollection()
+            .AddSingleton(BotClock.Clock)
+            .AddSingleton<IGameClock>(BotClock.Clock)
+            .AddSingleton(BotClock.Clock.Options)
+            .AddD2Automation()
+            .BuildServiceProvider();
+        Assert.Same(BotClock.Clock.Options, provider.GetRequiredService<ClockOptions>());
+    }
+
+    [Fact]
     public void HeartbeatContext_WithAPlayerRead_ReadsNoMore()
     {
         var (state, source, _) = NewState(Alive());

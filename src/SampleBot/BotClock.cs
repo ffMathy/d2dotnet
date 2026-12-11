@@ -18,8 +18,13 @@ internal static class BotClock
     /// </summary>
     public static GameStateGeneration Generation { get; } = new();
 
-    /// <summary>The bot's clock, on the system's time, logging its Slow lines to the bot's log.</summary>
-    public static GameClock Clock { get; } = new(TimeProvider.System, new BotLogger<GameClock>(), Generation);
+    /// <summary>
+    /// The bot's clock, on the system's time, logging its Slow lines to the bot's log; every wait on the bot's thread a
+    /// safe point of its heartbeat (stage 23: Program.cs gives it <see cref="BotHeartbeat.AtWaits"/>), so End, a death,
+    /// an arrival and a stall are noticed during a long wait too, within <see cref="ClockOptions.BeatEvery"/>.
+    /// </summary>
+    public static GameClock Clock { get; } = new(TimeProvider.System, new BotLogger<GameClock>(), Generation,
+        new ClockOptions { BeatOnWait = true });
 }
 
 /// <summary>
