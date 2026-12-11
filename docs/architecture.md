@@ -1529,6 +1529,14 @@ flowchart TB
    pack` of each makes `D2Dotnet.Automation`, `D2Dotnet.Automation.Windows` and
    `D2Dotnet.Extensions.DependencyInjection` `0.1.0-preview`, each an empty assembly and its XML file, depending on
    `D2Dotnet` and the packages of section 3.1 (the analyzers stay private).
+   *Problems its live check showed* (the stage moves nothing; the bot was swapped to its build and watched), each fixed
+   at its root in its own `behaviour:` commit: (a) after a death and a new game, `GameReader` found no main player
+   ("The new game did not start", then "Not in a game" at every start, while the screenshots showed her in town): the
+   main player flag at the inventory's `+0x70` is a pointer, it was `0x2BCADD40000`, and d2go's 16-bit read of it was
+   0; it is read as 8 bytes now (`PlayerTests`, `docs/memory.md`). (b) Started again in the field (by the swap, in the
+   Pit), the bot skipped the town chores and went to Khalim's Will with no mercenary, and died at the High Council; a
+   run that starts out of town now goes to town first. Still open, as in stage 1: the 30 s and more "across a load" at
+   the waypoints (stages 22 and 37) and the Teleport casts at the Council that do not move her (stage 28).
 
 8. **One distance, one town test.** Replace `Bot.Distance` with `Point.DistanceTo` (about 200 sites, mechanical) and
    `Healers.ContainsKey(area)` with `area.IsTown()` (24 sites).
