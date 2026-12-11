@@ -4185,6 +4185,56 @@ flowchart TB
     thread's, and the stop key (End) honoured mid-fight.
 
 63. **Async: Town, Items, Interaction, Session.** The same. *Verify:* a full town visit and a death.
+    *Done:* Town: `ShopService` (`OpenTradeAsync`, `ChooseOptionAsync`, `ChooseOptionByKeysAsync`, `BuyThisAsync`, `BuyAsync`,
+    `AllGoodsAsync`, `OpenPotionShopAsync`), `TownWaits.WaitAsync` (each service's own `WaitAsync` with it), `GoldService`
+    (`StashGoldAsync`, `WithdrawGoldAsync`, `WithdrawForPotionsAsync`), `HoradricCube.TransmuteAsync`/`EmptyCubeAsync`,
+    `IdentifyService.IdentifyAsync`, `MercenaryService` (`HireMercenaryAsync`, `GearMercenaryAsync`, `HireWithSaleGoldAsync`
+    and their steps), `RepairService.RepairAsync`, `RestockService` (`BuyPotionsAsync`, `BuyScrollsAsync`, `BuyKeysAtKeyVendorAsync`,
+    `BuyKeysAsync`, `CubeRejuvenationsAsync`), `StashService` (`TakeAsync`, `StoreTreasuresAsync`, `StoreStackedAsync`, `OpenAsync`,
+    `TakeUpgradesAsync`, `SwapOutWorseAsync`), `TownPortalService` (`TownPortalHomeAsync`, `TakePortalBackAsync`,
+    `EnterTownPortalAsync`, `OpenPortalHereAsync`, `ReturnThroughPortalAsync`, `CastTownPortalAsync` and the step clear of the
+    arrival) with `ITownPortalTrips`, `TownTripCheck.SellingTripAsync` and `CubeUpgrades.RunAsync`. Items: `BaseHunter`
+    (`InspectShopsAsync`, `HuntBasesAsync`, `BuySwapCurseAsync`) and `RunewordCrafter.MakeAllAsync`/`MakeAsync`. Interaction:
+    `NpcInteractor` (`TalkToAsync`, `OpenDialogAsync`, `CloseDialogAsync`), `ObjectInteractor.UseObjectAsync`, `LootCollector`
+    (`PickUpNearbyAsync`, `RecoverQuestItemsAsync`), `ShrineUser.UseNearbyObjectsAsync`, `Cinematics` (`WaitThroughCinematicAsync`,
+    `SkipArrivalAsync`, `SkipEndAsync`) and the steps' `NpcDialog.OpenAsync`/`CloseAsync`. Session: `IGameLifecycleHandler`'s
+    `BeforeLeavingAsync`/`AfterEnteringAsync` (a `ValueTask`, the handlers awaited in their order), `GameEntry` (`PassTitleScreenAsync`,
+    `SelectOfflineCharacterAsync`, `EnterFromCharacterSelectionAsync` and its waits) and `GameSessionManager` (`NewGameAsync`,
+    `NewGameOnAsync`, `StartFromCharacterSelectionAsync`, `LeaveForOnlineSelectionAsync`, `SaveAndExitAsync`); with them stage 62's
+    departures closed: `Retreat.ToTownAsync` (the portal home and the walk home awaited), the portal opened where a boss is
+    first seen (`BossRounds.FightAsync`'s `whenFound`, now a `Func<CancellationToken, Task>`), `DeathRecovery`'s new game, the
+    doors (`DoorService.OpenInWayAsync`/`OpenBlockingAsync`), the walk's loot and shrine interjections and the travel's legs
+    (the portal trips and the new game) awaited. Each wait is `await clock.DelayAsync` with the same duration and name, a token
+    passed down; nothing else changed. Seams: `ILegacyNavigation` (`UseObjectAsync`, `InteractAsync`, `CloseDialogAsync`),
+    `ILegacyMovement.DrinkIfNeededAsync`, `ILegacyWalk.PickUpNearbyAsync`/`UseNearbyObjectsAsync`, `ILegacyMercenary.TravelToAsync`,
+    `ILegacyNpcDialog.OpenDialogAsync`/`CloseDialogAsync`, `ILegacySession.CloseDialogAsync`, `ILegacyRetreat.TownPortalHomeAsync`/
+    `TravelToAsync`, `ILegacyAgent.TownPortalHomeAsync`, `ILegacyTownPortal` (`UseObjectAsync`, `InteractAsync`, `DrinkIfNeededAsync`,
+    `FightNearbyAsync`, `TeleportToAsync`) and `ILegacyTownServices` (`CloseDialogAsync`, `UseObjectAsync`, `PickUpNearbyAsync`);
+    the bot answers them with the library's async members (the click through memory as `ClickTargets.InteractAsync`, its
+    `Interact` bridging it). The SampleBot's forwarders and callers (`UseObject`, `TalkTo`, `OpenDialog`, `CloseDialog`,
+    `UseNearbyObjects`, the portals, the pick-up, the cinematics, the cube, the shops, the gold, the identify, the repair,
+    the restock, the stash, the mercenary, the base hunt, the runewords, the new games of the quests and farming, and the
+    title screen and character selection in Program.cs) call them through `SyncBridge.Run`, one call each, until their own
+    stages. Departures, and why: `TownTripCheck.NoRoomFor` stays synchronous and bridges `SellingTripAsync`, as it is asked
+    inside the pick-up's filter (a LINQ predicate); `CorpsePickupHandler`'s async members run its verbatim synchronous bodies
+    (the corpse's pickup is the bot's `PickUpCorpse`) and return a completed task; the bot's `ClosePanels`, `ClearCursor`,
+    `MakeRoomFor`, `PickUpCorpse`, `HealInTown`, `SellingVisit`, `SellLootToSmith` and `ClickUnit` behind the seams stay
+    synchronous (bot code, the activities' stage); `ILegacyQuestSteps` and `ILegacyActQuests` and `GameAgent`'s other steps
+    stay synchronous until stage 64, the bot bridging the library's async members behind them; `ObtainRunewordActivity`
+    bridges the crafter until stage 64. Tests: the interaction's, the portals', the retreat's, the death's, the doors', the
+    items' and the travel's tests await the async members (`Assert.ThrowsAsync` where a throw is expected); the fakes of the
+    changed seams, of `IGameLifecycleHandler` and of `ITownPortalTrips` answer the async members around their recorded
+    bodies; new: the retreat hands its token to the portal home and to the walk home, and the trip back through the portal
+    hands its token to the portal's click. The touched classes' tests (277) and the architecture tests pass. Built and
+    unit-tested only, as this run asked.
+    Deferred live check: a full town visit under `--trail` (the stash's gold, Cain's identify, the repair, the potions,
+    scrolls and keys bought, the mercenary hired or geared, the cube's upgrades and rejuvenations, the shops looked over and
+    the base hunt, a runeword made when the runes are there, the dialogs opened and closed, the portal back taken) and a
+    death (Esc, the new game with its handlers in order, the portal forgotten, the skill keys bound, the corpse picked up and
+    "all her gear is back"); in the log no new Idle or Slow lines (compare the town's waits, "UseObject", "TalkTo",
+    "OpenDialog", "PickUpNearby", "TownPortalHome", "NewGame" and "SaveAndExit" with stage 1's baseline), the heartbeat's gap
+    log silent during the town's waits, the idle log naming those waits as the bot thread's, the panel's steps named as
+    before, and the stop key (End) honoured mid-visit.
 
 64. **Async: Activities, Quests, Goals.** The same; delete `SyncBridge`. *Verify:* a live run of Acts 1 and 2.
 
