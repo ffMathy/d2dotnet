@@ -64,7 +64,7 @@ public class PackageTests
     /// </summary>
     [Theory]
     [InlineData("D2Dotnet.Automation", "Microsoft.Extensions.Logging.Abstractions")]
-    [InlineData("D2Dotnet.Automation.Windows", "")]
+    [InlineData("D2Dotnet.Automation.Windows", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     [InlineData("D2Dotnet.Extensions.DependencyInjection",
         "Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Options,Microsoft.Extensions.Options.ConfigurationExtensions")]
     public void EachAutomationPackage_SitsBesideTheLibrary_AsAPreview_WithItsPublicApiTracked(string name, string packages)
