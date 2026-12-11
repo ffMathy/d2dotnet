@@ -2868,6 +2868,53 @@ flowchart TB
     + `BaseHunter`. Then one `behaviour:` commit: the refused unit-id sets live in the game scope (cleared each game).
     *Working:* the golden item tests are equal. *Verify:* live: a runeword made, the mercenary hired and geared, a
     Countess run; the "why kept" log lines compared with the baseline.
+    **Done.** `Items.GearEvaluator` (implementing `IItemEvaluator`) is ItemRules' instance rules moved verbatim (SlotOf,
+    CanWear, IsForClass, NeedsOf, Score, Gain, ValueOf, SetBonus, GainOf, SetGroup, IsWorthPickingUp, the mercenary's
+    slot, wear, score and upgrade, IsUpgrade, Replaces; `IsBase` named, the old private check); its Strength check and
+    `StrengthWanted` are `GearStrengthGoal`'s (`Consider`, asked first by IsUpgrade as before; CharacterBuild.StrengthFor
+    reads it through `Bot.Items.StrengthWanted`); the static keep rules (IsBroken, IsSupply, TomeOf, IsLooseScroll,
+    IsKept, IsTreasure, IsRune) are `KeepPolicy`'s; IsToSell, IsCharm, IsGoodCharm and SellingBelowGold `SellPolicy`'s;
+    the SampleBot's `Slot` enum is `GearSlot` (aliased as Slot in the SampleBot). The stash's questions (the seam
+    `ILegacyItems`, gone) are `IStashPolicy`, answered by `GearStashPolicy` over the gear rules. Runewords.cs is
+    `RunewordPlanner` (its Plan `RunewordPlan`, its CountessPlan `CountessRunewordPlan`, the same ToString; the socket
+    file an injected `ISocketCountStore`, so Sockets and RememberSockets are instance members) and `RunewordCrafter`
+    (MakeAll, Make; a base the rune did not go into is the planner's `Refuse`). TownChores' InspectShops and HuntBases are
+    `BaseHunter`'s, with the tasks' `LookedOverIn` and `NextHunt`; its mercenary is `Town.MercenaryService` (KindFor,
+    IsKind, CheckMercenaryKind, the hire with the resurrection and Greiz's list, HireWithSaleGold, GearMercenary, the
+    refused sets and the HireMercenary task's `NoHireUntil`). TownVisitState's mercenary members are the L3
+    `Town.MercenaryState`'s (TownVisitState is one, so the routine and the service share the object). What the mercenary
+    and the base hunt still borrow is the new seam `ILegacyMercenary` (TravelTo, HasBeenInAct, the difficulty and the
+    game's seed, gold farming asked for, the chores' stow of the cursor's item). The SampleBot builds them (`Bot.Items`,
+    `Selling`, `StashPolicy`, `Runewords`, `RunewordCrafter`, `BaseHunter`, `Mercenaries`); ItemRules' statics,
+    TownChores' members and the tasks' state are one-line forwarders until stage 69. The `behaviour:` commit: the items
+    refused by unit id (the mercenary's, the runeword bases') and the carried gear whose reason for not being sold was
+    logged (`_whyLogged`, now `SellPolicy.ExplainOnce`) are forgotten after entering each new game (the three are
+    `IGameLifecycleHandler`s, order 0, with the portal); the kinds the mercenary refused at his level are by kind, not
+    unit id, and stay. Departures, and why: the old questions are kept (`Score(item, class)`, `IsUpgrade(item, player,
+    equipped)`, `BestFor(base)`), not the sketch's `EquipTarget`, `KeepContext`, `RunewordContext` and `TownContext`
+    forms: every caller asks them so today, TownContext is L4 above these L3 services, and the contexts wait for the
+    profile (stage 40); `KeepPolicy` is static (pure predicates, no context; a replaceable keep policy, the NIP file,
+    comes with its first other implementation); the sale itself (spare potions, scrolls, clutter, the shop's clicks)
+    stays TownChores.Sell, only its gear rule moved; synchronous members like the steps round them; the visit's
+    `_mercenaryWantsGold` stays the visit's (TownChores), HireMercenary and HireWithSaleGold returning it; the waits are
+    the game's clock with their old names, the times its TimeProvider (the system's in the bot), the log lines
+    [LoggerMessage] in the same words. Tests: `ItemsTests` (the keep policy, the slots hers and the mercenary's, wearing
+    by Strength, the build's weights, the Strength wanted within 40 and not beyond, the sale's rule and charms, the gear
+    explained once a game, the stash's policy, fingerprints, planned bases and remembered sockets, Leaf planned with Tir
+    and Ral and a refused base left alone only until the next game, the mercenary's kind and the resurrection's price,
+    the shops' budget and vendors, the seams); the golden `DecisionGoldenTests` ItemRules and Runewords decisions are
+    equal (bot.Selling.IsToSell where bot.Items.IsToSell was). Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run of town visits over at least one new game and a Countess run: the "why kept"
+    lines ("Carried, not sold: ...", once per item per game, again after a new game) compared with the baseline; a
+    runeword made in the cube-free way ("Runeword: making ...", "... is in the ...", "Runeword: X is made." and its
+    proof screenshot), the runes taken from the stash for it; "Strength wanted: N for a ..." when a clear upgrade needs
+    Strength, and the stat points going there; the mercenary resurrected or hired ("Resurrected the mercenary at ...",
+    "Hired a mercenary at Greiz ...") and judged in the field ("The mercenary is Act2Defensive (states ...)"), geared
+    ("The mercenary wears ... instead of ...", screenshot), an item he refuses not offered again that game but weighed
+    again after a new one; the look over the shops once a game ("Looking over the shops with N gold to spend",
+    "From X's shop: ...") and the base hunt every 30 minutes ("Runeword bases wanted (weighed in N ms): ...", the towns
+    visited, back home); the Countess run choosing its runeword target as before; the stash still storing treasures and
+    taking upgrades out (it asks the IStashPolicy now); no new Idle or Slow lines in town against the baseline.
 
 **Phase F: any class**
 
