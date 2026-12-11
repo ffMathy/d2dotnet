@@ -3166,6 +3166,53 @@ flowchart TB
 
 45. **Necromancer** (`BoneNecro`): Clay Golem, Bone Armor, the Corpse Explosion follow-up. *Verify:* a fresh
     character to Blood Raven and the Countess, with its trail.
+    Done: `Profiles.BoneNecro` is the Necromancer's built-in profile (`Profiles.Builtin`), marked `Preview` ("Playing
+    <name> as a Bone Necromancer (a new build, not yet proven in a live run) on Normal."). `Ranged` (cast range 20, half
+    width 0.75, the wand a fallback) with the table Bone Spear, Teeth (the table takes the strongest with 4 points: Teeth
+    until Bone Spear has them); both are magic (`SkillTableAttack`'s element table) and Bone Spear passes through
+    monsters. Bone Armor is her buff (once she has its point, at 14), the Clay Golem her summon (`SummonSpec` with
+    `MonsterId.ClayGolem`, from 6). The profile's new `CorpseFollowUp` (Corpse Explosion) is cast by
+    `CorpseExplosionFollowUp`, an `IAttackTactics` before each attack's aim: of the corpses (`ReadCorpses`, mode 12, within
+    her cast range, each tried once an area) the one whose blast (4 subtiles and half a subtile a level: the description's
+    2.6 yards and a third of a yard a level) catches the most living enemies, two at least or an elite, cast at as the
+    game's hovered unit (`SkillCast.AtUnit`), "Corpse Explosion on a dead Zombie: ... round it" in the log. The
+    attack's hook is an `AttackTacticsChain` (the Sorceress's Meteor, then the corpse; each does nothing without its
+    skill), and the bot's `PackOpener` is the Meteor's own. A magic immune: `ImmunityFallback.AtCorpse` (new, after the
+    secondary skill) asks `CorpseExplosionFollowUp.TakeCorpseNear` for a corpse whose blast catches it, and `ImmuneTarget`
+    casts at the corpse the plan names (`ImmunityPlan.Corpse`); then Amplify Damage once a fight, then the mercenary. The
+    bind list adds the corpse skill and the immunity's skills (`ImmunityFallback.Skills`; none for the builds before).
+    The plan (Maxroll's leveling guide): Strength as the gear asks, Energy to 35 with the points of 2 and 3, Strength to 25
+    from 12 and to 47 from 17, the rest Vitality; Teeth from 2 (with the Den of Evil's point), Clay Golem 6, Teeth to 9,
+    Amplify Damage 11, Iron Maiden 12, Teeth 13, Bone Armor 14, Bone Wall with Radament's point and 15-16, Corpse
+    Explosion 17, Bone Spear 18-20, then Corpse Explosion with Izual's points. The respec is
+    `RespecTrigger(Den of Evil) { AtLevel = 26, OnlyOn = Nightmare }` (Nightmare's Akara), and `AfterRespec` spends the 29
+    points: Corpse Explosion 10, Bone Spear 9 and Bone Prison 3 (their most at 26; Teeth, Bone Armor, Bone Wall on the
+    way), the golem and Amplify Damage 1, the rest Bone Wall, then Bone Spear, Bone Prison, Bone Wall and Teeth maxed;
+    Strength as the gear asks, the rest Vitality. Mercenary Act 2 defensive, belt 2/2, `UsesMana`, life and mana 2 a
+    point, no Teleport reserve: today's answers for a Necromancer.
+    Departures, and why: the table keeps today's list shape with no boss skill of its own (section 6.2's "Bone Spear (+Bone
+    Prison)"): Bone Prison and Bone Wall are in the plan but not cast, as a wall round a boss is a placement no role makes
+    yet; Iron Maiden is in the plan but not cast (a curse before a boss is no role yet), Amplify Damage only at an immune;
+    the follow-up is a hook of `SkillTableAttack` in a chain, not a decorator (stage 36's departure); the blast's radius is
+    the description's yards at two thirds of a yard a subtile, unproven live; the reset's numbers are what level 26 allows,
+    so its points are spent at once (a point the game refuses later still waits, as before). Tests:
+    `BoneNecroProfileTests` (the profile and its preview mark; the table and the ranged tactics; Bone Armor and the golem
+    due; the bind list, the Sorceress's and the Hammerdin's unchanged; belt, mercenary and the old answers kept; the
+    blast's radius; the corpse picked (two or an elite, the most caught, the nearest, range, used, dying, beside an
+    immune); the immunity's corpse, curse and mercenary in order; the chain; the respec at 26 in Nightmare only and the
+    plan after it; her skill points level by level from 2 to 30 with the game's skill table and the reset at 26; her stats;
+    the gear weighed by Bone Spear); `NewRolesTests` and `SorceressProfileTests` read the new builds' own tests. Built and
+    unit-tested only, as this run asked. (The golden `Teleport_decisions` fails since stage 28, not from this stage.)
+    Deferred live check: a fresh Necromancer with `--trail` from level 1 to Blood Raven and the Countess: "Playing <name>
+    as a Bone Necromancer (a new build, not yet proven in a live run) on Normal."; her points as the plan (Teeth from 2,
+    Clay Golem at 6, Energy at 2 and 3, Strength at 12 and 13); Teeth kills in the Blood Moor and the Den of Evil (fights
+    from afar, screenshots mid-fight); "Clay Golem cast (1 missing)" after a new game and when he dies, the golem beside her
+    in the screenshots and never a target; "Bone Armor put on (on arrival)" from 14 and its icon; from 17 "Corpse Explosion
+    on a dead ...: ... round it" and the pack round the corpse dying in the screenshots (if the blast misses, the radius
+    is wrong: measure it); a magic immune "hit with Corpse Explosion (a dead ... beside it)" or "cursed with Amplify
+    Damage", else "left to the mercenary"; Blood Raven and the Countess killed; mana potions drunk before healing while
+    life holds; no new Idle or Slow lines (a corpse's cast is one key and one click). The Sorceress's and the Hammerdin's
+    runs unchanged (no corpse lines).
 
 46. **Barbarian** (`WarCryBarb`): Leap as a mobility, the shouts, the Act 1 Fire Rogue. *Verify:* to Blood Raven,
     with its trail.
