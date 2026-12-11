@@ -304,13 +304,13 @@ internal sealed class ClassCombat : ICombat
             // (Also four or more within 10 of her: a crowd closing in from several sides was fought with Fire Bolt, one at
             // a time, because they were weak.)
             if (target is not null && (bot.Enemies(target.Position, 6).Count() >= 3 || bot.Enemies(player.Position, 10).Count() >= 4)
-                && usable.Where(s => AreaSkills.Contains(s.Skill) && Points(s.Skill) > 0).OrderBy(s => s.Order).FirstOrDefault() is { Skill: not SkillId.None } area)
-                return area.Skill;
+                && usable.Where(s => AreaSkills.Contains(s.Skill) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
+                return area;
             // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
             // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !bot.GivesExperience(player, target)
-                && usable.Where(s => Points(s.Skill) > 0).OrderBy(s => bot.ManaCostOf(player, s.Skill)).FirstOrDefault() is { Skill: not SkillId.None } cheap)
-                return cheap.Skill;
+                && usable.Where(s => Points(s.Skill) > 0).OrderBy(s => bot.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
+                return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
             var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
             if (ready.Count > 0)

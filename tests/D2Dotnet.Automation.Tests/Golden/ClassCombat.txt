@@ -8,14 +8,14 @@
   Normal Devilkin 83 at 11.18, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 74 at 11.4, life 100%: FireBall, can hurt True, melees False
 #4 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 76 at 7, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 77 at 7.28, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 75 at 9.49, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 73 at 10, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 71 at 11.05, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 72 at 11.18, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 83 at 11.18, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 74 at 11.4, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 76 at 7, life 100%: left, can hurt True, melees True
+  Normal Devilkin 77 at 7.28, life 100%: left, can hurt True, melees True
+  Normal Devilkin 75 at 9.49, life 100%: left, can hurt True, melees True
+  Normal Devilkin 73 at 10, life 100%: left, can hurt True, melees True
+  Normal BloodClan 71 at 11.05, life 100%: left, can hurt True, melees True
+  Normal BloodClan 72 at 11.18, life 100%: left, can hurt True, melees True
+  Normal Devilkin 83 at 11.18, life 100%: left, can hurt True, melees True
+  Normal Devilkin 74 at 11.4, life 100%: left, can hurt True, melees True
 #5 fight in TowerCellarLevel4 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 160 at 9.43, life 100%: FireBolt, can hurt True, melees False
   Minion Ghost 155 at 20.25, life 100%: FireBall, can hurt True, melees False
@@ -26,40 +26,40 @@
   Minion Ghost 156 at 26.93, life 100%: FireBall, can hurt True, melees False
   Minion Ghost 158 at 29.53, life 100%: FireBall, can hurt True, melees False
 #5 fight in TowerCellarLevel4 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 160 at 9.43, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 155 at 20.25, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 157 at 20.25, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 159 at 20.25, life 100%: AttackSkill, can hurt True, melees False
-  Unique Ghost 153 at 23.26, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 154 at 26.93, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 156 at 26.93, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 158 at 29.53, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 160 at 9.43, life 100%: left, can hurt True, melees True
+  Minion Ghost 155 at 20.25, life 100%: left, can hurt True, melees True
+  Minion Ghost 157 at 20.25, life 100%: left, can hurt True, melees True
+  Minion Ghost 159 at 20.25, life 100%: left, can hurt True, melees True
+  Unique Ghost 153 at 23.26, life 100%: left, can hurt True, melees True
+  Minion Ghost 154 at 26.93, life 100%: left, can hurt True, melees True
+  Minion Ghost 156 at 26.93, life 100%: left, can hurt True, melees True
+  Minion Ghost 158 at 29.53, life 100%: left, can hurt True, melees True
 #7 fight in TowerCellarLevel5 (level 56), as recorded: right skill FireBolt, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 235 at 11.4, life 100%: FireBolt, can hurt True, melees False
   Normal Ghost 230 at 17.09, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 234 at 21.59, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 233 at 27.17, life 100%: FireBolt, can hurt True, melees False
 #7 fight in TowerCellarLevel5 (level 56), no mana: right skill FireBolt, no target left, stops at the first hit True, resistance against none
-  Normal DarkArcher 235 at 11.4, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 230 at 17.09, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 234 at 21.59, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 233 at 27.17, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 235 at 11.4, life 100%: left, can hurt True, melees True
+  Normal Ghost 230 at 17.09, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 234 at 21.59, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 233 at 27.17, life 100%: left, can hurt True, melees True
 #10 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 13 at 18.97, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 14 at 21.93, life 100%: FireBolt, can hurt True, melees False
 #10 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal DarkArcher 13 at 18.97, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 14 at 21.93, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 13 at 18.97, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 14 at 21.93, life 100%: left, can hurt True, melees True
 #11 fight in TowerCellarLevel4 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion Ghost 72 at 21.1, life 100%: FireBall, can hurt True, melees False
   Minion Ghost 73 at 21.1, life 100%: FireBall, can hurt True, melees False
   Unique Ghost 70 at 22.02, life 100%: FireBall, can hurt True, melees False
   Minion Ghost 71 at 24.41, life 100%: FireBall, can hurt True, melees False
 #11 fight in TowerCellarLevel4 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Minion Ghost 72 at 21.1, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 73 at 21.1, life 100%: AttackSkill, can hurt True, melees False
-  Unique Ghost 70 at 22.02, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 71 at 24.41, life 100%: AttackSkill, can hurt True, melees False
+  Minion Ghost 72 at 21.1, life 100%: left, can hurt True, melees True
+  Minion Ghost 73 at 21.1, life 100%: left, can hurt True, melees True
+  Unique Ghost 70 at 22.02, life 100%: left, can hurt True, melees True
+  Minion Ghost 71 at 24.41, life 100%: left, can hurt True, melees True
 #12 fight in TowerCellarLevel5 (level 56), as recorded: right skill FireBolt, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 100 at 15, life 50%: FireBall, can hurt True, melees False
   Normal Devilkin 99 at 16.03, life 100%: FireBall, can hurt True, melees False
@@ -68,12 +68,12 @@
   Normal Devilkin 98 at 18.11, life 100%: FireBall, can hurt True, melees False
   Normal DarkArcher 103 at 20.4, life 100%: FireBall, can hurt True, melees False
 #12 fight in TowerCellarLevel5 (level 56), no mana: right skill FireBolt, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 100 at 15, life 50%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 99 at 16.03, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 102 at 17.26, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 101 at 18, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 98 at 18.11, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 103 at 20.4, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 100 at 15, life 50%: left, can hurt True, melees True
+  Normal Devilkin 99 at 16.03, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 102 at 17.26, life 100%: left, can hurt True, melees True
+  Normal Devilkin 101 at 18, life 100%: left, can hurt True, melees True
+  Normal Devilkin 98 at 18.11, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 103 at 20.4, life 100%: left, can hurt True, melees True
 #14 fight in TowerCellarLevel5 (level 56), as recorded: right skill FireBall, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 116 at 16.4, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 119 at 16.97, life 100%: FireBall, can hurt True, melees False
@@ -82,18 +82,18 @@
   Normal Devilkin 115 at 24.04, life 100%: FireBolt, can hurt True, melees False
   Minion DarkStalker 128 at 25.94, life 100%: FireBolt, can hurt True, melees False
 #14 fight in TowerCellarLevel5 (level 56), no mana: right skill FireBall, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 116 at 16.4, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 119 at 16.97, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 130 at 17.8, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 127 at 20.62, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 115 at 24.04, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 128 at 25.94, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 116 at 16.4, life 100%: left, can hurt True, melees True
+  Normal Devilkin 119 at 16.97, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 130 at 17.8, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 127 at 20.62, life 100%: left, can hurt True, melees True
+  Normal Devilkin 115 at 24.04, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 128 at 25.94, life 100%: left, can hurt True, melees True
 #21 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 18 at 9.22, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 19 at 12.65, life 100%: FireBolt, can hurt True, melees False
 #21 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal DarkArcher 18 at 9.22, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 19 at 12.65, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 18 at 9.22, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 19 at 12.65, life 100%: left, can hurt True, melees True
 #22 fight in TowerCellarLevel3 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 98 at 8.94, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 109 at 9, life 100%: FireBall, can hurt True, melees False
@@ -104,14 +104,14 @@
   Normal Devilkin 108 at 11, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 96 at 11.05, life 100%: FireBall, can hurt True, melees False
 #22 fight in TowerCellarLevel3 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 98 at 8.94, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 109 at 9, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 92 at 9.06, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 111 at 9.22, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 91 at 9.49, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 107 at 10.44, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 108 at 11, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 96 at 11.05, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 98 at 8.94, life 100%: left, can hurt True, melees True
+  Normal Devilkin 109 at 9, life 100%: left, can hurt True, melees True
+  Normal Devilkin 92 at 9.06, life 100%: left, can hurt True, melees True
+  Normal Devilkin 111 at 9.22, life 100%: left, can hurt True, melees True
+  Normal Devilkin 91 at 9.49, life 100%: left, can hurt True, melees True
+  Normal Devilkin 107 at 10.44, life 100%: left, can hurt True, melees True
+  Normal Devilkin 108 at 11, life 100%: left, can hurt True, melees True
+  Normal Devilkin 96 at 11.05, life 100%: left, can hurt True, melees True
 #23 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion DarkArcher 161 at 13, life 75%: FireBall, can hurt True, melees False
   Minion DarkArcher 159 at 13.15, life 100%: FireBall, can hurt True, melees False
@@ -122,14 +122,14 @@
   Normal BloodClan 171 at 24.21, life 100%: FireBolt, can hurt True, melees False
   Normal BloodClan 170 at 25.46, life 100%: FireBolt, can hurt True, melees False
 #23 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Minion DarkArcher 161 at 13, life 75%: AttackSkill, can hurt True, melees False
-  Minion DarkArcher 159 at 13.15, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkArcher 163 at 14.32, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkArcher 160 at 14.87, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkArcher 162 at 16.16, life 100%: AttackSkill, can hurt True, melees False
-  Unique DarkArcher 158 at 16.28, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 171 at 24.21, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 170 at 25.46, life 100%: AttackSkill, can hurt True, melees False
+  Minion DarkArcher 161 at 13, life 75%: left, can hurt True, melees True
+  Minion DarkArcher 159 at 13.15, life 100%: left, can hurt True, melees True
+  Minion DarkArcher 163 at 14.32, life 100%: left, can hurt True, melees True
+  Minion DarkArcher 160 at 14.87, life 100%: left, can hurt True, melees True
+  Minion DarkArcher 162 at 16.16, life 100%: left, can hurt True, melees True
+  Unique DarkArcher 158 at 16.28, life 100%: left, can hurt True, melees True
+  Normal BloodClan 171 at 24.21, life 100%: left, can hurt True, melees True
+  Normal BloodClan 170 at 25.46, life 100%: left, can hurt True, melees True
 #24 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   SuperUnique DarkStalker 176 at 1.41, life 100%: FireBall, can hurt True, melees False
   Minion DarkStalker 182 at 2, life 100%: FireBall, can hurt True, melees False
@@ -140,28 +140,28 @@
   Minion DarkStalker 183 at 4.12, life 100%: FireBall, can hurt True, melees False
   Normal BloodClan 185 at 4.12, life 100%: FireBall, can hurt True, melees False
 #24 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  SuperUnique DarkStalker 176 at 1.41, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 182 at 2, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 177 at 2.24, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 179 at 2.24, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 181 at 2.83, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 180 at 3.61, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 183 at 4.12, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 185 at 4.12, life 100%: AttackSkill, can hurt True, melees False
+  SuperUnique DarkStalker 176 at 1.41, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 182 at 2, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 177 at 2.24, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 179 at 2.24, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 181 at 2.83, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 180 at 3.61, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 183 at 4.12, life 100%: left, can hurt True, melees True
+  Normal BloodClan 185 at 4.12, life 100%: left, can hurt True, melees True
 #26 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Ghost 175 at 24.04, life 100%: FireBolt, can hurt True, melees False
 #26 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Ghost 175 at 24.04, life 100%: AttackSkill, can hurt True, melees False
+  Normal Ghost 175 at 24.04, life 100%: left, can hurt True, melees True
 #33 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Ghost 84 at 13, life 100%: FireBolt, can hurt True, melees False
   Normal BloodClan 83 at 18.11, life 100%: FireBall, can hurt True, melees False
   Normal BloodClan 81 at 21.1, life 100%: FireBall, can hurt True, melees False
   Normal BloodClan 82 at 23.54, life 100%: FireBall, can hurt True, melees False
 #33 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Ghost 84 at 13, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 83 at 18.11, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 81 at 21.1, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 82 at 23.54, life 100%: AttackSkill, can hurt True, melees False
+  Normal Ghost 84 at 13, life 100%: left, can hurt True, melees True
+  Normal BloodClan 83 at 18.11, life 100%: left, can hurt True, melees True
+  Normal BloodClan 81 at 21.1, life 100%: left, can hurt True, melees True
+  Normal BloodClan 82 at 23.54, life 100%: left, can hurt True, melees True
 #34 fight in TowerCellarLevel3 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 125 at 19.42, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 127 at 21.21, life 100%: FireBall, can hurt True, melees False
@@ -169,11 +169,11 @@
   Normal Ghost 131 at 25.08, life 100%: FireBolt, can hurt True, melees False
   Normal BloodClan 129 at 28.02, life 100%: FireBolt, can hurt True, melees False
 #34 fight in TowerCellarLevel3 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 125 at 19.42, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 127 at 21.21, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 126 at 22.47, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 131 at 25.08, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 129 at 28.02, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 125 at 19.42, life 100%: left, can hurt True, melees True
+  Normal Devilkin 127 at 21.21, life 100%: left, can hurt True, melees True
+  Normal Devilkin 126 at 22.47, life 100%: left, can hurt True, melees True
+  Normal Ghost 131 at 25.08, life 100%: left, can hurt True, melees True
+  Normal BloodClan 129 at 28.02, life 100%: left, can hurt True, melees True
 #35 fight in TowerCellarLevel3 (level 56), as recorded: right skill FireBall, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 149 at 4, life 100%: FireBolt, can hurt True, melees False
   Minion BloodClan 138 at 5.1, life 56%: FireBall, can hurt True, melees False
@@ -184,14 +184,14 @@
   Normal BloodClan 130 at 22.02, life 100%: FireBolt, can hurt True, melees False
   Normal Devilkin 154 at 26.4, life 100%: FireBolt, can hurt True, melees False
 #35 fight in TowerCellarLevel3 (level 56), no mana: right skill FireBall, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 149 at 4, life 100%: AttackSkill, can hurt True, melees False
-  Minion BloodClan 138 at 5.1, life 56%: AttackSkill, can hurt True, melees False
-  Minion BloodClan 140 at 10.05, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 152 at 13.42, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 150 at 18.44, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 129 at 20.81, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 130 at 22.02, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 154 at 26.4, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 149 at 4, life 100%: left, can hurt True, melees True
+  Minion BloodClan 138 at 5.1, life 56%: left, can hurt True, melees True
+  Minion BloodClan 140 at 10.05, life 100%: left, can hurt True, melees True
+  Normal Devilkin 152 at 13.42, life 100%: left, can hurt True, melees True
+  Normal Devilkin 150 at 18.44, life 100%: left, can hurt True, melees True
+  Normal BloodClan 129 at 20.81, life 100%: left, can hurt True, melees True
+  Normal BloodClan 130 at 22.02, life 100%: left, can hurt True, melees True
+  Normal Devilkin 154 at 26.4, life 100%: left, can hurt True, melees True
 #37 fight in TowerCellarLevel4 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Champion BloodClan 160 at 18.38, life 100%: FireBall, can hurt True, melees False
   Champion BloodClan 162 at 19.24, life 100%: FireBall, can hurt True, melees False
@@ -204,18 +204,18 @@
   Normal DarkArcher 163 at 10.82, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 164 at 18.03, life 100%: FireBolt, can hurt True, melees False
 #38 fight in TowerCellarLevel4 (level 56), no mana: right skill TomeOfTownPortal, no target TomeOfTownPortal, stops at the first hit True, resistance against none
-  Normal DarkArcher 163 at 10.82, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 164 at 18.03, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 163 at 10.82, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 164 at 18.03, life 100%: left, can hurt True, melees True
 #41 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Ghost 84 at 11.18, life 100%: FireBolt, can hurt True, melees False
   Normal BloodClan 83 at 17.03, life 100%: FireBall, can hurt True, melees False
   Normal BloodClan 81 at 20.02, life 100%: FireBall, can hurt True, melees False
   Normal BloodClan 82 at 22.09, life 100%: FireBall, can hurt True, melees False
 #41 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Ghost 84 at 11.18, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 83 at 17.03, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 81 at 20.02, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 82 at 22.09, life 100%: AttackSkill, can hurt True, melees False
+  Normal Ghost 84 at 11.18, life 100%: left, can hurt True, melees True
+  Normal BloodClan 83 at 17.03, life 100%: left, can hurt True, melees True
+  Normal BloodClan 81 at 20.02, life 100%: left, can hurt True, melees True
+  Normal BloodClan 82 at 22.09, life 100%: left, can hurt True, melees True
 #43 fight in TowerCellarLevel2 (level 56), as recorded: right skill FireBall, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion Devilkin 120 at 4.12, life 7%: FireBall, can hurt True, melees False
   Normal BloodClan 107 at 8.06, life 32%: FireBall, can hurt True, melees False
@@ -226,22 +226,22 @@
   Normal BloodClan 122 at 14.04, life 100%: FireBall, can hurt True, melees False
   Normal BloodClan 124 at 18.03, life 100%: FireBall, can hurt True, melees False
 #43 fight in TowerCellarLevel2 (level 56), no mana: right skill FireBall, no target left, stops at the first hit True, resistance against none
-  Minion Devilkin 120 at 4.12, life 7%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 107 at 8.06, life 32%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 105 at 9.06, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 106 at 10, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 123 at 11.05, life 100%: AttackSkill, can hurt True, melees False
-  Minion Devilkin 119 at 13.04, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 122 at 14.04, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 124 at 18.03, life 100%: AttackSkill, can hurt True, melees False
+  Minion Devilkin 120 at 4.12, life 7%: left, can hurt True, melees True
+  Normal BloodClan 107 at 8.06, life 32%: left, can hurt True, melees True
+  Normal BloodClan 105 at 9.06, life 100%: left, can hurt True, melees True
+  Normal BloodClan 106 at 10, life 100%: left, can hurt True, melees True
+  Normal BloodClan 123 at 11.05, life 100%: left, can hurt True, melees True
+  Minion Devilkin 119 at 13.04, life 100%: left, can hurt True, melees True
+  Normal BloodClan 122 at 14.04, life 100%: left, can hurt True, melees True
+  Normal BloodClan 124 at 18.03, life 100%: left, can hurt True, melees True
 #44 fight in TowerCellarLevel3 (level 56), as recorded: right skill FireBall, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion Devilkin 133 at 14.04, life 13%: FireBolt, can hurt True, melees False
 #44 fight in TowerCellarLevel3 (level 56), no mana: right skill FireBall, no target left, stops at the first hit True, resistance against none
-  Minion Devilkin 133 at 14.04, life 13%: AttackSkill, can hurt True, melees False
+  Minion Devilkin 133 at 14.04, life 13%: left, can hurt True, melees True
 #46 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Ghost 186 at 8.06, life 100%: FireBolt, can hurt True, melees False
 #46 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Ghost 186 at 8.06, life 100%: AttackSkill, can hurt True, melees False
+  Normal Ghost 186 at 8.06, life 100%: left, can hurt True, melees True
 #49 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion DarkStalker 227 at 6, life 100%: FireBall, can hurt True, melees False
   Minion DarkStalker 223 at 9.22, life 100%: FireBall, can hurt True, melees False
@@ -252,28 +252,28 @@
   Normal Devilkin 218 at 13, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 217 at 14.42, life 100%: FireBall, can hurt True, melees False
 #49 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Minion DarkStalker 227 at 6, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 223 at 9.22, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 224 at 9.85, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 216 at 10.82, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 226 at 12.17, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 219 at 12.37, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 218 at 13, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 217 at 14.42, life 100%: AttackSkill, can hurt True, melees False
+  Minion DarkStalker 227 at 6, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 223 at 9.22, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 224 at 9.85, life 100%: left, can hurt True, melees True
+  Normal Devilkin 216 at 10.82, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 226 at 12.17, life 100%: left, can hurt True, melees True
+  Normal Devilkin 219 at 12.37, life 100%: left, can hurt True, melees True
+  Normal Devilkin 218 at 13, life 100%: left, can hurt True, melees True
+  Normal Devilkin 217 at 14.42, life 100%: left, can hurt True, melees True
 #50 fight in TowerCellarLevel5 (level 56), as recorded: right skill Meteor, no target FireBall, stops at the first hit True, resistance against FireResist
   SuperUnique DarkStalker 220 at 12.37, life 7%: FireBall, can hurt True, melees False
   Normal Devilkin 232 at 14.32, life 100%: FireBolt, can hurt True, melees False
 #50 fight in TowerCellarLevel5 (level 56), no mana: right skill Meteor, no target left, stops at the first hit True, resistance against none
   SuperUnique DarkStalker 220 at 12.37, life 7%: left, can hurt True, melees True
-  Normal Devilkin 232 at 14.32, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 232 at 14.32, life 100%: left, can hurt True, melees True
 #53 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 31 at 18.97, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 30 at 19.42, life 100%: FireBolt, can hurt True, melees False
   Normal DarkArcher 29 at 26, life 100%: FireBolt, can hurt True, melees False
 #53 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal DarkArcher 31 at 18.97, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 30 at 19.42, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 29 at 26, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 31 at 18.97, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 30 at 19.42, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 29 at 26, life 100%: left, can hurt True, melees True
 #54 fight in TowerCellarLevel3 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 56 at 9.85, life 100%: FireBall, can hurt True, melees False
   Normal DarkArcher 57 at 11.18, life 100%: FireBall, can hurt True, melees False
@@ -282,12 +282,12 @@
   Normal BloodClan 59 at 14.14, life 100%: FireBolt, can hurt True, melees False
   Normal BloodClan 60 at 15.62, life 100%: FireBall, can hurt True, melees False
 #54 fight in TowerCellarLevel3 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal DarkArcher 56 at 9.85, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 57 at 11.18, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 58 at 11.4, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 55 at 12.21, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 59 at 14.14, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 60 at 15.62, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 56 at 9.85, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 57 at 11.18, life 100%: left, can hurt True, melees True
+  Normal BloodClan 58 at 11.4, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 55 at 12.21, life 100%: left, can hurt True, melees True
+  Normal BloodClan 59 at 14.14, life 100%: left, can hurt True, melees True
+  Normal BloodClan 60 at 15.62, life 100%: left, can hurt True, melees True
 #55 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal DarkArcher 105 at 10.05, life 100%: FireBall, can hurt True, melees False
   Normal DarkArcher 103 at 13.6, life 100%: FireBall, can hurt True, melees False
@@ -296,26 +296,26 @@
   Minion Devilkin 126 at 29, life 100%: FireBall, can hurt True, melees False
   Unique Devilkin 120 at 30, life 100%: FireBall, can hurt True, melees False
 #55 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal DarkArcher 105 at 10.05, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 103 at 13.6, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 104 at 14.87, life 100%: AttackSkill, can hurt True, melees False
-  Minion Devilkin 125 at 27.02, life 100%: AttackSkill, can hurt True, melees False
-  Minion Devilkin 126 at 29, life 100%: AttackSkill, can hurt True, melees False
-  Unique Devilkin 120 at 30, life 100%: AttackSkill, can hurt True, melees False
+  Normal DarkArcher 105 at 10.05, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 103 at 13.6, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 104 at 14.87, life 100%: left, can hurt True, melees True
+  Minion Devilkin 125 at 27.02, life 100%: left, can hurt True, melees True
+  Minion Devilkin 126 at 29, life 100%: left, can hurt True, melees True
+  Unique Devilkin 120 at 30, life 100%: left, can hurt True, melees True
 #56 fight in TowerCellarLevel5 (level 56), as recorded: right skill FireBolt, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 136 at 13.6, life 42%: FireBolt, can hurt True, melees False
   Normal Devilkin 133 at 26.48, life 100%: FireBolt, can hurt True, melees False
   Normal Devilkin 135 at 29.83, life 100%: FireBolt, can hurt True, melees False
 #56 fight in TowerCellarLevel5 (level 56), no mana: right skill FireBolt, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 136 at 13.6, life 42%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 133 at 26.48, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 135 at 29.83, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 136 at 13.6, life 42%: left, can hurt True, melees True
+  Normal Devilkin 133 at 26.48, life 100%: left, can hurt True, melees True
+  Normal Devilkin 135 at 29.83, life 100%: left, can hurt True, melees True
 #57 fight in TowerCellarLevel5 (level 56), as recorded: right skill FireBolt, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 132 at 9, life 100%: FireBolt, can hurt True, melees False
   Normal Devilkin 129 at 15.03, life 100%: FireBolt, can hurt True, melees False
 #57 fight in TowerCellarLevel5 (level 56), no mana: right skill FireBolt, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 132 at 9, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 129 at 15.03, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 132 at 9, life 100%: left, can hurt True, melees True
+  Normal Devilkin 129 at 15.03, life 100%: left, can hurt True, melees True
 #59 fight in TowerCellarLevel5 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion DarkStalker 148 at 3, life 100%: FireBall, can hurt True, melees False
   Minion DarkStalker 152 at 5.1, life 77%: FireBall, can hurt True, melees False
@@ -325,23 +325,23 @@
   Normal DarkArcher 142 at 26.93, life 100%: FireBolt, can hurt True, melees False
   Normal Devilkin 139 at 28.23, life 100%: FireBolt, can hurt True, melees False
 #59 fight in TowerCellarLevel5 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Minion DarkStalker 148 at 3, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 152 at 5.1, life 77%: AttackSkill, can hurt True, melees False
-  SuperUnique DarkStalker 145 at 6.71, life 22%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 140 at 21.26, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 141 at 26.17, life 100%: AttackSkill, can hurt True, melees False
-  Normal DarkArcher 142 at 26.93, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 139 at 28.23, life 100%: AttackSkill, can hurt True, melees False
+  Minion DarkStalker 148 at 3, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 152 at 5.1, life 77%: left, can hurt True, melees True
+  SuperUnique DarkStalker 145 at 6.71, life 22%: left, can hurt True, melees True
+  Normal Devilkin 140 at 21.26, life 100%: left, can hurt True, melees True
+  Normal Devilkin 141 at 26.17, life 100%: left, can hurt True, melees True
+  Normal DarkArcher 142 at 26.93, life 100%: left, can hurt True, melees True
+  Normal Devilkin 139 at 28.23, life 100%: left, can hurt True, melees True
 #61 fight in TowerCellarLevel1 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal BloodClan 27 at 7.21, life 100%: FireBolt, can hurt True, melees False
   Normal BloodClan 26 at 10.77, life 100%: FireBolt, can hurt True, melees False
   Normal Ghost 24 at 17.72, life 100%: FireBolt, can hurt True, melees False
   Normal Ghost 25 at 20.62, life 100%: FireBolt, can hurt True, melees False
 #61 fight in TowerCellarLevel1 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal BloodClan 27 at 7.21, life 100%: AttackSkill, can hurt True, melees False
-  Normal BloodClan 26 at 10.77, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 24 at 17.72, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 25 at 20.62, life 100%: AttackSkill, can hurt True, melees False
+  Normal BloodClan 27 at 7.21, life 100%: left, can hurt True, melees True
+  Normal BloodClan 26 at 10.77, life 100%: left, can hurt True, melees True
+  Normal Ghost 24 at 17.72, life 100%: left, can hurt True, melees True
+  Normal Ghost 25 at 20.62, life 100%: left, can hurt True, melees True
 #62 fight in TowerCellarLevel3 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion Ghost 45 at 23.26, life 100%: FireBall, can hurt True, melees False
   Minion Ghost 48 at 23.71, life 100%: FireBall, can hurt True, melees False
@@ -352,14 +352,14 @@
   Minion Ghost 46 at 29.07, life 100%: FireBall, can hurt True, melees False
   Minion Ghost 47 at 29.07, life 100%: FireBall, can hurt True, melees False
 #62 fight in TowerCellarLevel3 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Minion Ghost 45 at 23.26, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 48 at 23.71, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 51 at 23.85, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 50 at 25.94, life 100%: AttackSkill, can hurt True, melees False
-  Unique Ghost 44 at 26, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 49 at 28.18, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 46 at 29.07, life 100%: AttackSkill, can hurt True, melees False
-  Minion Ghost 47 at 29.07, life 100%: AttackSkill, can hurt True, melees False
+  Minion Ghost 45 at 23.26, life 100%: left, can hurt True, melees True
+  Minion Ghost 48 at 23.71, life 100%: left, can hurt True, melees True
+  Normal Ghost 51 at 23.85, life 100%: left, can hurt True, melees True
+  Normal Ghost 50 at 25.94, life 100%: left, can hurt True, melees True
+  Unique Ghost 44 at 26, life 100%: left, can hurt True, melees True
+  Minion Ghost 49 at 28.18, life 100%: left, can hurt True, melees True
+  Minion Ghost 46 at 29.07, life 100%: left, can hurt True, melees True
+  Minion Ghost 47 at 29.07, life 100%: left, can hurt True, melees True
 #63 fight in TowerCellarLevel4 (level 56), as recorded: right skill Teleport, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 112 at 9.43, life 100%: FireBolt, can hurt True, melees False
   Normal Devilkin 111 at 14.32, life 100%: FireBolt, can hurt True, melees False
@@ -367,11 +367,11 @@
   Normal Devilkin 113 at 16.55, life 100%: FireBolt, can hurt True, melees False
   Normal Devilkin 110 at 17.49, life 100%: FireBolt, can hurt True, melees False
 #63 fight in TowerCellarLevel4 (level 56), no mana: right skill Teleport, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 112 at 9.43, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 111 at 14.32, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 100 at 14.76, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 113 at 16.55, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 110 at 17.49, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 112 at 9.43, life 100%: left, can hurt True, melees True
+  Normal Devilkin 111 at 14.32, life 100%: left, can hurt True, melees True
+  Normal Devilkin 100 at 14.76, life 100%: left, can hurt True, melees True
+  Normal Devilkin 113 at 16.55, life 100%: left, can hurt True, melees True
+  Normal Devilkin 110 at 17.49, life 100%: left, can hurt True, melees True
 #64 fight in TowerCellarLevel5 (level 56), as recorded: right skill Meteor, no target FireBall, stops at the first hit True, resistance against FireResist
   Champion Devilkin 131 at 2.24, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 137 at 9, life 90%: FireBolt, can hurt True, melees False
@@ -383,13 +383,13 @@
   Normal Ghost 140 at 19.24, life 100%: FireBolt, can hurt True, melees False
 #64 fight in TowerCellarLevel5 (level 56), no mana: right skill Meteor, no target left, stops at the first hit True, resistance against none
   Champion Devilkin 131 at 2.24, life 100%: left, can hurt True, melees True
-  Normal Devilkin 137 at 9, life 90%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 125 at 13.45, life 100%: AttackSkill, can hurt True, melees False
-  Champion Devilkin 126 at 13.6, life 93%: AttackSkill, can hurt True, melees False
-  Champion Devilkin 121 at 16.28, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 127 at 16.28, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 129 at 17.8, life 100%: AttackSkill, can hurt True, melees False
-  Normal Ghost 140 at 19.24, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 137 at 9, life 90%: left, can hurt True, melees True
+  Normal Devilkin 125 at 13.45, life 100%: left, can hurt True, melees True
+  Champion Devilkin 126 at 13.6, life 93%: left, can hurt True, melees True
+  Champion Devilkin 121 at 16.28, life 100%: left, can hurt True, melees True
+  Normal Devilkin 127 at 16.28, life 100%: left, can hurt True, melees True
+  Normal Devilkin 129 at 17.8, life 100%: left, can hurt True, melees True
+  Normal Ghost 140 at 19.24, life 100%: left, can hurt True, melees True
 #65 fight in TowerCellarLevel5 (level 56), as recorded: right skill Meteor, no target FireBall, stops at the first hit True, resistance against FireResist
   Normal Devilkin 136 at 3, life 64%: FireBolt, can hurt True, melees False
   Normal Ghost 140 at 13.45, life 100%: FireBolt, can hurt True, melees False
@@ -398,12 +398,12 @@
   Normal Devilkin 120 at 21.02, life 100%: FireBall, can hurt True, melees False
   Normal Devilkin 118 at 21.21, life 100%: FireBall, can hurt True, melees False
 #65 fight in TowerCellarLevel5 (level 56), no mana: right skill Meteor, no target left, stops at the first hit True, resistance against none
-  Normal Devilkin 136 at 3, life 64%: AttackSkill, can hurt True, melees False
-  Normal Ghost 140 at 13.45, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 117 at 18.11, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 119 at 20.02, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 120 at 21.02, life 100%: AttackSkill, can hurt True, melees False
-  Normal Devilkin 118 at 21.21, life 100%: AttackSkill, can hurt True, melees False
+  Normal Devilkin 136 at 3, life 64%: left, can hurt True, melees True
+  Normal Ghost 140 at 13.45, life 100%: left, can hurt True, melees True
+  Normal Devilkin 117 at 18.11, life 100%: left, can hurt True, melees True
+  Normal Devilkin 119 at 20.02, life 100%: left, can hurt True, melees True
+  Normal Devilkin 120 at 21.02, life 100%: left, can hurt True, melees True
+  Normal Devilkin 118 at 21.21, life 100%: left, can hurt True, melees True
 #67 fight in TowerCellarLevel5 (level 56), as recorded: right skill Meteor, no target FireBall, stops at the first hit True, resistance against FireResist
   Minion DarkStalker 143 at 12.08, life 100%: FireBall, can hurt True, melees False
   Minion DarkStalker 142 at 12.65, life 100%: FireBall, can hurt True, melees False
@@ -414,11 +414,11 @@
   Minion DarkStalker 145 at 15.23, life 100%: FireBall, can hurt True, melees False
   Minion DarkStalker 148 at 17.09, life 100%: FireBall, can hurt True, melees False
 #67 fight in TowerCellarLevel5 (level 56), no mana: right skill Meteor, no target left, stops at the first hit True, resistance against none
-  Minion DarkStalker 143 at 12.08, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 142 at 12.65, life 100%: AttackSkill, can hurt True, melees False
+  Minion DarkStalker 143 at 12.08, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 142 at 12.65, life 100%: left, can hurt True, melees True
   SuperUnique DarkStalker 141 at 13.15, life 100%: left, can hurt True, melees True
-  Minion DarkStalker 147 at 13.42, life 44%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 144 at 13.93, life 39%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 146 at 14.56, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 145 at 15.23, life 100%: AttackSkill, can hurt True, melees False
-  Minion DarkStalker 148 at 17.09, life 100%: AttackSkill, can hurt True, melees False
+  Minion DarkStalker 147 at 13.42, life 44%: left, can hurt True, melees True
+  Minion DarkStalker 144 at 13.93, life 39%: left, can hurt True, melees True
+  Minion DarkStalker 146 at 14.56, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 145 at 15.23, life 100%: left, can hurt True, melees True
+  Minion DarkStalker 148 at 17.09, life 100%: left, can hurt True, melees True
