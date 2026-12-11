@@ -1468,7 +1468,7 @@ flowchart TB
    (d) Under `--plan` the bot's input is `NoInput`, which refuses every send, made in one place (`InputTo`) for the bot
    and the title and character-selection steps; since `--plan` provably sends nothing, it is also exempt from the
    mutex now (its own `behaviour:` commit), which is what let it run beside the live bot. (e) `D2_TELERANGE` taken out of
-   the exemptions; the ones left only read. (f) The pick is a `SkillId?`, null when nothing fits, so the choice goes on
+   the exemptions; the ones left only read, and beside a bot they install no hook either (g, below). (f) The pick is a `SkillId?`, null when nothing fits, so the choice goes on
    to the strongest ready skill (Fire Bolt when only its mana is left, at a pack), else the left skill; `ClassCombat.txt`
    changed in the 171 targets of the "no mana" moments (AttackSkill, melees False to left, melees True) and nowhere
    else. *Verified:* build with no warning, the filtered tests green (656 and 25). The cases where the live game could
@@ -1478,18 +1478,40 @@ flowchart TB
    SampleBot is running"; (f) with her mana gone she leaves for town (the survival rule, run2254 02:34:30) before a
    burst, so the golden file shows it, and the run's low-mana fights (mana 20 to 54) chose Fire Bolt. (b) live in
    run2254 (02:31:33, a Council member at 6.1: teleported to 16.1 from it, no walk back; screenshot
-   `0044-023133-Travincal.jpg`) and run2218; the bot played on (Khalim's Will, then gold farming in the Pit, 93 kills
-   and a town trip). The run's Idle and Slow lines are of the kinds the baseline lists (the waypoint loads, the Council
-   and Pit fights, "picking up on the way" timing a selling trip); no new kind, and no "Slow attack start" in its 20 minutes (93 kills). *Seen in the live check, open:* (1) the
-   ~1 s "Slow attack start" lines came back after stage 1 (run1807, 1904, 2040, 2218: 842 and 1025 ms, each about a
-   second after a mana potion), with the input hook in, so not the aim-height search; that line now says how much of
-   it was the choice and how much the collector's pauses, to find the cause before stage 34 moves `ClassCombat`.
-   (2) Travincal deaths (run1962, 2040, 2107, 2218, 2254; problem (a) of stage 1) have a second cause beside the failed
-   casts: the waypoint drops her 121 from the Council and six hops spend her mana to the Teleport reserve, so she
-   meets them at 25% (mana 52 in run2254), with 1,961 gold and two potions in the belt; the reserve (Fire Ball's and
-   Meteor's cost) then refuses the escape hops ("No Teleport: not the mana for it (42)"), she walks, and a fire
-   enchanted Council member takes 99% to 40% in 2 s. For stages 28 (the Teleport reserve when fleeing) and 52 (no
-   Council with an empty belt and no gold for potions).
+   `0044-023133-Travincal.jpg`) and run2218. The run's Idle and Slow lines are of the kinds the baseline lists (the
+   waypoint loads, the Council and Pit fights, "picking up on the way" timing a selling trip); no new kind.
+   *Seen in the live checks, and fixed (the review of stage 6 found the first three; each a `behaviour:` commit, with
+   its evidence):* (g) fix (e) stopped short: every look still exempt from the mutex installed the input hook, which
+   found the running bot's page and released it (its aim and Shift written off mid-play), and released it again on
+   exit; beside a bot such a look now installs no hook and its input refuses every send, as under `--plan` (live:
+   `D2_STATS=1` beside the bot printed the stats, exit 0, no "Input hook" line, and the bot played on). (h) A hit
+   noted on one walk was answered on a later one: set while teleporting in the Pit it survived the game she left, and
+   she "fought back" at full life in the Rogue Encampment (run2254 02:42:38); the flag is cleared when an outermost walk
+   starts. (i) The mercenary was not resurrected (run2107, run2254: Kashya's menu said "You do not have enough gold for
+   that", 22,680 for him at level 55 against her 10,254): the farm aimed at 12,000 or the last price seen, which was
+   never learnt (the game draws on the stash, so the carried gold read "for 0 gold"); it now aims at what a
+   resurrection can cost at most, the game's min(int(level²/2) × 15, 50,000) at her level (9,180 at 35, 9,720 at 36,
+   10,830 at 38 and 22,680 at 55 in the logs match it), and 1,000 more (run2403 onwards: "to 24.520"). (j) A quest the
+   town chores put first was not done first: they asked for gold farming, and Khalim's Will, picked before them, ran
+   all the same (run2254 02:30, run2403 03:04, a death at the Council each time); the next quest is looked for again
+   after the chores, and the one they put first starts without a second round of them (run2471: "Gold farming first"
+   at 03:19:30, the farm at 03:20:00). (k) An escape hop (fire, lightning, a curse, a boss within 7, Diablo's beam) may
+   spend the Teleport reserve: in run2254 it refused the hop away from a Council member three times ("No Teleport: not
+   the mana for it (42)"), she walked, and died; stepping back in a fight keeps it. (l) Repairs she could not pay for:
+   Charsi's "Repair all equipment: 2030" against 1,809 gold failed at every visit, twice a visit, and a broken armour
+   took her out of the Pit for it twice in three minutes (run2488, run2524); no repair is tried again with no more gold
+   than at the last failure, and no trip out of gold farming is made for one (run2554: one try a visit, "gold 1.809",
+   then "1.989" after a round). (Leaving the Pit at 33% with 17 monsters about, run2254 02:41:20, is the survival rule
+   doing its work, not a fault.) *Verified:* build with no warning, the filtered tests green (656 and 25), the bot
+   playing after the last swap. *Open, with why they could not be closed here:* (1) the ~1 s "Slow attack start" lines
+   (run1807 three, run1904 seven, run2040 one, run2218 two; 842 to 1,091 ms) did not come back in any run of this
+   stage's builds (run2254's 105 kills, and the runs after it), so their cause cannot be read yet; the line says the
+   collector's pauses and now the time of each part of the choice, and the code they run has no wait in it, so the
+   next one names the part. (2) The Travincal deaths keep one cause: Teleport casts that do not move her (41 in the
+   logs; 34 show her in mode 1 the whole time, the cast never begun, 4 in 10 then 1, 3 in 4 (hit) then 1), so the
+   game takes no cast and the reason is not in the log yet; stage 28's planner takes it with the movement it owns.
+   (Seen in the live checks besides, outside this stage's code: a second, stale supervisor runs the main checkout's bot
+   and races this one after each swap.)
 
 **Phase B: projects and facts**
 
