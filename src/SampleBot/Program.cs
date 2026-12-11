@@ -217,8 +217,13 @@ if (!first && !planOnly && Environment.GetEnvironmentVariable("D2_STATS") != "1"
     return 1;
 }
 
+// Beside a running bot (a read-only look let past the mutex) nothing is written into the game either: installing the
+// hook finds the running bot's and releases it (its aim and Shift turned off mid-play), and disposing releases it
+// again. Such a look runs like --plan: no hook, its input refuses every send, no title or character-selection keys.
+var readOnly = planOnly || !first;
+
 // No game running (it closed, or the computer restarted): started through the Battle.net app.
-if (!planOnly && !GameLauncher.IsRunning())
+if (!readOnly && !GameLauncher.IsRunning())
 {
     Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The game is not running: starting it.");
     var launched = GameLauncher.Start(TimeSpan.FromMinutes(3));
@@ -235,8 +240,8 @@ foreach (var missing in reader.Offsets.Missing)
 
 // The game told the bot's aim (GetCursorPos hooked in the game), so the player keeps the real mouse. Without the hook
 // the bot does not play: it never moves the mouse pointer.
-using var installed = planOnly ? null : InputHook.Install((int)process.ProcessId);
-if (installed is null && !planOnly)
+using var installed = readOnly ? null : InputHook.Install((int)process.ProcessId);
+if (installed is null && !readOnly)
 {
     Console.WriteLine("The input hook could not be installed in the game (see above), and the bot never moves the mouse pointer: stopping.");
     return 1;
@@ -244,8 +249,8 @@ if (installed is null && !planOnly)
 
 var hook = installed;
 
-// The input to the game: window messages, the aim told through the hook. Under --plan (no hook: it only reads) none,
-// every send refused.
+// The input to the game: window messages, the aim told through the hook. Under --plan or beside a running bot (no
+// hook: it only reads) none, every send refused.
 IGameInput InputTo(GameWindow to) => hook is not null ? new BackgroundInput(to, hook) : new NoInput();
 // Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
 // bot's waits do not stretch.
@@ -269,7 +274,7 @@ void StartShot(string moment)
     }
 }
 
-if (testCharacterSelection && !planOnly && reader.IsInGame())
+if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId);
     var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow));
@@ -278,7 +283,7 @@ if (testCharacterSelection && !planOnly && reader.IsInGame())
 }
 
 // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
-if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
+if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
 {
     var titleWindow = GameWindow.Of(process.ProcessId);
     var titleInput = InputTo(titleWindow);
@@ -300,7 +305,7 @@ if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 // first, with an offline character of this computer only (its .d2s saved here): the Online tab after a fresh
 // Battle.net sign-in had the bot start a game with an online character, the memory flag reading offline. Another
 // selection (an online character) is changed to the offline character played last; failing that, nothing starts.
-if (!planOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
+if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
 {
     var startWindow = GameWindow.Of(process.ProcessId);
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow));
