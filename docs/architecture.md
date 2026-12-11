@@ -2275,6 +2275,36 @@ flowchart TB
 27. **Town portals.** `TownPortalService` (TownPortalHome, EnterTownPortal, OwnPortalHere, OpenPortalHere,
     ReturnThroughPortal, TakePortalBack), `PortalTracker`, `ArrivalOptions` (the ambush rule).
     *Working:* forwarders. *Verify:* live: a portal home and back from a fight, an ambush on the return.
+    *Done.* In `D2Dotnet.Automation.Town`: `TownPortalService` holds Bot.Portals.cs's TownPortalHome, EnterTownPortal,
+    OwnPortalHere, OpenPortalHere, ReturnThroughPortal, TakePortalBack, ClearOfPortalArrival and CastTownPortal, moved
+    verbatim with their comments and log lines (through one `[LoggerMessage]`); `PortalTracker` is the area of the portal
+    left standing (was `_portalArea`) and is itself the lifecycle handler of order 0 that forgets it before leaving and
+    after entering, so stage 26's `ForgetPortalOnNewGame` went; `ArrivalOptions` holds the ambush rule (5 within 10, or a
+    super unique or an act boss, `AmbushBosses` = the old `Bot.ActBosses`; the portal read again 4 x 250 ms within 12) and
+    ClearOfPortalArrival's numbers (a boss within 15 or 4 within 8; 18 from a boss, 8 from the rest; a hop of 24, a path of
+    40, 12 steps on foot), with the two rules as `IsAmbush` and `NeedsClearing`. The hit-and-run levels and the avoided
+    areas are the `Retreat`'s (stage 26). What the service still borrows from the bot is the seam
+    `Migration.ILegacyTownPortal` (the player and the town, the act map's route length, UseObject, the click through
+    memory with its recording, the loading screen and the wait for an area, DrinkIfNeeded, ClearCursor, ClosePanels, the
+    fights' reads, Teleport, the walk, CanCast, Aim, Failure and Proof), implemented in `Bot.Portals.cs`, whose members
+    now forward (`ForgetPortal`, `TakePortalBack`, `TownPortalHome`, `OwnPortalHere`, `OpenPortalHere`,
+    `ReturnThroughPortal`). `AddD2Automation` registers `ArrivalOptions`; Program passes them to the bot. Departures, and
+    why: TakePortalBack's test of the portal's worth is the pure `TownPortalService.WorthTakingBack` (same order: the
+    portal in town read last, only when the rest holds), so it can be pinned; the times come from the clock's
+    `TimeProvider` (the system's in the bot, so the same); the step and the reason go through `IActivityReporter`, which
+    `Bot.Step` and `Bot.Because` already forwarded to. Tests: `TownPortalTests` (29, green: the tracker and its handler,
+    the options' defaults against the bot's tables, the ambush and clearing rules, the worth of the portal back, and the
+    service's TakePortalBack, ReturnThroughPortal, OwnPortalHere and TownPortalHome over a faked game). Built and
+    unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run with a portal home from a fight ("The town portal is up after N s.", "Town portal
+    open N ms after the first key.", "Into the town portal: in after N s, N clicks, portal modes [...]") and back through it
+    ("Back to X through the town portal." with no idle stretch), an act boss's standing portal ("A town portal opened in X,
+    left standing as the way out.", then "To her town portal standing at ..." on the retreat and "Back to X through her
+    town portal."), an arrival beside the boss stepped clear of ("Out of the portal beside X (N away): teleported clear to
+    ..."), and an ambush on the return in a lair ("Back through the portal into N monsters waiting at it: ...", the proof
+    "a pack at the portal"); after a new game no "Back to X through the town portal." for the old game's area; a screenshot
+    of each, and the Idle and Slow lines unchanged against the baseline (no new wait named TownPortalHome,
+    EnterTownPortal, CastTownPortal, OpenPortalHere or TakePortalBack).
 
 28. **Mobility.** `TeleportPlanner` (NextTeleport, CanTeleportBy, TeleportHop/Reach/Across, `_badLandings`,
     `_noTeleportPath`; 4358-4453), `TeleportMobility` (TeleportTo, TimedTeleport, hop telemetry), `WalkMobility`
