@@ -1876,6 +1876,33 @@ flowchart TB
     `D2Dotnet.Automation.Steps`. Namespaces and visibility only; `IGameInput.Hook` stays for now.
     *Working:* SampleBot uses the moved types. *Verify:* `NoRealInputTests` green; live, with the user on the mouse:
     a warp, an NPC, a chest, a waypoint destination, a shop buy and sell, the stash tabs, the cube, a skill bind.
+    *Done.* `D2Dotnet.Automation.Steps` holds `IGameInput` and `NoInput` (from `GameInput.cs`) and
+    `InstrumentedGameInput` (from stage 16); `D2Dotnet.Automation.Windows` holds `InputHook` (in `InputHook.cs`, the
+    same file name), `WindowMessageInput` (was `BackgroundInput`), `HoveredUnitOverride` (was `HoverOverride`),
+    `Interop` (was `Native`) and `GameWindow`, all public, the comments moved with the code. Departures from the text,
+    and why: `IGameInput.Hook` stays, typed as a new `IInputHook` in `Steps` whose members are `InputHook`'s public ones
+    unchanged (`Aim`, `Shift`, `WriteGame`, `Release`, `Blocked()`, `AimOn`, `Calls()`), since the OS-neutral project
+    cannot name the Windows type; stage 19 narrows it to section 5.2's shape. What the moved code reached through the
+    bot's statics is given to it: the clock (`IGameClock`, the wait names unchanged, so the idle log compares), the
+    reporter for `Bot.Step` and the `InputStats` (`WindowMessageInput`), and an `ILogger` for `Bot.Log`
+    (`InputHook.Install`, `WindowMessageInput`, `GameWindow.Of`), the lines in the same words through `[LoggerMessage]`
+    at Information, which the SampleBot's `BotLogger` writes to `Bot.Log` as before; `GameWindow` gains `FromHandle`
+    for the golden tests' hidden window (they reached the private constructor by reflection). The input counts stay
+    in `WindowMessageInput.Borrowed`, where they were taken, rather than moving to `InstrumentedGameInput` (which would
+    stop counting `LetGoOfHeld` and change what the hang probe and idle log see). `InputCheck.cs` stays in the
+    SampleBot: it walks, travels and fights through `Bot` (`MoveTo`, `TravelTo`, `Enemies`, `Calibrate`), which the
+    Windows layer may not call; it is one of the `D2_*`-style checks that move to `D2Dotnet.Tools` with the others.
+    The two `GameWindow.ToScreen` overloads of three parameters keep their shape (RS0027 suppressed there, a 0.x
+    preview). The SampleBot and the tests take `D2Dotnet.Automation.Steps` and `.Windows` as global usings.
+    `InputStackTests` pin where each type lives, that the SampleBot keeps none of the old ones, that `InputHook.cs` is
+    the one file of that name (the exemption of `NoRealInputTests`), `NoInput`'s refusals and the hook's forward
+    through `InstrumentedGameInput`; `NoRealInputTests` and `LayeringTests` pass. Built and unit-tested only, as this
+    run asked; no live run yet.
+    Deferred live check: a `--trail` run with the user on the mouse the whole time (the pointer never moves, the game
+    never takes the focus): "Input hook: installed in the game at 0x..." or "found from an earlier run" at the start;
+    a warp taken, an NPC talked to, a chest opened, a waypoint destination chosen, a shop buy and sell, the stash tabs
+    switched, the cube used, a skill bound ("Bound <skill> to slot N"); the hover override holds a monster for casts;
+    no "The game did not take message" line; no new Idle or Slow line against the baseline (the waits keep their names).
 
 18. **Memory targeting.** `ClickTargets.Interact` becomes `MemoryUnitTargeter : IUnitTargeter`; `ClickTargets.Click`'s
     screen search becomes `ScreenSearchTargeter`, registered only when no hook is installed. `ClickTargets.Learned`
