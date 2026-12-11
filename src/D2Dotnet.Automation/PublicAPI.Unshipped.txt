@@ -3335,3 +3335,142 @@ static D2Dotnet.Automation.Farming.BossRunPreset.operator ==(D2Dotnet.Automation
 static D2Dotnet.Automation.Farming.BossRuns.CountessForRunewordRunes.get -> D2Dotnet.Automation.Farming.BossRunPreset!
 static D2Dotnet.Automation.Farming.FundsRequest.operator !=(D2Dotnet.Automation.Farming.FundsRequest? left, D2Dotnet.Automation.Farming.FundsRequest? right) -> bool
 static D2Dotnet.Automation.Farming.FundsRequest.operator ==(D2Dotnet.Automation.Farming.FundsRequest? left, D2Dotnet.Automation.Farming.FundsRequest? right) -> bool
+D2Dotnet.Automation.Items.EquipmentService
+D2Dotnet.Automation.Items.EquipmentService.EquipmentService(D2Dotnet.Automation.Migration.ILegacyEquipment! bot, D2Dotnet.Automation.Persistence.IWieldStore! store, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.EquipmentService!>? logger = null) -> void
+D2Dotnet.Automation.Items.EquipmentService.PutBack(D2Dotnet.ItemId instead) -> void
+D2Dotnet.Automation.Items.EquipmentService.Wield(D2Dotnet.ItemId item) -> D2Dotnet.Automation.Items.WieldScope!
+D2Dotnet.Automation.Items.WieldScope
+D2Dotnet.Automation.Items.WieldScope.Dispose() -> void
+D2Dotnet.Automation.Items.WieldScope.IsDisposed.get -> bool
+D2Dotnet.Automation.Items.WieldScope.Replaced.get -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Items.WieldScope.Wielded.get -> D2Dotnet.ItemId
+D2Dotnet.Automation.Migration.ILegacyEquipment
+D2Dotnet.Automation.Migration.ILegacyEquipment.CharacterName.get -> string!
+D2Dotnet.Automation.Migration.ILegacyEquipment.WearInHand(D2Dotnet.ItemId item) -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Migration.ILegacyEquipment.WearOldWeapon(D2Dotnet.ItemId instead, D2Dotnet.Game.UnitId? old) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.ActivateWaypointHere() -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.ExploreLevel(System.Func<bool>? until = null) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.FightBoss(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name) -> bool
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.FightNearby(int range) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.GoTo(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.HasItem(D2Dotnet.ItemId item) -> bool
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.KeepQuestItem(D2Dotnet.ItemId item) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.PickUpNearby(int range) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.PresetMonster(D2Dotnet.MonsterId monster) -> D2Dotnet.Point?
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.PresetPosition(D2Dotnet.ObjectId objectClass, D2Dotnet.AreaId? area = null) -> D2Dotnet.Point?
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.Proof(string! moment) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.QuestState(D2Dotnet.QuestId quest) -> D2Dotnet.Game.QuestStatus
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.ReadItems() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.ReadMonsters() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.ReadObjects() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.GameObject!>!
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.ReadPlayer() -> D2Dotnet.Game.MainPlayer?
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.TalkTo(D2Dotnet.MonsterId npc, int speech) -> bool
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.Transmute(System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>! inputs, D2Dotnet.ItemId output) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.TravelTo(D2Dotnet.AreaId area) -> void
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.UseObject(D2Dotnet.ObjectId objectClass, System.Func<bool>? until = null) -> bool
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.WaitForArea(D2Dotnet.AreaId area, int seconds) -> bool
+D2Dotnet.Automation.Migration.ILegacyQuestSteps.WalkTo(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null) -> void
+D2Dotnet.Automation.Persistence.IWieldStore
+D2Dotnet.Automation.Persistence.IWieldStore.ForgetOldWeapon(string! character) -> void
+D2Dotnet.Automation.Persistence.IWieldStore.OldWeapon(string! character) -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Persistence.IWieldStore.RememberOldWeapon(string! character, D2Dotnet.Game.UnitId weapon) -> void
+D2Dotnet.Automation.Persistence.InMemoryWieldStore
+D2Dotnet.Automation.Persistence.InMemoryWieldStore.ForgetOldWeapon(string! character) -> void
+D2Dotnet.Automation.Persistence.InMemoryWieldStore.InMemoryWieldStore() -> void
+D2Dotnet.Automation.Persistence.InMemoryWieldStore.OldWeapon(string! character) -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Persistence.InMemoryWieldStore.RememberOldWeapon(string! character, D2Dotnet.Game.UnitId weapon) -> void
+D2Dotnet.Automation.Persistence.WieldFileStore
+D2Dotnet.Automation.Persistence.WieldFileStore.ForgetOldWeapon(string! character) -> void
+D2Dotnet.Automation.Persistence.WieldFileStore.OldWeapon(string! character) -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Persistence.WieldFileStore.RememberOldWeapon(string! character, D2Dotnet.Game.UnitId weapon) -> void
+D2Dotnet.Automation.Persistence.WieldFileStore.WieldFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Quests.FetchOptions
+D2Dotnet.Automation.Quests.FetchOptions.<Clone>$() -> D2Dotnet.Automation.Quests.FetchOptions!
+D2Dotnet.Automation.Quests.FetchOptions.AlsoPlacedAs.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ObjectId>!
+D2Dotnet.Automation.Quests.FetchOptions.AlsoPlacedAs.init -> void
+D2Dotnet.Automation.Quests.FetchOptions.ArriveWithin.get -> int
+D2Dotnet.Automation.Quests.FetchOptions.ArriveWithin.init -> void
+D2Dotnet.Automation.Quests.FetchOptions.ClearRadius.get -> int
+D2Dotnet.Automation.Quests.FetchOptions.ClearRadius.init -> void
+D2Dotnet.Automation.Quests.FetchOptions.Equals(D2Dotnet.Automation.Quests.FetchOptions? other) -> bool
+D2Dotnet.Automation.Quests.FetchOptions.FetchOptions() -> void
+D2Dotnet.Automation.Quests.FetchOptions.FightWhatItCalls.get -> bool
+D2Dotnet.Automation.Quests.FetchOptions.FightWhatItCalls.init -> void
+D2Dotnet.Automation.Quests.QuestActivity
+D2Dotnet.Automation.Quests.QuestActivity.QuestActivity(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.QuestActivity.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Quests.QuestActivity.Services.get -> D2Dotnet.Automation.Quests.QuestServices!
+D2Dotnet.Automation.Quests.QuestContext
+D2Dotnet.Automation.Quests.QuestContext.Activity.get -> D2Dotnet.Automation.Quests.QuestActivity!
+D2Dotnet.Automation.Quests.QuestContext.Bot.get -> D2Dotnet.Automation.Migration.ILegacyQuestSteps!
+D2Dotnet.Automation.Quests.QuestContext.Context.get -> D2Dotnet.Automation.Activities.ActivityContext!
+D2Dotnet.Automation.Quests.QuestContext.Log(string! line) -> void
+D2Dotnet.Automation.Quests.QuestContext.Quest.get -> D2Dotnet.QuestId
+D2Dotnet.Automation.Quests.QuestContext.Status.get -> D2Dotnet.Game.QuestStatus
+D2Dotnet.Automation.Quests.QuestContext.Steps.get -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestServices
+D2Dotnet.Automation.Quests.QuestServices.Bot.get -> D2Dotnet.Automation.Migration.ILegacyQuestSteps!
+D2Dotnet.Automation.Quests.QuestServices.Clock.get -> D2Dotnet.Automation.World.IGameClock!
+D2Dotnet.Automation.Quests.QuestServices.Equipment.get -> D2Dotnet.Automation.Items.EquipmentService?
+D2Dotnet.Automation.Quests.QuestServices.Logger.get -> Microsoft.Extensions.Logging.ILogger!
+D2Dotnet.Automation.Quests.QuestServices.QuestServices(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.EquipmentService? equipment = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Quests.QuestSteps
+D2Dotnet.Automation.Quests.QuestSteps.ClearAround(D2Dotnet.ObjectId objectClass, int radius = 25, int arriveWithin = 8) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.ClearAroundLocated(int radius = 25, int arriveWithin = 8) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Count.get -> int
+D2Dotnet.Automation.Quests.QuestSteps.DeliverTo(D2Dotnet.MonsterId npc, int speech = 2, System.Func<bool>? done = null) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Do(System.Action! step) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.FailingWith(System.Func<string!, System.Exception!>! failure) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.FetchFrom(D2Dotnet.ObjectId container, D2Dotnet.ItemId item, D2Dotnet.Automation.Quests.FetchOptions? options = null) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Interact(D2Dotnet.ObjectId objectClass, System.Func<bool>? until = null, string? failure = null) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.InteractWithLocated(System.Func<bool>? until = null, string? failure = null) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.KillBoss(D2Dotnet.MonsterId boss, string? name = null, bool required = false) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Locate(D2Dotnet.ObjectId objectClass, params D2Dotnet.ObjectId[]! others) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.PickUp(int range = 15) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Proof(string! moment) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.PutBackWeapon() -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.QuestSteps(D2Dotnet.Automation.Quests.QuestServices! services, string! name) -> void
+D2Dotnet.Automation.Quests.QuestSteps.Run() -> void
+D2Dotnet.Automation.Quests.QuestSteps.Say(string! line) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.TakeObjectPortal(D2Dotnet.ObjectId portal, D2Dotnet.AreaId to, bool takeWaypoint = false) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Transmute(D2Dotnet.Data.CubeRecipe! recipe) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Transmute(System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>! inputs, D2Dotnet.ItemId output) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Travel(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.TravelToTown() -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.VisitAllPresets(System.Collections.Generic.IReadOnlyList<D2Dotnet.ObjectId>! objects, System.Action<D2Dotnet.ObjectId>? atEach = null, D2Dotnet.Automation.Quests.VisitOptions? options = null) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Wield(D2Dotnet.ItemId item) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestTitles
+D2Dotnet.Automation.Quests.VisitOptions
+D2Dotnet.Automation.Quests.VisitOptions.<Clone>$() -> D2Dotnet.Automation.Quests.VisitOptions!
+D2Dotnet.Automation.Quests.VisitOptions.ArriveWithin.get -> int
+D2Dotnet.Automation.Quests.VisitOptions.ArriveWithin.init -> void
+D2Dotnet.Automation.Quests.VisitOptions.ClearRadius.get -> int
+D2Dotnet.Automation.Quests.VisitOptions.ClearRadius.init -> void
+D2Dotnet.Automation.Quests.VisitOptions.Equals(D2Dotnet.Automation.Quests.VisitOptions? other) -> bool
+D2Dotnet.Automation.Quests.VisitOptions.Operate.get -> bool
+D2Dotnet.Automation.Quests.VisitOptions.Operate.init -> void
+D2Dotnet.Automation.Quests.VisitOptions.VisitOptions() -> void
+abstract D2Dotnet.Automation.Quests.QuestActivity.Quest.get -> D2Dotnet.QuestId
+abstract D2Dotnet.Automation.Quests.QuestActivity.RunQuest(D2Dotnet.Automation.Quests.QuestContext! q) -> void
+override D2Dotnet.Automation.Quests.FetchOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Quests.FetchOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Quests.FetchOptions.ToString() -> string!
+override D2Dotnet.Automation.Quests.VisitOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Quests.VisitOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Quests.VisitOptions.ToString() -> string!
+static D2Dotnet.Automation.Quests.FetchOptions.operator !=(D2Dotnet.Automation.Quests.FetchOptions? left, D2Dotnet.Automation.Quests.FetchOptions? right) -> bool
+static D2Dotnet.Automation.Quests.FetchOptions.operator ==(D2Dotnet.Automation.Quests.FetchOptions? left, D2Dotnet.Automation.Quests.FetchOptions? right) -> bool
+static D2Dotnet.Automation.Quests.QuestTitles.Of(D2Dotnet.QuestId quest) -> string!
+static D2Dotnet.Automation.Quests.VisitOptions.operator !=(D2Dotnet.Automation.Quests.VisitOptions? left, D2Dotnet.Automation.Quests.VisitOptions? right) -> bool
+static D2Dotnet.Automation.Quests.VisitOptions.operator ==(D2Dotnet.Automation.Quests.VisitOptions? left, D2Dotnet.Automation.Quests.VisitOptions? right) -> bool
+virtual D2Dotnet.Automation.Quests.QuestActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+virtual D2Dotnet.Automation.Quests.QuestActivity.LogName.get -> string!
+virtual D2Dotnet.Automation.Quests.QuestActivity.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+virtual D2Dotnet.Automation.Quests.QuestActivity.QuestItems.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>!
+virtual D2Dotnet.Automation.Quests.QuestActivity.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+virtual D2Dotnet.Automation.Quests.QuestActivity.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+virtual D2Dotnet.Automation.Quests.QuestActivity.Title.get -> string!
+virtual D2Dotnet.Automation.Quests.QuestActivity.WaitsForGuideLevel.get -> bool
