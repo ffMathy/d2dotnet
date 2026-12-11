@@ -155,7 +155,7 @@ public sealed class TownNpcsTests
         Assert.Equal(OldCains.Order(), TestBot.Field<HashSet<MonsterId>>(typeof(TownChores), "Cains").Order());
         foreach (var area in AllAreas)
             foreach (var freed in new[] { false, true })
-                Assert.Equal(OldCainOf(area, freed), area == AreaId.RogueEncampment && !freed ? null : TownNpcs.Of(area)?.Cain);
+                Assert.Equal(OldCainOf(area, freed), TestBot.Call<MonsterId?>(typeof(TownChores), "CainIn", area, freed));
     }
 
     [Fact]
@@ -163,6 +163,9 @@ public sealed class TownNpcsTests
     {
         foreach (var area in AllAreas)
         {
+            Assert.Equal(OldSmith(area), TestBot.Call<MonsterId>(typeof(TownChores), "SmithIn", area));
+            Assert.Equal(OldBuyer(area), TestBot.Call<MonsterId>(typeof(TownChores), "BuyerIn", area));
+            Assert.Equal(OldGearVendors(area), TestBot.Call<IEnumerable<MonsterId>>(typeof(TownChores), "GearVendorsIn", area));
             Assert.Equal(OldHireling(area), TestBot.Call<MonsterId?>(typeof(TownChores), "Hireling", area));
             Assert.Equal(OldPotionVendor(area), Shop.PotionVendor(area));
             Assert.Equal(OldScrollVendor(area), Shop.ScrollVendor(area));

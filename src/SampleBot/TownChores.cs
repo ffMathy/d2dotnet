@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>
@@ -773,26 +774,24 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         return bought;
     }
 
-    private IEnumerable<MonsterId> GearVendors() => bot.Town switch
-    {
-        AreaId.LutGholein => [MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix],
-        AreaId.KurastDocks => [MonsterId.Hratli, MonsterId.Ormus, MonsterId.Asheara],
-        _ => new[] { Smith(), Shop.PotionVendor(bot.Town) }.Distinct(),
-    };
+    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(bot.Town);
+
+    // A forwarder to TownNpcs (out of town, as the old switch's default: the smith and the potion seller).
+    private static IEnumerable<MonsterId> GearVendorsIn(AreaId town) =>
+        TownNpcs.Of(town)?.GearShops ?? new[] { SmithIn(town), Shop.PotionVendor(town) }.Distinct();
 
     // An item's stats in a line, for the log.
     private static string Describe(Item item) =>
         string.Join(", ", item.Stats.Where(s => s.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity))
             .Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
 
-    private MonsterId Smith() => bot.Town switch
-    {
-        AreaId.RogueEncampment => MonsterId.Charsi,
-        AreaId.LutGholein => MonsterId.Fara,
-        AreaId.KurastDocks => MonsterId.Hratli,
-        AreaId.PandemoniumFortress => MonsterId.Halbu,
-        _ => MonsterId.Larzuk,
-    };
+    private MonsterId Smith() => SmithIn(bot.Town);
+
+    // The town's smith: a forwarder to TownNpcs (Larzuk out of town, the old switch's default).
+    private static MonsterId SmithIn(AreaId town) => TownNpcs.Of(town)?.Smith ?? MonsterId.Larzuk;
+
+    // Who she sells to in the town: a forwarder to TownNpcs (Larzuk out of town, the old switch's default).
+    private static MonsterId BuyerIn(AreaId town) => TownNpcs.Of(town)?.Buyer ?? MonsterId.Larzuk;
 
     /// <summary>All the stash's gold into the inventory (stashed again at the end of the visit).</summary>
     /// <summary>
@@ -884,19 +883,16 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
     // Deckard Cain, one in each act's town once he is freed.
-    private static readonly HashSet<MonsterId> Cains =
-        [MonsterId.DeckardCain, MonsterId.DeckardCain2, MonsterId.DeckardCain3, MonsterId.DeckardCain4, MonsterId.DeckardCain5, MonsterId.DeckardCain6];
+    // (A forwarder to TownNpcs.)
+    private static readonly HashSet<MonsterId> Cains = [.. TownNpcs.DeckardCains];
 
     // The town's Cain: in every act's town, in the Rogue Encampment once he is freed from Tristram.
-    private static MonsterId? CainOf(Bot bot) => bot.Town switch
-    {
-        AreaId.RogueEncampment when bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted() => MonsterId.DeckardCain5,
-        AreaId.LutGholein => MonsterId.DeckardCain2,
-        AreaId.KurastDocks => MonsterId.DeckardCain3,
-        AreaId.PandemoniumFortress => MonsterId.DeckardCain4,
-        AreaId.Harrogath => MonsterId.DeckardCain6,
-        _ => null,
-    };
+    private static MonsterId? CainOf(Bot bot) =>
+        CainIn(bot.Town, bot.Town == AreaId.RogueEncampment && bot.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
+
+    // A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.
+    private static MonsterId? CainIn(AreaId town, bool cainFreed) =>
+        town == AreaId.RogueEncampment && !cainFreed ? null : TownNpcs.Of(town)?.Cain;
 
     public void Identify()
     {
@@ -1155,14 +1151,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         if (bot.Reader.ReadInventory().Gold < Shop.RepairReserve)
             WithdrawGold();
-        var smith = bot.Town switch
-        {
-            AreaId.RogueEncampment => MonsterId.Charsi,
-            AreaId.LutGholein => MonsterId.Fara,
-            AreaId.KurastDocks => MonsterId.Hratli,
-            AreaId.PandemoniumFortress => MonsterId.Halbu,
-            _ => MonsterId.Larzuk,
-        };
+        var smith = Smith();
         if (!Shop.OpenTrade(bot, smith))
         {
             bot.Failure($"Could not open {smith}'s shop to repair.");
@@ -1414,14 +1403,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
 
     private bool ListOpen() => bot.Reader.IsWidgetShown("HireMenuPanel");
 
-    private static MonsterId? Hireling(AreaId town) => town switch
-    {
-        AreaId.RogueEncampment => MonsterId.Kashya,
-        AreaId.LutGholein => MonsterId.Greiz,
-        AreaId.KurastDocks => MonsterId.Asheara,
-        AreaId.Harrogath => MonsterId.QualKehk,
-        _ => null,
-    };
+    // A forwarder to TownNpcs.
+    private static MonsterId? Hireling(AreaId town) => TownNpcs.Of(town)?.Hireling;
 
     // Return on the selected entry hires it; over a living one, "This mercenary will replace your current one." comes
     // with No selected: Up to Yes, Return.
@@ -1528,14 +1511,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (toSell.Count == 0 || (total >= ItemRules.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0 && useless.Count == 0))
             return;
 
-        var vendor = bot.Town switch
-        {
-            AreaId.RogueEncampment => MonsterId.Charsi,
-            AreaId.LutGholein => MonsterId.Fara,
-            AreaId.KurastDocks => MonsterId.Ormus,
-            AreaId.PandemoniumFortress => MonsterId.Jamella,
-            _ => MonsterId.Larzuk,
-        };
+        var vendor = BuyerIn(bot.Town);
         if (!Shop.OpenTrade(bot, vendor))
         {
             bot.Failure($"Could not open {vendor}'s shop to sell.");

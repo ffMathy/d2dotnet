@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>Buying from the act's vendors.</summary>
@@ -223,17 +224,10 @@ internal static class Shop
     }
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
-    public static MonsterId PotionVendor(AreaId town) => town switch
-    {
-        AreaId.LutGholein => MonsterId.Lysander,
-        AreaId.KurastDocks => MonsterId.Ormus,
-        AreaId.PandemoniumFortress => MonsterId.Jamella,
-        AreaId.Harrogath => MonsterId.Malah,
-        _ => MonsterId.Akara,
-    };
+    public static MonsterId PotionVendor(AreaId town) => TownNpcs.Of(town)?.Potions ?? MonsterId.Akara;
 
     /// <summary>Who sells the tomes and scrolls in the town (in Lut Gholein Drognan, not the potion seller).</summary>
-    public static MonsterId ScrollVendor(AreaId town) => town == AreaId.LutGholein ? MonsterId.Drognan : PotionVendor(town);
+    public static MonsterId ScrollVendor(AreaId town) => TownNpcs.Of(town)?.Scrolls ?? PotionVendor(town);
 
     /// <summary>
     /// In town, fills the belt at the potion seller: healing potions in the first columns, mana potions in the last,
@@ -479,7 +473,7 @@ internal static class Shop
     /// The town's seller of keys (misc.txt's key row: Akara, Lysander, Hratli, Jamella, Malah). In Act 3 it is Hratli,
     /// not Ormus the potion seller.
     /// </summary>
-    public static MonsterId KeyVendor(AreaId town) => town == AreaId.KurastDocks ? MonsterId.Hratli : PotionVendor(town);
+    public static MonsterId KeyVendor(AreaId town) => TownNpcs.Of(town)?.Keys ?? PotionVendor(town);
 
     /// <summary>
     /// Keys from the town's key seller when fewer than <see cref="MinKeys"/> are carried and he is not the potion seller

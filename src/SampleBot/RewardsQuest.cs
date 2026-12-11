@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 /// <summary>
@@ -10,22 +11,8 @@ internal sealed class RewardsQuest(ActId act) : IQuest
 {
     public string Title => $"{act}: every reward";
 
-    // Who gives each quest's reward.
-    private static readonly Dictionary<QuestId, MonsterId> Givers = new()
-    {
-        [QuestId.Act1DenOfEvil] = MonsterId.Akara, [QuestId.Act1SistersBurialGrounds] = MonsterId.Kashya,
-        [QuestId.Act1ToolsOfTheTrade] = MonsterId.Charsi, [QuestId.Act1TheSearchForCain] = MonsterId.Akara,
-        [QuestId.Act1TheForgottenTower] = MonsterId.Akara, [QuestId.Act1SistersToTheSlaughter] = MonsterId.Warriv,
-        [QuestId.Act2RadamentsLair] = MonsterId.Atma, [QuestId.Act2TheHoradricStaff] = MonsterId.DeckardCain2,
-        [QuestId.Act2TaintedSun] = MonsterId.Drognan, [QuestId.Act2ArcaneSanctuary] = MonsterId.Drognan,
-        [QuestId.Act2TheSummoner] = MonsterId.Drognan, [QuestId.Act2TheSevenTombs] = MonsterId.Jerhyn,
-        [QuestId.Act3LamEsensTome] = MonsterId.Alkor, [QuestId.Act3KhalimsWill] = MonsterId.DeckardCain3,
-        [QuestId.Act3BladeOfTheOldReligion] = MonsterId.Ormus, [QuestId.Act3TheGoldenBird] = MonsterId.Alkor,
-        [QuestId.Act3TheBlackenedTemple] = MonsterId.DeckardCain3, [QuestId.Act3TheGuardian] = MonsterId.DeckardCain3,
-        [QuestId.Act4TheFallenAngel] = MonsterId.Tyrael2, [QuestId.Act4HellForge] = MonsterId.DeckardCain4,
-        [QuestId.Act5SiegeOnHarrogath] = MonsterId.Larzuk, [QuestId.Act5RescueOnMountArreat] = MonsterId.QualKehk,
-        [QuestId.Act5PrisonOfIce] = MonsterId.Malah, [QuestId.Act5BetrayalOfHarrogath] = MonsterId.Drehya,
-    };
+    // Who gives each quest's reward (in quest order: the order the rewards are collected in). A forwarder to TownNpcs.
+    private static readonly Dictionary<QuestId, MonsterId> Givers = new(TownNpcs.RewardGivers);
 
     // The imbue panel (imbueitemspanelhd.json, a left panel): the item dropped at the middle of its region from
     // (411, 570), 335 by 444; the accept button (the cube's Transmute image) at (520, 1084).
