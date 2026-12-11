@@ -1863,3 +1863,7 @@ D2Dotnet.Automation.Combat.DiabloBeamDodge
 D2Dotnet.Automation.Combat.DiabloBeamDodge.DiabloBeamDodge(D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.DiabloBeamDodge.Order.get -> int
 D2Dotnet.Automation.Combat.DiabloBeamDodge.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
+D2Dotnet.Automation.Combat.AvoidRetaliation
+D2Dotnet.Automation.Combat.AvoidRetaliation.AvoidRetaliation(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyFight! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.AvoidRetaliation.Order.get -> int
+D2Dotnet.Automation.Combat.AvoidRetaliation.Try(D2Dotnet.Automation.Combat.FightContext! context) -> D2Dotnet.Automation.Combat.TacticResult
