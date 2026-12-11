@@ -1122,6 +1122,8 @@ internal sealed class CompleteGameGoal(Difficulty upTo, QuestScope scope) : IGoa
             yield return quest;                               // Den of Evil ... Eve of Destruction, today's order
         yield return c.Catalog.CollectWaypoints(c.Act);
         if (c.Difficulty < upTo) yield return c.Catalog.NextDifficulty;   // TheEnd.Enter, then a new game
+        // NextDifficulty's Readiness is Ready only when every quest of ForDifficulty(c.Difficulty, scope) is done;
+        // being last is not its guard: a Blocked quest must never let her move on with that quest undone.
     }
 }
 ```
