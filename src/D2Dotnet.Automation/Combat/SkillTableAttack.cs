@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
@@ -15,6 +16,8 @@ namespace D2Dotnet.Automation.Combat;
 // The Meteor's rules (MeteorFits, at her own feet, at the mercenary's pack, at a spot: ICombat.MeteorAt) are the
 // SorceressMeteorTactics, a hook of the choice and of the attack (IAttackTactics), sharing this attack's motion tracker.
 // The bot's Bot.Log is the logger; the times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
+// Stage 40: the table per class is the profile's (Profiles.FireSorceress.Skills, the same list), asked of the
+// ICharacterProfileProvider by her class; a class with no table (an empty one now) attacks as before.
 
 /// <summary>
 /// Attacks with the best skill the character has and can pay for, from a table per class (strongest first): the skill
@@ -27,15 +30,9 @@ namespace D2Dotnet.Automation.Combat;
 /// </remarks>
 public sealed class SkillTableAttack : IAttackStrategy
 {
-    // The attack skills of each class, strongest first. The other classes' tables come when they are played.
-    private static readonly Dictionary<CharacterClass, SkillId[]> AttackSkills = new()
-    {
-        [CharacterClass.Sorceress] =
-        [
-            SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.GlacialSpike,
-            SkillId.FireBall, SkillId.Lightning, SkillId.IceBlast, SkillId.ChargedBolt, SkillId.IceBolt, SkillId.FireBolt,
-        ],
-    };
+    // The attack skills of each class, strongest first: the profile's (stage 40; the other classes' tables come when
+    // they are played).
+    private readonly ICharacterProfileProvider _profiles;
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -67,9 +64,10 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// <param name="motion">Where the monsters were seen lately (shared with <paramref name="tactics"/>).</param>
     /// <param name="tactics">The class's own rules round the table (the Sorceress's Meteor), or none.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">The attack table of her class (the built-in profiles when null).</param>
     public SkillTableAttack(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, ILegacyAttack legacy,
         ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
-        ILogger? logger = null)
+        ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
@@ -84,6 +82,7 @@ public sealed class SkillTableAttack : IAttackStrategy
         (_reader, _monsters, _combat, _fight, _legacy, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
             (reader, monsters, combat, fight, legacy, caster, input, clock, clock.Time, flinches, motion, tactics);
         _logger = logger ?? NullLogger.Instance;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
     /// <summary>
@@ -104,9 +103,15 @@ public sealed class SkillTableAttack : IAttackStrategy
 
     private void Observe(IEnumerable<Monster> monsters) => Motion.Observe(monsters);
 
-    /// <summary>The attack skills of the class, strongest first (none for a class without a table yet).</summary>
+    /// <summary>
+    /// The attack skills of the class's built-in profile, strongest first (none for a class without a table yet). (Stage
+    /// 40: the static callers, the bind list and the gear's weights given no provider, read the built-in profiles.)
+    /// </summary>
     public static IReadOnlyList<SkillId> AttackSkillsOf(CharacterClass characterClass) =>
-        AttackSkills.TryGetValue(characterClass, out var table) ? table : [];
+        CharacterProfileProvider.Default.For(characterClass).Skills.Attacks;
+
+    // Her class's table, from the profile (empty: no table).
+    private IReadOnlyList<SkillId> TableOf(MainPlayer player) => _profiles.For(player).Skills.Attacks;
 
     // Skills that land where they are aimed, go through monsters or jump between them.
     private static readonly HashSet<SkillId> PassOver =
@@ -226,7 +231,7 @@ public sealed class SkillTableAttack : IAttackStrategy
         var laps = System.Diagnostics.Stopwatch.StartNew();
         _chooseLaps = "";
         void Lap(string part) => _chooseLaps += $"{part} {laps.ElapsedMilliseconds} ms, ";
-        if (AttackSkills.TryGetValue(player.Class, out var table))
+        if (TableOf(player) is { Count: > 0 } table)
         {
             var usable = table
                 .Select((skill, order) => (Skill: skill, Order: order))
@@ -275,7 +280,7 @@ public sealed class SkillTableAttack : IAttackStrategy
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        return !AttackSkills.TryGetValue(player.Class, out var table)
+        return TableOf(player) is not { Count: > 0 } table
                || table.Where(s => player.Skills.ContainsKey(s)).Any(s => !Elements.TryGetValue(s, out var element) || _monsters.Resistance(target, element) < 95);
     }
 

@@ -1,6 +1,10 @@
 using D2Dotnet;
 using D2Dotnet.Game;
 
+// Stage 40 of docs/architecture.md: the tables are the profile's (Profiles.FireSorceress.Plan, copied from here with
+// their comments; SorceressProfileTests hold them equal). This record is the plan's runtime until the build moves
+// (IBuildStrategy, PointSpender): ByClass is built from the built-in profiles, SpendPoints reads the game scope's profile.
+
 /// <summary>
 /// Where a class spends its points: stats by targets, skills by a plan of (skill, level) steps taken in order. A step
 /// whose skill needs a level the character does not have yet waits; one whose skill needs other skills first spends
@@ -10,57 +14,29 @@ internal sealed record CharacterBuild(
     IReadOnlyList<(StatId Stat, int UpTo)> Stats,
     StatId RestOfTheStats,
     IReadOnlyList<(SkillId Skill, int Level)> Skills,
-    Func<Bot, MainPlayer, int>? StrengthGoal = null)
+    Func<Bot, MainPlayer, int>? StrengthGoal = null,
+    int GearStrengthCap = 156)
 {
-    /// <summary>The builds per class; the other classes come when they are played.</summary>
-    public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } = new Dictionary<CharacterClass, CharacterBuild>
-    {
-        // A Fire Ball Sorceress with Teleport, as the guides have it (read 2026-12-10: Icy Veins' Fireball Sorceress, its
-        // stats table "Strength: enough for gear, Dexterity: enough for gear, Vitality: everything else, Energy: none";
-        // Maxroll's Meteor Sorceress, "enough Stat Points into Strength to equip your gear", the rest into Vitality).
-        // Strength follows the gear (see CharacterBuild.StrengthFor); no Energy (mana from gear, Warmth, potions).
-        // Skills: one point each in Warmth, Frozen Armor, Teleport (Telekinesis before it) and Static Field (a quarter
-        // of a boss's life a cast); then Fire Ball, Meteor and Fire Bolt to 20 (Fire Ball gains 14% fire damage per level
-        // of Fire Bolt and of Meteor: more than Fire Mastery's), Fire Mastery last. The skills each needs first (Inferno,
-        // Blaze, Fire Wall for Meteor; Charged Bolt for Static Field) get their point on the way.
-        [CharacterClass.Sorceress] = new(
-            Stats: [(StatId.Strength, 35)],
-            RestOfTheStats: StatId.Vitality,
-            StrengthGoal: SorceressStrength,
-            Skills:
-            [
-                (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
-                (SkillId.FireBall, 1), (SkillId.FireBall, 8),
-                (SkillId.Teleport, 1), (SkillId.StaticField, 1), (SkillId.Meteor, 1), (SkillId.FireMastery, 1),
-                (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireBolt, 20), (SkillId.FireMastery, 20),
-            ]),
-    };
+    /// <summary>The builds per class: those of the built-in profiles with a plan.</summary>
+    public static IReadOnlyDictionary<CharacterClass, CharacterBuild> ByClass { get; } =
+        D2Dotnet.Automation.Characters.Profiles.Builtin.Values.Where(p => p.Plan is not null).ToDictionary(p => p.Class, p => From(p.Plan!));
 
-    /// <summary>
-    /// The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's (Icy
-    /// Veins' Sorceress pages: "enough for gear", the Monarch the most of it); before that what the shields and armour
-    /// of the difficulty ask: Normal's light ones (a Large Shield 34, Light Plate 41), Nightmare's exceptional ones (a
-    /// Grim Shield 58, a Mage Plate 55, a Spirit in a Kite Shield's 47 or a Crown Shield's 89 at most), and Hell's elite,
-    /// from the Monarch's level (54) on. Rising with her level inside each, so a few points go there every level.
-    /// </summary>
-    private static int SorceressStrength(Bot bot, MainPlayer player)
-    {
-        var (from, to, fromLevel, toLevel) = bot.Act.Difficulty switch
-        {
-            Difficulty.Normal => (35, 50, 15, 40),
-            Difficulty.Nightmare => (50, 90, 40, 65),
-            _ => (90, 156, 65, 80),
-        };
-        var share = Math.Clamp((player.Level - fromLevel) / (double)(toLevel - fromLevel), 0, 1);
-        return (int)Math.Round(from + (to - from) * share);
-    }
+    /// <summary>The runtime of a profile's plan: its Strength goal by the difficulty played and her level.</summary>
+    public static CharacterBuild From(D2Dotnet.Automation.Characters.BuildPlan plan) => new(
+        [.. plan.Stats.Select(s => (s.Stat, s.UpTo))],
+        plan.RestOfTheStats,
+        [.. plan.Skills.Select(s => (s.Skill, s.Level))],
+        plan.StrengthGoal.Count == 0 ? null : (bot, player) => plan.StrengthGoalAt(bot.Act.Difficulty, player.Level)!.Value,
+        plan.GearStrengthCap);
 
     /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
     public static void SpendPoints(Bot bot, GameUi ui)
     {
         var player = bot.Player();
-        if (!ByClass.TryGetValue(player.Class, out var build))
+        // (Stage 40: the plan of the profile she plays with in this game.)
+        if (bot.Profile.Plan is not { } plan)
             return;
+        var build = From(plan);
         if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
             return;
 
@@ -88,7 +64,7 @@ internal sealed record CharacterBuild(
     {
         foreach (var (stat, upTo) in Stats)
         {
-            var target = stat == StatId.Strength ? Math.Max(upTo, StrengthFor(bot, player)) : upTo;
+            var target = stat == StatId.Strength ? Math.Max(upTo, StrengthFor(bot, player, GearStrengthCap)) : upTo;
             if ((player.BaseStats.GetValue(stat) ?? 0) < target)
                 return stat;
         }
@@ -104,11 +80,11 @@ internal sealed record CharacterBuild(
 
     /// <summary>
     /// The Strength her gear asks for ("enough for gear"): the most any worn item needs, and what a clear upgrade she
-    /// could not wear for Strength alone asked for (<see cref="D2Dotnet.Automation.Items.GearStrengthGoal.StrengthWanted"/>), at most 156 (a Monarch,
-    /// for Spirit: the most a guide asks of her).
+    /// could not wear for Strength alone asked for (<see cref="D2Dotnet.Automation.Items.GearStrengthGoal.StrengthWanted"/>), at most
+    /// <paramref name="cap"/> (156 for her: a Monarch, for Spirit, the most a guide asks of her).
     /// </summary>
-    public static int StrengthFor(Bot bot, MainPlayer player) =>
-        Math.Min(156, Math.Max(bot.Items.StrengthWanted,
+    public static int StrengthFor(Bot bot, MainPlayer player, int cap = 156) =>
+        Math.Min(cap, Math.Max(bot.Items.StrengthWanted,
             bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).Select(i => i.Info?.RequiredStrength ?? 0).DefaultIfEmpty(0).Max()));
 
     // The first plan step not reached yet that can take a point now (or a skill it needs first).

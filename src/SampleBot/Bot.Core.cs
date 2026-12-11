@@ -19,7 +19,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null,
     D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null, D2Dotnet.Automation.Survival.RetreatOptions? retreatOptions = null,
     D2Dotnet.Automation.Session.NewGameFallbackBudget? newGameBudget = null, D2Dotnet.Automation.Town.ArrivalOptions? arrivalOptions = null,
-    D2Dotnet.Automation.Movement.TeleportOptions? teleportOptions = null, D2Dotnet.Automation.Movement.CastTiming? castTiming = null)
+    D2Dotnet.Automation.Movement.TeleportOptions? teleportOptions = null, D2Dotnet.Automation.Movement.CastTiming? castTiming = null,
+    D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Extensions.DependencyInjection.GameScopeFactory? gameScopes = null)
     : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
@@ -51,9 +52,12 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     // (Stage 36 of docs/architecture.md: the class's attack is the library's IAttackStrategy, SkillTableAttack, built in
     // Bot.Combat.cs.)
 
-    /// <summary>What the bot thinks of items (stage 39: the library's GearEvaluator, the build's skills from CharacterBuild).</summary>
+    /// <summary>
+    /// What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
+    /// skills from the class's profile).
+    /// </summary>
     public D2Dotnet.Automation.Items.GearEvaluator Items { get; } =
-        new(data, c => CharacterBuild.ByClass.TryGetValue(c, out var build) ? build.Skills : null,
+        D2Dotnet.Automation.Items.GearEvaluator.FromProfiles(data, profiles ?? D2Dotnet.Automation.Characters.CharacterProfileProvider.Default,
             new D2Dotnet.Automation.Items.GearStrengthGoal(new BotLogger<D2Dotnet.Automation.Items.GearStrengthGoal>()));
 
     /// <summary>The key bindings, read once.</summary>

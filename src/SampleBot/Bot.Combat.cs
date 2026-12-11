@@ -67,7 +67,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
         var motion = new MonsterMotionTracker(Clock.Time);
         _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, this, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
         return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion, _meteors,
-            new BotLogger<SkillTableAttack>());
+            new BotLogger<SkillTableAttack>(), ProfileProvider);
     }
 
     /// <summary>The Meteor at a pack where a teleport lands (ICombat.MeteorAt, moved).</summary>

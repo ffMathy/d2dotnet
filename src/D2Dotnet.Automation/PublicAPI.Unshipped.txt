@@ -1965,7 +1965,6 @@ D2Dotnet.Automation.Combat.SkillTableAttack.Motion.get -> D2Dotnet.Automation.Co
 D2Dotnet.Automation.Combat.SkillTableAttack.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Combat.SkillTableAttack.ResistanceAgainst(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.StatId?
 D2Dotnet.Automation.Combat.SkillTableAttack.Selected.get -> D2Dotnet.SkillId?
-D2Dotnet.Automation.Combat.SkillTableAttack.SkillTableAttack(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Combat.IAttackTactics? tactics = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.SkillTableAttack.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Combat.SkillTableAttack.Tactics.get -> D2Dotnet.Automation.Combat.IAttackTactics?
 D2Dotnet.Automation.Combat.SorceressMeteorTactics
@@ -2229,7 +2228,6 @@ D2Dotnet.Automation.Items.GearEvaluator.Difficulty.get -> D2Dotnet.Difficulty
 D2Dotnet.Automation.Items.GearEvaluator.Difficulty.set -> void
 D2Dotnet.Automation.Items.GearEvaluator.Gain(D2Dotnet.Game.Item! item, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> double?
 D2Dotnet.Automation.Items.GearEvaluator.GainOf(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! incoming, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> double?
-D2Dotnet.Automation.Items.GearEvaluator.GearEvaluator(D2Dotnet.Data.GameDatabase! data, System.Func<D2Dotnet.Game.CharacterClass, System.Collections.Generic.IReadOnlyList<(D2Dotnet.SkillId Skill, int Level)>?>! buildSkills, D2Dotnet.Automation.Items.GearStrengthGoal? strength = null) -> void
 D2Dotnet.Automation.Items.GearEvaluator.IsBase(D2Dotnet.Game.Item! item) -> bool
 D2Dotnet.Automation.Items.GearEvaluator.IsForClass(D2Dotnet.Game.Item! item, D2Dotnet.Game.CharacterClass characterClass) -> bool
 D2Dotnet.Automation.Items.GearEvaluator.IsMercenaryUpgrade(D2Dotnet.Game.Item! item, D2Dotnet.Game.Monster! mercenary, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! mercenaryWears) -> bool
@@ -2333,9 +2331,9 @@ D2Dotnet.Automation.Migration.ILegacyMercenary.HasBeenInAct(D2Dotnet.ActId act) 
 D2Dotnet.Automation.Migration.ILegacyMercenary.RequestGold(string! why, int until) -> void
 D2Dotnet.Automation.Migration.ILegacyMercenary.StowCursorItem(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> bool
 D2Dotnet.Automation.Migration.ILegacyMercenary.TravelTo(D2Dotnet.AreaId area) -> void
-D2Dotnet.Automation.Town.MercenaryKind
-D2Dotnet.Automation.Town.MercenaryKind.Act2Defensive = 0 -> D2Dotnet.Automation.Town.MercenaryKind
-D2Dotnet.Automation.Town.MercenaryKind.Act2Offensive = 1 -> D2Dotnet.Automation.Town.MercenaryKind
+D2Dotnet.Automation.Characters.MercenaryKind
+D2Dotnet.Automation.Characters.MercenaryKind.Act2Defensive = 0 -> D2Dotnet.Automation.Characters.MercenaryKind
+D2Dotnet.Automation.Characters.MercenaryKind.Act2Offensive = 1 -> D2Dotnet.Automation.Characters.MercenaryKind
 D2Dotnet.Automation.Town.MercenaryService
 D2Dotnet.Automation.Town.MercenaryService.CheckMercenaryKind() -> void
 D2Dotnet.Automation.Town.MercenaryService.GearMercenary(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> void
@@ -2387,8 +2385,8 @@ static D2Dotnet.Automation.Items.RunewordPlan.operator ==(D2Dotnet.Automation.It
 static D2Dotnet.Automation.Items.RunewordPlanner.Fingerprint(D2Dotnet.Game.Item! item) -> string!
 static D2Dotnet.Automation.Items.RunewordPlanner.IsPlanned(D2Dotnet.Game.Item! item) -> bool
 static D2Dotnet.Automation.Items.RunewordPlanner.Planned(D2Dotnet.Data.ItemInfo! kind, int sockets) -> D2Dotnet.Game.Item!
-static D2Dotnet.Automation.Town.MercenaryService.IsKind(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Automation.Town.MercenaryKind kind, D2Dotnet.Difficulty difficulty) -> bool
-static D2Dotnet.Automation.Town.MercenaryService.KindFor(D2Dotnet.Game.CharacterClass c) -> D2Dotnet.Automation.Town.MercenaryKind
+static D2Dotnet.Automation.Town.MercenaryService.IsKind(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Automation.Characters.MercenaryKind kind, D2Dotnet.Difficulty difficulty) -> bool
+static D2Dotnet.Automation.Town.MercenaryService.KindFor(D2Dotnet.Game.CharacterClass c) -> D2Dotnet.Automation.Characters.MercenaryKind
 static D2Dotnet.Automation.Town.MercenaryService.ResurrectionCostAtMost(int level) -> int
 D2Dotnet.Automation.Items.RunewordPlanner.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
 D2Dotnet.Automation.Items.RunewordPlanner.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
@@ -2403,3 +2401,253 @@ D2Dotnet.Automation.Town.MercenaryService.AfterEntering(D2Dotnet.Automation.Sess
 D2Dotnet.Automation.Town.MercenaryService.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
 D2Dotnet.Automation.Town.MercenaryService.ForgetGame() -> void
 D2Dotnet.Automation.Town.MercenaryService.Order.get -> int
+D2Dotnet.Automation.Characters.BeltLayout
+D2Dotnet.Automation.Characters.BeltLayout.<Clone>$() -> D2Dotnet.Automation.Characters.BeltLayout!
+D2Dotnet.Automation.Characters.BeltLayout.BeltLayout(int HealingColumns, int ManaColumns, int RejuvenationColumns) -> void
+D2Dotnet.Automation.Characters.BeltLayout.Columns() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>!
+D2Dotnet.Automation.Characters.BeltLayout.Deconstruct(out int HealingColumns, out int ManaColumns, out int RejuvenationColumns) -> void
+D2Dotnet.Automation.Characters.BeltLayout.Equals(D2Dotnet.Automation.Characters.BeltLayout? other) -> bool
+override D2Dotnet.Automation.Characters.BeltLayout.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.BeltLayout.GetHashCode() -> int
+D2Dotnet.Automation.Characters.BeltLayout.HealingColumns.get -> int
+D2Dotnet.Automation.Characters.BeltLayout.HealingColumns.init -> void
+D2Dotnet.Automation.Characters.BeltLayout.ManaColumns.get -> int
+D2Dotnet.Automation.Characters.BeltLayout.ManaColumns.init -> void
+D2Dotnet.Automation.Characters.BeltLayout.RejuvenationColumns.get -> int
+D2Dotnet.Automation.Characters.BeltLayout.RejuvenationColumns.init -> void
+override D2Dotnet.Automation.Characters.BeltLayout.ToString() -> string!
+static D2Dotnet.Automation.Characters.BeltLayout.operator !=(D2Dotnet.Automation.Characters.BeltLayout? left, D2Dotnet.Automation.Characters.BeltLayout? right) -> bool
+static D2Dotnet.Automation.Characters.BeltLayout.operator ==(D2Dotnet.Automation.Characters.BeltLayout? left, D2Dotnet.Automation.Characters.BeltLayout? right) -> bool
+D2Dotnet.Automation.Characters.BuffSpec
+D2Dotnet.Automation.Characters.BuffSpec.<Clone>$() -> D2Dotnet.Automation.Characters.BuffSpec!
+D2Dotnet.Automation.Characters.BuffSpec.BuffSpec(D2Dotnet.SkillId Skill, D2Dotnet.StateId State, int From = 1) -> void
+D2Dotnet.Automation.Characters.BuffSpec.Deconstruct(out D2Dotnet.SkillId Skill, out D2Dotnet.StateId State, out int From) -> void
+D2Dotnet.Automation.Characters.BuffSpec.Equals(D2Dotnet.Automation.Characters.BuffSpec? other) -> bool
+override D2Dotnet.Automation.Characters.BuffSpec.Equals(object? obj) -> bool
+D2Dotnet.Automation.Characters.BuffSpec.From.get -> int
+D2Dotnet.Automation.Characters.BuffSpec.From.init -> void
+override D2Dotnet.Automation.Characters.BuffSpec.GetHashCode() -> int
+D2Dotnet.Automation.Characters.BuffSpec.Skill.get -> D2Dotnet.SkillId
+D2Dotnet.Automation.Characters.BuffSpec.Skill.init -> void
+D2Dotnet.Automation.Characters.BuffSpec.State.get -> D2Dotnet.StateId
+D2Dotnet.Automation.Characters.BuffSpec.State.init -> void
+override D2Dotnet.Automation.Characters.BuffSpec.ToString() -> string!
+static D2Dotnet.Automation.Characters.BuffSpec.operator !=(D2Dotnet.Automation.Characters.BuffSpec? left, D2Dotnet.Automation.Characters.BuffSpec? right) -> bool
+static D2Dotnet.Automation.Characters.BuffSpec.operator ==(D2Dotnet.Automation.Characters.BuffSpec? left, D2Dotnet.Automation.Characters.BuffSpec? right) -> bool
+D2Dotnet.Automation.Characters.BuildPlan
+D2Dotnet.Automation.Characters.BuildPlan.<Clone>$() -> D2Dotnet.Automation.Characters.BuildPlan!
+D2Dotnet.Automation.Characters.BuildPlan.BuildPlan(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.StatTarget!>! Stats, D2Dotnet.StatId RestOfTheStats, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.SkillStep!>! Skills) -> void
+D2Dotnet.Automation.Characters.BuildPlan.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.StatTarget!>! Stats, out D2Dotnet.StatId RestOfTheStats, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.SkillStep!>! Skills) -> void
+D2Dotnet.Automation.Characters.BuildPlan.Equals(D2Dotnet.Automation.Characters.BuildPlan? other) -> bool
+override D2Dotnet.Automation.Characters.BuildPlan.Equals(object? obj) -> bool
+D2Dotnet.Automation.Characters.BuildPlan.GearStrengthCap.get -> int
+D2Dotnet.Automation.Characters.BuildPlan.GearStrengthCap.init -> void
+override D2Dotnet.Automation.Characters.BuildPlan.GetHashCode() -> int
+D2Dotnet.Automation.Characters.BuildPlan.Respec.get -> D2Dotnet.Automation.Characters.RespecTrigger?
+D2Dotnet.Automation.Characters.BuildPlan.Respec.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.RestOfTheStats.get -> D2Dotnet.StatId
+D2Dotnet.Automation.Characters.BuildPlan.RestOfTheStats.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.Skills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.SkillStep!>!
+D2Dotnet.Automation.Characters.BuildPlan.Skills.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.Stats.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.StatTarget!>!
+D2Dotnet.Automation.Characters.BuildPlan.Stats.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.StrengthGoal.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.StrengthRamp!>!
+D2Dotnet.Automation.Characters.BuildPlan.StrengthGoal.init -> void
+D2Dotnet.Automation.Characters.BuildPlan.StrengthGoalAt(D2Dotnet.Difficulty difficulty, int level) -> int?
+override D2Dotnet.Automation.Characters.BuildPlan.ToString() -> string!
+static D2Dotnet.Automation.Characters.BuildPlan.operator !=(D2Dotnet.Automation.Characters.BuildPlan? left, D2Dotnet.Automation.Characters.BuildPlan? right) -> bool
+static D2Dotnet.Automation.Characters.BuildPlan.operator ==(D2Dotnet.Automation.Characters.BuildPlan? left, D2Dotnet.Automation.Characters.BuildPlan? right) -> bool
+D2Dotnet.Automation.Characters.CharacterContext
+D2Dotnet.Automation.Characters.CharacterContext.CharacterContext() -> void
+D2Dotnet.Automation.Characters.CharacterContext.Class.get -> D2Dotnet.Game.CharacterClass
+D2Dotnet.Automation.Characters.CharacterContext.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Characters.CharacterContext.IsSet.get -> bool
+D2Dotnet.Automation.Characters.CharacterContext.Name.get -> string!
+D2Dotnet.Automation.Characters.CharacterContext.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.CharacterContext.Seed.get -> uint
+D2Dotnet.Automation.Characters.CharacterContext.Set(string! name, D2Dotnet.Game.CharacterClass characterClass, D2Dotnet.Difficulty difficulty, uint seed, D2Dotnet.Automation.Characters.CharacterProfile! profile) -> void
+D2Dotnet.Automation.Characters.CharacterProfile
+D2Dotnet.Automation.Characters.CharacterProfile.<Clone>$() -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.CharacterProfile.Belt.get -> D2Dotnet.Automation.Characters.BeltLayout!
+D2Dotnet.Automation.Characters.CharacterProfile.Belt.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Buffs.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.BuffSpec!>!
+D2Dotnet.Automation.Characters.CharacterProfile.Buffs.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Build.get -> string!
+D2Dotnet.Automation.Characters.CharacterProfile.Build.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.CharacterProfile() -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Class.get -> D2Dotnet.Game.CharacterClass
+D2Dotnet.Automation.Characters.CharacterProfile.Class.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Equals(D2Dotnet.Automation.Characters.CharacterProfile? other) -> bool
+override D2Dotnet.Automation.Characters.CharacterProfile.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.CharacterProfile.GetHashCode() -> int
+D2Dotnet.Automation.Characters.CharacterProfile.Mercenary.get -> D2Dotnet.Automation.Characters.MercenaryPlan!
+D2Dotnet.Automation.Characters.CharacterProfile.Mercenary.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.MobilityManaReserve.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.CharacterProfile.MobilityManaReserve.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Plan.get -> D2Dotnet.Automation.Characters.BuildPlan?
+D2Dotnet.Automation.Characters.CharacterProfile.Plan.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Skills.get -> D2Dotnet.Automation.Characters.SkillTable!
+D2Dotnet.Automation.Characters.CharacterProfile.Skills.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.SkillsToBind() -> System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.CharacterProfile.Style.get -> D2Dotnet.Automation.Characters.CombatStyle!
+D2Dotnet.Automation.Characters.CharacterProfile.Style.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.Summons.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.SummonSpec!>!
+D2Dotnet.Automation.Characters.CharacterProfile.Summons.init -> void
+override D2Dotnet.Automation.Characters.CharacterProfile.ToString() -> string!
+D2Dotnet.Automation.Characters.CharacterProfile.UsesMana.get -> bool
+D2Dotnet.Automation.Characters.CharacterProfile.UsesMana.init -> void
+static D2Dotnet.Automation.Characters.CharacterProfile.operator !=(D2Dotnet.Automation.Characters.CharacterProfile? left, D2Dotnet.Automation.Characters.CharacterProfile? right) -> bool
+static D2Dotnet.Automation.Characters.CharacterProfile.operator ==(D2Dotnet.Automation.Characters.CharacterProfile? left, D2Dotnet.Automation.Characters.CharacterProfile? right) -> bool
+D2Dotnet.Automation.Characters.CharacterProfileProvider
+D2Dotnet.Automation.Characters.CharacterProfileProvider.CharacterProfileProvider(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Characters.CharacterProfile!>? profiles = null) -> void
+static D2Dotnet.Automation.Characters.CharacterProfileProvider.Default.get -> D2Dotnet.Automation.Characters.CharacterProfileProvider!
+D2Dotnet.Automation.Characters.CharacterProfileProvider.For(D2Dotnet.Game.CharacterClass characterClass) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.CharacterProfileProvider.For(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatKind.Melee = 1 -> D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatKind.Ranged = 0 -> D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatKind.Stationary = 4 -> D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatKind.Summoner = 2 -> D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatKind.Trapper = 3 -> D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatStyle
+D2Dotnet.Automation.Characters.CombatStyle.<Clone>$() -> D2Dotnet.Automation.Characters.CombatStyle!
+D2Dotnet.Automation.Characters.CombatStyle.CastRange.get -> int
+D2Dotnet.Automation.Characters.CombatStyle.CastRange.init -> void
+D2Dotnet.Automation.Characters.CombatStyle.CombatStyle(D2Dotnet.Automation.Characters.CombatKind Kind, int CastRange, double MissileHalfWidth, bool MeleeIsFallback = false) -> void
+D2Dotnet.Automation.Characters.CombatStyle.Deconstruct(out D2Dotnet.Automation.Characters.CombatKind Kind, out int CastRange, out double MissileHalfWidth, out bool MeleeIsFallback) -> void
+D2Dotnet.Automation.Characters.CombatStyle.Equals(D2Dotnet.Automation.Characters.CombatStyle? other) -> bool
+override D2Dotnet.Automation.Characters.CombatStyle.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.CombatStyle.GetHashCode() -> int
+D2Dotnet.Automation.Characters.CombatStyle.Kind.get -> D2Dotnet.Automation.Characters.CombatKind
+D2Dotnet.Automation.Characters.CombatStyle.Kind.init -> void
+D2Dotnet.Automation.Characters.CombatStyle.MeleeIsFallback.get -> bool
+D2Dotnet.Automation.Characters.CombatStyle.MeleeIsFallback.init -> void
+D2Dotnet.Automation.Characters.CombatStyle.MissileHalfWidth.get -> double
+D2Dotnet.Automation.Characters.CombatStyle.MissileHalfWidth.init -> void
+override D2Dotnet.Automation.Characters.CombatStyle.ToString() -> string!
+static D2Dotnet.Automation.Characters.CombatStyle.operator !=(D2Dotnet.Automation.Characters.CombatStyle? left, D2Dotnet.Automation.Characters.CombatStyle? right) -> bool
+static D2Dotnet.Automation.Characters.CombatStyle.operator ==(D2Dotnet.Automation.Characters.CombatStyle? left, D2Dotnet.Automation.Characters.CombatStyle? right) -> bool
+D2Dotnet.Automation.Characters.ICharacterProfileProvider
+D2Dotnet.Automation.Characters.ICharacterProfileProvider.For(D2Dotnet.Game.CharacterClass characterClass) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.ICharacterProfileProvider.For(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.MercenaryPlan
+D2Dotnet.Automation.Characters.MercenaryPlan.<Clone>$() -> D2Dotnet.Automation.Characters.MercenaryPlan!
+D2Dotnet.Automation.Characters.MercenaryPlan.Deconstruct(out D2Dotnet.Automation.Characters.MercenaryKind Normal, out D2Dotnet.Automation.Characters.MercenaryKind Nightmare, out D2Dotnet.Automation.Characters.MercenaryKind Hell, out D2Dotnet.AreaId HireIn) -> void
+D2Dotnet.Automation.Characters.MercenaryPlan.Equals(D2Dotnet.Automation.Characters.MercenaryPlan? other) -> bool
+override D2Dotnet.Automation.Characters.MercenaryPlan.Equals(object? obj) -> bool
+D2Dotnet.Automation.Characters.MercenaryPlan.For(D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Characters.MercenaryKind
+override D2Dotnet.Automation.Characters.MercenaryPlan.GetHashCode() -> int
+D2Dotnet.Automation.Characters.MercenaryPlan.Hell.get -> D2Dotnet.Automation.Characters.MercenaryKind
+D2Dotnet.Automation.Characters.MercenaryPlan.Hell.init -> void
+D2Dotnet.Automation.Characters.MercenaryPlan.HireIn.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Characters.MercenaryPlan.HireIn.init -> void
+D2Dotnet.Automation.Characters.MercenaryPlan.MercenaryPlan(D2Dotnet.Automation.Characters.MercenaryKind Normal, D2Dotnet.Automation.Characters.MercenaryKind Nightmare, D2Dotnet.Automation.Characters.MercenaryKind Hell, D2Dotnet.AreaId HireIn) -> void
+D2Dotnet.Automation.Characters.MercenaryPlan.Nightmare.get -> D2Dotnet.Automation.Characters.MercenaryKind
+D2Dotnet.Automation.Characters.MercenaryPlan.Nightmare.init -> void
+D2Dotnet.Automation.Characters.MercenaryPlan.Normal.get -> D2Dotnet.Automation.Characters.MercenaryKind
+D2Dotnet.Automation.Characters.MercenaryPlan.Normal.init -> void
+override D2Dotnet.Automation.Characters.MercenaryPlan.ToString() -> string!
+static D2Dotnet.Automation.Characters.MercenaryPlan.operator !=(D2Dotnet.Automation.Characters.MercenaryPlan? left, D2Dotnet.Automation.Characters.MercenaryPlan? right) -> bool
+static D2Dotnet.Automation.Characters.MercenaryPlan.operator ==(D2Dotnet.Automation.Characters.MercenaryPlan? left, D2Dotnet.Automation.Characters.MercenaryPlan? right) -> bool
+D2Dotnet.Automation.Characters.Profiles
+static D2Dotnet.Automation.Characters.Profiles.Builtin.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.CharacterClass, D2Dotnet.Automation.Characters.CharacterProfile!>!
+static D2Dotnet.Automation.Characters.Profiles.FireSorceress.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+static D2Dotnet.Automation.Characters.Profiles.Generic(D2Dotnet.Game.CharacterClass characterClass) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Characters.RespecTrigger
+D2Dotnet.Automation.Characters.RespecTrigger.<Clone>$() -> D2Dotnet.Automation.Characters.RespecTrigger!
+D2Dotnet.Automation.Characters.RespecTrigger.Above.get -> int
+D2Dotnet.Automation.Characters.RespecTrigger.Above.init -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Deconstruct(out D2Dotnet.QuestId Reward, out D2Dotnet.StatId Stat, out int Above) -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Equals(D2Dotnet.Automation.Characters.RespecTrigger? other) -> bool
+override D2Dotnet.Automation.Characters.RespecTrigger.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.RespecTrigger.GetHashCode() -> int
+D2Dotnet.Automation.Characters.RespecTrigger.RespecTrigger(D2Dotnet.QuestId Reward, D2Dotnet.StatId Stat, int Above) -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Reward.get -> D2Dotnet.QuestId
+D2Dotnet.Automation.Characters.RespecTrigger.Reward.init -> void
+D2Dotnet.Automation.Characters.RespecTrigger.Stat.get -> D2Dotnet.StatId
+D2Dotnet.Automation.Characters.RespecTrigger.Stat.init -> void
+override D2Dotnet.Automation.Characters.RespecTrigger.ToString() -> string!
+static D2Dotnet.Automation.Characters.RespecTrigger.operator !=(D2Dotnet.Automation.Characters.RespecTrigger? left, D2Dotnet.Automation.Characters.RespecTrigger? right) -> bool
+static D2Dotnet.Automation.Characters.RespecTrigger.operator ==(D2Dotnet.Automation.Characters.RespecTrigger? left, D2Dotnet.Automation.Characters.RespecTrigger? right) -> bool
+D2Dotnet.Automation.Characters.SkillStep
+D2Dotnet.Automation.Characters.SkillStep.<Clone>$() -> D2Dotnet.Automation.Characters.SkillStep!
+D2Dotnet.Automation.Characters.SkillStep.Deconstruct(out D2Dotnet.SkillId Skill, out int Level) -> void
+D2Dotnet.Automation.Characters.SkillStep.Equals(D2Dotnet.Automation.Characters.SkillStep? other) -> bool
+override D2Dotnet.Automation.Characters.SkillStep.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.SkillStep.GetHashCode() -> int
+D2Dotnet.Automation.Characters.SkillStep.Level.get -> int
+D2Dotnet.Automation.Characters.SkillStep.Level.init -> void
+D2Dotnet.Automation.Characters.SkillStep.Skill.get -> D2Dotnet.SkillId
+D2Dotnet.Automation.Characters.SkillStep.Skill.init -> void
+D2Dotnet.Automation.Characters.SkillStep.SkillStep(D2Dotnet.SkillId Skill, int Level) -> void
+override D2Dotnet.Automation.Characters.SkillStep.ToString() -> string!
+static D2Dotnet.Automation.Characters.SkillStep.operator !=(D2Dotnet.Automation.Characters.SkillStep? left, D2Dotnet.Automation.Characters.SkillStep? right) -> bool
+static D2Dotnet.Automation.Characters.SkillStep.operator ==(D2Dotnet.Automation.Characters.SkillStep? left, D2Dotnet.Automation.Characters.SkillStep? right) -> bool
+D2Dotnet.Automation.Characters.SkillTable
+D2Dotnet.Automation.Characters.SkillTable.<Clone>$() -> D2Dotnet.Automation.Characters.SkillTable!
+D2Dotnet.Automation.Characters.SkillTable.All.get -> System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SkillTable.Attacks.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SkillTable.Attacks.init -> void
+D2Dotnet.Automation.Characters.SkillTable.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>! Attacks) -> void
+D2Dotnet.Automation.Characters.SkillTable.Equals(D2Dotnet.Automation.Characters.SkillTable? other) -> bool
+override D2Dotnet.Automation.Characters.SkillTable.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.SkillTable.GetHashCode() -> int
+static D2Dotnet.Automation.Characters.SkillTable.None.get -> D2Dotnet.Automation.Characters.SkillTable!
+D2Dotnet.Automation.Characters.SkillTable.SkillTable(System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>! Attacks) -> void
+override D2Dotnet.Automation.Characters.SkillTable.ToString() -> string!
+static D2Dotnet.Automation.Characters.SkillTable.operator !=(D2Dotnet.Automation.Characters.SkillTable? left, D2Dotnet.Automation.Characters.SkillTable? right) -> bool
+static D2Dotnet.Automation.Characters.SkillTable.operator ==(D2Dotnet.Automation.Characters.SkillTable? left, D2Dotnet.Automation.Characters.SkillTable? right) -> bool
+D2Dotnet.Automation.Characters.StatTarget
+D2Dotnet.Automation.Characters.StatTarget.<Clone>$() -> D2Dotnet.Automation.Characters.StatTarget!
+D2Dotnet.Automation.Characters.StatTarget.Deconstruct(out D2Dotnet.StatId Stat, out int UpTo) -> void
+D2Dotnet.Automation.Characters.StatTarget.Equals(D2Dotnet.Automation.Characters.StatTarget? other) -> bool
+override D2Dotnet.Automation.Characters.StatTarget.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Characters.StatTarget.GetHashCode() -> int
+D2Dotnet.Automation.Characters.StatTarget.Stat.get -> D2Dotnet.StatId
+D2Dotnet.Automation.Characters.StatTarget.Stat.init -> void
+D2Dotnet.Automation.Characters.StatTarget.StatTarget(D2Dotnet.StatId Stat, int UpTo) -> void
+override D2Dotnet.Automation.Characters.StatTarget.ToString() -> string!
+D2Dotnet.Automation.Characters.StatTarget.UpTo.get -> int
+D2Dotnet.Automation.Characters.StatTarget.UpTo.init -> void
+static D2Dotnet.Automation.Characters.StatTarget.operator !=(D2Dotnet.Automation.Characters.StatTarget? left, D2Dotnet.Automation.Characters.StatTarget? right) -> bool
+static D2Dotnet.Automation.Characters.StatTarget.operator ==(D2Dotnet.Automation.Characters.StatTarget? left, D2Dotnet.Automation.Characters.StatTarget? right) -> bool
+D2Dotnet.Automation.Characters.StrengthRamp
+D2Dotnet.Automation.Characters.StrengthRamp.<Clone>$() -> D2Dotnet.Automation.Characters.StrengthRamp!
+D2Dotnet.Automation.Characters.StrengthRamp.At(int level) -> int
+D2Dotnet.Automation.Characters.StrengthRamp.Deconstruct(out D2Dotnet.Difficulty Difficulty, out int From, out int To, out int FromLevel, out int ToLevel) -> void
+D2Dotnet.Automation.Characters.StrengthRamp.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Characters.StrengthRamp.Difficulty.init -> void
+D2Dotnet.Automation.Characters.StrengthRamp.Equals(D2Dotnet.Automation.Characters.StrengthRamp? other) -> bool
+override D2Dotnet.Automation.Characters.StrengthRamp.Equals(object? obj) -> bool
+D2Dotnet.Automation.Characters.StrengthRamp.From.get -> int
+D2Dotnet.Automation.Characters.StrengthRamp.From.init -> void
+D2Dotnet.Automation.Characters.StrengthRamp.FromLevel.get -> int
+D2Dotnet.Automation.Characters.StrengthRamp.FromLevel.init -> void
+override D2Dotnet.Automation.Characters.StrengthRamp.GetHashCode() -> int
+D2Dotnet.Automation.Characters.StrengthRamp.StrengthRamp(D2Dotnet.Difficulty Difficulty, int From, int To, int FromLevel, int ToLevel) -> void
+D2Dotnet.Automation.Characters.StrengthRamp.To.get -> int
+D2Dotnet.Automation.Characters.StrengthRamp.To.init -> void
+D2Dotnet.Automation.Characters.StrengthRamp.ToLevel.get -> int
+D2Dotnet.Automation.Characters.StrengthRamp.ToLevel.init -> void
+override D2Dotnet.Automation.Characters.StrengthRamp.ToString() -> string!
+static D2Dotnet.Automation.Characters.StrengthRamp.operator !=(D2Dotnet.Automation.Characters.StrengthRamp? left, D2Dotnet.Automation.Characters.StrengthRamp? right) -> bool
+static D2Dotnet.Automation.Characters.StrengthRamp.operator ==(D2Dotnet.Automation.Characters.StrengthRamp? left, D2Dotnet.Automation.Characters.StrengthRamp? right) -> bool
+D2Dotnet.Automation.Characters.SummonSpec
+D2Dotnet.Automation.Characters.SummonSpec.<Clone>$() -> D2Dotnet.Automation.Characters.SummonSpec!
+D2Dotnet.Automation.Characters.SummonSpec.Count.get -> int
+D2Dotnet.Automation.Characters.SummonSpec.Count.init -> void
+D2Dotnet.Automation.Characters.SummonSpec.Deconstruct(out D2Dotnet.SkillId Skill, out int Count, out int From) -> void
+D2Dotnet.Automation.Characters.SummonSpec.Equals(D2Dotnet.Automation.Characters.SummonSpec? other) -> bool
+override D2Dotnet.Automation.Characters.SummonSpec.Equals(object? obj) -> bool
+D2Dotnet.Automation.Characters.SummonSpec.From.get -> int
+D2Dotnet.Automation.Characters.SummonSpec.From.init -> void
+override D2Dotnet.Automation.Characters.SummonSpec.GetHashCode() -> int
+D2Dotnet.Automation.Characters.SummonSpec.Skill.get -> D2Dotnet.SkillId
+D2Dotnet.Automation.Characters.SummonSpec.Skill.init -> void
+D2Dotnet.Automation.Characters.SummonSpec.SummonSpec(D2Dotnet.SkillId Skill, int Count = 1, int From = 1) -> void
+override D2Dotnet.Automation.Characters.SummonSpec.ToString() -> string!
+static D2Dotnet.Automation.Characters.SummonSpec.operator !=(D2Dotnet.Automation.Characters.SummonSpec? left, D2Dotnet.Automation.Characters.SummonSpec? right) -> bool
+static D2Dotnet.Automation.Characters.SummonSpec.operator ==(D2Dotnet.Automation.Characters.SummonSpec? left, D2Dotnet.Automation.Characters.SummonSpec? right) -> bool
+D2Dotnet.Automation.Combat.SkillTableAttack.SkillTableAttack(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Migration.ILegacyAttack! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Combat.IAttackTactics? tactics = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
+D2Dotnet.Automation.Items.GearEvaluator.GearEvaluator(D2Dotnet.Data.GameDatabase! data, System.Func<D2Dotnet.Game.CharacterClass, System.Collections.Generic.IReadOnlyList<(D2Dotnet.SkillId Skill, int Level)>?>! buildSkills, D2Dotnet.Automation.Items.GearStrengthGoal? strength = null, System.Func<D2Dotnet.Game.CharacterClass, System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!>? attackSkills = null) -> void
+static D2Dotnet.Automation.Items.GearEvaluator.FromProfiles(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Items.GearStrengthGoal? strength = null) -> D2Dotnet.Automation.Items.GearEvaluator!

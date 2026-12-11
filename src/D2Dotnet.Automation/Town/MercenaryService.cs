@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Session;
@@ -25,16 +26,6 @@ namespace D2Dotnet.Automation.Town;
 // was). What is still the bot's is ILegacyTownServices (the player, the town, the dialog's and panels' close, Failure,
 // Proof) and ILegacyMercenary (travel, the acts reached, the difficulty, gold farming, the cursor's stow). The log lines
 // go through [LoggerMessage] in the same words.
-
-/// <summary>The kind of mercenary a class takes, kept all game long.</summary>
-public enum MercenaryKind
-{
-    /// <summary>Act 2 Defensive: Defiance in Normal and Hell, Holy Freeze in Nightmare.</summary>
-    Act2Defensive,
-
-    /// <summary>Act 2 Offensive: Blessed Aim in Normal and Hell, Might in Nightmare.</summary>
-    Act2Offensive,
-}
 
 /// <summary>
 /// What the town visits and the field keep of the mercenary between visits: whether he is of the class's kind, since

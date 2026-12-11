@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -12,7 +13,9 @@ namespace D2Dotnet.Automation.Items;
 // the sale (IsToSell, IsCharm, IsGoodCharm, SellingBelowGold) SellPolicy's. The build whose skills weigh the gear was the
 // SampleBot's CharacterBuild.ByClass: it is passed in (buildSkills) until the profile's Build is (stage 40); the attack
 // skills are SkillTableAttack.AttackSkillsOf, as before (ClassCombat forwarded there). Runeword bases are told by
-// IsRunewordBase, set by the bot to the RunewordPlanner, as before.
+// IsRunewordBase, set by the bot to the RunewordPlanner, as before. Stage 40: given an ICharacterProfileProvider, the
+// build's skills are the profile's plan (Profiles.FireSorceress.Plan, the same steps as CharacterBuild's) and the attack
+// skills its table.
 
 /// <summary>
 /// What the bot thinks of items: which slot an item is for, whether the character can wear it, how good it is for the
@@ -51,19 +54,33 @@ public sealed class GearEvaluator : IItemEvaluator
 
     private readonly GameDatabase _data;
     private readonly Func<CharacterClass, IReadOnlyList<(SkillId Skill, int Level)>?> _buildSkills;
+    private readonly Func<CharacterClass, IReadOnlyList<SkillId>> _attackSkills;
     private readonly Dictionary<(CharacterClass, Difficulty), GearNeeds> _needs = [];
 
     /// <summary>The gear rules over the game's tables.</summary>
     /// <param name="data">The item types, set items, skills.</param>
     /// <param name="buildSkills">The (skill, level) steps of the class's build, or null for a class with none.</param>
     /// <param name="strength">The Strength her gear asks for (a new one when null).</param>
+    /// <param name="attackSkills">The attack skills of the class, strongest first (the built-in profiles' when null).</param>
     public GearEvaluator(GameDatabase data, Func<CharacterClass, IReadOnlyList<(SkillId Skill, int Level)>?> buildSkills,
-        GearStrengthGoal? strength = null)
+        GearStrengthGoal? strength = null, Func<CharacterClass, IReadOnlyList<SkillId>>? attackSkills = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(buildSkills);
         (_data, _buildSkills) = (data, buildSkills);
         Strength = strength ?? new GearStrengthGoal();
+        _attackSkills = attackSkills ?? SkillTableAttack.AttackSkillsOf;
+    }
+
+    /// <summary>The gear rules over the game's tables, the build and attack skills of each class from its profile.</summary>
+    /// <param name="data">The item types, set items, skills.</param>
+    /// <param name="profiles">The profile of each class: its plan's skill steps and its attack table.</param>
+    /// <param name="strength">The Strength her gear asks for (a new one when null).</param>
+    public static GearEvaluator FromProfiles(GameDatabase data, ICharacterProfileProvider profiles, GearStrengthGoal? strength = null)
+    {
+        ArgumentNullException.ThrowIfNull(profiles);
+        return new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.Skills.Select(s => (s.Skill, s.Level))] : null,
+            strength, c => profiles.For(c).Skills.Attacks);
     }
 
     /// <summary>The Strength her gear asks for: what a clear upgrade kept out by Strength alone asked.</summary>
@@ -133,7 +150,7 @@ public sealed class GearEvaluator : IItemEvaluator
         var skills = new Dictionary<SkillId, double>();
         if (_buildSkills(characterClass) is { } build)
         {
-            var attacks = SkillTableAttack.AttackSkillsOf(characterClass);
+            var attacks = _attackSkills(characterClass);
             foreach (var (skill, level) in build)
             {
                 // Its main attacks (maxed, cast all the time) most; a mastery or a maxed skill less; a one-point utility little.

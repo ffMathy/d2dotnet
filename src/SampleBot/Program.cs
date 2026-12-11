@@ -74,7 +74,9 @@ var services = new ServiceCollection()
     .AddSingleton(BotStores.QuestProgress)
     .AddSingleton(BotStores.TooHardToLevel)
     .AddSingleton(BotStores.Offsets)
-    .AddD2Automation();
+    .AddD2Automation()
+    // The class profiles (stage 40): the one played chosen by the class read in the game, one scope per game.
+    .AddCharacterProfiles();
 // The overlay shows each line logged but the screenshots' (Bot.Log publishes them; it called Overlay.Add before).
 using var overlayLog = BotDiagnostics.Events.Subscribe<LogWritten>(e =>
 {
@@ -422,7 +424,9 @@ services
         sp.GetRequiredService<D2Dotnet.Automation.Session.NewGameFallbackBudget>(),
         sp.GetRequiredService<D2Dotnet.Automation.Town.ArrivalOptions>(),
         sp.GetRequiredService<D2Dotnet.Automation.Movement.TeleportOptions>(),
-        sp.GetRequiredService<D2Dotnet.Automation.Movement.CastTiming>()))
+        sp.GetRequiredService<D2Dotnet.Automation.Movement.CastTiming>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Characters.ICharacterProfileProvider>(),
+        sp.GetRequiredService<GameScopeFactory>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
@@ -431,6 +435,8 @@ using var provider = services.BuildServiceProvider(new ServiceProviderOptions { 
 var window = provider.GetRequiredService<GameWindow>();
 var bot = provider.GetRequiredService<Bot>();
 var quests = provider.GetRequiredService<QuestRunner>();
+// The scope of the game she is in (stage 40): her class read, her profile chosen. Each new game opens its own.
+bot.OpenGameScope();
 bot.StartWatchdog();
 bot.StartHangProbe();
 bot.StartIdleLog();
