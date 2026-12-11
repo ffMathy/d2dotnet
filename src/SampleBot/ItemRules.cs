@@ -283,7 +283,7 @@ internal sealed class ItemRules(GameDatabase data)
     public static bool IsTreasure(Item item) => item.Quality is ItemQuality.Unique or ItemQuality.Set;
 
     /// <summary>A rune: always picked up and kept (runewords: Tir and Ral for a Sorceress's Leaf).</summary>
-    public static bool IsRune(Item item) => item.Class is >= ItemId.ElRune and <= ItemId.ZodRune;
+    public static bool IsRune(Item item) => RunewordCatalog.IsRune(item); // (stage 12: the library's)
 
     /// <summary>
     /// True when the item on the ground is worth picking up: supplies; magic, rare, set and unique items while gold is

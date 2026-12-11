@@ -1673,6 +1673,30 @@ flowchart TB
     `TreasureClassOdds` (the Countess odds, 218-302).
     *Working:* Combat.cs keeps its own tables in this stage. *Verify:* `SkillTraitsTests` prove equality with
     `Elements`/`PassOver`/`AreaSkills` for the Sorceress's skills; the runeword golden tests stay green.
+    *Done:* `D2Dotnet.Data.SkillTraits` (`GameDatabase.SkillTraits`) gives each skill of skills.txt a `SkillTrait`:
+    its `Element` and `Resistance` (`EType`), its server `Missiles` (`srvmissile`, `srvmissilea` to `c`), `Pierces`
+    (one of its missiles does not die on a hit, `CollideKill` unset, or jumps: `pSrvHitFunc` 12, the chain's) and
+    `Area` (one makes sub-missiles, `SubMissile1-3`/`HitSubMissile1-4`, explodes, `pSrvHitFunc` 1, or jumps), and
+    `OwnersOf(missile)`: the skills whose missile tree (sub-missiles and explosions) makes it, or missiles.txt's `Skill`
+    names (Meteor owns `meteorfire`, which names no skill). The plan's "radius in `sHitPar1`" did not hold: D2R's
+    Fire Ball has 0 there ("if 0, use the skill's calc"), so any explosion counts. A Glacial Spike's freezing burst
+    (`pSrvHitFunc` 13) is not counted as area, as Combat's table has it. `SkillTraitsTests` (installed game) read
+    Combat's `Elements`, `PassOver`, `AreaSkills` and `AttackSkills` by reflection and prove equality for every
+    Sorceress attack skill, and that each of `Bot.OwnFire`'s missiles is made by a Sorceress skill; the library's own
+    `SkillTraitsTests` check the same on libd2's classic tables and the rules on a hand-made table. Combat.cs and
+    `OwnFire` keep their tables (they switch in Phase F). `D2Dotnet.Data.RunewordCatalog` (`GameDatabase.RunewordCatalog`):
+    `IsRune`, `OwnedRunes`, `Makeable`, `Fits` (the socket count from a delegate, asked only once quality and type allow,
+    so the bot's remembered counts and their file stay as before) and `Simulate` (the old `Made`, the gems' column as a
+    `GemSlot` the bot picks from its slot); `Runewords.OwnedRunes/Makeable/Fits/Made` and `ItemRules.IsRune` forward.
+    `D2Dotnet.Data.TreasureClassOdds` (`GameDatabase.TreasureClassOdds`): `Chances(treasureClass)` and
+    `CountessChance(rune, difficulty)`, the old body verbatim, cached per class; `Runewords.CountessChance` forwards
+    (`CountessTarget` stays: it weighs gear). `TreasureClassOddsGoldenTests` keep the old code and compare every rune at
+    every difficulty, `RunewordCatalogTests` check the catalog on the installed game, and `Runewords_decisions` stays
+    green. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` town visit with runes owned (`LogMakeable`'s line lists the same runewords as
+    before, a base kept and a runeword made if one is due, `Runeword: ... is made.`), a fight where she uses Meteor,
+    Blizzard and Frozen Orb as before (Combat still on its own tables), and, at the Countess runs, the
+    same "Countess rune chances per run" and target as the baseline (also read-only with `D2_RUNEWORDS=1`); no new Idle or Slow line.
 
 13. **Persistence.** `IPersistentStore`, `StoreKey`, `JsonFileStore` and the typed stores in
     `D2Dotnet.Automation.Persistence`. Each of the ~12 ad hoc file sites calls an adapter that reads and writes the

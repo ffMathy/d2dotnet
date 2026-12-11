@@ -291,6 +291,21 @@ public sealed class GameDatabase
         return missiles;
     }
 
+    /// <summary>What each skill does when it lands (element, missiles, pierce, area), from skills.txt and missiles.txt.</summary>
+    public SkillTraits SkillTraits => _skillTraits ??= new SkillTraits(this);
+
+    private SkillTraits? _skillTraits;
+
+    /// <summary>The runewords of runes.txt as bases and runes take them (see <see cref="Data.RunewordCatalog"/>).</summary>
+    public RunewordCatalog RunewordCatalog => _runewordCatalog ??= new RunewordCatalog(this);
+
+    private RunewordCatalog? _runewordCatalog;
+
+    /// <summary>The chances of treasureclassex.txt's drops (see <see cref="Data.TreasureClassOdds"/>).</summary>
+    public TreasureClassOdds TreasureClassOdds => _treasureClassOdds ??= new TreasureClassOdds(this);
+
+    private TreasureClassOdds? _treasureClassOdds;
+
     /// <summary>skilldesc.txt by <see cref="SkillDescriptionInfo.Name"/> (what <see cref="SkillInfo.Description"/> names).</summary>
     public GameTable<string, SkillDescriptionInfo> SkillDescriptions => _skillDescriptions.Value;
 

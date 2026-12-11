@@ -68,15 +68,11 @@ internal sealed class Runewords(Bot bot)
     private DateTime _loggedAt = DateTime.MinValue;
 
     /// <summary>The runes she owns and can use: carried, stashed or in the cube (not those in sockets), by kind.</summary>
-    public Dictionary<ItemId, int> OwnedRunes(IReadOnlyList<Item>? items = null) =>
-        (items ?? bot.Reader.ReadInventory().Items)
-        .Where(i => ItemRules.IsRune(i) && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash or ItemLocation.Cube)
-        .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
+    // (Stage 12: RunewordCatalog.OwnedRunes.)
+    public Dictionary<ItemId, int> OwnedRunes(IReadOnlyList<Item>? items = null) => RunewordCatalog.OwnedRunes(items ?? bot.Reader.ReadInventory().Items);
 
     /// <summary>The enabled runewords whose runes she owns, every one as many times as the runes allow at least once.</summary>
-    public IReadOnlyList<RunewordInfo> Makeable(IReadOnlyDictionary<ItemId, int> owned) =>
-        bot.Data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0
-                                      && r.Runes.GroupBy(x => x).All(g => owned.GetValueOrDefault(g.Key) >= g.Count())).ToList();
+    public IReadOnlyList<RunewordInfo> Makeable(IReadOnlyDictionary<ItemId, int> owned) => bot.Data.RunewordCatalog.Makeable(owned);
 
     /// <summary>How many sockets the item has (null when it does not read).</summary>
     public static int? Sockets(Item item)
@@ -125,29 +121,18 @@ internal sealed class Runewords(Bot bot)
     };
 
     /// <summary>True when the item can take the runeword: a normal or superior item (not a runeword, not magic) of its types, with as many sockets as it has runes.</summary>
-    public bool Fits(RunewordInfo runeword, Item item) =>
-        item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && item.TypeCode is { } type
-        && Sockets(item) == runeword.Runes.Count
-        && runeword.Types.Any(t => bot.Data.IsItemType(type, t))
-        && !runeword.ExcludedTypes.Any(t => bot.Data.IsItemType(type, t));
+    // (Stage 12: RunewordCatalog.Fits, the socket count from Sockets, which remembers counts across games.)
+    public bool Fits(RunewordInfo runeword, Item item) => bot.Data.RunewordCatalog.Fits(runeword, item, Sockets);
 
     /// <summary>
     /// The item the runeword makes in the base: the base's own stats (defense, damage), the runeword's properties and
     /// the runes' bonuses for its kind (weapon, shield, else helm and armour), each at the middle of its range.
     /// </summary>
+    // (Stage 12: RunewordCatalog.Simulate, the gems' column by the base's slot.)
     public Item Made(RunewordInfo runeword, Item @base)
     {
         var slot = bot.Items.SlotOf(@base);
-        var bonuses = runeword.Runes.SelectMany(r => bot.Data.Gems.TryGetValue(r, out var gem)
-            ? slot == Slot.Weapon ? gem.Weapon : slot == Slot.Shield ? gem.Shield : gem.Helm
-            : []);
-        var added = bot.Data.StatsOf(runeword.Properties.Concat(bonuses));
-        var stats = @base.Stats.Where(s => s.Id != StatId.NumSockets).Concat(added)
-            .GroupBy(s => (s.Id, s.Layer)).Select(g => new Stat(g.Key.Id, g.Sum(s => s.Value), g.Key.Layer)).ToList();
-        // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
-        if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FirstOrDefault(s => s.Id == StatId.Defense) is { } defense)
-            stats[stats.IndexOf(defense)] = defense with { Value = defense.Value * (100 + more.Value) / 100 };
-        return @base with { IsRuneword = true, IsIdentified = true, Stats = new StatList(stats) };
+        return bot.Data.RunewordCatalog.Simulate(runeword, @base, slot == Slot.Weapon ? GemSlot.Weapon : slot == Slot.Shield ? GemSlot.Shield : GemSlot.Helm);
     }
 
     /// <summary>A runeword plan: the runeword, the base, what it adds, and for whom.</summary>
@@ -248,46 +233,8 @@ internal sealed class Runewords(Bot bot)
     /// the class below, weighed as treasureclassex.txt has it. Most of them come from the bottom: in Nightmare an Io is
     /// one pick in about 40, an El one in 5.
     /// </summary>
-    public double CountessChance(ItemId rune, Difficulty difficulty)
-    {
-        if (!_countess.TryGetValue(difficulty, out var chances))
-        {
-            var rows = bot.Data.GetRequiredTable("treasureclassex").Rows
-                .ToDictionary(r => r["Treasure Class"], r => r, StringComparer.OrdinalIgnoreCase);
-            var top = difficulty switch { Difficulty.Normal => "Countess Rune", Difficulty.Nightmare => "Countess Rune (N)", _ => "Countess Rune (H)" };
-            chances = [];
-            var found = rows.TryGetValue(top, out var countess);
-            var picks = found && int.TryParse(countess["Picks"], out var p) ? p : 3;
-            void Spread(string name, double chance, int depth)
-            {
-                if (depth > 20 || !rows.TryGetValue(name, out var row))
-                {
-                    // An item code (r01...r33): a rune.
-                    if (bot.Data.Items.FirstOrDefault(i => i.Code == name) is { } item)
-                        chances[item.Id] = chances.GetValueOrDefault(item.Id) + chance;
-                    return;
-                }
-
-                var entries = Enumerable.Range(1, 10).Select(n => (Item: row[$"Item{n}"], Weight: int.TryParse(row[$"Prob{n}"], out var w) ? w : 0))
-                    .Where(e => e.Item.Length > 0 && e.Weight > 0).ToList();
-                var total = (double)entries.Sum(e => e.Weight);
-                foreach (var (entry, weight) in entries)
-                    Spread(entry, chance * weight / total, depth + 1);
-            }
-
-            if (found)
-                foreach (var (entry, weight) in Enumerable.Range(1, 10).Select(n => (countess[$"Item{n}"], int.TryParse(countess[$"Prob{n}"], out var w) ? w : 0))
-                             .Where(e => e.Item1.Length > 0 && e.Item2 > 0))
-                    Spread(entry, 1, 0);
-            // A pick of each of the picks: the chance of at least one in a run.
-            chances = chances.ToDictionary(c => c.Key, c => 1 - Math.Pow(1 - c.Value, picks));
-            _countess[difficulty] = chances;
-        }
-
-        return chances.GetValueOrDefault(rune);
-    }
-
-    private readonly Dictionary<Difficulty, Dictionary<ItemId, double>> _countess = [];
+    // (Stage 12: TreasureClassOdds.CountessChance.)
+    public double CountessChance(ItemId rune, Difficulty difficulty) => bot.Data.TreasureClassOdds.CountessChance(rune, difficulty);
 
     /// <summary>A runeword the Countess can finish: the plan as if made, the runes it still needs, and about how many runs they take.</summary>
     public sealed record CountessPlan(Plan Plan, IReadOnlyList<ItemId> Missing, double Runs);

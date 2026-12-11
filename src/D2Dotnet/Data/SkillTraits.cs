@@ -1,0 +1,193 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Data;
+
+/// <summary>
+/// What a skill does when it lands, read from skills.txt and missiles.txt rather than kept in a hand table: its element,
+/// the missiles it makes, whether it stops at the first monster it hits, and whether it hits everything round where it
+/// lands.
+/// </summary>
+/// <param name="Skill">The skill.</param>
+/// <param name="Element">
+/// The element of its damage, by the resistance that stops it (skills.txt's <c>EType</c>: <c>fire</c>, <c>cold</c>,
+/// <c>ltng</c>, <c>pois</c>, <c>mag</c>); null for none of those (a physical skill, a buff, a curse).
+/// </param>
+/// <param name="Missiles">
+/// The missiles the server makes for it (skills.txt's <c>srvmissile</c>, <c>srvmissilea</c> to <c>srvmissilec</c>), each
+/// once, in the columns' order; empty for a skill that makes none.
+/// </param>
+/// <param name="Pierces">
+/// True when it does not stop at the first monster it hits: it lands where it is aimed, goes through monsters or jumps
+/// between them. One of its missiles does not die when it hits (missiles.txt's <c>CollideKill</c> unset) or jumps to the
+/// next target (its server hit function is the chain's). False for a skill with no missile.
+/// </param>
+/// <param name="Area">
+/// True when it hits everything round where it lands: one of its missiles makes other missiles (missiles.txt's
+/// <c>SubMissile1</c> to <c>3</c> or <c>HitSubMissile1</c> to <c>4</c>: a Blizzard's shards, a Frozen Orb's bolts, a
+/// Meteor's flames), explodes where it hits (the explosion's hit function: a Fire Ball) or jumps between monsters. A
+/// Glacial Spike's freezing burst (its own hit function) is not counted.
+/// </param>
+public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<string> Missiles, bool Pierces, bool Area)
+{
+    /// <summary>The resistance that stops it (the stat of <see cref="Element"/>), or null when it has no element.</summary>
+    public StatId? Resistance => Element switch
+    {
+        Game.Element.Fire => StatId.FireResist,
+        Game.Element.Cold => StatId.ColdResist,
+        Game.Element.Lightning => StatId.LightningResist,
+        Game.Element.Poison => StatId.PoisonResist,
+        Game.Element.Magic => StatId.MagicResist,
+        _ => null,
+    };
+}
+
+/// <summary>
+/// The <see cref="SkillTrait"/> of every skill of skills.txt, and which skills make each missile (for "her own" missiles:
+/// a missile is a skill's when the skill's missiles make it, directly or through their sub-missiles and explosions, or
+/// when missiles.txt's <c>Skill</c> column names the skill).
+/// </summary>
+public sealed class SkillTraits
+{
+    /// <summary>
+    /// missiles.txt's <c>pSrvHitFunc</c> of a missile that explodes where it hits (a Fire Ball): over the radius in
+    /// <c>sHitPar1</c>, or the skill's when that is 0 (D2R's own description of the column; its Fire Ball has 0, the
+    /// classic table 4).
+    /// </summary>
+    public const int ExplodeHitFunction = 1;
+
+    /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that jumps to the next target (Chain Lightning, Lightning Strike).</summary>
+    public const int ChainHitFunction = 12;
+
+    private static readonly ImmutableArray<string> SkillMissileColumns = ["srvmissile", "srvmissilea", "srvmissileb", "srvmissilec"];
+
+    // The server's missiles a missile makes as it flies and when it hits (its explosion, ExplosionMissile, is apart: a
+    // Fire Bolt's and an Ice Bolt's are only the look of the hit).
+    private static readonly ImmutableArray<string> SubMissileColumns =
+        ["SubMissile1", "SubMissile2", "SubMissile3", "HitSubMissile1", "HitSubMissile2", "HitSubMissile3", "HitSubMissile4"];
+
+    private readonly Dictionary<SkillId, SkillTrait> _traits = [];
+    private readonly Dictionary<string, HashSet<SkillId>> _owners = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Reads the traits from <paramref name="data"/>'s skills.txt and missiles.txt (no missile traits when it has no missiles.txt).</summary>
+    public SkillTraits(GameDatabase data)
+    {
+        var missiles = MissileRows.Read(data.GetTable("missiles"));
+        var skills = data.GetRequiredTable("skills");
+        var id = skills.FindColumn("*Id", "Id");
+        var name = skills.GetRequiredColumnIndex("skill");
+        var element = skills.GetColumnIndex("EType");
+        var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
+        var skillsByName = new Dictionary<string, SkillId>(StringComparer.OrdinalIgnoreCase);
+        for (var row = 0; row < skills.RowCount; row++)
+        {
+            if (skills.IsEmpty(row, name) || id < 0 || !skills.TryGetInt64(row, id, out var value))
+                continue;
+            var skill = (SkillId)value;
+            skillsByName.TryAdd(skills.GetString(row, name), skill);
+            var made = missileColumns.Select(c => skills.GetString(row, c)).Where(m => m.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var rows = made.Select(missiles.Find).OfType<MissileRow>().ToList();
+            var pierces = rows.Any(m => !m.DiesOnHit || m.HitFunction == ChainHitFunction);
+            var area = rows.Any(m => m.SubMissiles.Count > 0 || m.HitFunction is ExplodeHitFunction or ChainHitFunction);
+            _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area));
+            foreach (var missile in missiles.Tree(made))
+                Owners(missile).Add(skill);
+        }
+
+        // missiles.txt's own word on whose a missile is.
+        foreach (var missile in missiles.All)
+        {
+            if (missile.Skill.Length > 0 && skillsByName.TryGetValue(missile.Skill, out var owner))
+                Owners(missile.Name).Add(owner);
+        }
+    }
+
+    private HashSet<SkillId> Owners(string missile) =>
+        _owners.TryGetValue(missile, out var owners) ? owners : _owners[missile] = [];
+
+    /// <summary>The traits of every skill of skills.txt.</summary>
+    public IReadOnlyCollection<SkillTrait> All => _traits.Values;
+
+    /// <summary>The traits of <paramref name="skill"/>, or null when skills.txt has no such row.</summary>
+    public SkillTrait? Find(SkillId skill) => _traits.GetValueOrDefault(skill);
+
+    /// <summary>
+    /// The skills whose missiles make <paramref name="missile"/> (missiles.txt's name), directly or through their
+    /// sub-missiles and explosions, or that missiles.txt's <c>Skill</c> column names for it; empty for a missile no skill
+    /// makes (a monster's own, or one the tables do not tie to a skill).
+    /// </summary>
+    public IReadOnlySet<SkillId> OwnersOf(string missile) =>
+        _owners.TryGetValue(missile, out var owners) ? owners : FrozenSet<SkillId>.Empty;
+
+    private static Element? ElementOf(string type) => type.ToLowerInvariant() switch
+    {
+        "fire" => Element.Fire,
+        "cold" => Element.Cold,
+        "ltng" => Element.Lightning,
+        "pois" => Element.Poison,
+        "mag" => Element.Magic,
+        _ => null,
+    };
+
+    // A row of missiles.txt: what the traits need of it.
+    private sealed record MissileRow(string Name, bool DiesOnHit, int HitFunction, string Skill, IReadOnlyList<string> SubMissiles, string Explosion);
+
+    private sealed class MissileRows
+    {
+        private readonly Dictionary<string, MissileRow> _byName = new(StringComparer.OrdinalIgnoreCase);
+
+        public IEnumerable<MissileRow> All => _byName.Values;
+
+        public MissileRow? Find(string name) => _byName.GetValueOrDefault(name);
+
+        public static MissileRows Read(ExcelTable? table)
+        {
+            var rows = new MissileRows();
+            if (table is null)
+                return rows;
+            var name = table.GetColumnIndex("Missile");
+            if (name < 0)
+                return rows;
+            var collideKill = table.GetColumnIndex("CollideKill");
+            var hitFunction = table.GetColumnIndex("pSrvHitFunc");
+            var skill = table.GetColumnIndex("Skill");
+            var subs = SubMissileColumns.Select(table.GetColumnIndex).Where(c => c >= 0).ToArray();
+            var explosion = table.GetColumnIndex("ExplosionMissile");
+            for (var row = 0; row < table.RowCount; row++)
+            {
+                if (table.IsEmpty(row, name))
+                    continue;
+                var missile = new MissileRow(
+                    table.GetString(row, name),
+                    collideKill >= 0 && table.GetBoolean(row, collideKill),
+                    hitFunction >= 0 ? table.GetInt32(row, hitFunction) : 0,
+                    skill >= 0 ? table.GetString(row, skill) : "",
+                    subs.Select(c => table.GetString(row, c)).Where(m => m.Length > 0).ToArray(),
+                    explosion >= 0 ? table.GetString(row, explosion) : "");
+                rows._byName.TryAdd(missile.Name, missile);
+            }
+
+            return rows;
+        }
+
+        // The missiles and every missile they make, each once (a missile that makes itself again is not followed twice).
+        public IEnumerable<string> Tree(IEnumerable<string> missiles)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var next = new Queue<string>(missiles);
+            while (next.TryDequeue(out var missile))
+            {
+                if (!seen.Add(missile))
+                    continue;
+                yield return missile;
+                if (Find(missile) is not { } row)
+                    continue;
+                foreach (var sub in row.SubMissiles)
+                    next.Enqueue(sub);
+                if (row.Explosion.Length > 0)
+                    next.Enqueue(row.Explosion);
+            }
+        }
+    }
+}
