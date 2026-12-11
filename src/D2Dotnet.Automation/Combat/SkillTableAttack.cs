@@ -139,6 +139,9 @@ public sealed class SkillTableAttack : IAttackStrategy
         SkillId.BlessedHammer,
         // (Stage 45: the Bone Necromancer's Bone Spear goes through every monster on its line.)
         SkillId.BoneSpear,
+        // (Stage 48: the Wind Druid's Firestorm and Molten Boulder roll on through what they hit, Fissure erupts where it is
+        // cast, Tornado goes on through monsters: missiles.txt's, which SkillTraitsTests hold.)
+        SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado,
     ];
 
     // The element of each attack skill, by the resistance that stops it.
@@ -155,12 +158,16 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 47: the Javazon's arrows and javelins, as skills.txt's EType has them.)
         [SkillId.FireArrow] = StatId.FireResist, [SkillId.ExplodingArrow] = StatId.FireResist,
         [SkillId.PoisonJavelin] = StatId.PoisonResist, [SkillId.LightningFury] = StatId.LightningResist,
+        // (Stage 48: the Wind Druid's leveling skills are fire, as skills.txt's EType has them; Molten Boulder's physical
+        // part is not counted.)
+        [SkillId.Firestorm] = StatId.FireResist, [SkillId.MoltenBoulder] = StatId.FireResist, [SkillId.Fissure] = StatId.FireResist,
     };
 
     // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
     // stop (their damage resistance). Apart from Elements, which holds what skills.txt's EType says (SkillTraitsTests):
     // a physical skill has none there.
-    private static readonly HashSet<SkillId> Physical = [SkillId.Bash, SkillId.WarCry];
+    // (Stage 48: the Wind Druid's Tornado, whose damage is physical.)
+    private static readonly HashSet<SkillId> Physical = [SkillId.Bash, SkillId.WarCry, SkillId.Tornado];
 
     // The resistance that stops the skill: its element's, the damage resistance for a physical one; none for the others.
     private static bool TryResistance(SkillId skill, out StatId resistance)
@@ -178,6 +185,9 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 47: the Javazon's Exploding Arrow bursts where it hits, Lightning Fury splits into bolts at every monster
         // it hits, Poison Javelin trails a cloud: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
         SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.PoisonJavelin,
+        // (Stage 48: the Wind Druid's Firestorm leaves flames along its way, Molten Boulder a trail of fire, Fissure
+        // erupts all round where it is cast: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
+        SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure,
     ];
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,

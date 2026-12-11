@@ -2966,3 +2966,12 @@ static D2Dotnet.Automation.Items.WeaponSkills.WeaponsFor(D2Dotnet.Data.GameDatab
 static D2Dotnet.Automation.World.CurseMarks.Cursed(int resistance, int level) -> int
 static D2Dotnet.Automation.World.CurseMarks.LowerResistReduction(int level) -> int
 static readonly D2Dotnet.Automation.World.CurseMarks.Holds -> System.TimeSpan
+D2Dotnet.Automation.Characters.CharacterProfile.FightBuffs.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.BuffSpec!>!
+D2Dotnet.Automation.Characters.CharacterProfile.FightBuffs.init -> void
+D2Dotnet.Automation.Combat.FightBuffs
+D2Dotnet.Automation.Combat.FightBuffs.Allows(D2Dotnet.SkillId skill, D2Dotnet.Game.Monster? target) -> bool
+D2Dotnet.Automation.Combat.FightBuffs.BeforeAttack(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.FightBuffs.FightBuffs(D2Dotnet.Automation.Migration.ILegacyFight! fight, D2Dotnet.Automation.Combat.SkillCast! cast, System.TimeProvider! time, D2Dotnet.Automation.Diagnostics.IActivityReporter? reporter = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
+static D2Dotnet.Automation.Combat.FightBuffs.Due(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canCast) -> D2Dotnet.Automation.Characters.BuffSpec?
+static readonly D2Dotnet.Automation.Combat.FightBuffs.RetryAfter -> System.TimeSpan
+static D2Dotnet.Automation.Characters.Profiles.WindDruid.get -> D2Dotnet.Automation.Characters.CharacterProfile!

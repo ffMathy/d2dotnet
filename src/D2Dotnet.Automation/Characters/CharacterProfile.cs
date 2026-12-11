@@ -353,6 +353,15 @@ public sealed record CharacterProfile
     /// </summary>
     public SkillId? CorpseFollowUp { get; init; }
 
+    // (Stage 48 of docs/architecture.md: the Wind Druid's Hurricane.)
+
+    /// <summary>
+    /// Buffs cast on herself as a fight begins (before an attack) when their state is missing, not on the way: a storm
+    /// round her that lasts seconds and costs much mana (the Druid's Hurricane) is worth its mana only where there is
+    /// something to hurt. None for the builds before.
+    /// </summary>
+    public IReadOnlyList<BuffSpec> FightBuffs { get; init; } = [];
+
     /// <summary>
     /// True for a build not yet proven by a live run (section 6.2's [Preview]): it plays, and the log says it is new.
     /// </summary>
@@ -401,10 +410,11 @@ public sealed record CharacterProfile
     }
 
     /// <summary>
-    /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, summons and auras, then the one
-    /// cast at corpses and those its immunity fallback casts (stage 45: none for the builds before it).
+    /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, fight buffs (stage 48), summons and
+    /// auras, then the one cast at corpses and those its immunity fallback casts (stage 45: none for the builds before it).
     /// </summary>
     public IEnumerable<SkillId> SkillsToBind() =>
-        Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(Summons.Select(s => s.Skill))
+        Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
+            .Concat(Summons.Select(s => s.Skill))
             .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills).Distinct();
 }

@@ -92,8 +92,9 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
         var motion = new MonsterMotionTracker(Clock.Time);
         _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, this, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
         // (Stage 45: the Necromancer's Corpse Explosion beside the Meteor; each does nothing for a build without its skill.)
+        // (Stage 48: the Druid's Hurricane cast round her first, as the fight begins.)
         return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion,
-            new AttackTacticsChain(_meteors, CorpseExplosions),
+            new AttackTacticsChain(FightBuffs, _meteors, CorpseExplosions),
             new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, this, Caster, input, Clock), WeaponSkills);
     }
 
@@ -111,6 +112,12 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     /// <summary>Her profile's summons, kept up (stage 43).</summary>
     public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, this, this, SkillCast, BotDiagnostics.Reporter,
         new BotLogger<ProfileSummons>(), ProfileProvider);
+
+    private FightBuffs? _fightBuffs;
+
+    /// <summary>Her profile's fight buffs, cast round her before an attack (the Druid's Hurricane; stage 48).</summary>
+    public FightBuffs FightBuffs => _fightBuffs ??= new FightBuffs(this, SkillCast, Clock.Time, BotDiagnostics.Reporter,
+        new BotLogger<FightBuffs>(), ProfileProvider);
 
     /// <summary>A corpse among the monsters blown up before an attack, and beside one her attacks do not hurt (stage 45).</summary>
     public CorpseExplosionFollowUp CorpseExplosions => _corpseExplosions ??= new CorpseExplosionFollowUp(reader, MonsterQueries, this, SkillCast,
