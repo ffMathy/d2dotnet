@@ -88,6 +88,11 @@ public static class Profiles
         MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
         // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
         OwnGroundFire = SorceressGroundFire,
+        // (Stage 43's behaviour: commit.) Frozen Armor kept up: her plan puts a point in it early (the third step), and
+        // the guides keep it on every Sorceress (Maxroll's Sorceress leveling and Blizzard guides: Frozen Armor 1); a
+        // melee monster that hits her is frozen, and her defense is raised. Put on when she arrives in an area, before a
+        // boss, and when it wears off on the way.
+        Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)],
     };
 
     /// <summary>

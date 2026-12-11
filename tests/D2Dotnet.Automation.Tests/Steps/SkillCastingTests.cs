@@ -16,11 +16,12 @@ public sealed class SkillCastingTests
     public void For_the_Sorceress_the_bind_list_is_the_list_bound_before()
     {
         // Bot.BindSkillKeys and the quests' town visit bound this list (Bot.cs:70, Quests.cs:916).
-        var before = ClassCombat.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
+        // (Stage 43's behaviour: commit: Frozen Armor, her buff, after the attacks.)
+        var before = ClassCombat.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.FrozenArmor).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
         Assert.Equal(before.Distinct(), ClassCombat.SkillsToBind(CharacterClass.Sorceress));
-        // D2_BIND's list (Program.cs:1746) lacked Teleport alone.
+        // D2_BIND's list (Program.cs:1746) lacked Teleport alone (and Frozen Armor, new at stage 43).
         var d2Bind = ClassCombat.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.TomeOfTownPortal);
-        Assert.Equal(new[] { SkillId.Teleport }, ClassCombat.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
+        Assert.Equal(new[] { SkillId.FrozenArmor, SkillId.Teleport }, ClassCombat.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
     }
 
     [Theory]

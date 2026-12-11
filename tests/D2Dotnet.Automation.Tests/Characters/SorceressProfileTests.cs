@@ -76,7 +76,8 @@ public sealed class SorceressProfileTests
     {
         Assert.Equal(OldAttackSkills, Sorceress.Skills.Attacks);
         Assert.Equal(OldAttackSkills, SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress));
-        Assert.Equal(OldAttackSkills, Sorceress.SkillsToBind());
+        // (Stage 43's behaviour: commit: Frozen Armor, her buff, bound after the attacks.)
+        Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor), Sorceress.SkillsToBind());
     }
 
     [Fact]
@@ -127,7 +128,8 @@ public sealed class SorceressProfileTests
         Assert.Equal(RangedPositioning.MissileHalfWidth, Sorceress.Style.MissileHalfWidth, 3);
         Assert.True(Sorceress.Style.MeleeIsFallback);
         Assert.True(Sorceress.UsesMana);
-        Assert.Empty(Sorceress.Buffs);
+        // (Stage 43's behaviour: commit: Frozen Armor kept up, her one buff.)
+        Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Sorceress.Buffs);
         Assert.Empty(Sorceress.Summons);
         Assert.Equal("Fire Sorceress", Sorceress.Build);
     }

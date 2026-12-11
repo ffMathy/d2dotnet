@@ -162,7 +162,9 @@ public sealed class NewRolesTests
         // (Stage 43's behaviour commit turns Frozen Armor on for the Fire Sorceress; nothing else casts a buff.)
         foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => c != CharacterClass.Sorceress))
             Assert.Empty(CharacterProfileProvider.Default.For(characterClass).Buffs);
-        Assert.All(Profiles.FireSorceress.Buffs, b => Assert.Equal((SkillId.FrozenArmor, StateId.FrozenArmor), (b.Skill, b.State)));
+        Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
+        // Bound after her attacks, before Teleport and the tome.
+        Assert.Equal([SkillId.FrozenArmor, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(3));
     }
 
     // ---- ProfileSummons ----
