@@ -3282,6 +3282,78 @@ flowchart TB
     Necromancer's runs unchanged (no Leap lines, Greiz as before).
 
 47. **Amazon** (`Javazon`): javelins and bows, the Lower Resist wand rule. *Verify:* to Blood Raven, with its trail.
+    Done: `Profiles.Javazon`, the Amazon's built-in build, `[Preview]` (Maxroll's Amazon leveling guide, read
+    2026-12-11): ranged at 20 (the Fire Sorceress's style), the base table Poison Javelin, Fire Arrow, Magic Arrow; a
+    phase from Exploding Arrow (Exploding Arrow, Fire Arrow, Magic Arrow) and one from Lightning Fury (Lightning Fury).
+    Points: Fire Arrow 4, Magic Arrow 1 (the Den of Evil's point), Poison Javelin 5 (6 to 10), Multiple Shot 1, Exploding
+    Arrow 20 (12 to 31), then Fire Arrow; stats Dexterity 28 and Strength 27 from 12, Energy 30 from 14, the rest
+    Vitality. The respec is `RespecTrigger(Den of Evil) { AtLevel = 38, OnlyOn = Nightmare }`; `AfterRespec` spends the
+    42 points: Lightning Fury 9 (its most at 38; Poison Javelin, Lightning Bolt and Plague Javelin on the way), Pierce 5
+    (Critical Strike, Penetrate), Dodge, Avoid and Evade 1, the rest Charged Strike (18, 19 at 39; Jab and Power Strike
+    on the way), then Lightning Fury, Charged Strike, Lightning Bolt and Power Strike maxed; Strength 50 and Dexterity 110
+    at 38 (125 from 44, 140 from 50, 165 from 60), the rest Vitality, Strength then as the Sorceress's ramps. Immunity
+    `Curses: [Lower Resist], Mercenary: true`; the Act 2 Might mercenary (today's for an Amazon); belt 2/2 and `UsesMana`
+    (every attack of hers costs mana); life 2 and mana 1.5 a point as today. The roles for "javelins and bows":
+    `GameDatabase` reads skills.txt's `itypea1-3`/`etypea1-2` (the weapon a skill is cast with: `SkillInfo.Weapons`,
+    `ExcludedWeapons`), itemtypes.txt's `Shoots` and misc/weapons' `maxstack`; `Items.WeaponSkills` says whether the worn
+    weapon casts a skill (a bow with a quiver that has arrows, javelins with throws left, any weapon for a skill that names
+    none; the swap's hands do not count), and `SkillTableAttack` chooses only among the skills her weapon casts (and
+    `CanHurt` reads only those); `GearEvaluator.WeaponsWanted` is the weapon type of her first attack with points, and a
+    weapon of it is worth `WeaponFitWorth` (40) over one that is not, while one that is not never replaces one that is;
+    the swap's items are no longer weighed as worn. The ammunition: the `Ammunition` town step buys a quiver of arrows
+    (bolts for a crossbow) at the town's smith while no spare is carried and puts the fullest carried one in her other
+    hand when hers is out or under a quarter; `SellPolicy.Keeps` keeps the spare; the javelins' throws count as
+    durability (`Bot.LowestDurability` takes `WeaponSkills.ThrowsLeft`), so the smith's repair fills them. The Lower
+    Resist wand rule: `Items.SwapCurses` wants the immunity's curses she has no points in from Nightmare and level 30;
+    `BaseHunter` (the look over the shops) buys the shop's one-handed weapon with the most charges of it (at least 5),
+    the `WearOnSwap` town step puts a carried one on the weapon swap (inventory open, swap key, the weapon slot, swap
+    back), and the sale keeps it; `ProfileImmunityPolicy` plans the curse `OnSwap` when she cannot cast it but the swap
+    holds it, and `ImmuneTarget` casts it through `Combat.WeaponSwapCast` (the swap key, the skill seen in her list, bound
+    if it has no key, cast at the monster as a unit, swapped back in a `finally`; a failure ends the fight as "immune to
+    every attack"); `World.CurseMarks` notes the curse on the monster for 15 s, and `MonsterQueries.Resistance` takes
+    Lower Resist off (31 at level 1 to 70; a fifth of it off an immune, the game's rule), so her element counts again
+    where it now breaks the immunity. `SkillTableAttack`'s elements and area skills gained the Amazon's.
+    Departures, and why: the attack table is the list shape by phase, so before Exploding Arrow she throws Poison
+    Javelin from javelins or shoots Fire Arrow from a bow, whichever her weapon casts; the weapon wanted follows her first
+    attack with points, so a bow replaces the starting javelins from Fire Arrow at 2 and javelins are wanted again at 6
+    (found or bought) and from the respec; Charged Strike, a melee strike, is not cast (a profile has one style a phase,
+    and hers is ranged): its points are Lightning Fury's synergy, and the guide's boss strike waits for a role that strikes
+    in melee inside a ranged build; Multiple Shot and the dodges are in the plan, not cast; the quests' points Exploding
+    Arrow cannot take yet (its level cap) wait and go to Fire Arrow at 31, not at once as the guide's Radament and Izual
+    (`CharacterBuild` spends in plan order and does not skip a capped step: changing that moves every build's points);
+    the respec spends 42 points (the guide's 19 in Charged Strike counts Nightmare's Radament: 18, then 19 at 39); the
+    Dexterity "for 50% block" has no form (no block chance is read), so it is a target for a shield of about 40%; the
+    mercenary is Greiz's Act 2 Might without the guide's Pike from Halbu (no role buys him a weapon); the curse's effect is
+    not read from the monster's states (none are read), so `CurseMarks` holds what she cast; arrows are bought at the
+    smith (the research did not settle which vendor sells them: the live check does); `CanHurt` now answers from the
+    skills she has points in that her weapon casts, and says yes when there are none (a level-1 character of a new build
+    has no points: before, every monster read as immune to her; a `behaviour:` change); the Generic Amazon's belt 3/1 and
+    caster flag give way to the build's 2/2 and `UsesMana`.
+    Tests: `JavazonProfileTests` (the profile and its preview mark; the base table, the two phases as played, the ranged
+    tactics on; the bind list with every phase and Lower Resist; belt, mana, mercenary and immunity; the respec at 38 in
+    Nightmare only and the plan after it; the wand wanted from Nightmare and 30, not for her own points, not for a build
+    with the curse; the wand with the most charges bought, worn on the swap, held and kept; Lower Resist's numbers and a
+    fifth on an immune; a mark for 15 s on one monster; arrows need a bow and a quiver with arrows, javelins their throws,
+    a curse no weapon, the swap's hands not hers; the throws left as durability; the ammunition bought (bolts for a
+    crossbow) and a fuller quiver put on, the spare kept; the weapon wanted by her first attack with points; her points
+    level by level from 2 to 40 with the game's skill table, none left standing at 31, 37 and the reset at 38; her stats),
+    `NewRolesTests` (the curse from the swap once a fight, then the mercenary), `TownRoutineTests` and the `TownVisits`
+    golden file (the two new steps). Built and unit-tested only, as this run asked. (The golden `Teleport_decisions` fails
+    since stage 28, not from this stage.)
+    Deferred live check: a fresh Amazon with `--trail` from level 1 to Blood Raven: "Playing <name> as a Javazon (a new
+    build, not yet proven in a live run) on Normal."; her points as the plan (Fire Arrow from 2, Magic Arrow at 5, Poison
+    Javelin at 6); with her starting javelins Poison Javelin once she has it, and no Fire Arrow cast without a bow (no
+    "cast ... nothing left her hand" lines); a bow bought or worn once found ("Wearing ..." with the bow, the javelins
+    gone), then "A quiver of arrows for her bow bought from Charsi." and the quiver in her other hand (inventory
+    screenshot: if Charsi sells no arrows, read which Act 1 vendor does and fix `Smith()` for ammunition), Fire Arrow shot
+    from afar (screenshots mid-fight), the quiver swapped for the spare when low; her javelins' throws refilled at a repair
+    (the quantity in the item's tooltip); Blood Raven killed; mana drunk from the 2/2 belt; no new Idle or Slow lines (the
+    ammunition step is one trade and one click). Later, past the deferred run's reach: Exploding Arrow from 12 with a bow;
+    in Nightmare from 30 "From Akara's shop: a Wand with N charges of Lower Resist, for her weapon swap." and "The Wand ...
+    is on her weapon swap." (the swap's screenshot), then at a fire immune "Lower Resist ... from the wand on her weapon
+    swap." with the swap and back in the screenshots (W pressed twice, her bow back in hand) and the arrows hurting it;
+    at 38 in Nightmare "Respec at Akara" once and Lightning Fury from javelins after it. The other builds' runs unchanged
+    (no ammunition or swap lines).
 
 48. **Druid** (`WindDruid`): the Firestorm and Fissure phases. *Verify:* to Blood Raven, with its trail.
 
