@@ -186,8 +186,8 @@ internal sealed partial class Bot
         _lastLightningDodge = DateTime.UtcNow;
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
         Step = "out of the lightning";
-        if (!(CanCast(player, SkillId.Teleport, fleeing: true) && TeleportTo(way[^1], quick: true, fleeing: true)))
-            MoveTo(way[^1]);
+        // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
+        Movement.Escape(way[^1]);
         return true;
     }
 
