@@ -309,7 +309,8 @@ public interface IHeartbeatGuard
 }
 
 /// <summary>The only way to wait. Each call is measured, logs Idle/Slow lines over 200 ms with its reason,
-/// observes cancellation and (once enabled, stage 23) is a safe point that beats the heartbeat.</summary>
+/// observes cancellation and (with ClockOptions.BeatOnWait, stage 23) is a safe point that beats the heartbeat
+/// given to its thread by BeatOn.</summary>
 public interface IGameClock
 {
     TimeProvider Time { get; }
@@ -319,6 +320,8 @@ public interface IGameClock
     /// <summary>Polls each new generation until <paramref name="done"/> holds; false on timeout.</summary>
     ValueTask<bool> UntilAsync(Func<IGameState, bool> done, TimeSpan timeout, string why,
         CancellationToken cancellationToken = default);
+    /// <summary>The calling thread's waits beat <paramref name="heartbeat"/> until the scope is disposed.</summary>
+    IDisposable BeatOn(IHeartbeat heartbeat);
 }
 ```
 
@@ -740,6 +743,7 @@ implementation appears.
 | `TeleportOptions` | reach 40/34 measured, bad landings, 10 s no-path cache |
 | `GoldOptions`, `RepairOptions`, `ShoppingOptions` | carry float, 50% repair with back-off, budget, margin, cadence |
 | `StuckWatchdogOptions` | box, limit, the 30 s gap rule |
+| `ClockOptions` | whether a clock wait beats the heartbeat (off in the library, on in the SampleBot since stage 23), at most every 100 ms |
 | `TownTripOptions` | the repair and mercenary checks inside ExploreLevel (2023-2041), the 5-minute selling throttle |
 | `ProofTrailOptions` | every 3 s, key moments, 2 days, 1 GB |
 
@@ -934,8 +938,8 @@ stage 23 turns it on) and each `IGameState` read made through the `Bot.Player()`
 PickUpNearby, the walk and fight loops). Calling it from every clock wait too is a later `behaviour:` change, made
 in shadow mode first.
 
-The `Watchdog` thread only reads. It logs `No heartbeat for 1.2 s in Step "..."` whenever `LastBeat` falls behind
-500 ms in a game. That shows any step that would block a potion, so the single-thread model is checked, not assumed.
+The `Watchdog` thread only reads (`HeartbeatGapMonitor`, stage 23). It logs `No heartbeat for 1.2 s in Step "..."`
+whenever `LastBeat` falls behind 500 ms in a game. That shows any step that would block a potion, so the single-thread model is checked, not assumed.
 
 ### 7.2 Interrupts and cancellation
 
@@ -2090,6 +2094,51 @@ flowchart TB
     End key, a death, an arrival and a stall are noticed during long waits too.
     *Working:* a `behaviour:` commit. *Verify:* live: End during a town visit stops at once; a death during a
     cinematic wait is handled; the watchdog shows no heartbeat gap over 500 ms in an Act 1 run.
+    *Done.* `D2Dotnet.Automation.World` holds `ClockOptions` (`BeatOnWait`, off by default; `BeatEvery`, 100 ms) and
+    `IGameClock.BeatOn(heartbeat)`, which makes the waits on the calling thread safe points of that heartbeat until its
+    scope is disposed (an outer one is then given back). With `BeatOnWait` a `Sleep`, `DelayAsync` or `UntilAsync` beats
+    it after waiting, and a wait longer than `BeatEvery` is cut into slices of `BeatEvery` with a beat between (the
+    slices end when the whole wait has passed, so the beats' time is inside the wait, not added to it; each slice is
+    shown on the thread for the idle log and moves the generation on, so the beat reads afresh). A beat is never made
+    more often than `BeatEvery` (the heartbeat's own `LastBeat` counts: the reads of `Bot.Player()` between short waits
+    add none, which keeps the cost to at most ten reads a second), never inside a beat (`Heartbeat.BeatingOnThisThread`
+    and the clock's own mark: a guard's screenshot waits) and never on another thread (the hover writer, the probes,
+    the idle log). The guard's exception ends the wait there. `WaitHeartbeat` is what a wait beats: the bot's own
+    `Heartbeat` (the same guards and `LastBeat`) on one read of the player, except in the two cases a wait meets and a
+    read of the player does not: out of a game (the menus, a load between games: a read of the player would stop the
+    bot with "Not in a game any more.", but a wait there is the bot's own business) and while a death is being handled
+    (`DeathGuard.Reported`, set by its throw and cleared by a beat that sees her alive: the death screen's screenshot
+    and Esc waits would otherwise throw the death again inside its handler); in both only the stop key is checked.
+    `HeartbeatGapMonitor` is section 7.1's watchdog: it only reads, notes when `LastBeat` falls over 500 ms behind
+    while she is in play, and gives `No heartbeat for 1.2 s in Step "..."` when the next beat comes (the step when the
+    beat went missing; out of play, a load or dead, there is no gap, and the time out of play does not start one).
+    `AddD2Automation` registers `ClockOptions` with `TryAdd` and gives them to its clock. In the SampleBot, `BotClock`'s
+    clock has `BeatOnWait` on (the `behaviour:` commit), the composition root registers its options, `BotHeartbeat`
+    offers `Stop` and `AtWaits`, Program.cs makes the bot's thread (the one that runs the quests, after the bot is
+    resolved) a safe point of `AtWaits` and starts `Bot.StartHeartbeatGapLog` (a thread reading ten times a second; in
+    play is in a game, alive, no load). The bots of the title screen and the character selection are not given one:
+    their waits are as before. Departures, and why: the safe point belongs to a thread, not to an async flow (an
+    `AsyncLocal` would flow into every thread the bot starts, the probes included, and beat there); `DelayAsync` and
+    `UntilAsync` take the calling thread's as they begin and keep it to their end, which is all the synchronous
+    SampleBot needs; stage 60 makes it the flow's before the first wait goes async (noted there). `IHeartbeat` gained no
+    member: the beat at a wait is `Beat()`, and `Heartbeat.NewContext(player)` with `HeartbeatContext(state, now,
+    player)` lets `WaitHeartbeat` run the guards on the read it made (a second read could find the game gone between
+    the two). `HeartbeatAtWaitsTests` pin the beat off by default, the beat after a wait and its rate, the beats within
+    a long wait and its length, a guard's exception ending a long and an infinite wait, no beat on another thread, the
+    scope given back, no beat inside a beat (also inside `Bot.Player()`'s), the async waits, the End key through the
+    bot's own pieces, `WaitHeartbeat` out of a game and during a death (a read of the player still throws it, the next
+    death is one again), the gap monitor's line and its out-of-play rule, `AddD2Automation`'s options and the SampleBot's
+    clock. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` Act 1 run with a town visit: End held during the town visit (a shop or stash
+    dialog, a long `Shop.*` or `StashPanel.*` wait) stops her within a fraction of a second with "End pressed." and exit
+    code 1; End held during a load between games stops her too; a death during a long wait (a cinematic, a quest giver's
+    speech, a portal's load; or provoke one by standing her in a fight) gives one "Died in ..." and one "died"
+    screenshot, Esc on the death screen with no second death thrown from its waits, then the corpse run as before; no
+    spurious death or stop while she saves and exits or makes a new game (the waits there are out of a game); the
+    "arrived in <area>" screenshots still show the new area, not a black loading screen taken earlier than before; the
+    log's `No heartbeat for N s in Step "..."` lines are few and each names a real blocking step (a path search, a map
+    generation), none over 500 ms in an Act 1 run, or each one fixed at its root; the Idle and Slow lines unchanged
+    against the baseline (the beats add no stretch; no "Slow: the wait in ... took" from a beat's screenshot).
 
 24. **Survival in shadow.** Cut `DrinkIfNeeded`'s decision tree (3870-3990) into `DefaultSurvivalPolicy` +
     `SurvivalOptions`, verbatim. The old code still acts; the new policy is evaluated beside it and every
@@ -2275,7 +2324,11 @@ flowchart TB
 
 60. **Async: World and Steps.** Replace `Clock.Sleep` with `await Clock.DelayAsync` and synchronous members with
     async ones in these namespaces. Callers above use `SyncBridge.Run`, the only sync-over-async allowed (safe
-    because the bot thread has no `SynchronizationContext`; documented on the type).
+    because the bot thread has no `SynchronizationContext`; documented on the type). The heartbeat at waits (stage 23)
+    belongs to a thread: an awaited wait takes the calling thread's safe point as it begins, so a wait made after an
+    `await` resumed on a pool thread does not beat; before the first awaited wait moves off the bot's thread, the safe
+    point becomes the flow's (an `AsyncLocal` set by `BeatOn`, with the flow suppressed where the bot starts its
+    probes' threads), pinned by a test that awaits twice and still beats.
     *Verify:* the live click list of stage 17.
 
 61. **Async: Movement and Navigation.** The same. *Verify:* the travel run of stage 32.
