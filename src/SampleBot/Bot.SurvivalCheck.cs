@@ -47,6 +47,7 @@ internal sealed partial class Bot : ILegacySurvival
             Area = player.Area,
             Position = player.Position,
             Class = player.Class,
+            UsesMana = (_gameScope?.Profile ?? ProfileProvider.For(player)).UsesMana,
             States = player.States,
             LifeReplenishing = player.BaseStats.Contains(StatId.ReplenishLife),
             Difficulty = _act?.Difficulty,

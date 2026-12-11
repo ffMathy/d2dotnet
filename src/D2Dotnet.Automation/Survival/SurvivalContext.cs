@@ -59,6 +59,12 @@ public sealed record SurvivalContext
     /// <summary>Her class.</summary>
     public CharacterClass Class { get; init; }
 
+    /// <summary>
+    /// True for a build that lives on mana (her profile's <c>UsesMana</c>, stage 41 of docs/architecture.md); null: not
+    /// known, the class's caster predicate decides.
+    /// </summary>
+    public bool? UsesMana { get; init; }
+
     /// <summary>Her states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 

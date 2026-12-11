@@ -176,7 +176,8 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         // Out of mana with nothing to drink for it: a caster cannot fight. With no monster near, mana comes back on its
         // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-            && mana < 5 && !c.Retreating && !isTown && c.Class == CharacterClass.Sorceress
+            // (Stage 41 of docs/architecture.md: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
+            && mana < 5 && !c.Retreating && !isTown && (c.UsesMana ?? caster)
             // (One in the inventory is drunk below instead.)
             && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
         {

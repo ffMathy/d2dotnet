@@ -275,6 +275,22 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
+    public void Out_of_mana_with_none_to_drink_any_build_that_lives_on_mana_waits_or_leaves()
+    {
+        // (Stage 41 of docs/architecture.md: her profile's UsesMana, was a Sorceress only.)
+        var dry = Context(life: 80, mana: 3, enemies: [Foe(22)]);
+        var wait = new SurvivalDecision(SurvivalAction.WaitForMana, "Mana is at 3% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana };
+        // The Fire Sorceress, as before.
+        Assert.Equal(wait, Policy.Evaluate(dry with { UsesMana = true }));
+        // A Necromancer's build that lives on mana too.
+        Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Necromancer, UsesMana = true }));
+        // A build that does not: nothing to drink, the fight goes on.
+        Assert.NotEqual(SurvivalAction.WaitForMana, Policy.Evaluate(dry with { Class = CharacterClass.Paladin, UsesMana = false }).Action);
+        // Not known: the class's caster predicate.
+        Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Warlock }));
+    }
+
+    [Fact]
     public void Gold_farming_without_potions_goes_to_town_to_heal()
     {
         var farming = Context(life: 45) with { NoPotions = true, TownPortals = 1 };

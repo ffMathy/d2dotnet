@@ -2664,3 +2664,5 @@ D2Dotnet.Automation.Movement.TeleportMobility.Has(D2Dotnet.Game.MainPlayer! play
 D2Dotnet.Automation.Movement.WalkMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.HiddenWallStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! walk, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Movement.IMobility!>! mobilities, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.HiddenWallStuckHandler!>? logger = null) -> void
 static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Game.CharacterClass characterClass, System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! mobilitySkills) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Survival.SurvivalContext.UsesMana.get -> bool?
+D2Dotnet.Automation.Survival.SurvivalContext.UsesMana.init -> void
