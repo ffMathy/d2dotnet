@@ -189,6 +189,90 @@ public static class Profiles
     };
 
     /// <summary>
+    /// A Bone Necromancer, levelled as the guides have it (section 6.2's row, from Maxroll's Necromancer leveling guide, read
+    /// 2026-12-11): Teeth from 2, Clay Golem at 6, Amplify Damage, Iron Maiden, Bone Armor at 14, Bone Wall, Corpse Explosion
+    /// at 17 and Bone Spear from 18; at 26 on reaching Nightmare the Den of Evil's reset into Corpse Explosion, Bone Spear and
+    /// Bone Prison, then Bone Spear, Bone Prison, Bone Wall and Teeth maxed. Bone Armor and the Clay Golem kept up; a corpse
+    /// among the monsters blown up before each attack. [Preview] until a live run proves it (stage 45's deferred check).
+    /// </summary>
+    /// <remarks>
+    /// (Stage 45 of docs/architecture.md. Departures from section 6.2's row, and why: the attack table is today's list
+    /// shape, Bone Spear then Teeth (the table takes the strongest with 4 points, so Teeth until Bone Spear has them),
+    /// with no boss skill of its own; Bone Prison and Bone Wall are in the plan (Bone Prison is the guide's, and needs Bone
+    /// Wall) but are not cast: a wall round a boss is a placement no role makes yet; Iron Maiden and Amplify Damage are in
+    /// the plan as the guide's, Amplify cast only at a monster her attacks do not hurt (the immunity's curse), Iron Maiden
+    /// not at all (a curse before a boss is no role yet); the respec's skill numbers are what level 26 allows (Bone Spear 9
+    /// is its most at 26, Bone Prison 3 its most), so the reset's points are spent at once.)
+    /// </remarks>
+    public static CharacterProfile BoneNecro { get; } = new()
+    {
+        Class = CharacterClass.Necromancer,
+        Build = "Bone Necromancer",
+        // From afar, with a clear line, as the Fire Sorceress (RangedPositioning); the wand only without a castable skill.
+        Style = new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+        // Bone Spear (through every monster on its line) once it has its points, Teeth (a fan of them, for crowds) before.
+        Skills = new SkillTable([SkillId.BoneSpear, SkillId.Teeth]),
+        // A corpse among the monsters blown up before an attack: Bone Spear kills one or two, the blast clears the rest.
+        CorpseFollowUp = SkillId.CorpseExplosion,
+        // Bone Armor (it soaks melee damage) from her point at 14; the Clay Golem (he slows what he hits and holds them
+        // off her) from 6.
+        Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor)],
+        Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem] }],
+        Plan = new BuildPlan(
+            // Strength as the gear asks (15 is her start); Energy to 35 with the points of levels 2 and 3 (Teeth's mana);
+            // Strength to 25 at 12 and 13 and to 47 from 17 (the guide's bursts for Stealth's and Ancient's Pledge's
+            // shields and armour); the rest Vitality.
+            Stats:
+            [
+                new StatTarget(StatId.Strength, 15), new StatTarget(StatId.Energy, 35),
+                new StatTarget(StatId.Strength, 25) { FromLevel = 12 }, new StatTarget(StatId.Strength, 47) { FromLevel = 17 },
+            ],
+            RestOfTheStats: StatId.Vitality,
+            // Teeth from 2 (the Den of Evil's point too: a point Clay Golem cannot take before 6 goes on to Teeth), Clay
+            // Golem at 6, Teeth again to 10, Amplify Damage at 11, Iron Maiden at 12, Teeth at 13, Bone Armor at 14, Bone
+            // Wall with Radament's point and 15 and 16, Corpse Explosion at 17, Bone Spear from 18 to 20, then Corpse
+            // Explosion with Izual's points and from 21.
+            Skills:
+            [
+                new(SkillId.Teeth, 4), new(SkillId.ClayGolem, 1), new(SkillId.Teeth, 9), new(SkillId.AmplifyDamage, 1),
+                new(SkillId.IronMaiden, 1), new(SkillId.Teeth, 10), new(SkillId.BoneArmor, 1), new(SkillId.BoneWall, 3),
+                new(SkillId.CorpseExplosion, 1), new(SkillId.BoneSpear, 3), new(SkillId.CorpseExplosion, 20),
+            ])
+        {
+            // At 26, on reaching Nightmare: the Den of Evil's reset (Nightmare's Akara).
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 26, OnlyOn = Difficulty.Nightmare },
+            AfterRespec = new BuildPlan(
+                // Strength as the gear asks (her start of 15, then what the worn gear and a clear upgrade ask); the rest
+                // Vitality.
+                Stats: [new StatTarget(StatId.Strength, 15)],
+                RestOfTheStats: StatId.Vitality,
+                // At 26: Corpse Explosion 10, Bone Spear 9 and Bone Prison 3 (their most at 26; Teeth, Bone Armor and Bone
+                // Wall on the way), the Clay Golem and Amplify Damage 1, the rest of the 29 (Bone Spear can take no more)
+                // into Bone Wall, a synergy of Bone Spear's; then Bone Spear, Bone Prison, Bone Wall and Teeth maxed.
+                Skills:
+                [
+                    new(SkillId.CorpseExplosion, 10), new(SkillId.BoneSpear, 9), new(SkillId.BonePrison, 3),
+                    new(SkillId.ClayGolem, 1), new(SkillId.AmplifyDamage, 1), new(SkillId.BoneWall, 3),
+                    new(SkillId.BoneSpear, 20), new(SkillId.BonePrison, 20), new(SkillId.BoneWall, 20), new(SkillId.Teeth, 20),
+                ]),
+        },
+        // A magic immune (her Teeth and Bone Spear are magic): a corpse beside it blown up, Amplify Damage on it once a
+        // fight (the blast's physical half), else left to the mercenary.
+        Immunity = new ImmunityFallback(Curses: [SkillId.AmplifyDamage], Mercenary: true) { AtCorpse = SkillId.CorpseExplosion },
+        // The Act 2 Defensive mercenary (Holy Freeze in Nightmare), as today's KindFor gave a Necromancer.
+        Mercenary = new MercenaryPlan(MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, AreaId.LutGholein),
+        // A caster: healing in the first two columns, mana in the last two.
+        Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
+        UsesMana = true,
+        // (GearEvaluator.NeedsOf's numbers for a Necromancer: 2 life a point of Vitality, 2 mana a point of Energy.)
+        LifePerVitality = 2,
+        ManaPerEnergy = 2,
+        // No Teleport: no mana kept for one.
+        MobilityManaReserve = [],
+        Preview = true,
+    };
+
+    /// <summary>
     /// What a class with no profile of its own plays with: no attack table (the right skill), no build (its points left
     /// unspent), today's mercenary, belt and caster flag for the class.
     /// </summary>
@@ -256,5 +340,7 @@ public static class Profiles
             [CharacterClass.Sorceress] = FireSorceress,
             // (Stage 44.)
             [CharacterClass.Paladin] = Hammerdin,
+            // (Stage 45.)
+            [CharacterClass.Necromancer] = BoneNecro,
         }.ToFrozenDictionary();
 }

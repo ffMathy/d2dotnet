@@ -201,7 +201,11 @@ public sealed class SorceressProfileTests
         Assert.Same(blizzard, provider.For(CharacterClass.Sorceress));
         Assert.Same(blizzard, provider.For(Player(CharacterClass.Sorceress)));
         Assert.Same(Sorceress, CharacterProfileProvider.Default.For(CharacterClass.Sorceress));
-        Assert.Equal(("Necromancer (no build of its own)", CharacterClass.Necromancer), (provider.For(CharacterClass.Necromancer).Build, provider.For(CharacterClass.Necromancer).Class));
+        // (Stage 45: the other classes keep theirs: the Paladin his Hammerdin, the Necromancer her Bone Necromancer, a class
+        // with no build of its own its generic one.)
+        Assert.Same(Profiles.Hammerdin, provider.For(CharacterClass.Paladin));
+        Assert.Same(Profiles.BoneNecro, provider.For(CharacterClass.Necromancer));
+        Assert.Equal(("Barbarian (no build of its own)", CharacterClass.Barbarian), (provider.For(CharacterClass.Barbarian).Build, provider.For(CharacterClass.Barbarian).Class));
     }
 
     // ---- The game scope ----

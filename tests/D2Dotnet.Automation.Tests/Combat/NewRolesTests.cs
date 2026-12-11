@@ -198,8 +198,9 @@ public sealed class NewRolesTests
     [Fact]
     public void An_immune_target_is_left_alone_by_every_built_in_profile_as_before()
     {
-        // (Stage 44: but the Hammerdin's, who leaves a magic immune to the mercenary: HammerdinProfileTests.)
-        foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => c != CharacterClass.Paladin))
+        // (Stage 44: but the Hammerdin's, who leaves a magic immune to the mercenary: HammerdinProfileTests. Stage 45: and the
+        // Bone Necromancer's, who blows up a corpse beside it: BoneNecroProfileTests. The new builds have their own tests.)
+        foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !D2Dotnet.Automation.Tests.Characters.NewBuilds.Has(c)))
         {
             var policy = new ProfileImmunityPolicy();
             Assert.Equal(ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Her, level: 30)), Foe(1, new Point(105, 100))));

@@ -2888,5 +2888,6 @@ D2Dotnet.Automation.Combat.ImmunityPlan.Corpse.init -> void
 D2Dotnet.Automation.Combat.ProfileImmunityPolicy.ProfileImmunityPolicy(System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.SkillId, bool>? canCast = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, D2Dotnet.Game.Monster?>? corpseNear = null) -> void
 const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.DeadMode = 12 -> uint
 const D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.MinimumCaught = 2 -> int
+static D2Dotnet.Automation.Characters.Profiles.BoneNecro.get -> D2Dotnet.Automation.Characters.CharacterProfile!
 static D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Pick(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! corpses, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! enemies, D2Dotnet.Point her, double radius, int castRange, System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! used, int minimum = 2, D2Dotnet.Game.Monster? near = null) -> (D2Dotnet.Game.Monster! Corpse, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! Caught)?
 static D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Radius(int level) -> double

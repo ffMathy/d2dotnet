@@ -125,6 +125,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.Lightning,
         // (Stage 44: the Hammerdin's hammers spiral through everything round her.)
         SkillId.BlessedHammer,
+        // (Stage 45: the Bone Necromancer's Bone Spear goes through every monster on its line.)
+        SkillId.BoneSpear,
     ];
 
     // The element of each attack skill, by the resistance that stops it.
@@ -136,6 +138,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         [SkillId.ChargedBolt] = StatId.LightningResist, [SkillId.Lightning] = StatId.LightningResist, [SkillId.ChainLightning] = StatId.LightningResist,
         // (Stage 44: the Hammerdin's hammers are magic damage, which magic immunes stop.)
         [SkillId.BlessedHammer] = StatId.MagicResist,
+        // (Stage 45: the Bone Necromancer's Teeth and Bone Spear are magic damage too.)
+        [SkillId.Teeth] = StatId.MagicResist, [SkillId.BoneSpear] = StatId.MagicResist,
     };
 
     // Skills that hit everything round where they land.
