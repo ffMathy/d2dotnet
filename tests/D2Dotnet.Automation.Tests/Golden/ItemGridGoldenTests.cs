@@ -127,4 +127,42 @@ public sealed class ItemGridGoldenTests
 
         GoldenFile.Verify("SwapPlace", lines);
     }
+
+    /// <summary>
+    /// <c>HoradricCube</c>'s packing of a recipe's inputs into the 3 by 4 cube, the biggest first: where each goes, over
+    /// the recipes' sizes (Khalim's Will, the Horadric Staff, a rejuvenation, a rune upgrade) and every mix of sizes that
+    /// fits the cube or overflows it.
+    /// </summary>
+    [GoldenFact]
+    public void Cube_packing()
+    {
+        var recipes = new List<(string Name, (int Width, int Height)[] Inputs)>
+        {
+            ("Khalim's Will", [(2, 3), (1, 1), (1, 1), (1, 1)]),
+            ("the Horadric Staff", [(1, 4), (1, 3), (1, 1)]),
+            ("a rejuvenation", [(1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (1, 1)]),
+            ("a rune upgrade", [(1, 1), (1, 1), (1, 1), (1, 1)]),
+        };
+        var sizes = new (int Width, int Height)[] { (2, 4), (2, 3), (2, 2), (2, 1), (1, 4), (1, 3), (1, 2), (1, 1) };
+        foreach (var a in sizes)
+        {
+            foreach (var b in sizes)
+            {
+                foreach (var c in sizes)
+                    recipes.Add(($"{a.Width}x{a.Height}, {b.Width}x{b.Height}, {c.Width}x{c.Height} and 1x1s", [a, b, c, (1, 1), (1, 1), (1, 1)]));
+            }
+        }
+
+        var lines = new List<string>();
+        foreach (var (name, inputs) in recipes)
+        {
+            var used = new bool[3, 4];
+            var cells = inputs.OrderByDescending(i => i.Width * i.Height)
+                .Select(i => (i, TestBot.Call<(int X, int Y)?>(typeof(HoradricCube), "FreeCell", used, i.Width, i.Height)))
+                .Select(p => $"{p.i.Width}x{p.i.Height} {Place(p.Item2)}");
+            lines.Add($"{name}: {string.Join(", ", cells)}");
+        }
+
+        GoldenFile.Verify("CubePacking", lines);
+    }
 }
