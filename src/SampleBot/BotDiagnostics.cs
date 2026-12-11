@@ -16,4 +16,10 @@ internal static class BotDiagnostics
 
     /// <summary>The bot's events (a line logged: the overlay shows it).</summary>
     public static AutomationEventBus Events { get; } = new();
+
+    /// <summary>
+    /// The overlay's last frame (stage 68: was the static Overlay.Frame()), laid over the screenshots, which the game's
+    /// capture takes without it.
+    /// </summary>
+    public static D2Dotnet.Overlay.OverlayImageStore OverlayImages { get; } = new();
 }

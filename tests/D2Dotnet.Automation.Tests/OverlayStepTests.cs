@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
-/// The panel's line for what she does (<c>Overlay.OverlayForm.Short</c>) speaks to people: no coordinates, no unit ids,
+/// The panel's line for what she does (<c>OverlayText.Short</c> of D2Dotnet.Overlay, moved from the SampleBot's Overlay at stage 68) speaks to people: no coordinates, no unit ids,
 /// names spaced out (CLAUDE.md, "The panel speaks to people").
 /// </summary>
 public sealed class OverlayStepTests
@@ -24,7 +24,7 @@ public sealed class OverlayStepTests
     [InlineData("walking on through PitLevel1 (teleporting)", "Walking on through Pit Level 1: teleporting")]
     [InlineData("walking to the way into TalRashasTomb3", "Walking to the way into Tal Rashas Tomb 3")]
     public void The_step_is_said_as_a_player_would(string step, string expected) =>
-        Assert.Equal(expected, Overlay.OverlayForm.Short(step));
+        Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Short(step));
 
     [Theory]
     // The last events (bottom left) name the game's things as words too.
@@ -35,5 +35,5 @@ public sealed class OverlayStepTests
     [InlineData("Potion: drinking from belt column 3", "Potion: drinking from belt column 3")]
     [InlineData("Teleported 3 times", "Teleported 3 times")]
     public void The_events_are_said_as_a_player_would(string text, string expected) =>
-        Assert.Equal(expected, Overlay.OverlayForm.Words(text));
+        Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Words(text));
 }

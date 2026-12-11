@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <!-- The SampleBot is a WinForms exe (its overlay): its framework reference comes along. -->
+    <!-- The overlay (D2Dotnet.Overlay, stage 68) is WinForms: its framework reference comes along. -->
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
@@ -30,5 +30,7 @@
     <!-- The diagnostic commands of D2Dotnet.Tools (stage 66): the runner, the lock and the catalogue. -->
     <ProjectReference Include="../../src/D2Dotnet.Tools/D2Dotnet.Tools.csproj" />
     <ProjectReference Include="../../src/D2Dotnet/D2Dotnet.csproj" />
+    <!-- The overlay (stage 68): its scene, contributors and words. -->
+    <ProjectReference Include="../../src/D2Dotnet.Overlay/D2Dotnet.Overlay.csproj" />
   </ItemGroup>
 </Project>

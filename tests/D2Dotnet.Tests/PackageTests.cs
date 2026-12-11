@@ -67,6 +67,7 @@ public class PackageTests
     [InlineData("D2Dotnet.Automation.Windows", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     [InlineData("D2Dotnet.Extensions.DependencyInjection",
         "Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Options,Microsoft.Extensions.Options.ConfigurationExtensions")]
+    [InlineData("D2Dotnet.Overlay", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     public void EachAutomationPackage_SitsBesideTheLibrary_AsAPreview_WithItsPublicApiTracked(string name, string packages)
     {
         var directory = Path.Combine(RepoRoot, "src", name);

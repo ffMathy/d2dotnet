@@ -1,0 +1,56 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Windows;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Memory;
+using D2Dotnet.Overlay.Contributors;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace D2Dotnet.Overlay;
+
+/// <summary>Registers the overlay (docs/architecture.md, section 9: <c>.AddOverlay()</c>).</summary>
+public static class OverlayServiceCollectionExtensions
+{
+    /// <summary>
+    /// Adds the overlay and its five contributors on the game's container: what it needs is the game's
+    /// (<see cref="GameReader"/>, <see cref="GameWindow"/>, <see cref="GameDatabase"/>) and the automation's
+    /// (<see cref="IActivityReporter"/>, <see cref="IAutomationEvents"/>); the paths drawn come from an
+    /// <see cref="IRouteSource"/> when one is registered. What was registered first (an <see cref="EventFeed"/> made
+    /// early, to keep the lines logged before the game) is kept. Start it with <see cref="OverlayHost.Start"/>.
+    /// </summary>
+    public static IServiceCollection AddOverlay(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<OverlayImageStore>();
+        services.TryAddSingleton<IOverlayProjection>(sp => new GameWindowProjection(sp.GetRequiredService<GameWindow>()));
+        services.TryAddSingleton(sp => new EventFeed(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton(sp => new CharacterPanel(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
+            sp.GetService<GameDatabase>()));
+        services.TryAddSingleton(sp => new WorldMarkers(sp.GetRequiredService<IOverlayProjection>()));
+        services.TryAddSingleton(sp => new ActQuests(sp.GetRequiredService<GameDatabase>()));
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<CharacterPanel>());
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<WorldMarkers>());
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetService<IRouteSource>() is { } routes
+            ? new MovementTrace(routes, sp.GetRequiredService<IOverlayProjection>())
+            : NoContribution.Instance);
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<ActQuests>());
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<EventFeed>());
+        // The overlay's own game state: read afresh at each frame (its own generation), never the bot's cache.
+        services.TryAddSingleton(sp => new OverlayHost(sp.GetServices<IOverlayContributor>(),
+            new CachedGameState(sp.GetRequiredService<GameReader>(), new GameStateGeneration()),
+            sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()));
+        return services;
+    }
+
+    // (No paths registered: nothing drawn of them.)
+    private sealed class NoContribution : IOverlayContributor
+    {
+        public static readonly NoContribution Instance = new();
+
+        public void Contribute(OverlayContext context)
+        {
+        }
+    }
+}

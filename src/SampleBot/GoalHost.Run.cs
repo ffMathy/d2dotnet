@@ -15,6 +15,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
+using D2Dotnet.Overlay;
 using Microsoft.Extensions.DependencyInjection;
 
 internal sealed partial class GoalHost
@@ -73,12 +74,13 @@ internal sealed partial class GoalHost
             .AddD2Automation()
             // The class profiles (stage 40): the one played chosen by the class read in the game, one scope per game.
             .AddCharacterProfiles();
-        // The overlay shows each line logged but the screenshots' (Bot.Log publishes them; it called Overlay.Add before).
-        using var overlayLog = BotDiagnostics.Events.Subscribe<LogWritten>(e =>
-        {
-            if (!e.Message.StartsWith("Screenshot:", StringComparison.Ordinal))
-                Overlay.Add(e.Message);
-        });
+        // The overlay's last events are the lines logged from here on (stage 68 of docs/architecture.md: D2Dotnet.Overlay's
+        // EventFeed, subscribed now as Overlay.Add was, the screenshots' lines left out), kept for the overlay the game's
+        // provider makes below; its last frame is kept where the screenshots lay it over the game's picture.
+        using var overlayEvents = new D2Dotnet.Overlay.Contributors.EventFeed(BotDiagnostics.Events);
+        services
+            .AddSingleton(overlayEvents)
+            .AddSingleton(BotDiagnostics.OverlayImages);
 
         // (Stage 66 of docs/architecture.md: the offline probes D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_ACTMAP, D2_LEVELMAP,
         // D2_ROOMS, D2_RAW, D2_PRESETS, D2_ACT2 and D2_TYPES are `d2dotnet data ...` and `d2dotnet map ...` of D2Dotnet.Tools,
@@ -258,7 +260,10 @@ internal sealed partial class GoalHost
             .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
             // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
             .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
-            .AddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Bot>().Heart.Heartbeat);
+            .AddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Bot>().Heart.Heartbeat)
+            // The overlay (stage 68): the paths it draws are the bot's walk and teleports.
+            .AddSingleton<IRouteSource>(sp => new BotRouteSource(sp.GetRequiredService<Bot>()))
+            .AddOverlay();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         var window = provider.GetRequiredService<GameWindow>();
         var bot = provider.GetRequiredService<Bot>();
@@ -274,104 +279,12 @@ internal sealed partial class GoalHost
         running.Started(bot);
         // (What missiles.txt gave: the ground fire she keeps out of.)
         Bot.Log($"missiles.txt: {bot.Data.Missiles.Count} classes; ground fire: {string.Join(", ", bot.Data.Missiles.Values.Where(m => m.IsGroundFire).Select(m => m.Name))}.");
-        // What the bot does, where and why, over the game (a click-through window of the bot's own).
-        // Gold, level, area, life and mana, stats and skills, at all times.
-        Overlay.Status = () =>
-        {
-            if (reader.ReadMainPlayer() is not { } me)
-                return [];
-            var gold = reader.ReadInventory();
-            var stats = me.BaseStats;
-            var act = game.Data.Levels.Find(me.Area)?.Act;
-            // The class's own skills with points, by skill tree (skilldesc SkillPage), as "skill|page|name|level|tree" lines the
-            // overlay draws as a card of its own. (Stage 42 of docs/architecture.md: the tree's name the game's for every class,
-            // charstats' StrSkillTab of the page: "Fire", "Poison and Bone", "Offensive Auras".)
-            var skills = me.Skills.Where(k => k.Value.Level > 0)
-                .Select(k => (Skill: k.Key, k.Value.Level, Info: game.Data.Skills.Find(k.Key)))
-                .Where(k => k.Info is { CharacterClass.Length: > 0 } && game.Data.SkillDescriptions.Find(k.Info.Description) is { Page: > 0 })
-                .Select(k => (k.Skill, k.Level, Page: game.Data.SkillDescriptions.Find(k.Info!.Description)!.Page))
-                .OrderBy(k => k.Page).ThenByDescending(k => k.Level).ThenBy(k => k.Skill.ToString())
-                .Select(k => $"skill|{k.Page}|{k.Skill}|{k.Level}|{game.Data.Localization.GetSkillTreeName(me.Class, k.Page)}");
-            // (Short lines, one fact each: the panel is narrow, and one long line was cut off.)
-            return
-            [
-                $"Level {me.Level} {me.Class} · {me.Area}{(act is { } a ? $" · {a}" : "")}",
-                $"{gold.Gold + gold.StashGold.Sum():N0} gold",
-                $"stats|{me.GetStat(StatId.Strength) ?? 0}|{me.BaseStats.GetValue(StatId.Strength) ?? 0}|{me.GetStat(StatId.Dexterity) ?? 0}|{me.BaseStats.GetValue(StatId.Dexterity) ?? 0}"
-                + $"|{me.GetStat(StatId.Vitality) ?? 0}|{me.BaseStats.GetValue(StatId.Vitality) ?? 0}|{me.GetStat(StatId.Energy) ?? 0}|{me.BaseStats.GetValue(StatId.Energy) ?? 0}"
-                + $"|{me.GetStat(StatId.StatPoints) ?? 0}|{me.GetStat(StatId.SkillPoints) ?? 0}",
-                $"res|{me.GetStat(StatId.FireResist) ?? 0}|{me.GetStat(StatId.ColdResist) ?? 0}|{me.GetStat(StatId.LightningResist) ?? 0}|{me.GetStat(StatId.PoisonResist) ?? 0}",
-                .. skills,
-            ];
-        };
-        // Where she stands and the monsters near her, in the client's pixels (monsters read 10 times a second at most).
-        // (A side panel open moves her view: the inventory or skill tree on the right puts her left of the middle by a third
-        // of the height, a panel on the left puts her right of it; both, in the middle again. Without this the halo and the
-        // rings stood a third of a screen away from her while the inventory was open.)
-        var menusRead = DateTime.MinValue;
-        var panelShift = 0;
-        (int X, int Y) InClient((int X, int Y) screen)
-        {
-            var (cx, cy, _, height) = window.ClientArea();
-            if (DateTime.UtcNow - menusRead > TimeSpan.FromMilliseconds(100))
-            {
-                menusRead = DateTime.UtcNow;
-                var menus = reader.ReadMenus();
-                var right = menus.Inventory || menus.SkillTree;
-                var left = menus.Character || menus.Stash || menus.NpcShop || menus.Cube || menus.QuestLog;
-                panelShift = (left ? 1 : 0) - (right ? 1 : 0);
-            }
-
-            return (screen.X - cx + panelShift * (int)(height * 0.32), screen.Y - cy);
-        }
-        Overlay.Me = () => reader.ReadMainPlayer() is { } me ? InClient(window.ToScreen(me.Position, me.Position)) : null;
-        var enemiesRead = DateTime.MinValue;
-        IReadOnlyList<(int X, int Y)> enemiesSeen = [];
-        Overlay.Enemies = () =>
-        {
-            if (DateTime.UtcNow - enemiesRead < TimeSpan.FromMilliseconds(100))
-                return enemiesSeen;
-            enemiesRead = DateTime.UtcNow;
-            if (reader.ReadMainPlayer() is not { } me || me.Area.IsTown())
-                return enemiesSeen = [];
-            return enemiesSeen = bot.Enemies(me.Position, 30).Select(m => InClient(window.ToScreen(me.Position, m.Position))).ToList();
-        };
-        // The act's quests (by their names' act), done once rewarded or completed in the log; read once a second.
-        var questsRead = DateTime.MinValue;
-        (string Act, bool[] Done)? questsSeen = null;
-        Overlay.ActQuests = () =>
-        {
-            if (DateTime.UtcNow - questsRead < TimeSpan.FromSeconds(1))
-                return questsSeen;
-            questsRead = DateTime.UtcNow;
-            if (reader.ReadMainPlayer() is not { } me || game.Data.Levels.Find(me.Area)?.Act is not { } act)
-                return questsSeen;
-            var prefix = $"Act{(int)act + 1}";
-            var states = reader.ReadQuests();
-            var done = Enum.GetValues<QuestId>().Where(q => q.ToString().StartsWith(prefix))
-                .Select(q => (states.GetValueOrDefault(q) & (QuestStatus.RewardGranted | QuestStatus.UpdateQuestLogCompleted)) != 0).ToArray();
-            return questsSeen = ($"Act {(int)act + 1}", done);
-        };
-        Overlay.Vitals = () => reader.ReadMainPlayer() is { } me ? (me.LifePercent ?? 0, me.ManaPercent ?? 0) : null;
-        // The path walked now (set in the last 3 s), from the step nearest her on: in the client's pixels.
-        Overlay.Route = () =>
-        {
-            if ((bot.WalkingTo is null && DateTime.UtcNow - bot.RouteAt > TimeSpan.FromSeconds(3)) || bot.Route.Count < 2 || reader.ReadMainPlayer() is not { } me)
-                return null;
-            var path = bot.Route;
-            var near = Enumerable.Range(0, path.Count).MinBy(i => path[i].DistanceTo(me.Position));
-            var (x, y, _, _) = window.ClientArea();
-            return path.Skip(near).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
-        };
-        // The teleport path followed now (set in the last 3 s): where she stands, then each landing, in the client's pixels.
-        Overlay.Teleports = () =>
-        {
-            if (bot.TeleportRoute.Count < 2 || (DateTime.UtcNow - bot.TeleportRouteAt > TimeSpan.FromSeconds(3) && !(bot.WalkingTo is { } going && bot.TeleportRoute[^1].DistanceTo(going) <= 12)) || reader.ReadMainPlayer() is not { } me)
-                return null;
-            var (x, y, _, _) = window.ClientArea();
-            return new[] { me.Position }.Concat(bot.TeleportRoute.Skip(1)).Select(p => window.ToScreen(me.Position, p)).Select(s => (s.X - x, s.Y - y)).ToList();
-        };
-        Overlay.Start(window.Handle, game.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf"),
+        // What the bot does, where and why, over the game (a click-through window of the bot's own). Stage 68 of
+        // docs/architecture.md: D2Dotnet.Overlay, its contributors on the game's provider (AddOverlay above): the panel (the
+        // quest, the step and why, life and mana, gold, level, area, stats and skills at all times), her halo and the monsters
+        // near her, her paths (BotRouteSource), the act's quests and the last events; what GoalHost.Run.cs gave its Funcs
+        // moved into them.
+        provider.GetRequiredService<OverlayHost>().Start(window.Handle, game.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf"),
             game.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf"));
         // (Stage 65: --trail's trail started with the watchers above, ProofTrailService.)
 

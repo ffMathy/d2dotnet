@@ -31,3 +31,10 @@ public sealed record CharacterStuck(string Message) : AutomationEvent;
 /// <param name="Moment">The moment in a few words ("Duriel dead"), or empty for the trail's regular picture.</param>
 /// <param name="LogScreenshot">Whether the screenshot's path is logged.</param>
 public sealed record KeyMoment(string Moment, bool LogScreenshot = true) : AutomationEvent;
+
+/// <summary>
+/// She took up an activity (a quest, an errand, gold farming): the overlay's panel names it at its top (stage 68 of
+/// docs/architecture.md: the SampleBot's static Overlay.Quest, set where its goal runner tried and started one).
+/// </summary>
+/// <param name="Title">The activity's title, as a player would say it.</param>
+public sealed record ActivityStarted(string Title) : AutomationEvent;

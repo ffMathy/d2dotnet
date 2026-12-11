@@ -201,7 +201,7 @@ internal sealed partial class Bot
                     try
                     {
                         // The overlay drawn over it (the capture is of the game window alone).
-                        if (Overlay.Frame() is { } frame)
+                        if (BotDiagnostics.OverlayImages.Latest is { } frame)
                             shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
                         shot.SaveJpeg(path, quality: 80);
                         if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)

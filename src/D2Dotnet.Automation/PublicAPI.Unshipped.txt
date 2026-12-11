@@ -3862,3 +3862,16 @@ D2Dotnet.Automation.Combat.ISummonStrategy.MaintainAsync(D2Dotnet.Automation.Com
 D2Dotnet.Automation.Combat.ProfileSummons.MaintainAsync(D2Dotnet.Automation.Combat.BuffMoment moment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyWalk.FightNearbyAsync(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyWalk.MeteorAtAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Point at, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Diagnostics.ActivityStarted
+override D2Dotnet.Automation.Diagnostics.ActivityStarted.<Clone>$() -> D2Dotnet.Automation.Diagnostics.ActivityStarted!
+D2Dotnet.Automation.Diagnostics.ActivityStarted.Deconstruct(out string! Title) -> void
+D2Dotnet.Automation.Diagnostics.ActivityStarted.Equals(D2Dotnet.Automation.Diagnostics.ActivityStarted? other) -> bool
+override D2Dotnet.Automation.Diagnostics.ActivityStarted.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.ActivityStarted.GetHashCode() -> int
+D2Dotnet.Automation.Diagnostics.ActivityStarted.ActivityStarted(string! Title) -> void
+D2Dotnet.Automation.Diagnostics.ActivityStarted.Title.get -> string!
+D2Dotnet.Automation.Diagnostics.ActivityStarted.Title.init -> void
+override D2Dotnet.Automation.Diagnostics.ActivityStarted.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.ActivityStarted.operator !=(D2Dotnet.Automation.Diagnostics.ActivityStarted? left, D2Dotnet.Automation.Diagnostics.ActivityStarted? right) -> bool
+static D2Dotnet.Automation.Diagnostics.ActivityStarted.operator ==(D2Dotnet.Automation.Diagnostics.ActivityStarted? left, D2Dotnet.Automation.Diagnostics.ActivityStarted? right) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.ActivityStarted.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool

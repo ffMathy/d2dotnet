@@ -105,7 +105,7 @@ the default selector (available, opt-in).
 | `src/D2Dotnet.Automation` | net10.0 | D2Dotnet, Microsoft.Extensions.Logging.Abstractions | yes (0.x preview) | The five layers, every role interface and default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux CI. |
 | `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions (for its `IServiceCollection` extensions: `AddUnitTargeting`, `AddWindowsGameInput`) | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow`, `IsometricProjection`, `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
 | `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation`, `AddCharacterProfiles`, `AddWindowsGameInput` (extension in the Windows project), `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>`, `AddGoal`, `GameScopeFactory`. Never references Microsoft.Extensions.Hosting. |
-| `src/D2Dotnet.Overlay` | net10.0-windows (WinForms) | D2Dotnet.Automation | yes | `LayeredOverlayWindow` (Overlay.cs:161-437, 809-849), `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`, typed `CharacterPanelModel` instead of pipe strings. |
+| `src/D2Dotnet.Overlay` | net10.0-windows (WinForms) | D2Dotnet.Automation, D2Dotnet.Automation.Windows (`GameWindow`'s projection; stage 68), M.E.DependencyInjection.Abstractions | yes | `LayeredOverlayWindow` (Overlay.cs:161-437, 809-849), `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`, typed `CharacterPanelModel` instead of pipe strings. |
 | `src/D2Dotnet.Tools` | net10.0-windows | Automation, Automation.Windows | dotnet tool | The ~60 `D2_*` probes of Program.cs as `IDiagnosticCommand`s: `d2dotnet data|map|probe|re|run`. |
 | `src/SampleBot` | net10.0-windows Exe | all of the above + Microsoft.Extensions.Hosting | no | The composition root, `BotOptions`, its goal and two activities. |
 | `tests/D2Dotnet.Tests` | existing | | | Library tests, plus tests of the facts moved in. `NoRealInputTests` keeps scanning all of `src`. |
@@ -4431,6 +4431,54 @@ flowchart TB
 68. **Overlay.** `D2Dotnet.Overlay` with `LayeredOverlayWindow`, `OverlayRenderer` and the contributors
     (WorldMarkers, MovementTrace, ActQuests, EventFeed, CharacterPanel) on events and `IGameState`.
     *Verify:* live: the overlay follows the window and shows the panel, the route and the quests.
+    *Done:* `src/D2Dotnet.Overlay` (net10.0-windows, WinForms, packable 0.1.0-preview with its public API tracked, in
+    D2Dotnet.slnx). The SampleBot's Overlay.cs moved verbatim with its comments: `LayeredOverlayWindow` (the window,
+    `Follow`, `Layer`, `Render` and their Win32), `OverlayRenderer` (the game's fonts and every `Draw*`, `Panel`, `Bar`,
+    `Tree`), `OverlayText` (`Pretty`, `Words`, `Short`). Each frame (about 30 a second) `OverlayHost.Compose` makes an
+    `OverlayScene` from the `IOverlayContributor`s (`Contribute(OverlayContext)`: the game state, the frame's time, the
+    scene); the window draws it again only when `OverlayScene.SameAs` says it changed (the old lines, points and
+    signature), or when it moved. The contributors, their code moved from the Funcs GoalHost.Run.cs gave the overlay:
+    `CharacterPanel` (the quest from the new `ActivityStarted` event, which the goal runner publishes where it set
+    `Overlay.Quest`; the step and why from `IActivityReporter`; life and mana; the typed `CharacterPanelModel` instead of
+    the "stats|", "res|" and "skill|" pipe strings, read once a second and kept while she is not read), `WorldMarkers`
+    (her halo and the monsters within 30, as `MonsterQueries.Enemies` picks them, ten times a second, none in town, the
+    side panels' shift of her view), `MovementTrace` (the walk shown 3 s or while she walks, from the step nearest her;
+    the teleports shown 3 s or while the walk goes where they end), `ActQuests` (the act's strip, once a second) and
+    `EventFeed` (the five last events from `LogWritten`, the screenshots' lines left out); `Throttled<T>` is their shared
+    "read at most once per interval". `AddOverlay()` registers them, the host and `OverlayImageStore` (the last frame,
+    which the screenshots lay over the game's picture; was `Overlay.Frame()`). The SampleBot no longer uses WinForms.
+    Departures, and why: (1) D2Dotnet.Overlay references Automation.Windows too: the projection of a world position to
+    the screen is `GameWindow`'s (`GameWindowProjection` behind `IOverlayProjection`). (2) The overlay is not a hosted
+    service of the host: as stage 65 found, the game's reader and window exist only once she is in a game, so
+    `AddOverlay()` is called on the game's provider and GoalHost.Run.cs starts `OverlayHost` where it called
+    `Overlay.Start`; the `EventFeed` is made early (where `Overlay.Add` was subscribed) and registered first, so the lines
+    logged before the game are kept as before. (3) The contributors read the overlay's own `CachedGameState` over the
+    reader, invalidated at each frame, not the bot's (cached by the bot's generation, it would hold still between her
+    waits); each part is read once a frame where each Func read it again. (4) The paths come through `IRouteSource`
+    (`BotRouteSource` over `Bot.Route`, `RouteAt`, `WalkingTo`, `TeleportRoute`, `TeleportRouteAt`) rather than events:
+    they are state of the bot's walk and teleport planner, which go with `Bot` at stage 69. (5) A contributor that throws
+    (a read while the game loads) leaves only its own part out of that frame; before, the Funcs after it were left out too.
+    (6) The four recent log lines `Overlay.Add` kept (`Recent`, `LastLog`) are gone: nothing drew or read them (they only
+    made a frame be drawn again, the same picture). (7) The last frame for screenshots is `BotDiagnostics.OverlayImages`
+    (a static forwarder of the SampleBot's, until stage 69). Tests: `OverlayTests` (the events from the log, five kept, the
+    screenshots' lines left out, the feed let go; the act's strip; the side panels' shift; her halo and the monsters
+    within 30 placed, the freed barbarians and the dead left out, none in town, read ten times a second; the walk and
+    teleport rules and their pixels; the panel's quest, step, why, vitals and facts; the character read once a second and
+    kept; the typed model and the trees' names and colours; a frame drawn again only on a change; each frame reads afresh
+    and a throwing contributor leaves only its part out; `Throttled`; `AddOverlay`'s five contributors and an early feed
+    kept; no overlay left in the SampleBot), `OverlayStepTests` over `OverlayText`, `PackageTests` with D2Dotnet.Overlay.
+    The solution compiles; the new, architecture, host, package and NoRealInput tests pass. Built and unit-tested only, as
+    this run asked.
+    Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
+    resized, minimized and restored: hidden while minimized; above the game only, under a window put over it; never
+    focused, clicks pass through); the panel at the top left names the quest (the activity's title as each starts, "starting"
+    before the first), the step in a player's words and the why, life and mana bars, level, class, area and act, gold,
+    Str/Dex/Vit/Ene with what gear adds in green, any unspent points and the four resistances; the skill card at the top
+    right with the trees' names; the act's quest strip along the top turning green as quests are done; the halo round her
+    with what she does above her head, red rings on the monsters near her (none in town; in the right place with the
+    inventory open); the gold rings of the walk and its X, the violet teleport lines; the last events at the bottom left
+    (a kill, a pick-up, a potion) with their ages; the trail's screenshots show the overlay laid over the game's picture
+    as before; and the Idle and Slow lines show no new stretch (the overlay's thread off the bot's flow).
 
 69. **Cleanup.** Delete `Bot` and its forwarders, `QuestRunner`, the migration seams, `PLAN.md` and the probes in
     Program.cs. Switch `NoMutableStaticsTests` and `LayeringTests` to enforcing. Move the test project to net10.0

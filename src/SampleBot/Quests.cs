@@ -361,7 +361,8 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     void ILegacyGoalRunner.Trying(IActivity activity)
     {
-        Overlay.Quest = activity.Title;
+        // (The overlay's panel names it at its top: stage 68, the ActivityStarted its CharacterPanel takes, was Overlay.Quest.)
+        BotDiagnostics.Events.Publish(new D2Dotnet.Automation.Diagnostics.ActivityStarted(activity.Title));
         // Gold farming: no potions bought or drunk, its town chores included.
         bot.NoPotions = activity is D2Dotnet.Automation.Farming.IFundsActivity;
         if (bot.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
@@ -457,7 +458,8 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     void ILegacyGoalRunner.Starting(IActivity activity)
     {
         bot.Proof($"{IdOf(activity)} start");
-        Overlay.Quest = activity.Title;
+        // (The overlay's panel names it at its top: stage 68, the ActivityStarted its CharacterPanel takes, was Overlay.Quest.)
+        BotDiagnostics.Events.Publish(new D2Dotnet.Automation.Diagnostics.ActivityStarted(activity.Title));
         _levelling.ActivityStarting();
     }
 

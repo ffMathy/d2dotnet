@@ -3,8 +3,6 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
-        <!-- The overlay over the game (Overlay.cs). -->
-        <UseWindowsForms>true</UseWindowsForms>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <!-- The bot drives a running game through user32 (LibraryImport). -->
@@ -13,9 +11,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <!-- WinForms' implicit usings clash with D2Dotnet's Point and Rect: only Overlay.cs uses them, by name. -->
-      <Using Remove="System.Drawing" />
-      <Using Remove="System.Windows.Forms" />
       <!-- The input stack moved into the library at stage 17 of docs/architecture.md (IGameInput in Steps; the window,
            the hook, the window-message input and Interop in Windows). -->
       <Using Include="D2Dotnet.Automation.Steps" />
@@ -45,6 +40,8 @@
       <!-- The commands that play the game (stage 67 of docs/architecture.md): `d2dotnet run` and `re` start the SampleBot
            with one as its D2_RUN, and it runs it in a GameSession round its bot (D2Dotnet.Tools' IGameCommand). -->
       <ProjectReference Include="..\D2Dotnet.Tools\D2Dotnet.Tools.csproj" />
+      <!-- The overlay over the game (stage 68 of docs/architecture.md: was Overlay.cs). -->
+      <ProjectReference Include="..\D2Dotnet.Overlay\D2Dotnet.Overlay.csproj" />
     </ItemGroup>
 
 </Project>
