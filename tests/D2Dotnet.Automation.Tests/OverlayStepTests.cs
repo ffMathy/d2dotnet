@@ -21,4 +21,14 @@ public sealed class OverlayStepTests
     [InlineData("walking to Meshif2", "Walking to Meshif")]
     public void The_step_is_said_as_a_player_would(string step, string expected) =>
         Assert.Equal(expected, Overlay.OverlayForm.Short(step));
+
+    [Theory]
+    // The last events (bottom left) name the game's things as words too.
+    [InlineData("Killed DarkStalker", "Killed Dark Stalker")]
+    [InlineData("Killed CouncilMember2", "Killed Council Member")]
+    [InlineData("Picked up GreaterHealingPotion", "Picked up Greater Healing Potion")]
+    [InlineData("Potion: drinking from belt column 3", "Potion: drinking from belt column 3")]
+    [InlineData("Teleported 3 times", "Teleported 3 times")]
+    public void The_events_are_said_as_a_player_would(string text, string expected) =>
+        Assert.Equal(expected, Overlay.OverlayForm.Words(text));
 }

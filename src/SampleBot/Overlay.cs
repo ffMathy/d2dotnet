@@ -660,6 +660,11 @@ internal static class Overlay
         private static string Pretty(string text) =>
             System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ");
 
+        // An event's text with the game's names as words, their trailing number dropped: "Killed CouncilMember2" ->
+        // "Killed Council Member", "Picked up GreaterHealingPotion" -> "Picked up Greater Healing Potion".
+        internal static string Words(string text) =>
+            Pretty(System.Text.RegularExpressions.Regex.Replace(text, @"(?<=[a-z])\d\b", ""));
+
         // What she does, in a few words: "walking to Point { X = 1, Y = 2 } (picking up) (picking up Gold)" -> "Picking up Gold".
         // Three lines of the small font.
         private int WhyHeight => (int)Math.Ceiling(_small.GetHeight() * 3) + 2;
@@ -746,7 +751,7 @@ internal static class Overlay
                 using var dot = new SolidBrush(color);
                 g.FillEllipse(dot, 12 + pad, y + 5, 8, 8);
                 using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
-                g.DrawString(text, _small, ink, new RectangleF(12 + pad + 14, y, width - 70, row), format);
+                g.DrawString(Words(text), _small, ink, new RectangleF(12 + pad + 14, y, width - 70, row), format);
                 var seconds = (int)(DateTime.UtcNow - at).TotalSeconds;
                 g.DrawString(seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m", _small, ago, 12 + width - 34, y);
             }
