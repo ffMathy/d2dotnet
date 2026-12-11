@@ -881,11 +881,20 @@ internal sealed class QuestRunner(Bot bot)
                 // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's
                 // Will with no mercenary (the chores' "Gold farming first: a mercenary" went with the old process) and
                 // died at the High Council 8 s into Travincal.
+                // With no tome or scroll, or a portal that does not take her, the way the act gives (a waypoint, the walk,
+                // else a new game, which starts in town); checked done only once she is there, so a retreat or a death on
+                // the way checks again.
                 if (!startChecked)
                 {
-                    startChecked = true;
-                    if (bot.Player().Area != bot.Town && bot.TownPortalHome("started out of town: to town for the chores first"))
+                    var startArea = bot.Player().Area;
+                    if (startArea != bot.Town && !bot.TownPortalHome("started out of town: to town for the chores first"))
+                    {
+                        Bot.Log($"Started out of town in {startArea}, and no town portal took her: to {bot.Town} by waypoint or on foot for the town chores first.");
+                        bot.TravelTo(bot.Town);
+                    }
+                    if (bot.Player().Area != startArea)
                         Bot.Log($"Started out of town: in {bot.Player().Area} for the town chores first.");
+                    startChecked = bot.Player().Area == bot.Town;
                 }
                 if (bot.Player().Area == bot.Town)
                 {
