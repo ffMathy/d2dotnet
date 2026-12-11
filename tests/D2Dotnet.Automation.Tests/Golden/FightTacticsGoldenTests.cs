@@ -1,0 +1,145 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Tests.Golden;
+
+/// <summary>
+/// Stage 35 of docs/architecture.md: which rule of the fight loop fires on a tick. At each recorded fight, for the
+/// monsters nearest her (as recorded, and with her cursed by Amplify Damage, the curse's rule), the first tick of a
+/// fight of each runs the <see cref="FightEngine"/>'s tactics as the bot builds them (Bot.Combat.cs), over the replayed
+/// game, with the moves and teleports kept rather than made; the rest of the old loop (the SampleBot's LegacyFightTail)
+/// stands in as "the rest". The golden file <c>FightTactics.txt</c> holds the tactic that handled the tick, what it made
+/// of it and the moves it asked for: a later stage that splits the rest (stage 36) or reorders a rule shows here.
+/// </summary>
+public sealed class FightTacticsGoldenTests
+{
+    [GoldenFact]
+    public void The_same_rule_fires_on_the_same_tick()
+    {
+        var lines = new List<string>();
+        foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "fight"))
+        {
+            foreach (var (variant, player) in new[]
+                     {
+                         ("as recorded", moment.Player),
+                         ("cursed", moment.Player with { States = [.. moment.Player.States, StateId.AmplifyDamage] }),
+                     })
+            {
+                var test = TestBot.At(moment);
+                test.Source.Player = player;
+                var bot = test.Bot;
+                lines.Add($"{moment}, {variant}: life {player.LifePercent}%, mana {player.GetStat(StatId.Mana)}");
+                foreach (var target in bot.Enemies(player.Position, 30).Take(4).ToList())
+                {
+                    var kept = new Kept(bot);
+                    var engine = kept.Engine(bot, bot.Reader);
+                    var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
+                    var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
+                    var (by, result) = engine.Tick(new FightContext(session, player, target, bot.GridHere));
+                    lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
+                              + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is Rest ? "the rest" : by.GetType().Name)} "
+                              + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
+                              + (kept.Moves.Count > 0 ? $"; {string.Join(", ", kept.Moves)}" : "")
+                              + (kept.Reporter.Step is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
+                }
+            }
+        }
+
+        GoldenFile.Verify("FightTactics", lines);
+    }
+
+    private static string F(double value) => Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The rest of the old loop: it handles any tick the moved tactics leave.</summary>
+    private sealed class Rest : IFightTactic
+    {
+        public int Order => 10_000;
+
+        public TacticResult Try(FightContext context) => TacticResult.Handled;
+    }
+
+    /// <summary>The fight's parts over the replayed bot, the moves it asks for kept, not made.</summary>
+    private sealed class Kept(Bot bot) : ILegacyFight, IMovement
+    {
+        public FakeClock Clock { get; } = new();
+
+        public ActivityReporter Reporter { get; } = new();
+
+        public List<string> Moves { get; } = [];
+
+        /// <summary>The tactics as Bot.Fights builds them, in the same order, with the rest last.</summary>
+        public FightEngine Engine(Bot of, GameReader reader)
+        {
+            var monsters = of.MonsterQueries;
+            var blacklist = new TargetBlacklist(Clock);
+            var hazards = new HazardService(reader, of, this, Reporter, Clock);
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of, this, Reporter, Clock,
+            [
+                new LightningDodge(hazards),
+                new FireStep(hazards),
+                new ImmuneTarget(monsters),
+                new CurseEvasion(monsters, hazards, of, this, Reporter, Clock),
+                new SummonerPriority(monsters, blacklist, of),
+                new BossKite(monsters, this, of, Reporter),
+                new DiabloBeamDodge(hazards, new VitalsHistory(), this, Reporter, Clock),
+                new AvoidRetaliation(monsters, this, Reporter),
+                new Rest(),
+            ]);
+        }
+
+        // ---- ILegacyFight ----
+
+        public SkillId? SelectedAttack => null;
+
+        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => bot.CanCast(player, skill, fleeing);
+
+        public bool TeleportTo(Point point, bool quick, bool fleeing)
+        {
+            Moves.Add($"teleport to {point}{(quick ? " quick" : "")}{(fleeing ? " fleeing" : "")}");
+            return true;
+        }
+
+        public bool MoveTo(Point point)
+        {
+            Moves.Add($"walk to {point}");
+            return true;
+        }
+
+        public void Proof(string moment, bool log) => Moves.Add($"picture \"{moment}\"");
+
+        public void Screenshot(string reason) => Moves.Add($"screenshot \"{reason}\"");
+
+        public void DrinkIfNeeded(MainPlayer player)
+        {
+        }
+
+        public void CheckMercenaryKind()
+        {
+        }
+
+        // ---- IMovement ----
+
+        public bool Can(MobilityKind kind) => true;
+
+        bool IMovement.MoveTo(Point to) => MoveTo(to);
+
+        public bool Escape(Point to)
+        {
+            Moves.Add($"escape to {to}");
+            return true;
+        }
+
+        public MobilityKind? Move(MoveRequest request)
+        {
+            Moves.Add($"move to {request.To}{(request.CastTo is { } cast ? $" (cast to {cast})" : "")}{(request.Fleeing ? " fleeing" : "")}");
+            return MobilityKind.Walk;
+        }
+    }
+}

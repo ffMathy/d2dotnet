@@ -1,0 +1,609 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+/// <summary>
+/// Stage 35 of docs/architecture.md: the fight of one monster (<see cref="FightEngine"/>, its
+/// <see cref="FightSession"/> and <see cref="FightContext"/>) and its first tactics, moved out of the SampleBot's
+/// Bot.Fight: <see cref="LightningDodge"/>, <see cref="FireStep"/>, <see cref="ImmuneTarget"/>,
+/// <see cref="CurseEvasion"/>, <see cref="SummonerPriority"/>, <see cref="BossKite"/>, <see cref="DiabloBeamDodge"/>
+/// and <see cref="AvoidRetaliation"/>. Each rule is checked as the old loop had it (the same limits, the same spots, the
+/// same lines); the ones that ask monstats.txt (a summoner, a plain monster's notability) are golden facts.
+/// </summary>
+public sealed class FightEngineTests
+{
+    private static readonly Point Here = new(100, 100);
+
+    // ---- FightEngine ----
+
+    [Fact]
+    public void The_tactics_are_asked_in_their_order_and_the_first_that_handles_the_tick_ends_it()
+    {
+        var f = new Fixture();
+        var asked = new List<string>();
+        var late = new Stub("late", 900, asked, TacticResult.Handled);
+        var first = new Stub("first", 100, asked, TacticResult.Pass);
+        var second = new Stub("second", 200, asked, TacticResult.Handled);
+        var engine = f.Engine([late, first, second]);
+        Assert.Equal(["first", "second", "late"], engine.Tactics.Select(t => ((Stub)t).Name));
+        var (by, result) = engine.Tick(f.Context(Foe(1, new Point(110, 100))));
+        Assert.Same(second, by);
+        Assert.Equal(TacticVerdict.Handled, result.Verdict);
+        Assert.Equal(["first", "second"], asked);
+        // All passing: none handled it.
+        Assert.Equal((null, TacticResult.Pass), f.Engine([first]).Tick(f.Context(Foe(1, new Point(110, 100)))));
+    }
+
+    [Fact]
+    public void A_fight_ends_killed_when_the_target_lies_dead_and_the_kind_is_no_longer_hopeless()
+    {
+        var f = new Fixture();
+        var champion = Foe(1, new Point(110, 100), type: MonsterType.Champion);
+        f.World.Monsters.Add(champion);
+        f.Blacklist.NoteUnhurt(AreaId.BloodMoor, MonsterId.Zombie);
+        var kill = new Stub("kill", 100, [], TacticResult.Handled)
+        {
+            OnTry = c =>
+            {
+                c.Session.Attacks++;
+                f.World.Monsters.Clear();
+                f.World.Corpses.Add(champion with { Stats = new StatList([new Stat(StatId.Life, 0)]) });
+            },
+        };
+        f.Engine([kill]).Fight(new UnitId(1));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie 1: killed after", StringComparison.Ordinal) && l.Contains("1 attacks", StringComparison.Ordinal));
+        // (A champion is notable: pictured at the start and the end.)
+        Assert.Equal(["fighting Zombie", "Zombie killed"], f.Fight.Proofs);
+        Assert.Equal(2, f.Fight.Drinks); // (the survival check comes before the read that finds it dead, as it did)
+        Assert.Equal(1, f.Fight.MercenaryChecks);
+        Assert.Equal(1, f.Blacklist.NoteUnhurt(AreaId.BloodMoor, MonsterId.Zombie)); // (the count started again)
+    }
+
+    [Fact]
+    public void A_fight_with_no_attack_four_seconds_in_ends_as_no_shot_and_the_target_is_given_up()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion));
+        var wait = new Stub("wait", 100, [], TacticResult.Handled) { OnTry = _ => f.Clock.Fake.Advance(TimeSpan.FromSeconds(1)) };
+        f.Engine([wait]).Fight(new UnitId(1));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie 1: no shot after", StringComparison.Ordinal));
+        Assert.True(f.Blacklist.GivenUp(new UnitId(1)));
+        Assert.Equal(["gave up on Zombie"], f.Fight.Screenshots);
+    }
+
+    [Fact]
+    public void A_tactic_that_ends_the_fight_gives_its_outcome()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion));
+        f.Engine([new Stub("end", 100, [], TacticResult.End("left for a summoner"))]).Fight(new UnitId(1));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie 1: left for a summoner after", StringComparison.Ordinal));
+        Assert.False(f.Blacklist.GivenUp(new UnitId(1))); // (only a give-up or no shot is left for a minute)
+    }
+
+    [Fact]
+    public void A_fight_of_one_not_there_ends_lost_at_once()
+    {
+        var f = new Fixture();
+        var asked = new List<string>();
+        f.Engine([new Stub("any", 100, asked, TacticResult.Handled)]).Fight(new UnitId(7));
+        Assert.Empty(asked);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("? 7: lost after", StringComparison.Ordinal));
+        Assert.Equal("fighting ? 7", f.Reporter.Step);
+    }
+
+    [GoldenFact]
+    public void A_plain_monster_is_not_pictured_and_a_summoner_is()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(110, 100)));
+        f.Engine([new Stub("end", 100, [], TacticResult.End("gave up"))]).Fight(new UnitId(1));
+        Assert.Empty(f.Fight.Proofs);
+        f.World.Monsters.Add(Foe(2, new Point(110, 100), kind: MonsterId.FallenShaman));
+        f.Engine([new Stub("end", 100, [], TacticResult.End("gave up"))]).Fight(new UnitId(2));
+        Assert.Equal(["fighting FallenShaman", "FallenShaman gave up"], f.Fight.Proofs);
+    }
+
+    // ---- LightningDodge, FireStep, ImmuneTarget ----
+
+    [Fact]
+    public void Lightning_at_her_is_dodged_up_to_forty_times_a_fight()
+    {
+        var f = new Fixture();
+        f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "chargedbolt", Position = new Point(102, 100), Element = "ltng", Velocity = 20 });
+        var tactic = new LightningDodge(f.Hazards);
+        var context = f.Context(Foe(9, new Point(110, 100)));
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(1, context.Session.LightningDodges);
+        Assert.Single(f.Movement.Escapes);
+        context.Session.LightningDodges = 40;
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Single(f.Movement.Escapes);
+    }
+
+    [Fact]
+    public void Fire_under_her_is_stepped_out_of_up_to_thirty_times_a_fight()
+    {
+        var f = new Fixture();
+        var tactic = new FireStep(f.Hazards);
+        var context = f.Context(Foe(9, new Point(110, 100)));
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        f.World.Missiles.Add(new Missile { Id = new UnitId(1), Name = "flamefront", Position = new Point(101, 100), IsGroundFire = true, Element = "fire" });
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(1, context.Session.FireSteps);
+        context.Session.FireSteps = 30;
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+    }
+
+    [Fact]
+    public void A_target_she_cannot_hurt_ends_the_fight_as_immune()
+    {
+        var f = new Fixture();
+        var tactic = new ImmuneTarget(f.Monsters);
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(Foe(1, new Point(110, 100)))));
+        f.Legacy.Unhurt.Add(new UnitId(2));
+        Assert.Equal(TacticResult.End("immune to every attack"), tactic.Try(f.Context(Foe(2, new Point(110, 100)))));
+    }
+
+    // ---- CurseEvasion ----
+
+    [Fact]
+    public void Cursed_with_none_close_she_waits_it_out_and_the_fight_start_moves_on()
+    {
+        var f = new Fixture();
+        f.Legacy.Her = f.Legacy.Her with { States = [StateId.AmplifyDamage] };
+        var tactic = f.Curse();
+        var context = f.Context(Foe(1, new Point(130, 100)));
+        var started = context.Session.Started;
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal("waiting out AmplifyDamage (fighting Zombie 1)", f.Reporter.Step);
+        Assert.Equal(["Fight"], f.Clock.Waits);
+        Assert.True(context.Session.Started > started);
+    }
+
+    [Fact]
+    public void Cursed_with_monsters_close_she_teleports_away_eight_times_at_most()
+    {
+        var f = new Fixture();
+        f.Legacy.Her = f.Legacy.Her with { States = [StateId.LowerResist] };
+        f.World.Monsters.Add(Foe(1, new Point(105, 100)));
+        var tactic = f.Curse();
+        var context = f.Context(f.World.Monsters[0]);
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        var to = Assert.Single(f.Fight.Teleports);
+        Assert.True(to.Point.DistanceTo(new Point(105, 100)) >= 16 || to.Point.DistanceTo(Here) >= 18);
+        Assert.True(to.Quick && to.Fleeing);
+        Assert.Contains("Cursed (LowerResist) with 1 monsters within 14: teleporting away until it wears off.", f.CurseLines.Lines);
+        // No mana for it, or eight hops done: the fight goes on.
+        context.Session.CurseHops = 8;
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        context.Session.CurseHops = 0;
+        f.Fight.Teleport = false;
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+    }
+
+    [Fact]
+    public void A_curse_is_evaded_for_twelve_seconds_and_its_end_is_logged()
+    {
+        var f = new Fixture();
+        f.Legacy.Her = f.Legacy.Her with { States = [StateId.Decrepify] };
+        var tactic = f.Curse();
+        var context = f.Context(Foe(1, new Point(130, 100)));
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(12));
+        Assert.Equal(TacticResult.Pass, tactic.Try(context)); // (twelve seconds of it: the fight goes on)
+        f.Legacy.Her = f.Legacy.Her with { States = [] };
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(Foe(1, new Point(130, 100)))));
+        Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("The curse has worn off after 12 s", StringComparison.Ordinal));
+        Assert.Equal(DateTime.MinValue, tactic.CursedSince);
+    }
+
+    [Fact]
+    public void A_curse_in_town_is_not_evaded()
+    {
+        var f = new Fixture();
+        f.Legacy.KnownAct = new GeneratedAct { Levels = [new MapLevel { Id = AreaId.RogueEncampment }, new MapLevel { Id = AreaId.BloodMoor }] };
+        f.Legacy.Her = f.Legacy.Her with { States = [StateId.AmplifyDamage], Area = AreaId.RogueEncampment };
+        Assert.Equal(TacticResult.Pass, f.Curse().Try(f.Context(Foe(1, new Point(130, 100)))));
+    }
+
+    // ---- SummonerPriority ----
+
+    [GoldenFact]
+    public void A_summoner_with_a_clear_shot_ends_the_fight_of_another()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var fallen = Foe(1, new Point(104, 100), kind: MonsterId.Fallen);
+        var shaman = Foe(2, new Point(100, 110), kind: MonsterId.FallenShaman);
+        f.World.Monsters.AddRange([fallen, shaman]);
+        var tactic = new SummonerPriority(f.Monsters, f.Blacklist, f.Legacy);
+        Assert.Equal(TacticResult.End("left for a summoner"), tactic.Try(f.Context(fallen)));
+        // Not from the summoner itself, a unique, or when the summoner is given up on, or one stands in the line to it.
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(shaman)));
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(fallen with { Type = MonsterType.Unique })));
+        f.World.Monsters.Add(Foe(3, new Point(100, 105), kind: MonsterId.Fallen));
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(fallen)));
+        f.World.Monsters.RemoveAt(2);
+        f.Blacklist.GiveUp(shaman.Id, TimeSpan.FromMinutes(1));
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(fallen)));
+    }
+
+    // ---- BossKite ----
+
+    [Fact]
+    public void A_boss_within_seven_is_moved_away_from_teleporting_far_off()
+    {
+        var f = new Fixture();
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(boss);
+        var tactic = new BossKite(f.Monsters, f.Movement, f.Legacy, f.Reporter, f.Lines);
+        var context = f.Context(boss);
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        var move = Assert.Single(f.Movement.Moves);
+        Assert.True(move.To.DistanceTo(boss.Position) >= 11);
+        Assert.True(move.CastTo!.Value.DistanceTo(boss.Position) >= 16);
+        Assert.True(move.Fleeing);
+        Assert.False(move.Quick);
+        // (Walked: the line said before the walk, and the step.)
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: walking to", StringComparison.Ordinal));
+        Assert.Equal("fighting Zombie 1 (away from the boss)", f.Reporter.Step);
+        Assert.Equal(1, context.Session.BossKites);
+        // A plain monster that close, or forty moves done: not this rule.
+        context.Session.BossKites = 40;
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        f.World.Monsters[0] = boss with { Type = MonsterType.Normal };
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(f.World.Monsters[0])));
+    }
+
+    [Fact]
+    public void A_teleport_away_from_a_boss_is_logged_after_it()
+    {
+        var f = new Fixture();
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        f.Movement.Kind = MobilityKind.Blink;
+        Assert.Equal(TacticResult.Handled, new BossKite(f.Monsters, f.Movement, f.Legacy, f.Reporter, f.Lines).Try(f.Context(boss)));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: teleported to", StringComparison.Ordinal));
+    }
+
+    // ---- DiabloBeamDodge ----
+
+    [Fact]
+    public void Diablo_s_beam_is_dodged_off_his_line_when_her_life_falls_fast()
+    {
+        var f = new Fixture();
+        var diablo = Foe(1, new Point(115, 100), kind: MonsterId.Diablo, type: MonsterType.SuperUnique);
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Reporter, f.Clock, f.Lines);
+        var context = f.Context(diablo);
+        Assert.Equal(TacticResult.Pass, tactic.Try(context)); // (her life steady)
+        f.Vitals.Add(f.Now, 100);
+        f.Legacy.Her = f.Legacy.Her with { Stats = new StatList([new Stat(StatId.Life, 90), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
+        context = f.Context(diablo);
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        var hop = Assert.Single(f.Fight.Teleports);
+        Assert.True(HazardService.FromRay(diablo.Position, Here, hop.Point) >= 6);
+        Assert.InRange(hop.Point.DistanceTo(diablo.Position), 14, 24);
+        Assert.Equal(["out of Diablo's lightning"], f.Fight.Proofs);
+        Assert.Equal("fighting Diablo 1 (out of his lightning)", f.Reporter.Step);
+        // At most once a second.
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(1100));
+        f.Vitals.Add(f.Now, 100);
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Single(f.Fight.Proofs); // (pictured the first time only)
+    }
+
+    [Fact]
+    public void Only_Diablo_s_beam_is_dodged_so()
+    {
+        var f = new Fixture();
+        f.Vitals.Add(f.Now, 100);
+        f.Legacy.Her = f.Legacy.Her with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Reporter, f.Clock, f.Lines);
+        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(Foe(1, new Point(115, 100), kind: MonsterId.Mephisto, type: MonsterType.SuperUnique))));
+    }
+
+    // ---- AvoidRetaliation ----
+
+    [Fact]
+    public void A_lightning_thrower_close_is_stepped_off_to_ten_with_a_clear_shot()
+    {
+        var f = new Fixture();
+        var beetle = Foe(1, new Point(105, 100), kind: MonsterId.DungSoldier);
+        f.World.Monsters.Add(beetle);
+        var tactic = new AvoidRetaliation(f.Monsters, f.Fight, f.Reporter, f.Lines);
+        var context = f.Context(beetle);
+        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        var to = Assert.Single(f.Fight.Walks);
+        Assert.True(to.DistanceTo(beetle.Position) >= 10);
+        Assert.Equal(Here, context.Session.ShockFrom);
+        Assert.Equal("fighting DungSoldier 1 (off a lightning thrower)", f.Reporter.Step);
+        // The step got her nowhere (she still stands where it started): she fights from here, no more steps this fight.
+        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Equal(3, context.Session.ShockSteps);
+        Assert.Contains("DungSoldier throws lightning when hit, but she cannot get off it (the last step got her nowhere): fighting from here.", f.Lines.Lines);
+    }
+
+    [Fact]
+    public void Pinned_by_others_she_fights_a_lightning_thrower_from_where_she_stands()
+    {
+        var f = new Fixture();
+        var enchanted = Foe(1, new Point(105, 100), type: MonsterType.Champion, mods: [(int)MonsterMod.LightningEnchanted]);
+        f.World.Monsters.AddRange([enchanted, Foe(2, new Point(102, 100))]);
+        var context = f.Context(enchanted);
+        Assert.Equal(TacticResult.Pass, new AvoidRetaliation(f.Monsters, f.Fight, f.Reporter, f.Lines).Try(context));
+        Assert.Empty(f.Fight.Walks);
+        Assert.Contains(f.Lines.Lines, l => l.EndsWith("(pinned by others): fighting from here.", StringComparison.Ordinal));
+        // One that does not throw lightning, or far off: not this rule.
+        var plain = new Fixture();
+        plain.World.Monsters.Add(Foe(1, new Point(105, 100)));
+        Assert.Equal(TacticResult.Pass, new AvoidRetaliation(plain.Monsters, plain.Fight, plain.Reporter, plain.Lines).Try(plain.Context(plain.World.Monsters[0])));
+    }
+
+    // ---- Fixture ----
+
+    private static Monster Foe(uint id, Point at, MonsterId kind = MonsterId.Zombie, MonsterType type = MonsterType.Normal, int life = 100,
+        IReadOnlyList<int>? mods = null) =>
+        new()
+        {
+            Id = new UnitId(id), Class = kind, Type = type, Position = at, Mods = mods ?? [],
+            Stats = new StatList([new Stat(StatId.Life, life)]),
+        };
+
+    // An open level of 200 by 200 subtiles at the world's origin.
+    private static MapGrid Open() =>
+        new(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+
+    /// <summary>A tactic that notes it was asked and answers as told.</summary>
+    private sealed class Stub(string name, int order, List<string> asked, TacticResult answer) : IFightTactic
+    {
+        public string Name => name;
+
+        public int Order => order;
+
+        public Action<FightContext>? OnTry { get; init; }
+
+        public TacticResult Try(FightContext context)
+        {
+            asked.Add(name);
+            OnTry?.Invoke(context);
+            return answer;
+        }
+    }
+
+    private sealed class Fixture
+    {
+        public Fixture(GameDatabase? data = null)
+        {
+            Legacy = new Legacy(Open());
+            World = new CombatWorld(() => Legacy.Her);
+            Data = data ?? new GameDatabase(new NoFiles());
+            Reader = World.Reader(Data);
+            Monsters = new MonsterQueries(Reader, Data, Legacy);
+            Blacklist = new TargetBlacklist(Clock);
+            Hazards = new HazardService(Reader, Legacy, Movement, Reporter, Clock);
+        }
+
+        public FakeClock Clock { get; } = new();
+
+        public DateTime Now => Clock.Time.GetUtcNow().UtcDateTime;
+
+        public GameDatabase Data { get; }
+
+        public GameReader Reader { get; }
+
+        public Legacy Legacy { get; }
+
+        public FakeFight Fight { get; } = new();
+
+        public CombatWorld World { get; }
+
+        public MonsterQueries Monsters { get; }
+
+        public TargetBlacklist Blacklist { get; }
+
+        public HazardService Hazards { get; }
+
+        public Moving Movement { get; } = new();
+
+        public ActivityReporter Reporter { get; } = new();
+
+        public VitalsHistory Vitals { get; } = new();
+
+        public ListLogger<FightEngine> Lines { get; } = new();
+
+        public ListLogger<CurseEvasion> CurseLines { get; } = new();
+
+        public FightEngine Engine(IEnumerable<IFightTactic> tactics) =>
+            new(Reader, Data, Monsters, Blacklist, Legacy, Fight, Reporter, Clock, tactics, Lines);
+
+        public CurseEvasion Curse() => new(Monsters, Hazards, Legacy, Fight, Reporter, Clock, CurseLines);
+
+        /// <summary>A first tick of a fight of <paramref name="target"/>.</summary>
+        public FightContext Context(Monster target) =>
+            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Legacy.Her, target, Legacy.GridHere);
+    }
+
+    /// <summary>The moves asked of the movement, each made as <see cref="Kind"/>.</summary>
+    private sealed class Moving : IMovement
+    {
+        public List<Point> Escapes { get; } = [];
+
+        public List<MoveRequest> Moves { get; } = [];
+
+        public MobilityKind Kind { get; set; } = MobilityKind.Walk;
+
+        public bool Can(MobilityKind kind) => true;
+
+        public bool MoveTo(Point to) => true;
+
+        public bool Escape(Point to)
+        {
+            Escapes.Add(to);
+            return true;
+        }
+
+        public MobilityKind? Move(MoveRequest request)
+        {
+            Moves.Add(request);
+            if (Kind == MobilityKind.Walk)
+                request.Trying?.Invoke(new Walking());
+            return Kind;
+        }
+
+        // (Only its kind is asked: the walk's line and step are said before it.)
+        private sealed class Walking : IMobility
+        {
+            public MobilityKind Kind => MobilityKind.Walk;
+
+            public IReadOnlyList<SkillId> RequiredSkills => [];
+
+            public bool CanCrossHiddenWalls => false;
+
+            public bool CanUse(MoveContext context) => true;
+
+            public double Score(MoveContext context, Point to) => 0;
+
+            public bool MoveTo(MoveContext context, Point to) => true;
+        }
+    }
+
+    /// <summary>What the fight borrows from the bot: the casts' mana, the moves, the pictures, the checks at each tick.</summary>
+    private sealed class FakeFight : ILegacyFight
+    {
+        public bool Teleport { get; set; } = true;
+
+        public List<(Point Point, bool Quick, bool Fleeing)> Teleports { get; } = [];
+
+        public List<Point> Walks { get; } = [];
+
+        public List<string> Proofs { get; } = [];
+
+        public List<string> Screenshots { get; } = [];
+
+        public int Drinks { get; private set; }
+
+        public int MercenaryChecks { get; private set; }
+
+        public SkillId? SelectedAttack => SkillId.FireBolt;
+
+        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => skill != SkillId.Teleport || Teleport;
+
+        public bool TeleportTo(Point point, bool quick, bool fleeing)
+        {
+            Teleports.Add((point, quick, fleeing));
+            return true;
+        }
+
+        public bool MoveTo(Point point)
+        {
+            Walks.Add(point);
+            return true;
+        }
+
+        public void Proof(string moment, bool log) => Proofs.Add(moment);
+
+        public void Screenshot(string reason) => Screenshots.Add(reason);
+
+        public void DrinkIfNeeded(MainPlayer player) => Drinks++;
+
+        public void CheckMercenaryKind() => MercenaryChecks++;
+    }
+
+    /// <summary>The bot as the combat borrows it: her, the grid, the attack that cannot hurt.</summary>
+    private sealed class Legacy(MapGrid grid) : ILegacyCombat
+    {
+        public MainPlayer Her { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
+        {
+            Position = Here, Class = CharacterClass.Sorceress,
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]),
+        };
+
+        public HashSet<UnitId> Unhurt { get; } = [];
+
+        public bool Retreating => false;
+
+        public bool Travelling => false;
+
+        public (Point Target, IReadOnlyList<Point>? Path)? CurrentWalk => null;
+
+        public GeneratedAct? KnownAct { get; set; } = new() { Levels = [new MapLevel { Id = AreaId.RogueEncampment }, new MapLevel { Id = AreaId.BloodMoor }] };
+
+        public MainPlayer Player() => Her;
+
+        public GeneratedAct Act => KnownAct!;
+
+        public MapGrid GridHere() => grid;
+
+        public MapGrid? KnownGrid => grid;
+
+        public int FightRange => 18;
+
+        public bool CanHurt(MainPlayer player, Monster monster) => !Unhurt.Contains(monster.Id);
+
+        public void Fight(UnitId id, int seconds) => throw new InvalidOperationException("The engine fights, not the seam.");
+    }
+
+    /// <summary>The monsters, corpses and missiles in sight, and her.</summary>
+    private sealed class CombatWorld(Func<MainPlayer> player) : IGameReadSource
+    {
+        public List<Monster> Monsters { get; } = [];
+
+        public List<Monster> Corpses { get; } = [];
+
+        public List<Missile> Missiles { get; } = [];
+
+        public GameReader Reader(GameDatabase data) =>
+            new(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = this };
+
+        public T Read<T>(string read) => (T)(read switch
+        {
+            "MainPlayer" => player(),
+            "Monsters" => (object)Monsters.ToList(),
+            "Corpses" => Corpses.ToList(),
+            // (Nearest first, as the game's read gives them.)
+            "Missiles" => Missiles.OrderBy(m => m.Position.DistanceTo(player().Position)).ToList(),
+            "IsInGame" or "PlayerInWorld" => true,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+    }
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}

@@ -56,7 +56,8 @@ public sealed class SkillTraitsTests
     public void HerOwnGroundFire_IsMadeByHerSkills()
     {
         var data = GoldenGame.Install!.Data;
-        var ownFire = TestBot.Field<HashSet<string>>(typeof(Bot), "OwnFire");
+        // (Stage 34 moved Bot.OwnFire to the library's HazardService, a frozen set.)
+        var ownFire = TestBot.Field<IEnumerable<string>>(typeof(D2Dotnet.Automation.Combat.HazardService), "OwnFire");
         foreach (var missile in ownFire)
         {
             var owners = Traits.OwnersOf(missile);
