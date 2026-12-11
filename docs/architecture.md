@@ -1646,6 +1646,27 @@ flowchart TB
     `MapLevel.FindPreset`, the `Inventory` extensions (`KeyCount`, `TownPortalCharges`, `LowestDurability`), and
     `IsPet` with the Warlock's summons.
     *Working:* old members forward. *Verify:* unit tests; a live run of the Act 2 cube quests.
+    *Done:* `D2Dotnet.Data.CubeRecipes` holds `RuneUpgrades`' upgrades verbatim (`CubeUpgrade(Main, Gem, Output)`,
+    `Upgrades` in the old order, `IsGem`), `HoradricStaff`, `KhalimsWill` (the quest's inputs in their order) and the
+    rejuvenations (`RejuvenationFrom(gem)`: chipped a rejuvenation, standard a full one; `Rejuvenation(healing, mana,
+    gem)`); `CubeRecipesTests` find each in cubemain.txt (libd2's, with d2go's item codes shifted past the Warlock's 15
+    new items). `RuneUpgrades.Recipes/IsGem` forward, and `TransmuteWillQuest` and `Shop.CubeRejuvenations` take their
+    recipes from it; the Horadric Staff quest still puts its two items in by hand (`HoradricStaff` is data for the
+    later `CubePanel`). `D2Dotnet.Game.MonsterMod` (monumod.txt by id, checked against it) and `MonsterTraits`
+    (`HasMod`, `ShocksWhenHit`); `Bot.ShocksWhenHit` forwards, `DrainsMana`'s and `IsDeadly`'s ids name the enum.
+    `QuestStatus.IsGoalMet` replaced `Act3.GoalMet`'s rule and its four copies (ClearAreaQuest, the Seven Tombs,
+    `Shop.Thawings`, `Shop.BossAhead`). `MapGrid.LargestRegion/ReachableFrom` (Bot.MainRegion's flood fill, which keeps
+    its cache and passes the level's bounds) and `MapLevel.FindPreset(ObjectId/MonsterId)` (`PresetPosition`,
+    `PresetMonster`). `InventoryExtensions.KeyCount/TownPortalCharges/LowestDurability` (the last over one read of the
+    inventory; the old member read it twice). Each old rule is kept verbatim in a test and compared: every quest status,
+    every monster class with modifiers, 200 random levels, and every recorded moment (`PureFactsGoldenTests`). `IsPet`
+    gained the Warlock's demons in its own `behaviour:` commit, the rows proved from the installed game's skills.txt
+    (`WarlockSummonsTests`). Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run of the Act 2 cube quests (the Horadric Staff) and of a cube use through
+    `CubeRecipes` (Khalim's Will in Act 3, or a rejuvenation or a rune upgrade at a town visit with a full stash): the
+    log names the same inputs and output as before and the item comes out; the travel over a seam into a level's main
+    part (`LargestRegion`), the preset walks (the Horadric Orifice, a boss's preset) and the keys, portals and
+    durability counts (a repair trip, a key bought) behave as in the baseline, with no new Idle or Slow line.
 
 12. **SkillTraits and RunewordCatalog.** `SkillTraits` from skills.txt and missiles.txt (element, area, pierce,
     missile, owner skill); `RunewordCatalog` (OwnedRunes, Makeable, Fits, Simulate: Runewords.cs:70-137) and
