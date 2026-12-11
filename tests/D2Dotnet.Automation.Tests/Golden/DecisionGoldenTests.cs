@@ -1,6 +1,9 @@
 using System.Collections.Frozen;
 using System.Globalization;
 using D2Dotnet;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Goals;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -393,6 +396,75 @@ public sealed class DecisionGoldenTests
         }
 
         GoldenFile.Verify("QuestRunner", lines);
+    }
+
+    /// <summary>
+    /// Stage 51: the goal runner's selector (<c>PriorityActivitySelector</c> over the quests as activities) picks, at each
+    /// recorded town moment and over the quest-state sequence (the quests of the game done one after another), the quest
+    /// <c>QuestRunner.Next</c> picked before it moved (the first not done, asked twice over), with the Countess runs due
+    /// and waiting; the reason names it.
+    /// </summary>
+    [GoldenFact]
+    public void GoalRunner_picks_in_QuestRunner_order()
+    {
+        var countess = QuestRunner.Quests.OfType<CountessRunesQuest>().Single();
+        void Reset(bool countessWaiting)
+        {
+            TestBot.Field(countess, "_targetAt").SetValue(countess, DateTime.MinValue);
+            TestBot.Field(countess, "_target").SetValue(countess, null);
+            TestBot.Field(countess, "_nextRound").SetValue(countess, countessWaiting ? DateTime.MaxValue : DateTime.MinValue);
+        }
+
+        // QuestRunner.Next as it was before stage 51.
+        string Before(TestBot test, bool countessWaiting)
+        {
+            Reset(countessWaiting);
+            _ = QuestRunner.Quests.FirstOrDefault(q => !q.IsDone(test.Bot));
+            return QuestRunner.Quests.FirstOrDefault(q => !q.IsDone(test.Bot))?.Title ?? "none";
+        }
+
+        string Now(TestBot test, bool countessWaiting)
+        {
+            Reset(countessWaiting);
+            var activities = QuestRunner.Quests.Select(q => (IActivity)new LegacyQuestActivity(q, test.Bot)).ToList();
+            var context = new ActivityContext(new ActivityReporter());
+            var choice = new PriorityActivitySelector().Next(activities, context);
+            if (choice is not null)
+                Assert.Equal($"the next quest not done: {choice.Activity.Title}", choice.Reason);
+            return choice?.Activity.Title ?? "none";
+        }
+
+        var asked = 0;
+        foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "town"))
+        {
+            foreach (var waiting in new[] { false, true })
+            {
+                Assert.Equal(Before(TestBot.At(moment), waiting), Now(TestBot.At(moment), waiting));
+                asked++;
+            }
+        }
+
+        var town = GoldenMoments.All.First(m => m.Kind == "town");
+        var picked = new List<string>();
+        foreach (var (name, quests) in QuestStates())
+        {
+            foreach (var waiting in new[] { false, true })
+            {
+                var before = TestBot.At(town);
+                before.Source.Quests = quests;
+                var now = TestBot.At(town);
+                now.Source.Quests = quests;
+                var expected = Before(before, waiting);
+                Assert.Equal(expected, Now(now, waiting));
+                if (!waiting)
+                    picked.Add($"{name}: {expected}");
+                asked++;
+            }
+        }
+
+        Assert.True(asked > 2, "no recorded moment");
+        // The sequence moves on through the game (each quest done takes the pick past it), as before.
+        Assert.True(picked.Distinct().Count() > 10, string.Join(" / ", picked));
     }
 
     // ---- Shop.BeltLayout ----

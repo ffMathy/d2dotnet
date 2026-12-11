@@ -1,0 +1,458 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Time.Testing;
+
+namespace D2Dotnet.Automation.Tests.Goals;
+
+/// <summary>
+/// Stage 51 of docs/architecture.md: the goal runner (QuestRunner.Run moved) and its selector (QuestRunner.Next): the first
+/// activity not done and ready, asked twice over, with its reason; the catch ladder's handlers in order (low life or too
+/// dangerous out of the game, an errand to town and the same activity again, a death brought back, stuck three times in a
+/// row a new game, a stop goes on, an unexpected error out of the game and the fifth in ten minutes goes on); the
+/// chores' re-pick, the levelling first, the 300 tries and the 30 deaths.
+/// </summary>
+public sealed class GoalRunnerTests
+{
+    private sealed class FakeActivity(string title, List<string> log) : IActivity
+    {
+        public string Title => title;
+
+        public string LogName => title.Replace(" ", "", StringComparison.Ordinal);
+
+        public bool Done { get; set; }
+
+        public D2Dotnet.Automation.Activities.Readiness Ready { get; set; } = D2Dotnet.Automation.Activities.Readiness.Ready;
+
+        public int Level { get; set; } = 1;
+
+        // What each run does: throw, or mark it done (the last one repeats).
+        public Queue<Func<Exception?>> Runs { get; } = new();
+
+        public Func<Exception?>? IsDoneThrows { get; set; }
+
+        public int IsDoneAsked { get; private set; }
+
+        public IReadOnlyList<string> ReasonsSeen { get; private set; } = [];
+
+        public bool IsDone(ActivityContext context)
+        {
+            IsDoneAsked++;
+            if (IsDoneThrows?.Invoke() is { } e)
+                throw e;
+            return Done;
+        }
+
+        public D2Dotnet.Automation.Activities.Readiness Readiness(ActivityContext context) => Ready;
+
+        public int MinimumLevel(ActivityContext context) => Level;
+
+        public IReadOnlyList<MonsterId> RewardGivers => [];
+
+        public void Run(ActivityContext context)
+        {
+            log.Add($"run {title}");
+            ReasonsSeen = [.. context.Reporter.Reasons];
+            var next = Runs.Count > 1 ? Runs.Dequeue() : Runs.Count == 1 ? Runs.Peek() : () => null;
+            if (next() is { } thrown)
+                throw thrown;
+            Done = true;
+        }
+    }
+
+    private sealed class FakeLegacy(List<string> log) : ILegacyGoalRunner
+    {
+        public int LevelNow { get; set; } = 10;
+
+        public Func<string, Exception?>? ExitThrows { get; set; }
+
+        public Func<Exception?>? RetreatThrows { get; set; }
+
+        public Func<Exception?>? RespawnThrows { get; set; }
+
+        public Action<IActivity, bool>? OnPrepare { get; set; }
+
+        public Action? OnLevelUp { get; set; }
+
+        public int? ReadLevel() => LevelNow;
+
+        public int Level() => LevelNow;
+
+        public void Trying(IActivity activity) => log.Add($"try {activity.Title}");
+
+        public void Prepare(IActivity activity, bool choresDone)
+        {
+            log.Add($"prepare {activity.Title}{(choresDone ? " (chores done)" : "")}");
+            OnPrepare?.Invoke(activity, choresDone);
+        }
+
+        public void LevelUp(int level)
+        {
+            log.Add($"level up to {level}");
+            OnLevelUp?.Invoke();
+            LevelNow = level;
+        }
+
+        public void Starting(IActivity activity) => log.Add($"start {activity.Title}");
+
+        public void Completed(IActivity activity) => log.Add($"done {activity.Title}");
+
+        public void ExitAndRetry(string reason)
+        {
+            log.Add($"exit: {reason}");
+            if (ExitThrows?.Invoke(reason) is { } e)
+                throw e;
+        }
+
+        public void Retreat(string reason)
+        {
+            log.Add($"retreat: {reason}");
+            if (RetreatThrows?.Invoke() is { } e)
+                throw e;
+        }
+
+        public void Respawn(CharacterDiedException death)
+        {
+            log.Add($"respawn: {death.Message}");
+            if (RespawnThrows?.Invoke() is { } e)
+                throw e;
+        }
+
+        public void ClearWalkBlocks() => log.Add("clear blocks");
+
+        public void Screenshot(string reason) => log.Add($"screenshot {reason}");
+    }
+
+    private sealed class FakeLevels(List<string> log) : IRequiredLevelPolicy
+    {
+        public int RequiredLevel(IActivity activity, ActivityContext context) => activity.MinimumLevel(context);
+
+        public void Record(IActivity activity, TryOutcome outcome) => log.Add($"{outcome} {activity.Title}");
+    }
+
+    private sealed class FakeGoal(params IActivity[] activities) : IGoal
+    {
+        public string Name => "test";
+
+        public bool IsAchieved(ActivityContext context) => activities.All(a => a.IsDone(context));
+
+        public IEnumerable<IActivity> Candidates(ActivityContext context) => activities;
+    }
+
+    private sealed class Rig
+    {
+        public List<string> Log { get; } = [];
+
+        public FakeLegacy Legacy { get; }
+
+        public ActivityReporter Reporter { get; } = new();
+
+        public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero));
+
+        public ActivityContext Context { get; }
+
+        public GoalRunner Runner { get; }
+
+        public Rig()
+        {
+            Legacy = new FakeLegacy(Log);
+            var levels = new FakeLevels(Log);
+            Context = new ActivityContext(Reporter);
+            Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Legacy, levels),
+                new UnexpectedErrorHandler(Legacy, Time), levels, Reporter, Legacy);
+        }
+
+        public FakeActivity Activity(string title) => new(title, Log);
+    }
+
+    private static readonly CharacterDiedException Death = new(AreaId.BloodMoor, new Point(10, 20));
+
+    // ---- The selector (QuestRunner.Next) ----
+
+    [Fact]
+    public void The_selector_picks_the_first_not_done_with_its_reason()
+    {
+        var rig = new Rig();
+        var (a, b, c) = (rig.Activity("Den of Evil"), rig.Activity("Sisters' Burial Grounds"), rig.Activity("Search for Cain"));
+        a.Done = true;
+        var choice = new PriorityActivitySelector().Next([a, b, c], rig.Context);
+        Assert.Same(b, choice!.Activity);
+        Assert.Equal("the next quest not done: Sisters' Burial Grounds", choice.Reason);
+        b.Done = c.Done = true;
+        Assert.Null(new PriorityActivitySelector().Next([a, b, c], rig.Context));
+    }
+
+    [Fact]
+    public void The_selector_asks_twice_over_so_a_later_check_can_put_an_earlier_one_first()
+    {
+        // The Leaf staff's check asks for gold farming (listed first): the first pass makes the request, the second sees it.
+        var rig = new Rig();
+        var gold = rig.Activity("Gold farming");
+        gold.Done = true;
+        var staff = rig.Activity("Leaf staff");
+        staff.IsDoneThrows = () =>
+        {
+            gold.Done = false;
+            return null;
+        };
+        Assert.Same(gold, new PriorityActivitySelector().Next([gold, staff], rig.Context)!.Activity);
+        Assert.Equal(2, gold.IsDoneAsked);
+    }
+
+    [Fact]
+    public void The_selector_passes_over_what_is_not_ready_and_never_takes_it_as_done()
+    {
+        var rig = new Rig();
+        var (a, b, c) = (rig.Activity("A"), rig.Activity("B"), rig.Activity("C"));
+        a.Ready = Readiness.NotYet("a level to reach");
+        b.Ready = Readiness.Blocked("the way is shut");
+        Assert.Same(c, new PriorityActivitySelector().Next([a, b, c], rig.Context)!.Activity);
+        c.Done = true;
+        Assert.Null(new PriorityActivitySelector().Next([a, b, c], rig.Context));
+        Assert.False(new FakeGoal(a, b, c).IsAchieved(rig.Context));
+    }
+
+    // ---- The run ----
+
+    [Fact]
+    public void A_run_takes_each_activity_in_turn_within_its_reason()
+    {
+        var rig = new Rig();
+        var (a, b) = (rig.Activity("Den of Evil"), rig.Activity("Blood Raven"));
+        rig.Runner.Run(new FakeGoal(a, b), rig.Context);
+        Assert.Equal(new[]
+        {
+            "try Den of Evil", "prepare Den of Evil", "start Den of Evil", "run Den of Evil", "done Den of Evil",
+            "try Blood Raven", "prepare Blood Raven", "start Blood Raven", "run Blood Raven", "done Blood Raven",
+        }, rig.Log);
+        Assert.Equal(new[] { "the next quest not done: Blood Raven" }, b.ReasonsSeen);
+        Assert.Empty(rig.Reporter.Reasons);
+    }
+
+    [Fact]
+    public void An_errand_goes_to_town_and_back_to_the_same_activity()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        a.Runs.Enqueue(() => new NeedTownException("No room in the inventory."));
+        a.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Contains("retreat: No room in the inventory.", rig.Log);
+        Assert.DoesNotContain(rig.Log, l => l.StartsWith("DrivenOut", StringComparison.Ordinal));
+        Assert.Equal(2, rig.Log.Count(l => l == "run Den of Evil"));
+    }
+
+    [Fact]
+    public void A_flight_for_life_or_mana_counts_as_driven_out()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%: to town to heal."));
+        a.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Contains("DrivenOut Andariel", rig.Log);
+    }
+
+    [Fact]
+    public void Hurt_on_the_way_to_town_she_leaves_the_game()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%."));
+        a.Runs.Enqueue(() => null);
+        rig.Legacy.RetreatThrows = () => new LowLifeException("Life is at 10%.");
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Equal(2, rig.Log.Count(l => l == "DrivenOut Andariel"));
+        Assert.Contains("exit: Life is at 10%.", rig.Log);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Low_life_or_danger_leaves_the_game_and_counts(bool danger)
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => danger ? new TooDangerousException("Too dangerous here.") : new LowLifeException("Life is at 12%."));
+        a.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        var index = rig.Log.IndexOf("DrivenOut Andariel");
+        Assert.True(index >= 0);
+        Assert.Equal(danger ? "exit: Too dangerous here." : "exit: Life is at 12%.", rig.Log[index + 1]);
+        Assert.Equal("done Andariel", rig.Log[^1]);
+    }
+
+    [Fact]
+    public void A_death_is_counted_and_she_is_brought_back()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => Death);
+        a.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        var index = rig.Log.IndexOf("DrivenOut Andariel");
+        Assert.Equal($"respawn: {Death.Message}", rig.Log[index + 1]);
+    }
+
+    [Fact]
+    public void A_death_on_the_way_out_of_the_game_is_come_back_from()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => new LowLifeException("Life is at 12%."));
+        a.Runs.Enqueue(() => null);
+        rig.Legacy.ExitThrows = _ => Death;
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Contains($"respawn: {Death.Message}", rig.Log);
+    }
+
+    [Fact]
+    public void Dying_again_on_the_way_back_is_come_back_from_until_thirty_deaths_stop_the_run()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => Death);
+        rig.Legacy.RespawnThrows = () => Death;
+        var stop = Assert.Throws<AutomationStoppedException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        Assert.Equal("The character died 30 times; stopping.", stop.Message);
+        Assert.Equal(30, rig.Log.Count(l => l.StartsWith("respawn", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Stuck_clears_the_walk_blocks_and_the_third_in_a_row_makes_a_new_game()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        for (var i = 0; i < 3; i++)
+            a.Runs.Enqueue(() => new NavigationStuckException("No path."));
+        a.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Equal(3, rig.Log.Count(l => l == "clear blocks"));
+        Assert.Single(rig.Log, "exit: No path. Stuck three times in a row.");
+        Assert.DoesNotContain(rig.Log, l => l.StartsWith("DrivenOut", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_try_that_runs_through_starts_the_stuck_count_again()
+    {
+        var rig = new Rig();
+        var (a, b) = (rig.Activity("A"), rig.Activity("B"));
+        a.Runs.Enqueue(() => new NavigationStuckException("No path."));
+        a.Runs.Enqueue(() => new NavigationStuckException("No path."));
+        a.Runs.Enqueue(() => null);
+        b.Runs.Enqueue(() => new NavigationStuckException("No path."));
+        b.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a, b), rig.Context);
+        Assert.DoesNotContain(rig.Log, l => l.StartsWith("exit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_stop_goes_on()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        a.Runs.Enqueue(() => new AutomationStoppedException("End was pressed."));
+        var stop = Assert.Throws<AutomationStoppedException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        Assert.Equal("End was pressed.", stop.Message);
+        Assert.DoesNotContain(rig.Log, l => l.StartsWith("exit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_unexpected_error_leaves_the_game_and_the_fifth_in_ten_minutes_goes_on()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        a.Runs.Enqueue(() => new InvalidOperationException("Sequence contains no elements"));
+        Assert.Throws<InvalidOperationException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        Assert.Equal(4, rig.Log.Count(l => l == "exit: Unexpected error: Sequence contains no elements"));
+        Assert.Equal(5, rig.Log.Count(l => l == "screenshot error InvalidOperationException"));
+    }
+
+    [Fact]
+    public void Unexpected_errors_ten_minutes_apart_never_stop_the_run()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        for (var i = 0; i < 6; i++)
+        {
+            a.Runs.Enqueue(() =>
+            {
+                rig.Time.Advance(TimeSpan.FromMinutes(11));
+                return new InvalidOperationException("oops");
+            });
+        }
+
+        a.Runs.Enqueue(() => null);
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Equal(6, rig.Log.Count(l => l == "exit: Unexpected error: oops"));
+    }
+
+    [Fact]
+    public void Three_hundred_tries_stop_the_run()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        a.Runs.Enqueue(() => new NeedTownException("Repairs."));
+        var stop = Assert.Throws<AutomationStoppedException>(() => rig.Runner.Run(new FakeGoal(a), rig.Context));
+        Assert.Equal("DenofEvil is still not done after 300 tries.", stop.Message);
+    }
+
+    [Fact]
+    public void The_chores_putting_another_first_pick_again_without_their_round_again()
+    {
+        var rig = new Rig();
+        var (gold, quest) = (rig.Activity("Gold farming"), rig.Activity("Khalim's Will"));
+        gold.Done = true;
+        var asked = false;
+        rig.Legacy.OnPrepare = (activity, _) =>
+        {
+            if (activity != quest || asked)
+                return;
+            asked = true;
+            gold.Done = false; // "Gold farming first: a mercenary"
+        };
+        rig.Runner.Run(new FakeGoal(gold, quest), rig.Context);
+        Assert.Equal(new[]
+        {
+            "try Khalim's Will", "prepare Khalim's Will",
+            "try Gold farming", "prepare Gold farming (chores done)", "start Gold farming", "run Gold farming", "done Gold farming",
+            "try Khalim's Will", "prepare Khalim's Will", "start Khalim's Will", "run Khalim's Will", "done Khalim's Will",
+        }, rig.Log);
+    }
+
+    [Fact]
+    public void Below_the_level_wanted_she_levels_first_within_its_reason()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Andariel");
+        a.Level = 15;
+        IReadOnlyList<string> reasons = [];
+        rig.Legacy.LevelNow = 12;
+        rig.Legacy.OnLevelUp = () => reasons = [.. rig.Reporter.Reasons];
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Equal(new[] { "try Andariel", "prepare Andariel", "level up to 15", "try Andariel", "prepare Andariel", "start Andariel", "run Andariel", "done Andariel" }, rig.Log);
+        Assert.Equal(new[] { "level 12 is below the 15 wanted for Andariel: levelling first" }, reasons);
+    }
+
+    [Fact]
+    public void Dead_when_the_next_is_looked_for_she_is_brought_back_first()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        var deaths = 1;
+        a.IsDoneThrows = () => deaths-- > 0 ? Death : null;
+        rig.Runner.Run(new FakeGoal(a), rig.Context);
+        Assert.Equal($"respawn: {Death.Message}", rig.Log[0]);
+        Assert.Equal("done Den of Evil", rig.Log[^1]);
+    }
+
+    [Fact]
+    public void Too_dangerous_is_an_interrupt()
+    {
+        Assert.IsAssignableFrom<AutomationInterruptedException>(new TooDangerousException("Too dangerous."));
+        Assert.Equal("Too dangerous.", new TooDangerousException().Message);
+    }
+}
