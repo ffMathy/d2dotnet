@@ -1,0 +1,306 @@
+#4 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 173
+  Normal Devilkin 76 at 7, life 100%, mods []: AttackTarget Handled; attack Devilkin 76 with FireBall; step "fighting Devilkin 76"
+  Normal Devilkin 77 at 7.28, life 100%, mods []: AttackTarget Handled; attack Devilkin 77 with FireBall; step "fighting Devilkin 77"
+  Normal Devilkin 75 at 9.49, life 100%, mods []: AttackTarget Handled; attack Devilkin 75 with FireBall; step "fighting Devilkin 75"
+  Normal Devilkin 73 at 10, life 100%, mods []: ClearLine Handled; walk to Point { X = 12504, Y = 5054 }; step "fighting Devilkin 73 (past one in the way)"
+#4 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 173
+  Normal Devilkin 76 at 7, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12528, Y = 5053 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 77 at 7.28, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12528, Y = 5053 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 75 at 9.49, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12528, Y = 5053 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 73 at 10, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12528, Y = 5053 } quick fleeing; step "teleporting away from AmplifyDamage"
+#5 fight in TowerCellarLevel4 (level 56), as recorded: life 90%, mana 124
+  Normal Devilkin 160 at 9.43, life 100%, mods []: AttackTarget Handled; attack Devilkin 160 with FireBolt; step "fighting Devilkin 160"
+  Minion Ghost 155 at 20.25, life 100%, mods [5]: Approach Handled; walk to Point { X = 12527, Y = 9555 }; step "fighting Ghost 155 (closer, out of range)"
+  Minion Ghost 157 at 20.25, life 100%, mods [5]: Approach Handled; walk to Point { X = 12527, Y = 9555 }; step "fighting Ghost 157 (closer, out of range)"
+  Minion Ghost 159 at 20.25, life 100%, mods [5]: Approach Handled; walk to Point { X = 12527, Y = 9555 }; step "fighting Ghost 159 (closer, out of range)"
+#5 fight in TowerCellarLevel4 (level 56), cursed: life 90%, mana 124
+  Normal Devilkin 160 at 9.43, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12529, Y = 9544 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion Ghost 155 at 20.25, life 100%, mods [5]: CurseEvasion Handled; teleport to Point { X = 12529, Y = 9544 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion Ghost 157 at 20.25, life 100%, mods [5]: CurseEvasion Handled; teleport to Point { X = 12529, Y = 9544 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion Ghost 159 at 20.25, life 100%, mods [5]: CurseEvasion Handled; teleport to Point { X = 12529, Y = 9544 } quick fleeing; step "teleporting away from AmplifyDamage"
+#7 fight in TowerCellarLevel5 (level 56), as recorded: life 86%, mana 103
+  Normal DarkArcher 235 at 11.4, life 100%, mods []: AttackTarget Handled; attack DarkArcher 235 with FireBolt; step "fighting DarkArcher 235"
+  Normal Ghost 230 at 17.09, life 100%, mods []: AttackTarget Handled; attack Ghost 230 with FireBolt; step "fighting Ghost 230"
+  Normal DarkArcher 234 at 21.59, life 100%, mods []: Approach Handled; walk to Point { X = 12576, Y = 11065 }; step "fighting DarkArcher 234 (closer, out of range)"
+  Normal DarkArcher 233 at 27.17, life 100%, mods []: LineOfSight Handled; move to Point { X = 12576, Y = 11065 } (cast to Point { X = 12578, Y = 11052 }); step "fighting DarkArcher 233 (round the wall)"
+#7 fight in TowerCellarLevel5 (level 56), cursed: life 86%, mana 103
+  Normal DarkArcher 235 at 11.4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12575, Y = 11074 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Ghost 230 at 17.09, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12575, Y = 11074 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 234 at 21.59, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12575, Y = 11074 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 233 at 27.17, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12575, Y = 11074 } quick fleeing; step "teleporting away from AmplifyDamage"
+#10 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 154
+  Normal DarkArcher 13 at 18.97, life 100%, mods []: LineOfSight Handled; move to Point { X = 12544, Y = 5060 } (cast to Point { X = 12544, Y = 5060 }); step "fighting DarkArcher 13 (to a clear shot)"
+  Normal DarkArcher 14 at 21.93, life 100%, mods []: LineOfSight Handled; move to Point { X = 12546, Y = 5059 } (cast to Point { X = 12546, Y = 5059 }); step "fighting DarkArcher 14 (to a clear shot)"
+#10 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 154
+  Normal DarkArcher 13 at 18.97, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkArcher 13)"
+  Normal DarkArcher 14 at 21.93, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkArcher 14)"
+#11 fight in TowerCellarLevel4 (level 56), as recorded: life 95%, mana 44
+  Minion Ghost 72 at 21.1, life 100%, mods [26,5]: Approach Handled; walk to Point { X = 12566, Y = 9599 }; step "fighting Ghost 72 (closer, out of range)"
+  Minion Ghost 73 at 21.1, life 100%, mods [26,5]: Approach Handled; walk to Point { X = 12566, Y = 9599 }; step "fighting Ghost 73 (closer, out of range)"
+  Unique Ghost 70 at 22.02, life 100%, mods [26,5]: Approach Handled; walk to Point { X = 12565, Y = 9599 }; step "fighting Ghost 70 (closer, out of range)"
+  Minion Ghost 71 at 24.41, life 100%, mods [26,5]: Approach Handled; walk to Point { X = 12564, Y = 9600 }; step "fighting Ghost 71 (closer, out of range)"
+#11 fight in TowerCellarLevel4 (level 56), cursed: life 95%, mana 44
+  Minion Ghost 72 at 21.1, life 100%, mods [26,5]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 72)"
+  Minion Ghost 73 at 21.1, life 100%, mods [26,5]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 73)"
+  Unique Ghost 70 at 22.02, life 100%, mods [26,5]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 70)"
+  Minion Ghost 71 at 24.41, life 100%, mods [26,5]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 71)"
+#12 fight in TowerCellarLevel5 (level 56), as recorded: life 70%, mana 152
+  Normal Devilkin 100 at 15, life 50%, mods []: AttackTarget Handled; attack Devilkin 100 with FireBall; step "fighting Devilkin 100"
+  Normal Devilkin 99 at 16.03, life 100%, mods []: ClearLine Handled; walk to Point { X = 12610, Y = 11059 }; step "fighting Devilkin 99 (past one in the way)"
+  Normal DarkArcher 102 at 17.26, life 100%, mods []: LineOfSight Handled; move to Point { X = 12612, Y = 11059 } (cast to Point { X = 12612, Y = 11059 }); step "fighting DarkArcher 102 (to a clear shot)"
+  Normal Devilkin 101 at 18, life 100%, mods []: ClearLine Handled; attack Devilkin 100 with FireBall; step "starting"
+#12 fight in TowerCellarLevel5 (level 56), cursed: life 70%, mana 152
+  Normal Devilkin 100 at 15, life 50%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 100)"
+  Normal Devilkin 99 at 16.03, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 99)"
+  Normal DarkArcher 102 at 17.26, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkArcher 102)"
+  Normal Devilkin 101 at 18, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 101)"
+#14 fight in TowerCellarLevel5 (level 56), as recorded: life 67%, mana 182
+  Normal Devilkin 116 at 16.4, life 100%, mods []: AttackTarget Handled; attack Devilkin 116 with FireBall; step "fighting Devilkin 116"
+  Normal Devilkin 119 at 16.97, life 100%, mods []: AttackTarget Handled; attack Devilkin 119 with FireBall; step "fighting Devilkin 119"
+  Minion DarkStalker 130 at 17.8, life 100%, mods [9,25]: LineOfSight Handled; move to Point { X = 12554, Y = 11032 } (cast to Point { X = 12554, Y = 11032 }); step "fighting DarkStalker 130 (to a clear shot)"
+  Minion DarkStalker 127 at 20.62, life 100%, mods [9,25]: LineOfSight End (no shot); step "starting"
+#14 fight in TowerCellarLevel5 (level 56), cursed: life 67%, mana 182
+  Normal Devilkin 116 at 16.4, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 116)"
+  Normal Devilkin 119 at 16.97, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 119)"
+  Minion DarkStalker 130 at 17.8, life 100%, mods [9,25]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkStalker 130)"
+  Minion DarkStalker 127 at 20.62, life 100%, mods [9,25]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkStalker 127)"
+#21 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 160
+  Normal DarkArcher 18 at 9.22, life 100%, mods []: AttackTarget Handled; attack DarkArcher 18 with FireBolt; step "fighting DarkArcher 18"
+  Normal DarkArcher 19 at 12.65, life 100%, mods []: ClearLine Handled; walk to Point { X = 12544, Y = 5056 }; step "fighting DarkArcher 19 (past one in the way)"
+#21 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 160
+  Normal DarkArcher 18 at 9.22, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12535, Y = 5051 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 19 at 12.65, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12535, Y = 5051 } quick fleeing; step "teleporting away from AmplifyDamage"
+#22 fight in TowerCellarLevel3 (level 56), as recorded: life 95%, mana 77
+  Normal Devilkin 98 at 8.94, life 100%, mods []: AttackTarget Handled; attack Devilkin 98 with FireBall; step "fighting Devilkin 98"
+  Normal Devilkin 109 at 9, life 100%, mods []: AttackTarget Handled; attack Devilkin 109 with FireBall; step "fighting Devilkin 109"
+  Normal Devilkin 92 at 9.06, life 100%, mods []: AttackTarget Handled; attack Devilkin 92 with FireBall; step "fighting Devilkin 92"
+  Normal Devilkin 111 at 9.22, life 100%, mods []: AttackTarget Handled; attack Devilkin 111 with FireBall; step "fighting Devilkin 111"
+#22 fight in TowerCellarLevel3 (level 56), cursed: life 95%, mana 77
+  Normal Devilkin 98 at 8.94, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12613, Y = 8131 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 109 at 9, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12613, Y = 8131 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 92 at 9.06, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12613, Y = 8131 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 111 at 9.22, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12613, Y = 8131 } quick fleeing; step "teleporting away from AmplifyDamage"
+#23 fight in TowerCellarLevel5 (level 56), as recorded: life 95%, mana 46
+  Minion DarkArcher 161 at 13, life 75%, mods [29]: AttackTarget Handled; attack DarkArcher 161 with FireBall; step "fighting DarkArcher 161"
+  Minion DarkArcher 159 at 13.15, life 100%, mods [29]: AttackTarget Handled; attack DarkArcher 159 with FireBall; step "fighting DarkArcher 159"
+  Minion DarkArcher 163 at 14.32, life 100%, mods [29]: AttackTarget Handled; attack DarkArcher 163 with FireBall; step "fighting DarkArcher 163"
+  Minion DarkArcher 160 at 14.87, life 100%, mods [29]: AttackTarget Handled; attack DarkArcher 160 with FireBall; step "fighting DarkArcher 160"
+#23 fight in TowerCellarLevel5 (level 56), cursed: life 95%, mana 46
+  Minion DarkArcher 161 at 13, life 75%, mods [29]: CurseEvasion Handled; teleport to Point { X = 12586, Y = 11059 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkArcher 159 at 13.15, life 100%, mods [29]: CurseEvasion Handled; teleport to Point { X = 12586, Y = 11059 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkArcher 163 at 14.32, life 100%, mods [29]: CurseEvasion Handled; teleport to Point { X = 12586, Y = 11059 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkArcher 160 at 14.87, life 100%, mods [29]: CurseEvasion Handled; teleport to Point { X = 12586, Y = 11059 } quick fleeing; step "teleporting away from AmplifyDamage"
+#24 fight in TowerCellarLevel5 (level 56), as recorded: life 85%, mana 127
+  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "starting"
+  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "starting"
+  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "starting"
+  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "starting"
+#24 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 127
+  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11065 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11065 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11065 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11065 } quick fleeing; step "teleporting away from AmplifyDamage"
+#26 fight in TowerCellarLevel5 (level 56), as recorded: life 79%, mana 66
+  Normal Ghost 175 at 24.04, life 100%, mods []: LineOfSight Handled; move to Point { X = 12539, Y = 11081 } (cast to Point { X = 12539, Y = 11081 }); step "fighting Ghost 175 (to a clear shot)"
+#26 fight in TowerCellarLevel5 (level 56), cursed: life 79%, mana 66
+  Normal Ghost 175 at 24.04, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 175)"
+#33 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 158
+  Normal Ghost 84 at 13, life 100%, mods []: AttackTarget Handled; attack Ghost 84 with FireBolt; step "fighting Ghost 84"
+  Normal BloodClan 83 at 18.11, life 100%, mods []: LineOfSight Handled; move to Point { X = 12541, Y = 5060 } (cast to Point { X = 12541, Y = 5060 }); step "fighting BloodClan 83 (to a clear shot)"
+  Normal BloodClan 81 at 21.1, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5057 } (cast to Point { X = 12558, Y = 5058 }); step "fighting BloodClan 81 (round the wall)"
+  Normal BloodClan 82 at 23.54, life 100%, mods []: LineOfSight Handled; move to Point { X = 12545, Y = 5057 } (cast to Point { X = 12558, Y = 5060 }); step "fighting BloodClan 82 (round the wall)"
+#33 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 158
+  Normal Ghost 84 at 13, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12538, Y = 5055 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 83 at 18.11, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12538, Y = 5055 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 81 at 21.1, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12538, Y = 5055 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 82 at 23.54, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12538, Y = 5055 } quick fleeing; step "teleporting away from AmplifyDamage"
+#34 fight in TowerCellarLevel3 (level 56), as recorded: life 100%, mana 178
+  Normal Devilkin 125 at 19.42, life 100%, mods []: AttackTarget Handled; attack Devilkin 125 with FireBall; step "fighting Devilkin 125"
+  Normal Devilkin 127 at 21.21, life 100%, mods []: Approach Handled; walk to Point { X = 12667, Y = 8064 }; step "fighting Devilkin 127 (closer, out of range)"
+  Normal Devilkin 126 at 22.47, life 100%, mods []: Approach Handled; walk to Point { X = 12666, Y = 8064 }; step "fighting Devilkin 126 (closer, out of range)"
+  Normal Ghost 131 at 25.08, life 100%, mods []: Approach Handled; walk to Point { X = 12657, Y = 8065 }; step "fighting Ghost 131 (closer, out of range)"
+#34 fight in TowerCellarLevel3 (level 56), cursed: life 100%, mana 178
+  Normal Devilkin 125 at 19.42, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 125)"
+  Normal Devilkin 127 at 21.21, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 127)"
+  Normal Devilkin 126 at 22.47, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 126)"
+  Normal Ghost 131 at 25.08, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 131)"
+#35 fight in TowerCellarLevel3 (level 56), as recorded: life 72%, mana 74
+  Normal Devilkin 149 at 4, life 100%, mods []: AttackTarget Handled; attack Devilkin 149 with FireBolt; step "fighting Devilkin 149"
+  Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: ClearLine Handled; walk to Point { X = 12623, Y = 8101 }; step "fighting BloodClan 138 (past one in the way)"
+  Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: ClearLine Handled; walk to Point { X = 12618, Y = 8095 }; step "fighting BloodClan 140 (past one in the way)"
+  Normal Devilkin 152 at 13.42, life 100%, mods []: AttackTarget Handled; attack Devilkin 152 with FireBolt; step "fighting Devilkin 152"
+#35 fight in TowerCellarLevel3 (level 56), cursed: life 72%, mana 74
+  Normal Devilkin 149 at 4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12628, Y = 8108 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12628, Y = 8108 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12628, Y = 8108 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 152 at 13.42, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12628, Y = 8108 } quick fleeing; step "teleporting away from AmplifyDamage"
+#37 fight in TowerCellarLevel4 (level 56), as recorded: life 58%, mana 49
+  Champion BloodClan 160 at 18.38, life 100%, mods [38]: LineOfSight Handled; move to Point { X = 12533, Y = 9569 } (cast to Point { X = 12534, Y = 9570 }); step "fighting BloodClan 160 (to a clear shot)"
+  Champion BloodClan 162 at 19.24, life 100%, mods [16]: LineOfSight Handled; move to Point { X = 12529, Y = 9561 } (cast to Point { X = 12529, Y = 9561 }); step "fighting BloodClan 162 (to a clear shot)"
+  Champion BloodClan 161 at 24.76, life 100%, mods [16]: LineOfSight Handled; move to Point { X = 12530, Y = 9569 } (cast to Point { X = 12530, Y = 9569 }); step "fighting BloodClan 161 (to a clear shot)"
+#37 fight in TowerCellarLevel4 (level 56), cursed: life 58%, mana 49
+  Champion BloodClan 160 at 18.38, life 100%, mods [38]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting BloodClan 160)"
+  Champion BloodClan 162 at 19.24, life 100%, mods [16]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting BloodClan 162)"
+  Champion BloodClan 161 at 24.76, life 100%, mods [16]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting BloodClan 161)"
+#38 fight in TowerCellarLevel4 (level 56), as recorded: life 97%, mana 201
+  Normal DarkArcher 163 at 10.82, life 100%, mods []: LineOfSight Handled; move to Point { X = 12531, Y = 9571 } (cast to Point { X = 12531, Y = 9571 }); step "fighting DarkArcher 163 (to a clear shot)"
+  Normal DarkArcher 164 at 18.03, life 100%, mods []: LineOfSight Handled; move to Point { X = 12530, Y = 9569 } (cast to Point { X = 12530, Y = 9569 }); step "fighting DarkArcher 164 (to a clear shot)"
+#38 fight in TowerCellarLevel4 (level 56), cursed: life 97%, mana 201
+  Normal DarkArcher 163 at 10.82, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12534, Y = 9566 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 164 at 18.03, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12534, Y = 9566 } quick fleeing; step "teleporting away from AmplifyDamage"
+#41 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 163
+  Normal Ghost 84 at 11.18, life 100%, mods []: AttackTarget Handled; attack Ghost 84 with FireBolt; step "fighting Ghost 84"
+  Normal BloodClan 83 at 17.03, life 100%, mods []: LineOfSight Handled; move to Point { X = 12542, Y = 5060 } (cast to Point { X = 12542, Y = 5060 }); step "fighting BloodClan 83 (to a clear shot)"
+  Normal BloodClan 81 at 20.02, life 100%, mods []: LineOfSight End (no shot); step "starting"
+  Normal BloodClan 82 at 22.09, life 100%, mods []: Approach Handled; walk to Point { X = 12546, Y = 5059 }; step "fighting BloodClan 82 (closer, out of range)"
+#41 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 163
+  Normal Ghost 84 at 11.18, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12537, Y = 5059 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 83 at 17.03, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12537, Y = 5059 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 81 at 20.02, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12537, Y = 5059 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 82 at 22.09, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12537, Y = 5059 } quick fleeing; step "teleporting away from AmplifyDamage"
+#43 fight in TowerCellarLevel2 (level 56), as recorded: life 93%, mana 128
+  Minion Devilkin 120 at 4.12, life 7%, mods [18,28]: AttackTarget Handled; attack Devilkin 120 with FireBall; step "fighting Devilkin 120"
+  Normal BloodClan 107 at 8.06, life 32%, mods []: ClearLine Handled; walk to Point { X = 12566, Y = 6553 }; step "fighting BloodClan 107 (past one in the way)"
+  Normal BloodClan 105 at 9.06, life 100%, mods []: ClearLine Handled; walk to Point { X = 12567, Y = 6559 }; step "fighting BloodClan 105 (past one in the way)"
+  Normal BloodClan 106 at 10, life 100%, mods []: ClearLine Handled; attack Devilkin 120 with FireBall; step "starting"
+#43 fight in TowerCellarLevel2 (level 56), cursed: life 93%, mana 128
+  Minion Devilkin 120 at 4.12, life 7%, mods [18,28]: CurseEvasion Handled; teleport to Point { X = 12558, Y = 6553 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 107 at 8.06, life 32%, mods []: CurseEvasion Handled; teleport to Point { X = 12558, Y = 6553 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 105 at 9.06, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12558, Y = 6553 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 106 at 10, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12558, Y = 6553 } quick fleeing; step "teleporting away from AmplifyDamage"
+#44 fight in TowerCellarLevel3 (level 56), as recorded: life 85%, mana 184
+  Minion Devilkin 133 at 14.04, life 13%, mods [28,18]: AttackTarget Handled; attack Devilkin 133 with FireBolt; step "fighting Devilkin 133"
+#44 fight in TowerCellarLevel3 (level 56), cursed: life 85%, mana 184
+  Minion Devilkin 133 at 14.04, life 13%, mods [28,18]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Devilkin 133)"
+#46 fight in TowerCellarLevel5 (level 56), as recorded: life 85%, mana 79
+  Normal Ghost 186 at 8.06, life 100%, mods []: AttackTarget Handled; attack Ghost 186 with FireBolt; step "fighting Ghost 186"
+#46 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 79
+  Normal Ghost 186 at 8.06, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12641, Y = 11061 } quick fleeing; step "teleporting away from AmplifyDamage"
+#49 fight in TowerCellarLevel5 (level 56), as recorded: life 79%, mana 65
+  Minion DarkStalker 227 at 6, life 100%, mods [9,18]: AttackTarget Handled; attack DarkStalker 227 with FireBall; step "fighting DarkStalker 227"
+  Minion DarkStalker 223 at 9.22, life 100%, mods [9,18]: LineOfSight End (no shot); step "starting"
+  Minion DarkStalker 224 at 9.85, life 100%, mods [9,18]: LineOfSight End (no shot); step "starting"
+  Normal Devilkin 216 at 10.82, life 100%, mods []: LineOfSight End (no shot); step "starting"
+#49 fight in TowerCellarLevel5 (level 56), cursed: life 79%, mana 65
+  Minion DarkStalker 227 at 6, life 100%, mods [9,18]: CurseEvasion Handled; teleport to Point { X = 12540, Y = 11039 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 223 at 9.22, life 100%, mods [9,18]: CurseEvasion Handled; teleport to Point { X = 12540, Y = 11039 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 224 at 9.85, life 100%, mods [9,18]: CurseEvasion Handled; teleport to Point { X = 12540, Y = 11039 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 216 at 10.82, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12540, Y = 11039 } quick fleeing; step "teleporting away from AmplifyDamage"
+#50 fight in TowerCellarLevel5 (level 56), as recorded: life 79%, mana 179
+  SuperUnique DarkStalker 220 at 12.37, life 7%, mods [9,18,22]: LineOfSight Handled; move to Point { X = 12542, Y = 11048 } (cast to Point { X = 12542, Y = 11048 }); step "fighting DarkStalker 220 (to a clear shot)"
+  Normal Devilkin 232 at 14.32, life 100%, mods []: AttackTarget Handled; attack Devilkin 232 with FireBolt; step "fighting Devilkin 232"
+#50 fight in TowerCellarLevel5 (level 56), cursed: life 79%, mana 179
+  SuperUnique DarkStalker 220 at 12.37, life 7%, mods [9,18,22]: CurseEvasion Handled; teleport to Point { X = 12543, Y = 11044 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 232 at 14.32, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12543, Y = 11044 } quick fleeing; step "teleporting away from AmplifyDamage"
+#53 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 182
+  Normal DarkArcher 31 at 18.97, life 100%, mods []: AttackTarget Handled; attack DarkArcher 31 with FireBolt; step "fighting DarkArcher 31"
+  Normal DarkArcher 30 at 19.42, life 100%, mods []: AttackTarget Handled; attack DarkArcher 30 with FireBolt; step "fighting DarkArcher 30"
+  Normal DarkArcher 29 at 26, life 100%, mods []: Approach Handled; walk to Point { X = 12516, Y = 5059 }; step "fighting DarkArcher 29 (closer, out of range)"
+#53 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 182
+  Normal DarkArcher 31 at 18.97, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkArcher 31)"
+  Normal DarkArcher 30 at 19.42, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkArcher 30)"
+  Normal DarkArcher 29 at 26, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting DarkArcher 29)"
+#54 fight in TowerCellarLevel3 (level 56), as recorded: life 100%, mana 178
+  Normal DarkArcher 56 at 9.85, life 100%, mods []: AttackTarget Handled; attack DarkArcher 56 with FireBall; step "fighting DarkArcher 56"
+  Normal DarkArcher 57 at 11.18, life 100%, mods []: ClearLine Handled; walk to Point { X = 12668, Y = 8068 }; step "fighting DarkArcher 57 (past one in the way)"
+  Normal BloodClan 58 at 11.4, life 100%, mods []: AttackTarget Handled; attack BloodClan 58 with FireBall; step "fighting BloodClan 58"
+  Normal DarkArcher 55 at 12.21, life 100%, mods []: AttackTarget Handled; attack DarkArcher 55 with FireBall; step "fighting DarkArcher 55"
+#54 fight in TowerCellarLevel3 (level 56), cursed: life 100%, mana 178
+  Normal DarkArcher 56 at 9.85, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12654, Y = 8069 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 57 at 11.18, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12654, Y = 8069 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 58 at 11.4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12654, Y = 8069 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 55 at 12.21, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12654, Y = 8069 } quick fleeing; step "teleporting away from AmplifyDamage"
+#55 fight in TowerCellarLevel5 (level 56), as recorded: life 100%, mana 58
+  Normal DarkArcher 105 at 10.05, life 100%, mods []: AttackTarget Handled; attack DarkArcher 105 with FireBall; step "fighting DarkArcher 105"
+  Normal DarkArcher 103 at 13.6, life 100%, mods []: AttackTarget Handled; attack DarkArcher 103 with FireBall; step "fighting DarkArcher 103"
+  Normal DarkArcher 104 at 14.87, life 100%, mods []: ClearLine Handled; walk to Point { X = 12630, Y = 11062 }; step "fighting DarkArcher 104 (past one in the way)"
+  Minion Devilkin 125 at 27.02, life 100%, mods [7,6]: LineOfSight Handled; move to Point { X = 12631, Y = 11064 } (cast to Point { X = 12619, Y = 11068 }); step "fighting Devilkin 125 (round the wall)"
+#55 fight in TowerCellarLevel5 (level 56), cursed: life 100%, mana 58
+  Normal DarkArcher 105 at 10.05, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12622, Y = 11061 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 103 at 13.6, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12622, Y = 11061 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal DarkArcher 104 at 14.87, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12622, Y = 11061 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion Devilkin 125 at 27.02, life 100%, mods [7,6]: CurseEvasion Handled; teleport to Point { X = 12622, Y = 11061 } quick fleeing; step "teleporting away from AmplifyDamage"
+#56 fight in TowerCellarLevel5 (level 56), as recorded: life 89%, mana 166
+  Normal Devilkin 136 at 13.6, life 42%, mods []: AttackTarget Handled; attack Devilkin 136 with FireBolt; step "fighting Devilkin 136"
+  Normal Devilkin 133 at 26.48, life 100%, mods []: Approach Handled; walk to Point { X = 12587, Y = 11070 }; step "fighting Devilkin 133 (closer, out of range)"
+  Normal Devilkin 135 at 29.83, life 100%, mods []: Approach Handled; walk to Point { X = 12587, Y = 11070 }; step "fighting Devilkin 135 (closer, out of range)"
+#56 fight in TowerCellarLevel5 (level 56), cursed: life 89%, mana 166
+  Normal Devilkin 136 at 13.6, life 42%, mods []: CurseEvasion Handled; teleport to Point { X = 12595, Y = 11067 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 133 at 26.48, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12595, Y = 11067 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 135 at 29.83, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12595, Y = 11067 } quick fleeing; step "teleporting away from AmplifyDamage"
+#57 fight in TowerCellarLevel5 (level 56), as recorded: life 89%, mana 189
+  Normal Devilkin 132 at 9, life 100%, mods []: LineOfSight Handled; move to Point { X = 12580, Y = 11086 } (cast to Point { X = 12580, Y = 11086 }); step "fighting Devilkin 132 (to a clear shot)"
+  Normal Devilkin 129 at 15.03, life 100%, mods []: LineOfSight Handled; move to Point { X = 12577, Y = 11091 } (cast to Point { X = 12577, Y = 11091 }); step "fighting Devilkin 129 (to a clear shot)"
+#57 fight in TowerCellarLevel5 (level 56), cursed: life 89%, mana 189
+  Normal Devilkin 132 at 9, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12582, Y = 11080 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 129 at 15.03, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12582, Y = 11080 } quick fleeing; step "teleporting away from AmplifyDamage"
+#59 fight in TowerCellarLevel5 (level 56), as recorded: life 87%, mana 191
+  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "starting"
+  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "starting"
+  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "starting"
+  Normal Devilkin 140 at 21.26, life 100%, mods []: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "starting"
+#59 fight in TowerCellarLevel5 (level 56), cursed: life 87%, mana 191
+  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11043 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11043 } quick fleeing; step "teleporting away from AmplifyDamage"
+  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11043 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 140 at 21.26, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11043 } quick fleeing; step "teleporting away from AmplifyDamage"
+#61 fight in TowerCellarLevel1 (level 56), as recorded: life 100%, mana 184
+  Normal BloodClan 27 at 7.21, life 100%, mods []: AttackTarget Handled; attack BloodClan 27 with FireBolt; step "fighting BloodClan 27"
+  Normal BloodClan 26 at 10.77, life 100%, mods []: ClearLine Handled; walk to Point { X = 12510, Y = 5058 }; step "fighting BloodClan 26 (past one in the way)"
+  Normal Ghost 24 at 17.72, life 100%, mods []: AttackTarget Handled; attack Ghost 24 with FireBolt; step "fighting Ghost 24"
+  Normal Ghost 25 at 20.62, life 100%, mods []: Approach Handled; walk to Point { X = 12514, Y = 5058 }; step "fighting Ghost 25 (closer, out of range)"
+#61 fight in TowerCellarLevel1 (level 56), cursed: life 100%, mana 184
+  Normal BloodClan 27 at 7.21, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12504, Y = 5064 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal BloodClan 26 at 10.77, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12504, Y = 5064 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Ghost 24 at 17.72, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12504, Y = 5064 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Ghost 25 at 20.62, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12504, Y = 5064 } quick fleeing; step "teleporting away from AmplifyDamage"
+#62 fight in TowerCellarLevel3 (level 56), as recorded: life 100%, mana 45
+  Minion Ghost 45 at 23.26, life 100%, mods [7,6]: LineOfSight Handled; move to Point { X = 12641, Y = 8086 } (cast to Point { X = 12641, Y = 8086 }); step "fighting Ghost 45 (to a clear shot)"
+  Minion Ghost 48 at 23.71, life 100%, mods [7,6]: LineOfSight Handled; move to Point { X = 12642, Y = 8087 } (cast to Point { X = 12642, Y = 8087 }); step "fighting Ghost 48 (to a clear shot)"
+  Normal Ghost 51 at 23.85, life 100%, mods []: LineOfSight Handled; move to Point { X = 12641, Y = 8090 } (cast to Point { X = 12641, Y = 8090 }); step "fighting Ghost 51 (to a clear shot)"
+  Normal Ghost 50 at 25.94, life 100%, mods []: LineOfSight Handled; move to Point { X = 12640, Y = 8091 } (cast to Point { X = 12640, Y = 8091 }); step "fighting Ghost 50 (to a clear shot)"
+#62 fight in TowerCellarLevel3 (level 56), cursed: life 100%, mana 45
+  Minion Ghost 45 at 23.26, life 100%, mods [7,6]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 45)"
+  Minion Ghost 48 at 23.71, life 100%, mods [7,6]: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 48)"
+  Normal Ghost 51 at 23.85, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 51)"
+  Normal Ghost 50 at 25.94, life 100%, mods []: CurseEvasion Handled; step "waiting out AmplifyDamage (fighting Ghost 50)"
+#63 fight in TowerCellarLevel4 (level 56), as recorded: life 94%, mana 186
+  Normal Devilkin 112 at 9.43, life 100%, mods []: AttackTarget Handled; attack Devilkin 112 with FireBolt; step "fighting Devilkin 112"
+  Normal Devilkin 111 at 14.32, life 100%, mods []: AttackTarget Handled; attack Devilkin 111 with FireBolt; step "fighting Devilkin 111"
+  Normal Devilkin 100 at 14.76, life 100%, mods []: ClearLine Handled; walk to Point { X = 12621, Y = 9594 }; step "fighting Devilkin 100 (past one in the way)"
+  Normal Devilkin 113 at 16.55, life 100%, mods []: ClearLine Handled; walk to Point { X = 12624, Y = 9598 }; step "fighting Devilkin 113 (past one in the way)"
+#63 fight in TowerCellarLevel4 (level 56), cursed: life 94%, mana 186
+  Normal Devilkin 112 at 9.43, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12633, Y = 9591 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 111 at 14.32, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12633, Y = 9591 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 100 at 14.76, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12633, Y = 9591 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 113 at 16.55, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12633, Y = 9591 } quick fleeing; step "teleporting away from AmplifyDamage"
+#64 fight in TowerCellarLevel5 (level 56), as recorded: life 81%, mana 149
+  Champion Devilkin 131 at 2.24, life 100%, mods [16]: Kite Handled; move to Point { X = 12585, Y = 11082 } (cast to Point { X = 12585, Y = 11082 }); step "fighting Devilkin 131 (stepping back)"
+  Normal Devilkin 137 at 9, life 90%, mods []: PressingAttacker Handled; attack Devilkin 131 with FireBall; step "starting"
+  Normal Devilkin 125 at 13.45, life 100%, mods []: PressingAttacker Handled; attack Devilkin 131 with FireBall; step "starting"
+  Champion Devilkin 126 at 13.6, life 93%, mods [16]: PressingAttacker Handled; attack Devilkin 131 with FireBall; step "starting"
+#64 fight in TowerCellarLevel5 (level 56), cursed: life 81%, mana 149
+  Champion Devilkin 131 at 2.24, life 100%, mods [16]: CurseEvasion Handled; teleport to Point { X = 12568, Y = 11076 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 137 at 9, life 90%, mods []: CurseEvasion Handled; teleport to Point { X = 12568, Y = 11076 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 125 at 13.45, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12568, Y = 11076 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Champion Devilkin 126 at 13.6, life 93%, mods [16]: CurseEvasion Handled; teleport to Point { X = 12568, Y = 11076 } quick fleeing; step "teleporting away from AmplifyDamage"
+#65 fight in TowerCellarLevel5 (level 56), as recorded: life 78%, mana 118
+  Normal Devilkin 136 at 3, life 64%, mods []: AttackTarget Handled; attack Devilkin 136 with FireBolt; step "fighting Devilkin 136"
+  Normal Ghost 140 at 13.45, life 100%, mods []: PressingAttacker Handled; attack Devilkin 136 with FireBolt; step "starting"
+  Normal Devilkin 117 at 18.11, life 100%, mods []: PressingAttacker Handled; attack Devilkin 136 with FireBolt; step "starting"
+  Normal Devilkin 119 at 20.02, life 100%, mods []: PressingAttacker Handled; attack Devilkin 136 with FireBolt; step "starting"
+#65 fight in TowerCellarLevel5 (level 56), cursed: life 78%, mana 118
+  Normal Devilkin 136 at 3, life 64%, mods []: CurseEvasion Handled; teleport to Point { X = 12573, Y = 11077 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Ghost 140 at 13.45, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12573, Y = 11077 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 117 at 18.11, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12573, Y = 11077 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Normal Devilkin 119 at 20.02, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12573, Y = 11077 } quick fleeing; step "teleporting away from AmplifyDamage"
+#67 fight in TowerCellarLevel5 (level 56), as recorded: life 66%, mana 73
+  Minion DarkStalker 143 at 12.08, life 100%, mods [9,6]: AttackTarget Handled; attack DarkStalker 143 with FireBall; step "fighting DarkStalker 143"
+  Minion DarkStalker 142 at 12.65, life 100%, mods [9,6]: AttackTarget Handled; attack DarkStalker 142 with FireBall; step "fighting DarkStalker 142"
+  SuperUnique DarkStalker 141 at 13.15, life 100%, mods [9,6,22]: AttackTarget Handled; attack DarkStalker 141 with FireBall; step "fighting DarkStalker 141"
+  Minion DarkStalker 147 at 13.42, life 44%, mods [9,6]: ClearLine Handled; walk to Point { X = 12528, Y = 11077 }; step "fighting DarkStalker 147 (past one in the way)"
+#67 fight in TowerCellarLevel5 (level 56), cursed: life 66%, mana 73
+  Minion DarkStalker 143 at 12.08, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12537, Y = 11080 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 142 at 12.65, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12537, Y = 11080 } quick fleeing; step "teleporting away from AmplifyDamage"
+  SuperUnique DarkStalker 141 at 13.15, life 100%, mods [9,6,22]: CurseEvasion Handled; teleport to Point { X = 12537, Y = 11080 } quick fleeing; step "teleporting away from AmplifyDamage"
+  Minion DarkStalker 147 at 13.42, life 44%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12537, Y = 11080 } quick fleeing; step "teleporting away from AmplifyDamage"

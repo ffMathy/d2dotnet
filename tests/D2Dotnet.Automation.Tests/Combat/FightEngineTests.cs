@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Tests.Combat;
 /// and <see cref="AvoidRetaliation"/>. Each rule is checked as the old loop had it (the same limits, the same spots, the
 /// same lines); the ones that ask monstats.txt (a summoner, a plain monster's notability) are golden facts.
 /// </summary>
-public sealed class FightEngineTests
+public sealed partial class FightEngineTests
 {
     private static readonly Point Here = new(100, 100);
 
@@ -388,9 +388,9 @@ public sealed class FightEngineTests
 
     private sealed class Fixture
     {
-        public Fixture(GameDatabase? data = null)
+        public Fixture(GameDatabase? data = null, MapGrid? grid = null)
         {
-            Legacy = new Legacy(Open());
+            Legacy = new Legacy(grid ?? Open());
             World = new CombatWorld(() => Legacy.Her);
             Data = data ?? new GameDatabase(new NoFiles());
             Reader = World.Reader(Data);
@@ -502,7 +502,11 @@ public sealed class FightEngineTests
 
         public SkillId? SelectedAttack => SkillId.FireBolt;
 
-        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => skill != SkillId.Teleport || Teleport;
+        /// <summary>Only the skills she has can be cast (as the bot's CanCast has it), else any.</summary>
+        public bool OnlyHers { get; set; }
+
+        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) =>
+            (skill != SkillId.Teleport || Teleport) && (!OnlyHers || player.Skills.ContainsKey(skill));
 
         public bool TeleportTo(Point point, bool quick, bool fleeing)
         {
@@ -556,7 +560,15 @@ public sealed class FightEngineTests
 
         public bool CanHurt(MainPlayer player, Monster monster) => !Unhurt.Contains(monster.Id);
 
-        public void Fight(UnitId id, int seconds) => throw new InvalidOperationException("The engine fights, not the seam.");
+        /// <summary>The boss fight's call of the fight of one monster (stage 36), else none.</summary>
+        public Action<UnitId, int>? OnFight { get; set; }
+
+        public void Fight(UnitId id, int seconds)
+        {
+            if (OnFight is null)
+                throw new InvalidOperationException("The engine fights, not the seam.");
+            OnFight(id, seconds);
+        }
     }
 
     /// <summary>The monsters, corpses and missiles in sight, and her.</summary>
@@ -568,6 +580,8 @@ public sealed class FightEngineTests
 
         public List<Missile> Missiles { get; } = [];
 
+        public List<GameObject> Objects { get; } = [];
+
         public GameReader Reader(GameDatabase data) =>
             new(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = this };
 
@@ -576,6 +590,7 @@ public sealed class FightEngineTests
             "MainPlayer" => player(),
             "Monsters" => (object)Monsters.ToList(),
             "Corpses" => Corpses.ToList(),
+            "Objects" => Objects.ToList(),
             // (Nearest first, as the game's read gives them.)
             "Missiles" => Missiles.OrderBy(m => m.Position.DistanceTo(player().Position)).ToList(),
             "IsInGame" or "PlayerInWorld" => true,

@@ -17,6 +17,11 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// game, with the moves and teleports kept rather than made; the rest of the old loop (the SampleBot's LegacyFightTail)
 /// stands in as "the rest". The golden file <c>FightTactics.txt</c> holds the tactic that handled the tick, what it made
 /// of it and the moves it asked for: a later stage that splits the rest (stage 36) or reorders a rule shows here.
+/// Stage 36 split the rest into PressingAttacker, DoorOnLine, LineOfSight, Approach, Kite, ArmsLengthAttacker, ClearLine,
+/// NoDamageReposition, CasterMeleeGiveUp and AttackTarget: the first file is still checked with the rest standing in for
+/// them (the first eight rules equal), and <c>FightTacticsSplit.txt</c> holds the same ticks run by the whole chain as the
+/// bot builds it, with the attacks kept too (the target, and the skill the bot's attack would choose) and a door that
+/// would be opened kept: which of the split rules handles each tick, for a later stage to keep.
 /// </summary>
 public sealed class FightTacticsGoldenTests
 {
@@ -55,6 +60,41 @@ public sealed class FightTacticsGoldenTests
         GoldenFile.Verify("FightTactics", lines);
     }
 
+    [GoldenFact]
+    public void The_split_rest_fires_on_the_same_tick()
+    {
+        var lines = new List<string>();
+        foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "fight"))
+        {
+            foreach (var (variant, player) in new[]
+                     {
+                         ("as recorded", moment.Player),
+                         ("cursed", moment.Player with { States = [.. moment.Player.States, StateId.AmplifyDamage] }),
+                     })
+            {
+                var test = TestBot.At(moment);
+                test.Source.Player = player;
+                var bot = test.Bot;
+                lines.Add($"{moment}, {variant}: life {player.LifePercent}%, mana {player.GetStat(StatId.Mana)}");
+                foreach (var target in bot.Enemies(player.Position, 30).Take(4).ToList())
+                {
+                    var kept = new Kept(bot);
+                    var engine = kept.WholeEngine(bot, bot.Reader);
+                    var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
+                    var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
+                    var (by, result) = engine.Tick(new FightContext(session, player, target, bot.GridHere));
+                    lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
+                              + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is KeptDoor ? nameof(DoorOnLine) : by.GetType().Name)} "
+                              + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
+                              + (kept.Moves.Count > 0 ? $"; {string.Join(", ", kept.Moves)}" : "")
+                              + (kept.Reporter.Step is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
+                }
+            }
+        }
+
+        GoldenFile.Verify("FightTacticsSplit", lines);
+    }
+
     private static string F(double value) => Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The rest of the old loop: it handles any tick the moved tactics leave.</summary>
@@ -65,8 +105,22 @@ public sealed class FightTacticsGoldenTests
         public TacticResult Try(FightContext context) => TacticResult.Handled;
     }
 
+    /// <summary>The DoorOnLine with the door's opening kept, not made (the door found as the tactic finds it).</summary>
+    private sealed class KeptDoor(DoorOnLine real, D2Dotnet.Automation.Navigation.DoorService doors, List<string> moves) : IFightTactic
+    {
+        public int Order => real.Order;
+
+        public TacticResult Try(FightContext context)
+        {
+            if (real.Find(context) is not { } door || !doors.CanTry(context.Player.Area, door))
+                return TacticResult.Pass;
+            moves.Add($"open the {door.Class} at {door.Position}");
+            return TacticResult.Handled;
+        }
+    }
+
     /// <summary>The fight's parts over the replayed bot, the moves it asks for kept, not made.</summary>
-    private sealed class Kept(Bot bot) : ILegacyFight, IMovement
+    private sealed class Kept(Bot bot) : ILegacyFight, IMovement, IAttackStrategy
     {
         public FakeClock Clock { get; } = new();
 
@@ -93,6 +147,56 @@ public sealed class FightTacticsGoldenTests
                 new Rest(),
             ]);
         }
+
+        /// <summary>The whole chain as Bot.Fights builds it, the attacks and a door's opening kept.</summary>
+        public FightEngine WholeEngine(Bot of, GameReader reader)
+        {
+            var monsters = of.MonsterQueries;
+            var blacklist = new TargetBlacklist(Clock);
+            var hazards = new HazardService(reader, of, this, Reporter, Clock);
+            var positioning = new RangedPositioning(hazards, of);
+            var hop = of.TeleportPaths.Options.Hop;
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of, this, Reporter, Clock,
+            [
+                new LightningDodge(hazards),
+                new FireStep(hazards),
+                new ImmuneTarget(monsters),
+                new CurseEvasion(monsters, hazards, of, this, Reporter, Clock),
+                new SummonerPriority(monsters, blacklist, of),
+                new BossKite(monsters, this, of, Reporter),
+                new DiabloBeamDodge(hazards, new VitalsHistory(), this, Reporter, Clock),
+                new AvoidRetaliation(monsters, this, Reporter),
+                new PressingAttacker(monsters, this, Clock),
+                new KeptDoor(new DoorOnLine(reader, of.Doors), of.Doors, Moves),
+                new LineOfSight(monsters, positioning, this, Reporter, hop),
+                new Approach(monsters, of, this, Reporter, hop),
+                new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of, this, Reporter, Clock),
+                new ArmsLengthAttacker(monsters, this, Clock),
+                new ClearLine(monsters, positioning, this, this, Reporter, Clock),
+                new NoDamageReposition(monsters, this, Reporter, Clock),
+                new CasterMeleeGiveUp(monsters, this, of),
+                new AttackTarget(this, Reporter, Clock),
+            ]);
+        }
+
+        // ---- IAttackStrategy (the bot's choice, the attack kept) ----
+
+        public IReadOnlyList<SkillId> RequiredSkills => bot.Combat.RequiredSkills;
+
+        public SkillId? Choose(MainPlayer player, Monster? target = null) => bot.Combat.Choose(player, target);
+
+        public bool StopsAtFirstHit(MainPlayer player) => bot.Combat.StopsAtFirstHit(player);
+
+        public StatId? ResistanceAgainst(MainPlayer player) => bot.Combat.ResistanceAgainst(player);
+
+        public bool CanHurt(MainPlayer player, Monster target) => bot.Combat.CanHurt(player, target);
+
+        public bool Melees(MainPlayer player, Monster target) => bot.Combat.Melees(player, target);
+
+        public void Attack(MainPlayer player, Monster target) =>
+            Moves.Add($"attack {target.Class} {target.Id.Value} with {bot.Combat.Choose(player, target)?.ToString() ?? "the left skill"}");
+
+        public SkillId? Selected => null;
 
         // ---- ILegacyFight ----
 
