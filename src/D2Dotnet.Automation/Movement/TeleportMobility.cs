@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of docs/architecture.md: the SampleBot's Bot.Teleport.cs's TeleportTo and TimedTeleport, with the hop
 // telemetry (_lastHopEnd, _lastCastStart, _hopGapMs, _failedHopMs, _failedHops) and Bot.Walk's line that sums a trip's
-// hops up, moved verbatim with their comments. CastMs is CastTiming's (550 ms, as before). Departures: the times come
+// hops up, moved verbatim with their comments. CastMs is CastTiming's (550 ms, as before; since stage 41 her faster cast
+// rate's breakpoint, CastTiming.For). Departures: the times come
 // from the clock's TimeProvider (the system's in the bot, so the same), and the log lines go through [LoggerMessage] in
 // the same words.
 
@@ -164,7 +165,8 @@ public sealed partial class TeleportMobility : IMobility
         _legacy.NoteFirstMove(_legacy.Player().Area, "teleporting");
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
-        var ready = _lastCastStart + _timing.Cast;
+        // (Stage 41 of docs/architecture.md: the frames of her faster cast rate's breakpoint, read now.)
+        var ready = _lastCastStart + _timing.For(_legacy.Player());
         if (Now() < ready)
             _clock.Sleep(ready - Now(), "TimedTeleport");
         var start = Now();

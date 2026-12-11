@@ -2666,3 +2666,10 @@ D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.HiddenWallStuckHandler(D2D
 static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Game.CharacterClass characterClass, System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! mobilitySkills) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Survival.SurvivalContext.UsesMana.get -> bool?
 D2Dotnet.Automation.Survival.SurvivalContext.UsesMana.init -> void
+D2Dotnet.Automation.Movement.CastTiming.For(D2Dotnet.Game.MainPlayer! player) -> System.TimeSpan
+D2Dotnet.Automation.Movement.CastTiming.Frame.get -> System.TimeSpan
+D2Dotnet.Automation.Movement.CastTiming.Frame.init -> void
+D2Dotnet.Automation.Movement.CastTiming.FromBreakpoints.get -> bool
+D2Dotnet.Automation.Movement.CastTiming.FromBreakpoints.init -> void
+D2Dotnet.Automation.Movement.CastTiming.Settle.get -> System.TimeSpan
+D2Dotnet.Automation.Movement.CastTiming.Settle.init -> void

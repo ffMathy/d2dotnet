@@ -216,7 +216,7 @@ public sealed class MovementTests
         Assert.True(teleport.TimedTeleport(new Point(110, 100), ref ms));
         Assert.DoesNotContain("TimedTeleport", clock.Waits);
         Assert.True(teleport.TimedTeleport(new Point(120, 100), ref ms));
-        // (The first cast's 60 ms waited for her to move: 490 ms more of its animation.)
+        // (The first cast's 60 ms waited for her to move: 490 ms more of its animation, a Sorceress at 0% faster cast rate.)
         Assert.Contains("TimedTeleport", clock.Waits);
         Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(60));
         Assert.Equal(120, ms);
@@ -556,7 +556,7 @@ public sealed class MovementTests
 
         public Point Aimed { get; private set; }
 
-        public MainPlayer Player() => FakeGame.Alive(Area, Life) with { Position = At, RightSkill = SkillId.Teleport };
+        public MainPlayer Player() => FakeGame.Alive(Area, Life) with { Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress };
 
         public void StepTowardAim(int by)
         {
