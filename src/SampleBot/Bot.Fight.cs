@@ -805,6 +805,6 @@ internal sealed partial class Bot
         var grid = _grid;
         return Enemies(me.Position, FightRange).Any(m => !IsImmune(me, m) && (!_travelling || GivesExperience(me, m))
             && (grid is null || grid.IsLineClear(me.Position, m.Position, MissileHalfWidth)))
-            || Oncoming(me.Position, _walkTarget, _walkPath).Any(m => !IsImmune(me, m) && !GivenUp(m.Id) && !Hopeless(me, m));
+            || Oncoming(me.Position, Walker.Current?.Target ?? default, Walker.Current?.Path).Any(m => !IsImmune(me, m) && !GivenUp(m.Id) && !Hopeless(me, m));
     }
 }

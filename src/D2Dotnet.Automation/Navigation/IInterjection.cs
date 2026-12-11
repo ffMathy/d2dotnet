@@ -1,0 +1,23 @@
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 30 of docs/architecture.md, section 5.5: the chores WalkToCore ran inline at each step (the fight on the way,
+// the pick-up, the chests and shrines, the belt) are interjections, run by the InterjectionRunner in the same order and
+// at the same point. Synchronous like every step round them (stage 28's departure), so Run, not RunAsync.
+
+/// <summary>A side errand at a safe point of a walk, run to completion; never started again while it runs.</summary>
+/// <remarks>
+/// Defaults by <see cref="Priority"/>: <see cref="OncomingThreatInterjection"/> (100: fought before anything else, the
+/// River of Flame fix, then the fight on the way), <see cref="LootInterjection"/> (200), <see cref="ShrineAndChestInterjection"/>
+/// (300) and <see cref="BeltRefillInterjection"/> (400, when not travelling by teleport).
+/// </remarks>
+public interface IInterjection
+{
+    /// <summary>Lower runs first.</summary>
+    int Priority { get; }
+
+    /// <summary>True when it has something to do at this point (asked just before it would run).</summary>
+    bool Wants(InterjectionContext context);
+
+    /// <summary>Does the errand.</summary>
+    void Run(InterjectionContext context);
+}

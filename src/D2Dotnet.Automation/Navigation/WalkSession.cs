@@ -1,0 +1,44 @@
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 30 of docs/architecture.md (sections 7.3 and 8.3): the state of one walk, made by the call and dropped with it.
+// It holds what the SampleBot's Bot kept in fields for the walk in progress (_walkTarget and _walkPath, which a walk
+// inside a walk overwrote for the outer one; _walkingToName, put back by hand) and what WalkToCore kept in locals that
+// the interjections read (the failed steps, the path found last).
+
+/// <summary>One walk in progress: where to, what is there, and how it is going.</summary>
+public sealed class WalkSession
+{
+    /// <summary>A walk to <paramref name="target"/>, where <paramref name="what"/> is (for the panel).</summary>
+    /// <param name="target">Where she walks to.</param>
+    /// <param name="what">What is there, by name ("Akara", "on through the Black Marsh").</param>
+    /// <param name="outer">The walk this one is made inside (a pick-up on the way), if any.</param>
+    public WalkSession(Point target, string what, WalkSession? outer = null)
+    {
+        ArgumentNullException.ThrowIfNull(what);
+        (Target, What, Outer) = (target, what, outer);
+    }
+
+    /// <summary>Where she walks to.</summary>
+    public Point Target { get; }
+
+    /// <summary>What is there, by name, for the panel.</summary>
+    public string What { get; }
+
+    /// <summary>The walk this one is made inside, if any.</summary>
+    public WalkSession? Outer { get; }
+
+    /// <summary>The walk in words: "walking to Akara", but "walking on through KurastDocks" when no place has a name there.</summary>
+    public string Words => What.StartsWith("on through ", StringComparison.Ordinal) ? $"walking {What}" : $"walking to {What}";
+
+    /// <summary>The way ahead: the path walked now, or the teleport path while she hops (monsters coming at her along it).</summary>
+    public IReadOnlyList<Point>? Path { get; set; }
+
+    /// <summary>The path found last (kept for 1.5 s while she is still on it, instead of searching again at each step).</summary>
+    public IReadOnlyList<Point>? LastPath { get; set; }
+
+    /// <summary>When <see cref="LastPath"/> was found.</summary>
+    public DateTime LastPathAt { get; set; } = DateTime.MinValue;
+
+    /// <summary>The steps in a row that did not get her on (10 and she is stuck).</summary>
+    public int Failures { get; set; }
+}

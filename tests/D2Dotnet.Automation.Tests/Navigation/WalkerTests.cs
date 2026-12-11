@@ -1,0 +1,501 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Tests.Navigation;
+
+/// <summary>
+/// Stage 30 of docs/architecture.md: the SampleBot's WalkTo and WalkToCore moved into <see cref="Walker"/>, its state
+/// into a <see cref="WalkSession"/> per call, and its chores at each step into the interjections, run by the
+/// <see cref="InterjectionRunner"/> in the same order and never inside themselves (was the _usingObject flag).
+/// </summary>
+public sealed class WalkerTests
+{
+    // ---- WalkSession ----
+
+    [Theory]
+    [InlineData("Akara", "walking to Akara")]
+    [InlineData("the way into the Tower Cellar", "walking to the way into the Tower Cellar")]
+    [InlineData("on through BlackMarsh", "walking on through BlackMarsh")]
+    public void The_walk_in_words_is_as_the_bot_said_it(string what, string words) =>
+        Assert.Equal(words, new WalkSession(new Point(1, 2), what).Words);
+
+    // ---- InterjectionRunner ----
+
+    [Fact]
+    public void The_interjections_run_by_priority()
+    {
+        var log = new List<string>();
+        var runner = new InterjectionRunner([new Errand("belt", 400, log), new Errand("oncoming", 100, log), new Errand("loot", 200, log),
+            new Errand("shrines", 300, log)]);
+        runner.Run(Context());
+        Assert.Equal(["oncoming", "loot", "shrines", "belt"], log);
+    }
+
+    [Fact]
+    public void One_not_wanted_is_skipped_and_the_rest_run()
+    {
+        var log = new List<string>();
+        var runner = new InterjectionRunner([new Errand("loot", 200, log), new Errand("belt", 400, log) { Wanted = false }]);
+        runner.Run(Context());
+        Assert.Equal(["loot"], log);
+    }
+
+    [Fact]
+    public void One_is_never_started_inside_itself_but_the_others_run_there()
+    {
+        // (The walk to a chest: the fight and the pick-up on the way ran inside the chest's errand, the chests again
+        // did not; that was UseNearbyObjects's _usingObject.)
+        var log = new List<string>();
+        var chest = new Errand("chests", 300, log);
+        var runner = new InterjectionRunner([new Errand("oncoming", 100, log), chest, new Errand("belt", 400, log)]);
+        chest.Inside = () =>
+        {
+            Assert.True(runner.IsRunning(chest));
+            runner.Run(Context());
+        };
+        runner.Run(Context());
+        Assert.Equal(["oncoming", "chests", "oncoming", "belt", "belt"], log);
+        Assert.False(runner.IsRunning(chest));
+    }
+
+    [Fact]
+    public void An_interjection_that_throws_is_not_left_running()
+    {
+        var log = new List<string>();
+        var failing = new Errand("fight", 100, log) { Inside = () => throw new InvalidOperationException("an interrupt") };
+        var runner = new InterjectionRunner([failing]);
+        Assert.Throws<InvalidOperationException>(() => runner.Run(Context()));
+        Assert.False(runner.IsRunning(failing));
+    }
+
+    // ---- The default interjections ----
+
+    [Fact]
+    public void The_chores_on_foot_are_the_walks_in_its_order_with_its_lines()
+    {
+        var (walker, _, legacy, _, _) = Make();
+        var reporter = new Reporter();
+        var clock = new FakeClock();
+        var steps = new List<string>();
+        reporter.OnStep = steps.Add;
+        var runner = Defaults(legacy, reporter, clock);
+        runner.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Equal(["fight 18 worth=False", "pick up", "chests and shrines", "refill belt"], legacy.Calls);
+        Assert.Equal(["walking to Akara (picking up)", "walking to Akara (chests and shrines)", "walking to Akara (refilling the belt)"], steps);
+    }
+
+    [Fact]
+    public void Travelling_by_teleport_the_shrines_alone_and_no_belt_asked_once()
+    {
+        var (walker, _, legacy, _, _) = Make();
+        var reporter = new Reporter();
+        var steps = new List<string>();
+        reporter.OnStep = steps.Add;
+        var runner = Defaults(legacy, reporter, new FakeClock());
+        var asked = 0;
+        runner.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => ++asked > 0));
+        Assert.Equal(1, asked);
+        Assert.Equal(["fight 18 worth=False", "pick up", "shrines only"], legacy.Calls);
+        Assert.Equal("walking to Akara (shrines)", steps[^1]);
+    }
+
+    [Fact]
+    public void Oncoming_monsters_are_fought_first_from_further()
+    {
+        var (walker, _, legacy, _, _) = Make();
+        legacy.OncomingNow = [new Monster { Id = new UnitId(9), Class = MonsterId.Zombie, Position = new Point(110, 100) }];
+        var log = new ListLogger<OncomingThreatInterjection>();
+        var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock(), log);
+        oncoming.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Equal(["fight 25 worth=True", "fight 18 worth=False"], legacy.Calls);
+        Assert.Equal(["1 coming at her along the way ahead: fighting them first."], log.Lines);
+    }
+
+    [Fact]
+    public void Travelling_only_what_is_worth_it_is_fought_unless_hemmed_in()
+    {
+        var (walker, _, legacy, _, _) = Make();
+        legacy.Travelling = true;
+        var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock());
+        var session = new WalkSession(new Point(150, 100), "Akara");
+        oncoming.Run(new InterjectionContext(walker.Walker, session, () => false));
+        Assert.Equal(["fight 18 worth=True"], legacy.Calls);
+
+        // (A step that failed: hemmed in, everything close, 8 at most while life is high.)
+        legacy.Calls.Clear();
+        session.Failures = 1;
+        oncoming.Run(new InterjectionContext(walker.Walker, session, () => false));
+        Assert.Equal(["fight 8 worth=False"], legacy.Calls);
+    }
+
+    [Fact]
+    public void A_hit_on_the_way_is_fought_back_once_and_said()
+    {
+        var (walker, _, legacy, _, _) = Make();
+        legacy.Travelling = true;
+        var log = new ListLogger<OncomingThreatInterjection>();
+        var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock(), log);
+        walker.Walker.NoteHitWhileWalking();
+        oncoming.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Equal(["Hit while walking (life 100%): fighting back."], log.Lines);
+        Assert.Equal(["fight 8 worth=False"], legacy.Calls);
+        Assert.False(walker.Walker.HitWhileWalking);
+    }
+
+    // ---- Walker ----
+
+    [Fact]
+    public void A_walk_where_she_is_names_the_spot_and_ends_with_no_session()
+    {
+        var (fixture, movement, legacy, _, steps) = Make();
+        fixture.Walker.WalkTo(Open(), movement.At, arriveWithin: 2, fight: true);
+        Assert.Equal(["walking to Akara"], steps);
+        Assert.Null(fixture.Walker.Current);
+        Assert.Null(fixture.Walker.WalkingTo);
+        Assert.Equal(["clear cursor"], legacy.Calls.Where(c => c != "describe").ToList());
+    }
+
+    [Fact]
+    public void A_walk_inside_a_walk_has_its_own_session_and_keeps_the_outer_hit()
+    {
+        var (fixture, movement, legacy, _, _) = Make();
+        var walker = fixture.Walker;
+        var target = new Point(movement.At.X + 40, movement.At.Y);
+        WalkSession? outer = null;
+        var hitInside = false;
+        // (A pick-up on the way: a walk to the item, then she stands 2 from the target, where the path ends.)
+        legacy.OnPickUp = () =>
+        {
+            outer = walker.Current;
+            walker.NoteHitWhileWalking();
+            legacy.OnPickUp = null;
+            walker.WalkTo(Open(), movement.At, arriveWithin: 2, fight: false, what: "a Rare Ring on the ground");
+            hitInside = walker.HitWhileWalking;
+            Assert.Same(outer, walker.Current);
+            movement.At = new Point(target.X - 2, target.Y);
+        };
+        walker.WalkTo(Open(), target, arriveWithin: 0, fight: true);
+        Assert.NotNull(outer);
+        Assert.Equal(target, outer!.Target);
+        Assert.True(hitInside);
+        Assert.NotNull(outer.Path);
+        Assert.Equal(target, outer.Path![^1]);
+        Assert.Null(walker.Current);
+    }
+
+    [Fact]
+    public void A_new_walk_forgets_a_hit_noted_after_the_last()
+    {
+        var (fixture, movement, _, _, _) = Make();
+        fixture.Walker.NoteHitWhileWalking();
+        fixture.Walker.WalkTo(Open(), movement.At, arriveWithin: 2, fight: true);
+        Assert.False(fixture.Walker.HitWhileWalking);
+    }
+
+    [Fact]
+    public void No_path_is_stuck()
+    {
+        var (fixture, movement, _, _, _) = Make();
+        // (A wall from 60 to 140: no way from 100 to 180... she stands in it, so from the left side.)
+        movement.At = new Point(10, 100);
+        var error = Assert.Throws<D2Dotnet.Automation.World.NavigationStuckException>(() =>
+            fixture.Walker.WalkTo(Walled(60, 140), new Point(180, 100), arriveWithin: 2, fight: false));
+        Assert.Equal($"No path from {new Point(10, 100)} to {new Point(180, 100)}.", error.Message);
+    }
+
+    // ---- The danger cost and the monsters on the way ----
+
+    [Fact]
+    public void Danger_is_up_to_60_next_to_a_monster_and_nothing_from_15()
+    {
+        Assert.Equal(60f, Walker.Danger(new Point(0, 0), [new Point(0, 0)]));
+        Assert.Equal(0f, Walker.Danger(new Point(0, 0), [new Point(15, 0)]));
+        Assert.Equal(40f + 20f, Walker.Danger(new Point(0, 0), [new Point(5, 0), new Point(10, 0)]));
+    }
+
+    [Fact]
+    public void No_monster_on_the_way_is_nothing()
+    {
+        var path = Enumerable.Range(0, 50).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.Null(Walker.MonstersOnWay(Open(), new Point(100, 100), [], path, path[^1]));
+        Assert.Null(Walker.MonstersOnWay(Open(), new Point(100, 100), [new Point(110, 130)], path, path[^1]));
+    }
+
+    [Fact]
+    public void Monsters_on_the_way_are_gone_round_in_the_open_and_fought_through_in_a_corridor()
+    {
+        var path = Enumerable.Range(0, 50).Select(i => new Point(100 + i, 100)).ToList();
+        var monsters = new[] { new Point(110, 100), new Point(111, 100) };
+        var open = Walker.MonstersOnWay(Open(), new Point(100, 100), monsters, path, path[^1]);
+        Assert.Equal(2, open!.Value.Count);
+        Assert.NotNull(open.Value.Around);
+        Assert.DoesNotContain(open.Value.Around!.Take(25), p => monsters.Any(m => p.DistanceTo(m) < 2));
+
+        // (A corridor 3 wide: no way round.)
+        var corridor = Corridor(99, 101);
+        var walled = Walker.MonstersOnWay(corridor, new Point(100, 100), monsters, path, path[^1]);
+        Assert.Equal(2, walled!.Value.Count);
+        Assert.Null(walled.Value.Around);
+    }
+
+    // ---- Fixture ----
+
+    private static InterjectionContext Context()
+    {
+        var (fixture, _, _, _, _) = Make();
+        return new InterjectionContext(fixture.Walker, new WalkSession(new Point(1, 1), "Akara"), () => false);
+    }
+
+    private static InterjectionRunner Defaults(Walk legacy, IActivityReporter reporter, FakeClock clock) => new([
+        new OncomingThreatInterjection(legacy.Movement, legacy, clock),
+        new LootInterjection(legacy, reporter, clock),
+        new ShrineAndChestInterjection(legacy, reporter, clock),
+        new BeltRefillInterjection(legacy, reporter, clock),
+    ]);
+
+    private sealed record Fixture(Walker Walker, MovementTests.Legacy Movement);
+
+    // A walker over the movement's fakes, with no interjection but the walk's pick-up (the seam's).
+    private static (Fixture Fixture, MovementTests.Legacy Movement, Walk Legacy, FakeClock Clock, List<string> Steps) Make()
+    {
+        var movement = new MovementTests.Legacy();
+        var legacy = new Walk(movement);
+        var clock = new FakeClock();
+        var reporter = new Reporter();
+        var steps = new List<string>();
+        reporter.OnStep = s =>
+        {
+            if (!s.Contains('(', StringComparison.Ordinal))
+                steps.Add(s);
+        };
+        var reader = Reads.Reader(movement);
+        var input = new MovementTests.Input();
+        var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
+        var planner = new TeleportPlanner(movement, new Window(), clock, new TeleportOptions());
+        var teleport = new TeleportMobility(movement, new Caster(), input, reader, clock, new CastTiming());
+        var walk = new WalkMobility(movement, input, () => keys, reader, clock, reporter);
+        var walker = new Walker(movement, legacy, reader, clock, reporter, planner, teleport, walk,
+            new InterjectionRunner([new LootInterjection(legacy, reporter, clock)]));
+        legacy.Walker = walker;
+        return (new Fixture(walker, movement), movement, legacy, clock, steps);
+    }
+
+    // An open level of 200 by 200 subtiles at the world's origin.
+    private static MapGrid Open() => Walled(0, 0);
+
+    private static MapGrid Walled(int from, int to)
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            for (var x = from; x < to; x++)
+                cells[y * 200 + x] = CollisionMap.BlockPlayer;
+        return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+    }
+
+    // Only the rows from top to bottom (inclusive) are open.
+    private static MapGrid Corridor(int top, int bottom)
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 200; x++)
+                if (y < top || y > bottom)
+                    cells[y * 200 + x] = CollisionMap.BlockPlayer;
+        return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+    }
+
+    private sealed class Errand(string name, int priority, List<string> log) : IInterjection
+    {
+        public bool Wanted { get; init; } = true;
+
+        public Action? Inside { get; set; }
+
+        public int Priority => priority;
+
+        public bool Wants(InterjectionContext context) => Wanted;
+
+        public void Run(InterjectionContext context)
+        {
+            log.Add(name);
+            Inside?.Invoke();
+        }
+    }
+
+    // What the walk borrows from the bot, recorded.
+    private sealed class Walk(MovementTests.Legacy movement) : ILegacyWalk
+    {
+        public MovementTests.Legacy Movement => movement;
+
+        public Walker? Walker { get; set; }
+
+        public List<string> Calls { get; } = [];
+
+        public IReadOnlyList<Monster> OncomingNow { get; set; } = [];
+
+        public Action? OnPickUp { get; set; }
+
+        public Action? OnDescribe { get; set; }
+
+        public bool Travelling { get; set; }
+
+        public string Describe(Point at)
+        {
+            Calls.Add("describe");
+            OnDescribe?.Invoke();
+            return "Akara";
+        }
+
+        public void ClearCursor() => Calls.Add("clear cursor");
+
+        public void NotePassing()
+        {
+        }
+
+        public bool TeleportTravel(MainPlayer me) => false;
+
+        public int OncomingRange => 25;
+
+        public int FightRange => 18;
+
+        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => OncomingNow;
+
+        public bool IsImmune(MainPlayer player, Monster monster) => false;
+
+        public bool GivenUp(UnitId id) => false;
+
+        public bool Hopeless(MainPlayer player, Monster monster) => false;
+
+        public bool GivesExperience(MainPlayer player, Monster monster) => true;
+
+        public void FightNearby(int range, Func<Monster, bool>? worth = null) => Calls.Add($"fight {range} worth={worth is not null}");
+
+        public bool MonsterToFight() => false;
+
+        public bool MeteorAt(MainPlayer player, Point at) => false;
+
+        public void PickUpNearby()
+        {
+            Calls.Add("pick up");
+            OnPickUp?.Invoke();
+        }
+
+        public void UseNearbyObjects(bool shrinesOnly) => Calls.Add(shrinesOnly ? "shrines only" : "chests and shrines");
+
+        public void RefillBeltWhenQuiet() => Calls.Add("refill belt");
+
+        public bool IsStuckDoor(AreaId area, Point at) => false;
+
+        public void OpenDoorInWay(IReadOnlyList<Point> path)
+        {
+        }
+
+        public bool OpeningDoor => false;
+
+        public void OpenBlockingDoor(GameObject door) => Calls.Add("open door");
+
+        public void Screenshot(string why) => Calls.Add($"screenshot {why}");
+    }
+
+    private sealed class Reporter : IActivityReporter
+    {
+        private string _step = "";
+
+        public Action<string>? OnStep { get; set; }
+
+        public string Step
+        {
+            get => _step;
+            set
+            {
+                _step = value;
+                OnStep?.Invoke(value);
+            }
+        }
+
+        public string Where { get; set; } = "";
+
+        public IDisposable Because(string reason) => new Nothing();
+
+        public IReadOnlyList<string> Reasons => [];
+
+        public string Why => "";
+
+        public DateTime LastLogAt { get; set; }
+
+        public void Logged()
+        {
+        }
+
+        private sealed class Nothing : IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    private sealed class Caster : ISkillCaster
+    {
+        public int? KeyFor(SkillId skill) => 0x74;
+
+        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.Selected;
+
+        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+    }
+
+    private sealed class Window : IClientArea
+    {
+        public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
+    }
+
+    // The reads the walk makes of the game: her, the panels, the objects and the monsters.
+    private sealed class Reads(MovementTests.Legacy legacy) : IGameReadSource
+    {
+        public static GameReader Reader(MovementTests.Legacy legacy) =>
+            new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = new Reads(legacy) };
+
+        public T Read<T>(string read) => (T)(read switch
+        {
+            "MainPlayer" => legacy.Player(),
+            "Hover" => null,
+            "Menus" => default(OpenMenus),
+            "Objects" => (object)new List<GameObject>(),
+            "Monsters" => new List<Monster>(),
+            "IsInGame" or "PlayerInWorld" => true,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+    }
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}

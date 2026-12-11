@@ -17,8 +17,9 @@ public sealed class PlayerHeartbeatGoldenTests
     [Fact]
     public void TheOldExceptionNames_AreTheLibrarysInterrupts()
     {
-        // (BotStopped and Died are aliases of the SampleBot's, seen only there: Stuck, its own, derives from the stop.)
-        Assert.Equal(typeof(AutomationStoppedException), typeof(Stuck).BaseType);
+        // (BotStopped, Died and, from stage 30, Stuck are aliases of the SampleBot's, seen only there: Stuck is the
+        // library's NavigationStuckException, which derives from the stop.)
+        Assert.Equal(typeof(AutomationStoppedException), typeof(NavigationStuckException).BaseType);
         Assert.Equal($"Died in {AreaId.BloodMoor} at {new Point(1, 2)}.", new CharacterDiedException(AreaId.BloodMoor, new Point(1, 2)).Message);
     }
 

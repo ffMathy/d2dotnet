@@ -42,7 +42,6 @@ internal sealed partial class Bot
     }
 
     private bool _openingDoor;
-    private bool _hitWhileWalking;
 
     /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
     private GameObject? ClosedDoorOnLine(Point a, Point b)
@@ -271,8 +270,9 @@ internal sealed partial class Bot
     {
         var player = Player();
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
-        // second, none waited for, their gold left lying.)
-        if (_usingObject || Retreating || player.Area.IsTown() || Enemies(player.Position, 8).Any())
+        // second, none waited for, their gold left lying. Stage 30: the walk's InterjectionRunner never starts the
+        // ShrineAndChest interjection while it runs, which was the _usingObject flag here.)
+        if (Retreating || player.Area.IsTown() || Enemies(player.Position, 8).Any())
             return;
         var chests = !shrinesOnly && !Enemies(player.Position, 15).Any();
         var life = player.LifePercent ?? 100;
@@ -314,30 +314,20 @@ internal sealed partial class Bot
         _usedObjects.Add(target.Id);
         Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}."
             : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
-        _usingObject = true;
-        try
+        // That one object (not the nearest of its class), and for a chest the drop waited for (it falls a moment
+        // after the lid opens: picked up at once, nothing was there yet).
+        var groundBefore = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
+        if (!UseObject(target.Class, only: target.Id))
+            return;
+        if (target.IsChest || target.IsSuperChest)
         {
-            // That one object (not the nearest of its class), and for a chest the drop waited for (it falls a moment
-            // after the lid opens: picked up at once, nothing was there yet).
-            var groundBefore = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
-            if (!UseObject(target.Class, only: target.Id))
-                return;
-            if (target.IsChest || target.IsSuperChest)
-            {
-                var deadline = DateTime.UtcNow.AddMilliseconds(900);
-                while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
-                           && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
-                    Clock.Sleep(TimeSpan.FromMilliseconds(30), "UseNearbyObjects");
-                Clock.Sleep(TimeSpan.FromMilliseconds(150), "UseNearbyObjects"); // the rest of the drop
-            }
+            var deadline = DateTime.UtcNow.AddMilliseconds(900);
+            while (DateTime.UtcNow < deadline && !reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
+                       && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
+                Clock.Sleep(TimeSpan.FromMilliseconds(30), "UseNearbyObjects");
+            Clock.Sleep(TimeSpan.FromMilliseconds(150), "UseNearbyObjects"); // the rest of the drop
+        }
 
-            PickUpNearby();
-        }
-        finally
-        {
-            _usingObject = false;
-        }
+        PickUpNearby();
     }
-
-    private bool _usingObject;
 }

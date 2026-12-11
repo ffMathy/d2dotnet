@@ -2393,6 +2393,48 @@ flowchart TB
     re-entrancy flags go. Path caching and the danger cost stay inside `Walker`.
     *Working:* `Bot.WalkTo` forwards. *Verify:* live: a walk through the Black Marsh with chests, shrines and a pack
     on the way; Idle/Slow equal to the baseline.
+    *Done.* In `D2Dotnet.Automation.Navigation`: `Walker` holds Bot.Walk.cs's WalkTo and WalkToCore, moved verbatim with
+    their comments, with the path kept while she is still on it (1.5 s), the danger cost of a retreat (`Danger`), the way
+    round monsters on the way (`MonstersOnWay`, both now public statics over positions for the tests) and Bot.Teleport.cs's
+    NextTeleport (its write of `_walkPath` is the session's). `WalkSession` is the state of one call: `Target`, `What` and
+    `Words` (was `_walkingToName` and `WalkingWords`), `Path` (was `_walkPath`, read by the fight's `MonsterToFight` through
+    `Walker.Current`), `LastPath`/`LastPathAt` and `Failures`; `Walker.Current` is the innermost walk, put back to the outer
+    one when a walk inside it ends (so a pick-up's walk no longer overwrites the outer path), and `WalkingTo` is its target.
+    The hit noted on the way is the walker's (`HitWhileWalking`, was `_hitWhileWalking`; `ILegacyMovement.NoteHitWhileWalking`
+    forwards to it). The chores at each step are `IInterjection`s run by an `InterjectionRunner` at the same point (fighting
+    and not travelling by teleport) and in the same order: `OncomingThreatInterjection` (100: the monsters coming at her
+    first, then the fight on the way), `LootInterjection` (200), `ShrineAndChestInterjection` (300, the shrines alone when
+    travelling by teleport) and `BeltRefillInterjection` (400, not then), each with the step line and Slow line it had.
+    `InterjectionContext.TravellingByTeleport` is asked once a step, when first wanted, so the shrines and the belt go by one
+    answer as they did in one if/else. `NavigationStuckException` (World) is the walk's Stuck; the SampleBot's `Stuck` is a
+    global alias of it, as `BotStopped` is. What the walk still borrows from the bot is the seam `Migration.ILegacyWalk`
+    (Describe, ClearCursor, the rooms passed while exploring, TeleportTravel and the travel flag, the fight's reads and
+    FightNearby, MonsterToFight, the class's Meteor, PickUpNearby, UseNearbyObjects, RefillBeltWhenQuiet, the stuck doors,
+    OpenDoorInWay, the door being opened and a blocking door opened, the screenshot), implemented in `Bot.Walker.cs`, which
+    builds the walker and its four interjections; `Bot.WalkTo` and `Bot.WalkingTo` forward. Departures, and why: `Run`, not
+    `RunAsync` (stage 28's reason: the steps stay synchronous); OncomingThreat and the fight on the way that follows it are
+    one interjection, as they shared one Slow line ("looking for a fight on the way") and the player read between them;
+    "never nested" is per interjection (one is never started while it runs, which was `_usingObject`, now gone), not "no
+    interjection inside another", which would have stopped the fight and the pick-up on the walk to a chest; the doors'
+    `_openingDoor` stays the bot's until the `DoorService` of stage 31, as the doors and the way out of a stall (a door, a
+    hidden wall, the mercenary, a side step, giving up) are stage 31's and stay inline in the `Walker`, verbatim; the times
+    come from the clock's `TimeProvider` (the system's in the bot, so the same) and the lines go through `[LoggerMessage]`
+    in the same words. Tests: `WalkerTests` (the walk in words, the runner's order, a skipped one, never inside itself but
+    the others run there, one that throws not left running, the four defaults' order, calls and step lines on foot and by
+    teleport, the oncoming fought first from 25, travelling only what is worth it unless hemmed in, a hit fought back once,
+    a walk where she stands, a walk inside a walk with its own session keeping the outer hit, a new walk forgetting an old
+    hit, no path is Stuck, the danger cost, the monsters on the way gone round in the open and fought through in a
+    corridor), green. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run of a walk through the Black Marsh (and the Tamoe Highland) with chests, shrines
+    and a pack on the way: the pack fought ("N coming at her along the way ahead: fighting them first." where one comes
+    head on), the chests opened and their drop picked up ("Opening a ...", one chest at a time, never two in a second), a
+    shrine used, the belt refilled, the panel's step lines "walking to ... (picking up)", "(chests and shrines)",
+    "(refilling the belt)" as before and named as a player would; a trip by teleport (the Durance or the Flayer Jungle)
+    with only shrines taken between hops and "Teleported N times on the way to X: ..." at its end; a walk on a retreat
+    keeping off monsters; a stall ("Blocked at X: going round.", a door "Blocked by a ...: opening it.") as before; no
+    "Hit while walking" in a new game's first walk; screenshots of a chest, a shrine and the pack; the Idle and Slow lines
+    equal to the baseline (no new "Slow: looking for a fight on the way", "picking up on the way", "chests and shrines on
+    the way" or "finding the path to" over it).
 
 31. **Stuck chain, doors, warps, seams.** The `IStuckHandler` chain (Door, HiddenWall, MercenaryInWay, Sidestep,
     GiveUp), `DoorService`, `WarpTraveler` + `IWarpObstacleHandler` (933-1097), `SeamCrosser`, `LevelExplorer` and

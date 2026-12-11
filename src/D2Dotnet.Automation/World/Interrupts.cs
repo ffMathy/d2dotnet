@@ -82,3 +82,16 @@ public sealed class NeedTownException : AutomationInterruptedException
     {
     }
 }
+
+/// <summary>
+/// She could not get past something on the way: no path, or blocked for good (thrown by the walk, stage 30; the
+/// SampleBot's <c>Stuck</c>, by that name there until the forwarders go).
+/// </summary>
+public sealed class NavigationStuckException : AutomationStoppedException
+{
+    /// <summary>Stuck, for <paramref name="reason"/>.</summary>
+    public NavigationStuckException(string reason)
+        : base(reason)
+    {
+    }
+}

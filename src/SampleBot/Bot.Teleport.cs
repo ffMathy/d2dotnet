@@ -45,19 +45,6 @@ internal sealed partial class Bot : ILegacyMovement
     // (Stage 28: TeleportOptions.Hop.)
     private int TeleportHop => TeleportPaths.Options.Hop;
 
-    /// <summary>
-    /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
-    /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
-    /// </summary>
-    private Point? NextTeleport(MapGrid grid, Point target)
-    {
-        var next = TeleportPaths.NextTeleport(grid, target, _walkPath?.Count ?? 0, out var ahead);
-        // What lies ahead is the teleport path now (monsters coming at her along it).
-        if (ahead is not null)
-            _walkPath = ahead;
-        return next;
-    }
-
     /// <summary>The teleport path she follows now (where she stands first, then each landing), for the overlay.</summary>
     public IReadOnlyList<Point> TeleportRoute => TeleportPaths.Route;
 
@@ -94,7 +81,7 @@ internal sealed partial class Bot : ILegacyMovement
 
     IEnumerable<Monster> ILegacyMovement.Enemies(Point from, int range) => Enemies(from, range);
 
-    void ILegacyMovement.NoteHitWhileWalking() => _hitWhileWalking = true;
+    void ILegacyMovement.NoteHitWhileWalking() => Walker.NoteHitWhileWalking();
 
     string ILegacyMovement.StallFlags(Point from, Point to) => StallFlags(from, to);
 
