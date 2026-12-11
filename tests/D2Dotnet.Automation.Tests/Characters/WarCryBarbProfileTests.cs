@@ -287,6 +287,8 @@ public sealed class WarCryBarbProfileTests
     {
         public int Order => 0;
 
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
         public TacticResult Try(FightContext context) => TacticResult.Pass;
     }
 }

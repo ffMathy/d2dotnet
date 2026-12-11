@@ -151,7 +151,7 @@ public sealed class WindDruidProfileTests
     }
 
     [Fact]
-    public void Hurricane_is_cast_round_her_before_an_attack_once_and_not_again_for_a_moment()
+    public async Task Hurricane_is_cast_round_her_before_an_attack_once_and_not_again_for_a_moment()
     {
         var keys = new Keys { Bound = [SkillId.Hurricane] };
         var clicks = new Clicks();
@@ -159,20 +159,20 @@ public sealed class WindDruidProfileTests
         var buffs = new FightBuffs(new Mana(), new SkillCast(keys, new Aims(), clicks, clock), clock.Time);
         var windy = Her(38, skills: [(SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.True(buffs.Allows(SkillId.Tornado, null));
-        Assert.True(buffs.BeforeAttack(windy));
+        Assert.True((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal((1, SkillId.Hurricane), (clicks.StandingStill, keys.Selected[^1]));
         // Its state not shown yet: not cast again at the next attack.
-        Assert.False(buffs.BeforeAttack(windy));
+        Assert.False((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal(1, clicks.StandingStill);
         // Round her: nothing to cast.
         clock.Fake.Advance(FightBuffs.RetryAfter);
-        Assert.False(buffs.BeforeAttack(windy with { States = [StateId.Hurricane] }));
+        Assert.False((await buffs.BeforeAttackAsync(windy with { States = [StateId.Hurricane] })));
         // Worn off, the moment past: cast again.
-        Assert.True(buffs.BeforeAttack(windy));
+        Assert.True((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal(2, clicks.StandingStill);
         // Not for a Druid before the respec, nor without its key.
-        Assert.False(new FightBuffs(new Mana(), new SkillCast(new Keys(), new Aims(), clicks, clock), clock.Time).BeforeAttack(windy));
-        Assert.False(buffs.BeforeAttack(Her(20, skills: [(SkillId.Fissure, 9)])));
+        Assert.False((await new FightBuffs(new Mana(), new SkillCast(new Keys(), new Aims(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
+        Assert.False((await buffs.BeforeAttackAsync(Her(20, skills: [(SkillId.Fissure, 9)]))));
         Assert.Equal(2, clicks.StandingStill);
     }
 
@@ -323,6 +323,8 @@ public sealed class WindDruidProfileTests
     {
         public int Order => 0;
 
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
         public TacticResult Try(FightContext context) => TacticResult.Pass;
     }
 
@@ -332,6 +334,8 @@ public sealed class WindDruidProfileTests
 
         public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => player.Skills.ContainsKey(skill);
 
+        public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(point));
+
         public bool MoveTo(Point point) => false;
 
         public void Proof(string moment, bool log)
@@ -340,6 +344,12 @@ public sealed class WindDruidProfileTests
 
         public void Screenshot(string reason)
         {
+        }
+
+        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
+        {
+            DrinkIfNeeded(player);
+            return Task.CompletedTask;
         }
 
         public void DrinkIfNeeded(MainPlayer player)

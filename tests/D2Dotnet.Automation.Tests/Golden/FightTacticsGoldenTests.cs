@@ -27,7 +27,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 public sealed class FightTacticsGoldenTests
 {
     [GoldenFact]
-    public void The_same_rule_fires_on_the_same_tick()
+    public async Task The_same_rule_fires_on_the_same_tick()
     {
         var lines = new List<string>();
         foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "fight"))
@@ -48,7 +48,7 @@ public sealed class FightTacticsGoldenTests
                     var engine = kept.Engine(bot, bot.Reader);
                     var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
-                    var (by, result) = engine.Tick(new FightContext(session, player, target, bot.GridHere));
+                    var (by, result) = await engine.TickAsync(new FightContext(session, player, target, bot.GridHere));
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
                               + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is Rest ? "the rest" : by.GetType().Name)} "
                               + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
@@ -62,7 +62,7 @@ public sealed class FightTacticsGoldenTests
     }
 
     [GoldenFact]
-    public void The_split_rest_fires_on_the_same_tick()
+    public async Task The_split_rest_fires_on_the_same_tick()
     {
         var lines = new List<string>();
         foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "fight"))
@@ -83,7 +83,7 @@ public sealed class FightTacticsGoldenTests
                     var engine = kept.WholeEngine(bot, bot.Reader);
                     var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
-                    var (by, result) = engine.Tick(new FightContext(session, player, target, bot.GridHere));
+                    var (by, result) = await engine.TickAsync(new FightContext(session, player, target, bot.GridHere));
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
                               + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is KeptDoor ? nameof(DoorOnLine) : by is ForCombatKinds gated ? gated.Inner.GetType().Name : by.GetType().Name)} "
                               + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
@@ -103,6 +103,8 @@ public sealed class FightTacticsGoldenTests
     {
         public int Order => 10_000;
 
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
         public TacticResult Try(FightContext context) => TacticResult.Handled;
     }
 
@@ -110,6 +112,8 @@ public sealed class FightTacticsGoldenTests
     private sealed class KeptDoor(DoorOnLine real, D2Dotnet.Automation.Navigation.DoorService doors, List<string> moves) : IFightTactic
     {
         public int Order => real.Order;
+
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
 
         public TacticResult Try(FightContext context)
         {
@@ -198,6 +202,12 @@ public sealed class FightTacticsGoldenTests
 
         public bool Melees(MainPlayer player, Monster target) => bot.Combat.Melees(player, target);
 
+        public Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default)
+        {
+            Attack(player, target);
+            return Task.CompletedTask;
+        }
+
         public void Attack(MainPlayer player, Monster target) =>
             Moves.Add($"attack {target.Class} {target.Id.Value} with {bot.Combat.Choose(player, target)?.ToString() ?? "the left skill"}");
 
@@ -225,6 +235,12 @@ public sealed class FightTacticsGoldenTests
         public void Proof(string moment, bool log) => Moves.Add($"picture \"{moment}\"");
 
         public void Screenshot(string reason) => Moves.Add($"screenshot \"{reason}\"");
+
+        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
+        {
+            DrinkIfNeeded(player);
+            return Task.CompletedTask;
+        }
 
         public void DrinkIfNeeded(MainPlayer player)
         {

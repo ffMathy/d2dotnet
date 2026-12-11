@@ -55,26 +55,26 @@ public sealed class CorpseAndDeathTests
     }
 
     [Fact]
-    public void A_pickup_with_all_the_gear_back_clears_the_marker()
+    public async Task A_pickup_with_all_the_gear_back_clears_the_marker()
     {
         var (game, store, legacy, _, corpses) = Make();
         store.Marker = "2026-12-11 12:00:00 in BlackMarsh\nNormal ShortSword";
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword)] };
-        corpses.PickedUp();
+        await corpses.PickedUpAsync();
         Assert.False(corpses.Pending);
         Assert.Empty(legacy.Calls);
         Assert.Equal("Normal ShortSword", store.Gear);
     }
 
     [Fact]
-    public void A_pickup_missing_gear_is_a_failure()
+    public async Task A_pickup_missing_gear_is_a_failure()
     {
         var (game, store, legacy, _, corpses) = Make();
         store.Marker = "2026-12-11 12:00:00 in BlackMarsh\nMagic Cap\nNormal ShortSword";
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword)] };
-        corpses.PickedUp();
+        await corpses.PickedUpAsync();
         Assert.Equal(["failure: The corpse is picked up, but she does not wear Magic Cap again (worn now: Normal ShortSword)."], legacy.Calls);
         Assert.False(corpses.Pending);
     }
@@ -123,7 +123,7 @@ public sealed class CorpseAndDeathTests
         new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."), legacy);
 
     [Fact]
-    public void Back_to_life_by_Esc_with_the_death_guard_suspended_meanwhile()
+    public async Task Back_to_life_by_Esc_with_the_death_guard_suspended_meanwhile()
     {
         var (game, store, legacy, clock, corpses) = Make();
         var guard = new DeathGuard(new AutomationEventBus());
@@ -137,7 +137,7 @@ public sealed class CorpseAndDeathTests
                 game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         };
         game.Player = FakeGame.Dead(AreaId.BlackMarsh);
-        Assert.True(Death(game, input, clock, guard, corpses, legacy).ComeBack());
+        Assert.True((await Death(game, input, clock, guard, corpses, legacy).ComeBackAsync()));
         Assert.Equal([VirtualKeys.Escape, VirtualKeys.Escape], input.Keys);
         Assert.Equal([true, true], suspendedAtEsc);
         Assert.False(guard.Suspended);
@@ -146,32 +146,48 @@ public sealed class CorpseAndDeathTests
     }
 
     [Fact]
-    public void Esc_is_pressed_for_thirty_seconds_at_most()
+    public async Task A_cancelled_come_back_ends_at_its_first_wait_with_the_death_guard_on_again()
+    {
+        // (Stage 62: the Esc's waits awaited with a token; the guard's suspension given back in the finally, as before.)
+        var (game, _, legacy, clock, corpses) = Make();
+        var guard = new DeathGuard(new AutomationEventBus());
+        var input = new KeptInput();
+        game.Player = FakeGame.Dead(AreaId.BlackMarsh);
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Death(game, input, clock, guard, corpses, legacy).ComeBackAsync(source.Token));
+        Assert.Equal([VirtualKeys.Escape], input.Keys);
+        Assert.Equal(["ComeBackFromDeath"], clock.Waits);
+        Assert.False(guard.Suspended);
+    }
+
+    [Fact]
+    public async Task Esc_is_pressed_for_thirty_seconds_at_most()
     {
         var (game, _, legacy, clock, corpses) = Make();
         var input = new KeptInput();
         game.Player = FakeGame.Dead(AreaId.BlackMarsh);
-        Assert.False(Death(game, input, clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).ComeBack());
+        Assert.False((await Death(game, input, clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).ComeBackAsync()));
         Assert.Equal(20, input.Keys.Count);
     }
 
     [Fact]
-    public void Nothing_to_recover_at_the_start_starts_no_new_game()
+    public async Task Nothing_to_recover_at_the_start_starts_no_new_game()
     {
         var (game, _, legacy, clock, corpses) = Make();
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
-        Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStart();
+        await Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStartAsync();
         Assert.Empty(legacy.Calls);
     }
 
     [Fact]
-    public void A_corpse_in_town_at_the_start_is_picked_up_there()
+    public async Task A_corpse_in_town_at_the_start_is_picked_up_there()
     {
         var (game, _, legacy, clock, corpses) = Make();
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         game.Players.Add(FakeGame.Corpse());
         legacy.OnPickUp = () => game.Players.Clear();
-        Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStart();
+        await Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStartAsync();
         Assert.Equal(["pick up"], legacy.Calls);
     }
 

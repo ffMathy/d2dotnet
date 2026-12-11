@@ -55,7 +55,7 @@ public sealed partial class FightEngineTests
     // ---- PressingAttacker, ArmsLengthAttacker, AttackTarget ----
 
     [Fact]
-    public void One_at_arm_s_length_while_the_target_is_further_is_hit_first()
+    public async Task One_at_arm_s_length_while_the_target_is_further_is_hit_first()
     {
         var f = new Fixture();
         var attack = new KeptAttack();
@@ -64,31 +64,31 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange([target, Foe(2, new Point(102, 100))]);
         var context = f.Context(target);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(300));
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(["attack 2"], attack.Attacks);
         Assert.Equal(1, context.Session.Attacks);
         Assert.Equal(300, context.Session.FirstCast);
         // An immune one beside her is not; the target itself beside her is the attack's, later.
         f.Legacy.Unhurt.Add(new UnitId(2));
-        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
         f.Legacy.Unhurt.Clear();
-        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(Foe(2, new Point(102, 100)))));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
     }
 
     [Fact]
-    public void After_no_step_back_one_at_arm_s_length_is_hit_and_else_the_target()
+    public async Task After_no_step_back_one_at_arm_s_length_is_hit_and_else_the_target()
     {
         var f = new Fixture();
         var attack = new KeptAttack();
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
-        Assert.Equal(TacticResult.Handled, new ArmsLengthAttacker(f.Monsters, attack, f.Clock).Try(f.Context(target)));
+        Assert.Equal(TacticResult.Handled, (await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(f.Context(target))));
         Assert.Equal(["attack 2"], attack.Attacks);
         f.World.Monsters.RemoveAt(1);
-        Assert.Equal(TacticResult.Pass, new ArmsLengthAttacker(f.Monsters, attack, f.Clock).Try(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, (await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(f.Context(target))));
         var context = f.Context(target);
         context.Session.MovesWithoutAttack = 3;
-        Assert.Equal(TacticResult.Handled, new AttackTarget(attack, f.Reporter, f.Clock).Try(context));
+        Assert.Equal(TacticResult.Handled, (await new AttackTarget(attack, f.Reporter, f.Clock).TryAsync(context)));
         Assert.Equal(["attack 2", "attack 1"], attack.Attacks);
         Assert.Equal((1, 1, 0), (context.Session.Attacks, context.Session.CastsWithoutDamage, context.Session.MovesWithoutAttack));
         Assert.Equal("fighting Zombie 1", f.Reporter.Step);
@@ -97,7 +97,7 @@ public sealed partial class FightEngineTests
     // ---- DoorOnLine, LineOfSight ----
 
     [Fact]
-    public void A_closed_door_on_the_line_is_opened_and_one_that_did_not_open_blocks_the_line()
+    public async Task A_closed_door_on_the_line_is_opened_and_one_that_did_not_open_blocks_the_line()
     {
         var f = new Fixture();
         var navigation = new FakeNavigation();
@@ -105,22 +105,22 @@ public sealed partial class FightEngineTests
         var tactic = new DoorOnLine(f.Reader, doors);
         var target = Foe(1, new Point(110, 100));
         var context = f.Context(target);
-        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Null(context.ClosedDoor);
         var door = new GameObject { Id = new UnitId(50), Class = ObjectId.DoorCathedralLeft, Position = new Point(105, 101), IsSelectable = true };
         f.World.Objects.Add(door);
         context = f.Context(target);
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Same(door, context.ClosedDoor);
         Assert.NotEmpty(navigation.Calls);
         // One that would not open is not tried again: the tick passes on, the door kept for the line's rule, which
         // counts the line blocked by it and moves for a shot.
         navigation.OnUseObject = (_, _) => false;
-        tactic.Try(f.Context(target));
+        await tactic.TryAsync(f.Context(target));
         context = f.Context(target);
-        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Same(door, context.ClosedDoor);
-        Assert.Equal(TacticResult.Handled, new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).Try(context));
+        Assert.Equal(TacticResult.Handled, (await new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).TryAsync(context)));
         Assert.Equal(1, context.Session.MovesWithoutAttack);
     }
 
@@ -137,7 +137,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public void A_wall_between_them_is_walked_round_for_a_clear_shot_and_never_into_a_crowd()
+    public async Task A_wall_between_them_is_walked_round_for_a_clear_shot_and_never_into_a_crowd()
     {
         // A wall at x 105 from y 97 to 103, between her (100, 100) and the target (110, 100).
         var f = new Fixture(grid: Walled(Enumerable.Range(97, 7).Select(y => new Point(105, y))));
@@ -145,22 +145,22 @@ public sealed partial class FightEngineTests
         var target = Foe(1, new Point(110, 100));
         f.World.Monsters.Add(target);
         var context = f.Context(target);
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(1, context.Session.MovesWithoutAttack);
         var move = Assert.Single(f.Movement.Moves);
         Assert.True(move.OnFootFirst && move.Quick == true && move.Straight == true);
         Assert.Equal("fighting Zombie 1 (to a clear shot)", f.Reporter.Step);
         // A clear line: not this rule's tick.
-        Assert.Equal(TacticResult.Pass, new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).Try(new Fixture().Context(target)));
+        Assert.Equal(TacticResult.Pass, (await new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).TryAsync(new Fixture().Context(target))));
         // Past four moves without a cast, round the wall towards it, unless where the way leads is crowded.
         context.Session.MovesWithoutAttack = 4;
         f.World.Monsters.AddRange([Foe(2, new Point(106, 106)), Foe(3, new Point(107, 106))]);
-        var crowded = tactic.Try(context);
+        var crowded = await tactic.TryAsync(context);
         Assert.Contains(crowded, new[] { TacticResult.End("no shot"), TacticResult.Handled });
     }
 
     [Fact]
-    public void A_wall_with_no_way_round_ends_the_fight()
+    public async Task A_wall_with_no_way_round_ends_the_fight()
     {
         // Walled in: a ring round her.
         var ring = new List<Point>();
@@ -169,54 +169,54 @@ public sealed partial class FightEngineTests
         var f = new Fixture(grid: Walled(ring));
         var context = f.Context(Foe(1, new Point(110, 100)));
         context.Session.MovesWithoutAttack = 4;
-        Assert.Equal(TacticResult.End("no way to it"), new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).Try(context));
+        Assert.Equal(TacticResult.End("no way to it"), (await new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).TryAsync(context)));
     }
 
     // ---- Approach ----
 
     [Fact]
-    public void Too_far_she_walks_closer_then_teleports_then_gives_it_up()
+    public async Task Too_far_she_walks_closer_then_teleports_then_gives_it_up()
     {
         var f = new Fixture();
         var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18);
         var target = Foe(1, new Point(130, 100));
         var context = f.Context(target);
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var walk = Assert.Single(f.Fight.Walks);
         Assert.InRange(walk.DistanceTo(Here), 4, 6.5);
         Assert.Equal("fighting Zombie 1 (closer, out of range)", f.Reporter.Step);
         // (The fake never moves her.) The second walk that got her nowhere: a teleport towards it, 6 or more from it.
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var hop = Assert.Single(f.Movement.Blinks);
         Assert.True(hop.Quick && !hop.Fleeing && hop.Point.DistanceTo(target.Position) >= 6);
-        Assert.Equal(TacticResult.End("no shot"), tactic.Try(context));
+        Assert.Equal(TacticResult.End("no shot"), (await tactic.TryAsync(context)));
         // In casting range: not this rule's tick.
-        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(Foe(2, new Point(115, 100)))));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(115, 100))))));
     }
 
     [Fact]
-    public void Closer_is_never_walked_into_a_crowd_or_beside_a_champion()
+    public async Task Closer_is_never_walked_into_a_crowd_or_beside_a_champion()
     {
         var f = new Fixture();
         var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18);
         f.World.Monsters.Add(Foe(2, new Point(106, 103), type: MonsterType.Champion));
-        Assert.Equal(TacticResult.End("no shot"), tactic.Try(f.Context(Foe(1, new Point(130, 100)))));
+        Assert.Equal(TacticResult.End("no shot"), (await tactic.TryAsync(f.Context(Foe(1, new Point(130, 100))))));
         Assert.Empty(f.Fight.Walks);
     }
 
     // ---- Kite ----
 
     [GoldenFact]
-    public void Two_at_arm_s_length_are_stepped_back_from_and_one_at_good_health_is_not()
+    public async Task Two_at_arm_s_length_are_stepped_back_from_and_one_at_good_health_is_not()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock);
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.Add(target);
-        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
         f.World.Monsters.Add(Foe(2, new Point(100, 102)));
         var context = f.Context(target);
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(1, context.Session.Kites);
         Assert.Equal(Here, context.Session.KiteFrom);
         var move = Assert.Single(f.Movement.Moves);
@@ -226,14 +226,14 @@ public sealed partial class FightEngineTests
         // (The fake moves never move her.) A step back that got her nowhere: no more of them this fight (6 with Teleport
         // and no boss about), she fights from here.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
-        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(6, context.Session.Kites);
         Assert.Null(context.Session.KiteFrom);
         Assert.Single(f.Movement.Moves);
     }
 
     [GoldenFact]
-    public void A_step_back_waits_a_second_and_a_half_between_steps()
+    public async Task A_step_back_waits_a_second_and_a_half_between_steps()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock);
@@ -241,15 +241,15 @@ public sealed partial class FightEngineTests
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         var context = f.Context(target);
         context.Session.LastKite = f.Now.AddSeconds(-1);
-        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         context.Session.LastKite = f.Now.AddSeconds(-1.6);
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
     }
 
     // ---- ClearLine ----
 
     [Fact]
-    public void One_in_the_line_of_a_bolt_is_stepped_past_four_times_then_hit()
+    public async Task One_in_the_line_of_a_bolt_is_stepped_past_four_times_then_hit()
     {
         var f = new Fixture();
         var attack = new KeptAttack { StopsAtFirst = true };
@@ -257,32 +257,32 @@ public sealed partial class FightEngineTests
         var target = Foe(1, new Point(112, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(106, 100))]);
         var context = f.Context(target);
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(1, context.Session.Repositions);
         Assert.Single(f.Fight.Walks);
         Assert.Equal("fighting Zombie 1 (past one in the way)", f.Reporter.Step);
         context.Session.Repositions = 4;
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(["attack 2"], attack.Attacks);
         // An attack that passes over them: not this rule's.
-        Assert.Equal(TacticResult.Pass, new ClearLine(f.Monsters, Positioning(f), new KeptAttack(), f.Fight, f.Reporter, f.Clock).Try(context));
+        Assert.Equal(TacticResult.Pass, (await new ClearLine(f.Monsters, Positioning(f), new KeptAttack(), f.Fight, f.Reporter, f.Clock).TryAsync(context)));
     }
 
     // ---- NoDamageReposition ----
 
     [GoldenFact]
-    public void Hurting_it_puts_the_fight_off_and_eight_casts_that_did_not_hurt_move_her()
+    public async Task Hurting_it_puts_the_fight_off_and_eight_casts_that_did_not_hurt_move_her()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var tactic = new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock);
         var target = Foe(1, new Point(110, 100), life: 26_000);
         var context = f.Context(target);
         context.Session.Deadline = f.Now.AddSeconds(2);
-        Assert.Equal(TacticResult.Pass, tactic.Try(context));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(target.LifePercent, context.Session.LastLife);
         Assert.Equal(f.Now.AddSeconds(6), context.Session.Deadline);
         context.Session.CastsWithoutDamage = 8;
-        Assert.Equal(TacticResult.Handled, tactic.Try(context));
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(0, context.Session.CastsWithoutDamage);
         Assert.Single(f.Fight.Walks);
         Assert.Equal("fighting Zombie 1 (casts not hurting)", f.Reporter.Step);
@@ -291,18 +291,18 @@ public sealed partial class FightEngineTests
     // ---- CasterMeleeGiveUp ----
 
     [Fact]
-    public void Past_normal_the_staff_is_not_taken_among_others()
+    public async Task Past_normal_the_staff_is_not_taken_among_others()
     {
         var f = new Fixture();
         var attack = new KeptAttack { MeleesAll = true };
         var tactic = new CasterMeleeGiveUp(f.Monsters, attack, f.Legacy);
         var target = Foe(1, new Point(105, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(108, 100)), Foe(3, new Point(108, 104))]);
-        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
         f.Legacy.KnownAct = new GeneratedAct { Difficulty = Difficulty.Nightmare, Levels = f.Legacy.KnownAct!.Levels };
-        Assert.Equal(TacticResult.End("gave up"), tactic.Try(f.Context(target)));
+        Assert.Equal(TacticResult.End("gave up"), (await tactic.TryAsync(f.Context(target))));
         f.World.Monsters.RemoveAt(2);
-        Assert.Equal(TacticResult.Pass, tactic.Try(f.Context(target)));
+        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
     }
 
     // ---- SkillTableAttack, SorceressMeteorTactics ----
@@ -370,7 +370,7 @@ public sealed partial class FightEngineTests
 
     // (Stage 50: the Abyss Warlock.)
     [GoldenFact]
-    public void Abyss_is_cast_once_then_miasma_chains_while_it_cools_down_and_a_magic_immune_is_not_hurt()
+    public async Task Abyss_is_cast_once_then_miasma_chains_while_it_cools_down_and_a_magic_immune_is_not_hurt()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Fight.OnlyHers = true;
@@ -388,7 +388,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.Abyss, attack.Choose(f.Legacy.Her, foe));
         Assert.Equal(StatId.MagicResist, attack.ResistanceAgainst(f.Legacy.Her));
         // One cast, not a burst: the clicks after it would do nothing while it cools down.
-        attack.Attack(f.Legacy.Her, foe);
+        await attack.AttackAsync(f.Legacy.Her, foe);
         Assert.Equal(1, input.RightClicks);
         // Cooling down: Miasma Chains; 1.2 s after the cast, Abyss again.
         Assert.Equal(SkillId.MiasmaChains, attack.Choose(f.Legacy.Her, foe));
@@ -401,7 +401,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public void Meteor_is_held_back_at_one_on_the_move_and_cast_at_a_pack_where_she_lands()
+    public async Task Meteor_is_held_back_at_one_on_the_move_and_cast_at_a_pack_where_she_lands()
     {
         var f = new Fixture();
         f.Fight.OnlyHers = true;
@@ -422,11 +422,11 @@ public sealed partial class FightEngineTests
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
         Assert.True(meteors.MeteorFits(lone));
         // At a pack where she lands (the walk's opener), with the points for it.
-        Assert.True(meteors.OpenOnPack(f.Legacy.Her, new Point(120, 100)));
+        Assert.True((await meteors.OpenOnPackAsync(f.Legacy.Her, new Point(120, 100))));
         Assert.Equal(1, input.RightClicks);
         f.Legacy.Her = f.Legacy.Her with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Meteor] = new(3, 0, 0) }.ToFrozenDictionary() };
-        Assert.False(meteors.OpenOnPack(f.Legacy.Her, new Point(120, 100)));
-        Assert.False(new NoPackOpener().OpenOnPack(f.Legacy.Her, new Point(120, 100)));
+        Assert.False((await meteors.OpenOnPackAsync(f.Legacy.Her, new Point(120, 100))));
+        Assert.False((await new NoPackOpener().OpenOnPackAsync(f.Legacy.Her, new Point(120, 100))));
     }
 
     [Fact]
@@ -445,7 +445,7 @@ public sealed partial class FightEngineTests
     // ---- BossFighter ----
 
     [Fact]
-    public void A_boss_is_fought_by_the_highest_tactic_that_can_be_used()
+    public async Task A_boss_is_fought_by_the_highest_tactic_that_can_be_used()
     {
         var f = new Fixture();
         var asked = new List<string>();
@@ -453,7 +453,7 @@ public sealed partial class FightEngineTests
         var portal = new BossStub("portal", 10, false, asked);
         var fighter = new BossFighter(f.Legacy, [plain, portal]);
         Assert.Equal<IBossTactic>([portal, plain], fighter.Tactics);
-        Assert.True(fighter.Fight(m => m.Class == MonsterId.Andariel, "Andariel"));
+        Assert.True((await fighter.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel")));
         Assert.Equal(["plain"], asked);
         // In an act boss's level, the town portal first.
         var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Legacy, f.Fight, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
@@ -464,7 +464,7 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
-    public void A_boss_close_is_fought_until_dead_and_an_immune_one_is_left_for_another_game()
+    public async Task A_boss_close_is_fought_until_dead_and_an_immune_one_is_left_for_another_game()
     {
         var f = new Fixture();
         var fights = new List<UnitId>();
@@ -476,13 +476,13 @@ public sealed partial class FightEngineTests
         };
         var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Legacy, f.Fight, Uninitialized<Walker>());
         f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
-        Assert.True(plain.Fight(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Legacy.Her)));
+        Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Legacy.Her))));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Equal(["Andariel found"], f.Fight.Proofs);
         // Immune to every skill she has: not fought, and false.
         f.World.Monsters[0] = Foe(2, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768);
         f.Legacy.Unhurt.Add(new UnitId(2));
-        Assert.False(plain.Fight(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Legacy.Her)));
+        Assert.False((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Legacy.Her))));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Contains("Andariel immune", f.Fight.Proofs);
     }
@@ -538,6 +538,12 @@ public sealed partial class FightEngineTests
 
         public bool Melees(MainPlayer player, Monster target) => MeleesAll;
 
+        public Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default)
+        {
+            Attack(player, target);
+            return Task.CompletedTask;
+        }
+
         public void Attack(MainPlayer player, Monster target) => Attacks.Add($"attack {target.Id.Value}");
 
         public SkillId? Selected => null;
@@ -549,6 +555,8 @@ public sealed partial class FightEngineTests
         public int Priority => priority;
 
         public bool CanUse(BossContext context) => usable;
+
+        public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => Task.FromResult(Fight(context));
 
         public bool Fight(BossContext context)
         {

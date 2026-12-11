@@ -247,16 +247,16 @@ public sealed class NewRolesTests
     // ---- ForCombatKinds ----
 
     [Fact]
-    public void A_ranged_build_s_tactics_are_off_for_a_melee_or_stationary_build_and_on_for_the_rest()
+    public async Task A_ranged_build_s_tactics_are_off_for_a_melee_or_stationary_build_and_on_for_the_rest()
     {
         var asked = new List<string>();
         var inner = new Answer(asked);
         var melee = new CharacterProfileProvider([Profiles.GenericProfile(CharacterClass.Paladin)]);
         var gated = new ForCombatKinds(inner, melee, ForCombatKinds.RangedKinds);
         Assert.Equal(inner.Order, gated.Order);
-        Assert.Equal(TacticResult.Pass, gated.Try(Context(Player(CharacterClass.Paladin, Her))));
+        Assert.Equal(TacticResult.Pass, (await gated.TryAsync(Context(Player(CharacterClass.Paladin, Her)))));
         Assert.Empty(asked);
-        Assert.Equal(TacticResult.Handled, gated.Try(Context(Player(CharacterClass.Sorceress, Her))));
+        Assert.Equal(TacticResult.Handled, (await gated.TryAsync(Context(Player(CharacterClass.Sorceress, Her)))));
         Assert.Equal(["asked"], asked);
         Assert.False(gated.AppliesTo(Profiles.FireSorceress with { Style = Profiles.FireSorceress.Style with { Kind = CombatKind.Stationary } }));
         Assert.True(gated.AppliesTo(Profiles.FireSorceress with { Style = Profiles.FireSorceress.Style with { Kind = CombatKind.Trapper } }));
@@ -265,7 +265,7 @@ public sealed class NewRolesTests
     // ---- SkillCast ----
 
     [Fact]
-    public void A_cast_selects_by_the_key_and_clicks_standing_still_and_without_a_key_casts_nothing()
+    public async Task A_cast_selects_by_the_key_and_clicks_standing_still_and_without_a_key_casts_nothing()
     {
         var input = new Clicks();
         var keys = new Keys { Bound = [SkillId.FrozenArmor, SkillId.LowerResist] };
@@ -273,16 +273,16 @@ public sealed class NewRolesTests
         var clock = new FakeClock();
         var cast = new SkillCast(keys, aim, input, clock);
         var her = Player(CharacterClass.Sorceress, Her, level: 10);
-        Assert.True(cast.AtSelf(her, SkillId.FrozenArmor, "test"));
+        Assert.True((await cast.AtSelfAsync(her, SkillId.FrozenArmor, "test")));
         Assert.Equal((1, SkillId.FrozenArmor), (input.StandingStill, keys.Selected[^1]));
         Assert.Equal([(Her, Her)], aim.Aimed);
-        Assert.True(cast.AtUnit(her, Foe(9, new Point(104, 100)), SkillId.LowerResist, "test"));
+        Assert.True((await cast.AtUnitAsync(her, Foe(9, new Point(104, 100)), SkillId.LowerResist, "test")));
         Assert.Equal([new UnitId(9)], aim.Held);
-        Assert.False(cast.AtSelf(her, SkillId.BoneArmor, "test"));
+        Assert.False((await cast.AtSelfAsync(her, SkillId.BoneArmor, "test")));
         Assert.Equal(2, input.StandingStill);
         // A key that selected something else: the keys bound again, nothing cast.
         keys.Answer = RightSkillSelection.NotSelected;
-        Assert.False(cast.AtSelf(her, SkillId.FrozenArmor, "test"));
+        Assert.False((await cast.AtSelfAsync(her, SkillId.FrozenArmor, "test")));
         Assert.Equal([SkillId.FrozenArmor], aim.Failed);
     }
 
@@ -369,6 +369,8 @@ public sealed class NewRolesTests
     private sealed class Answer(List<string> asked) : IFightTactic
     {
         public int Order => 800;
+
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
 
         public TacticResult Try(FightContext context)
         {

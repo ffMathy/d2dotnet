@@ -181,32 +181,32 @@ public sealed class CombatTests
     }
 
     [Fact]
-    public void She_steps_out_of_fire_to_a_spot_five_from_it()
+    public async Task She_steps_out_of_fire_to_a_spot_five_from_it()
     {
         var f = new Fixture();
-        Assert.False(f.Hazards.StepOutOfFire(f.Player));
+        Assert.False((await f.Hazards.StepOutOfFireAsync(f.Player)));
         f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
-        Assert.True(f.Hazards.StepOutOfFire(f.Player));
+        Assert.True((await f.Hazards.StepOutOfFireAsync(f.Player)));
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(to.DistanceTo(new Point(101, 100)) >= 5);
         Assert.Equal("out of the fire", f.Reporter.Step);
     }
 
     [Fact]
-    public void Lightning_is_dodged_off_a_boss_line_at_most_every_six_tenths_of_a_second()
+    public async Task Lightning_is_dodged_off_a_boss_line_at_most_every_six_tenths_of_a_second()
     {
         var f = new Fixture();
-        Assert.False(f.Hazards.DodgeLightning(f.Player));
+        Assert.False((await f.Hazards.DodgeLightningAsync(f.Player)));
         f.World.Missiles.Add(Bolt(1, new Point(102, 100)));
         var boss = Foe(9, new Point(90, 100), type: MonsterType.Unique);
-        Assert.True(f.Hazards.DodgeLightning(f.Player, boss));
+        Assert.True((await f.Hazards.DodgeLightningAsync(f.Player, boss)));
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(to.DistanceTo(new Point(102, 100)) >= 7);
         Assert.True(HazardService.FromRay(boss.Position, Here, to) >= 6 && to.DistanceTo(boss.Position) >= 12);
         Assert.Equal("out of the lightning", f.Reporter.Step);
-        Assert.False(f.Hazards.DodgeLightning(f.Player, boss));
+        Assert.False((await f.Hazards.DodgeLightningAsync(f.Player, boss)));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
-        Assert.True(f.Hazards.DodgeLightning(f.Player, boss));
+        Assert.True((await f.Hazards.DodgeLightningAsync(f.Player, boss)));
     }
 
     [Fact]
@@ -273,27 +273,27 @@ public sealed class CombatTests
     // ---- AreaClearer ----
 
     [Fact]
-    public void A_lightning_enchanted_pack_below_level_thirteen_is_too_dangerous_unless_retreating()
+    public async Task A_lightning_enchanted_pack_below_level_thirteen_is_too_dangerous_unless_retreating()
     {
         var f = new Fixture();
         f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion, mods: [(int)MonsterMod.LightningEnchanted]));
-        var danger = Assert.Throws<TooDangerousException>(() => f.Clearer(new Nearest()).FightNearby(20));
+        var danger = await Assert.ThrowsAsync<TooDangerousException>(() => f.Clearer(new Nearest()).FightNearbyAsync(20));
         Assert.Contains("too dangerous below level 13", danger.Message, StringComparison.Ordinal);
         Assert.Empty(f.Legacy.Fights);
     }
 
     [Fact]
-    public void Nothing_to_fight_leaves_the_step_as_it_was()
+    public async Task Nothing_to_fight_leaves_the_step_as_it_was()
     {
         var f = new Fixture();
         f.Reporter.Step = "walking to Akara";
-        f.Clearer(new Nearest()).FightNearby(20);
+        await f.Clearer(new Nearest()).FightNearbyAsync(20);
         Assert.Equal("walking to Akara", f.Reporter.Step);
         Assert.Empty(f.Legacy.Fights);
     }
 
     [GoldenFact]
-    public void Each_monster_is_fought_once_a_round_summoners_first_and_bosses_longer()
+    public async Task Each_monster_is_fought_once_a_round_summoners_first_and_bosses_longer()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.AddRange(
@@ -306,7 +306,7 @@ public sealed class CombatTests
         ]);
         f.Legacy.OnFight = (_, _) => { }; // none dies: each is fought once a round
         f.Reporter.Step = "clearing the Den";
-        f.Clearer(new SummonersFirstSelector(f.Monsters)).FightNearby(20);
+        await f.Clearer(new SummonersFirstSelector(f.Monsters)).FightNearbyAsync(20);
         Assert.Equal([(2u, 30), (5u, 30), (1u, 12), (3u, 30)], f.Legacy.Fights.Select(x => (x.Id.Value, x.Seconds)));
         Assert.Equal("clearing the Den", f.Reporter.Step);
     }
@@ -326,7 +326,7 @@ public sealed class CombatTests
     }
 
     [GoldenFact]
-    public void Given_up_hopeless_immune_and_unworthy_monsters_are_not_fought()
+    public async Task Given_up_hopeless_immune_and_unworthy_monsters_are_not_fought()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.AddRange([Foe(1, new Point(104, 100)), Foe(2, new Point(105, 100)), Foe(3, new Point(106, 100)), Foe(4, new Point(107, 100))]);
@@ -334,7 +334,7 @@ public sealed class CombatTests
         f.Legacy.Unhurt.Add(new UnitId(2));
         var fought = new List<uint>();
         f.Legacy.OnFight = (id, _) => fought.Add(id.Value);
-        f.Clearer(new Nearest()).FightNearby(20, m => m.Id.Value != 4);
+        await f.Clearer(new Nearest()).FightNearbyAsync(20, m => m.Id.Value != 4);
         Assert.Equal([3u], fought);
         Assert.Equal([(3u, 12)], f.Legacy.Fights.Select(x => (x.Id.Value, x.Seconds))); // (a plain monster: 12 seconds)
     }
@@ -487,6 +487,12 @@ public sealed class CombatTests
         {
             CanHurtAsked.Add(monster.Id);
             return !Unhurt.Contains(monster.Id);
+        }
+
+        public Task FightAsync(UnitId id, int seconds, CancellationToken cancellationToken = default)
+        {
+            Fight(id, seconds);
+            return Task.CompletedTask;
         }
 
         public void Fight(UnitId id, int seconds)

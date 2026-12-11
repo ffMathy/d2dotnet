@@ -228,7 +228,7 @@ public sealed class BoneNecroProfileTests
     }
 
     [Fact]
-    public void Her_corpse_skill_is_corpse_explosion_and_the_chain_asks_each_rule_in_turn()
+    public async Task Her_corpse_skill_is_corpse_explosion_and_the_chain_asks_each_rule_in_turn()
     {
         Assert.Equal(SkillId.CorpseExplosion, Necro.CorpseFollowUp);
         var first = new Stub(allows: true, casts: false);
@@ -237,10 +237,10 @@ public sealed class BoneNecroProfileTests
         var chain = new AttackTacticsChain(first, second, third);
         Assert.False(chain.Allows(SkillId.Teeth, null));
         Assert.True(new AttackTacticsChain(first, third).Allows(SkillId.Teeth, null));
-        Assert.True(chain.BeforeAttack(Her()));
+        Assert.True((await chain.BeforeAttackAsync(Her())));
         // The first that casts does; the rest are not asked.
         Assert.Equal((1, 1, 0), (first.Asked, second.Asked, third.Asked));
-        Assert.False(new AttackTacticsChain(first).BeforeAttack(Her()));
+        Assert.False((await new AttackTacticsChain(first).BeforeAttackAsync(Her())));
     }
 
     // ---- The respec ----
@@ -399,6 +399,8 @@ public sealed class BoneNecroProfileTests
     {
         public int Order => 0;
 
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
         public TacticResult Try(FightContext context) => TacticResult.Pass;
     }
 
@@ -407,6 +409,8 @@ public sealed class BoneNecroProfileTests
         public int Asked { get; private set; }
 
         public bool Allows(SkillId skill, Monster? target) => allows;
+
+        public Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default) => Task.FromResult(BeforeAttack(player));
 
         public bool BeforeAttack(MainPlayer player)
         {

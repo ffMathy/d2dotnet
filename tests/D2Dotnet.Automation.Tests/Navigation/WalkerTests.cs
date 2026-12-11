@@ -405,9 +405,17 @@ public sealed class WalkerTests
 
         public bool GivesExperience(MainPlayer player, Monster monster) => true;
 
+        public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
+        {
+            FightNearby(range, worth);
+            return Task.CompletedTask;
+        }
+
         public void FightNearby(int range, Func<Monster, bool>? worth = null) => Calls.Add($"fight {range} worth={worth is not null}");
 
         public bool MonsterToFight() => false;
+
+        public Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(MeteorAt(player, at));
 
         public bool MeteorAt(MainPlayer player, Point at) => false;
 
