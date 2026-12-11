@@ -2390,3 +2390,16 @@ static D2Dotnet.Automation.Items.RunewordPlanner.Planned(D2Dotnet.Data.ItemInfo!
 static D2Dotnet.Automation.Town.MercenaryService.IsKind(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Automation.Town.MercenaryKind kind, D2Dotnet.Difficulty difficulty) -> bool
 static D2Dotnet.Automation.Town.MercenaryService.KindFor(D2Dotnet.Game.CharacterClass c) -> D2Dotnet.Automation.Town.MercenaryKind
 static D2Dotnet.Automation.Town.MercenaryService.ResurrectionCostAtMost(int level) -> int
+D2Dotnet.Automation.Items.RunewordPlanner.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Items.RunewordPlanner.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Items.RunewordPlanner.ForgetGame() -> void
+D2Dotnet.Automation.Items.RunewordPlanner.Order.get -> int
+D2Dotnet.Automation.Items.SellPolicy.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Items.SellPolicy.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Items.SellPolicy.ExplainOnce(D2Dotnet.Game.UnitId item) -> bool
+D2Dotnet.Automation.Items.SellPolicy.ForgetGame() -> void
+D2Dotnet.Automation.Items.SellPolicy.Order.get -> int
+D2Dotnet.Automation.Town.MercenaryService.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Town.MercenaryService.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Town.MercenaryService.ForgetGame() -> void
+D2Dotnet.Automation.Town.MercenaryService.Order.get -> int

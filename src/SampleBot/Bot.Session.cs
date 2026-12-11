@@ -47,9 +47,14 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
 
     // What is done around a new game, by their order: the portal of the old game forgotten (0: the PortalTracker, stage 27;
     // was the ForgetPortalOnNewGame handler of stage 26), the skill keys bound again (100), her corpse picked up (200).
+    // Stage 39: the items refused by unit id (the mercenary's, the runeword bases') and the carried gear explained, forgotten
+    // with the old game (0).
     private List<IGameLifecycleHandler> LifecycleHandlers() =>
     [
         Portals,
+        Mercenaries,
+        Runewords,
+        Selling,
         new SkillKeysOnEntry(this),
         new CorpsePickupHandler(Corpses, reader, this, new BotLogger<CorpsePickupHandler>()),
     ];

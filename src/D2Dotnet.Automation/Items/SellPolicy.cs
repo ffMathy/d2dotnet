@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Session;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -10,13 +11,18 @@ namespace D2Dotnet.Automation.Items;
 // TownContext): this is the gear's one rule, asked as before; the other rules come apart with the sale.
 
 /// <summary>What gear is sold: not worn, not kept, not a supply, not an upgrade, a good charm or a runeword's base.</summary>
-public sealed class SellPolicy
+public sealed class SellPolicy : IGameLifecycleHandler
 {
     /// <summary>Total gold (carried and stashed) below which the bot picks up and sells magic items.</summary>
     public const int SellingBelowGold = 100_000;
 
     private readonly GameDatabase _data;
     private readonly GearEvaluator _gear;
+
+    // The carried gear whose reason for not being sold was logged (TownChores' static _whyLogged: never cleared, its unit
+    // ids outlived their game, and an item of a new game with an old id went unexplained). Game-scoped since the
+    // behaviour commit of stage 39.
+    private readonly HashSet<UnitId> _explained = [];
 
     /// <summary>The sale's rule over <paramref name="gear"/>.</summary>
     /// <param name="data">The item types (charms).</param>
@@ -44,6 +50,26 @@ public sealed class SellPolicy
                && !IsGoodCharm(item, player)
                && !_gear.IsBase(item);
     }
+
+    /// <summary>True the first time this game <paramref name="item"/>'s reason for not being sold is asked to be logged.</summary>
+    public bool ExplainOnce(UnitId item) => _explained.Add(item);
+
+    /// <summary>The items explained forgotten (a new game: its unit ids are other items).</summary>
+    public void ForgetGame() => _explained.Clear();
+
+    // ---- The game scope (stage 39's behaviour commit) ----
+
+    /// <inheritdoc />
+    /// <remarks>First of all (0), with the portal: what belongs to the old game is forgotten before anything else.</remarks>
+    public int Order => 0;
+
+    /// <inheritdoc />
+    public void BeforeLeaving(GameLifecycleContext context)
+    {
+    }
+
+    /// <inheritdoc />
+    public void AfterEntering(GameLifecycleContext context) => ForgetGame();
 
     /// <summary>True for a charm: its bonuses count while it is carried in the inventory.</summary>
     public bool IsCharm(Item item)

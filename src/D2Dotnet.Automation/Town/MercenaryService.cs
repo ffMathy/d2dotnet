@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -67,7 +68,7 @@ public class MercenaryState
 /// The mercenary: which kind a class takes, hired or brought back in town, judged by his aura in the field, and geared
 /// with what she carries that he would do better with.
 /// </summary>
-public sealed partial class MercenaryService
+public sealed partial class MercenaryService : IGameLifecycleHandler
 {
     private const int VkUp = 0x26;
 
@@ -92,7 +93,9 @@ public sealed partial class MercenaryService
     private readonly ILogger _logger;
 
     // Items the mercenary would not wear (its affixes ask a higher level than the base item's), and the kinds of them at
-    // his level: not offered again, nor bought for him.
+    // his level: not offered again, nor bought for him. The items by their unit id, which is the game's: game-scoped,
+    // forgotten with each new game (a unit id of the old game is another item in the new one, which was never offered
+    // to him; behaviour commit of stage 39). The kinds at his level hold across games and stay.
     private readonly HashSet<UnitId> _refusedByMercenary = [];
     private readonly HashSet<(ItemId, int)> _refusedKinds = [];
 
@@ -140,8 +143,25 @@ public sealed partial class MercenaryService
     /// <summary>True when the mercenary refused an item of the kind at his level: none bought for him.</summary>
     public bool IsRefusedKind(ItemId item, int level) => _refusedKinds.Contains((item, level));
 
-    /// <summary>True when the mercenary refused the item: not offered to him again.</summary>
+    /// <summary>True when the mercenary refused the item: not offered to him again (this game).</summary>
     public bool Refused(UnitId item) => _refusedByMercenary.Contains(item);
+
+    /// <summary>The items refused by their unit id forgotten (a new game: its unit ids are other items).</summary>
+    public void ForgetGame() => _refusedByMercenary.Clear();
+
+    // ---- The game scope (stage 39's behaviour commit) ----
+
+    /// <inheritdoc />
+    /// <remarks>First of all (0), with the portal: what belongs to the old game is forgotten before anything else.</remarks>
+    public int Order => 0;
+
+    /// <inheritdoc />
+    public void BeforeLeaving(GameLifecycleContext context)
+    {
+    }
+
+    /// <inheritdoc />
+    public void AfterEntering(GameLifecycleContext context) => ForgetGame();
 
     // ---- The kind ----
 

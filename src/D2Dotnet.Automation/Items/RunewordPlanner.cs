@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -44,7 +45,7 @@ public sealed record CountessRunewordPlan(RunewordPlan Plan, IReadOnlyList<ItemI
 /// mercenary's, gains with it. A normal or superior item with as many empty sockets as a runeword has runes is a base
 /// for it: picked up, kept and bought when the runeword would be a clear upgrade, and the runes put in, in their order.
 /// </summary>
-public sealed partial class RunewordPlanner
+public sealed partial class RunewordPlanner : IGameLifecycleHandler
 {
     /// <summary>What a runeword must add (to her set, or the mercenary's score) to be made: about this much life's worth.</summary>
     public const double WorthMaking = 8;
@@ -59,7 +60,9 @@ public sealed partial class RunewordPlanner
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
-    // Bases a rune did not go into (a Poleaxe for Malice: the click picked the Poleaxe up instead, every town visit).
+    // Bases a rune did not go into (a Poleaxe for Malice: the click picked the Poleaxe up instead, every town visit). By
+    // unit id, the game's: game-scoped, forgotten with each new game (a unit id of the old game is another item in the
+    // new one, whose runeword was then never planned; behaviour commit of stage 39).
     private readonly HashSet<UnitId> _refused = [];
 
     private DateTime _loggedAt = DateTime.MinValue;
@@ -191,8 +194,25 @@ public sealed partial class RunewordPlanner
         return bases.Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().ToList();
     }
 
-    /// <summary>A base a rune did not go into: left alone from now on (no runeword is planned in it).</summary>
+    /// <summary>A base a rune did not go into: left alone from now on, this game (no runeword is planned in it).</summary>
     public void Refuse(UnitId @base) => _refused.Add(@base);
+
+    /// <summary>The bases refused forgotten (a new game: its unit ids are other items).</summary>
+    public void ForgetGame() => _refused.Clear();
+
+    // ---- The game scope (stage 39's behaviour commit) ----
+
+    /// <inheritdoc />
+    /// <remarks>First of all (0), with the portal: what belongs to the old game is forgotten before anything else.</remarks>
+    public int Order => 0;
+
+    /// <inheritdoc />
+    public void BeforeLeaving(GameLifecycleContext context)
+    {
+    }
+
+    /// <inheritdoc />
+    public void AfterEntering(GameLifecycleContext context) => ForgetGame();
 
     // What a plan is weighed against: her, what she wears, the mercenary and what he wears. Read once for a batch of
     // bases: Wanted weighs hundreds, and the game's inventory and monsters read again for each had her stand in town.

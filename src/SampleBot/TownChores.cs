@@ -643,8 +643,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// drops it on the shop. Only while total gold is below <see cref="ItemRules.SellingBelowGold"/>, unless the
     /// inventory is nearly full.
     /// </summary>
-    private static readonly HashSet<UnitId> _whyLogged = [];
-
+    // (Stage 39: the carried gear explained once, the old static _whyLogged, is the SellPolicy's, game-scoped.)
     public void Sell()
     {
         var player = bot.Player();
@@ -653,7 +652,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         var equipped = Equipped();
         var toSell = Carried().Where(i => bot.Selling.IsToSell(i, player, equipped)).ToList();
         // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
-        foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && bot.Items.SlotOf(i) != Slot.None && !i.IsQuestItem && _whyLogged.Add(i.Id)))
+        foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && bot.Items.SlotOf(i) != Slot.None && !i.IsQuestItem && bot.Selling.ExplainOnce(i.Id)))
             Bot.Log($"Carried, not sold: the {kept.Quality} {kept.Class}: upgrade {rules.IsUpgrade(kept, player, equipped)}, runeword base {bot.Runewords.IsWorthyBase(kept)}, score {rules.Score(kept, player.Class):F0}, identified {kept.IsIdentified}, slot {bot.Items.SlotOf(kept)}, type {kept.TypeCode}, sockets {kept.GetStat(StatId.NumSockets)}, charm {bot.Selling.IsGoodCharm(kept, player)}, kept {ItemRules.IsKept(kept)}, supply {ItemRules.IsSupply(kept)}, to sell {bot.Selling.IsToSell(kept, player, equipped)}, location {kept.Location}, quest item {kept.IsQuestItem}.");
         // Potions beyond the reserve (after the belt is filled from them): the weakest go.
         // Rejuvenation potions are never sold; of the others, the strongest (the highest class of each kind) are kept.
