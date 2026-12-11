@@ -94,3 +94,7 @@ static D2Dotnet.Automation.Windows.ScreenSearchTargeter.Candidates((int X, int Y
 static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.InteractAsync(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Windows.ScreenSearchTargeter.InteractAsync(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Windows.ProcessTuning
+D2Dotnet.Automation.Windows.ProcessTuning.Dispose() -> void
+D2Dotnet.Automation.Windows.ProcessTuning.ProcessTuning() -> void
+static extern D2Dotnet.Automation.Windows.Interop.timeEndPeriod(uint milliseconds) -> uint

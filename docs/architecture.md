@@ -4276,6 +4276,47 @@ flowchart TB
     `GoalHost`; Watchdog, HangProbe, IdleMonitor and ProofTrail as hosted services; the exit codes kept.
     *Working:* `supervise.sh` runs the same exe. *Verify:* a cold start (launch, title screen, offline character,
     game) and a full act.
+    *Done:* Program.cs is the Generic Host (`Host.CreateApplicationBuilder`, Microsoft.Extensions.Hosting in the SampleBot
+    alone): `BotOptions` bound from the section `Bot`, the command line by its old flag names (`BotOptions.Arguments` turns
+    each flag into `--flag=true` and the first word that is no flag into `--install=<folder>`, then `AddCommandLine` with
+    `BotOptions.Switches`, as `AddCommandLine` alone takes the word after a flag for its value), D2_RUN and D2_HANG through
+    `BotOptions.FromEnvironment`; the host's own log providers cleared (the bot's lines are `Bot.Log`'s), `ValidateScopes`
+    and `ValidateOnBuild` on. `GoalHost` (a `BackgroundService`) runs Program.cs's run moved verbatim into `GoalHost.Run.cs`
+    (the offline probes, the launch, the hook, the title screen and the character selection, the game's provider and the
+    bot, the probes, the run) with the host's stop token, then stops the host; `GoalHost.ExitCodeAsync` gives Program.cs
+    the run's exit code, kept as it was (0 done, 1 not started, 2 stopped or fled; 1 too when Ctrl+C, the host's stop,
+    cancelled the run), and throws a failed run's exception again, so the process ends on it as before
+    (`BackgroundServiceExceptionBehavior.Ignore`: the host neither logs nor swallows it). The watchers are hosted services
+    of the SampleBot (`BotHostedServices.cs`), their bodies moved verbatim from Bot.Diagnostics.cs: `Watchdog` (the 45 s
+    watchdog and the heartbeat's gap log of section 7.1), `HangProbe`, `IdleMonitor` (with `IdleWaits`) and
+    `ProofTrailService` (`--trail`, `ProofTrail.Stop` as the host stops); each registers with `RunningBot` as the host
+    starts, and `GoalHost` calls `RunningBot.Started(bot)` on the bot's flow right after `Clock.BeatOn`, where Program.cs
+    started them, so the idle log's "bot thread" is still the one whose waits are the heartbeat's safe points.
+    `ProcessTuning` (D2Dotnet.Automation.Windows, section 8.1: the 1 ms timer and no system sleep, undone on dispose) is
+    made by Program.cs on the main thread. Departures, and why: the game's provider (process, reader, window, input, bot,
+    quests) is still built inside the run once she is in a game, not in the host's container, as its singletons exist only
+    after the launch, the hook and the character selection (section 7.3's steps 1 and 2; merging them into one container
+    is for the game scope's rework); the watchers stay the SampleBot's, not D2Dotnet.Automation.Diagnostics', as they read
+    the bot (its reader, monsters and screenshots) and the library never references Microsoft.Extensions.Hosting; section
+    9's `AddWindowsGameInput`, `AddProofTrail`, `AddOverlay` and `AddActivity` registrations wait for their stages (the
+    overlay is stage 68). `ProcessTuning` is made before the offline probes too (before, only after the hook), and
+    `SetThreadExecutionState` must be called from the main thread: it is the calling thread's, and the run now goes on
+    pool threads. The trail starts with the other watchers, just before the missiles' line and the overlay (before: just
+    after the overlay). The game's folder is the first word that is no flag (before: the first word left once the known
+    flags were taken out, so an unknown `--x` or `--ui-flags` first was taken for the folder). The probes' other D2_*
+    variables are still read where they are, until stages 66 and 67. Tests: `GenericHostTests` (no arguments are the old
+    defaults; each old flag sets its option alone; flags side by side never take each other as a value; the game's folder
+    wherever it stands; unknown words left out; D2_RUN and a whole D2_HANG from the environment, anything else ignored;
+    the watchers start with the bot in registration order, at once when the bot already plays, on the starter's thread);
+    `GameClockTests` reads `IdleMonitor.IdleWaits`; `NoSwallowedInterruptsTests` names `GoalHost.Run.cs` for the run's
+    catches. The solution compiles; the new and architecture tests pass. Built and unit-tested only, as this run asked.
+    Deferred live check: under `supervise.sh` with `--trail`, a cold start (the game closed: launched through Battle.net,
+    the title screen passed, the offline character selected, a game entered) and a full act; the console shows the bot's
+    lines only (no host lines); the trail folder appears with a picture every 3 s and at each key moment; the watchdog,
+    hang probe, heartbeat gap and idle lines appear as before (the idle lines still naming the bot thread's waits;
+    `D2_HANG=50` proves the watchdog after 45 s and the hang probe among monsters); `--plan` beside the running bot still
+    runs read-only; the exit codes (End: 2 with the "Stopped:" line; Ctrl+C: 1 with "Stopped: the host is stopping.";
+    another bot running: 1); and the computer does not sleep during a long run (`powercfg /requests` lists the SampleBot).
 
 66. **Tools I.** `D2Dotnet.Tools` with `IDiagnosticCommand { Name; bool SendsInput; RunAsync }`; the offline probes
     (D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_TYPES, D2_ACTMAP, D2_LEVELMAP, D2_ROOMS, D2_RAW, D2_PRESETS,

@@ -53,6 +53,9 @@ internal sealed class ProofTrail
         _trailTimer = D2Dotnet.Automation.World.DetachedStart.Run(() => new Timer(_ => Take("", log: false), null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds)));
     }
 
+    /// <summary>Stops the picture every few seconds (stage 65: as the host stops); the key moments are still taken.</summary>
+    public void Stop() => _trailTimer?.Dispose();
+
     /// <summary>A screenshot in the trail, named after the moment (nothing when no trail is running).</summary>
     public void Take(string moment, bool log = true)
     {

@@ -31,8 +31,10 @@
     </ItemGroup>
 
     <ItemGroup>
-      <!-- The composition root (Program.cs, stage 14 of docs/architecture.md). -->
+      <!-- The composition root (Program.cs, stage 14 of docs/architecture.md; the Generic Host from stage 65). -->
       <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+      <!-- The Generic Host (stage 65): BotOptions from the configuration, the GoalHost and the watchers as hosted services. -->
+      <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     </ItemGroup>
 
     <ItemGroup>

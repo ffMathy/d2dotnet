@@ -35,6 +35,10 @@ public static partial class Interop
     [LibraryImport("winmm.dll")]
     public static partial uint timeBeginPeriod(uint milliseconds);
 
+    /// <summary>Ends a <see cref="timeBeginPeriod"/> of the same <paramref name="milliseconds"/> (stage 65: <see cref="ProcessTuning"/>).</summary>
+    [LibraryImport("winmm.dll")]
+    public static partial uint timeEndPeriod(uint milliseconds);
+
     /// <summary>
     /// Tells Windows what this process needs kept on (<see cref="EsContinuous"/> with <see cref="EsSystemRequired"/>: no
     /// sleep while it runs; the screen may still turn off). Ends with the process.

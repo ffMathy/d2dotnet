@@ -43,9 +43,9 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
     // fails, and so does an entry whose catches are gone (take it out).
     private static readonly (string File, string Caught, int Count)[] KnownByName =
     [
-        ("SampleBot/Program.cs", "BotStopped", 2),        // no game from the character selection; the run's stop, its exit code
-        ("SampleBot/Program.cs", "NeedTown", 1),          // a probe's errand on the way to the true tomb, ignored
-        ("SampleBot/Program.cs", "LowLife", 1),           // the run's flight, its exit code
+        ("SampleBot/GoalHost.Run.cs", "BotStopped", 2),        // no game from the character selection; the run's stop, its exit code
+        ("SampleBot/GoalHost.Run.cs", "NeedTown", 1),          // a probe's errand on the way to the true tomb, ignored
+        ("SampleBot/GoalHost.Run.cs", "LowLife", 1),           // the run's flight, its exit code
         ("SampleBot/Shop.cs", "Died", 1),                 // a death on the way to the shop probe
         ("D2Dotnet.Automation/Activities/LevellingActivity.cs", "TooDangerousException", 1), // the levelling: out by portal, the area done for this game (moved at stage 52)
         ("D2Dotnet.Automation/Quests/Act1/SearchForCain.cs", "AutomationStoppedException", 1), // the Cairn Stones shut without the scroll: the scroll, then (moved at stage 54)

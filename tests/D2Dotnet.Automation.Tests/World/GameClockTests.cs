@@ -232,15 +232,15 @@ public sealed class GameClockTests
     public void The_idle_log_names_the_waits_counted_by_reason_and_length()
     {
         var at = DateTimeOffset.UnixEpoch;
-        Assert.Equal("", Bot.IdleWaits(Array.Empty<ClockWait>()));
-        Assert.Equal(" (waits: TalkTo, 50 ms x3; Shop.ChooseOption, 300 ms)", Bot.IdleWaits(new ClockWait[]
+        Assert.Equal("", IdleMonitor.IdleWaits(Array.Empty<ClockWait>()));
+        Assert.Equal(" (waits: TalkTo, 50 ms x3; Shop.ChooseOption, 300 ms)", IdleMonitor.IdleWaits(new ClockWait[]
         {
             new ClockWait("Shop.ChooseOption", TimeSpan.FromMilliseconds(300), at),
             new ClockWait("TalkTo", TimeSpan.FromMilliseconds(50), at),
             new ClockWait("TalkTo", TimeSpan.FromMilliseconds(50), at),
             new ClockWait("TalkTo", TimeSpan.FromMilliseconds(50), at),
         }));
-        Assert.Equal(" (waits: A, 1 ms; B, 1 ms; C, 1 ms; 1 more)", Bot.IdleWaits(
+        Assert.Equal(" (waits: A, 1 ms; B, 1 ms; C, 1 ms; 1 more)", IdleMonitor.IdleWaits(
             new[] { "A", "B", "C", "D" }.Select(w => new ClockWait(w, TimeSpan.FromMilliseconds(1), at)).ToList()));
     }
 

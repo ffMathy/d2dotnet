@@ -49,14 +49,10 @@ internal sealed partial class Bot
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
     }
 
-    // (A forwarder to the reporter from stage 14 until stage 69, as the members below.)
-    private static DateTime _lastLog
-    {
-        get => BotDiagnostics.Reporter.LastLogAt;
-        set => BotDiagnostics.Reporter.LastLogAt = value;
-    }
+    // (A forwarder to the reporter from stage 14 until stage 69, as the members below. Stage 65: _lastLog went with the
+    // watchdog, which reads the reporter's LastLogAt.)
 
-    /// <summary>What the bot is doing now, for the watchdog (see <see cref="StartWatchdog"/>).</summary>
+    /// <summary>What the bot is doing now, for the watchdog (see <see cref="Watchdog"/>).</summary>
     public static string Step
     {
         get => BotDiagnostics.Reporter.Step;
@@ -73,181 +69,14 @@ internal sealed partial class Bot
     public static int InputCount => BotDiagnostics.Inputs.Count;
     public static DateTime LastInputAt => BotDiagnostics.Inputs.LastAt;
 
-    /// <summary>
-    /// Logs, with a screenshot, when nothing was logged for <paramref name="seconds"/>: the step the bot is in and the
-    /// main thread's place, so a hang shows where it is.
-    /// </summary>
-    public void StartWatchdog(int seconds = 45)
-    {
-        Point? lastPosition = null;
-        // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
-        _watchdog = D2Dotnet.Automation.World.DetachedStart.Run(() => new Timer(_ =>
-        {
-            // A long quiet walk is not a hang: only standing still with nothing logged is.
-            var position = reader.ReadMainPlayer()?.Position;
-            var moved = position is { } p && lastPosition is { } q && p.DistanceTo(q) > 3;
-            lastPosition = position;
-            if (moved || DateTime.UtcNow - _lastLog < TimeSpan.FromSeconds(seconds))
-                return;
-            // (Nor is a new game's loading screen, or the menus before it: the game takes over a minute to make one.)
-            if (position is null || reader.ReadMenus().LoadingScreen)
-            {
-                _lastLog = DateTime.UtcNow;
-                return;
-            }
-
-            Failure($"Watchdog: nothing logged and no move for {seconds} s; the step is: {Step}.");
-        }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds)));
-    }
-
-    private Timer? _watchdog;
+    // (Stage 65: StartWatchdog, StartHeartbeatGapLog, StartHangProbe and StartIdleLog moved verbatim to the hosted
+    // services of BotHostedServices.cs, Watchdog, HangProbe and IdleMonitor, started by the GoalHost with the bot.)
 
     /// <summary>Where in the walk or the potion checks the bot is (for the hang probe: the step alone did not say).</summary>
     public static string Where
     {
         get => BotDiagnostics.Reporter.Where;
         set => BotDiagnostics.Reporter.Where = value;
-    }
-
-    /// <summary>
-    /// Logs where the bot is when no input went out for 5 s with monsters within 12, out of town: she stood 24 s among
-    /// Death Maulers in the Bloody Foothills, 55% to dead, no potion drunk and nothing logged.
-    /// </summary>
-    public void StartHangProbe()
-    {
-        var thread = new Thread(() =>
-        {
-            var (count, since, logged) = (InputCount, DateTime.UtcNow, false);
-            AreaId? lastArea = null;
-            while (true)
-            {
-                Clock.Sleep(TimeSpan.FromMilliseconds(500), "StartHangProbe");
-                try
-                {
-                    // (A loading screen or a new area is no hang: it waited 8 s through a portal's load.)
-                    var area = reader.ReadMainPlayer()?.Area;
-                    if (InputCount != count || area != lastArea || reader.ReadMenus().LoadingScreen)
-                    {
-                        lastArea = area;
-                        (count, since, logged) = (InputCount, DateTime.UtcNow, false);
-                        continue;
-                    }
-                    if (logged || DateTime.UtcNow - since < TimeSpan.FromSeconds(5) || reader.ReadMainPlayer() is not { } me
-                        || me.Area.IsTown() || !Enemies(me.Position, 12).Any())
-                        continue;
-                    logged = true;
-                    Log($"Hang probe: no input for {(DateTime.UtcNow - since).TotalSeconds:F0} s with {Enemies(me.Position, 12).Count()} monsters within 12 (life {me.LifePercent}%); where: {Where}; the step: {Step}.");
-                    Screenshot("hang probe");
-                }
-                catch (Exception e) when (e is not D2Dotnet.Automation.World.AutomationInterruptedException)
-                {
-                    Log($"Hang probe: {e.Message}");
-                }
-            }
-        }) { IsBackground = true, Name = "hang probe" };
-        // (Off the flow, stage 60: its waits never take the bot's safe point.)
-        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
-    }
-
-    /// <summary>
-    /// The watchdog of section 7.1 of docs/architecture.md (stage 23): a thread that only reads, ten times a second, and
-    /// logs "No heartbeat for 1.2 s in Step "..."." when the bot's heartbeat (a read of the player, or a clock wait on the
-    /// bot's thread) went missing for over 500 ms while she was in play (in a game, alive, no load): a stretch in which
-    /// the stop key, a death or a potion to drink could not be noticed.
-    /// </summary>
-    public void StartHeartbeatGapLog()
-    {
-        var monitor = new D2Dotnet.Automation.World.HeartbeatGapMonitor(Heart.Heartbeat);
-        var thread = new Thread(() =>
-        {
-            while (true)
-            {
-                Clock.Sleep(TimeSpan.FromMilliseconds(100), "StartHeartbeatGapLog");
-                bool inPlay;
-                try
-                {
-                    inPlay = reader.ReadMainPlayer() is { } me && (me.GetStat(StatId.Life) ?? 0) > 0 && !reader.ReadMenus().LoadingScreen;
-                }
-                catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
-                {
-                    continue;
-                }
-
-                if (monitor.Observe(inPlay, Step) is { } line)
-                    Log(line);
-            }
-        }) { IsBackground = true, Name = "heartbeat gaps" };
-        // (Off the flow, stage 60: its waits never take the bot's safe point.)
-        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
-    }
-
-    /// <summary>
-    /// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
-    /// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting. Since stage
-    /// 15 the line also names the clock's waits the bot's thread (the one that starts the log) stood in meanwhile, with
-    /// the method that waited and how long it asked for ("waits: Shop.ChooseOption, 300 ms").
-    /// </summary>
-    public void StartIdleLog()
-    {
-        var botThread = Environment.CurrentManagedThreadId;
-        var thread = new Thread(() =>
-        {
-            DateTime? since = null;
-            var inTown = false;
-            var areaAtStart = default(AreaId);
-            var steps = new List<string>();
-            var waits = new List<D2Dotnet.Automation.World.ClockWait>();
-            var inputsAtStart = 0;
-            while (true)
-            {
-                Clock.Sleep(TimeSpan.FromMilliseconds(50), "StartIdleLog");
-                MainPlayer? player;
-                try
-                {
-                    player = reader.ReadMainPlayer();
-                }
-                catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
-                {
-                    continue;
-                }
-
-                if (player is { IsIdle: true })
-                {
-                    if (since is null)
-                        (since, inTown, areaAtStart, inputsAtStart) = (DateTime.UtcNow, player.Area.IsTown(), player.Area, InputCount);
-                    var step = Step;
-                    if (steps.Count == 0 || steps[^1] != step)
-                        steps.Add(step);
-                    if (Clock.WaitOn(botThread) is { } wait && !waits.Contains(wait)) // (each wait once: its own instance)
-                        waits.Add(wait);
-                    continue;
-                }
-
-                if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
-                    // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
-                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
-                        + IdleWaits(waits)
-                        + $" [{InputCount - inputsAtStart} inputs in it{(InputCount > inputsAtStart ? $", the first {(LastInputAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
-                since = null;
-                steps.Clear();
-                waits.Clear();
-            }
-        }) { IsBackground = true, Name = "Idle log" };
-        // (Off the flow, stage 60: its waits never take the bot's safe point.)
-        D2Dotnet.Automation.World.DetachedStart.Run(thread.Start);
-    }
-
-    // The clock's waits seen in an idle stretch, for its line: " (waits: Shop.ChooseOption, 300 ms; TalkTo, 50 ms x4)",
-    // the same reason and length counted together, the three most frequent named; empty when there were none.
-    internal static string IdleWaits(IReadOnlyCollection<D2Dotnet.Automation.World.ClockWait> waits)
-    {
-        if (waits.Count == 0)
-            return "";
-        var named = waits.GroupBy(w => (w.Why, w.Duration))
-            .OrderByDescending(g => g.Count())
-            .Select(g => g.Count() > 1 ? $"{g.First()} x{g.Count()}" : g.First().ToString())
-            .ToList();
-        return $" (waits: {string.Join("; ", named.Take(3))}{(named.Count > 3 ? $"; {named.Count - 3} more" : "")})";
     }
 
     /// <summary>
