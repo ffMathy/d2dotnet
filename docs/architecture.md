@@ -4047,6 +4047,42 @@ flowchart TB
     point becomes the flow's (an `AsyncLocal` set by `BeatOn`, with the flow suppressed where the bot starts its
     probes' threads), pinned by a test that awaits twice and still beats.
     *Verify:* the live click list of stage 17.
+    *Done:* World: `GameClock`'s safe point is the flow's as well as the thread's: `BeatOn` also sets it on the calling
+    flow (an `AsyncLocal`, given back when the scope ends, and no longer beaten by a flow that kept it after), so an awaited
+    wait that went on on a pool thread beats the heartbeat of the thread that began the flow and is shown as that thread's
+    wait (`WaitOn`, which the idle log reads); a dedicated thread that inherited the flow (a probe, the hover writer) never
+    takes it, only the thread that began it and a pool thread (where an await resumes). `DetachedStart.Run` starts a
+    thread, timer or pool work with the flow suppressed: the SampleBot's watchdog timer, hang probe, idle log, gap log,
+    screenshot saving, proof trail timer, overlay and snapshot recorder threads, and the library's hover writer and
+    click writer start through it. `SyncBridge.Run` (World, documented on the type: no `SynchronizationContext` on the
+    bot's thread, a caller's set aside for the run; the task's own exception thrown) is the only sync-over-async, and
+    `GetAwaiter().GetResult()` is banned elsewhere in the automation projects and the SampleBot (BannedSymbols.Waits.txt);
+    the `AgentScript` goes through it. Steps: `IUnitTargeter.InteractAsync` (the memory targeter's two waits awaited, its
+    writer awaited at the end; the screen search, which waits on nothing, complete when it returns),
+    `ISkillCaster.SelectRightAsync` and `PressOrCastAsync`, `ISkillHotkeys.EnsureBoundAsync`, `IWaypointMenu.ChooseAsync`
+    and `CloseIfOpenAsync`, and the panels' members that wait (`CubePanel`, `GameUi.SpendStatPointAsync`,
+    `SpendSkillPointAsync`, `ClosePanelsAsync`, `GoldDialog`, `ImbuePanel`, `InventoryPanel.OpenAsync`/`CloseAsync`,
+    `NpcDialog.ChooseOptionAsync`/`ChooseOptionByKeysAsync`, `StashPanel`, `VendorPanel`, `WaypointPanel`), each wait
+    `await clock.DelayAsync` with the same duration and name, a token passed down; nothing else changed. Their callers
+    above (Combat, Movement, Navigation, Survival, Town, Items and the SampleBot) call them through `SyncBridge.Run`, one
+    call each, until their own stages. Departures, and why: the members that do not wait stay synchronous (the clicks on a
+    panel, `IUnitTargeter.Hold`, whose hover writer waits on its own thread, the input itself, as section 5.2 has them);
+    `NpcDialog.Open` and `Close` stay synchronous pass-throughs to the `ILegacyNpcDialog` seam (the bot's walk and click,
+    which turn asynchronous with Interaction at stage 63); `SkillHotkeys` keeps its `closePanels` callback an `Action`
+    (the SampleBot's own panels close it); `IGameClock.Sleep` stays for the namespaces above until stage 64. Tests:
+    `FlowSafePointTests` (4: a wait awaited twice still beats after resuming on a pool thread, the second wait shown as
+    the bot thread's, pool work and a timer started off the flow never beat, the flow's point ends with its scope) and
+    `SyncBridgeTests` (3: the result, the task's own exception, a caller's context set aside and given back); the test
+    fakes of the caster and the waypoint menu answer the async members. The automation tests pass but
+    `DecisionGoldenTests.Teleport_decisions`, which already failed before this stage (it calls the bot's `NextTeleport`,
+    moved into the `Walker` at stage 28 or later). Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run from town through the waypoint (the act's tab and the row clicked), a shop
+    (Trade picked by the keys, potions bought), the stash (tabs, gold in and out), the cube (a transmute) and a fight with
+    a skill selected and a town portal cast (the click list of stage 17, the same clicks and waits in the same order as
+    before the stage); in the log no new Idle or Slow lines (an awaited wait is the same length: compare the waits'
+    lengths with stage 1's baseline), the heartbeat's gap log silent during the panels' waits (the safe point beats
+    from the pool thread), the stop key (End) honoured inside a shop's waits, and the idle log naming the panels' waits
+    ("Shop.Buy", "UseWaypoint", "StashPanel.ShowTab") as the bot thread's.
 
 61. **Async: Movement and Navigation.** The same. *Verify:* the travel run of stage 32.
 
