@@ -1,0 +1,583 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Quests.Act5;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+// (The SampleBot's forwarder of the same name is global until stage 69.)
+using EndOfDifficulty = D2Dotnet.Automation.Quests.Act5.TheEnd;
+
+namespace D2Dotnet.Automation.Tests.Quests;
+
+/// <summary>
+/// Stage 58 of docs/architecture.md: Act 5's quests in the library (Quests.Act5: Shenk, the cages, Anya, Nihlathak, the
+/// Ancients through the AncientsTactic, Baal's waves and Baal through the BaalWavesTactic), the end of a difficulty
+/// (TheEnd) and the next one (NextDifficulty), each step the old code's, over a <see cref="FakeGameState"/> the fake bot
+/// reads and answers each step in.
+/// </summary>
+public sealed class Act5QuestsTests
+{
+    private static readonly ActivityContext Context = new(new ActivityReporter());
+
+    private static readonly Point Anya = new(1200, 1000);
+    private static readonly Point Altar = new(1200, 1200);
+    private static readonly Point Throne = new(1500, 1000);
+
+    // ---- The Siege on Harrogath ----
+
+    [Fact]
+    public void The_Siege_on_Harrogath_is_the_clear_area_shape_for_Shenk_with_Larzuk_s_reward()
+    {
+        var (bot, services, _) = World();
+        var quest = new SiegeOnHarrogath(services, bot);
+
+        Assert.Equal(QuestId.Act5SiegeOnHarrogath, quest.Quest);
+        Assert.Equal(1, quest.MinimumLevel(Context));
+        Assert.Equal([MonsterId.Larzuk], quest.RewardGivers);
+        Assert.IsAssignableFrom<D2Dotnet.Automation.Quests.ClearAreaQuest>(quest);
+    }
+
+    // ---- The Rescue on Mount Arreat ----
+
+    [Fact]
+    public void The_Rescue_opens_each_cage_the_highlands_place_nearest_first_then_tells_Qual_Kehk()
+    {
+        var (bot, services, log) = World();
+        CagesWorld(bot);
+        bot.OnTalk = npc => bot.SetQuest(QuestId.Act5RescueOnMountArreat, npc == MonsterId.QualKehk ? QuestStatus.RewardPending : QuestStatus.None);
+        var quest = new RescueOnMountArreat(services, bot);
+
+        Assert.Equal([MonsterId.QualKehk], quest.RewardGivers);
+        quest.Run(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo FrigidHighlands", "GoTo (1100, 1000) within 8", "FightNearby 20", "UseObjectUnit CagedWussie 71", "Proof cage 1 opened",
+            "GoTo (1300, 1000) within 8", "FightNearby 20", "UseObjectUnit CagedWussie 72", "Proof cage 2 opened", "TravelTo Harrogath",
+            "TalkTo QualKehk 5", "ProofQuestLog Act5RescueOnMountArreat (RewardPending)",
+        ], bot.Calls);
+        Assert.Equal(
+        [
+            "Rescue on Mount Arreat: 2 cages in the Frigid Highlands.",
+            $"Rescue on Mount Arreat: to the cage at {new Point(1100, 1000)} (1 left after it).",
+            $"Rescue on Mount Arreat: to the cage at {new Point(1300, 1000)} (0 left after it).",
+            "Rescue on Mount Arreat: 2 cages opened; to Qual-Kehk.",
+        ], log.Lines);
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
+    public void The_Rescue_stops_at_the_cage_that_met_the_goal()
+    {
+        var (bot, services, log) = World();
+        CagesWorld(bot);
+        bot.OnFight = _ => bot.SetQuest(QuestId.Act5RescueOnMountArreat, QuestStatus.RewardPending);
+
+        new RescueOnMountArreat(services, bot).Run(Context);
+
+        Assert.DoesNotContain("GoTo (1300, 1000) within 8", bot.Calls);
+        Assert.Contains("Rescue on Mount Arreat: 1 cages opened; to Qual-Kehk.", log.Lines);
+    }
+
+    // ---- The Prison of Ice ----
+
+    [Fact]
+    public void The_Prison_of_Ice_sees_Anya_gets_Malah_s_potion_thaws_her_and_takes_the_scroll()
+    {
+        var (bot, services, log) = World();
+        PrisonWorld(bot);
+        var quest = new PrisonOfIce(services, bot);
+
+        Assert.Equal([MonsterId.Malah], quest.RewardGivers);
+        quest.Run(Context);
+
+        Assert.Equal(
+        [
+            "KeepQuestItem MalahsPotion", "KeepQuestItem ScrollOfResistance", "TravelTo FrozenRiver", "WalkTo (1200, 1000) within 6",
+            "FightNearby 25", "UseObject FrozenAnya", "TravelTo Harrogath", "TalkTo Malah 5", "TravelTo FrozenRiver",
+            "WalkTo (1200, 1000) within 6", "FightNearby 25", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath",
+            "TalkTo Malah 5", "ProofQuestLog Act5PrisonOfIce (RewardPending)",
+        ], bot.Calls);
+        Assert.Equal(
+        [
+            "Prison of Ice: to Anya in the Frozen River.", $"Prison of Ice: Anya is placed at {Anya}.",
+            "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
+        ], log.Lines);
+        Assert.Equal(["PrisonOfIceQuest.Run", "PrisonOfIceQuest.Run"], bot.Clock.Waits);
+        // (Not done while Malah's scroll is carried: the town's routine reads it.)
+        Assert.False(quest.IsDone(Context));
+        bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.ScrollOfResistance).ToList());
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
+    public void The_Prison_of_Ice_with_the_potion_carried_goes_by_Drehya_s_start_where_the_map_places_Anya()
+    {
+        var (bot, services, _) = World();
+        PrisonWorld(bot);
+        bot.Presets.Remove(ObjectId.FrozenAnya);
+        bot.Presets[ObjectId.DrehyaWildernessStartPosition] = new Point(1250, 1000);
+        bot.Carry(ItemId.MalahsPotion);
+
+        new PrisonOfIce(services, bot).Run(Context);
+
+        Assert.Equal(
+        [
+            "KeepQuestItem MalahsPotion", "KeepQuestItem ScrollOfResistance", "TravelTo FrozenRiver", "WalkTo (1250, 1000) within 6",
+            "FightNearby 25", "UseObject FrozenAnya", "Proof Anya thawed", "TravelTo Harrogath", "TalkTo Malah 5",
+            "ProofQuestLog Act5PrisonOfIce (RewardPending)",
+        ], bot.Calls);
+    }
+
+    [Fact]
+    public void The_Prison_of_Ice_stops_when_Malah_gives_no_potion_or_no_Anya_is_placed()
+    {
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.FrozenAnya] = Anya;
+        Assert.Equal("Malah gave no thawing potion.",
+            Assert.Throws<NavigationStuckException>(() => new PrisonOfIce(services, bot).Run(Context)).Message);
+
+        var (nowhere, nowhereServices, _) = World();
+        Assert.Equal("The Frozen River places no Anya.",
+            Assert.Throws<NavigationStuckException>(() => new PrisonOfIce(nowhereServices, nowhere).Run(Context)).Message);
+    }
+
+    // ---- The Betrayal of Harrogath ----
+
+    [Fact]
+    public void The_Betrayal_goes_through_Anya_s_red_portal_kills_Nihlathak_and_tells_Anya()
+    {
+        var (bot, services, log) = World();
+        var talks = 0;
+        bot.OnTalk = npc =>
+        {
+            if (npc != MonsterId.Drehya)
+                return;
+            if (++talks == 1)
+                bot.Show(new GameObject { Id = new UnitId(61), Class = ObjectId.PermanentTownPortal, Position = new Point(1010, 1000) });
+            else
+                bot.SetQuest(QuestId.Act5BetrayalOfHarrogath, QuestStatus.RewardPending);
+        };
+        bot.PortalsTo[ObjectId.PermanentTownPortal] = AreaId.NihlathaksTemple;
+        bot.Presets[ObjectId.NihlathakWildernessStartPositionName] = new Point(1400, 1000);
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Nihlathak, new Point(1405, 1000), MonsterType.SuperUnique) });
+        var quest = new BetrayalOfHarrogath(services);
+
+        Assert.Equal([MonsterId.Drehya], quest.RewardGivers);
+        quest.Run(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo Harrogath", "TalkTo Drehya 6", "UseObject PermanentTownPortal", "TravelTo HallsOfVaught", "WalkTo (1400, 1000) within 20",
+            "FightBoss Nihlathak", "Proof Nihlathak killed", "PickUpNearby 30", "TravelTo Harrogath", "TalkTo Drehya 6",
+        ], bot.Calls);
+        Assert.Equal(
+        [
+            "Betrayal of Harrogath: to Nihlathak in the Halls of Vaught.", "Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.",
+            "Nihlathak killed.", "Act5BetrayalOfHarrogath: the goal is met.",
+        ], log.Lines);
+    }
+
+    [Fact]
+    public void The_Betrayal_from_the_halls_explores_for_Nihlathak_and_says_so_when_the_log_has_not_moved_on()
+    {
+        var (bot, services, log) = World(AreaId.HallsOfPain);
+
+        new BetrayalOfHarrogath(services).Run(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo HallsOfVaught", "ExploreLevel", "FightBoss Nihlathak", "PickUpNearby 30", "TravelTo Harrogath", "TalkTo Drehya 6",
+        ], bot.Calls);
+        Assert.Equal("Act5BetrayalOfHarrogath: the quest log has not moved on.", log.Lines[^1]);
+    }
+
+    [Fact]
+    public void The_Betrayal_stops_when_Anya_opens_no_red_portal()
+    {
+        var (bot, services, _) = World();
+
+        Assert.Equal("Anya opened no red portal to Nihlathak's Temple.",
+            Assert.Throws<NavigationStuckException>(() => new BetrayalOfHarrogath(services).Run(Context)).Message);
+    }
+
+    // ---- The Rite of Passage and the AncientsTactic ----
+
+    [Fact]
+    public void The_Rite_of_Passage_touches_the_altar_and_fights_the_Ancients_nearest_first()
+    {
+        var (bot, services, log) = World();
+        AncientsWorld(bot);
+        var quest = new RiteOfPassage(services, new AncientsTactic(services, bot));
+
+        Assert.Equal([MonsterId.QualKehk], quest.RewardGivers);
+        quest.Run(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo ArreatSummit", "WalkTo (1200, 1200) within 6", "UseObject AncientsAltar", "Proof the Ancients",
+            "FightBoss AncientBarbarian", "CloseDialog", "FightBoss AncientBarbarian2", "CloseDialog", "FightBoss AncientBarbarian3",
+            "CloseDialog", "Proof the Ancients beaten",
+        ], bot.Calls);
+        Assert.Equal(["Rite of Passage: to the Ancients on Arreat Summit.", "Act5RiteOfPassage: the goal is met."], log.Lines);
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
+    public void The_Ancients_awake_already_are_fought_without_the_altar()
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        AncientsWorld(bot);
+        bot.Put("Monsters", Ancients());
+
+        Assert.True(new AncientsTactic(services, bot).Fight(RiteOfPassage.TheAncients(bot.Player())));
+
+        Assert.DoesNotContain("UseObject AncientsAltar", bot.Calls);
+        Assert.Equal(3, bot.Calls.Count(c => c.StartsWith("FightBoss", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void The_Ancients_not_waking_are_given_up_on_after_twenty_seconds_with_none_to_fight()
+    {
+        var (bot, services, log) = World();
+        bot.Presets[ObjectId.AncientsAltar] = Altar;
+        var quest = new RiteOfPassage(services, new AncientsTactic(services, bot));
+
+        quest.Run(Context);
+
+        // The wake: 20 s of a second each (20 waits); the rounds: thirty of half a second (15 s, short of the 20 s idle);
+        // then the final pause. A dialog closed before each wait but the last.
+        Assert.Equal(51, bot.Clock.Waits.Count);
+        Assert.All(bot.Clock.Waits, w => Assert.Equal("RiteOfPassageQuest.Run", w));
+        Assert.Equal(50, bot.Calls.Count(c => c == "CloseDialog"));
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("FightBoss", StringComparison.Ordinal));
+        Assert.Equal("Proof the Ancients not beaten", bot.Calls[^1]);
+        Assert.Equal("Act5RiteOfPassage: the quest log has not moved on.", log.Lines[^1]);
+    }
+
+    [Fact]
+    public void The_Ancients_tactic_stops_on_a_summit_with_no_altar_and_fits_only_Arreat_Summit()
+    {
+        var (bot, services, _) = World(AreaId.ArreatSummit);
+        var tactic = new AncientsTactic(services, bot);
+
+        Assert.Equal("Arreat Summit places no altar.",
+            Assert.Throws<NavigationStuckException>(() => tactic.Fight(RiteOfPassage.TheAncients(bot.Player()))).Message);
+        Assert.Equal(20, tactic.Priority);
+        Assert.True(tactic.CanUse(RiteOfPassage.TheAncients(bot.Player())));
+        Assert.False(tactic.CanUse(RiteOfPassage.TheAncients(bot.Player() with { Area = AreaId.Harrogath })));
+        var context = RiteOfPassage.TheAncients(bot.Player());
+        Assert.True(context.IsBoss(Unit(MonsterId.AncientBarbarian2, Altar)));
+        Assert.False(context.IsBoss(Unit(MonsterId.BaalCrab, Altar)));
+    }
+
+    // ---- The Eve of Destruction and the BaalWavesTactic ----
+
+    [Fact]
+    public void The_Eve_of_Destruction_waits_beside_the_throne_through_the_waves_then_takes_the_portal_and_kills_Baal()
+    {
+        var (bot, services, log) = World();
+        ThroneWorld(bot, leader: true);
+        var quest = new EveOfDestruction(services, new BaalWavesTactic(services, bot));
+
+        Assert.Empty(quest.RewardGivers);
+        quest.Run(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo ThroneOfDestruction", "WalkTo (1526, 1015) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
+            "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
+            "FightBoss Baal", "Proof Baal killed",
+        ], bot.Calls);
+        Assert.Equal(
+        [
+            "Eve of Destruction: to Baal's throne.", $"Eve of Destruction: Baal's throne at {Throne}.",
+            $"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {Throne}.", "Baal killed.",
+            "Act5EveOfDestruction: the goal is met.",
+        ], log.Lines);
+        Assert.Equal(["EveOfDestructionQuest.Run", "EveOfDestructionQuest.Run"], bot.Clock.Waits);
+    }
+
+    [Fact]
+    public void The_Eve_of_Destruction_in_the_Worldstone_Chamber_goes_straight_for_Baal()
+    {
+        var (bot, services, log) = World(AreaId.WorldstoneChamber);
+        bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000)) });
+
+        new EveOfDestruction(services, new BaalWavesTactic(services, bot)).Run(Context);
+
+        Assert.Equal(["ExploreLevel", "FightBoss Baal", "Proof Baal killed"], bot.Calls);
+        Assert.Equal("Baal killed.", log.Lines[0]);
+    }
+
+    [Fact]
+    public void The_waves_stay_begun_for_the_same_tactic_after_a_trip_to_town_but_not_for_a_new_one()
+    {
+        var (bot, services, log) = World();
+        var tactic = new BaalWavesTactic(services, bot);
+        ThroneWorld(bot, leader: true);
+        tactic.Fight(EveOfDestruction.Baal(bot.Player()));
+
+        // Back from town: no leader in sight, and still begun (the throne gone to at once).
+        log.Lines.Clear();
+        bot.MoveTo(AreaId.ThroneOfDestruction);
+        ThroneWorld(bot, leader: false);
+        tactic.Fight(EveOfDestruction.Baal(bot.Player()));
+        Assert.Contains($"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {Throne}.", log.Lines);
+
+        // A new tactic: not begun, so the throne room is cleared first.
+        var (fresh, freshServices, freshLog) = World(AreaId.ThroneOfDestruction);
+        ThroneWorld(fresh, leader: false);
+        new BaalWavesTactic(freshServices, fresh).Fight(EveOfDestruction.Baal(fresh.Player()));
+        Assert.Contains("Eve of Destruction: no wave yet; clearing the throne room.", freshLog.Lines);
+        Assert.DoesNotContain(freshLog.Lines, l => l.Contains("up to his throne", StringComparison.Ordinal));
+        Assert.Contains("WalkTo (1500, 1018) within 6", fresh.Calls);
+    }
+
+    [Fact]
+    public void Baal_s_portal_not_opening_in_twelve_minutes_stops_the_quest()
+    {
+        var (bot, services, _) = World(AreaId.ThroneOfDestruction);
+        ThroneWorld(bot, leader: false, baalLeaves: false);
+
+        Assert.Equal("Baal's portal did not open.",
+            Assert.Throws<NavigationStuckException>(() => new BaalWavesTactic(services, bot).Fight(EveOfDestruction.Baal(bot.Player()))).Message);
+        Assert.DoesNotContain("UseObject BaalsPortal", bot.Calls);
+    }
+
+    [Fact]
+    public void The_waves_tactic_fits_the_throne_and_the_chamber()
+    {
+        var (bot, services, _) = World(AreaId.ThroneOfDestruction);
+        var tactic = new BaalWavesTactic(services, bot);
+
+        Assert.Equal(20, tactic.Priority);
+        Assert.True(tactic.CanUse(EveOfDestruction.Baal(bot.Player())));
+        Assert.True(tactic.CanUse(EveOfDestruction.Baal(bot.Player() with { Area = AreaId.WorldstoneChamber })));
+        Assert.False(tactic.CanUse(EveOfDestruction.Baal(bot.Player() with { Area = AreaId.ArreatSummit })));
+        Assert.True(EveOfDestruction.Baal(bot.Player()).IsBoss(Unit(MonsterId.BaalCrab, Throne)));
+        Assert.False(EveOfDestruction.Baal(bot.Player()).IsBoss(Unit(MonsterId.BaalThrone, Throne)));
+    }
+
+    // ---- The end and the next difficulty ----
+
+    [Fact]
+    public void The_end_talks_to_Tyrael_and_takes_his_red_portal_to_the_character_selection()
+    {
+        var (bot, services, log) = EndWorld();
+
+        Assert.True(new EndOfDifficulty(services, bot).Enter());
+
+        Assert.Equal(["Proof Tyrael", "TalkTo Tyrael3 6", "Proof the red portal", "UseObjectUnit LastPortal 91", "SkipEndCinematic 6"], bot.Calls);
+        Assert.Equal(
+        [
+            "The end: talking to Tyrael.", $"The end: into the red portal (LastPortal) at {new Point(1100, 1000)}.",
+            "The end: at the character selection.",
+        ], log.Lines);
+    }
+
+    [Fact]
+    public void The_end_is_not_entered_outside_the_chamber_or_with_no_red_portal()
+    {
+        var (bot, services, log) = World();
+        Assert.False(new EndOfDifficulty(services, bot).Enter());
+        Assert.Equal("The end: not in the Worldstone Chamber, so no Tyrael and no red portal here.", log.Lines[0]);
+
+        var (chamber, chamberServices, chamberLog) = World(AreaId.WorldstoneChamber);
+        chamber.Show(new GameObject { Id = new UnitId(92), Class = ObjectId.BaalsPortal, Position = Throne });
+        Assert.False(new EndOfDifficulty(chamberServices, chamber).Enter());
+        Assert.Equal(["The end: no Tyrael in sight.", "The end: no red portal in sight (objects: BaalsPortal)."], chamberLog.Lines);
+    }
+
+    [Fact]
+    public void The_next_difficulty_starts_from_the_character_selection_after_the_end()
+    {
+        var (bot, services, log) = EndWorld();
+        var next = new NextDifficulty(services, bot, []);
+
+        Assert.Equal("On to Nightmare", next.Title);
+        Assert.False(next.IsDone(Context));
+        Assert.True(next.Advance());
+
+        Assert.Equal(Difficulty.Nightmare, bot.Difficulty);
+        Assert.Equal(["StartFromCharacterSelection Nightmare", "Proof Nightmare begun"], bot.Calls.TakeLast(2));
+        Assert.Equal("Normal is done: on to Nightmare.", log.Lines[0]);
+    }
+
+    [Fact]
+    public void The_next_difficulty_by_a_new_game_when_the_end_was_not_entered()
+    {
+        var (bot, services, _) = World();
+        bot.On = Difficulty.Nightmare;
+
+        new NextDifficulty(services, bot, []).Run(Context);
+
+        Assert.Equal(["NewGameOn Hell", "Proof Hell begun"], bot.Calls);
+        Assert.Equal(Difficulty.Hell, bot.Difficulty);
+    }
+
+    [Fact]
+    public void Nothing_is_beyond_Hell()
+    {
+        var (bot, services, log) = World();
+        bot.On = Difficulty.Hell;
+        var next = new NextDifficulty(services, bot, []);
+
+        Assert.False(next.Advance());
+        Assert.True(next.IsDone(Context));
+        Assert.Equal("Hell is done", next.Title);
+        Assert.Empty(bot.Calls);
+        Assert.Equal(["Hell is done: there is no difficulty beyond it."], log.Lines);
+    }
+
+    [Fact]
+    public void A_game_not_started_on_the_next_difficulty_stops_the_bot()
+    {
+        var (bot, services, _) = World();
+        bot.OnStart = _ => false;
+
+        Assert.Equal("Could not start a game on Nightmare: in a game on Normal.",
+            Assert.Throws<AutomationStoppedException>(() => new NextDifficulty(services, bot, []).Advance()).Message);
+    }
+
+    [Fact]
+    public void The_next_difficulty_is_ready_only_once_every_quest_is_done()
+    {
+        var (bot, services, _) = World();
+        var rescue = new RescueOnMountArreat(services, bot);
+        var next = new NextDifficulty(services, bot, [rescue]);
+
+        var readiness = next.Readiness(Context);
+        Assert.Equal(ReadinessKind.NotYet, readiness.Kind);
+        Assert.Contains(rescue.Title, readiness.Reason, StringComparison.Ordinal);
+
+        bot.SetQuest(QuestId.Act5RescueOnMountArreat, QuestStatus.RewardGranted);
+        Assert.True(next.Readiness(Context).IsReady);
+        Assert.Equal(nameof(NextDifficulty), next.LogName);
+        Assert.Empty(next.RewardGivers);
+    }
+
+    // ---- The act's list ----
+
+    [Fact]
+    public void Act5Quests_lists_the_act_in_the_bot_s_order()
+    {
+        var (bot, services, _) = World();
+        var all = Act5Quests.All(services, bot, new Wearable());
+
+        Assert.Equal(
+        [
+            typeof(SiegeOnHarrogath), typeof(RescueOnMountArreat), typeof(PrisonOfIce), typeof(BetrayalOfHarrogath), typeof(RiteOfPassage),
+            typeof(RewardsActivity), typeof(CollectWaypointsActivity), typeof(EveOfDestruction),
+        ], all.Select(q => q.GetType()));
+        Assert.Equal(QuestId.Act5EveOfDestruction, all[^1].Quest);
+        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+    }
+
+    private static (FakeActBot Bot, QuestServices Services, ListLogger Log) World(AreaId area = AreaId.Harrogath)
+    {
+        var bot = new FakeActBot(area) { Act = ActId.Act5 };
+        var log = new ListLogger();
+        return (bot, new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log), log);
+    }
+
+    // Two cages placed in the Frigid Highlands, each in sight and closed.
+    private static void CagesWorld(FakeActBot bot)
+    {
+        bot.Placements[(AreaId.FrigidHighlands, ObjectId.CagedWussie)] = [new Point(1300, 1000), new Point(1100, 1000)];
+        bot.Show(
+            new GameObject { Id = new UnitId(71), Class = ObjectId.CagedWussie, Position = new Point(1102, 1000), IsSelectable = true },
+            new GameObject { Id = new UnitId(72), Class = ObjectId.CagedWussie, Position = new Point(1301, 1000), IsSelectable = true });
+    }
+
+    // Anya placed in the Frozen River; Malah gives the potion before and the scroll after; the potion thaws her.
+    private static void PrisonWorld(FakeActBot bot)
+    {
+        bot.Presets[ObjectId.FrozenAnya] = Anya;
+        bot.OnTalk = npc =>
+        {
+            if (npc != MonsterId.Malah)
+                return;
+            if (bot.QuestState(QuestId.Act5PrisonOfIce).IsGoalMet())
+                bot.Carry(ItemId.ScrollOfResistance);
+            else if (!bot.HasItem(ItemId.MalahsPotion))
+                bot.Carry(ItemId.MalahsPotion);
+        };
+        bot.OnUse = used =>
+        {
+            if (used != ObjectId.FrozenAnya || !bot.HasItem(ItemId.MalahsPotion))
+                return;
+            bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.MalahsPotion).ToList());
+            bot.SetQuest(QuestId.Act5PrisonOfIce, QuestStatus.RewardPending);
+        };
+    }
+
+    private static List<Monster> Ancients() =>
+    [
+        Unit(MonsterId.AncientBarbarian3, new Point(Altar.X + 30, Altar.Y), MonsterType.SuperUnique, id: 83),
+        Unit(MonsterId.AncientBarbarian, new Point(Altar.X + 10, Altar.Y), MonsterType.SuperUnique, id: 81),
+        Unit(MonsterId.AncientBarbarian2, new Point(Altar.X + 20, Altar.Y), MonsterType.SuperUnique, id: 82),
+    ];
+
+    // The altar on the summit wakes the three; the quest log moves on once none is left alive.
+    private static void AncientsWorld(FakeActBot bot)
+    {
+        bot.Presets[ObjectId.AncientsAltar] = Altar;
+        bot.OnUse = used =>
+        {
+            if (used == ObjectId.AncientsAltar)
+                bot.Put("Monsters", Ancients());
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Player().Area == AreaId.ArreatSummit && !bot.ReadMonsters().Any(m => RiteOfPassage.Ancients.Contains(m.Class)))
+                bot.SetQuest(QuestId.Act5RiteOfPassage, QuestStatus.RewardPending);
+        };
+    }
+
+    // Baal on his throne with his portal there (shut until he leaves); with a leader, a wave's super unique beside the
+    // spot she waits at. Her first fight there kills the wave and (unless not) sends Baal through his portal; the portal
+    // takes her to the chamber, where Baal is found and killed, which moves the quest log on.
+    private static void ThroneWorld(FakeActBot bot, bool leader, bool baalLeaves = true)
+    {
+        bot.StandAt(FakeQuestBot.Start);
+        var monsters = new List<Monster> { Unit(MonsterId.BaalThrone, Throne, id: 95) };
+        if (leader)
+            monsters.Add(Unit(MonsterId.BaalSubjectMummy, new Point(Throne.X + 30, Throne.Y + 15), MonsterType.SuperUnique, id: 96));
+        bot.Put("Monsters", monsters);
+        bot.Put("Objects", new List<GameObject> { new() { Id = new UnitId(94), Class = ObjectId.BaalsPortal, Position = new Point(Throne.X, Throne.Y - 10) } });
+        bot.PortalsTo[ObjectId.BaalsPortal] = AreaId.WorldstoneChamber;
+        bot.OnFightWorth = _ =>
+        {
+            if (baalLeaves)
+                bot.Put("Monsters", new List<Monster>());
+        };
+        bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000), id: 97) });
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Player().Area == AreaId.WorldstoneChamber && !bot.ReadMonsters().Any())
+                bot.SetQuest(QuestId.Act5EveOfDestruction, QuestStatus.RewardGranted);
+        };
+    }
+
+    // In the Worldstone Chamber with Tyrael and his red portal; the portal leaves her at the character selection.
+    private static (FakeActBot Bot, QuestServices Services, ListLogger Log) EndWorld()
+    {
+        var world = World(AreaId.WorldstoneChamber);
+        world.Bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Tyrael3, new Point(1050, 1000)) });
+        world.Bot.Show(new GameObject { Id = new UnitId(91), Class = ObjectId.LastPortal, Position = new Point(1100, 1000) });
+        world.Bot.AtCharacterSelection = true;
+        return world;
+    }
+
+    private static Monster Unit(MonsterId kind, Point at, MonsterType type = MonsterType.Unique, uint id = 9) => new()
+    {
+        Id = new UnitId(id),
+        Class = kind,
+        Position = at,
+        Type = type,
+        Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+    };
+}

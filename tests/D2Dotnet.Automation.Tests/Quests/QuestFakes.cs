@@ -281,7 +281,7 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     // (Read by the boss quests before they need it, as bot.Data was: null where a test needs none.)
     public GameDatabase Data => Database!;
 
-    public Difficulty Difficulty => Difficulty.Normal;
+    public Difficulty Difficulty => On;
 
     public CharacterProfile Profile => Profiles.FireSorceress;
 
@@ -485,5 +485,66 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     {
         Calls.Add($"RightClickInInventory {item.Class}");
         OnRightClick?.Invoke(item);
+    }
+
+    // ---- Act 5 (stage 58) ----
+
+    /// <summary>Where each level places objects of each class (the cages).</summary>
+    public Dictionary<(AreaId Area, ObjectId Class), List<Point>> Placements { get; } = [];
+
+    /// <summary>What a fight that passes some over does (the waves killed).</summary>
+    public Action<int>? OnFightWorth { get; set; }
+
+    /// <summary>The inputs sent so far.</summary>
+    public int Inputs { get; set; }
+
+    public bool InGame { get; set; } = true;
+
+    public bool AtCharacterSelection { get; set; }
+
+    public Difficulty On { get; set; } = Difficulty.Normal;
+
+    /// <summary>What starting a game on a difficulty does (true: started).</summary>
+    public Func<Difficulty, bool>? OnStart { get; set; }
+
+    public IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass) => Placements.GetValueOrDefault((area, objectClass), []);
+
+    public void FightNearby(int range, Func<Monster, bool> worth)
+    {
+        Calls.Add($"FightNearbyWorth {range}");
+        OnFightWorth?.Invoke(range);
+    }
+
+    public IReadOnlyList<Monster> Enemies(Point from, int range) =>
+        ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position)).ToList();
+
+    public Point? NearestWalkable(Point target, int within) => target;
+
+    public int InputCount => Inputs;
+
+    public bool IsInGame() => InGame;
+
+    public bool IsInCharacterSelection() => AtCharacterSelection;
+
+    public void SkipEndCinematic(TimeSpan limit) => Calls.Add($"SkipEndCinematic {limit.TotalMinutes}");
+
+    public bool StartFromCharacterSelection(Difficulty difficulty)
+    {
+        Calls.Add($"StartFromCharacterSelection {difficulty}");
+        return BeginGame(difficulty);
+    }
+
+    public bool NewGameOn(Difficulty difficulty)
+    {
+        Calls.Add($"NewGameOn {difficulty}");
+        return BeginGame(difficulty);
+    }
+
+    private bool BeginGame(Difficulty difficulty)
+    {
+        if (!(OnStart?.Invoke(difficulty) ?? true))
+            return false;
+        On = difficulty;
+        return true;
     }
 }
