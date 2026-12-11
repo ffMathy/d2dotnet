@@ -3683,6 +3683,49 @@ flowchart TB
 53. **Quest shapes.** `QuestActivity` (template method), `QuestSteps` (Travel, Locate, ClearAround, Interact,
     PickUp, FetchFrom, VisitAllPresets, Transmute, KillBoss, TakeObjectPortal, DeliverTo) and `WieldScope`.
     *Working:* only tests use them yet. *Verify:* unit tests against `FakeGameState`.
+    Done: `Quests.QuestActivity` (an `IQuestActivity`; `Run` is the template: the quest's `QuestItems` kept, then its
+    `RunQuest(QuestContext)`; the old `IQuest`'s defaults: level 1, ready, no reward givers, waits for the guide's level,
+    done once the quest log says the goal is met as ClearAreaQuest asked it; `Title` from `QuestTitles`, the quest log's
+    names, `LogName` the id as the log's lines had it), `QuestServices` (the seam, the clock, the equipment, the logger) and
+    `QuestContext` (the quest, the goal runner's context, `Steps`, `Bot`, `Status`, `Log`); `Quests.QuestSteps`, a chain
+    run in order by `Run`: `Travel`, `TravelToTown`, `Locate` (the first of the classes the level places), `ClearAround`
+    (an object) and `ClearAroundLocated`, `Interact` (an object) and `InteractWithLocated`, `PickUp`, `FetchFrom`
+    (FetchQuestItem, KhalimPartQuest and Act3.FetchFrom merged, with `FetchOptions`: the classes the level may place it
+    as, the reach, the fight round it, and `FightWhatItCalls`, the Gidbinn altar's minute of fighting what it calls),
+    `VisitAllPresets` (Terror's End's seals: nearest first, each fought round and clicked until open, then the quest's own
+    step at each; `VisitOptions`), `Transmute` (to town, the cube, the output checked; also from a `CubeRecipe`),
+    `KillBoss` (ClearAreaQuest's boss: to where the level places it, the level explored until it is in sight, the fight;
+    `required` fails when it lives), `TakeObjectPortal` (Act2.ToCanyon's portals, the waypoint on arrival), `DeliverTo` (to
+    the NPC's own town and a talk), `Wield`/`PutBackWeapon`, `Do`, `Say`, `Proof`, and `FailingWith` (a failure is a
+    `NavigationStuckException`, the old `Stuck`, unless the quest stops otherwise, as Act 1's `BotStopped` did);
+    `Items.EquipmentService` with `WieldScope` (`Wield` wears a quest weapon and returns the scope, whose `Dispose` wears
+    the replaced weapon again once; `PutBack` for a town chore after an interrupt) over `Persistence.IWieldStore`
+    (`WieldFileStore`: old-weapon-<character>.txt with the unit id, so a restart mid-quest still puts it back;
+    `InMemoryWieldStore`). Seams: `Migration.ILegacyQuestSteps` (her, the items, objects, monsters and quest log read, the
+    travel, the presets, the walk and the traveller's go-to, the exploration, the fights, the object clicks, the pick-up and
+    the quest items kept, the talk, the wait for an area, the waypoint here, the cube, the trail's screenshot) and
+    `Migration.ILegacyEquipment` (her name, Act3.WearInHand, which now returns the weapon taken off, and
+    Act3.WearOldWeapon, which now takes the weapon to wear, the static as before when none is given), implemented by `Bot`
+    (Bot.Quests.cs). Departures, and why: synchronous (`RunQuest`, `QuestSteps.Run`), as `IActivity` is since stage 51; the
+    overloads with a located object are named `ClearAroundLocated` and `InteractWithLocated` (the public API analyzer
+    forbids two overloads with optional parameters); one wording for the lines the three fetch copies each worded their own
+    way ("<quest>: got the <item>."), and the "At the <shown> (the map places a <placed>)." line only when
+    the two differ; `QuestSteps` puts a wielded weapon back only when its steps went through (no `finally`: an interrupt
+    leaves the quest weapon worn and the old weapon's id on disk for `PutBack`, as the Compelling Orb quest left it for the
+    town chore, and no catch by name outside the goal layer is added); `EquipmentService` lives in `Items` beside the
+    equipment's future clicks, which still are the SampleBot's. Tests: `QuestShapesTests` (22, over a `FakeGameState` the
+    fake bot reads and answers each step in: the chain deferred and in order; FetchFrom after ClearAround and alone, the
+    class the level places and the one the game shows, its failures and `FailingWith`, the altar's called fought until
+    the item is carried, three quiet rounds, the minute; Interact and its failure; the seals nearest first, opened, the
+    step at each, none placed; Transmute and its check; KillBoss placed, explored, required; the object portal, already
+    there, not taken; DeliverTo the NPC's own town; Wield put back at the end, kept on an interrupt, the restart's weapon
+    from disk; the file store; QuestActivity's template and defaults; every quest named). Built and unit-tested only, as
+    this run asked.
+    Deferred live check: none of its own (only tests use the shapes until stage 54); with stage 54's quests on it: a
+    `--trail` run where a FetchFrom quest (Tools of the Trade's Malus) walks up, fights round, clicks once and picks the
+    item up ("<quest>: got the <item>." in the log, the "at the" and "got the" screenshots), and, from stage 56,
+    Khalim's Will worn at the Compelling Orb and the old weapon worn again after it (old-weapon-<character>.txt written
+    then deleted); no new Idle or Slow lines.
 
 54. **Act 1.** Den of Evil, Sisters' Burial Grounds, Search for Cain, Forgotten Tower, Tools of the Trade, Sisters to
     the Slaughter, Travel East, Respec, Rewards and Waypoints into `Quests.Act1`, on L3 verbs.
