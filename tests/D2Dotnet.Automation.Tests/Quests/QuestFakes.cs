@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 // (Stage 54: out of QuestShapesTests, for the act quests' tests too. Stage 55: the act quests' fake and the wearable
-// evaluator out of Act1QuestsTests, for Act 2's, with what Act 2 borrows besides.)
+// evaluator out of Act1QuestsTests, for Act 2's, with what Act 2 borrows besides. Stage 56: what Act 3 borrows besides.)
 
 internal sealed class ListLogger : ILogger
 {
@@ -99,6 +99,8 @@ internal class FakeQuestBot : ILegacyQuestSteps, ILegacyEquipment
 
     public void DropOnGround(ItemId item, Point at) =>
         SetItems([.. Items, new Item { Id = new UnitId(_nextItem++), Class = item, Location = ItemLocation.Ground, Position = at }]);
+
+    public void StandAt(Point at) => Put("MainPlayer", Her with { Position = at });
 
     public ItemId? Worn() => Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped)?.Class;
 
@@ -462,5 +464,26 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     {
         Calls.Add($"ImbueAccept {why}");
         OnImbueAccept?.Invoke();
+    }
+
+    // ---- Act 3 (stage 56) ----
+
+    /// <summary>What a mana top-up does (the potions drunk, her mana up).</summary>
+    public Action<int>? OnTopUpMana { get; set; }
+
+    /// <summary>What a right click on an item of the inventory does (the Potion of Life drunk: gone).</summary>
+    public Action<Item>? OnRightClick { get; set; }
+
+    public bool TopUpMana(int percent)
+    {
+        Calls.Add($"TopUpMana {percent}");
+        OnTopUpMana?.Invoke(percent);
+        return true;
+    }
+
+    public void RightClickInInventory(Item item)
+    {
+        Calls.Add($"RightClickInInventory {item.Class}");
+        OnRightClick?.Invoke(item);
     }
 }
