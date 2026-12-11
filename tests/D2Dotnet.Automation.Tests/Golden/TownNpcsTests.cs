@@ -169,8 +169,10 @@ public sealed class TownNpcsTests
         {
             Assert.Equal(OldSmith(area), TestBot.Call<MonsterId>(typeof(TownChores), "SmithIn", area));
             Assert.Equal(OldBuyer(area), TestBot.Call<MonsterId>(typeof(TownChores), "BuyerIn", area));
-            Assert.Equal(OldGearVendors(area), TestBot.Call<IEnumerable<MonsterId>>(typeof(TownChores), "GearVendorsIn", area));
-            Assert.Equal(OldHireling(area), TestBot.Call<MonsterId?>(typeof(TownChores), "Hireling", area));
+            // (Stage 39: the gear vendors moved with the base hunt to the library's BaseHunter, the hireling with the
+            // mercenary to its MercenaryService; TownChores holds neither any more.)
+            Assert.Equal(OldGearVendors(area), D2Dotnet.Automation.Items.BaseHunter.GearVendorsIn(area));
+            Assert.Equal(OldHireling(area), TestBot.Call<MonsterId?>(typeof(D2Dotnet.Automation.Town.MercenaryService), "Hireling", area));
             Assert.Equal(OldPotionVendor(area), Shop.PotionVendor(area));
             Assert.Equal(OldScrollVendor(area), Shop.ScrollVendor(area));
             Assert.Equal(OldKeyVendor(area), Shop.KeyVendor(area));
