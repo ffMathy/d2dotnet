@@ -133,8 +133,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             using (Bot.Because("loot of no use to her: sold for gold, room made"))
                 Sell();
             bot.CloseDialog();
-            using (Bot.Because("worn items lose durability: repaired with the sale's gold"))
-                RepairWithSaleGold();
             using (Bot.Because("a mercenary wanted at her side: brought back with the sale's gold"))
                 HireWithSaleGold();
             // Empty gear slots (a belt holds potions, gloves, boots and a helm defense): filled from the smith's goods.
@@ -1168,7 +1166,22 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         ui.ClickLeftPanel(RepairButton);
         Thread.Sleep(300);
         bot.Proof("after the repair click");
-        if (Wait(() => LowestDurability() > lowest, 2))
+        var repaired = Wait(() => LowestDurability() > lowest, 2);
+        // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
+        // again in the same shop. The repairs come before the visit's sale, which is where her gold comes from (run2611:
+        // "Could not repair at Charsi (gold 1,809)", the game's "You do not have enough gold for that", then 15,115 gold
+        // from the sale 11 s later and off to the quest with the armour at 39%). Tried once, here: a try after the sale
+        // came back at every later visit that sold anything, with a walk to the smith and the half hour's lock cleared
+        // (run2612: three failures in five minutes, the third after 88 gold from a key); the cost is not known, so no
+        // gold measures a later try.
+        if (!repaired && SellLootHere() > 0)
+        {
+            ui.ClickLeftPanel(RepairButton);
+            Thread.Sleep(300);
+            repaired = Wait(() => LowestDurability() > lowest, 2);
+        }
+
+        if (repaired)
         {
             Bot.Log($"Repaired at {smith} (lowest durability was {lowest:P0}).");
             RepairFailedWithGold = -1;
@@ -1185,19 +1198,23 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     }
 
     /// <summary>
-    /// A repair the smith did not make for want of gold, tried again once the sale brought more than she had then: the
-    /// repairs come before the sale, which is where her gold comes from (run2611: "Could not repair at Charsi (gold
-    /// 1,809)", the game's "You do not have enough gold for that", then 15,115 gold from the sale at Charsi a few
-    /// seconds later, and off to the quest with the armour at 39%). The half hour of no repairs after a failure is for a
-    /// smith who asked nothing; with more gold than at the failure, the try is a new one.
+    /// Sells, in the open shop, the carried loot the rules sell, but nothing the mercenary would wear better (the visit's
+    /// sale comes after his gear is seen to); the gold it brought.
     /// </summary>
-    private void RepairWithSaleGold()
+    private int SellLootHere()
     {
-        var inventory = bot.Reader.ReadInventory();
-        if (RepairFailedWithGold < 0 || inventory.Gold + inventory.StashGold.Sum() <= RepairFailedWithGold)
-            return;
-        _noRepairUntil = DateTime.MinValue;
-        Repair();
+        var player = bot.Player();
+        var equipped = Equipped();
+        var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+        var mercenaryWears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var loot = Carried().Where(i => rules.IsToSell(i, player, equipped)
+                                        && (mercenary is null || !rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))).ToList();
+        if (loot.Count == 0)
+            return 0;
+        var before = Shop.Purse(bot);
+        Bot.Log($"Short of gold for the repair: {loot.Count} items of loot sold to the smith, the repair tried again.");
+        SellInOpenShop(loot);
+        return Shop.Purse(bot) - before;
     }
 
     // ---- The mercenary ----
@@ -1564,6 +1581,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         }
 
         Thread.Sleep(400);
+        SellInOpenShop(toSell);
+    }
+
+    // Each item picked up and dropped on the open shop, checked through the gold.
+    private void SellInOpenShop(IReadOnlyList<Item> toSell)
+    {
         foreach (var item in toSell)
         {
             var gold = bot.Reader.ReadInventory().Gold;
