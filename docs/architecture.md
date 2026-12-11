@@ -1612,8 +1612,25 @@ flowchart TB
    Travincal's High Council with no mercenary, the ten minutes of no hiring not over; a resurrection that failed for
    gold is tried again after the sale. Run2613 (a new process, so no ten minutes) resurrected him at Asheara at once
    (her menu's "Resurrect" row, trail 0038-063807), but logged "for 0 gold" (the gold goes a moment after he stands
-   there; 22,680 by the panel): (d) the line waits for the gold. Run2614, on the last build, plays (gold farming for
-   the next resurrection: the mercenary died again in Travincal). Still open, seen and not of this stage: each swap
+   there; 22,680 by the panel): (d) the line waits for the gold. Run2614 plays (gold farming for the next
+   resurrection: the mercenary died again in Travincal). *The review's fixes*: the tries after the sale in (b) and (c)
+   were measured against the gold at the failure, not the cost, and cleared the locks: run2612 also tried the repair
+   at 06:19:32 (2,630 gold) after 88 gold from a key, with a walk to the smith, which this text left out. (b') The
+   repair's cost is not known (no formula found; the game's tooltip is not read), so no gold measures a later try:
+   the try after the sale is gone, and a repair that fails with loot to sell now sells it to the smith in his open
+   shop (every smith buys) and tries once more there, no walk, the lock kept on a second failure (2a1f7ed; not yet
+   seen live: her gold was ample in the runs after). (c') The mercenary's after-sale try waits for the resurrection's
+   top price (`ResurrectionCostAtMost`, above any hire's), follows both ways of going without for want of gold in the
+   visit (the "too little for any" path returned before it was ever reached), and its mark lives only for the visit
+   (4f8b85f). Run2615 proves it and (d): "Could not resurrect the mercenary at Kashya (gold 20251)", the sale at
+   Charsi (33,034), then "Resurrected the mercenary at Kashya, with its gear, for 22680 gold" (trail
+   0360-070641, the why "brought back with the sale's gold"); earlier in the run, at 1,809 gold, the sale brought
+   nothing near it and no try followed. (a') The Trade row followed an instant read of a living mercenary, so a living
+   one not read yet, or none ever hired, picked Cancel first: it now follows what the bot knows of his death
+   (`TownChores.MercenaryDead`, kept from his death in the field, the visit's settled look for him and the
+   resurrection's outcome), and the monsters are read only for a hireling (92133f5). Run2615's base hunt opened
+   Asheara's shop at the first pick with him alive (Talk, Hire, Trade, Cancel: trail 0425-070948 and 0426-070951).
+   Still open, seen and not of this stage: each swap
    left her standing in the Pit while the build ran, and she died there twice (runs 2611 and 2612 start "Dead at the
    start"); the town's look over the shops keeps its idle stretches (7 to 18 s in a shop, as in the runs before).
 
