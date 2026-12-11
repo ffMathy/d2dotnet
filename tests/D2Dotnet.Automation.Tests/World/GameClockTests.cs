@@ -142,10 +142,20 @@ public sealed class GameClockTests
     public void A_cancelled_sleep_on_the_system_clock_throws()
     {
         var clock = new GameClock();
-        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+        using var cancel = new CancellationTokenSource();
+        // (Cancelled from a thread of its own, not a timer: a timer's callback runs on the thread pool, which a loaded
+        // test host can hold up for seconds, and the clock's wait is what is pinned here, not the pool's.)
+        using var soon = new ManualResetEventSlim();
+        var canceller = new Thread(() =>
+        {
+            soon.Wait(TimeSpan.FromMilliseconds(50));
+            cancel.Cancel();
+        }) { IsBackground = true };
         var watch = Stopwatch.StartNew();
+        canceller.Start();
         Assert.ThrowsAny<OperationCanceledException>(() => clock.Sleep(TimeSpan.FromSeconds(10), "EnterWarp", cancel.Token));
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"{watch.Elapsed.TotalMilliseconds} ms");
+        canceller.Join();
     }
 
     [Fact]
