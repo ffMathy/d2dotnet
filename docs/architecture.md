@@ -2440,6 +2440,60 @@ flowchart TB
     GiveUp), `DoorService`, `WarpTraveler` + `IWarpObstacleHandler` (933-1097), `SeamCrosser`, `LevelExplorer` and
     `IAreaTransitionWaiter` (WaitWhileIn, WaitForArea).
     *Working:* forwarders. *Verify:* live: the Tower Cellar, the Durance, a lever warp, a hidden wall.
+    *Done.* In `D2Dotnet.Automation.Navigation`, each moved verbatim with its comments and log lines: `IStuckHandler` and
+    `StuckChain` hold WalkToCore's else-ifs after a step that did not get her on, as `DoorStuckHandler` (100: a closed door
+    within 6, "Blocked by a X: opening it."), `HiddenWallStuckHandler` (200: teleported over a wall the map does not show,
+    with Teleport and the mana; back at the same wall it is blocked on the map, a third time the Stuck; the spots are the
+    session's `OverWalls`, was a local), `MercenaryInWayStuckHandler` (300: straight back for him to follow, its 800 ms
+    kept, the spot ahead not blocked; `BackOff` is a public static), `SidestepStuckHandler` (400: the spot ahead blocked,
+    a random free side step) and `GiveUpStuckHandler` (1000: the tenth failed step, a screenshot and the Stuck); the
+    Walker counts the failure and asks the chain. `DoorService` holds Bot.OpenDoorInWay (`OpenInWay`), the door that blocks
+    a walk (`OpenBlocking`), Bot.Fight's door between her and a monster (`OpenBetween`, with `CanTry`), ClosedDoorOnLine,
+    the doors that would not open (was `_stuckDoors`) and the door being opened (`Opening`, was `_openingDoor`); the
+    walk's seam lost its four door members. `WarpTraveler` holds Bot.TakeWarp (`Take`, with the ways in that failed, was
+    `_failedWarps`) and EnterWarp; what is in the way of a warp's click is the `IWarpObstacleHandler`s, tried at the same
+    point of each attempt in the same order: `LeverWarpObstacle`, `CoverWarpObstacle` (a trap door or stairs over it, a
+    door on it after a click that did nothing), `StandingOnWarpObstacle` and `PortalOverWarpObstacle` (the aim past a town
+    portal, `WarpContext.AimAt`). `SeamCrosser` holds CrossSeam (`Cross`), SeamWalkable (`IsWalkable`), MainRegion and
+    DistanceToOtherLevel with their caches (the seams that failed, `_failedSeams`, stay the travel's for stage 32).
+    `LevelExplorer` holds ExploreLevel (`Explore`), RoomCentre and the spots passed (was `_passed`; the walk's
+    `NotePassing` forwards there). `IAreaTransitionWaiter`/`AreaTransitionWaiter` holds WaitWhileIn, WaitForArea and
+    WaitWhileLoading, and is injected into `TownPortalService`, `GameSessionManager` and `DeathRecovery` in place of the
+    seams' members (`ILegacyTownPortal`, `ILegacySession` and `ILegacyDeath` lost them). What these still borrow from the
+    bot is the new seam `Migration.ILegacyNavigation` (the act's map, the retreat flag, UseObject, the click on a unit
+    through ClickTargets, ClearAround, Failure, the mercenary's kind and the repairs trip, the last moved out of
+    ExploreLevel verbatim as `RepairTripIfDue`), implemented in `Bot.Navigation.cs`, which builds them all; the bot's
+    members (EnterWarp, TakeWarp, CrossSeam, SeamWalkable, ExploreLevel, RoomCentre, WaitForArea, WaitWhileLoading,
+    ClosedDoorOnLine) forward. Departures, and why: `Try`/`Clear`, not `TryAsync`/`ClearAsync` (stage 28's reason: the
+    steps stay synchronous); GiveUp is tried last as planned where the else-if tried it first, which is the same (the
+    others act only on every third failure, the tenth is not one, and a handler that clears the failures resets them to
+    0); the mercenary and the side step, one if/else block, are two handlers with the lines each said; an obstacle
+    handler returns a `WarpObstacleOutcome` (on to the click, the attempt over, through the warp) where the code went on,
+    continued or returned, not a bool; "Entering X (the warp at ...)" is said after all the obstacle handlers, so the
+    town portal's "aiming at ..., past it" line now comes just before it instead of just after; the times of the waits
+    and the exploring come from the clock's `TimeProvider` (the system's in the bot, so the same). Tests:
+    `StuckDoorsWarpsTests` (the chain's order; nothing done but every third failure; the tenth gives up with a
+    screenshot; a door within 6 opened and said, with `Opening` set meanwhile; a door further off left for the side step;
+    no teleport over a wall without the mana and the spot ahead blocked; the mercenary not blocked on the map; backing
+    off straight back, else the farthest side; a door on the way opened, one that does not open stuck and not tried
+    again, one off the way or open left alone; the door between her and a monster blocking the line; the door on the line
+    within 2; the obstacles' order; the lever pulled with its 1.5 s; the cover found, a door on the warp only after a
+    failed click; the aim past a portal; the distance to the next level; a seam walkable or walled off; a room's middle;
+    the waits: an area reached with its 300 ms, a deadline, a loading screen keeping it going, standing still after a
+    click that did nothing, the loading screen's 300 ms then 200 ms), and `WalkerTests` over the default chain, green.
+    Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run through the Tower Cellar (a door opened on the way: "Opening a X at P.", and
+    the stairs down and up taken: "Entering TowerCellarLevelN (the warp at ...)"), the Kurast Sewers (the lever:
+    "Pulling the lever at ... that opens the way to SewersLevel2Act3." and the stairs entered after it), a trap door
+    (the Ancient Tunnels' or the Lost City's: "Opening the TrappDoor ... over the warp", "Entering ... through the
+    TrappDoor"), the Durance of Hate (a hidden wall: "Blocked: teleported over it to ...", and "Back at the same hidden
+    wall" if it comes back, never stuck for minutes), a seam crossed on foot (the Cold Plains into the Stony Field, the
+    Monastery Gate's "Crossed into ... instead of ..." when it happens), a level explored room by room ("X: room N of M"
+    lines, the repairs trip as before), a stall gone round ("Blocked at X: going round.", "Her mercenary is in the way:
+    backing off for him to follow." in a doorway) and a door between her and a monster in a fight ("A closed ... is
+    between her and ...: opening it."); screenshots of the door, the lever, the warp taken and a stall; the panel's step
+    "walking to the way into X" as before; the Idle and Slow lines equal to the baseline (no new WaitForArea,
+    WaitWhileIn, EnterWarp or WalkToCore stretch over it).
 
 32. **Traveler.** `Travel` (343-485) becomes `Traveler` + the `ITravelLeg` chain in the same precedence;
     `IWaypointRegistry` over the waypoint store; `UseWaypoint` on `WaypointPanel`.
