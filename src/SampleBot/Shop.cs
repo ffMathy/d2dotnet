@@ -11,13 +11,15 @@ internal static class Shop
     /// </summary>
     public static int Purse(Bot bot) => bot.Reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
 
+    // The heights learned in earlier runs (%LOCALAPPDATA%\D2Dotnet	rade-heights.txt, "npc=height" lines). Declared
+    // before TradeHeights: static fields start in the order they are written, and TradeHeights, first, read a path
+    // still null (File.Exists(null) is false), so no learned height was ever read back.
+    private static readonly string HeightsFile =
+        Path.Combine(BotFiles.Folder, "trade-heights.txt");
+
     // How far above each NPC's feet their dialog's Trade is (pixels at a height of 720), found by clicking upwards
     // from 130 until the shop opens; measured for Akara: 166 (Cancel or Akara below 130, Talk at 142 to 154).
     private static readonly Dictionary<MonsterId, int> TradeHeights = LoadHeights();
-
-    // The heights learned in earlier runs (%LOCALAPPDATA%\D2Dotnet	rade-heights.txt, "npc=height" lines).
-    private static readonly string HeightsFile =
-        Path.Combine(BotFiles.Folder, "trade-heights.txt");
 
     private static Dictionary<MonsterId, int> LoadHeights()
     {
