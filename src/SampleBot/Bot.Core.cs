@@ -82,9 +82,12 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
             var context = reader.ReadMapContext() ?? throw new BotStopped("Not in a game any more.");
             var act = data.Levels.Find(context.Area)?.Act ?? throw new BotStopped($"{context.Area} is in no act.");
             if (_act is null || _act.Act != act || _act.Seed != context.Seed || _act.Difficulty != context.Difficulty)
+            {
                 _act = maps.Generate(context.Seed, context.Difficulty, act);
                 Items.Difficulty = context.Difficulty;
                 Items.IsRunewordBase ??= item => Runewords.IsWorthyBase(item);
+            }
+
             return _act;
         }
     }
