@@ -148,8 +148,8 @@ internal sealed partial class Bot
         Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
         Step = "out of the fire";
         // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
-        if (!(CanCast(player, SkillId.Teleport, fleeing: true) && TeleportTo(way[^1], quick: true, fleeing: true)))
-            MoveTo(way[^1]);
+        // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
+        Movement.Escape(way[^1]);
         return true;
     }
 
