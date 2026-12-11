@@ -1137,6 +1137,13 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
     private static DateTime _noRepairUntil = DateTime.MinValue;
 
+    /// <summary>
+    /// The gold she had (carried and stashed) when the smith last did not repair (-1 after a repair): a trip to town for
+    /// repairs with no more than that fails the same way (run2488: "Repair all equipment: 2030" with 1,809 gold, and a
+    /// trip out of the Pit for it twice in three minutes while gold farming).
+    /// </summary>
+    public static int RepairFailedWithGold { get; private set; } = -1;
+
     public void Repair()
     {
         var lowest = LowestDurability();
@@ -1168,10 +1175,15 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         Thread.Sleep(300);
         bot.Proof("after the repair click");
         if (Wait(() => LowestDurability() > lowest, 2))
+        {
             Bot.Log($"Repaired at {smith} (lowest durability was {lowest:P0}).");
+            RepairFailedWithGold = -1;
+        }
         else
         {
-            bot.Failure($"Could not repair at {smith}.");
+            var inventory = bot.Reader.ReadInventory();
+            RepairFailedWithGold = inventory.Gold + inventory.StashGold.Sum();
+            bot.Failure($"Could not repair at {smith} (gold {RepairFailedWithGold:N0}).");
             // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
             _noRepairUntil = DateTime.UtcNow.AddMinutes(30);
         }

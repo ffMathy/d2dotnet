@@ -56,7 +56,8 @@ internal sealed partial class Bot
         if (DateTime.UtcNow < _nextBrokenCheck || _retreating || Healers.ContainsKey(player.Area) || TownPortals() == 0)
             return;
         _nextBrokenCheck = DateTime.UtcNow.AddSeconds(10);
-        if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken)
+        if (reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
+            || !RepairsAffordable())
             return;
         // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
         // five times; the town visit wears another instead, or she goes on without it.)
@@ -65,6 +66,10 @@ internal sealed partial class Bot
         _nextBrokenCheck = DateTime.UtcNow.AddMinutes(2);
         throw new NeedTown($"Her {broken.Class} is broken: to town to repair it.");
     }
+
+    // No more gold than when the smith last did not repair: a trip for repairs would fail the same way.
+    private bool RepairsAffordable() =>
+        reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownChores.RepairFailedWithGold;
 
     private void FleeWithoutPotions(MainPlayer player)
     {
