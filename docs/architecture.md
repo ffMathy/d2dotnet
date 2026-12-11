@@ -1821,6 +1821,52 @@ flowchart TB
     `{ _heartbeat.Beat(); return _state.Player; }`. `Bot.Proof` call sites publish events; `ProofTrail` subscribes.
     *Working:* same reads, same reactions, same order. *Verify:* live: the End key, a death and respawn, the arrival
     screenshots in the trail, a stuck case.
+    *Done:* `D2Dotnet.Automation.World` holds `IGameState`/`CachedGameState` (each part read through the reader's own
+    public read, so a recording and a replay see the same reads, and cached as one immutable entry per generation),
+    `GameStateGeneration` (one per process, Interlocked), `IHeartbeat`/`Heartbeat` (guards by `Order`, then as given;
+    `Beat(HeartbeatContext)` lets the caller keep the player the guards checked), `IHeartbeatGuard`,
+    `HeartbeatContext` (the player read once, by the first guard that asks), the guards `StopKeyGuard` (over an
+    `IStopKey`), `DeathGuard` (`Suspended` while she is brought back to life), `AreaArrivalGuard` (`LastArea`,
+    `ArrivedAt`) and `StuckWatchdog` (`StuckWatchdogOptions`: 25 subtiles, 5 minutes, the 30 s gap), and the
+    interrupts `AutomationInterruptedException`, `AutomationStoppedException` and `CharacterDiedException`. The
+    events `AreaEntered`, `CharacterDied`, `CharacterStuck` and `KeyMoment` join `LogWritten` in Diagnostics.
+    `GameClock` takes the generation and moves it on as each wait ends (and at each poll of `UntilAsync`);
+    `AddD2Automation` adds the generation and gives it to its clock. In the SampleBot, `BotClock.Generation` is the
+    process's; `InstrumentedGameInput` (wrapped round every input `InputTo` makes) moves it on after each send;
+    `BotHeartbeat` (one per `Bot`, made on first use) holds the state, the four guards and the `ProofTrail`;
+    `Bot.Player()` is `State.Invalidate(); var beat = Heartbeat.NewContext(); Heartbeat.Beat(beat); return beat.Player;`.
+    `Bot.Proof` publishes a `KeyMoment`; `ProofTrail` (the trail's folder, count, timer and `StartTrail`'s body,
+    moved out of Bot.Diagnostics.cs) takes a screenshot on `KeyMoment`, `AreaEntered` ("arrived in ...") and
+    `CharacterDied` ("died"), as `Player()` did; the bot logs a `CharacterStuck` with `Failure` before the stop.
+    `BotStopped` and `Died` are now global aliases of `AutomationStoppedException` and `CharacterDiedException`, so
+    every throw and catch compiles unchanged and catches what the guards throw. The SampleBot registers the
+    generation, and the main bot's `IGameState` and `IHeartbeat`. Departures from the text, and why:
+    `Player()` invalidates the state before its beat, so each call still reads afresh as it always did (callers read
+    it again in loops with no wait or input between, and the golden tests change the replayed player between calls;
+    caching across calls is a later `behaviour:` change, once the reads go through `IGameState`), and it returns the
+    beat's player rather than `_state.Player` (another thread's clock wait can move the process's generation on between
+    the beat and the return: the first full test run showed the second read); `IGameState.Quests` is the reader's
+    `IReadOnlyDictionary<QuestId, QuestStatus>` (there is no `QuestLog` type), and `Player` throws an
+    `AutomationStoppedException` ("Not in a game any more.") when no game runs, as `Player()` did; the `UntilAsync`
+    over the state is the extension `GameStateWaits.UntilAsync(clock, state, done, ...)`, checked once a generation
+    (the clock is one for the process, made before any game is read; the state is the game's); and the guards
+    publish on a bus of each bot's own (`BotHeartbeat.Events`), not the process's, because the trail and the reaction
+    to being stuck were each bot's and the bots of the title screen and the character selection stay alive beside
+    the main one (on the process's bus, each would take the main bot's screenshots again); the game scope's bus of
+    section 7.3 takes its place. `HeartbeatTests` pin the cache per generation, the clock's and the input's moves,
+    `UntilAsync` over the state, the order and the one read of a beat, the End key before the read, the death (event
+    then exception, suspended) and the arrival, and `StuckWatchdog` against `WatchForStuck` kept verbatim over 200
+    random walks (gaps, steps away, area changes); `PlayerHeartbeatGoldenTests` check `Bot.Player()` over every
+    recorded moment (the moment's player, one read a call, the area noted once), the death, no game, and `Proof`
+    without a trail. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: a `--trail` run in Act 1 plays as before; the trail holds an "arrived in <area>" screenshot at
+    each new area and the key moments as before (quest start, boss found and killed), each file name carrying the
+    area; holding End stops her with "End pressed." and exit code 1; a death (let her die, or provoke one) gives the
+    "died" screenshot, "Died in ..." in the log, Esc on the death screen with no second death thrown while she comes
+    back, and the corpse run; the "Moving (...) N s after arriving" lines still appear once an area; a stuck case
+    (stand her in a corner for five minutes with a debug stand, or `D2_HANG=330` out of town) logs "Stuck: within 10
+    tiles of ... (doing: ...)" with its screenshot and stops; `--record` still records the same reads (one
+    `MainPlayer` read per `Player()` call); no new Idle or Slow line against the baseline.
 
 **Phase D: input and steps**
 
