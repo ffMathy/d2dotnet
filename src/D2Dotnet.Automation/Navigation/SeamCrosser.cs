@@ -11,6 +11,7 @@ namespace D2Dotnet.Automation.Navigation;
 // (Bot.Travel.cs), with their caches (_walkableSeams, _mainRegions), moved verbatim with their comments. The seams that
 // found no way through on foot (_failedSeams) are the NavigationMemory's since stage 32, kept by the Traveler's RouteLeg.
 // What changed: the act's map is the seam's (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
+// Stage 61: CrossAsync, the walk and the wait awaited, a token passed down; nothing else changed.
 
 /// <summary>Walks over the border between two levels that touch (no warp between them).</summary>
 public sealed class SeamCrosser
@@ -81,7 +82,7 @@ public sealed class SeamCrosser
     /// border (searched outwards from the player, so a fenced town is entered through its gate), until the game says
     /// the player is there. Throws the Stuck when no way leads in.
     /// </summary>
-    public void Cross(RouteStep step, bool fight)
+    public async Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default)
     {
         var grid = new MapGrid(step.From, step.To);
         // Into the level's main walkable part, not the nearest spot past the border: the Great Marsh's nearest is a
@@ -97,8 +98,8 @@ public sealed class SeamCrosser
             throw new NavigationStuckException($"No way from {Player().Position} into {step.To.Id}.");
         var inside = path[^1];
         var from = Player().Area;
-        _walker.WalkTo(grid, inside, arriveWithin: 4, fight, until: () => Player().Area == step.To.Id);
-        if (Player().Area != step.To.Id && !_transitions.WaitForArea(step.To.Id, seconds: 3))
+        await _walker.WalkToAsync(grid, inside, arriveWithin: 4, fight, until: () => Player().Area == step.To.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {
             // Into another level on the way (back over a border close by: the Monastery Gate's to the Tamoe
             // Highland): the route starts again from there.

@@ -82,8 +82,8 @@ public sealed class ObjectInteractor
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    _walker.WalkTo(_movement.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
-                        until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15));
+                    SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
+                        until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15)));
                     continue;
                 }
 
@@ -97,16 +97,16 @@ public sealed class ObjectInteractor
                 var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
                 var side = sides[(attempt - 1) % sides.Length];
                 var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
-                _walker.WalkTo(grid, spot, arriveWithin: 1, fight: !_legacy.Retreating);
+                SyncBridge.Run(() => _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_legacy.Retreating));
             }
             else if (player.Position.DistanceTo(target.Position) > 5)
             {
                 // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
                 var grid = _movement.GridHere();
                 if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-                    _walker.WalkTo(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating);
+                    SyncBridge.Run(() => _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating));
                 else if (player.Position.DistanceTo(target.Position) > 10)
-                    _walker.WalkTo(grid, target.Position, arriveWithin: 4, fight: !_legacy.Retreating);
+                    SyncBridge.Run(() => _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_legacy.Retreating));
             }
 
             // The object clicked through the game's memory (see ClickTargets): no point on screen to find.

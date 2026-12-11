@@ -13,6 +13,9 @@ namespace D2Dotnet.Automation.Navigation;
 // ClosedDoorOnLine (Bot.Objects.cs), the door that blocks a walk (Bot.Walker.cs's OpenBlockingDoor, from WalkToCore) and
 // the door between her and a monster (Bot.Fight's), with the doors that would not open (_stuckDoors) and the flag of a
 // door being opened (_openingDoor, Opening here). The click is still the bot's UseObject (the seam's, until stage 33).
+// Stage 61: the door between her and a monster, which waits, is asynchronous (OpenBetweenAsync, the wait awaited on the
+// clock as it was); OpenInWay and OpenBlocking stay synchronous pass-throughs to the seam's object click (it turns
+// asynchronous with Interaction at stage 63).
 
 /// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
 public sealed class DoorService
@@ -121,7 +124,7 @@ public sealed class DoorService
     /// not clicked is a wall from then on, blocked on <paramref name="grid"/>.
     /// </summary>
     // (Was Bot.Fight's: a closed door on the line, or one beside her while her moves get no shot.)
-    public void OpenBetween(GameObject door, string name, AreaId area, MapGrid grid)
+    public async Task OpenBetweenAsync(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(grid);
@@ -131,7 +134,7 @@ public sealed class DoorService
         try
         {
             var opened = _legacy.UseObject(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id);
-            _clock.Sleep(TimeSpan.FromMilliseconds(500), "Fight");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Fight", cancellationToken).ConfigureAwait(false);
             var after = _reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
             Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");
             if (!opened)

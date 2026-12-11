@@ -17,6 +17,9 @@ namespace D2Dotnet.Automation.Navigation;
 // object click), which an L2 panel may not do; it is here, over the panel's Choose and CloseIfOpen, as the warps are the
 // WarpTraveler's. TakeWaypointTowards's choice is WaypointTowards (no game action), so it can be asked and tested on its
 // own; the lines go through [LoggerMessage] in the same words.
+// Stage 61: the members that walk, click and wait are asynchronous (ActivateWaypointHereAsync, ActivateWaypointAsync,
+// TakeWaypointTowardsAsync, UseWaypointAsync), the menu's members awaited, not bridged; the choice (WaypointTowards) and
+// the map's spot (PresetWaypoint) stay synchronous; nothing else changed.
 
 /// <summary>The waypoint a journey takes: where to, how many levels it leaves to walk, and how many the walk was.</summary>
 /// <param name="Area">The waypoint's area.</param>
@@ -78,27 +81,27 @@ public sealed class WaypointTraveler
     /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
     /// a click on it opens the waypoint menu, which is closed again.
     /// </summary>
-    public void ActivateWaypointHere()
+    public async Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default)
     {
         // A level with a waypoint the character lacks: that first, before going on (it saves the walk next time).
-        ActivateWaypoint(force: false);
+        await ActivateWaypointAsync(force: false, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
     /// record yet. True when it is on record afterwards.
     /// </summary>
-    public bool ActivateWaypoint(bool force)
+    public async Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default)
     {
         var player = Player();
         if (force && !player.Area.IsTown() && WaypointPanel.HasWaypoint(player.Area) && PresetWaypoint() is { } at)
         {
             Log($"Activating the {player.Area} waypoint.");
-            _walker.WalkTo(_movement.GridHere(), at, arriveWithin: 6, fight: true);
+            await _walker.WalkToAsync(_movement.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && _legacy.UseObject(wp, until: () => _reader.ReadMenus().Waypoint))
             {
                 _registry.Remember(player.Area);
-                _clock.Sleep(TimeSpan.FromMilliseconds(400), "ActivateWaypoint");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
                 _movement.ClosePanels();
                 return true;
             }
@@ -107,22 +110,22 @@ public sealed class WaypointTraveler
             return false;
         }
 
-        ActivateWaypointHereOnce(player);
+        await ActivateWaypointHereOnceAsync(player, cancellationToken).ConfigureAwait(false);
         return _registry.Has(Player(), player.Area);
     }
 
-    private void ActivateWaypointHereOnce(MainPlayer player)
+    private async Task ActivateWaypointHereOnceAsync(MainPlayer player, CancellationToken cancellationToken)
     {
         if (_legacy.Retreating || player.Area.IsTown() || _registry.Has(player, player.Area)
             || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
             return;
         Log($"Activating the {player.Area} waypoint.");
-        _walker.WalkTo(_movement.GridHere(), spot, arriveWithin: 6, fight: true);
+        await _walker.WalkToAsync(_movement.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
             && _legacy.UseObject(waypoint, until: () => _reader.ReadMenus().Waypoint))
         {
             _registry.Remember(player.Area);
-            _clock.Sleep(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
             _movement.ClosePanels();
         }
         else
@@ -167,16 +170,16 @@ public sealed class WaypointTraveler
     /// Takes a waypoint towards <paramref name="area"/> when the player's level has one, the player has the waypoint
     /// that leaves the fewest levels to walk, and it saves at least two of them. True when it took one.
     /// </summary>
-    public bool TakeWaypointTowards(AreaId area)
+    public async Task<bool> TakeWaypointTowardsAsync(AreaId area, CancellationToken cancellationToken = default)
     {
         if (WaypointTowards(area) is not { } best)
             return false;
         Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {best.Walking} on foot).");
-        return UseWaypoint(best.Area);
+        return await UseWaypointAsync(best.Area, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
-    public bool UseWaypoint(AreaId destination)
+    public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default)
     {
         if (!WaypointPanel.HasWaypoint(destination))
             return false;
@@ -185,7 +188,7 @@ public sealed class WaypointTraveler
         if (waypoint is null)
         {
             if (PresetWaypoint() is { } spot)
-                _walker.WalkTo(_movement.GridHere(), spot, arriveWithin: 6, fight: true);
+                await _walker.WalkToAsync(_movement.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 
@@ -195,8 +198,8 @@ public sealed class WaypointTraveler
             return false;
         }
 
-        SyncBridge.Run(() => _menu.ChooseAsync(destination));
-        if (_transitions.WaitForArea(destination, seconds: 10))
+        await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
+        if (await _transitions.WaitForAreaAsync(destination, seconds: 10, cancellationToken).ConfigureAwait(false))
         {
             _registry.Remember(destination);
             return true;
@@ -207,7 +210,7 @@ public sealed class WaypointTraveler
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
         _legacy.CloseDialog();
-        SyncBridge.Run(() => _menu.CloseIfOpenAsync());
+        await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
 
         return false;
     }

@@ -1061,7 +1061,6 @@ D2Dotnet.Automation.Migration.ILegacyMovement.Player() -> D2Dotnet.Game.MainPlay
 D2Dotnet.Automation.Migration.ILegacyMovement.SkillKeyFailed(D2Dotnet.SkillId skill) -> void
 D2Dotnet.Automation.Migration.ILegacyMovement.StallFlags(D2Dotnet.Point from, D2Dotnet.Point to) -> string!
 D2Dotnet.Automation.Migration.ILegacyMovement.ToScreen(D2Dotnet.Point player, D2Dotnet.Point target) -> (int X, int Y)
-D2Dotnet.Automation.Migration.ILegacyMovement.WalkTo(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight) -> void
 D2Dotnet.Automation.Migration.ILegacyMovement.WatchInput() -> System.Func<D2Dotnet.Game.MainPlayer!, string!>!
 D2Dotnet.Automation.Movement.CastTiming
 D2Dotnet.Automation.Movement.CastTiming.<Clone>$() -> D2Dotnet.Automation.Movement.CastTiming!
@@ -1072,21 +1071,16 @@ D2Dotnet.Automation.Movement.CastTiming.Equals(D2Dotnet.Automation.Movement.Cast
 D2Dotnet.Automation.Movement.DefaultMovement
 D2Dotnet.Automation.Movement.DefaultMovement.Can(D2Dotnet.Automation.Movement.MobilityKind kind) -> bool
 D2Dotnet.Automation.Movement.DefaultMovement.DefaultMovement(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> void
-D2Dotnet.Automation.Movement.DefaultMovement.Escape(D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Movement.DefaultMovement.Mobilities.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>!
-D2Dotnet.Automation.Movement.DefaultMovement.MoveTo(D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Movement.DefaultMovement.Usable(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>!
 D2Dotnet.Automation.Movement.IMobility
 D2Dotnet.Automation.Movement.IMobility.CanCrossHiddenWalls.get -> bool
 D2Dotnet.Automation.Movement.IMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
 D2Dotnet.Automation.Movement.IMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
-D2Dotnet.Automation.Movement.IMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Movement.IMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Movement.IMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
 D2Dotnet.Automation.Movement.IMovement
 D2Dotnet.Automation.Movement.IMovement.Can(D2Dotnet.Automation.Movement.MobilityKind kind) -> bool
-D2Dotnet.Automation.Movement.IMovement.Escape(D2Dotnet.Point to) -> bool
-D2Dotnet.Automation.Movement.IMovement.MoveTo(D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Movement.MobilityKind
 D2Dotnet.Automation.Movement.MobilityKind.Blink = 1 -> D2Dotnet.Automation.Movement.MobilityKind
 D2Dotnet.Automation.Movement.MobilityKind.Dash = 2 -> D2Dotnet.Automation.Movement.MobilityKind
@@ -1100,8 +1094,6 @@ D2Dotnet.Automation.Movement.MoveContext.Player.get -> D2Dotnet.Game.MainPlayer!
 D2Dotnet.Automation.Movement.MoveContext.Player.init -> void
 D2Dotnet.Automation.Movement.TeleportMobility
 D2Dotnet.Automation.Movement.TeleportMobility.TeleportMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.TeleportMobility!>? logger = null) -> void
-D2Dotnet.Automation.Movement.TeleportMobility.TeleportTo(D2Dotnet.Point point, bool quick = false, bool raw = false, bool fleeing = false) -> bool
-D2Dotnet.Automation.Movement.TeleportMobility.TimedTeleport(D2Dotnet.Point to, ref double ms, bool raw = false) -> bool
 D2Dotnet.Automation.Movement.TeleportOptions
 D2Dotnet.Automation.Movement.TeleportOptions.<Clone>$() -> D2Dotnet.Automation.Movement.TeleportOptions!
 D2Dotnet.Automation.Movement.TeleportOptions.Across.get -> int
@@ -1130,10 +1122,7 @@ D2Dotnet.Automation.Movement.TeleportPlanner.TeleportPlanner(D2Dotnet.Automation
 D2Dotnet.Automation.Movement.WalkMobility
 D2Dotnet.Automation.Movement.WalkMobility.CanCrossHiddenWalls.get -> bool
 D2Dotnet.Automation.Movement.WalkMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
-D2Dotnet.Automation.Movement.WalkMobility.FollowPath(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, int upTo, System.Func<bool>? interrupt = null) -> bool
 D2Dotnet.Automation.Movement.WalkMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
-D2Dotnet.Automation.Movement.WalkMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
-D2Dotnet.Automation.Movement.WalkMobility.MoveTo(D2Dotnet.Point point) -> bool
 D2Dotnet.Automation.Movement.WalkMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Movement.WalkMobility.Route.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
 D2Dotnet.Automation.Movement.WalkMobility.RouteAt.get -> System.DateTime
@@ -1157,8 +1146,6 @@ static D2Dotnet.Automation.Movement.TeleportOptions.operator !=(D2Dotnet.Automat
 static D2Dotnet.Automation.Movement.TeleportOptions.operator ==(D2Dotnet.Automation.Movement.TeleportOptions? left, D2Dotnet.Automation.Movement.TeleportOptions? right) -> bool
 ~override D2Dotnet.Automation.Movement.MoveContext.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Movement.MoveContext.ToString() -> string
-D2Dotnet.Automation.Movement.DefaultMovement.Move(D2Dotnet.Automation.Movement.MoveRequest! request) -> D2Dotnet.Automation.Movement.MobilityKind?
-D2Dotnet.Automation.Movement.IMovement.Move(D2Dotnet.Automation.Movement.MoveRequest! request) -> D2Dotnet.Automation.Movement.MobilityKind?
 D2Dotnet.Automation.Movement.MoveContext.Deconstruct(out D2Dotnet.Game.MainPlayer! Player, out bool Fleeing, out bool? Quick, out bool? Straight) -> void
 D2Dotnet.Automation.Movement.MoveContext.IsQuick.get -> bool
 D2Dotnet.Automation.Movement.MoveContext.IsStraight.get -> bool
@@ -1217,11 +1204,9 @@ D2Dotnet.Automation.Migration.ILegacyWalk.UseNearbyObjects(bool shrinesOnly) -> 
 D2Dotnet.Automation.Navigation.BeltRefillInterjection
 D2Dotnet.Automation.Navigation.BeltRefillInterjection.BeltRefillInterjection(D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.BeltRefillInterjection!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.BeltRefillInterjection.Priority.get -> int
-D2Dotnet.Automation.Navigation.BeltRefillInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.BeltRefillInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.IInterjection
 D2Dotnet.Automation.Navigation.IInterjection.Priority.get -> int
-D2Dotnet.Automation.Navigation.IInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.IInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.InterjectionContext
 D2Dotnet.Automation.Navigation.InterjectionContext.InterjectionContext(D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.Navigation.WalkSession! session, System.Func<bool>! travellingByTeleport) -> void
@@ -1232,20 +1217,16 @@ D2Dotnet.Automation.Navigation.InterjectionRunner
 D2Dotnet.Automation.Navigation.InterjectionRunner.InterjectionRunner(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Navigation.IInterjection!>! interjections) -> void
 D2Dotnet.Automation.Navigation.InterjectionRunner.Interjections.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Navigation.IInterjection!>!
 D2Dotnet.Automation.Navigation.InterjectionRunner.IsRunning(D2Dotnet.Automation.Navigation.IInterjection! interjection) -> bool
-D2Dotnet.Automation.Navigation.InterjectionRunner.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.LootInterjection
 D2Dotnet.Automation.Navigation.LootInterjection.LootInterjection(D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.LootInterjection!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.LootInterjection.Priority.get -> int
-D2Dotnet.Automation.Navigation.LootInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.LootInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.OncomingThreatInterjection(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.OncomingThreatInterjection!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Priority.get -> int
-D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Priority.get -> int
-D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.ShrineAndChestInterjection(D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.ShrineAndChestInterjection!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.WalkSession
@@ -1267,7 +1248,6 @@ D2Dotnet.Automation.Navigation.Walker.Current.get -> D2Dotnet.Automation.Navigat
 D2Dotnet.Automation.Navigation.Walker.HitWhileWalking.get -> bool
 D2Dotnet.Automation.Navigation.Walker.HitWhileWalking.set -> void
 D2Dotnet.Automation.Navigation.Walker.NoteHitWhileWalking() -> void
-D2Dotnet.Automation.Navigation.Walker.WalkTo(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Func<bool>? until = null, string? what = null) -> void
 D2Dotnet.Automation.Navigation.Walker.WalkingTo.get -> D2Dotnet.Point?
 D2Dotnet.Automation.World.NavigationStuckException
 D2Dotnet.Automation.World.NavigationStuckException.NavigationStuckException(string! reason) -> void
@@ -1285,12 +1265,8 @@ D2Dotnet.Automation.Migration.ILegacyNavigation.Retreating.get -> bool
 D2Dotnet.Automation.Migration.ILegacyNavigation.UseObject(D2Dotnet.ObjectId objectClass, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> bool
 D2Dotnet.Automation.Navigation.AreaTransitionWaiter
 D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock) -> void
-D2Dotnet.Automation.Navigation.AreaTransitionWaiter.WaitForArea(D2Dotnet.AreaId area, int seconds) -> bool
-D2Dotnet.Automation.Navigation.AreaTransitionWaiter.WaitWhileIn(D2Dotnet.AreaId start, int seconds, double? stillFor = null) -> void
-D2Dotnet.Automation.Navigation.AreaTransitionWaiter.WaitWhileLoading() -> void
 D2Dotnet.Automation.Navigation.CoverWarpObstacle
 D2Dotnet.Automation.Navigation.CoverWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
-D2Dotnet.Automation.Navigation.CoverWarpObstacle.Clear(D2Dotnet.Automation.Navigation.WarpContext! context) -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.CoverWarpObstacle.CoverWarpObstacle(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.CoverWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.CoverWarpObstacle.Order.get -> int
 D2Dotnet.Automation.Navigation.DoorService
@@ -1298,68 +1274,51 @@ D2Dotnet.Automation.Navigation.DoorService.CanTry(D2Dotnet.AreaId area, D2Dotnet
 D2Dotnet.Automation.Navigation.DoorService.ClosedDoorOnLine(D2Dotnet.Point a, D2Dotnet.Point b) -> D2Dotnet.Game.GameObject?
 D2Dotnet.Automation.Navigation.DoorService.DoorService(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.DoorService!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.DoorService.IsStuck(D2Dotnet.AreaId area, D2Dotnet.Point at) -> bool
-D2Dotnet.Automation.Navigation.DoorService.OpenBetween(D2Dotnet.Game.GameObject! door, string! name, D2Dotnet.AreaId area, D2Dotnet.Maps.MapGrid! grid) -> void
 D2Dotnet.Automation.Navigation.DoorService.OpenBlocking(D2Dotnet.Game.GameObject! door) -> void
 D2Dotnet.Automation.Navigation.DoorService.OpenInWay(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path) -> void
 D2Dotnet.Automation.Navigation.DoorService.Opening.get -> bool
 D2Dotnet.Automation.Navigation.DoorStuckHandler
 D2Dotnet.Automation.Navigation.DoorStuckHandler.DoorStuckHandler(D2Dotnet.Automation.Navigation.DoorService! doors, D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Memory.GameReader! reader, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.DoorStuckHandler!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.DoorStuckHandler.Order.get -> int
-D2Dotnet.Automation.Navigation.DoorStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.GiveUpStuckHandler
 D2Dotnet.Automation.Navigation.GiveUpStuckHandler.GiveUpStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! walk) -> void
 D2Dotnet.Automation.Navigation.GiveUpStuckHandler.Order.get -> int
-D2Dotnet.Automation.Navigation.GiveUpStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler
 D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.Order.get -> int
-D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.IAreaTransitionWaiter
-D2Dotnet.Automation.Navigation.IAreaTransitionWaiter.WaitForArea(D2Dotnet.AreaId area, int seconds) -> bool
-D2Dotnet.Automation.Navigation.IAreaTransitionWaiter.WaitWhileIn(D2Dotnet.AreaId start, int seconds, double? stillFor = null) -> void
-D2Dotnet.Automation.Navigation.IAreaTransitionWaiter.WaitWhileLoading() -> void
 D2Dotnet.Automation.Navigation.IStuckHandler
 D2Dotnet.Automation.Navigation.IStuckHandler.Order.get -> int
-D2Dotnet.Automation.Navigation.IStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.IWarpObstacleHandler
 D2Dotnet.Automation.Navigation.IWarpObstacleHandler.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
-D2Dotnet.Automation.Navigation.IWarpObstacleHandler.Clear(D2Dotnet.Automation.Navigation.WarpContext! context) -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.IWarpObstacleHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.LevelExplorer
-D2Dotnet.Automation.Navigation.LevelExplorer.Explore(System.Func<bool>? until = null) -> void
 D2Dotnet.Automation.Navigation.LevelExplorer.Exploring.get -> bool
 D2Dotnet.Automation.Navigation.LevelExplorer.LevelExplorer(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Migration.ILegacyWalk! walk, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.LevelExplorer!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.LevelExplorer.NotePassing(D2Dotnet.Point at) -> void
 D2Dotnet.Automation.Navigation.LeverWarpObstacle
 D2Dotnet.Automation.Navigation.LeverWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
-D2Dotnet.Automation.Navigation.LeverWarpObstacle.Clear(D2Dotnet.Automation.Navigation.WarpContext! context) -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.LeverWarpObstacle.LeverWarpObstacle(D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.LeverWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.LeverWarpObstacle.Order.get -> int
 D2Dotnet.Automation.Navigation.MercenaryInWayStuckHandler
 D2Dotnet.Automation.Navigation.MercenaryInWayStuckHandler.MercenaryInWayStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Movement.WalkMobility! walk, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.MercenaryInWayStuckHandler!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.MercenaryInWayStuckHandler.Order.get -> int
-D2Dotnet.Automation.Navigation.MercenaryInWayStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
-D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.Clear(D2Dotnet.Automation.Navigation.WarpContext! context) -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.Order.get -> int
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.PortalOverWarpObstacle(D2Dotnet.Memory.GameReader! reader, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.PortalOverWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.SeamCrosser
-D2Dotnet.Automation.Navigation.SeamCrosser.Cross(D2Dotnet.Maps.RouteStep step, bool fight) -> void
 D2Dotnet.Automation.Navigation.SeamCrosser.IsWalkable(D2Dotnet.Maps.RouteStep step) -> bool
 D2Dotnet.Automation.Navigation.SeamCrosser.MainRegion(D2Dotnet.Maps.MapLevel! level) -> System.Collections.Generic.IReadOnlySet<D2Dotnet.Point>!
 D2Dotnet.Automation.Navigation.SeamCrosser.SeamCrosser(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.SeamCrosser!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.SidestepStuckHandler
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.Order.get -> int
 D2Dotnet.Automation.Navigation.SidestepStuckHandler.SidestepStuckHandler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Movement.WalkMobility! walk, System.Random? random = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.SidestepStuckHandler!>? logger = null) -> void
-D2Dotnet.Automation.Navigation.SidestepStuckHandler.Try(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
-D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.Clear(D2Dotnet.Automation.Navigation.WarpContext! context) -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.Order.get -> int
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.StandingOnWarpObstacle(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Navigation.Walker! walker, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.StandingOnWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.StuckChain
 D2Dotnet.Automation.Navigation.StuckChain.Handlers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Navigation.IStuckHandler!>!
-D2Dotnet.Automation.Navigation.StuckChain.Resolve(D2Dotnet.Automation.Navigation.StuckContext! context) -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.StuckChain.StuckChain(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Navigation.IStuckHandler!>! handlers) -> void
 D2Dotnet.Automation.Navigation.StuckContext
 D2Dotnet.Automation.Navigation.StuckContext.Failures.get -> int
@@ -1385,9 +1344,7 @@ D2Dotnet.Automation.Navigation.WarpObstacleOutcome.AttemptOver = 1 -> D2Dotnet.A
 D2Dotnet.Automation.Navigation.WarpObstacleOutcome.Cleared = 0 -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.WarpObstacleOutcome.Entered = 2 -> D2Dotnet.Automation.Navigation.WarpObstacleOutcome
 D2Dotnet.Automation.Navigation.WarpTraveler
-D2Dotnet.Automation.Navigation.WarpTraveler.EnterWarp(D2Dotnet.Point around, D2Dotnet.AreaId destination, D2Dotnet.Point? entry = null) -> void
 D2Dotnet.Automation.Navigation.WarpTraveler.Obstacles.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Navigation.IWarpObstacleHandler!>!
-D2Dotnet.Automation.Navigation.WarpTraveler.Take(D2Dotnet.Maps.RouteStep step, bool fight, D2Dotnet.Point? entry = null) -> void
 D2Dotnet.Automation.Navigation.WarpTraveler.WarpTraveler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Navigation.IWarpObstacleHandler!>! obstacles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.WarpTraveler!>? logger = null) -> void
 D2Dotnet.Automation.Session.GameSessionManager.GameSessionManager(D2Dotnet.Automation.Session.GameEntry! entry, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Survival.DeathRecovery! death, D2Dotnet.Automation.Migration.ILegacySession! legacy, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Session.IGameLifecycleHandler!>! handlers, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Session.GameSessionManager!>? logger = null) -> void
 D2Dotnet.Automation.Survival.DeathRecovery.DeathRecovery(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.DeathGuard! deathGuard, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, System.Func<D2Dotnet.Automation.Session.GameSessionManager!>! session, D2Dotnet.Automation.Migration.ILegacyDeath! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.DeathRecovery!>? logger = null) -> void
@@ -1403,18 +1360,14 @@ D2Dotnet.Automation.Migration.ILegacyNavigation.CloseDialog() -> void
 D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg
 D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.ActivatePassingWaypointLeg(D2Dotnet.Automation.Navigation.WaypointTraveler! waypoints) -> void
 D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg
 D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.ArcaneSanctuaryLeg(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions) -> void
 D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.CrossActLeg
 D2Dotnet.Automation.Navigation.CrossActLeg.CrossActLeg(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.WaypointTraveler! waypoints, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.CrossActLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.CrossActLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.CrossActLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.ITravelLeg
 D2Dotnet.Automation.Navigation.ITravelLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.ITravelLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.NavigationMemory
 D2Dotnet.Automation.Navigation.NavigationMemory.FailedSeams.get -> System.Collections.Generic.HashSet<(uint Seed, D2Dotnet.AreaId From, D2Dotnet.AreaId To)>!
 D2Dotnet.Automation.Navigation.NavigationMemory.FailedSeamsOf(uint seed) -> System.Collections.Generic.HashSet<(D2Dotnet.AreaId From, D2Dotnet.AreaId To)>!
@@ -1424,28 +1377,22 @@ D2Dotnet.Automation.Navigation.NavigationMemory.StuckWarps.get -> System.Collect
 D2Dotnet.Automation.Navigation.NewGameLeg
 D2Dotnet.Automation.Navigation.NewGameLeg.NewGameLeg(D2Dotnet.Automation.Session.NewGameFallbackBudget! budget, D2Dotnet.Automation.Session.GameSessionManager! session, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NewGameLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.NewGameLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.NewGameLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.NoRoutePortalHomeLeg(D2Dotnet.Automation.Town.ITownPortalTrips! portals, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.PortalBackLeg
 D2Dotnet.Automation.Navigation.PortalBackLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.PortalBackLeg.PortalBackLeg(D2Dotnet.Automation.Town.ITownPortalTrips! portals) -> void
-D2Dotnet.Automation.Navigation.PortalBackLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.RedPortalLeg
 D2Dotnet.Automation.Navigation.RedPortalLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.RedPortalLeg.RedPortalLeg(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RedPortalLeg!>? logger = null) -> void
-D2Dotnet.Automation.Navigation.RedPortalLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.RouteLeg
 D2Dotnet.Automation.Navigation.RouteLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.RouteLeg.Route(D2Dotnet.AreaId here, D2Dotnet.AreaId area) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Maps.RouteStep>?
 D2Dotnet.Automation.Navigation.RouteLeg.RouteLeg(D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.SeamCrosser! seams, D2Dotnet.Automation.Navigation.WarpTraveler! warps, D2Dotnet.Automation.Navigation.NavigationMemory! memory, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RouteLeg!>? logger = null) -> void
-D2Dotnet.Automation.Navigation.RouteLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg.TownPortalHomeLeg(D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.TownPortalHomeLeg!>? logger = null) -> void
-D2Dotnet.Automation.Navigation.TownPortalHomeLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.TravelState
 D2Dotnet.Automation.Navigation.TravelState.Area.get -> D2Dotnet.AreaId
 D2Dotnet.Automation.Navigation.TravelState.Entry.get -> D2Dotnet.Point
@@ -1453,13 +1400,11 @@ D2Dotnet.Automation.Navigation.TravelState.Fight.get -> bool
 D2Dotnet.Automation.Navigation.TravelState.Here.get -> D2Dotnet.AreaId
 D2Dotnet.Automation.Navigation.TravelState.Hop.get -> int
 D2Dotnet.Automation.Navigation.TravelState.Town.get -> D2Dotnet.AreaId
-D2Dotnet.Automation.Navigation.TravelState.TravelFirstTo(D2Dotnet.AreaId area) -> void
 D2Dotnet.Automation.Navigation.TravelState.TravelState(D2Dotnet.Automation.Navigation.Traveler! traveler, D2Dotnet.AreaId area, bool fight, D2Dotnet.AreaId here, D2Dotnet.Point entry, int hop) -> void
 D2Dotnet.Automation.Navigation.Traveler
 D2Dotnet.Automation.Navigation.Traveler.AsTraveller() -> System.IDisposable!
 D2Dotnet.Automation.Navigation.Traveler.Legs.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Navigation.ITravelLeg!>!
 D2Dotnet.Automation.Navigation.Traveler.Town.get -> D2Dotnet.AreaId
-D2Dotnet.Automation.Navigation.Traveler.TravelTo(D2Dotnet.AreaId area, bool fight = true) -> void
 D2Dotnet.Automation.Navigation.Traveler.Traveler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Navigation.ITravelLeg!>! legs) -> void
 D2Dotnet.Automation.Navigation.Traveler.Travelling.get -> bool
 D2Dotnet.Automation.Navigation.WaypointChoice
@@ -1475,19 +1420,13 @@ D2Dotnet.Automation.Navigation.WaypointChoice.WaypointChoice() -> void
 D2Dotnet.Automation.Navigation.WaypointChoice.WaypointChoice(D2Dotnet.AreaId Area, int Left, int Walking) -> void
 D2Dotnet.Automation.Navigation.WaypointHomeLeg
 D2Dotnet.Automation.Navigation.WaypointHomeLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.WaypointHomeLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.WaypointHomeLeg.WaypointHomeLeg(D2Dotnet.Automation.Navigation.WaypointTraveler! waypoints) -> void
 D2Dotnet.Automation.Navigation.WaypointShortcutLeg
 D2Dotnet.Automation.Navigation.WaypointShortcutLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.WaypointShortcutLeg.TryTravel(D2Dotnet.Automation.Navigation.TravelState! state) -> bool
 D2Dotnet.Automation.Navigation.WaypointShortcutLeg.WaypointShortcutLeg(D2Dotnet.Automation.Navigation.WaypointTraveler! waypoints) -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler
-D2Dotnet.Automation.Navigation.WaypointTraveler.ActivateWaypoint(bool force) -> bool
-D2Dotnet.Automation.Navigation.WaypointTraveler.ActivateWaypointHere() -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.PresetWaypoint() -> D2Dotnet.Point?
 D2Dotnet.Automation.Navigation.WaypointTraveler.Registry.get -> D2Dotnet.Automation.World.IWaypointRegistry!
-D2Dotnet.Automation.Navigation.WaypointTraveler.TakeWaypointTowards(D2Dotnet.AreaId area) -> bool
-D2Dotnet.Automation.Navigation.WaypointTraveler.UseWaypoint(D2Dotnet.AreaId destination) -> bool
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointTowards(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Navigation.WaypointChoice?
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointTraveler(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyNavigation! legacy, D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.IWaypointMenu! menu, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.IWaypointRegistry! registry, D2Dotnet.Automation.Navigation.NavigationMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.WaypointTraveler!>? logger = null) -> void
 D2Dotnet.Automation.Steps.Panels.IWaypointMenu
@@ -2728,7 +2667,6 @@ D2Dotnet.Automation.Navigation.BuffInterjection
 D2Dotnet.Automation.Navigation.BuffInterjection.BuffInterjection(D2Dotnet.Automation.Combat.IBuffStrategy! buffs, D2Dotnet.Automation.Combat.ISummonStrategy? summons, D2Dotnet.Automation.Migration.ILegacyCombat! combat, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.BuffInterjection!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.BuffInterjection.Moment.get -> D2Dotnet.Automation.Combat.BuffMoment
 D2Dotnet.Automation.Navigation.BuffInterjection.Priority.get -> int
-D2Dotnet.Automation.Navigation.BuffInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> void
 D2Dotnet.Automation.Navigation.BuffInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 const D2Dotnet.Automation.Combat.HammerPositioning.Far = 3.5 -> double
 const D2Dotnet.Automation.Combat.HammerPositioning.MaxWay = 30 -> int
@@ -2845,8 +2783,6 @@ D2Dotnet.Automation.Movement.LeapMobility.CanUse(D2Dotnet.Automation.Movement.Mo
 D2Dotnet.Automation.Movement.LeapMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Movement.LeapMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
 D2Dotnet.Automation.Movement.LeapMobility.LeapMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.LeapMobility!>? logger = null) -> void
-D2Dotnet.Automation.Movement.LeapMobility.LeapTo(D2Dotnet.Point to) -> bool
-D2Dotnet.Automation.Movement.LeapMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Movement.LeapMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Movement.LeapMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
 const D2Dotnet.Automation.Movement.LeapMobility.ShortestLeap = 3 -> int
@@ -2938,13 +2874,10 @@ D2Dotnet.Automation.Movement.BladeWarpMobility
 D2Dotnet.Automation.Movement.BladeWarpMobility.BladeWarpMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, System.Func<D2Dotnet.SkillId, bool>? weaponCasts = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.BladeWarpMobility!>? logger = null) -> void
 D2Dotnet.Automation.Movement.CastBlinkMobility
 D2Dotnet.Automation.Movement.CastBlinkMobility.CastBlinkMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, Microsoft.Extensions.Logging.ILogger? logger) -> void
-D2Dotnet.Automation.Movement.CastBlinkMobility.CastTo(D2Dotnet.Point point, bool quick = false, bool raw = false, bool fleeing = false) -> bool
 D2Dotnet.Automation.Movement.CastBlinkMobility.EndTrip(D2Dotnet.Point target, int hops, double teleportMs) -> void
 D2Dotnet.Automation.Movement.CastBlinkMobility.Kind.get -> D2Dotnet.Automation.Movement.MobilityKind
 D2Dotnet.Automation.Movement.CastBlinkMobility.LastCastStart.get -> System.DateTime
-D2Dotnet.Automation.Movement.CastBlinkMobility.MoveTo(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Movement.CastBlinkMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
-D2Dotnet.Automation.Movement.CastBlinkMobility.TimedHop(D2Dotnet.Point to, ref double ms, bool raw = false) -> bool
 D2Dotnet.Automation.Movement.CastBlinkMobility.Timing.get -> D2Dotnet.Automation.Movement.CastTiming!
 D2Dotnet.Automation.Navigation.Walker.Walker(D2Dotnet.Automation.Migration.ILegacyMovement! movement, D2Dotnet.Automation.Migration.ILegacyWalk! legacy, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Movement.TeleportPlanner! planner, D2Dotnet.Automation.Movement.CastBlinkMobility! teleport, D2Dotnet.Automation.Movement.WalkMobility! walk, D2Dotnet.Automation.Navigation.InterjectionRunner! interjections, D2Dotnet.Automation.Navigation.DoorService! doors, D2Dotnet.Automation.Navigation.StuckChain! stuck, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.Walker!>? logger = null, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.CastBlinkMobility!>? blinks = null) -> void
 abstract D2Dotnet.Automation.Movement.CastBlinkMobility.CanCrossHiddenWalls.get -> bool
@@ -3858,3 +3791,70 @@ static D2Dotnet.Automation.World.DetachedStart.Run(System.Action! start) -> void
 static D2Dotnet.Automation.World.DetachedStart.Run<T>(System.Func<T>! start) -> T
 static D2Dotnet.Automation.World.SyncBridge.Run(System.Func<System.Threading.Tasks.Task!>! work) -> void
 static D2Dotnet.Automation.World.SyncBridge.Run<T>(System.Func<System.Threading.Tasks.Task<T>!>! work) -> T
+D2Dotnet.Automation.Migration.ILegacyMovement.WalkToAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Movement.CastBlinkMobility.CastToAsync(D2Dotnet.Point point, bool quick = false, bool raw = false, bool fleeing = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.CastBlinkMobility.MoveToAsync(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.CastBlinkMobility.TimedHopAsync(D2Dotnet.Point to, System.Runtime.CompilerServices.StrongBox<double>! ms, bool raw = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.DefaultMovement.EscapeAsync(D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.DefaultMovement.MoveAsync(D2Dotnet.Automation.Movement.MoveRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Movement.MobilityKind?>!
+D2Dotnet.Automation.Movement.DefaultMovement.MoveToAsync(D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.IMobility.MoveToAsync(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.IMovement.EscapeAsync(D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.IMovement.MoveAsync(D2Dotnet.Automation.Movement.MoveRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Movement.MobilityKind?>!
+D2Dotnet.Automation.Movement.IMovement.MoveToAsync(D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.LeapMobility.LeapToAsync(D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.LeapMobility.MoveToAsync(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.TeleportMobility.TeleportToAsync(D2Dotnet.Point point, bool quick = false, bool raw = false, bool fleeing = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.TeleportMobility.TimedTeleportAsync(D2Dotnet.Point to, System.Runtime.CompilerServices.StrongBox<double>! ms, bool raw = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.WalkMobility.FollowPathAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, int upTo, System.Func<bool>? interrupt = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.WalkMobility.MoveToAsync(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Movement.WalkMobility.MoveToAsync(D2Dotnet.Point point, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.WaitForAreaAsync(D2Dotnet.AreaId area, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.WaitWhileInAsync(D2Dotnet.AreaId start, int seconds, double? stillFor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.WaitWhileLoadingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.BeltRefillInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.BuffInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.CoverWarpObstacle.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
+D2Dotnet.Automation.Navigation.CrossActLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.DoorService.OpenBetweenAsync(D2Dotnet.Game.GameObject! door, string! name, D2Dotnet.AreaId area, D2Dotnet.Maps.MapGrid! grid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.DoorStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.GiveUpStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.HiddenWallStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.IAreaTransitionWaiter.WaitForAreaAsync(D2Dotnet.AreaId area, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.IAreaTransitionWaiter.WaitWhileInAsync(D2Dotnet.AreaId start, int seconds, double? stillFor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.IAreaTransitionWaiter.WaitWhileLoadingAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.IInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.IStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.ITravelLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.IWarpObstacleHandler.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
+D2Dotnet.Automation.Navigation.InterjectionRunner.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.LevelExplorer.ExploreAsync(System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.LeverWarpObstacle.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
+D2Dotnet.Automation.Navigation.LootInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.MercenaryInWayStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.NewGameLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.OncomingThreatInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.PortalBackLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
+D2Dotnet.Automation.Navigation.RedPortalLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.RouteLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.SeamCrosser.CrossAsync(D2Dotnet.Maps.RouteStep step, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.SidestepStuckHandler.TryAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
+D2Dotnet.Automation.Navigation.StuckChain.ResolveAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
+D2Dotnet.Automation.Navigation.TownPortalHomeLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.TravelState.TravelFirstToAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.Traveler.TravelToAsync(D2Dotnet.AreaId area, bool fight = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.Walker.WalkToAsync(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Func<bool>? until = null, string? what = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.WarpTraveler.EnterWarpAsync(D2Dotnet.Point around, D2Dotnet.AreaId destination, D2Dotnet.Point? entry = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.WarpTraveler.TakeAsync(D2Dotnet.Maps.RouteStep step, bool fight, D2Dotnet.Point? entry = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.WaypointHomeLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.WaypointShortcutLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.WaypointTraveler.ActivateWaypointAsync(bool force, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.WaypointTraveler.ActivateWaypointHereAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Navigation.WaypointTraveler.TakeWaypointTowardsAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.WaypointTraveler.UseWaypointAsync(D2Dotnet.AreaId destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

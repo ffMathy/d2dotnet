@@ -61,5 +61,6 @@ public interface ILegacyMovement
     void ClosePanels();
 
     /// <summary>Walks to <paramref name="target"/> along the level's paths, to within <paramref name="arriveWithin"/>.</summary>
-    void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight);
+    /// <remarks>(Stage 61: asynchronous, as the Walker's walk it forwards to is.)</remarks>
+    Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, CancellationToken cancellationToken = default);
 }

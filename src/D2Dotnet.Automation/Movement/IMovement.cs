@@ -7,9 +7,10 @@ namespace D2Dotnet.Automation.Movement;
 // quest's MoveTo and the fire and lightning dodges with MoveTo and Escape, the fight's other shapes with Move. Stage 41
 // turned the Teleport branches into capability questions: Can(kind, context) for her as a rule read her (the fight's
 // gates, the walk's hops), Has for a question asked ahead (the moat, asked in town), RequiredSkills for the keys bound.
+// Stage 61: the moves are asynchronous (MoveToAsync, EscapeAsync, MoveAsync); the questions stay synchronous.
 
 /// <summary>
-/// Moves to a spot with the best usable mobility; replaces the copies of "teleport, else walk". <see cref="Escape"/> is
+/// Moves to a spot with the best usable mobility; replaces the copies of "teleport, else walk". <see cref="EscapeAsync"/> is
 /// the dodge form: a blink if possible, else a straight run.
 /// </summary>
 public interface IMovement
@@ -33,15 +34,15 @@ public interface IMovement
     IReadOnlyList<SkillId> RequiredSkills { get; }
 
     /// <summary>Moves to <paramref name="to"/>: a teleport there (across water when need be), else a walk along the paths.</summary>
-    bool MoveTo(Point to);
+    Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default);
 
     /// <summary>Gets out to <paramref name="to"/>: a teleport there with the fight's mana too, else a straight run.</summary>
-    bool Escape(Point to);
+    Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Moves as <paramref name="request"/> asks: the usable mobilities best first (the walk first when asked), the next
     /// tried when one did not move her.
     /// </summary>
     /// <returns>The kind of the mobility that moved her; null when none did.</returns>
-    MobilityKind? Move(MoveRequest request);
+    Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default);
 }

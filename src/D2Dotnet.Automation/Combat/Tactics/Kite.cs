@@ -132,8 +132,8 @@ public sealed class Kite : IFightTactic
             var stepWatch = System.Diagnostics.Stopwatch.StartNew();
             // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
             // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
-            var hopped = _movement.Move(new MoveRequest(away[^1])
-                { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }) == MobilityKind.Blink;
+            var hopped = SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(away[^1])
+                { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true })) == MobilityKind.Blink;
             Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Select(m => m.Class).Distinct()))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
             return TacticResult.Handled;
         }

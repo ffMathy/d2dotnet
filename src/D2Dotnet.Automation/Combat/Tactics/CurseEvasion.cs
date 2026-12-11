@@ -101,7 +101,7 @@ public sealed class CurseEvasion : IFightTactic
                     Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
                     _reporter.Step = $"teleporting away from {string.Join(", ", curses)}";
                     // (A hop reaches about 18 steps: the path's 30th step left her where she stood, half the time.)
-                    _movement.Move(new MoveRequest(safe[Math.Min(safe.Count - 1, 18)]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true });
+                    SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(safe[Math.Min(safe.Count - 1, 18)]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
                     (session.LastAttackAt, session.Started) = (Now(), session.Attacks == 0 ? Now() : session.Started);
                     return TacticResult.Handled;
                 }

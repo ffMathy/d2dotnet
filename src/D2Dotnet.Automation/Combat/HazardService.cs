@@ -128,7 +128,7 @@ public sealed class HazardService
         _reporter.Step = "out of the fire";
         // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
         // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        _movement.Escape(way[^1]);
+        SyncBridge.Run(() => _movement.EscapeAsync(way[^1]));
         return true;
     }
 
@@ -165,7 +165,7 @@ public sealed class HazardService
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
         _reporter.Step = "out of the lightning";
         // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        _movement.Escape(way[^1]);
+        SyncBridge.Run(() => _movement.EscapeAsync(way[^1]));
         return true;
     }
 }

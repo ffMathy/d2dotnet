@@ -135,7 +135,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
             return false;
         }
 
-        _transitions.WaitWhileLoading();
+        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
         // Out among a pack that waits at the portal (it followed her to it: Baal's fifth wave, dead 3 s after coming
         // back, her Teleport cast going nowhere): straight back through it, and the way on foot from the waypoint.
         var arrived = _legacy.Player();
@@ -149,7 +149,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
                 _clock.Sleep(_options.PortalLookInterval, "TakePortalBack");
             if (EnterTownPortal(there, reach: _options.PortalReach))
             {
-                _transitions.WaitWhileLoading();
+                SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
                 return false;
             }
 
@@ -235,7 +235,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
             return false;
         }
 
-        _transitions.WaitWhileLoading();
+        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
         if (_legacy.Player().Area == _legacy.Town)
             _tracker.Remember(from);
         return _legacy.Player().Area == _legacy.Town;
@@ -319,8 +319,8 @@ public sealed partial class TownPortalService : ITownPortalTrips
         Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
         if (!left)
             return false;
-        _transitions.WaitWhileLoading();
-        return _transitions.WaitForArea(_legacy.Town, seconds: 10);
+        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
+        return SyncBridge.Run(() => _transitions.WaitForAreaAsync(_legacy.Town, seconds: 10));
     }
 
     /// <summary>Her own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
@@ -371,7 +371,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
         Log(_logger, $"Back to {area} through her town portal.");
         if (!_legacy.UseObject(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == area))
             return false;
-        _transitions.WaitWhileLoading();
+        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
         ClearOfPortalArrival();
         return _legacy.Player().Area == area;
     }
@@ -407,8 +407,8 @@ public sealed partial class TownPortalService : ITownPortalTrips
         _reporter.Step = "away from the portal";
         // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
-        var teleported = _movement.Move(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
-            { CastTo = to[^1], Quick = true, Straight = true }) == MobilityKind.Blink;
+        var teleported = SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
+            { CastTo = to[^1], Quick = true, Straight = true })) == MobilityKind.Blink;
         Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
         _legacy.Proof("away from the portal");
     }

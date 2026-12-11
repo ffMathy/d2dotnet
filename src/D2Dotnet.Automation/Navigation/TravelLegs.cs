@@ -14,6 +14,8 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 32 of docs/architecture.md: the branches of the SampleBot's Bot.Travel loop (Bot.Travel.cs), each moved verbatim
 // with its comments and log lines into an ITravelLeg, in the same precedence (Order). A leg that went on with the loop
 // ("continue") returns true; one that fell through to the next branch returns false; the throws are the same.
+// Stage 61: TryTravelAsync, the walks, waypoints, warps, seams and waits awaited, a token passed down; a leg that waits
+// on nothing of its own is complete when it returns (the town portal trips and the new game turn asynchronous later).
 
 /// <summary>In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).</summary>
 public sealed class CrossActLeg : ITravelLeg
@@ -45,7 +47,7 @@ public sealed class CrossActLeg : ITravelLeg
     public int Order => 100;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
@@ -54,15 +56,15 @@ public sealed class CrossActLeg : ITravelLeg
         {
             if (here != state.Town)
             {
-                state.TravelFirstTo(state.Town);
+                await state.TravelFirstToAsync(state.Town, cancellationToken).ConfigureAwait(false);
                 return true;
             }
 
             var town = _data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Areas.IsTown);
             NavigationLog.Line(_logger, $"{here} -> {town} by waypoint (on to {area}, in {targetAct}).");
-            if (!_waypoints.UseWaypoint(town))
+            if (!await _waypoints.UseWaypointAsync(town, cancellationToken).ConfigureAwait(false))
                 throw new AutomationStoppedException($"The waypoint did not take her to {town}.");
-            _transitions.WaitWhileLoading();
+            await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -96,14 +98,14 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
     public int Order => 200;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
         // The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.
         if (area == AreaId.ArcaneSanctuary && here != AreaId.PalaceCellarLevel3 && _legacy.Act.FindRoute(here, area) is null)
         {
-            state.TravelFirstTo(AreaId.PalaceCellarLevel3);
+            await state.TravelFirstToAsync(AreaId.PalaceCellarLevel3, cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -111,10 +113,10 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
         {
             // (Bot.PresetPosition: where the level places the object.)
             if (_legacy.Act[_movement.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
-                _walker.WalkTo(_movement.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight);
+                await _walker.WalkToAsync(_movement.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!_legacy.UseObject(ObjectId.ArcaneSanctuaryPortal, until: () => _movement.Player().Area == AreaId.ArcaneSanctuary))
                 throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
-            _transitions.WaitForArea(AreaId.ArcaneSanctuary, seconds: 10);
+            await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -139,9 +141,9 @@ public sealed class ActivatePassingWaypointLeg : ITravelLeg
     public int Order => 300;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
-        _waypoints.ActivateWaypointHere();
+        await _waypoints.ActivateWaypointHereAsync(cancellationToken).ConfigureAwait(false);
         return false;
     }
 }
@@ -172,7 +174,10 @@ public sealed class TownPortalHomeLeg : ITravelLeg
     public int Order => 400;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        Task.FromResult(TryTravel(state));
+
+    private bool TryTravel(TravelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
@@ -205,7 +210,10 @@ public sealed class PortalBackLeg : ITravelLeg
     public int Order => 500;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        Task.FromResult(TryTravel(state));
+
+    private bool TryTravel(TravelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         return _portals.TakePortalBack(state.Area);
@@ -229,10 +237,10 @@ public sealed class WaypointShortcutLeg : ITravelLeg
     public int Order => 600;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return _waypoints.TakeWaypointTowards(state.Area);
+        return await _waypoints.TakeWaypointTowardsAsync(state.Area, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -297,7 +305,7 @@ public sealed class RouteLeg : ITravelLeg
     }
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here, fight, entry) = (state.Area, state.Here, state.Fight, state.Entry);
@@ -310,9 +318,9 @@ public sealed class RouteLeg : ITravelLeg
         try
         {
             if (step.Exits[0].Kind == ExitKind.Warp)
-                _warps.Take(step, fight, entry);
+                await _warps.TakeAsync(step, fight, entry, cancellationToken).ConfigureAwait(false);
             else
-                _seams.Cross(step, fight);
+                await _seams.CrossAsync(step, fight, cancellationToken).ConfigureAwait(false);
         }
         catch (NavigationStuckException stuck) when (here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)
         {
@@ -378,7 +386,7 @@ public sealed class RedPortalLeg : ITravelLeg
     public int Order => 800;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
@@ -387,7 +395,7 @@ public sealed class RedPortalLeg : ITravelLeg
         {
             NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
             _legacy.UseObject(portal.Class, until: () => _movement.Player().Area != here);
-            _transitions.WaitForArea(_movement.Player().Area, seconds: 8);
+            await _transitions.WaitForAreaAsync(_movement.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -418,7 +426,10 @@ public sealed class NoRoutePortalHomeLeg : ITravelLeg
     public int Order => 810;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        Task.FromResult(TryTravel(state));
+
+    private bool TryTravel(TravelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
@@ -452,12 +463,12 @@ public sealed class WaypointHomeLeg : ITravelLeg
     public int Order => 820;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         // No portal either (the Lost City with no scrolls: the bot stopped at each of 23 restarts): the waypoint
         // home, else a new game, which starts in town.
-        return state.Here != state.Town && _waypoints.TakeWaypointTowards(state.Town);
+        return state.Here != state.Town && await _waypoints.TakeWaypointTowardsAsync(state.Town, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -484,7 +495,10 @@ public sealed class NewGameLeg : ITravelLeg
     public int Order => 830;
 
     /// <inheritdoc/>
-    public bool TryTravel(TravelState state)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        Task.FromResult(TryTravel(state));
+
+    private bool TryTravel(TravelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);

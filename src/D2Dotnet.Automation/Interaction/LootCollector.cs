@@ -120,7 +120,7 @@ public sealed class LootCollector
             Log($"The {item.Class} lies at {item.Position}: picking it up.");
             QuestItems.Add(item.Class);
             if (Player().Position.DistanceTo(item.Position) > 3)
-                _walker.WalkTo(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false);
+                SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false));
             PickUpNearby(6);
         }
     }
@@ -151,7 +151,7 @@ public sealed class LootCollector
 
             var step = _reporter.Step;
             if (player.Position.DistanceTo(item.Position) > 3)
-                _walker.WalkTo(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false);
+                SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false));
             _reporter.Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
                 _legacy.MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem);

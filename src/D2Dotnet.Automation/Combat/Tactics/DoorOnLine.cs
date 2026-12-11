@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
+using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
@@ -58,7 +59,7 @@ public sealed class DoorOnLine : IFightTactic
         if (closedDoor is not null && _doors.CanTry(player.Area, closedDoor))
         {
             // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's.)
-            _doors.OpenBetween(closedDoor, context.Session.Name, player.Area, context.Grid);
+            SyncBridge.Run(() => _doors.OpenBetweenAsync(closedDoor, context.Session.Name, player.Area, context.Grid));
             return TacticResult.Handled;
         }
 

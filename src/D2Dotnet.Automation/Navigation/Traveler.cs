@@ -16,6 +16,8 @@ namespace D2Dotnet.Automation.Navigation;
 // try and fail (a portal home that did not open) and fall through to the next as the code did; the plan's "special
 // entrances" are only the Arcane Sanctuary's portal, the one the travel had (Tristram's red portal is the fallback's way
 // back, the Canyon of the Magi is reached by waypoint or a portal home).
+// Stage 61: the journey is asynchronous (TravelToAsync, each leg's TryTravelAsync awaited in turn, a token passed down);
+// the travel flag and its scope stay synchronous; nothing else changed.
 
 /// <summary>One hop of a journey: where to, where she stands, and where she came into the level.</summary>
 public sealed class TravelState
@@ -54,7 +56,8 @@ public sealed class TravelState
     public AreaId Town => _traveler.Town;
 
     /// <summary>Goes to <paramref name="area"/> first (a journey inside this one, fighting as this one does).</summary>
-    public void TravelFirstTo(AreaId area) => _traveler.Travel(area, Fight);
+    public Task TravelFirstToAsync(AreaId area, CancellationToken cancellationToken = default) =>
+        _traveler.TravelAsync(area, Fight, cancellationToken);
 }
 
 /// <summary>
@@ -68,7 +71,7 @@ public interface ITravelLeg
     int Order { get; }
 
     /// <summary>Takes this leg when it applies: true when the hop is done (the next one starts), false to try the next leg.</summary>
-    bool TryTravel(TravelState state);
+    Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
@@ -114,14 +117,14 @@ public sealed class Traveler
     }
 
     /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>
-    public void TravelTo(AreaId area, bool fight = true)
+    public async Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
     {
         using (AsTraveller())
-            Travel(area, fight);
+            await TravelAsync(area, fight, cancellationToken).ConfigureAwait(false);
     }
 
     // The journey itself (the flag already set): a leg's journey to another level first comes back here.
-    internal void Travel(AreaId area, bool fight = true)
+    internal async Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
     {
         var hops = 0;
         while (_movement.Player().Area != area)
@@ -131,7 +134,18 @@ public sealed class Traveler
             var here = _movement.Player().Area;
             var entry = _movement.Player().Position; // where the player came into the level (the way back is there)
             var state = new TravelState(this, area, fight, here, entry, hops);
-            if (!_legs.Any(leg => leg.TryTravel(state)))
+            // (Stage 61: each leg awaited in turn, the first that takes her on ending the hop, as Any did.)
+            var took = false;
+            foreach (var leg in _legs)
+            {
+                if (await leg.TryTravelAsync(state, cancellationToken).ConfigureAwait(false))
+                {
+                    took = true;
+                    break;
+                }
+            }
+
+            if (!took)
                 throw new AutomationStoppedException($"No route from {here} to {area}.");
         }
     }

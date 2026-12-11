@@ -156,7 +156,7 @@ public sealed partial class GameSessionManager
                 _clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
             }
 
-            _transitions.WaitWhileLoading();
+            SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
             _input.PressKey(VirtualKeys.Escape);
             if (!_entry.WaitUntil(() => _reader.ReadMenus().QuitMenu, seconds: 2))
                 continue;

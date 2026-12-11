@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -14,6 +15,9 @@ namespace D2Dotnet.Automation.Movement;
 // (the Warlock's Blade Warp) shares them. What a blink differs in is its own: the skill, its name and verbs in the log
 // lines (Teleport's lines are word for word the old ones), the game's cooldown between casts (none for Teleport), and how
 // long a cast that has not moved her is waited on (Teleport's 0.8 and 1.5 s).
+// Stage 61: the cast and the hop are asynchronous (CastToAsync, TimedHopAsync), each wait awaited on the clock with the
+// same duration and name, a token passed down; the caster's select awaited, not bridged. The trip's time a hop adds to is
+// a StrongBox (an async method takes no ref); nothing else changed.
 
 /// <summary>
 /// A blink cast as the right skill (docs/architecture.md, section 6.4): the skill selected by its key, the cursor on the
@@ -105,8 +109,8 @@ public abstract partial class CastBlinkMobility : IMobility
     public abstract double Score(MoveContext context, Point to);
 
     /// <summary>A blink to <paramref name="to"/>; fleeing, the quick one with the fight's mana too.</summary>
-    public bool MoveTo(MoveContext context, Point to) =>
-        CastTo(to, quick: context.IsQuick, fleeing: context.Fleeing);
+    public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) =>
+        CastToAsync(to, quick: context.IsQuick, fleeing: context.Fleeing, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Blinks to the point (the skill on a skill key and the mana for it): the skill selected as the right skill, the
@@ -117,7 +121,9 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <param name="quick">Travelling: a cast that has not moved her soon failed (<see cref="MoveWait"/>).</param>
     /// <param name="raw">The cursor where the point is, on screen or not (else brought closer when off screen).</param>
     /// <param name="fleeing">Out of a danger: the mana kept for the fight spent on it too.</param>
-    public bool CastTo(Point point, bool quick = false, bool raw = false, bool fleeing = false)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> CastToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false,
+        CancellationToken cancellationToken = default)
     {
         var player = _legacy.Player();
         // No skill works in a town: in Kurast Docks two casts that could not move her cost 10 s.
@@ -138,11 +144,11 @@ public abstract partial class CastBlinkMobility : IMobility
         // (Stage 50: a skill with a cooldown (Blade Warp's 0.8 s) cast again within it does nothing, and the cast would be
         // waited on for nothing: the rest of the cooldown is waited out first. None for Teleport.)
         if (Cooldown > TimeSpan.Zero && _lastCastStart + Cooldown is var cooled && Now() < cooled)
-            _clock.Sleep(cooled - Now(), $"{GetType().Name}.Cooldown");
+            await _clock.DelayAsync(cooled - Now(), $"{GetType().Name}.Cooldown", cancellationToken).ConfigureAwait(false);
 
         // (Stage 20 of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.Travel: up to
         // 500 ms, the key again once in a while, as one lost to a stun or a frame changed nothing.)
-        if (SyncBridge.Run(() => _caster.SelectRightAsync(player, Skill, SkillSelectTiming.Travel, "TeleportTo")) is not RightSkillSelection.Selected)
+        if (await _caster.SelectRightAsync(player, Skill, SkillSelectTiming.Travel, "TeleportTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
             Log(_logger, $"No {Name}: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
             _legacy.SkillKeyFailed(Skill);
@@ -168,7 +174,7 @@ public abstract partial class CastBlinkMobility : IMobility
         var deadline = Now() + MoveWait(quick);
         while (Now() < deadline)
         {
-            _clock.Sleep(TimeSpan.FromMilliseconds(60), "TeleportTo");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "TeleportTo", cancellationToken).ConfigureAwait(false);
             var now = _legacy.Player();
             if (now.Position.DistanceTo(start) > 4)
                 return true;
@@ -187,8 +193,10 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <param name="to">The landing.</param>
     /// <param name="ms">The trip's time in casts that moved her, added to.</param>
     /// <param name="raw">The cursor where the landing is, on screen or not.</param>
-    public bool TimedHop(Point to, ref double ms, bool raw = false)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> TimedHopAsync(Point to, StrongBox<double> ms, bool raw = false, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(ms);
         _legacy.NoteFirstMove(_legacy.Player().Area, Moving);
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
@@ -196,15 +204,15 @@ public abstract partial class CastBlinkMobility : IMobility
         // (Stage 50: nor within the skill's cooldown, when it has one longer than the animation.)
         var ready = _lastCastStart + (Cooldown > _timing.For(_legacy.Player()) ? Cooldown : _timing.For(_legacy.Player()));
         if (Now() < ready)
-            _clock.Sleep(ready - Now(), "TimedTeleport");
+            await _clock.DelayAsync(ready - Now(), "TimedTeleport", cancellationToken).ConfigureAwait(false);
         var start = Now();
         if (_lastHopEnd is { } end && start - end < TimeSpan.FromSeconds(10))
             _hopGapMs += (start - end).TotalMilliseconds;
-        var moved = CastTo(to, quick: true, raw: raw);
+        var moved = await CastToAsync(to, quick: true, raw: raw, cancellationToken: cancellationToken).ConfigureAwait(false);
         var took = (Now() - start).TotalMilliseconds;
         if (moved)
         {
-            ms += took;
+            ms.Value += took;
             _lastHopEnd = Now();
         }
         else

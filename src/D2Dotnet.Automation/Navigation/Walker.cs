@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
@@ -23,6 +24,9 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 31: the doors are the DoorService's (were the bot's, through the seam), and the way out of a stall (a door, a
 // hidden wall, the mercenary, a side step, giving up), the else-ifs after a failed step, is the StuckChain's handlers,
 // moved verbatim; the spots teleported over a hidden wall from are the session's OverWalls (was a local here).
+// Stage 61: the walk is asynchronous (WalkToAsync): the interjections, the hops, the steps on foot and the stuck chain
+// awaited, a token passed down; the trip's time in casts is a StrongBox the hops add to (an async method takes no ref).
+// What it still calls synchronously is not this stage's (the fight on the way and the doors' object click, seams).
 
 /// <summary>
 /// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
@@ -91,7 +95,7 @@ public sealed class Walker
     /// <summary>The walk in progress (the innermost, when one is made inside another); null when she is not walking.</summary>
     public WalkSession? Current { get; private set; }
 
-    /// <summary>Where <see cref="WalkTo"/> is taking her now; null when she is not on her way anywhere.</summary>
+    /// <summary>Where <see cref="WalkToAsync"/> is taking her now; null when she is not on her way anywhere.</summary>
     public Point? WalkingTo => Current?.Target;
 
     /// <summary>
@@ -110,7 +114,9 @@ public sealed class Walker
     /// <param name="fight">Whether to fight on the way (and run the chores); false on a retreat.</param>
     /// <param name="until">Ends the walk early when it holds.</param>
     /// <param name="what">What is there, by name, for the panel (else what stands at the spot).</param>
-    public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(grid);
         // (The overlay draws the way while she is on it: teleporting, she never walked a path, and the gold markers
@@ -126,7 +132,7 @@ public sealed class Walker
         Current = session;
         try
         {
-            WalkToCore(grid, session, arriveWithin, fight, until);
+            await WalkToCoreAsync(grid, session, arriveWithin, fight, until, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -166,7 +172,8 @@ public sealed class Walker
         return next;
     }
 
-    private void WalkToCore(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until)
+    private async Task WalkToCoreAsync(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
+        CancellationToken cancellationToken)
     {
         var target = session.Target;
         Step = session.Words;
@@ -181,7 +188,7 @@ public sealed class Walker
         // (The spots she teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
         // session's OverWalls, stage 31.)
         var hops = 0;
-        var teleportMs = 0.0;
+        var teleportMs = new StrongBox<double>(0.0);
         DateTime? hopsSince = null;
         // (Stage 50: the blink that hopped on this trip, whose line sums it up.)
         var hopper = _teleport;
@@ -204,7 +211,7 @@ public sealed class Walker
                 // (Stage 30: the fight on the way, the pick-up, the chests and shrines and the belt are the interjections,
                 // run here in that order: OncomingThreat, Loot, ShrineAndChest, BeltRefill.)
                 if (fight && !_legacy.TeleportTravel(Player()))
-                    _interjections.Run(new InterjectionContext(this, session, () => _legacy.Travelling && _legacy.TeleportTravel(Player())));
+                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _legacy.Travelling && _legacy.TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
 
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
@@ -301,7 +308,7 @@ public sealed class Walker
                 if (_legacy.TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
                 {
                     hopper = blink;
-                    if (blink.TimedHop(landing, ref teleportMs, raw: true))
+                    if (await blink.TimedHopAsync(landing, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
                     {
                         session.Failures = 0;
                         hops++;
@@ -316,8 +323,8 @@ public sealed class Walker
                 if (_legacy.TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
                     && (hopper = blink ??= Hopper()) is not null
-                    && (hopper.TimedHop(hop, ref teleportMs) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
-                    && nearer != default && hopper.TimedHop(nearer, ref teleportMs))))
+                    && (await hopper.TimedHopAsync(hop, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
+                    && nearer != default && await hopper.TimedHopAsync(nearer, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false))))
                 {
                     session.Failures = 0;
                     hops++;
@@ -329,7 +336,7 @@ public sealed class Walker
                 using (Timed("a door on the way"))
                     _doors.OpenInWay(path);
                 Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
-                if (_walk.FollowPath(path, WalkMobility.StepLength, fight && (!_legacy.Travelling || !_legacy.TeleportTravel(Player())) ? _legacy.MonsterToFight : null))
+                if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_legacy.Travelling || !_legacy.TeleportTravel(Player())) ? _legacy.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
                 }
@@ -338,7 +345,7 @@ public sealed class Walker
                     // (Stage 31: a closed door, a hidden wall, the mercenary, a side step, and at the tenth failed step
                     // giving up: the StuckChain's handlers, as the else-ifs here were.)
                     ++session.Failures;
-                    _stuck.Resolve(new StuckContext(grid, session, path));
+                    await _stuck.ResolveAsync(new StuckContext(grid, session, path), cancellationToken).ConfigureAwait(false);
                 }
             }
         }
@@ -347,7 +354,7 @@ public sealed class Walker
             if (hops > 0 && hopsSince is not null)
             {
                 // (Stage 28: the line and the telemetry are the TeleportMobility's; stage 50: the blink's that hopped.)
-                hopper.EndTrip(target, hops, teleportMs);
+                hopper.EndTrip(target, hops, teleportMs.Value);
             }
         }
     }

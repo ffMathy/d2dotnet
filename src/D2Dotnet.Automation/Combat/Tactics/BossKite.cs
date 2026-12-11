@@ -68,7 +68,7 @@ public sealed class BossKite : IFightTactic
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
                 Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_combat.Player().GetStat(StatId.Mana)}).");
-            var moved = _movement.Move(new MoveRequest(escape[^1])
+            var moved = SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(escape[^1])
             {
                 CastTo = to, Fleeing = true, Quick = false,
                 Trying = m =>
@@ -78,7 +78,7 @@ public sealed class BossKite : IFightTactic
                     Said(teleported: false);
                     _reporter.Step = $"fighting {name} {id.Value} (away from the boss)";
                 },
-            });
+            }));
             if (moved == MobilityKind.Blink)
                 Said(teleported: true);
 

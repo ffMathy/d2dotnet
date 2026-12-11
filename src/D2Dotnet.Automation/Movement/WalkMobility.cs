@@ -15,6 +15,8 @@ namespace D2Dotnet.Automation.Movement;
 // place in the walk goes through IActivityReporter.Where, which Bot.Where already forwarded to; the log lines go through
 // [LoggerMessage] in the same words; and the game's reads of the input at a step's start are taken and told through the
 // seam's WatchInput (the hook's call counts and the window are the Windows project's).
+// Stage 61: the moves are asynchronous (MoveToAsync, FollowPathAsync), each wait awaited on the clock with the same
+// duration and name, a token passed down; the walk along the paths is the seam's WalkToAsync; nothing else changed.
 
 /// <summary>
 /// On foot (docs/architecture.md, section 6.4): always there. Along a path a tile ahead at a time (force move), or
@@ -82,14 +84,14 @@ public sealed partial class WalkMobility : IMobility
     public double Score(MoveContext context, Point to) => 1;
 
     /// <summary>
-    /// Fleeing (or asked straight), a straight run at <paramref name="to"/> (<see cref="MoveTo(Point)"/>); else a walk
-    /// along the level's paths to within 2 of it, nothing fought on the way.
+    /// Fleeing (or asked straight), a straight run at <paramref name="to"/> (<see cref="MoveToAsync(Point, CancellationToken)"/>);
+    /// else a walk along the level's paths to within 2 of it, nothing fought on the way.
     /// </summary>
-    public bool MoveTo(MoveContext context, Point to)
+    public async Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default)
     {
         if (context.IsStraight)
-            return MoveTo(to);
-        _legacy.WalkTo(_legacy.GridHere(), to, arriveWithin: 2, fight: false);
+            return await MoveToAsync(to, cancellationToken).ConfigureAwait(false);
+        await _legacy.WalkToAsync(_legacy.GridHere(), to, arriveWithin: 2, fight: false, cancellationToken).ConfigureAwait(false);
         return _legacy.Player().Position.DistanceTo(to) <= 2;
     }
 
@@ -109,7 +111,9 @@ public sealed partial class WalkMobility : IMobility
     /// <param name="path">The path, from her.</param>
     /// <param name="upTo">How many steps along it this step goes.</param>
     /// <param name="interrupt">A monster to fight in range: the step ends there once she has moved a little.</param>
-    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null)
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> FollowPathAsync(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
         (Route, RouteAt) = (path, Now());
@@ -192,7 +196,7 @@ public sealed partial class WalkMobility : IMobility
 
             _legacy.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
             _input.Press(_keys().ForceMove);
-            _clock.Sleep(TimeSpan.FromMilliseconds(120), "FollowPath");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "FollowPath", cancellationToken).ConfigureAwait(false);
         }
 
         return _legacy.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
@@ -202,7 +206,9 @@ public sealed partial class WalkMobility : IMobility
     /// Runs straight at <paramref name="point"/> (force move) for up to 2.5 s: true once within 3 of it, or nearer; false
     /// when not a subtile moved after 0.4 s.
     /// </summary>
-    public bool MoveTo(Point point)
+    /// <param name="point">Where to.</param>
+    /// <param name="cancellationToken">Ends the waits early (no default: the public API keeps one overload with optional parameters).</param>
+    public async Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken)
     {
         var start = _legacy.Player().Position;
         var began = Now();
@@ -219,7 +225,7 @@ public sealed partial class WalkMobility : IMobility
             _legacy.DrinkIfNeeded(player);
             _legacy.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
-            _clock.Sleep(TimeSpan.FromMilliseconds(120), "MoveTo");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         return _legacy.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;

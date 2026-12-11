@@ -15,6 +15,7 @@ namespace D2Dotnet.Automation.Movement;
 // is the way out of a danger (an escape, fleeing: preferred to the run), and the next try when a walk did not get her
 // there (walked first otherwise: a leap is no faster than running at one point, and costs mana). The cast is
 // Teleport's: Leap made the right skill by its key, the cursor on the landing, a right click, her moving waited for.
+// (Stage 61: the leap is asynchronous, LeapToAsync and MoveToAsync, the waits awaited on the clock as they were.)
 
 /// <summary>
 /// Leap (a Barbarian's): a jump to a spot within its reach along a clear line, cast with the right button. The way out of
@@ -120,14 +121,15 @@ public sealed partial class LeapMobility : IMobility
     public double Score(MoveContext context, Point to) => context.Fleeing ? 1.5 : 0.5;
 
     /// <summary>A leap towards <paramref name="to"/> (as far as it reaches); true once she has moved.</summary>
-    public bool MoveTo(MoveContext context, Point to) => LeapTo(to);
+    public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) =>
+        LeapToAsync(to, cancellationToken);
 
     /// <summary>
     /// Leaps towards <paramref name="to"/>: Leap selected as the right skill, the cursor on the landing (as far along the
     /// line as it reaches, walkable and in sight), a right click. True once she has moved; false when there is no landing,
     /// she cannot cast it, or did not move within a second.
     /// </summary>
-    public bool LeapTo(Point to)
+    public async Task<bool> LeapToAsync(Point to, CancellationToken cancellationToken = default)
     {
         var player = _legacy.Player();
         if (player.Area.IsTown())
@@ -141,7 +143,7 @@ public sealed partial class LeapMobility : IMobility
             return false;
         }
 
-        if (SyncBridge.Run(() => _caster.SelectRightAsync(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo")) is not RightSkillSelection.Selected)
+        if (await _caster.SelectRightAsync(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
             Log(_logger, $"No Leap: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
             _legacy.SkillKeyFailed(SkillId.Leap);
@@ -156,7 +158,7 @@ public sealed partial class LeapMobility : IMobility
         var deadline = Now().AddMilliseconds(1000);
         while (Now() < deadline)
         {
-            _clock.Sleep(TimeSpan.FromMilliseconds(60), "LeapTo");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "LeapTo", cancellationToken).ConfigureAwait(false);
             if (_legacy.Player().Position.DistanceTo(start) >= 2)
                 return true;
         }

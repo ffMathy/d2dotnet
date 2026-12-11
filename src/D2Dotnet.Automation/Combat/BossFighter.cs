@@ -226,8 +226,8 @@ internal sealed class BossRounds
                 lastSeen = found.Position;
                 if (_combat.Player().Position.DistanceTo(found.Position) > 25)
                 {
-                    _walker.WalkTo(_combat.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _combat.Player().Position.DistanceTo(b.Position) <= 20);
+                    SyncBridge.Run(() => _walker.WalkToAsync(_combat.GridHere(), found.Position, arriveWithin: 20, fight: true,
+                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _combat.Player().Position.DistanceTo(b.Position) <= 20));
                     continue;
                 }
 
@@ -246,7 +246,7 @@ internal sealed class BossRounds
             }
             else if (lastSeen is { } spot)
             {
-                _walker.WalkTo(_combat.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss));
+                SyncBridge.Run(() => _walker.WalkToAsync(_combat.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss)));
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;
             }

@@ -3,6 +3,7 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 30 of docs/architecture.md, section 5.5: the chores WalkToCore ran inline at each step (the fight on the way,
 // the pick-up, the chests and shrines, the belt) are interjections, run by the InterjectionRunner in the same order and
 // at the same point. Synchronous like every step round them (stage 28's departure), so Run, not RunAsync.
+// Stage 61: RunAsync, as section 5.5 has it, now that the walk that runs them is asynchronous.
 
 /// <summary>A side errand at a safe point of a walk, run to completion; never started again while it runs.</summary>
 /// <remarks>
@@ -19,5 +20,5 @@ public interface IInterjection
     bool Wants(InterjectionContext context);
 
     /// <summary>Does the errand.</summary>
-    void Run(InterjectionContext context);
+    Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default);
 }

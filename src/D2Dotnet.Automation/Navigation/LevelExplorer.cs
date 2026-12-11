@@ -12,6 +12,7 @@ namespace D2Dotnet.Automation.Navigation;
 // comments. What changed: the times come from the clock's TimeProvider (the system's in the bot, so the same); the act's
 // map, the mercenary's kind and the repairs trip are the seam's (ILegacyNavigation), the fight's range and the fight
 // the walk's seam's (ILegacyWalk), until they move.
+// Stage 61: ExploreAsync, each room's walk awaited, a token passed down; nothing else changed.
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
 public sealed class LevelExplorer
@@ -68,7 +69,7 @@ public sealed class LevelExplorer
     }
 
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public void Explore(Func<bool>? until = null)
+    public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
         var level = _legacy.Act[Player().Area];
         var grid = new MapGrid(level);
@@ -118,7 +119,7 @@ public sealed class LevelExplorer
             _legacy.CheckMercenaryKind();
             try
             {
-                _walker.WalkTo(grid, rooms[next], arriveWithin: 8, fight: true, until: until);
+                await _walker.WalkToAsync(grid, rooms[next], arriveWithin: 8, fight: true, until: until, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (NavigationStuckException stuck)
             {

@@ -56,7 +56,7 @@ internal sealed partial class Bot
     // (Stage 30 of docs/architecture.md: WalkTo and WalkToCore, with MonstersOnWay and Danger, moved verbatim to the
     // library's Navigation.Walker, the chores at each step to its interjections; a forwarder until stage 69.)
     public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null) =>
-        Walker.WalkTo(grid, target, arriveWithin, fight, until, what);
+        SyncBridge.Run(() => Walker.WalkToAsync(grid, target, arriveWithin, fight, until, what));
 
     /// <summary>Where <see cref="WalkTo"/> is taking her now; null when she is not on her way anywhere.</summary>
     public Point? WalkingTo => Walker.WalkingTo;
@@ -72,17 +72,17 @@ internal sealed partial class Bot
     /// least nearer, within 2.5 seconds.
     /// </summary>
     // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
-    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null) => Walking.FollowPath(path, upTo, interrupt);
+    public bool FollowPath(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt = null) => SyncBridge.Run(() => Walking.FollowPathAsync(path, upTo, interrupt));
 
     // (Stage 28: moved verbatim to the library's WalkMobility; a forwarder until stage 69.)
-    public bool MoveTo(Point point) => Walking.MoveTo(point);
+    public bool MoveTo(Point point) => SyncBridge.Run(() => Walking.MoveToAsync(point, default));
 
     // ---- Exploring ----
 
     // (Stage 31 of docs/architecture.md: ExploreLevel and RoomCentre, with the spots passed on the way (_passed), moved
     // verbatim to the library's Navigation.LevelExplorer; forwarders until stage 69.)
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public void ExploreLevel(Func<bool>? until = null) => Explorer.Explore(until);
+    public void ExploreLevel(Func<bool>? until = null) => SyncBridge.Run(() => Explorer.ExploreAsync(until));
 
     public static Point RoomCentre(MapLevel level, MapRoom room) => LevelExplorer.RoomCentre(level, room);
 

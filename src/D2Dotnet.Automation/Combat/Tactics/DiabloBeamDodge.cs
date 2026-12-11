@@ -80,7 +80,7 @@ public sealed class DiabloBeamDodge : IFightTactic
             _reporter.Step = $"fighting {name} {id.Value} (out of his lightning)";
             if (session.BeamDodges == 1)
                 _legacy.Proof("out of Diablo's lightning", log: true);
-            _movement.Move(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true });
+            SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
             return TacticResult.Handled;
         }
 

@@ -167,5 +167,5 @@ public sealed class MephistoMoatTactic : IBossTactic
     // A teleport there (across the water when need be), else a walk.
     // (Stage 29 of docs/architecture.md: the one IMovement.MoveTo, which is this: already within 3 nothing, a teleport
     // there, else a walk along the paths to within 2, nothing fought.)
-    private void MoveTo(Point spot) => _movement.MoveTo(spot);
+    private void MoveTo(Point spot) => SyncBridge.Run(() => _movement.MoveToAsync(spot));
 }

@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Movement;
 // walks only to the near spot; the step back from a pack hops only when the way is longer than 4 steps; the way to a clear
 // shot and round a wall walk first and teleport only when the walk did not get her there.
 
-/// <summary>A move as <see cref="IMovement.Move"/> is asked for it.</summary>
+/// <summary>A move as <see cref="IMovement.MoveAsync"/> is asked for it.</summary>
 /// <param name="To">Where to (on foot, and with every other mobility unless <see cref="CastTo"/> says otherwise).</param>
 public sealed record MoveRequest(Point To)
 {

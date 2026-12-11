@@ -40,7 +40,14 @@ public sealed class BeltRefillInterjection : IInterjection
     }
 
     /// <inheritdoc/>
-    public void Run(InterjectionContext context)
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; the errand waits on nothing of its own, and is done when it returns.)</remarks>
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+    {
+        Run(context);
+        return Task.CompletedTask;
+    }
+
+    private void Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         _reporter.Step = $"{context.Session.Words} (refilling the belt)";

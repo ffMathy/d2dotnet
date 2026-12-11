@@ -7,6 +7,7 @@ namespace D2Dotnet.Automation.Movement;
 // walk" take today: QuestsAct3's MoveTo (already within 3: nothing; a teleport there, else a walk along the paths) and the
 // fight's escapes (Bot.Fight's "CanCast(Teleport, fleeing) && TeleportTo(quick, fleeing), else MoveTo"); Move takes the
 // fight's other shapes (stage 29, which swapped the copies for it one per commit).
+// Stage 61: the moves are asynchronous (MoveToAsync, EscapeAsync, MoveAsync), each mobility's move awaited; nothing else changed.
 
 /// <summary>
 /// Moves with the best usable mobility: the highest <see cref="IMobility.Score"/> among those that
@@ -48,18 +49,19 @@ public sealed class DefaultMovement : IMovement
     public IReadOnlyList<SkillId> RequiredSkills => _mobilities.SelectMany(m => m.RequiredSkills).Distinct().ToList();
 
     /// <inheritdoc/>
-    public bool MoveTo(Point to)
+    public async Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default)
     {
         if (_legacy.Player().Position.DistanceTo(to) <= 3)
             return true;
-        return Move(new MoveRequest(to)) is not null;
+        return await MoveAsync(new MoveRequest(to), cancellationToken).ConfigureAwait(false) is not null;
     }
 
     /// <inheritdoc/>
-    public bool Escape(Point to) => Move(new MoveRequest(to) { Fleeing = true }) is not null;
+    public async Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) =>
+        await MoveAsync(new MoveRequest(to) { Fleeing = true }, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <inheritdoc/>
-    public MobilityKind? Move(MoveRequest request)
+    public async Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var first = new MoveContext(_legacy.Player(), request.Fleeing, request.Quick, request.Straight);
@@ -82,7 +84,7 @@ public sealed class DefaultMovement : IMovement
                 continue;
             tried = true;
             request.Trying?.Invoke(mobility);
-            if (mobility.MoveTo(context, request.TargetFor(mobility)))
+            if (await mobility.MoveToAsync(context, request.TargetFor(mobility), cancellationToken).ConfigureAwait(false))
                 return mobility.Kind;
         }
 

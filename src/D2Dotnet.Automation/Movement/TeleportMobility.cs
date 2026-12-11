@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Movement;
@@ -15,6 +16,7 @@ namespace D2Dotnet.Automation.Movement;
 // the same words.
 // (Stage 50: the cast and the telemetry are CastBlinkMobility's, moved there verbatim, which the Warlock's Blade Warp
 // shares; Teleport's lines and waits are the same words and times.)
+// (Stage 61: TeleportToAsync and TimedTeleportAsync, over the base's asynchronous cast and hop.)
 
 /// <summary>
 /// Teleport (docs/architecture.md, section 6.4): the skill selected as the right one, the cursor on the spot, a right
@@ -63,7 +65,9 @@ public sealed class TeleportMobility : CastBlinkMobility
     /// <param name="quick">Travelling: a cast that has not moved her in 0.8 s failed (else 1.5 s).</param>
     /// <param name="raw">The cursor where the point is, on screen or not (else brought closer when off screen).</param>
     /// <param name="fleeing">Out of a danger: the mana kept for the fight spent on it too.</param>
-    public bool TeleportTo(Point point, bool quick = false, bool raw = false, bool fleeing = false) => CastTo(point, quick, raw, fleeing);
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task<bool> TeleportToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false,
+        CancellationToken cancellationToken = default) => CastToAsync(point, quick, raw, fleeing, cancellationToken);
 
     /// <summary>
     /// A teleport on a trip, its time added up: the cast (one that moved her) to <paramref name="ms"/>, the casts that
@@ -72,5 +76,7 @@ public sealed class TeleportMobility : CastBlinkMobility
     /// <param name="to">The landing.</param>
     /// <param name="ms">The trip's time in casts that moved her, added to.</param>
     /// <param name="raw">The cursor where the landing is, on screen or not.</param>
-    public bool TimedTeleport(Point to, ref double ms, bool raw = false) => TimedHop(to, ref ms, raw);
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task<bool> TimedTeleportAsync(Point to, StrongBox<double> ms, bool raw = false, CancellationToken cancellationToken = default) =>
+        TimedHopAsync(to, ms, raw, cancellationToken);
 }

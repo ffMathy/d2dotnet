@@ -95,7 +95,7 @@ public sealed class NpcInteractor
         if (TownNpcs.NpcTown(npc) is { } npcTown && Player().Area != npcTown)
         {
             Log($"{npc} lives in {npcTown}: going there first.");
-            _traveler.TravelTo(npcTown);
+            SyncBridge.Run(() => _traveler.TravelToAsync(npcTown));
         }
 
         var level = _navigation.Act[Player().Area];
@@ -123,8 +123,8 @@ public sealed class NpcInteractor
                 Log($"{npc} is not in sight: walking to {home}.");
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
-                _walker.WalkTo(_movement.GridHere(), home, arriveWithin: 5, fight: false,
-                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString());
+                SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), home, arriveWithin: 5, fight: false,
+                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString()));
                 continue;
             }
 
@@ -140,9 +140,9 @@ public sealed class NpcInteractor
                     p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
                 if (way is { Count: > 0 })
-                    _walker.WalkTo(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString());
+                    SyncBridge.Run(() => _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString()));
                 else
-                    _walker.WalkTo(grid, who.Position, arriveWithin: 4, fight: false, what: npc.ToString());
+                    SyncBridge.Run(() => _walker.WalkToAsync(grid, who.Position, arriveWithin: 4, fight: false, what: npc.ToString()));
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC

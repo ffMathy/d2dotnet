@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
@@ -69,7 +70,7 @@ public sealed class MoveIntoReach : IFightTactic
 
         _reporter.Step = $"walking into reach of the {session.Name}";
         var before = player.Position;
-        _movement.MoveTo(spot);
+        SyncBridge.Run(() => _movement.MoveToAsync(spot));
         // Not a step nearer, twice: given up (as Approach does).
         if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
         {

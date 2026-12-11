@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
+using D2Dotnet.Automation.World;
 
 // Stage 28 of docs/architecture.md: the movement is the library's. TeleportTo, TimedTeleport and the hop telemetry are
 // its TeleportMobility, CanTeleportBy, NextTeleport and the teleport path's caches (_teleportPath, _noTeleportPath,
@@ -63,9 +64,16 @@ internal sealed partial class Bot : ILegacyMovement
     /// did not move. Fleeing, the mana kept for the fight is spent on it too (see <see cref="CanCast"/>).
     /// </summary>
     public bool TeleportTo(Point point, bool quick = false, bool raw = false, bool fleeing = false) =>
-        Teleporting.TeleportTo(point, quick, raw, fleeing);
+        SyncBridge.Run(() => Teleporting.TeleportToAsync(point, quick, raw, fleeing));
 
-    private bool TimedTeleport(Point to, ref double ms, bool raw = false) => Teleporting.TimedTeleport(to, ref ms, raw);
+    private bool TimedTeleport(Point to, ref double ms, bool raw = false)
+    {
+        // (Stage 61: the hop is asynchronous and adds to a StrongBox; the ref given back after it.)
+        var box = new System.Runtime.CompilerServices.StrongBox<double>(ms);
+        var moved = SyncBridge.Run(() => Teleporting.TimedTeleportAsync(to, box, raw));
+        ms = box.Value;
+        return moved;
+    }
 
     // How far along the path a travelling teleport goes: 22 never moved her (beyond its reach on screen); the moat's 16 did.
     // (Stage 28: TeleportOptions.Hop.)
@@ -120,5 +128,7 @@ internal sealed partial class Bot : ILegacyMovement
 
     void ILegacyMovement.ClosePanels() => ClosePanels();
 
-    void ILegacyMovement.WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => WalkTo(grid, target, arriveWithin, fight);
+    // (Stage 61: the seam's walk is asynchronous, the Walker's own.)
+    Task ILegacyMovement.WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, CancellationToken cancellationToken) =>
+        Walker.WalkToAsync(grid, target, arriveWithin, fight, cancellationToken: cancellationToken);
 }

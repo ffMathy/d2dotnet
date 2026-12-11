@@ -18,6 +18,8 @@ namespace D2Dotnet.Automation.Navigation;
 // else-if tried it first: the same, as the others act only every third failure and the tenth is not one, and nothing
 // else counts the failures on; one if/else block of the mercenary and the side step is two handlers, each with the
 // lines it said.
+// Stage 61: TryAsync and ResolveAsync, as section 5.5 has them: the moves and the mercenary's 800 ms awaited, a token
+// passed down; a handler that waits on nothing is complete when it returns (its throw the caller's, as before).
 
 /// <summary>What a stuck handler made of a stall.</summary>
 public enum StuckResolution
@@ -67,7 +69,7 @@ public interface IStuckHandler
     int Order { get; }
 
     /// <summary>Does something about the stall when it is this handler's kind; <see cref="StuckResolution.NotMine"/> else.</summary>
-    StuckResolution Try(StuckContext context);
+    Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The stuck handlers, tried in their order until one takes the stall.</summary>
@@ -86,12 +88,12 @@ public sealed class StuckChain
     public IReadOnlyList<IStuckHandler> Handlers => _handlers;
 
     /// <summary>Tries each handler in turn; the first that takes it ends the chain.</summary>
-    public StuckResolution Resolve(StuckContext context)
+    public async Task<StuckResolution> ResolveAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         foreach (var handler in _handlers)
         {
-            if (handler.Try(context) is var resolution and not StuckResolution.NotMine)
+            if (await handler.TryAsync(context, cancellationToken).ConfigureAwait(false) is var resolution and not StuckResolution.NotMine)
                 return resolution;
         }
 
@@ -121,18 +123,18 @@ public sealed class DoorStuckHandler : IStuckHandler
     public int Order => 100;
 
     /// <inheritdoc />
-    public StuckResolution Try(StuckContext context)
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = _movement.Player();
         if (context.Failures % 3 != 0 || _doors.Opening
             || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && player.Position.DistanceTo(o.Position) <= 6)
                 .MinBy(o => player.Position.DistanceTo(o.Position)) is not { } door)
-            return StuckResolution.NotMine;
+            return Task.FromResult(StuckResolution.NotMine);
         // A closed door is what is in the way.
         NavigationLog.Line(_logger, $"Blocked by a {door.Class}: opening it.");
         _doors.OpenBlocking(door);
-        return StuckResolution.Handled;
+        return Task.FromResult(StuckResolution.Handled);
     }
 }
 
@@ -168,7 +170,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <inheritdoc />
-    public StuckResolution Try(StuckContext context)
+    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (grid, session, path) = (context.Grid, context.Session, context.Path);
@@ -177,7 +179,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         if (!(context.Failures % 3 == 0 && new MoveContext(_movement.Player()) is var move
               && _mobilities.FirstOrDefault(m => m.CanUse(move)) is { } over
               && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
-              && over.MoveTo(move, beyond)))
+              && await over.MoveToAsync(move, beyond, cancellationToken).ConfigureAwait(false)))
             return StuckResolution.NotMine;
         // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
         // walked into for five minutes): teleported over it, along the path.
@@ -231,7 +233,7 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
     public int Order => 300;
 
     /// <inheritdoc />
-    public StuckResolution Try(StuckContext context)
+    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Failures % 3 != 0)
@@ -248,9 +250,9 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         var back = BackOff(grid, here, ahead);
         if (back != default)
         {
-            _walk.MoveTo(back);
+            await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
             NavigationLog.Line(_logger, "Her mercenary is in the way: backing off for him to follow.");
-            _clock.Sleep(TimeSpan.FromMilliseconds(800), "WalkToCore");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken).ConfigureAwait(false);
         }
 
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
@@ -305,7 +307,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
     public int Order => 400;
 
     /// <inheritdoc />
-    public StuckResolution Try(StuckContext context)
+    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Failures % 3 != 0)
@@ -322,7 +324,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
             .OrderBy(_ => _random.Next())
             .FirstOrDefault();
         if (back != default)
-            _walk.MoveTo(back);
+            await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
         return StuckResolution.Handled;
     }
@@ -349,11 +351,11 @@ public sealed class GiveUpStuckHandler : IStuckHandler
     public int Order => 1000;
 
     /// <inheritdoc />
-    public StuckResolution Try(StuckContext context)
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Failures < MaxFailures)
-            return StuckResolution.NotMine;
+            return Task.FromResult(StuckResolution.NotMine);
         _walk.Screenshot("stuck");
         throw new NavigationStuckException($"Stuck at {_movement.Player().Position} on the way to {context.Target}.");
     }

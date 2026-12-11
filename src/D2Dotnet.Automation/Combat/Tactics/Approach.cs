@@ -89,7 +89,7 @@ public sealed class Approach : IFightTactic
                 if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_combat.Player()))
                     && nearer.Take(Math.Min(_teleportHop, nearer.Count)).Where(grid.IsWalkable)
                         .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default
-                    && _movement.Move(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }) is not null)
+                    && SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true })) is not null)
                 {
                     Log($"Could not walk closer to {name}: teleported to {hopTo}.");
                     return TacticResult.Handled;

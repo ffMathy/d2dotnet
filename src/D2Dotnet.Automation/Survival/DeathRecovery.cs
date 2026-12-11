@@ -106,7 +106,7 @@ public sealed partial class DeathRecovery
         }
         if (!ComeBack() || _reader.ReadMainPlayer() is not { } back)
             throw new AutomationStoppedException("Pressing Esc did not bring the character back.");
-        _transitions.WaitForArea(back.Area, seconds: 10);
+        SyncBridge.Run(() => _transitions.WaitForAreaAsync(back.Area, seconds: 10));
 
         // In a single player game a new game brings the corpse, with all its gear, to town (only the gold dropped is
         // lost): quicker and safer than going back through what killed the character.

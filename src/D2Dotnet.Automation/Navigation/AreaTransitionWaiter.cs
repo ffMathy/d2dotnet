@@ -7,6 +7,8 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 31 of docs/architecture.md: the SampleBot's Bot.WaitWhileIn, WaitForArea and WaitWhileLoading (Bot.Travel.cs),
 // moved verbatim with their comments. What changed: the times come from the clock's TimeProvider (the system's in the
 // bot, so the same as DateTime.UtcNow); the waits were the clock's already.
+// Stage 61: the waits are asynchronous (WaitWhileInAsync, WaitForAreaAsync, WaitWhileLoadingAsync), each awaited on the
+// clock with the same duration and name, a token passed down; nothing else changed.
 
 /// <summary>The waits between areas: out of one, into another, through the loading screen.</summary>
 public interface IAreaTransitionWaiter
@@ -16,16 +18,16 @@ public interface IAreaTransitionWaiter
     /// With <paramref name="stillFor"/>: also over once she has stood still in the same spot that long with no loading
     /// screen (a click that took her nowhere).
     /// </summary>
-    void WaitWhileIn(AreaId start, int seconds, double? stillFor = null);
+    Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Until the game says she is in <paramref name="area"/> (and its units have had a moment to load); false when
     /// <paramref name="seconds"/> pass first (a loading screen keeps it going).
     /// </summary>
-    bool WaitForArea(AreaId area, int seconds);
+    Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default);
 
     /// <summary>Waits for the loading screen between areas to go (15 s at most).</summary>
-    void WaitWhileLoading();
+    Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>The waits between areas, over the game's reads and the clock.</summary>
@@ -51,7 +53,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     // Until she leaves the area (or the time is up). With stillFor: also over once she has stood still, in the same spot,
     // that long with no loading screen: a click that took her nowhere (8 s waited for nothing, each time).
     /// <inheritdoc />
-    public void WaitWhileIn(AreaId start, int seconds, double? stillFor = null)
+    public async Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
         var (spot, since) = (_reader.ReadMainPlayer()?.Position ?? default, Now());
@@ -66,17 +68,17 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
                 (spot, since) = (me.Position, Now());
             else if (stillFor is { } still && Now() - since > TimeSpan.FromSeconds(still))
                 return;
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), "WaitWhileIn");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "WaitWhileIn", cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <inheritdoc />
-    public bool WaitForArea(AreaId area, int seconds)
+    public async Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
         while (Now() < deadline)
         {
-            _clock.Sleep(TimeSpan.FromMilliseconds(150), "WaitForArea");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "WaitForArea", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMenus().LoadingScreen)
             {
                 deadline = new DateTime(Math.Max(deadline.Ticks, Now().AddSeconds(3).Ticks), DateTimeKind.Utc);
@@ -85,7 +87,7 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
 
             if (_reader.ReadMainPlayer() is { } p && p.Area == area)
             {
-                _clock.Sleep(TimeSpan.FromMilliseconds(300), "WaitForArea"); // the level's units load
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "WaitForArea", cancellationToken).ConfigureAwait(false); // the level's units load
                 return true;
             }
         }
@@ -95,11 +97,11 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
 
     // Waits for the loading screen between areas to go.
     /// <inheritdoc />
-    public void WaitWhileLoading()
+    public async Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(15);
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "WaitWhileLoading");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "WaitWhileLoading", cancellationToken).ConfigureAwait(false);
         while (Now() < deadline && _reader.ReadMenus().LoadingScreen)
-            _clock.Sleep(TimeSpan.FromMilliseconds(200), "WaitWhileLoading");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "WaitWhileLoading", cancellationToken).ConfigureAwait(false);
     }
 }

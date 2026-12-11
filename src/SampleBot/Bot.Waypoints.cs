@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.World;
 
 internal sealed partial class Bot
 {
@@ -18,13 +19,13 @@ internal sealed partial class Bot
     /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
     /// a click on it opens the waypoint menu, which is closed again.
     /// </summary>
-    public void ActivateWaypointHere() => WaypointTravel.ActivateWaypointHere();
+    public void ActivateWaypointHere() => SyncBridge.Run(() => WaypointTravel.ActivateWaypointHereAsync());
 
     /// <summary>
     /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
     /// record yet. True when it is on record afterwards.
     /// </summary>
-    public bool ActivateWaypoint(bool force) => WaypointTravel.ActivateWaypoint(force);
+    public bool ActivateWaypoint(bool force) => SyncBridge.Run(() => WaypointTravel.ActivateWaypointAsync(force));
 
     /// <summary>True when the character has the waypoint: in memory's list, or activated or used by the bot before.</summary>
     public bool HasWaypoint(MainPlayer player, AreaId area) => Waypoints.Has(player, area);
@@ -48,5 +49,5 @@ internal sealed partial class Bot
     public void RememberWaypoint(AreaId area) => Waypoints.Remember(area);
 
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
-    public bool UseWaypoint(AreaId destination) => WaypointTravel.UseWaypoint(destination);
+    public bool UseWaypoint(AreaId destination) => SyncBridge.Run(() => WaypointTravel.UseWaypointAsync(destination));
 }

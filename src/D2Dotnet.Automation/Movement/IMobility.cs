@@ -5,6 +5,7 @@ namespace D2Dotnet.Automation.Movement;
 // Stage 28 of docs/architecture.md: section 5.3's IMobility, synchronous like every step round it until the steps turn
 // asynchronous (as IUnitTargeter is), and without its Plan and StepAsync yet: a mobility here moves to a spot in one go
 // (a teleport, or a walk). The per-hop planning stays the Walker's until stage 30.
+// Stage 61: the move is asynchronous (MoveToAsync, its waits awaited on the clock, a token passed down); nothing else changed.
 
 /// <summary>What a move is asked with.</summary>
 /// <param name="Player">The player, read now.</param>
@@ -60,5 +61,5 @@ public interface IMobility
     double Score(MoveContext context, Point to);
 
     /// <summary>Moves her to <paramref name="to"/>; true once she has got there, or moved.</summary>
-    bool MoveTo(MoveContext context, Point to);
+    Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default);
 }
