@@ -3216,6 +3216,70 @@ flowchart TB
 
 46. **Barbarian** (`WarCryBarb`): Leap as a mobility, the shouts, the Act 1 Fire Rogue. *Verify:* to Blood Raven,
     with its trail.
+    Done: `Profiles.WarCryBarb` is the Barbarian's built-in profile (`Profiles.Builtin`), marked `Preview` ("Playing <name>
+    as a War Cry Barbarian (a new build, not yet proven in a live run) on Normal."). `Melee` (reach 3, not a fallback) with
+    the table War Cry, Bash (the table takes the strongest with 4 points: Bash until the respec), swung through `MeleeSwing`
+    with the target held. Bash and War Cry are physical: `SkillTableAttack.Physical` (the damage resistance stops them; apart
+    from `Elements`, which `SkillTraitsTests` hold to skills.txt's EType, where a physical skill has none), and War Cry hits
+    round her (`AroundHer`, counted with the area skills for a pack); a physical immune is left to the mercenary
+    (`ImmunityFallback(Mercenary: true)`). The shouts are `BuffSpec`s kept by `ProfileBuffs`: Battle Command first (a skill
+    more for Battle Orders), Battle Orders, Shout, each from her first point. `LeapMobility` (new, `Movement`) is Leap as a
+    way of moving: a `Dash` (over monsters, not through a wall: no blink rule takes it, `CanCrossHiddenWalls` false), landing
+    as far along a line clear of walls and missile barriers as its points reach (`Reach`: the description's 4.6 yards at a
+    point towards 20 with the game's diminishing returns, two thirds of a yard a subtile, less one), cast as Teleport is
+    (its key, the cursor on the landing, a right click, a second for her to move); scored above the run when fleeing (an
+    escape: the fire and lightning dodges), below the walk otherwise (tried once the walk did not get her there). The bot's
+    `Mobilities` are Teleport, Leap and the walk for every class (none can use Leap without the skill; the bind skips a
+    skill she lacks). The mercenary: `MercenaryKind.Act1Fire` on every difficulty, `HireIn` the Rogue Encampment;
+    `MercenaryService` hires at the plan's town and hirer (`TownNpcs.Of(HireIn).Hireling`: Greiz in Lut Gholein for every
+    build before, the same), and a Rogue's kind is read from the arrows that fly within 5 of him (`IsRogueKind`: a fire
+    arrow or a cold one; not judged before he shoots), as a Rogue puts no aura on her; a cold one is swapped as Greiz's
+    were (Kashya's next entry, up to four, with 10,000 gold, never one who wears gear). `MercenaryScore` keeps a fighter's weighing with no
+    build (it borrowed the Barbarian's needs, which have his War Cry skills now; `Runewords_decisions` showed it). The plan
+    (Maxroll's Barbarian leveling guide, for one weapon and a shield): Strength as the gear asks, Dexterity to 35 with the
+    points of 8 to 10, Strength to 41 from 11, the rest Vitality; Bash 4 by the Den of Evil, the point of 5 saved for Leap at
+    6, Bash to 12, Howl and Shout (with Radament's point), Taunt, Battle Cry at 18, Increased Stamina, Battle Orders at 24,
+    Increased Speed, Bash to 20 with every point the others cannot take yet, Battle Orders to 5, War Cry at 30, Battle
+    Command, then War Cry. The respec is `RespecTrigger(Den of Evil) { AtLevel = 31, OnlyOn = Normal }`; `AfterRespec`
+    spends the 34 points: War Cry 2, Battle Orders 8 and Battle Command 2 (their most at 31), Leap, Increased Speed and
+    Natural Resistance 1 (with what they need), Bash 1, the rest Battle Cry (13), then War Cry maxed, Battle Cry, Taunt,
+    Howl; Strength 43 and Dexterity 60, Dexterity 65 from 34 and 70 from 38, the rest Vitality, Strength then as the
+    Hammerdin's ramps. Belt 3/1, `UsesMana` false, life 3 and mana 1.5 a point, no Teleport reserve: today's answers for a
+    Barbarian.
+    Departures, and why: the guide levels with two weapons (Double Swing at 6, Frenzy at 24, Double Throw) and Mace Mastery
+    for scepters; `GearEvaluator` has no off-hand weapon nor a weapon's kind, so the table has no two-weapon skill and those
+    points go into Bash (the guide's attack before Double Swing); the guide's saves before Battle Cry and Battle Orders are
+    left out (three points stood unspent for levels each, which Bash takes) and Shout comes with Howl, not at 21 (a melee
+    build's defense, cheap); the respec is Akara's at 31 in Normal, not after the Cow Level (no role runs it), and leaves out
+    the guide's single points in Whirlwind, Concentrate (with Stun), Leap Attack and Mace Mastery, which nothing casts, for
+    Battle Cry (a War Cry synergy) and Battle Command's second point; the guide's Dexterity "for 50% block" from 40 has no
+    form (no block chance is read), so its numbers are targets; Battle Cry, Howl and Taunt are not cast (a cry before an
+    attack is no role yet), only War Cry; `UsesMana` stays false though War Cry costs mana (today's belt and survival for a
+    Barbarian; without the mana she bashes or swings); Leap is a `Dash`, not section 5.9's mobility for the moat or the hops
+    past packs (it does not cross walls or water), and is not used to travel (one point reaches 7 subtiles: no faster than
+    running); the Rogue's kind is read from his arrows (missiles.txt's names and elements), unproven live; the hire has no
+    level rule (the guide's Rogue comes at 20). Tests: `WarCryBarbProfileTests` (the profile and its preview mark; melee
+    with War Cry then Bash, the ranged tactics off, no two-weapon skill; the shouts due in order, once on him, in town,
+    without mana; the bind list with Leap, the Bone Necromancer's unchanged; belt, caster flag and the gear's numbers kept,
+    the Act 1 Fire Rogue from Kashya, the others' Greiz; a Rogue's kind by his arrows; the respec at 31 in Normal only and
+    the plan after it; his points level by level from 2 to 34 with the game's skill table, none left standing before the
+    respec, the reset at 31 spending all 34; his stats; the gear weighed by War Cry, not as a caster), `MovementTests`
+    (Leap's reach and landing, its kind, use, score, cast, key and an escape by it); the tests that held the Barbarian as a
+    class without a build hold the Druid. Built and unit-tested only, as this run asked. (The golden `Teleport_decisions`
+    fails since stage 28, not from this stage.)
+    Deferred live check: a fresh Barbarian with `--trail` from level 1 to Blood Raven: "Playing <name> as a War Cry
+    Barbarian (a new build, not yet proven in a live run) on Normal."; his points as the plan (Bash from 2, Leap at 6, Dex
+    at 8 to 10, Strength at 11); Bash kills in melee in the Blood Moor and the Den of Evil (the target held, he walks into
+    reach; screenshots mid-swing), no "walking into reach" loops; a Rogue hired at Kashya ("Hired a mercenary at Kashya
+    (the list's entry 1)"), then "The mercenary is Act1Fire (his arrows are of its element)" or, for a cold one, "is not
+    Act1Fire" and Kashya's next entry at the next visit (if neither line comes once he shoots, the arrows' names or elements
+    are not "firearrow"/"fire": read the missiles near him); a fire or lightning dodge by Leap once he has it (the leap's
+    length in the screenshots against `Reach(1)` = 5 subtiles: measure it), no "No Leap: cast towards ... she did not move"
+    lines; from 15 "Shout put on (on arrival)" and its icon; Blood Raven killed; healing drunk first; no new Idle or Slow
+    lines (a shout is one key and one click, a leap one cast). Later, past the deferred run's reach: Battle Orders from 24
+    and Battle Command from 30 put on in that order; War Cry from 30 in packs (stunned packs in the screenshots); at 31 in
+    Normal "Respec at Akara" once and War Cry the attack after it. The Sorceress's, the Hammerdin's and the Bone
+    Necromancer's runs unchanged (no Leap lines, Greiz as before).
 
 47. **Amazon** (`Javazon`): javelins and bows, the Lower Resist wand rule. *Verify:* to Blood Raven, with its trail.
 
