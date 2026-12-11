@@ -71,7 +71,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     void ILegacyQuestSteps.ActivateWaypointHere() => ActivateWaypointHere();
 
-    void ILegacyQuestSteps.Transmute(IReadOnlyList<ItemId> inputs, ItemId output) => Cube.Transmute(inputs, output);
+    void ILegacyQuestSteps.Transmute(IReadOnlyList<ItemId> inputs, ItemId output) => SyncBridge.Run(() => Cube.TransmuteAsync(inputs, output));
 
     void ILegacyQuestSteps.Proof(string moment) => Proof(moment);
 
@@ -99,13 +99,13 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     bool ILegacyActQuests.UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until) => UseObject(objectClass, until, only);
 
-    void ILegacyActQuests.NewGame() => Session.NewGame();
+    void ILegacyActQuests.NewGame() => SyncBridge.Run(() => Session.NewGameAsync());
 
     bool ILegacyActQuests.HasBeenInAct(ActId act) => HasBeenInAct(act);
 
     bool ILegacyActQuests.WaitThroughCinematic(AreaId area, int seconds) => WaitThroughCinematic(area, seconds);
 
-    void ILegacyActQuests.SkipArrival() => Cinematics.SkipArrival();
+    void ILegacyActQuests.SkipArrival() => SyncBridge.Run(() => Cinematics.SkipArrivalAsync());
 
     bool ILegacyActQuests.ChooseOption(MonsterId npc, Func<bool> done, double settle, int option) => Shop.ChooseOption(this, npc, done, settle, option);
 
@@ -177,9 +177,9 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     bool ILegacyActQuests.IsInCharacterSelection() => reader.IsInCharacterSelection();
 
-    void ILegacyActQuests.SkipEndCinematic(TimeSpan limit) => Cinematics.SkipEnd(limit);
+    void ILegacyActQuests.SkipEndCinematic(TimeSpan limit) => SyncBridge.Run(() => Cinematics.SkipEndAsync(limit));
 
-    bool ILegacyActQuests.StartFromCharacterSelection(Difficulty difficulty) => Session.StartFromCharacterSelection(difficulty);
+    bool ILegacyActQuests.StartFromCharacterSelection(Difficulty difficulty) => SyncBridge.Run(() => Session.StartFromCharacterSelectionAsync(difficulty));
 
-    bool ILegacyActQuests.NewGameOn(Difficulty difficulty) => Session.NewGameOn(difficulty);
+    bool ILegacyActQuests.NewGameOn(Difficulty difficulty) => SyncBridge.Run(() => Session.NewGameOnAsync(difficulty));
 }

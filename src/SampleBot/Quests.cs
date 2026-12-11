@@ -508,7 +508,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     void ILegacyLevelling.ForgetPortal() => bot.ForgetPortal();
 
-    void ILegacyLevelling.NewGame() => bot.Session.NewGame();
+    void ILegacyLevelling.NewGame() => SyncBridge.Run(() => bot.Session.NewGameAsync());
 
     void ILegacyLevelling.SpendPoints() => CharacterBuild.SpendPoints(bot, ui);
 

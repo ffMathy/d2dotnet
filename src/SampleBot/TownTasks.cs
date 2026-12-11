@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Migration;
 using Names = D2Dotnet.Automation.Activities.TownTaskNames;
@@ -54,7 +55,7 @@ internal class ChoresTask(TownTasks town, string name, Func<TownVisit, TownTaskR
 
 /// <summary>Repairs at the town's smith (TownChores.Repair), with what the last failure left.</summary>
 // (Stage 38: the state is the library's RepairService's, Bot.Repairs; these stay as forwarders until stage 69.)
-internal sealed class RepairTask(TownTasks town) : ChoresTask(town, Names.Repair, Do(v => town.Bot.Repairs.Repair(v.Ui)))
+internal sealed class RepairTask(TownTasks town) : ChoresTask(town, Names.Repair, Do(v => SyncBridge.Run(() => town.Bot.Repairs.RepairAsync(v.Ui))))
 {
     private readonly Bot _bot = town.Bot;
 
@@ -139,8 +140,8 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.LogCarried, Do(v => v.Chores.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do(_ => bot.RecoverQuestItems())),
             new ChoresTask(this, Names.LogMakeableRunewords, Do(_ => bot.Runewords.LogMakeable())),
-            new ChoresTask(this, Names.Identify, Do(v => bot.Identifier.Identify(v.Ui))),
-            new ChoresTask(this, Names.TakeStashedUpgrades, Do(_ => bot.Stash.TakeUpgrades())),
+            new ChoresTask(this, Names.Identify, Do(v => SyncBridge.Run(() => bot.Identifier.IdentifyAsync(v.Ui)))),
+            new ChoresTask(this, Names.TakeStashedUpgrades, Do(_ => SyncBridge.Run(() => bot.Stash.TakeUpgradesAsync()))),
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back.)
             new ChoresTask(this, Names.WearOldWeapon, Do(_ => Act3.WearOldWeapon(bot)), _ => Act3.OrbSmashed(bot),
                 "the Compelling Orb is smashed: Khalim's Will is done with", "the Compelling Orb still stands"),
@@ -148,8 +149,8 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.WearUpgrades, Do(v => v.Chores.WearUpgrades())),
             new ChoresTask(this, Names.WearSetGroup, Changes(v => v.Chores.WearSetGroup())),
             new ChoresTask(this, Names.GearMercenary, Do(v => v.Chores.GearMercenary())),
-            new ChoresTask(this, Names.CubeUpgrades, Do(_ => bot.CubeUpgrades.Run())),
-            new ChoresTask(this, Names.StoreTreasures, Do(_ => bot.Stash.StoreTreasures())),
+            new ChoresTask(this, Names.CubeUpgrades, Do(_ => SyncBridge.Run(() => bot.CubeUpgrades.RunAsync()))),
+            new ChoresTask(this, Names.StoreTreasures, Do(_ => SyncBridge.Run(() => bot.Stash.StoreTreasuresAsync()))),
             new ChoresTask(this, Names.FreeBeltForHealing, Do(v => v.Chores.FreeBeltForHealing())),
             HireMercenary,
             new ChoresTask(this, Names.RefillBelt, Do(v => InventoryPanel.RefillBelt(bot, v.Ui))),
@@ -164,18 +165,18 @@ internal sealed class TownTasks
             InspectShops,
             HuntBases,
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
-            new ChoresTask(this, Names.MakeRunewords, Changes(_ => bot.RunewordCrafter.MakeAll())),
-            new ChoresTask(this, Names.BuyPotions, Do(v => bot.Restock.BuyPotions(v.Ui))),
-            new ChoresTask(this, Names.BuyKeys, Do(v => bot.Restock.BuyKeysAtKeyVendor(v.Ui))),
+            new ChoresTask(this, Names.MakeRunewords, Changes(_ => SyncBridge.Run(() => bot.RunewordCrafter.MakeAllAsync()))),
+            new ChoresTask(this, Names.BuyPotions, Do(v => SyncBridge.Run(() => bot.Restock.BuyPotionsAsync(v.Ui)))),
+            new ChoresTask(this, Names.BuyKeys, Do(v => SyncBridge.Run(() => bot.Restock.BuyKeysAtKeyVendorAsync(v.Ui)))),
             new ChoresTask(this, Names.IdentifyLeftovers, Do(v => v.Chores.IdentifyLeftovers()), v => v.Chores.HasLeftoversToIdentify(),
                 "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
-            new ChoresTask(this, Names.CubeRejuvenations, Do(_ => bot.Restock.CubeRejuvenations())),
+            new ChoresTask(this, Names.CubeRejuvenations, Do(_ => SyncBridge.Run(() => bot.Restock.CubeRejuvenationsAsync()))),
             new ChoresTask(this, Names.PackInventory, Do(v => v.Chores.PackInventory())),
             new ChoresTask(this, Names.KeepReserve, Do(v => v.Chores.KeepReserve())),
             new ChoresTask(this, Names.RememberGear, Do(_ => bot.Corpses.RememberGear())),
-            new ChoresTask(this, Names.StashGold, Do(v => bot.Gold.StashGold(v.Ui))),
+            new ChoresTask(this, Names.StashGold, Do(v => SyncBridge.Run(() => bot.Gold.StashGoldAsync(v.Ui)))),
             new ChoresTask(this, Names.AnnounceQuickVisit, Do(v => v.Chores.AnnounceQuickVisit())),
-            new ChoresTask(this, Names.RepairBroken, Do(v => bot.Repairs.Repair(v.Ui)), v => v.Chores.WearsBroken(),
+            new ChoresTask(this, Names.RepairBroken, Do(v => SyncBridge.Run(() => bot.Repairs.RepairAsync(v.Ui))), v => v.Chores.WearsBroken(),
                 "something she wears is broken", "nothing she wears is broken"),
             new ChoresTask(this, Names.ReplaceBroken, Do(v => v.Chores.WearUpgrades()), v => v.Chores.WearsBroken(),
                 "something she wears is still broken: another for the slot", "nothing she wears is broken"),

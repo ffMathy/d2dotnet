@@ -333,7 +333,7 @@ if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook, stashLayout: stashLayout);
-    var online = tester.Session.LeaveForOnlineSelection();
+    var online = SyncBridge.Run(() => tester.Session.LeaveForOnlineSelectionAsync());
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
 }
 
@@ -342,8 +342,9 @@ if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 {
     // (Stage 26: the library's GameEntry, a key a second for up to two minutes.)
     var titleWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-    new D2Dotnet.Automation.Session.GameEntry(reader, InputTo(titleWindow), titleWindow, Clock, BotStores.ChosenDifficulty,
-        logger: new BotLogger<D2Dotnet.Automation.Session.GameEntry>()).PassTitleScreen(TimeSpan.FromMinutes(2));
+    var title = new D2Dotnet.Automation.Session.GameEntry(reader, InputTo(titleWindow), titleWindow, Clock, BotStores.ChosenDifficulty,
+        logger: new BotLogger<D2Dotnet.Automation.Session.GameEntry>());
+    SyncBridge.Run(() => title.PassTitleScreenAsync(TimeSpan.FromMinutes(2)));
 }
 
 // At the character selection (a run stopped between Save and Exit and Play, or the game just started): into a game
@@ -356,8 +357,8 @@ if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook, stashLayout: stashLayout);
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
-        if (!starter.Entry.SelectOfflineCharacter(SavedCharacters.LastPlayed())
-            && !starter.Entry.SelectOfflineCharacter(null))
+        if (!SyncBridge.Run(() => starter.Entry.SelectOfflineCharacterAsync(SavedCharacters.LastPlayed()))
+            && !SyncBridge.Run(() => starter.Entry.SelectOfflineCharacterAsync(null)))
         {
             StartShot("no-offline-character-selected");
             Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] The selected character \"{reader.ReadCharacterSelectionName()}\" is not an offline character of this computer, and no offline one could be selected: not starting a game. Choose the Offline tab and an offline character.");
@@ -369,7 +370,7 @@ if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelectio
 
     try
     {
-        starter.Entry.EnterFromCharacterSelection();
+        SyncBridge.Run(() => starter.Entry.EnterFromCharacterSelectionAsync());
     }
     catch (BotStopped e)
     {
@@ -1907,7 +1908,7 @@ try
     }
     else if (newGame)
     {
-        bot.Session.NewGame();
+        SyncBridge.Run(() => bot.Session.NewGameAsync());
     }
     else if (probeTrade)
     {

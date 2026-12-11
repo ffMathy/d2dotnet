@@ -35,7 +35,8 @@ public interface ILegacyTownServices
     int TownPortals();
 
     /// <summary>Closes an NPC's dialog or shop.</summary>
-    void CloseDialog();
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task CloseDialogAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Closes the open panels (Escape, up to three times).</summary>
     void ClosePanels();
@@ -50,13 +51,15 @@ public interface ILegacyTownServices
     void ClearCursor();
 
     /// <summary>Uses the nearest object of <paramref name="objectClass"/> (walks to it, clicks it) until <paramref name="until"/>.</summary>
-    bool UseObject(ObjectId objectClass, Func<bool> until);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default);
 
     /// <summary>Room for an item of the size in the inventory: something dropped or stashed for it.</summary>
     void MakeRoomFor(int width, int height, bool dropKept);
 
     /// <summary>Picks up what lies within <paramref name="range"/> worth having.</summary>
-    void PickUpNearby(int range);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default);
 
     /// <summary>An item on the ground not picked up again.</summary>
     void IgnoreItem(UnitId id);

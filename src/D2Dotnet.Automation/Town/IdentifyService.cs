@@ -58,7 +58,7 @@ public sealed partial class IdentifyService
         CainIn(_legacy.Town, _legacy.Town == AreaId.RogueEncampment && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
 
     /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
-    public void Identify(GameUi ui)
+    public async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var unknown = Unknown(Carried());
@@ -71,8 +71,8 @@ public sealed partial class IdentifyService
         if ((_reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class))?.Class ?? CainOf()) is { } cain)
         {
             bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
-            _shops.ChooseOptionByKeys(cain, AllKnown, settle: 2, option: 1);
-            _legacy.CloseDialog();
+            await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (AllKnown())
             {
                 Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
@@ -83,7 +83,7 @@ public sealed partial class IdentifyService
             unknown = Unknown(Carried());
         }
 
-        SyncBridge.Run(() => _inventory.OpenAsync());
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         foreach (var item in unknown)
         {
             // The tome, else a scroll.
@@ -97,9 +97,9 @@ public sealed partial class IdentifyService
             }
 
             ui.ClickRightPanel(_inventory.CentreOf(tome), right: true);
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Identify");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Identify", cancellationToken: cancellationToken).ConfigureAwait(false);
             ui.ClickRightPanel(_inventory.CentreOf(item));
-            if (Wait(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2))
+            if (await WaitAsync(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2, cancellationToken).ConfigureAwait(false))
             {
                 Log(_logger, $"Identified {item.Quality} {item.Class}.");
                 continue;
@@ -110,7 +110,7 @@ public sealed partial class IdentifyService
             if (OnCursor()?.Id == item.Id)
             {
                 ui.ClickRightPanel(_inventory.CentreOf(item));
-                Wait(() => OnCursor() is null, 2);
+                await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
             }
 
             return;
@@ -121,7 +121,7 @@ public sealed partial class IdentifyService
 
     private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
-    private bool Wait(Func<bool> condition, double seconds) => TownWaits.Wait(_clock, condition, seconds, "TownChores.Wait");
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

@@ -54,7 +54,7 @@ public sealed partial class RunewordCrafter
     /// In town: every carried base whose best runeword is worth making gets it: the runes taken from the stash, put in
     /// in order (a rune picked up and put on the base), then worn by the usual upgrade checks. True when one was made.
     /// </summary>
-    public bool MakeAll()
+    public async Task<bool> MakeAllAsync(CancellationToken cancellationToken = default)
     {
         var made = false;
         for (var round = 0; round < 4; round++)
@@ -65,7 +65,7 @@ public sealed partial class RunewordCrafter
             if (plan is null)
                 return made;
             Log(_logger, $"Runeword: making {plan}.");
-            if (!Make(plan))
+            if (!await MakeAsync(plan, cancellationToken: cancellationToken).ConfigureAwait(false))
                 return made;
             made = true;
         }
@@ -77,7 +77,7 @@ public sealed partial class RunewordCrafter
     /// In town: <paramref name="plan"/>'s runeword made in its carried base: the runes taken from the stash, put in in order.
     /// True when the base is the runeword after them. (Public from stage 59, for the GameAgent's runeword asked by name.)
     /// </summary>
-    public bool Make(RunewordPlan plan)
+    public async Task<bool> MakeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
         // The runes into the inventory: those carried first, the rest from the stash.
@@ -90,7 +90,7 @@ public sealed partial class RunewordCrafter
             fromStash.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == group.Key).Take(Math.Max(0, missing)));
         }
 
-        if (fromStash.Count > 0 && !_stash.Take(fromStash, $"for {plan.Runeword.Name}"))
+        if (fromStash.Count > 0 && !await _stash.TakeAsync(fromStash, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure($"Runeword: could not take the runes for {plan.Runeword.Name} from the stash.");
             return false;
@@ -107,11 +107,11 @@ public sealed partial class RunewordCrafter
             }
 
             _legacy.ClosePanels();
-            SyncBridge.Run(() => _inventory.OpenAsync());
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(stone));
-            _clock.Sleep(TimeSpan.FromMilliseconds(400), "Runewords.Make");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(@base));
-            _clock.Sleep(TimeSpan.FromMilliseconds(600), "Runewords.Make");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
             _legacy.ClearCursor();
             if (_reader.ReadInventory().Items.Any(i => i.Id == stone.Id && i.Location == ItemLocation.Socket))
                 Log(_logger, $"Runeword: {rune} is in the {@base.Class}.");

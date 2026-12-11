@@ -42,9 +42,11 @@ internal sealed class GameScopeOnEntry(Bot bot) : IGameLifecycleHandler
 {
     public int Order => -100;
 
-    public void BeforeLeaving(GameLifecycleContext context)
-    {
-    }
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
 
-    public void AfterEntering(GameLifecycleContext context) => bot.OpenGameScope();
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        bot.OpenGameScope();
+        return default;
+    }
 }

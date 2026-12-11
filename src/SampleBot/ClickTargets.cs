@@ -49,10 +49,15 @@ internal sealed class ClickTargets(Bot bot)
     /// Clicks the unit through the game's memory (see <see cref="MemoryUnitTargeter"/>). Andariel's door, 32 subtiles
     /// off, opened this way with nothing under the cursor.
     /// </summary>
-    public void Interact(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null)
+    public void Interact(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null) =>
+        SyncBridge.Run(() => InteractAsync(type, id, position, right, aim));
+
+    /// <summary>The click of <see cref="Interact"/>, awaited (stage 63: for the library's seams, which await it).</summary>
+    public Task InteractAsync(UnitType type, UnitId id, Point position, bool right = false, (int X, int Y)? aim = null,
+        CancellationToken cancellationToken = default)
     {
         var memory = bot.Targeter as MemoryUnitTargeter ?? throw new InvalidOperationException("No hooks in the game.");
         (bot.Input as RecordedGameInput)?.Targeted(type, id);
-        SyncBridge.Run(() => memory.InteractAsync(new UnitRef(type, id, position), right ? MouseButton.Right : MouseButton.Left, aim));
+        return memory.InteractAsync(new UnitRef(type, id, position), right ? MouseButton.Right : MouseButton.Left, aim, cancellationToken);
     }
 }

@@ -344,7 +344,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// what she lacks of it taken out.
     /// </summary>
     // (Stage 38: the library's Town.GoldService, Bot.Gold; a forwarder until stage 69.)
-    public void StashGold() => bot.Gold.StashGold(ui);
+    public void StashGold() => SyncBridge.Run(() => bot.Gold.StashGoldAsync(ui));
 
     /// <summary>
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button offers all of
@@ -414,7 +414,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// With 10,000 gold or more (once a game): the town's shops looked over for what she or the mercenary would wear
     /// instead of theirs, clearly better, and for runeword bases. True when bought.
     /// </summary>
-    public bool InspectShops(bool now = false) => bot.BaseHunter.InspectShops(ui, now);
+    public bool InspectShops(bool now = false) => SyncBridge.Run(() => bot.BaseHunter.InspectShopsAsync(ui, now));
 
     /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
     public static int ShopBudget(int totalGold) => D2Dotnet.Automation.Items.BaseHunter.ShopBudget(totalGold);
@@ -426,7 +426,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// The runeword bases worth having looked for in the shops of every other town she has reached, at most every 30
     /// minutes; then back to this town. True when something was bought.
     /// </summary>
-    public bool HuntBases() => bot.BaseHunter.HuntBases(ui);
+    public bool HuntBases() => SyncBridge.Run(() => bot.BaseHunter.HuntBasesAsync(ui));
 
     private MonsterId Smith() => SmithIn(bot.Town);
 
@@ -442,9 +442,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// of it), for a purchase that must not cost more than that.
     /// </summary>
     // (Stage 38: the library's Town.GoldService, Bot.Gold; forwarders until stage 69.)
-    public void WithdrawGold(int? amount = null) => bot.Gold.WithdrawGold(ui, amount);
+    public void WithdrawGold(int? amount = null) => SyncBridge.Run(() => bot.Gold.WithdrawGoldAsync(ui, amount));
 
-    public void WithdrawForPotions() => bot.Gold.WithdrawForPotions(ui);
+    public void WithdrawForPotions() => SyncBridge.Run(() => bot.Gold.WithdrawForPotionsAsync(ui));
 
     /// <summary>
     /// A belt with more than two columns of mana potions has too little room for healing ones: in town, the extra mana
@@ -474,7 +474,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     // A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.
     private static MonsterId? CainIn(AreaId town, bool cainFreed) => D2Dotnet.Automation.Town.IdentifyService.CainIn(town, cainFreed);
 
-    public void Identify() => bot.Identifier.Identify(ui);
+    public void Identify() => SyncBridge.Run(() => bot.Identifier.IdentifyAsync(ui));
 
     // ---- Wearing ----
 
@@ -646,7 +646,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// Gives the mercenary the carried items it would do better with than with its own (a polearm, a helm, armour no use
     /// to the player).
     /// </summary>
-    public void GearMercenary() => bot.Mercenaries.GearMercenary(ui);
+    public void GearMercenary() => SyncBridge.Run(() => bot.Mercenaries.GearMercenaryAsync(ui));
 
     // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
     // as its body location (7 for the left hand), else the first slot.
@@ -663,7 +663,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
     // (A forwarder until stage 69.)
-    public void Repair() => bot.Repairs.Repair(ui);
+    public void Repair() => SyncBridge.Run(() => bot.Repairs.RepairAsync(ui));
 
     /// <summary>
     /// Sells, in the open shop, the carried loot the rules sell, but nothing the mercenary would wear better (the visit's
@@ -702,14 +702,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         if (!_mercenaryWantsGold)
             return;
         _mercenaryWantsGold = false;
-        _mercenaryWantsGold = bot.Mercenaries.HireWithSaleGold(ui);
+        _mercenaryWantsGold = SyncBridge.Run(() => bot.Mercenaries.HireWithSaleGoldAsync(ui));
     }
 
     /// <summary>Out of town, with the mercenary beside her for two seconds: whether he is of the class's kind.</summary>
     public static void CheckMercenaryKind(Bot bot) => bot.Mercenaries.CheckMercenaryKind();
 
     /// <summary>A mercenary when none follows her (resurrected, or hired), of one kind all game long.</summary>
-    public void HireMercenary() => _mercenaryWantsGold = bot.Mercenaries.HireMercenary(ui);
+    public void HireMercenary() => _mercenaryWantsGold = SyncBridge.Run(() => bot.Mercenaries.HireMercenaryAsync(ui));
 
 
     // ---- Selling ----

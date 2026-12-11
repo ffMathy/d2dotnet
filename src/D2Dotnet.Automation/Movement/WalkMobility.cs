@@ -160,7 +160,7 @@ public sealed partial class WalkMobility : IMobility
                 return true;
 
             _reporter.Where = "walking: potions";
-            _legacy.DrinkIfNeeded(player);
+            await _legacy.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
             _reporter.Where = "walking: the next move";
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.
@@ -222,7 +222,7 @@ public sealed partial class WalkMobility : IMobility
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
             if (Now() - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
                 return false;
-            _legacy.DrinkIfNeeded(player);
+            await _legacy.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
             _legacy.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);

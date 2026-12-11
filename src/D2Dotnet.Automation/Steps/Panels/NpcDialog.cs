@@ -15,7 +15,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // on the system clock, as before). Each wait keeps its old name ("Shop.ChooseOption", "Shop.ChooseOptionByKeys"), so the
 // idle log reads as before.
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
-// passed to them); nothing else changed.
+// passed to them); nothing else changed. At stage 63 the dialog's opening and closing (the seam's walk, click and Esc)
+// are asynchronous too: OpenAsync, CloseAsync, and awaited in the options' picks.
 
 /// <summary>
 /// An NPC's dialog menu (npcdialogpanelhd.json): Talk, Trade, Go East, Hire... An option is picked with the keys, as on a
@@ -53,10 +54,11 @@ public sealed partial class NpcDialog
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    public bool Open(MonsterId npc) => _legacy.OpenDialog(npc);
+    // (Stage 63: asynchronous, as the seam's walk and click are.)
+    public Task<bool> OpenAsync(MonsterId npc, CancellationToken cancellationToken = default) => _legacy.OpenDialogAsync(npc, cancellationToken);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    public void Close() => _legacy.CloseDialog();
+    public Task CloseAsync(CancellationToken cancellationToken = default) => _legacy.CloseDialogAsync(cancellationToken);
 
     /// <summary>
     /// Picks an option of the NPC's dialog menu (the trade, Warriv's "Go East"): the menu floats above the NPC, so its
@@ -87,7 +89,7 @@ public sealed partial class NpcDialog
             : scan;
         foreach (var height in heights)
         {
-            if (!_legacy.OpenDialog(npc))
+            if (!await _legacy.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
@@ -105,7 +107,7 @@ public sealed partial class NpcDialog
                 return true;
             }
 
-            _legacy.CloseDialog();
+            await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
         }
 
@@ -129,14 +131,14 @@ public sealed partial class NpcDialog
         ArgumentNullException.ThrowIfNull(done);
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            if (!_legacy.OpenDialog(npc))
+            if (!await _legacy.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
             var deadline = Now().AddSeconds(2);
             while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (!_reader.ReadMenus().NpcInteract)
             {
-                _legacy.CloseDialog();
+                await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -158,7 +160,7 @@ public sealed partial class NpcDialog
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (done())
                 return true;
-            _legacy.CloseDialog();
+            await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
         }
 

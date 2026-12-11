@@ -114,7 +114,7 @@ public sealed partial class DeathRecovery
         // In a single player game a new game brings the corpse, with all its gear, to town (only the gold dropped is
         // lost): quicker and safer than going back through what killed the character.
         Log(_logger, "A new game, for the corpse to come to town.");
-        _session().NewGame();
+        await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _corpses.PickUp();
         _legacy.HealInTown(below: 100);
     }
@@ -145,7 +145,7 @@ public sealed partial class DeathRecovery
             return;
         Log(_logger, corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
         if (!corpse || _legacy.Player().Area != _legacy.Town)
-            _session().NewGame(); // (it picks up the corpse it finds in town)
+            await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // (it picks up the corpse it finds in town)
         else
             _corpses.PickUp();
         // Not taken in this game (the click on it was taken for an attack, "Not in town", seven tries, two runs in a
@@ -153,7 +153,7 @@ public sealed partial class DeathRecovery
         for (var game = 0; game < 2 && _corpses.CorpseHere; game++)
         {
             Log(_logger, $"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
-            _session().NewGame();
+            await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_corpses.CorpseHere)
                 _corpses.PickUp();
         }

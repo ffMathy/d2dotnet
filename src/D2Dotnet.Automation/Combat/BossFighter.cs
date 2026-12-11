@@ -171,15 +171,16 @@ public sealed class PortalFirstBossTactic : IBossTactic
     }
 
     /// <inheritdoc/>
+    // (Stage 63: the portal opened where the boss is first seen is awaited, as the town portal is asynchronous.)
     public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.FightAsync(context, whenFound: () =>
+        return _rounds.FightAsync(context, whenFound: async token =>
         {
             // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
             // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
             // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
-            if (_portals.OpenPortalHere())
+            if (await _portals.OpenPortalHereAsync(token).ConfigureAwait(false))
                 CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
         }, cancellationToken);
     }
@@ -209,7 +210,7 @@ internal sealed class BossRounds
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    public async Task<bool> FightAsync(BossContext context, Action? whenFound, CancellationToken cancellationToken)
+    public async Task<bool> FightAsync(BossContext context, Func<CancellationToken, Task>? whenFound, CancellationToken cancellationToken)
     {
         var name = context.Name;
         bool IsBoss(Monster m) => context.IsBoss(m);
@@ -223,7 +224,8 @@ internal sealed class BossRounds
                     Log($"{name} found.");
                     _fight.Proof($"{name} found", true);
                     // (Stage 36: the town portal left standing in an act boss's level is the PortalFirstBossTactic's.)
-                    whenFound?.Invoke();
+                    if (whenFound is not null)
+                        await whenFound(cancellationToken).ConfigureAwait(false);
                 }
 
                 // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):

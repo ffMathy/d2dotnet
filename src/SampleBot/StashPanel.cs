@@ -35,19 +35,19 @@ internal static class StashPanel
     /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for
     /// each slot), taken into the inventory for <see cref="TownChores.WearUpgrades"/> and the mercenary's gear.
     /// </summary>
-    public static void TakeUpgrades(Bot bot) => bot.Stash.TakeUpgrades();
+    public static void TakeUpgrades(Bot bot) => SyncBridge.Run(() => bot.Stash.TakeUpgradesAsync());
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
-    public static bool Take(Bot bot, IReadOnlyList<Item> wanted, string why) => bot.Stash.Take(wanted, why);
+    public static bool Take(Bot bot, IReadOnlyList<Item> wanted, string why) => SyncBridge.Run(() => bot.Stash.TakeAsync(wanted, why));
 
     /// <summary>
     /// The carried unique and set items of no use now (not worn by her or the mercenary, not a charm, which works
     /// carried) put in the stash instead of being sold or dropped.
     /// </summary>
-    public static void StoreTreasures(Bot bot) => bot.Stash.StoreTreasures();
+    public static void StoreTreasures(Bot bot) => SyncBridge.Run(() => bot.Stash.StoreTreasuresAsync());
 
     // The stash opened on its personal tab, the inventory beside it.
-    internal static bool Open(Bot bot) => bot.Stash.Open();
+    internal static bool Open(Bot bot) => SyncBridge.Run(() => bot.Stash.OpenAsync());
 
     /// <summary>The top-left cell of the first free place in the personal tab for an item of the size, or null.</summary>
     public static (int X, int Y)? FreePlace(IReadOnlyList<Item> stashed, int width, int height) =>

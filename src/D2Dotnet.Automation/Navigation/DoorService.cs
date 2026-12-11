@@ -15,7 +15,8 @@ namespace D2Dotnet.Automation.Navigation;
 // door being opened (_openingDoor, Opening here). The click is still the bot's UseObject (the seam's, until stage 33).
 // Stage 61: the door between her and a monster, which waits, is asynchronous (OpenBetweenAsync, the wait awaited on the
 // clock as it was); OpenInWay and OpenBlocking stay synchronous pass-throughs to the seam's object click (it turns
-// asynchronous with Interaction at stage 63).
+// asynchronous with Interaction at stage 63). Stage 63: the seam's object click is asynchronous (UseObjectAsync), and so
+// are OpenInWayAsync and OpenBlockingAsync, which await it; nothing else changed.
 
 /// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
 public sealed class DoorService
@@ -61,7 +62,7 @@ public sealed class DoorService
     /// </summary>
     // A closed door on the next stretch of the path (the map counts its doorway as open: the Monastery Gate's): opened
     // with a click first.
-    public void OpenInWay(IReadOnlyList<Point> path)
+    public async Task OpenInWayAsync(IReadOnlyList<Point> path, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
         // (Opening it walks up to it: that walk must not open it again.)
@@ -78,7 +79,7 @@ public sealed class DoorService
         Opening = true;
         try
         {
-            if (!_legacy.UseObject(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))
+            if (!await _legacy.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 // Not opened: a wall from now on in this level, and the way goes round it.
                 Log($"The {door.Class} at {door.Position} does not open: going round it.");
@@ -95,13 +96,13 @@ public sealed class DoorService
 
     /// <summary>Opens <paramref name="door"/>, which blocks her (the walk up to it opens no door).</summary>
     // (Was WalkToCore's, then Bot.Walker.cs's OpenBlockingDoor.)
-    public void OpenBlocking(GameObject door)
+    public async Task OpenBlockingAsync(GameObject door, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(door);
         Opening = true;
         try
         {
-            _legacy.UseObject(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
+            await _legacy.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -133,7 +134,7 @@ public sealed class DoorService
         Opening = true;
         try
         {
-            var opened = _legacy.UseObject(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id);
+            var opened = await _legacy.UseObjectAsync(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Fight", cancellationToken).ConfigureAwait(false);
             var after = _reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
             Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");

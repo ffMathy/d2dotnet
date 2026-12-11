@@ -15,5 +15,6 @@ internal sealed partial class Bot : ILegacyAgent
         VisitTown(profile, ui);
     }
 
-    bool ILegacyAgent.TownPortalHome(string why) => TownPortalHome(why);
+    // (Stage 63: the town portal is asynchronous, awaited by the agent.)
+    Task<bool> ILegacyAgent.TownPortalHomeAsync(string why, CancellationToken cancellationToken) => TownPortal.TownPortalHomeAsync(why, cancellationToken);
 }

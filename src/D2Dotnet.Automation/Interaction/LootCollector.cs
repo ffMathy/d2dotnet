@@ -109,7 +109,7 @@ public sealed class LootCollector
     /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
     /// up: a quest item left lying is lost with the game.
     /// </summary>
-    public void RecoverQuestItems()
+    public async Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default)
     {
         var lying = _reader.ReadInventory().Items
             .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
@@ -120,13 +120,13 @@ public sealed class LootCollector
             Log($"The {item.Class} lies at {item.Position}: picking it up.");
             QuestItems.Add(item.Class);
             if (Player().Position.DistanceTo(item.Position) > 3)
-                SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false));
-            PickUpNearby(6);
+                await _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await PickUpNearbyAsync(6, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
-    public void PickUpNearby(int range = 15)
+    public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
     {
         // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
         range = Math.Max(range, PickupReach);
@@ -135,7 +135,7 @@ public sealed class LootCollector
             var player = Player();
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
-            _movement.DrinkIfNeeded(player);
+            await _movement.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!_navigation.Retreating && _movement.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
                 return;
             var inventory = _reader.ReadInventory();
@@ -151,7 +151,7 @@ public sealed class LootCollector
 
             var step = _reporter.Step;
             if (player.Position.DistanceTo(item.Position) > 3)
-                SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false));
+                await _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             _reporter.Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
                 _legacy.MakeRoomFor(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem);
@@ -169,7 +169,7 @@ public sealed class LootCollector
 
             var deadline = Now().AddSeconds(2);
             while (clicked && Now() < deadline && _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
-                _clock.Sleep(TimeSpan.FromMilliseconds(100), "PickUpNearby");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
             _reporter.Step = step;
             if (!clicked || _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
             {

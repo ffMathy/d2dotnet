@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -27,20 +28,22 @@ internal sealed partial class Bot
     /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
     /// could not be clicked.
     /// </summary>
-    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null) => Objects.UseObject(objectClass, until, only);
+    // (Stage 63: the ObjectInteractor's and NpcInteractor's members are asynchronous; the bot's own callers wait for them
+    // here until their stages.)
+    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null) => SyncBridge.Run(() => Objects.UseObjectAsync(objectClass, until, only));
 
     /// <summary>
     /// Walks up to the NPC and talks to them: opens their dialog, lets any quest speech run for up to
     /// <paramref name="speech"/> seconds, and closes it with Esc. False when the NPC is not in sight or the dialog did
     /// not open.
     /// </summary>
-    public bool TalkTo(MonsterId npc, int speech = 2) => Npcs.TalkTo(npc, speech);
+    public bool TalkTo(MonsterId npc, int speech = 2) => SyncBridge.Run(() => Npcs.TalkToAsync(npc, speech));
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    public bool OpenDialog(MonsterId npc, bool speechIsEnough = false) => Npcs.OpenDialog(npc, speechIsEnough);
+    public bool OpenDialog(MonsterId npc, bool speechIsEnough = false) => SyncBridge.Run(() => Npcs.OpenDialogAsync(npc, speechIsEnough));
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    public void CloseDialog() => Npcs.CloseDialog();
+    public void CloseDialog() => SyncBridge.Run(() => Npcs.CloseDialogAsync());
 
     // ---- Chests and shrines ----
 
@@ -49,5 +52,5 @@ internal sealed partial class Bot
     /// <see cref="ShrineReach"/> that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
     /// shrines alone). What a chest drops is picked up after.
     /// </summary>
-    public void UseNearbyObjects(bool shrinesOnly = false) => Shrines.UseNearbyObjects(shrinesOnly);
+    public void UseNearbyObjects(bool shrinesOnly = false) => SyncBridge.Run(() => Shrines.UseNearbyObjectsAsync(shrinesOnly));
 }

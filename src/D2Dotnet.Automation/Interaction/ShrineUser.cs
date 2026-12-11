@@ -94,7 +94,7 @@ public sealed class ShrineUser
     /// replaces any other; health, mana and refill when life or mana is low; never the harmful ones (fire, monster,
     /// exploding, poison) or the exchange and portal ones. What a chest drops is picked up after.
     /// </summary>
-    public void UseNearbyObjects(bool shrinesOnly = false)
+    public async Task UseNearbyObjectsAsync(bool shrinesOnly = false, CancellationToken cancellationToken = default)
     {
         var player = _movement.Player();
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
@@ -130,17 +130,17 @@ public sealed class ShrineUser
         // That one object (not the nearest of its class), and for a chest the drop waited for (it falls a moment
         // after the lid opens: picked up at once, nothing was there yet).
         var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
-        if (!_objects.UseObject(target.Class, only: target.Id))
+        if (!await _objects.UseObjectAsync(target.Class, only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
         if (target.IsChest || target.IsSuperChest)
         {
             var deadline = Now().AddMilliseconds(900);
             while (Now() < deadline && !_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
                        && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
-                _clock.Sleep(TimeSpan.FromMilliseconds(30), "UseNearbyObjects");
-            _clock.Sleep(TimeSpan.FromMilliseconds(150), "UseNearbyObjects"); // the rest of the drop
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false); // the rest of the drop
         }
 
-        _loot.PickUpNearby();
+        await _loot.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

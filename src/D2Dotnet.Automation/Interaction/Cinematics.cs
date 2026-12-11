@@ -37,7 +37,7 @@ public sealed class Cinematics
     /// while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
     /// four minutes while the bot tried to walk on.
     /// </summary>
-    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null)
+    public async Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds = 300, Func<bool>? done = null, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
         var nextSkip = Now().AddSeconds(2);
@@ -51,7 +51,7 @@ public sealed class Cinematics
                 nextSkip = Now().AddSeconds(3);
             }
 
-            _clock.Sleep(TimeSpan.FromMilliseconds(200), "WaitThroughCinematic");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "WaitThroughCinematic", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         return _reader.ReadMainPlayer()?.Area == area;
@@ -61,13 +61,13 @@ public sealed class Cinematics
     /// The cinematics that play with the area already the next town (through Tyrael's portal east): Space every 2 s for
     /// 14 s skips them (in the game Space only closes panels).
     /// </summary>
-    public void SkipArrival()
+    public async Task SkipArrivalAsync(CancellationToken cancellationToken = default)
     {
         // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the
         // game Space only closes panels).
         for (var i = 0; i < 7; i++)
         {
-            _clock.Sleep(TimeSpan.FromMilliseconds(2000), "TravelEastQuest.Run");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "TravelEastQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!_reader.ReadMenus().LoadingScreen)
                 _input.PressKey(Space);
         }
@@ -77,7 +77,7 @@ public sealed class Cinematics
     /// The end cinematic after Baal's red portal: Esc skips it (only out of the game: in it, Esc opens the menu), until
     /// she is at the character selection or in Harrogath, or <paramref name="limit"/> passes.
     /// </summary>
-    public void SkipEnd(TimeSpan limit)
+    public async Task SkipEndAsync(TimeSpan limit, CancellationToken cancellationToken = default)
     {
         // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu). The portal leads to
         // Harrogath (measured: in town 4 s after the click), or to the character selection.
@@ -85,7 +85,7 @@ public sealed class Cinematics
         while (Now() < deadline && !_reader.IsInCharacterSelection()
                && !(_reader.IsInGame() && _reader.ReadMainPlayer() is { Area: AreaId.Harrogath }))
         {
-            _clock.Sleep(TimeSpan.FromMilliseconds(3000), "TheEnd.Enter");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "TheEnd.Enter", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!_reader.IsInGame())
                 _input.PressKey(VirtualKeys.Escape);
         }

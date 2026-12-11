@@ -75,71 +75,71 @@ public sealed partial class GameSessionManager
     /// Saves and exits, then starts a new game with the same character: on <paramref name="difficulty"/> when given, else
     /// on the difficulty of the game left. The handlers run before leaving and after entering.
     /// </summary>
-    public void NewGame(Difficulty? difficulty = null)
+    public async Task NewGameAsync(Difficulty? difficulty = null, CancellationToken cancellationToken = default)
     {
         var playOn = difficulty ?? _reader.ReadMapContext()?.Difficulty ?? _entry.HighestOpen();
         var context = new GameLifecycleContext(GameEntryKind.NewGame, playOn);
         // (Before leaving: her corpse lying in town picked up first.)
         foreach (var handler in _handlers)
-            handler.BeforeLeaving(context);
+            await handler.BeforeLeavingAsync(context, cancellationToken).ConfigureAwait(false);
 
         Log(_logger, difficulty is null ? "Starting a new game, so the monsters come back." : $"Starting a new game on {playOn}.");
-        SaveAndExit();
-        _entry.Play(playOn);
-        if (!_entry.WaitForGame())
+        await SaveAndExitAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _entry.PlayAsync(playOn, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await _entry.WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The new game did not start.");
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
-        _entry.WaitForLoad("GameSession.NewGame");
+        await _entry.WaitForLoadAsync("GameSession.NewGame", cancellationToken: cancellationToken).ConfigureAwait(false);
         Log(_logger, $"In a new game: seed 0x{_reader.ReadMapContext()!.Value.Seed:X8}.");
         // (After entering: the skill keys bound again, a corpse brought to town picked up.)
         foreach (var handler in _handlers)
-            handler.AfterEntering(context);
+            await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A new game on <paramref name="difficulty"/>; true once in it.</summary>
-    public bool NewGameOn(Difficulty difficulty)
+    public async Task<bool> NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
     {
-        NewGame(difficulty);
+        await NewGameAsync(difficulty, cancellationToken: cancellationToken).ConfigureAwait(false);
         return _reader.ReadMapContext()?.Difficulty == difficulty;
     }
 
     /// <summary>
     /// From the character selection (after the end cinematic): Play on <paramref name="difficulty"/>, and waits until in
-    /// the game; the handlers' <see cref="IGameLifecycleHandler.AfterEntering"/> run. False when the game did not start.
+    /// the game; the handlers' <see cref="IGameLifecycleHandler.AfterEnteringAsync"/> run. False when the game did not start.
     /// </summary>
-    public bool StartFromCharacterSelection(Difficulty difficulty)
+    public async Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
     {
         Log(_logger, $"At the character selection: starting a game on {difficulty}.");
-        _entry.Play(difficulty);
-        if (!_entry.WaitForGame())
+        await _entry.PlayAsync(difficulty, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await _entry.WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
-        _entry.WaitForLoad("GameSession.StartFromCharacterSelection");
+        await _entry.WaitForLoadAsync("GameSession.StartFromCharacterSelection", cancellationToken: cancellationToken).ConfigureAwait(false);
         Log(_logger, $"In a new game on {_reader.ReadMapContext()?.Difficulty}.");
         var context = new GameLifecycleContext(GameEntryKind.FromCharacterSelection, difficulty);
         foreach (var handler in _handlers)
-            handler.AfterEntering(context);
+            await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
     /// <summary>
-    /// A test of <see cref="GameEntry.SelectOfflineCharacter"/> (--test-character-selection): Save and Exit, then the
+    /// A test of <see cref="GameEntry.SelectOfflineCharacterAsync"/> (--test-character-selection): Save and Exit, then the
     /// Online tab and its first character, as when someone played online in between. True when an online character is
     /// selected.
     /// </summary>
-    public bool LeaveForOnlineSelection()
+    public async Task<bool> LeaveForOnlineSelectionAsync(CancellationToken cancellationToken = default)
     {
-        SaveAndExit();
+        await SaveAndExitAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _entry.ClickFromRight(x: -566, y: 104);
-        _clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.LeaveForOnlineSelection");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.LeaveForOnlineSelection", cancellationToken: cancellationToken).ConfigureAwait(false);
         _entry.ClickFromRight(x: -418, y: 232);
-        _clock.Sleep(TimeSpan.FromMilliseconds(1000), "GameSession.LeaveForOnlineSelection");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "GameSession.LeaveForOnlineSelection", cancellationToken: cancellationToken).ConfigureAwait(false);
         var selected = _reader.ReadCharacterSelectionName();
         Log(_logger, $"Test: the Online tab, its first character selected: \"{selected}\" (online flag {_reader.IsOnline()}).");
         return !SavedCharacters.IsOffline(selected);
     }
 
     /// <summary>Save and Exit Game from the pause menu, until at the character selection.</summary>
-    public void SaveAndExit()
+    public async Task SaveAndExitAsync(CancellationToken cancellationToken = default)
     {
         // Tries for up to 45 s: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
         // button is clicked only once the menu is open. (Into town after a death is a loading screen of 10 s and more,
@@ -147,29 +147,29 @@ public sealed partial class GameSessionManager
         var until = Now().AddSeconds(45);
         while (Now() < until)
         {
-            _legacy.CloseDialog();
+            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
             {
                 // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)
                 Log(_logger, "Dead while leaving the game: back in town first.");
-                SyncBridge.Run(() => _death.ComeBackAsync());
-                _clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
+                await _death.ComeBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
+            await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _input.PressKey(VirtualKeys.Escape);
-            if (!_entry.WaitUntil(() => _reader.ReadMenus().QuitMenu, seconds: 2))
+            if (!await _entry.WaitUntilAsync(() => _reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
             _entry.Click(x: 0, y: -130, anchorY: 0.5);
-            if (_entry.WaitUntil(() => !_reader.IsInGame(), seconds: 15))
+            if (await _entry.WaitUntilAsync(() => !_reader.IsInGame(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false))
                 break;
         }
 
         if (_reader.IsInGame())
             throw new AutomationStoppedException("Save and Exit did not leave the game.");
-        _entry.WaitUntil(() => _reader.IsInCharacterSelection(), seconds: 15);
-        _clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
+        await _entry.WaitUntilAsync(() => _reader.IsInCharacterSelection(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

@@ -154,12 +154,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     public int Order => 0;
 
     /// <inheritdoc />
-    public void BeforeLeaving(GameLifecycleContext context)
-    {
-    }
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
 
     /// <inheritdoc />
-    public void AfterEntering(GameLifecycleContext context) => ForgetGame();
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        ForgetGame();
+        return default;
+    }
 
     // ---- The kind ----
 
@@ -269,12 +271,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     /// the same way. Asked only when this visit's hire went without for want of gold (the visit's TownChores keeps that).
     /// </summary>
     /// <returns>Whether the hire went without for want of gold again (the visit's flag).</returns>
-    public bool HireWithSaleGold(GameUi ui)
+    public async Task<bool> HireWithSaleGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         if (_shops.Purse() < ResurrectionCostAtMost() || Hired())
             return false;
         NoHireUntil = DateTime.MinValue;
-        return HireMercenary(ui);
+        return await HireMercenaryAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -285,16 +287,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     /// </summary>
     /// <returns>
     /// True when it left her without a mercenary for want of gold (too little for any, or the resurrection not paid for):
-    /// the visit's sale may bring it (<see cref="HireWithSaleGold"/>).
+    /// the visit's sale may bring it (<see cref="HireWithSaleGoldAsync"/>).
     /// </returns>
-    public bool HireMercenary(GameUi ui)
+    public async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
         var kind = KindFor(_legacy.Player().Class, _bot.Difficulty);
         var total = inventory.Gold + inventory.StashGold.Sum();
         // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
         // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
-        var hired = HiredSettled();
+        var hired = await HiredSettledAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var mercenaryWantsGold = false;
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
@@ -319,7 +321,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
 
         // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
-        _gold.WithdrawGold(ui);
+        await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var home = _legacy.Town;
         if (Hireling(home) is null && !_bot.HasBeenInAct(hirerAct))
@@ -332,7 +334,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             if (Hireling(home) is null || (swap && home != hireIn))
             {
                 Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring him back or hire one.");
-                _bot.TravelTo(hireIn);
+                await _bot.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
@@ -340,12 +342,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             if (!swap && Hireling(_legacy.Town) is { } here)
             {
                 var before = _reader.ReadInventory().Gold;
-                _shops.ChooseOptionByKeys(here, () => Hired() || ListOpen(), settle: 2, option: 1);
+                await _shops.ChooseOptionByKeysAsync(here, () => Hired() || ListOpen(), settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (Hired())
                 {
                     // (The gold goes down a moment after he stands there: run2613 logged "for 0 gold", the panel
                     // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
-                    Wait(() => _reader.ReadInventory().Gold != before, 1);
+                    await WaitAsync(() => _reader.ReadInventory().Gold != before, 1, cancellationToken).ConfigureAwait(false);
                     var paid = before - _reader.ReadInventory().Gold;
                     (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
                     State.MercenaryDead = false;
@@ -355,7 +357,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
                 }
 
                 var noneDead = ListOpen();
-                _legacy.CloseDialog();
+                await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (noneDead)
                     State.MercenaryDead = false;
                 if (!noneDead)
@@ -376,27 +378,27 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             {
                 if (!_bot.HasBeenInAct(hirerAct))
                 {
-                    HireFirst(Hireling(_legacy.Town));
+                    await HireFirstAsync(Hireling(_legacy.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
                     return mercenaryWantsGold;
                 }
 
-                _bot.TravelTo(hireIn);
+                await _bot.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
             var entry = swap ? State.NextHireEntry : 0;
-            if (_shops.ChooseOptionByKeys(hirer, ListOpen, settle: 2, option: 1))
+            if (await _shops.ChooseOptionByKeysAsync(hirer, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 for (var i = 0; i < entry; i++)
                 {
                     _input.PressKey(VirtualKeys.Down);
-                    _clock.Sleep(TimeSpan.FromMilliseconds(150), "TownChores.HireMercenary");
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.HireMercenary", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
-                Confirm();
+                await ConfirmAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            _legacy.CloseDialog();
+            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (Hired())
             {
                 State.NextHireEntry = entry + 1;
@@ -414,23 +416,23 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
         }
         finally
         {
-            _legacy.CloseDialog();
+            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_legacy.Town != home)
-                _bot.TravelTo(home);
+                await _bot.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         return mercenaryWantsGold;
     }
 
     // Hired, looked at for up to 5 s (true as soon as he is seen).
-    private bool HiredSettled()
+    private async Task<bool> HiredSettledAsync(CancellationToken cancellationToken = default)
     {
         var until = UtcNow.AddSeconds(5);
         while (!Hired())
         {
             if (UtcNow >= until)
                 return false;
-            _clock.Sleep(TimeSpan.FromMilliseconds(250), "TownChores.HiredSettled");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "TownChores.HiredSettled", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         State.MercenaryDead = false;
@@ -469,31 +471,31 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
 
     // Return on the selected entry hires it; over a living one, "This mercenary will replace your current one." comes
     // with No selected: Up to Yes, Return.
-    private void Confirm()
+    private async Task ConfirmAsync(CancellationToken cancellationToken = default)
     {
         var had = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.Id;
         bool New() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Id != had);
         _input.PressKey(VirtualKeys.Return);
-        if (!Wait(New, 1.5))
+        if (!await WaitAsync(New, 1.5, cancellationToken).ConfigureAwait(false))
         {
             _input.PressKey(VkUp);
-            _clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.Confirm");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.Confirm", cancellationToken: cancellationToken).ConfigureAwait(false);
             _input.PressKey(VirtualKeys.Return);
-            Wait(New, 3);
+            await WaitAsync(New, 3, cancellationToken).ConfigureAwait(false);
         }
     }
 
     // Before Act 2: the first of the town's list (Kashya's rogues), until Greiz can be reached.
-    private void HireFirst(MonsterId? npc)
+    private async Task HireFirstAsync(MonsterId? npc, CancellationToken cancellationToken = default)
     {
-        if (npc is not { } at || !_shops.ChooseOptionByKeys(at, ListOpen, settle: 2, option: 1))
+        if (npc is not { } at || !await _shops.ChooseOptionByKeysAsync(at, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _legacy.CloseDialog();
+            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
 
-        Confirm();
-        _legacy.CloseDialog();
+        await ConfirmAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Hired())
         {
             State.MercenaryDead = false;
@@ -514,7 +516,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
     /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
     /// it wore comes back to the cursor and goes where the item was (sold later).
     /// </summary>
-    public void GearMercenary(GameUi ui)
+    public async Task GearMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         for (var round = 0; round < 4; round++)
@@ -535,17 +537,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
             var rect = MercenarySlotRects[slot];
             _legacy.ClosePanels();
             _input.Press(_keys().MercenaryScreen);
-            Wait(() => _reader.IsWidgetShown("HirelingInventoryPanel"), 2);
-            SyncBridge.Run(() => _inventory.OpenAsync());
+            await WaitAsync(() => _reader.IsWidgetShown("HirelingInventoryPanel"), 2, cancellationToken).ConfigureAwait(false);
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             ui.ClickRightPanel(_inventory.CentreOf(upgrade));
-            if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))
+            if (!await WaitAsync(() => OnCursor()?.Id == upgrade.Id, 2, cancellationToken).ConfigureAwait(false))
             {
                 _legacy.Failure($"Could not pick up {upgrade.Class} for the mercenary.");
                 return;
             }
 
             ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            if (!Wait(() => _reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2))
+            if (!await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2, cancellationToken).ConfigureAwait(false))
             {
                 // (A magic item's affixes raise its level requirement past the base item's, which is all that is read:
                 // not offered to him again.)
@@ -557,11 +559,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
                 return;
             }
 
-            _clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (OnCursor() is { } off)
             {
                 ui.ClickRightPanel(_inventory.CentreOf(upgrade));
-                Wait(() => OnCursor() is null, 2);
+                await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
                 Log(_logger, $"The mercenary wears {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
             }
             else
@@ -580,7 +582,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler
 
     private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
-    private bool Wait(Func<bool> condition, double seconds) => TownWaits.Wait(_clock, condition, seconds, "TownChores.Wait");
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

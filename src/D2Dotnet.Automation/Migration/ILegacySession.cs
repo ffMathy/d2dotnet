@@ -9,7 +9,8 @@ namespace D2Dotnet.Automation.Migration;
 public interface ILegacySession
 {
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    void CloseDialog();
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task CloseDialogAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A screenshot named for <paramref name="reason"/>.</summary>
     void Screenshot(string reason);

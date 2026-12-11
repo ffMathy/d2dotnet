@@ -35,14 +35,8 @@ public sealed class ShrineAndChestInterjection : IInterjection
     public bool Wants(InterjectionContext context) => true;
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; the errand waits on nothing of its own, and is done when it returns.)</remarks>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
-    {
-        Run(context);
-        return Task.CompletedTask;
-    }
-
-    private void Run(InterjectionContext context)
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the chests and shrines awaited, the bot's forward to the library's.)</remarks>
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         // (Travelling by teleport: no detours to chests and shrines, no belt refills between the hops;
@@ -51,13 +45,13 @@ public sealed class ShrineAndChestInterjection : IInterjection
         {
             _reporter.Step = $"{context.Session.Words} (shrines)";
             using (new SlowTimer(_time, _logger, "shrines on the way"))
-                _legacy.UseNearbyObjects(shrinesOnly: true);
+                await _legacy.UseNearbyObjectsAsync(shrinesOnly: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
             _reporter.Step = $"{context.Session.Words} (chests and shrines)";
             using (new SlowTimer(_time, _logger, "chests and shrines on the way"))
-                _legacy.UseNearbyObjects(shrinesOnly: false);
+                await _legacy.UseNearbyObjectsAsync(shrinesOnly: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 }

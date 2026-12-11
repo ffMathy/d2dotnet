@@ -27,8 +27,16 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public int Order => 0;
 
     /// <inheritdoc />
-    public void BeforeLeaving(GameLifecycleContext context) => Forget();
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        Forget();
+        return default;
+    }
 
     /// <inheritdoc />
-    public void AfterEntering(GameLifecycleContext context) => Forget();
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        Forget();
+        return default;
+    }
 }

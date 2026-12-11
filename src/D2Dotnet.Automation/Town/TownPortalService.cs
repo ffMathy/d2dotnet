@@ -115,7 +115,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
     /// From town, goes back through the town portal the character came home by, when its area is the destination or
     /// on the way to it (fewer levels from there than from town). False when there is no such portal.
     /// </summary>
-    public bool TakePortalBack(AreaId destination)
+    public async Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default)
     {
         if (_tracker.Area is not { } there || _legacy.Player().Area != _legacy.Town || _retreat.IsAvoided(there))
             return false;
@@ -129,13 +129,13 @@ public sealed partial class TownPortalService : ITownPortalTrips
 
         Log(_logger, $"Back to {there} through the town portal.");
         _tracker.Forget();
-        if (!_legacy.UseObject(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there))
+        if (!await _legacy.UseObjectAsync(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure("Could not take the town portal back.");
             return false;
         }
 
-        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
+        await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         // Out among a pack that waits at the portal (it followed her to it: Baal's fifth wave, dead 3 s after coming
         // back, her Teleport cast going nowhere): straight back through it, and the way on foot from the waypoint.
         var arrived = _legacy.Player();
@@ -146,17 +146,17 @@ public sealed partial class TownPortalService : ITownPortalTrips
             _legacy.Proof("a pack at the portal");
             // (The portal's object can lag the arrival: read again for up to a second.)
             for (var look = 0; look < _options.PortalLooks && !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && _legacy.Player().Position.DistanceTo(o.Position) < _options.PortalReach); look++)
-                _clock.Sleep(_options.PortalLookInterval, "TakePortalBack");
-            if (EnterTownPortal(there, reach: _options.PortalReach))
+                await _clock.DelayAsync(_options.PortalLookInterval, "TakePortalBack", cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (await EnterTownPortalAsync(there, reach: _options.PortalReach, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
-                SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
+                await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 return false;
             }
 
             Log(_logger, $"The portal did not take her back (portals: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode} owner '{o.Owner}'"))}): away from them instead.");
         }
 
-        ClearOfPortalArrival();
+        await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -164,7 +164,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
     /// there is no scroll, or the portal did not take the player to town.
     /// </summary>
-    public bool TownPortalHome(string why)
+    public async Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(why);
         using var reason = _reporter.Because(why);
@@ -179,8 +179,8 @@ public sealed partial class TownPortalService : ITownPortalTrips
             _reporter.Step = "into her standing town portal";
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
-                _legacy.TeleportTo(standing.Position, quick: false);
-            if (EnterTownPortal(here.Area, reach: 45))
+                await _legacy.TeleportToAsync(standing.Position, quick: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (await EnterTownPortalAsync(here.Area, reach: 45, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _tracker.Remember(here.Area);
                 return true;
@@ -194,21 +194,21 @@ public sealed partial class TownPortalService : ITownPortalTrips
 
         _reporter.Step = "opening a town portal";
         var from = _legacy.Player().Area;
-        _legacy.DrinkIfNeeded(_legacy.Player());
+        await _legacy.DrinkIfNeededAsync(_legacy.Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
         _legacy.ClearCursor();
         // Twice: a cast can be lost to a blow (stunned by a champion in Tal Rasha's tomb); the second time from the
         // inventory, whatever the key did.
         var opened = false;
         for (var attempt = 0; attempt < 2 && !opened; attempt++)
         {
-            if (attempt > 0 || !CastTownPortal(book))
+            if (attempt > 0 || !await CastTownPortalAsync(book, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 // No key for the tome (or a loose scroll only, or the key's cast lost): a right click on it in the inventory.
                 book = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) ?? book;
-                SyncBridge.Run(() => _inventory.OpenAsync());
+                await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
-                _clock.Sleep(TimeSpan.FromMilliseconds(300), "TownPortalHome");
-                SyncBridge.Run(() => _inventory.CloseAsync());
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownPortalHome", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _legacy.ClosePanels();
             }
 
@@ -216,8 +216,8 @@ public sealed partial class TownPortalService : ITownPortalTrips
             var deadline = Now().AddSeconds(3);
             while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && _legacy.Player().Position.DistanceTo(o.Position) < 8)))
             {
-                _legacy.DrinkIfNeeded(_legacy.Player()); // the blows go on while the portal rises
-                _clock.Sleep(TimeSpan.FromMilliseconds(150), "TownPortalHome");
+                await _legacy.DrinkIfNeededAsync(_legacy.Player(), cancellationToken: cancellationToken).ConfigureAwait(false); // the blows go on while the portal rises
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownPortalHome", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             if (!opened)
@@ -229,13 +229,13 @@ public sealed partial class TownPortalService : ITownPortalTrips
         if (!opened)
             return false;
 
-        if (!EnterTownPortal(from))
+        if (!await EnterTownPortalAsync(from, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure("Could not go through the town portal.");
             return false;
         }
 
-        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
+        await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_legacy.Player().Area == _legacy.Town)
             _tracker.Remember(from);
         return _legacy.Player().Area == _legacy.Town;
@@ -249,7 +249,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
     // 0.7 s until she has left the level: a click while the portal still rises is lost, and the general object click
     // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
     // harmless. Logs how long each part took, and the portal's modes.
-    public bool EnterTownPortal(AreaId from, int reach = 12)
+    public async Task<bool> EnterTownPortalAsync(AreaId from, int reach = 12, CancellationToken cancellationToken = default)
     {
         var started = Now();
         var deadline = started.AddSeconds(8);
@@ -259,12 +259,12 @@ public sealed partial class TownPortalService : ITownPortalTrips
         var modes = new List<uint>();
         // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
         // she was in with no click made, and she stood 10 s under the High Council's fire waiting for town).
-        bool Left()
+        async Task<bool> LeftAsync()
         {
             for (var read = 0; read < 3; read++)
             {
                 if (read > 0)
-                    _clock.Sleep(TimeSpan.FromMilliseconds(100), "Left");
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Left", cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
                     return false;
             }
@@ -274,7 +274,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
 
         while (Now() < deadline)
         {
-            if (Left())
+            if (await LeftAsync().ConfigureAwait(false))
                 break;
             if (_reader.ReadMainPlayer() is not { } me || me.Area != from)
                 continue;
@@ -284,11 +284,11 @@ public sealed partial class TownPortalService : ITownPortalTrips
                 return false;
             if (modes.Count == 0 || modes[^1] != portal.Mode)
                 modes.Add(portal.Mode);
-            _legacy.DrinkIfNeeded(me);
+            await _legacy.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Still rising (mode 1): a click now is lost; clicked the moment it is open (mode 2).
             if (portal.Mode == 1)
             {
-                _clock.Sleep(TimeSpan.FromMilliseconds(50), "EnterTownPortal");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "EnterTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -299,7 +299,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
             {
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: clearing the way.");
-                _legacy.FightNearby(12);
+                await _legacy.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
                 deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
                 clicks = 0;
                 lastDistance = double.MaxValue;
@@ -308,19 +308,19 @@ public sealed partial class TownPortalService : ITownPortalTrips
 
             lastDistance = distance;
 
-            _legacy.Interact(UnitType.Object, portal.Id, portal.Position);
+            await _legacy.InteractAsync(UnitType.Object, portal.Id, portal.Position, cancellationToken: cancellationToken).ConfigureAwait(false);
             clicks++;
             var next = Now().AddMilliseconds(350);
             while (Now() < next && _reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
-                _clock.Sleep(TimeSpan.FromMilliseconds(50), "EnterTownPortal");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "EnterTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        var left = Left();
+        var left = await LeftAsync().ConfigureAwait(false);
         Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
         if (!left)
             return false;
-        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
-        return SyncBridge.Run(() => _transitions.WaitForAreaAsync(_legacy.Town, seconds: 10));
+        await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await _transitions.WaitForAreaAsync(_legacy.Town, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Her own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
@@ -336,7 +336,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
     /// into instead of casting one under the blows, and back through from town with the boss still hurt (a level with
     /// no player in it stands still: its monsters do not heal). False when none could be opened.
     /// </summary>
-    public bool OpenPortalHere()
+    public async Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default)
     {
         var player = _legacy.Player();
         if (OwnPortalHere(player, 60) is not null)
@@ -346,33 +346,33 @@ public sealed partial class TownPortalService : ITownPortalTrips
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
         if (book is null)
             return false;
-        if (!CastTownPortal(book))
+        if (!await CastTownPortalAsync(book, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            SyncBridge.Run(() => _inventory.OpenAsync());
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "OpenPortalHere");
-            SyncBridge.Run(() => _inventory.CloseAsync());
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "OpenPortalHere", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _legacy.ClosePanels();
         }
 
         var deadline = Now().AddSeconds(3);
         while (Now() < deadline && OwnPortalHere(_legacy.Player(), 12) is null)
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), "OpenPortalHere");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "OpenPortalHere", cancellationToken: cancellationToken).ConfigureAwait(false);
         var opened = OwnPortalHere(_legacy.Player(), 12) is not null;
         Log(_logger, opened ? $"A town portal opened in {player.Area}, left standing as the way out." : "The town portal to leave standing did not open.");
         return opened;
     }
 
     /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
-    public bool ReturnThroughPortal(AreaId area)
+    public async Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default)
     {
         if (_legacy.Player().Area != _legacy.Town || _tracker.Area != area || !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
             return false;
         Log(_logger, $"Back to {area} through her town portal.");
-        if (!_legacy.UseObject(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == area))
+        if (!await _legacy.UseObjectAsync(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == area, cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
-        SyncBridge.Run(() => _transitions.WaitWhileLoadingAsync());
-        ClearOfPortalArrival();
+        await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return _legacy.Player().Area == area;
     }
 
@@ -382,7 +382,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
     /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, she
     /// stood in his lightning at 8% the next second and died.)
     /// </summary>
-    public void ClearOfPortalArrival()
+    public async Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default)
     {
         var player = _legacy.Player();
         var bosses = _legacy.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
@@ -407,8 +407,8 @@ public sealed partial class TownPortalService : ITownPortalTrips
         _reporter.Step = "away from the portal";
         // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
-        var teleported = SyncBridge.Run(() => _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
-            { CastTo = to[^1], Quick = true, Straight = true })) == MobilityKind.Blink;
+        var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
+            { CastTo = to[^1], Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
         Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
         _legacy.Proof("away from the portal");
     }
@@ -418,7 +418,7 @@ public sealed partial class TownPortalService : ITownPortalTrips
     // 40 ms (a click during a cast or a stun is ignored, so none is wasted) until the tome loses a charge, then only
     // the wait for the portal. (One key press, a wait for the switch and one click lost the click to a stun, and the
     // portal came seconds later.) True once the portal stands by her; false when the tome has no key or none opened.
-    private bool CastTownPortal(Item book)
+    private async Task<bool> CastTownPortalAsync(Item book, CancellationToken cancellationToken = default)
     {
         if (book.Class != ItemId.TomeOfTownPortal || _caster.KeyFor(SkillId.TomeOfTownPortal) is not { } key)
             return false;
@@ -437,17 +437,17 @@ public sealed partial class TownPortalService : ITownPortalTrips
                 return true;
             }
 
-            _legacy.DrinkIfNeeded(me);
+            await _legacy.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!cast && Charges() < before)
                 cast = true;
             if (cast)
             {
-                _clock.Sleep(TimeSpan.FromMilliseconds(40), "CastTownPortal");
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
             // (Stage 20 of docs/architecture.md: the key, or the aim at her and the click, is the library's SkillCaster.)
-            SyncBridge.Run(() => _caster.PressOrCastAsync(me, SkillId.TomeOfTownPortal, key, () => _legacy.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal"));
+            await _caster.PressOrCastAsync(me, SkillId.TomeOfTownPortal, key, () => _legacy.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         Log(_logger, $"Town portal: none opened from the skill key in 4 s (cast {cast}).");

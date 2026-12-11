@@ -70,20 +70,20 @@ public sealed class ObjectInteractor
     /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
     /// could not be clicked.
     /// </summary>
-    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null)
+    public async Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
     {
         for (var attempt = 0; attempt < 5; attempt++)
         {
             var player = Player();
-            _movement.DrinkIfNeeded(player);
+            await _movement.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (That one object when asked: of two doors of a kind, the far one must not get the near one's clicks.)
             if (_reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => player.Position.DistanceTo(o.Position)) is not { } target)
             {
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
-                        until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15)));
+                    await _walker.WalkToAsync(_movement.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
+                        until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -97,16 +97,16 @@ public sealed class ObjectInteractor
                 var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
                 var side = sides[(attempt - 1) % sides.Length];
                 var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
-                SyncBridge.Run(() => _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_legacy.Retreating));
+                await _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else if (player.Position.DistanceTo(target.Position) > 5)
             {
                 // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
                 var grid = _movement.GridHere();
                 if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-                    SyncBridge.Run(() => _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating));
+                    await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
                 else if (player.Position.DistanceTo(target.Position) > 10)
-                    SyncBridge.Run(() => _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_legacy.Retreating));
+                    await _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
@@ -115,7 +115,7 @@ public sealed class ObjectInteractor
             {
                 var deadline = Now().AddSeconds(4);
                 while (until is not null && !until() && Now() < deadline)
-                    _clock.Sleep(TimeSpan.FromMilliseconds(150), "UseObject");
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "UseObject", cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (until is null || until())
                     return true;
             }

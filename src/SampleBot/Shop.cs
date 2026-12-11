@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -19,7 +20,7 @@ internal static class Shop
     public static int Purse(Bot bot) => bot.Shops.Purse();
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public static bool OpenTrade(Bot bot, MonsterId npc) => bot.Shops.OpenTrade(npc);
+    public static bool OpenTrade(Bot bot, MonsterId npc) => SyncBridge.Run(() => bot.Shops.OpenTradeAsync(npc));
 
     // (Whether her mercenary is dead, for a hireling's menu: since stage 38 the bot's ILegacyTownServices.MercenaryDead.)
 
@@ -28,11 +29,11 @@ internal static class Shop
 
     /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
     public static bool ChooseOption(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1) =>
-        bot.Shops.ChooseOption(npc, done, settle, option);
+        SyncBridge.Run(() => bot.Shops.ChooseOptionAsync(npc, done, settle, option));
 
     /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
     internal static bool ChooseOptionByKeys(Bot bot, MonsterId npc, Func<bool> done, double settle, int option) =>
-        bot.Shops.ChooseOptionByKeys(npc, done, settle, option);
+        SyncBridge.Run(() => bot.Shops.ChooseOptionByKeysAsync(npc, done, settle, option));
 
     /// <summary>Opens Akara's shop and lists her goods with their grid cells and pages, leaving the shop open.</summary>
     public static void ListGoods(Bot bot)
@@ -44,14 +45,14 @@ internal static class Shop
     }
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public static bool BuyThis(Bot bot, GameUi ui, Item goods) => bot.Shops.BuyThis(ui, goods);
+    public static bool BuyThis(Bot bot, GameUi ui, Item goods) => SyncBridge.Run(() => bot.Shops.BuyThisAsync(ui, goods));
 
     /// <summary>
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
     /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
     public static int Buy(Bot bot, GameUi ui, ItemId item, int count) =>
-        bot.Shops.Buy(ui, item, count);
+        SyncBridge.Run(() => bot.Shops.BuyAsync(ui, item, count));
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
     public static MonsterId PotionVendor(AreaId town) => D2Dotnet.Automation.Town.ShopService.PotionVendor(town);
@@ -64,7 +65,7 @@ internal static class Shop
     /// while the gold lasts; tomes and scrolls where they are sold. Bought potions that the belt has no room for go to
     /// the inventory.
     /// </summary>
-    public static void BuyPotions(Bot bot, GameUi ui) => bot.Restock.BuyPotions(ui);
+    public static void BuyPotions(Bot bot, GameUi ui) => SyncBridge.Run(() => bot.Restock.BuyPotionsAsync(ui));
 
     /// <summary>
     /// The potions to buy: the belt's free slots, and the spare healing potions to carry in the inventory, for when a
@@ -100,7 +101,7 @@ internal static class Shop
     /// Keys from the town's key seller when fewer than <see cref="MinKeys"/> are carried and he is not the potion seller
     /// (Hratli in Act 3; elsewhere they are bought with the potions).
     /// </summary>
-    public static void BuyKeysAtKeyVendor(Bot bot, GameUi ui) => bot.Restock.BuyKeysAtKeyVendor(ui);
+    public static void BuyKeysAtKeyVendor(Bot bot, GameUi ui) => SyncBridge.Run(() => bot.Restock.BuyKeysAtKeyVendorAsync(ui));
 
     /// <summary>Gold kept back from potions for repairs.</summary>
     public const int RepairReserve = D2Dotnet.Automation.Town.ShopService.RepairReserve;
@@ -116,7 +117,7 @@ internal static class Shop
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
     /// fewer than <see cref="Rejuvenations"/> are carried and the inputs are there.
     /// </summary>
-    public static void CubeRejuvenations(Bot bot) => bot.Restock.CubeRejuvenations();
+    public static void CubeRejuvenations(Bot bot) => SyncBridge.Run(() => bot.Restock.CubeRejuvenationsAsync());
 
     // Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.
     internal static int Antidotes(Bot bot) => bot.RestockPlan.Antidotes();
@@ -149,10 +150,10 @@ internal static class Shop
     public static bool IsOpen(Bot bot) => bot.Shops.IsOpen();
 
     /// <summary>Every tab of the open shop shown; the goods of them all.</summary>
-    public static List<Item> AllGoods(Bot bot, GameUi ui) => bot.Shops.AllGoods(ui);
+    public static List<Item> AllGoods(Bot bot, GameUi ui) => SyncBridge.Run(() => bot.Shops.AllGoodsAsync(ui));
 
     /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
-    public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor) => bot.Shops.OpenPotionShop(ui, vendor);
+    public static bool OpenPotionShop(Bot bot, GameUi ui, MonsterId vendor) => SyncBridge.Run(() => bot.Shops.OpenPotionShopAsync(ui, vendor));
 
     /// <summary>
     /// Finds where the NPC dialog's Trade is: opens Akara's dialog and clicks above her, higher each time, until the shop

@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
@@ -29,7 +30,7 @@ internal sealed partial class Bot : ILegacyTownPortal
     /// From town, goes back through the town portal the character came home by, when its area is the destination or
     /// on the way to it (fewer levels from there than from town). False when there is no such portal.
     /// </summary>
-    private bool TakePortalBack(AreaId destination) => TownPortal.TakePortalBack(destination);
+    private bool TakePortalBack(AreaId destination) => SyncBridge.Run(() => TownPortal.TakePortalBackAsync(destination));
 
     /// <summary>The keys carried (the stacks' quantities).</summary>
     // (Counted by D2Dotnet.Game.InventoryExtensions.KeyCount, stage 11.)
@@ -43,16 +44,17 @@ internal sealed partial class Bot : ILegacyTownPortal
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
     /// there is no scroll, or the portal did not take the player to town.
     /// </summary>
-    public bool TownPortalHome(string why) => TownPortal.TownPortalHome(why);
+    // (Stage 63: the TownPortalService's trips are asynchronous; the bot's own callers wait for them here until their stages.)
+    public bool TownPortalHome(string why) => SyncBridge.Run(() => TownPortal.TownPortalHomeAsync(why));
 
     // Her own town portal in this level within reach, if one stands.
     private GameObject? OwnPortalHere(MainPlayer player, int reach) => TownPortal.OwnPortalHere(player, reach);
 
     /// <summary>Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight.</summary>
-    public bool OpenPortalHere() => TownPortal.OpenPortalHere();
+    public bool OpenPortalHere() => SyncBridge.Run(() => TownPortal.OpenPortalHereAsync());
 
     /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
-    public bool ReturnThroughPortal(AreaId area) => TownPortal.ReturnThroughPortal(area);
+    public bool ReturnThroughPortal(AreaId area) => SyncBridge.Run(() => TownPortal.ReturnThroughPortalAsync(area));
 
     // ---- ILegacyTownPortal ----
 
@@ -60,17 +62,21 @@ internal sealed partial class Bot : ILegacyTownPortal
 
     int? ILegacyTownPortal.RouteLength(AreaId from, AreaId to) => Act.FindRoute(from, to)?.Count;
 
-    bool ILegacyTownPortal.UseObject(ObjectId objectClass, Func<bool> until) => UseObject(objectClass, until);
+    // (Stage 63: the object click, the click through memory, the fight and the teleport awaited by the portals.)
+    Task<bool> ILegacyTownPortal.UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken) =>
+        Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
-    void ILegacyTownPortal.Interact(UnitType type, UnitId id, Point position) => Clicks.Interact(type, id, position);
+    Task ILegacyTownPortal.InteractAsync(UnitType type, UnitId id, Point position, CancellationToken cancellationToken) =>
+        Clicks.InteractAsync(type, id, position, cancellationToken: cancellationToken);
 
-    void ILegacyTownPortal.FightNearby(int range) => FightNearby(range);
+    Task ILegacyTownPortal.FightNearbyAsync(int range, CancellationToken cancellationToken) => Clearer.FightNearbyAsync(range, cancellationToken: cancellationToken);
 
     bool ILegacyTownPortal.InFire(Point point, IReadOnlyList<Point> fire) => InFire(point, fire);
 
     float ILegacyTownPortal.MissileHalfWidth => MissileHalfWidth;
 
-    bool ILegacyTownPortal.TeleportTo(Point point, bool quick) => TeleportTo(point, quick);
+    Task<bool> ILegacyTownPortal.TeleportToAsync(Point point, bool quick, CancellationToken cancellationToken) =>
+        Teleporting.TeleportToAsync(point, quick, cancellationToken: cancellationToken);
 
     void ILegacyTownPortal.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
 

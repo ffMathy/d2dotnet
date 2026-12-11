@@ -10,6 +10,8 @@ namespace D2Dotnet.Automation.Town;
 // the buys with the repair reserve kept, the town's sellers of potions, scrolls and keys), moved verbatim with its comments.
 // The shop's clicks are the VendorPanel's (stage 22): the bot's own, or one over the GameUi a town visit clicks through
 // (Bot.VendorOn, as before). Whether the mercenary is dead, for a hireling's menu, is still the bot's (ILegacyTownServices).
+// Stage 63: the members that wait are asynchronous (...Async, a token passed down to the panels' awaited members, no longer
+// bridged); nothing else changed.
 
 /// <summary>Buying from the act's vendors: the purse, the shops opened, and the buys.</summary>
 public sealed class ShopService
@@ -46,31 +48,31 @@ public sealed class ShopService
     public int Purse() => _vendor.Purse();
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public bool OpenTrade(MonsterId npc) => SyncBridge.Run(() => _vendor.OpenTradeAsync(npc, _legacy.MercenaryDead));
+    public Task<bool> OpenTradeAsync(MonsterId npc, CancellationToken cancellationToken = default) => _vendor.OpenTradeAsync(npc, _legacy.MercenaryDead, cancellationToken: cancellationToken);
 
     /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
-    public bool ChooseOption(MonsterId npc, Func<bool> done, double settle, int option = 1) => SyncBridge.Run(() => _dialog.ChooseOptionAsync(npc, done, settle, option));
+    public Task<bool> ChooseOptionAsync(MonsterId npc, Func<bool> done, double settle, int option = 1, CancellationToken cancellationToken = default) => _dialog.ChooseOptionAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
     /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
-    public bool ChooseOptionByKeys(MonsterId npc, Func<bool> done, double settle, int option) => SyncBridge.Run(() => _dialog.ChooseOptionByKeysAsync(npc, done, settle, option));
+    public Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) => _dialog.ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public bool BuyThis(GameUi ui, Item goods) => SyncBridge.Run(() => _vendorOn(ui).BuyThisAsync(goods));
+    public Task<bool> BuyThisAsync(GameUi ui, Item goods, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyThisAsync(goods, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
     /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
-    public int Buy(GameUi ui, ItemId item, int count) => SyncBridge.Run(() => _vendorOn(ui).BuyAsync(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve));
+    public Task<int> BuyAsync(GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyAsync(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve, cancellationToken: cancellationToken);
 
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _vendor.IsOpen();
 
     /// <summary>Every tab of the open shop shown; the goods of them all.</summary>
-    public List<Item> AllGoods(GameUi ui) => SyncBridge.Run(() => _vendorOn(ui).AllGoodsAsync());
+    public Task<List<Item>> AllGoodsAsync(GameUi ui, CancellationToken cancellationToken = default) => _vendorOn(ui).AllGoodsAsync(cancellationToken: cancellationToken);
 
     /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
-    public bool OpenPotionShop(GameUi ui, MonsterId vendor) => SyncBridge.Run(() => _vendorOn(ui).OpenPotionShopAsync(vendor, _legacy.MercenaryDead));
+    public Task<bool> OpenPotionShopAsync(GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default) => _vendorOn(ui).OpenPotionShopAsync(vendor, _legacy.MercenaryDead, cancellationToken: cancellationToken);
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
     public static MonsterId PotionVendor(AreaId town) => TownNpcs.Of(town)?.Potions ?? MonsterId.Akara;

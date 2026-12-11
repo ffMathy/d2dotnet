@@ -14,5 +14,6 @@ public interface ILegacyAgent
     void VisitTown(TownVisitProfile profile);
 
     /// <summary>To town by town portal (cast, or one standing); true once in town.</summary>
-    bool TownPortalHome(string why);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default);
 }

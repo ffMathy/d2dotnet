@@ -17,13 +17,15 @@ public interface ILegacyRetreat
     AreaId Town { get; }
 
     /// <summary>To town by town portal (cast, or one standing); true once in town.</summary>
-    bool TownPortalHome(string why);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default);
 
     /// <summary>True when the act's map has a way on foot from <paramref name="from"/> to the town.</summary>
     bool HasRouteToTown(AreaId from);
 
     /// <summary>Travels to <paramref name="area"/>, fighting on the way or not.</summary>
-    void TravelTo(AreaId area, bool fight);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default);
 
     /// <summary>Heals in town (the healer, below 90%).</summary>
     void HealInTown();

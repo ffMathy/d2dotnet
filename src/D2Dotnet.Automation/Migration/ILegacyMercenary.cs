@@ -14,7 +14,8 @@ namespace D2Dotnet.Automation.Migration;
 public interface ILegacyMercenary
 {
     /// <summary>Travels to <paramref name="area"/> (waypoint, portal, warps or walking), fighting on the way.</summary>
-    void TravelTo(AreaId area);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task TravelToAsync(AreaId area, CancellationToken cancellationToken = default);
 
     /// <summary>True when she has been in <paramref name="act"/> (its town reached), in this difficulty.</summary>
     bool HasBeenInAct(ActId act);

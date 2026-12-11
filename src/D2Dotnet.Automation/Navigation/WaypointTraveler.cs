@@ -98,7 +98,7 @@ public sealed class WaypointTraveler
         {
             Log($"Activating the {player.Area} waypoint.");
             await _walker.WalkToAsync(_movement.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && _legacy.UseObject(wp, until: () => _reader.ReadMenus().Waypoint))
+            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _legacy.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _registry.Remember(player.Area);
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
@@ -122,7 +122,7 @@ public sealed class WaypointTraveler
         Log($"Activating the {player.Area} waypoint.");
         await _walker.WalkToAsync(_movement.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
-            && _legacy.UseObject(waypoint, until: () => _reader.ReadMenus().Waypoint))
+            && await _legacy.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _registry.Remember(player.Area);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
@@ -192,7 +192,7 @@ public sealed class WaypointTraveler
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 
-        if (waypoint is null || !_legacy.UseObject(waypoint.Value, until: () => _reader.ReadMenus().Waypoint))
+        if (waypoint is null || !await _legacy.UseObjectAsync(waypoint.Value, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure("Could not open the waypoint.");
             return false;
@@ -209,7 +209,7 @@ public sealed class WaypointTraveler
         _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
-        _legacy.CloseDialog();
+        await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
 
         return false;

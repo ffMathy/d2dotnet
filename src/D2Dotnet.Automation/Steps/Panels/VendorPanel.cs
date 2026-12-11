@@ -186,7 +186,7 @@ public sealed partial class VendorPanel
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
         if ((await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion))
             return true;
-        _dialog.Close();
+        await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
         return await _dialog.ChooseOptionByKeysAsync(vendor, IsOpen, settle: 1.5, option: 0, cancellationToken).ConfigureAwait(false)
             && (await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion);

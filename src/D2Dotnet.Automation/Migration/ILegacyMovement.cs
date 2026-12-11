@@ -37,7 +37,8 @@ public interface ILegacyMovement
     void NoteFirstMove(AreaId area, string how);
 
     /// <summary>The survival check: a potion, or out to town or the game, when life or mana call for it.</summary>
-    void DrinkIfNeeded(MainPlayer player);
+    /// <remarks>(Stage 63: asynchronous, as the bot's survival check is since stage 62.)</remarks>
+    Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default);
 
     /// <summary>The level's walkable grid round her (the game's own collision laid over it).</summary>
     MapGrid GridHere();

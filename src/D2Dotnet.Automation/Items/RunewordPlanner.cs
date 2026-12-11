@@ -207,12 +207,14 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler
     public int Order => 0;
 
     /// <inheritdoc />
-    public void BeforeLeaving(GameLifecycleContext context)
-    {
-    }
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
 
     /// <inheritdoc />
-    public void AfterEntering(GameLifecycleContext context) => ForgetGame();
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        ForgetGame();
+        return default;
+    }
 
     // What a plan is weighed against: her, what she wears, the mercenary and what he wears. Read once for a batch of
     // bases: Wanted weighs hundreds, and the game's inventory and monsters read again for each had her stand in town.

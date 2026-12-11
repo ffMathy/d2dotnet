@@ -76,7 +76,9 @@ public sealed partial class TownTripCheck
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
             // errand, began the quest over: the waypoint, the level explored again from its first room).
-            if (SellingTrip($"No room for the {item.Quality} {item.Class}"))
+            // (Stage 63: the trip is asynchronous; this is asked from inside the pick-up's choice of item (a LINQ filter),
+            // as before, so it waits for the trip here until the pick-up's choice moves out of the filter.)
+            if (SyncBridge.Run(() => SellingTripAsync($"No room for the {item.Quality} {item.Class}")))
                 return InventoryRoom.FitsKeepingReserve(_reader.ReadInventory().Items, width, height)
                        || (width * height <= 2 && InventoryRoom.Fits(_reader.ReadInventory().Items, width, height));
             throw new NeedTownException($"No room for the {item.Quality} {item.Class}: to town to sell.");
@@ -90,14 +92,14 @@ public sealed partial class TownTripCheck
     /// she is back where she was; false when she did not get to town (nothing changed). Stuck in town (the portal back
     /// failed): a town errand, so the quest goes on from town.
     /// </summary>
-    public bool SellingTrip(string why)
+    public async Task<bool> SellingTripAsync(string why, CancellationToken cancellationToken = default)
     {
         var area = _movement.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
-        if (area == Town || !_portals.TownPortalHome($"{why}: to sell"))
+        if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
         _legacy.SellingVisit();
-        if (!_portals.TakePortalBack(area))
+        if (!await _portals.TakePortalBackAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
         return true;

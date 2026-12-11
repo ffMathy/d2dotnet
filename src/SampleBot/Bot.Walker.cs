@@ -63,9 +63,10 @@ internal sealed partial class Bot : ILegacyWalk
     Task<bool> ILegacyWalk.MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken) =>
         PackOpener.OpenOnPackAsync(player, at, cancellationToken);
 
-    void ILegacyWalk.PickUpNearby() => PickUpNearby();
+    // (Stage 63: the pick-up and the chests and shrines on the way awaited by the walk's interjections.)
+    Task ILegacyWalk.PickUpNearbyAsync(CancellationToken cancellationToken) => Loot.PickUpNearbyAsync(cancellationToken: cancellationToken);
 
-    void ILegacyWalk.UseNearbyObjects(bool shrinesOnly) => UseNearbyObjects(shrinesOnly);
+    Task ILegacyWalk.UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken) => Shrines.UseNearbyObjectsAsync(shrinesOnly, cancellationToken);
 
     void ILegacyWalk.RefillBeltWhenQuiet() => RefillBeltWhenQuiet();
 

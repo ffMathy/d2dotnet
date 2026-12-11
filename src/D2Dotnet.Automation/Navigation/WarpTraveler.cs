@@ -250,7 +250,7 @@ public sealed class WarpTraveler
                 {
                     var before = Player().Position;
                     Log($"The warp to {destination}: the hooked click aimed {aim} from its spot.");
-                    _legacy.Interact(UnitType.Tile, warp.Id, aimAt, aim);
+                    await _legacy.InteractAsync(UnitType.Tile, warp.Id, aimAt, aim, cancellationToken: cancellationToken).ConfigureAwait(false);
                     await _transitions.WaitWhileInAsync(start, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
                     // (What the click did, for the warps never entered: the Flayer Dungeon's stairs up, the Ancient
                     // Tunnels' trapdoor, the Worldstone Keep's ways down.)
@@ -327,7 +327,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
             return WarpObstacleOutcome.Cleared;
         var destination = context.Destination;
         NavigationLog.Line(_logger, $"Pulling the lever at {lever.Position} that opens the way to {destination}.");
-        if (!_legacy.UseObject(lever.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id))
+        if (!await _legacy.UseObjectAsync(lever.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "EnterWarp", cancellationToken).ConfigureAwait(false); // the stairs open
         return WarpObstacleOutcome.Cleared;
@@ -400,7 +400,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         if (cover.IsSelectable)
         {
             Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
-            if (!_legacy.UseObject(cover.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id))
+            if (!await _legacy.UseObjectAsync(cover.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
                 Log($"The {cover.Class} at {cover.Position} did not open.");
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         }

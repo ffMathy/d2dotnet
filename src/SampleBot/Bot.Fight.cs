@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Movement;

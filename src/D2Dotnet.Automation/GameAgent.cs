@@ -261,8 +261,12 @@ public sealed class AgentTown
     }
 
     /// <summary>To town by town portal (cast, or one standing); true once in town.</summary>
-    public Task<bool> PortalHomeAsync(CancellationToken cancellationToken = default) =>
-        GameAgent.Step(() => Legacy.TownPortalHome("asked by a script"), cancellationToken);
+    // (Stage 63: the town portal awaited, no longer a synchronous step.)
+    public Task<bool> PortalHomeAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Legacy.TownPortalHomeAsync("asked by a script", cancellationToken);
+    }
 
     private ILegacyAgent Legacy => _legacy ?? throw new InvalidOperationException("This agent was made without the town visit.");
 }

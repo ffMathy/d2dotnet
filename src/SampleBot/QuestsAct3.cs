@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -293,12 +294,12 @@ internal static class HoradricCube
 {
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
     public static void Transmute(Bot bot, IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true) =>
-        bot.Cube.Transmute(inputs, output, makeRoom);
+        SyncBridge.Run(() => bot.Cube.TransmuteAsync(inputs, output, makeRoom));
 
     /// <summary>
     /// Takes everything out of the open cube, one item at a time: picked up from its cell, then into the inventory where
     /// it fits, else dropped at her feet (ClearCursor) and left there. True when something was
     /// taken out (the panels are closed then).
     /// </summary>
-    internal static bool EmptyCube(Bot bot) => bot.Cube.EmptyCube();
+    internal static bool EmptyCube(Bot bot) => SyncBridge.Run(() => bot.Cube.EmptyCubeAsync());
 }

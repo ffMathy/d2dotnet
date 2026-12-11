@@ -34,18 +34,12 @@ public sealed class LootInterjection : IInterjection
     public bool Wants(InterjectionContext context) => true;
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; the errand waits on nothing of its own, and is done when it returns.)</remarks>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
-    {
-        Run(context);
-        return Task.CompletedTask;
-    }
-
-    private void Run(InterjectionContext context)
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the pick-up awaited, the bot's forward to the library's.)</remarks>
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         _reporter.Step = $"{context.Session.Words} (picking up)";
         using (new SlowTimer(_time, _logger, "picking up on the way"))
-            _legacy.PickUpNearby();
+            await _legacy.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

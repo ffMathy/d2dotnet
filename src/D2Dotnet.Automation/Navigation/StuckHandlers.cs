@@ -123,18 +123,19 @@ public sealed class DoorStuckHandler : IStuckHandler
     public int Order => 100;
 
     /// <inheritdoc />
-    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    // (Stage 63: the door's opening awaited.)
+    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = _movement.Player();
         if (context.Failures % 3 != 0 || _doors.Opening
             || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && player.Position.DistanceTo(o.Position) <= 6)
                 .MinBy(o => player.Position.DistanceTo(o.Position)) is not { } door)
-            return Task.FromResult(StuckResolution.NotMine);
+            return StuckResolution.NotMine;
         // A closed door is what is in the way.
         NavigationLog.Line(_logger, $"Blocked by a {door.Class}: opening it.");
-        _doors.OpenBlocking(door);
-        return Task.FromResult(StuckResolution.Handled);
+        await _doors.OpenBlockingAsync(door, cancellationToken).ConfigureAwait(false);
+        return StuckResolution.Handled;
     }
 }
 

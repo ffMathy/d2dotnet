@@ -56,5 +56,5 @@ internal sealed partial class Bot
     /// four minutes while the bot tried to walk on.
     /// </summary>
     // (Stage 33 of docs/architecture.md: moved verbatim to the library's Interaction.Cinematics; a forwarder until stage 69.)
-    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null) => Cinematics.WaitThroughCinematic(area, seconds, done);
+    public bool WaitThroughCinematic(AreaId area, int seconds = 300, Func<bool>? done = null) => SyncBridge.Run(() => Cinematics.WaitThroughCinematicAsync(area, seconds, done));
 }

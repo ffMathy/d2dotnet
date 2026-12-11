@@ -30,7 +30,8 @@ public interface ILegacyNavigation
     /// Uses the nearest object of <paramref name="objectClass"/> (<paramref name="only"/> that one, when given): walks up
     /// to it and clicks it, then waits for <paramref name="until"/>. False when it could not.
     /// </summary>
-    bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clicks a unit (through the game's memory with the hook in, else found on the screen); false when it was never
@@ -45,13 +46,15 @@ public interface ILegacyNavigation
     bool ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback);
 
     /// <summary>Clicks the unit through the game's memory, the cursor aimed <paramref name="aim"/> from its spot.</summary>
-    void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim);
+    /// <remarks>(Stage 63: asynchronous, as the targeter's click it forwards to is.)</remarks>
+    Task InteractAsync(UnitType type, UnitId id, Point position, (int X, int Y) aim, CancellationToken cancellationToken = default);
 
     /// <summary>A potion when needed, and the monsters close by fought (nothing on a retreat).</summary>
     void ClearAround();
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    void CloseDialog();
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task CloseDialogAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Logs a failure, with a screenshot of it.</summary>
     void Failure(string message);

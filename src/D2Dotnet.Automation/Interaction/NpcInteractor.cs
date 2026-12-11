@@ -73,19 +73,19 @@ public sealed class NpcInteractor
     /// <paramref name="speech"/> seconds, and closes it with Esc. False when the NPC is not in sight or the dialog did
     /// not open.
     /// </summary>
-    public bool TalkTo(MonsterId npc, int speech = 2)
+    public async Task<bool> TalkToAsync(MonsterId npc, int speech = 2, CancellationToken cancellationToken = default)
     {
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
         // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
-        if (!OpenDialog(npc, speechIsEnough: speech > 2))
+        if (!await OpenDialogAsync(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
             return false;
-        _clock.Sleep(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo");
-        CloseDialog();
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    public bool OpenDialog(MonsterId npc, bool speechIsEnough = false)
+    public async Task<bool> OpenDialogAsync(MonsterId npc, bool speechIsEnough = false, CancellationToken cancellationToken = default)
     {
         // An NPC of another act's town: there first. (After Countess runs the new game began in the Rogue Encampment,
         // and the Golden Bird's Meshif and Alkor were looked for there, between the stash and the town's middle, twenty
@@ -95,7 +95,7 @@ public sealed class NpcInteractor
         if (TownNpcs.NpcTown(npc) is { } npcTown && Player().Area != npcTown)
         {
             Log($"{npc} lives in {npcTown}: going there first.");
-            SyncBridge.Run(() => _traveler.TravelToAsync(npcTown));
+            await _traveler.TravelToAsync(npcTown, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         var level = _navigation.Act[Player().Area];
@@ -123,8 +123,8 @@ public sealed class NpcInteractor
                 Log($"{npc} is not in sight: walking to {home}.");
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
-                SyncBridge.Run(() => _walker.WalkToAsync(_movement.GridHere(), home, arriveWithin: 5, fight: false,
-                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString()));
+                await _walker.WalkToAsync(_movement.GridHere(), home, arriveWithin: 5, fight: false,
+                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -140,9 +140,9 @@ public sealed class NpcInteractor
                     p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
                 if (way is { Count: > 0 })
-                    SyncBridge.Run(() => _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString()));
+                    await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 else
-                    SyncBridge.Run(() => _walker.WalkToAsync(grid, who.Position, arriveWithin: 4, fight: false, what: npc.ToString()));
+                    await _walker.WalkToAsync(grid, who.Position, arriveWithin: 4, fight: false, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
@@ -164,7 +164,7 @@ public sealed class NpcInteractor
                         break;
                     }
 
-                    _clock.Sleep(TimeSpan.FromMilliseconds(150), "OpenDialog");
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
                 if (_reader.ReadMenus().NpcInteract)
@@ -188,12 +188,12 @@ public sealed class NpcInteractor
     }
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    public void CloseDialog()
+    public async Task CloseDialogAsync(CancellationToken cancellationToken = default)
     {
         for (var i = 0; i < 3 && (_reader.ReadMenus() is { NpcInteract: true } or { NpcShop: true }); i++)
         {
             _input.PressKey(VirtualKeys.Escape);
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "CloseDialog");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "CloseDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 }

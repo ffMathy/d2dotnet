@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -42,5 +43,5 @@ internal static class RuneUpgrades
     /// With the stash full, combines the surplus runes and gems, carried and stashed. The cube must be carried; the
     /// inputs go in a recipe at a time, taken from the stash when not carried.
     /// </summary>
-    public static void Run(Bot bot) => bot.CubeUpgrades.Run();
+    public static void Run(Bot bot) => SyncBridge.Run(() => bot.CubeUpgrades.RunAsync());
 }

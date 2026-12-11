@@ -110,7 +110,8 @@ internal sealed partial class Bot : ILegacyMovement
 
     void ILegacyMovement.NoteFirstMove(AreaId area, string how) => NoteFirstMove(area, how);
 
-    void ILegacyMovement.DrinkIfNeeded(MainPlayer player) => DrinkIfNeeded(player);
+    // (Stage 63: the survival check awaited by the walk, the pick-up and the object click.)
+    Task ILegacyMovement.DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken) => DrinkIfNeededAsync(player, cancellationToken);
 
     MapGrid ILegacyMovement.GridHere() => GridHere();
 

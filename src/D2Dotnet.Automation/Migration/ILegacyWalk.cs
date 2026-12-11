@@ -65,10 +65,12 @@ public interface ILegacyWalk
     Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default);
 
     /// <summary>Picks up what is worth it nearby.</summary>
-    void PickUpNearby();
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task PickUpNearbyAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Opens the chests and uses the shrines nearby (the shrines alone with <paramref name="shrinesOnly"/>).</summary>
-    void UseNearbyObjects(bool shrinesOnly);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default);
 
     /// <summary>Refills the belt from the inventory when no monster is near.</summary>
     void RefillBeltWhenQuiet();

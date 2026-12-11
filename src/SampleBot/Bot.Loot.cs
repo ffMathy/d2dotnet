@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -171,8 +172,8 @@ internal sealed partial class Bot
     /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
     /// up: a quest item left lying is lost with the game.
     /// </summary>
-    public void RecoverQuestItems() => Loot.RecoverQuestItems();
+    public void RecoverQuestItems() => SyncBridge.Run(() => Loot.RecoverQuestItemsAsync());
 
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
-    public void PickUpNearby(int range = 15) => Loot.PickUpNearby(range);
+    public void PickUpNearby(int range = 15) => SyncBridge.Run(() => Loot.PickUpNearbyAsync(range));
 }

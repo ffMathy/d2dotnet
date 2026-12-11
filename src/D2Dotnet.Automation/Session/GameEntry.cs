@@ -78,19 +78,19 @@ public sealed partial class GameEntry
     /// selection, for <paramref name="timeout"/> at most. True when at the character selection (then after a 4 s wait:
     /// a character screen just past the title takes no clicks for a while).
     /// </summary>
-    public bool PassTitleScreen(TimeSpan timeout)
+    public async Task<bool> PassTitleScreenAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         var titleDeadline = Now() + timeout;
         while (Now() < titleDeadline && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection())
         {
             _input.PressKey(Space);
-            _clock.Sleep(TimeSpan.FromMilliseconds(1000), "Main");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "Main", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!_reader.IsInCharacterSelection())
             return false;
         Log(_logger, "Past the title screen: at the character selection.");
-        _clock.Sleep(TimeSpan.FromMilliseconds(4000), "Main");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(4000), "Main", cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -99,7 +99,7 @@ public sealed partial class GameEntry
     /// this computer when null): the Offline tab, then the characters of its list one by one until the selection is
     /// the one wanted. True when it is selected.
     /// </summary>
-    public bool SelectOfflineCharacter(string? name)
+    public async Task<bool> SelectOfflineCharacterAsync(string? name, CancellationToken cancellationToken = default)
     {
         bool Wanted() => _reader.ReadCharacterSelectionName() is var selected
                          && (name is null ? SavedCharacters.IsOffline(selected) : selected == name);
@@ -113,14 +113,14 @@ public sealed partial class GameEntry
         foreach (var y in new[] { 104, 90, 118 })
         {
             ClickFromRight(x: -234, y);
-            _clock.Sleep(TimeSpan.FromMilliseconds(700), "GameSession.SelectOfflineCharacter");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(700), "GameSession.SelectOfflineCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
             for (var item = 0; item < 8; item++)
             {
                 ClickFromRight(x: -418, y: 232 + 184 * item);
-                if (WaitUntil(Wanted, seconds: 1))
+                if (await WaitUntilAsync(Wanted, seconds: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
                     Log(_logger, $"Selected \"{_reader.ReadCharacterSelectionName()}\" in the Offline tab (item {item + 1} of its list).");
-                    _clock.Sleep(TimeSpan.FromMilliseconds(500), "GameSession.SelectOfflineCharacter");
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "GameSession.SelectOfflineCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
                     return true;
                 }
             }
@@ -134,16 +134,16 @@ public sealed partial class GameEntry
     /// From the character selection (a run stopped between Save and Exit and Play): Play on <see cref="HighestOpen"/>,
     /// and waits until in the game. False when not at the character selection, or online.
     /// </summary>
-    public bool EnterFromCharacterSelection()
+    public async Task<bool> EnterFromCharacterSelectionAsync(CancellationToken cancellationToken = default)
     {
         if (!_reader.IsInCharacterSelection() || _reader.IsOnline())
             return false;
         var difficulty = HighestOpen();
         Log(_logger, $"At the character selection: starting a game on {difficulty}.");
-        Play(difficulty);
-        if (!WaitForGame())
+        await PlayAsync(difficulty, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
-        WaitForLoad("GameSession.EnterFromCharacterSelection");
+        await WaitForLoadAsync("GameSession.EnterFromCharacterSelection", cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -152,7 +152,7 @@ public sealed partial class GameEntry
     /// difficulty chosen is kept. Stops (<see cref="AutomationStoppedException"/>) when Play opens no difficulty choice
     /// or the difficulty cannot be chosen.
     /// </summary>
-    public void Play(Difficulty difficulty)
+    public async Task PlayAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
     {
         // Up to three rounds: a character screen just past the title (a game just started) takes no clicks for a while.
         for (var round = 0; round < 3 && !_reader.IsWidgetShown("CharacterDifficultyModal") && !_reader.IsInGame(); round++)
@@ -160,7 +160,7 @@ public sealed partial class GameEntry
             foreach (var x in new[] { -730, -1010 + 150, -500, -900, -300 })
             {
                 Click(x, y: 1865 + 70, anchorY: 0);
-                if (WaitUntil(() => _reader.IsWidgetShown("CharacterDifficultyModal") || _reader.IsInGame(), seconds: 3))
+                if (await WaitUntilAsync(() => _reader.IsWidgetShown("CharacterDifficultyModal") || _reader.IsInGame(), seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false))
                     break;
             }
         }
@@ -175,7 +175,7 @@ public sealed partial class GameEntry
         foreach (var y in new[] { -170, -200, -140, -110, -230 })
         {
             Click(x: -32, y + row, anchorY: 0.5);
-            if (WaitUntil(() => !_reader.IsWidgetShown("CharacterDifficultyModal"), seconds: 3))
+            if (await WaitUntilAsync(() => !_reader.IsWidgetShown("CharacterDifficultyModal"), seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _difficulties.Save(difficulty);
                 return;
@@ -186,17 +186,17 @@ public sealed partial class GameEntry
     }
 
     /// <summary>Waits up to 30 s for the game and its map; true once in it.</summary>
-    public bool WaitForGame() => WaitUntil(() => _reader.IsInGame() && _reader.ReadMapContext() is not null, seconds: 30);
+    public async Task<bool> WaitForGameAsync(CancellationToken cancellationToken = default) => await WaitUntilAsync(() => _reader.IsInGame() && _reader.ReadMapContext() is not null, seconds: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// The player is in memory before the loading screen goes: waits for it, and for the player to stand in an area,
     /// then 1.5 s, then for the loading screen to be gone. <paramref name="why"/> names the wait.
     /// </summary>
-    public void WaitForLoad(string why)
+    public async Task WaitForLoadAsync(string why, CancellationToken cancellationToken = default)
     {
-        WaitUntil(() => !_reader.ReadMenus().LoadingScreen && _reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30);
-        _clock.Sleep(TimeSpan.FromMilliseconds(1500), why);
-        WaitUntil(() => !_reader.ReadMenus().LoadingScreen, seconds: 15);
+        await WaitUntilAsync(() => !_reader.ReadMenus().LoadingScreen && _reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), why, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await WaitUntilAsync(() => !_reader.ReadMenus().LoadingScreen, seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A click at the window's horizontal centre plus x, and anchorY of its height plus y (reference pixels).</summary>
@@ -218,7 +218,7 @@ public sealed partial class GameEntry
     }
 
     /// <summary>Checks <paramref name="condition"/> every 250 ms for <paramref name="seconds"/>; true once it holds.</summary>
-    public bool WaitUntil(Func<bool> condition, int seconds)
+    public async Task<bool> WaitUntilAsync(Func<bool> condition, int seconds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(condition);
         var deadline = Now().AddSeconds(seconds);
@@ -226,7 +226,7 @@ public sealed partial class GameEntry
         {
             if (condition())
                 return true;
-            _clock.Sleep(TimeSpan.FromMilliseconds(250), "GameSession.WaitUntil");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "GameSession.WaitUntil", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         return condition();

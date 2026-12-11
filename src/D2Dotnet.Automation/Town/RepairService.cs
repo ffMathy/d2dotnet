@@ -66,7 +66,7 @@ public sealed partial class RepairService
         !(lowest >= 0.5 || gold < 100 || (now < noRepairUntil && !broken) || gold <= failedWithGold);
 
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
-    public void Repair(GameUi ui)
+    public async Task RepairAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var lowest = _legacy.LowestDurability();
@@ -76,21 +76,21 @@ public sealed partial class RepairService
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         if (_reader.ReadInventory().Gold < ShopService.RepairReserve)
-            _gold.WithdrawGold(ui);
+            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_legacy.Town);
-        if (!_shops.OpenTrade(smith))
+        if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure($"Could not open {smith}'s shop to repair.");
             return;
         }
 
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.Repair");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
         Log(_logger, "Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}"
             + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
         ui.ClickLeftPanel(RepairButton);
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Repair");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
         _legacy.Proof("after the repair click");
-        var repaired = Wait(() => _legacy.LowestDurability() > lowest, 2);
+        var repaired = await WaitAsync(() => _legacy.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
         // again in the same shop. The repairs come before the visit's sale, which is where her gold comes from (run2611:
         // "Could not repair at Charsi (gold 1,809)", the game's "You do not have enough gold for that", then 15,115 gold
@@ -101,8 +101,8 @@ public sealed partial class RepairService
         if (!repaired && _legacy.SellLootToSmith(ui) > 0)
         {
             ui.ClickLeftPanel(RepairButton);
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "TownChores.Repair");
-            repaired = Wait(() => _legacy.LowestDurability() > lowest, 2);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+            repaired = await WaitAsync(() => _legacy.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         }
 
         if (repaired)
@@ -118,14 +118,14 @@ public sealed partial class RepairService
             // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
             NoRepairUntil = Now().AddMinutes(30);
         }
-        _legacy.CloseDialog();
+        await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     private List<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
 
-    private bool Wait(Func<bool> condition, double seconds) => TownWaits.Wait(_clock, condition, seconds, "TownChores.Wait");
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

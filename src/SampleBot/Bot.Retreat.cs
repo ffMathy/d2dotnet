@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -18,7 +19,7 @@ internal sealed partial class Bot
         Proof("leaving the game");
         // (The portal of this game is forgotten by the new game itself: the PortalTracker, a lifecycle handler.)
         ClosePanels();
-        Session.NewGame();
+        SyncBridge.Run(() => Session.NewGameAsync());
         HealInTown();
     }
 
@@ -50,5 +51,5 @@ internal sealed partial class Bot
     /// To town for <paramref name="reason"/>, by portal or on foot, and healed; a second retreat from the same area within
     /// three minutes avoids it for ten (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.Retreat"/>).
     /// </summary>
-    public void Retreat(string reason) => Retreater.ToTown(reason);
+    public void Retreat(string reason) => SyncBridge.Run(() => Retreater.ToTownAsync(reason));
 }

@@ -114,7 +114,7 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
             // (Bot.PresetPosition: where the level places the object.)
             if (_legacy.Act[_movement.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
                 await _walker.WalkToAsync(_movement.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!_legacy.UseObject(ObjectId.ArcaneSanctuaryPortal, until: () => _movement.Player().Area == AreaId.ArcaneSanctuary))
+            if (!await _legacy.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _movement.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
                 throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
             await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
             return true;
@@ -174,10 +174,8 @@ public sealed class TownPortalHomeLeg : ITravelLeg
     public int Order => 400;
 
     /// <inheritdoc/>
-    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
-        Task.FromResult(TryTravel(state));
-
-    private bool TryTravel(TravelState state)
+    // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
@@ -185,7 +183,7 @@ public sealed class TownPortalHomeLeg : ITravelLeg
         if (area == state.Town && !_legacy.Retreating && (_legacy.Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && _portals.ScrollsCarried() >= KeptForFlight)
         {
             NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
-            if (_portals.TownPortalHome($"to town from {here}: a portal is quicker than the walk"))
+            if (await _portals.TownPortalHomeAsync($"to town from {here}: a portal is quicker than the walk", cancellationToken: cancellationToken).ConfigureAwait(false))
                 return true;
         }
 
@@ -210,13 +208,11 @@ public sealed class PortalBackLeg : ITravelLeg
     public int Order => 500;
 
     /// <inheritdoc/>
-    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
-        Task.FromResult(TryTravel(state));
-
-    private bool TryTravel(TravelState state)
+    // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return _portals.TakePortalBack(state.Area);
+        return await _portals.TakePortalBackAsync(state.Area, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -340,7 +336,7 @@ public sealed class RouteLeg : ITravelLeg
             _portalAfterStuck = true;
             try
             {
-                if (!_portals.TownPortalHome($"stuck on the way from {here}: to town, to go round another way"))
+                if (!await _portals.TownPortalHomeAsync($"stuck on the way from {here}: to town, to go round another way", cancellationToken: cancellationToken).ConfigureAwait(false))
                     throw;
                 // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
                 // into the Durance, and the same no-path ended the game).
@@ -394,7 +390,7 @@ public sealed class RedPortalLeg : ITravelLeg
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is { } portal)
         {
             NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
-            _legacy.UseObject(portal.Class, until: () => _movement.Player().Area != here);
+            await _legacy.UseObjectAsync(portal.Class, until: () => _movement.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _transitions.WaitForAreaAsync(_movement.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
             return true;
         }
@@ -426,10 +422,8 @@ public sealed class NoRoutePortalHomeLeg : ITravelLeg
     public int Order => 810;
 
     /// <inheritdoc/>
-    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
-        Task.FromResult(TryTravel(state));
-
-    private bool TryTravel(TravelState state)
+    // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
@@ -438,7 +432,7 @@ public sealed class NoRoutePortalHomeLeg : ITravelLeg
         if (here != state.Town && area != state.Town && _portals.ScrollsCarried() > 0)
         {
             NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: to town by town portal first.");
-            if (_portals.TownPortalHome($"no way from {here} to {area} on foot: to the waypoints in town"))
+            if (await _portals.TownPortalHomeAsync($"no way from {here} to {area} on foot: to the waypoints in town", cancellationToken: cancellationToken).ConfigureAwait(false))
                 return true;
         }
 
@@ -495,17 +489,15 @@ public sealed class NewGameLeg : ITravelLeg
     public int Order => 830;
 
     /// <inheritdoc/>
-    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
-        Task.FromResult(TryTravel(state));
-
-    private bool TryTravel(TravelState state)
+    // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
+    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
         if (here != state.Town && _budget.TryTake())
         {
             NavigationLog.Line(_logger, $"No way from {here} to {area}, no portal and no waypoint: a new game, in town.");
-            _session.NewGame();
+            await _session.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
         }
 

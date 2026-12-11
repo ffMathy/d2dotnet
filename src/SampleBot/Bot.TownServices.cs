@@ -102,7 +102,8 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     int ILegacyTownServices.TownPortals() => TownPortals();
 
-    void ILegacyTownServices.CloseDialog() => CloseDialog();
+    // (Stage 63: the dialog's close, the object click and the pick-up awaited by the town's services.)
+    Task ILegacyTownServices.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);
 
     void ILegacyTownServices.ClosePanels() => ClosePanels();
 
@@ -111,11 +112,12 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     void ILegacyTownServices.ClearCursor() => ClearCursor();
 
-    bool ILegacyTownServices.UseObject(ObjectId objectClass, Func<bool> until) => UseObject(objectClass, until);
+    Task<bool> ILegacyTownServices.UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken) =>
+        Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
     void ILegacyTownServices.MakeRoomFor(int width, int height, bool dropKept) => MakeRoomFor(width, height, dropKept);
 
-    void ILegacyTownServices.PickUpNearby(int range) => PickUpNearby(range);
+    Task ILegacyTownServices.PickUpNearbyAsync(int range, CancellationToken cancellationToken) => Loot.PickUpNearbyAsync(range, cancellationToken);
 
     void ILegacyTownServices.IgnoreItem(UnitId id) => IgnoreItem(id);
 
@@ -136,7 +138,8 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     void ILegacyTownServices.Proof(string moment) => Proof(moment);
 
-    void ILegacyMercenary.TravelTo(AreaId area) => TravelTo(area);
+    // (Stage 63: the travel awaited by the mercenary's hire and the base hunt.)
+    Task ILegacyMercenary.TravelToAsync(AreaId area, CancellationToken cancellationToken) => Traveler.TravelToAsync(area, cancellationToken: cancellationToken);
 
     bool ILegacyMercenary.HasBeenInAct(ActId act) => HasBeenInAct(act);
 

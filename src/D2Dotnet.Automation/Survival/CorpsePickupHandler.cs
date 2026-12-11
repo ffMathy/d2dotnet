@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Survival;
 /// <summary>
 /// Her corpse around a new game: never out of a game with it lying in town unclaimed (another death could cost it), and
 /// picked up at once when a new game brings it to town (whatever led there: a death while leaving too). Only around
-/// <see cref="GameSessionManager.NewGame"/>, as before (a start from the character selection does not look).
+/// <see cref="GameSessionManager.NewGameAsync"/>, as before (a start from the character selection does not look).
 /// </summary>
 public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
 {
@@ -43,7 +43,14 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
     public int Order => DefaultOrder;
 
     /// <inheritdoc />
-    public void BeforeLeaving(GameLifecycleContext context)
+    /// <remarks>(Stage 63: the corpse's pickup is the bot's, which waits on its own; done when this returns.)</remarks>
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        BeforeLeaving(context);
+        return default;
+    }
+
+    private void BeforeLeaving(GameLifecycleContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Kind != GameEntryKind.NewGame)
@@ -58,7 +65,14 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
     }
 
     /// <inheritdoc />
-    public void AfterEntering(GameLifecycleContext context)
+    /// <remarks>(Stage 63: the corpse's pickup is the bot's, which waits on its own; done when this returns.)</remarks>
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        AfterEntering(context);
+        return default;
+    }
+
+    private void AfterEntering(GameLifecycleContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (context.Kind != GameEntryKind.NewGame)

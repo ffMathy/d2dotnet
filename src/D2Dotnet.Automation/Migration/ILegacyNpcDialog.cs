@@ -10,10 +10,12 @@ namespace D2Dotnet.Automation.Migration;
 public interface ILegacyNpcDialog
 {
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    bool OpenDialog(MonsterId npc);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    void CloseDialog();
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task CloseDialogAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Aims the next click or key at <paramref name="target"/>, and returns where that is on screen.</summary>
     /// <param name="player">Where the player stands.</param>

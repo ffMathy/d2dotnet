@@ -261,7 +261,11 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public CubePanel CubeUi => _cubeUi ??= new CubePanel(Ui, reader, Clock, HdLayout.Default);
 
     // The NPC menu's seam (stage 22): the dialog opened and closed, and the aim, until NpcInteractor moves (stage 33).
-    bool D2Dotnet.Automation.Migration.ILegacyNpcDialog.OpenDialog(MonsterId npc) => OpenDialog(npc);
+    // (Stage 63: asynchronous, the NpcInteractor's awaited.)
+    Task<bool> D2Dotnet.Automation.Migration.ILegacyNpcDialog.OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken) =>
+        Npcs.OpenDialogAsync(npc, cancellationToken: cancellationToken);
+
+    Task D2Dotnet.Automation.Migration.ILegacyNpcDialog.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);
 
     /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
     public void ClosePanels()

@@ -57,7 +57,7 @@ public sealed partial class Retreat
     /// To town for <paramref name="reason"/>: by town portal, else on foot (none: <see cref="LowLifeException"/>, out of
     /// the game), then healed.
     /// </summary>
-    public void ToTown(string reason)
+    public async Task ToTownAsync(string reason, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reason);
         // A second retreat from the same area within three minutes: what is there is too much for now; the area is
@@ -79,7 +79,7 @@ public sealed partial class Retreat
         try
         {
             Log(_logger, $"{reason} Leaving for town.");
-            if (_legacy.Player().Area != _legacy.Town && _legacy.TownPortalHome(reason.TrimEnd('.')))
+            if (_legacy.Player().Area != _legacy.Town && await _legacy.TownPortalHomeAsync(reason.TrimEnd('.'), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 Log(_logger, "Back in town through a town portal.");
             }
@@ -89,7 +89,7 @@ public sealed partial class Retreat
                 if (!_legacy.HasRouteToTown(_legacy.Player().Area))
                     throw new LowLifeException($"{reason} No town portal, and no way to town on foot from {_legacy.Player().Area}.");
                 Log(_logger, $"{reason} Running back to town.");
-                _legacy.TravelTo(_legacy.Town, fight: false);
+                await _legacy.TravelToAsync(_legacy.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
         finally

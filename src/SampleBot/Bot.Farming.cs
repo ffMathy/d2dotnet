@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
@@ -39,7 +40,7 @@ internal sealed partial class Bot : ILegacyFarming
 
     void ILegacyFarming.VisitTown() => VisitTown(D2Dotnet.Automation.Activities.TownVisitProfile.Full, NewUi());
 
-    void ILegacyFarming.NewGame() => Session.NewGame();
+    void ILegacyFarming.NewGame() => SyncBridge.Run(() => Session.NewGameAsync());
 
     void ILegacyFarming.FarmingMode(bool on)
     {

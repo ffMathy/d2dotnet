@@ -63,6 +63,9 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     // ---- ILegacySession ----
 
 
+    // (Stage 63: the dialog's close awaited by Save and Exit.)
+    Task ILegacySession.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);
+
     void ILegacySession.Screenshot(string reason) => Screenshot(reason);
 
     // ---- ILegacyDeath ----
@@ -80,6 +83,11 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     bool ILegacyRetreat.HasRouteToTown(AreaId from) => Act.FindRoute(from, Town) is not null;
 
     void ILegacyRetreat.HealInTown() => HealInTown();
+
+    // (Stage 63: the portal home and the walk home awaited by the retreat.)
+    Task<bool> ILegacyRetreat.TownPortalHomeAsync(string why, CancellationToken cancellationToken) => TownPortal.TownPortalHomeAsync(why, cancellationToken);
+
+    Task ILegacyRetreat.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => Traveler.TravelToAsync(area, fight, cancellationToken);
 }
 
 /// <summary>
@@ -90,9 +98,11 @@ internal sealed class SkillKeysOnEntry(Bot bot) : IGameLifecycleHandler
 {
     public int Order => 100;
 
-    public void BeforeLeaving(GameLifecycleContext context)
-    {
-    }
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
 
-    public void AfterEntering(GameLifecycleContext context) => bot.BindSkillKeys();
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        bot.BindSkillKeys();
+        return default;
+    }
 }

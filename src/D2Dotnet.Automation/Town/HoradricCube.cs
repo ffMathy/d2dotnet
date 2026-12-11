@@ -46,7 +46,7 @@ public sealed partial class HoradricCube
 
     /// <summary>Transmutes the items (taken from the inventory) into <paramref name="output"/>, which ends in the inventory.</summary>
     /// <exception cref="NavigationStuckException">The cube did not open, an input was missing or not picked up, or nothing came out.</exception>
-    public void Transmute(IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true)
+    public async Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var panel = _panel;
@@ -56,17 +56,17 @@ public sealed partial class HoradricCube
         // (Not for one rune out of three: the inputs leave the room it takes.)
         if (makeRoom)
             _legacy.MakeRoomFor(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion));
-        SyncBridge.Run(() => _inventory.OpenAsync());
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
-        if (!SyncBridge.Run(() => panel.OpenAsync(cube, "HoradricCube.Transmute")))
+        if (!await panel.OpenAsync(cube, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("The Horadric Cube did not open.");
 
         // Whatever is in it already (an axe, a failed recipe's leftovers) would spoil the recipe: out first.
-        if (EmptyCube())
+        if (await EmptyCubeAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            SyncBridge.Run(() => _inventory.OpenAsync());
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
-            if (!SyncBridge.Run(() => panel.OpenAsync(cube, "HoradricCube.Transmute")))
+            if (!await panel.OpenAsync(cube, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false))
                 throw new NavigationStuckException("The Horadric Cube did not open again after emptying it.");
         }
 
@@ -78,7 +78,7 @@ public sealed partial class HoradricCube
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
             var cell = cubeGrid.FreePlace(width, height) ?? throw new NavigationStuckException($"No room in the cube for {input}.");
             cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
-            SyncBridge.Run(() => panel.PickUpFromInventoryAsync(item, "HoradricCube.Transmute"));
+            await panel.PickUpFromInventoryAsync(item, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
             {
@@ -87,10 +87,10 @@ public sealed partial class HoradricCube
                 throw new NavigationStuckException($"The {input} for the cube was not picked up.");
             }
 
-            SyncBridge.Run(() => panel.ClickCellsAsync(cell, width, height, "HoradricCube.Transmute"));
+            await panel.ClickCellsAsync(cell, width, height, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        SyncBridge.Run(() => panel.TransmuteAsync("HoradricCube.Transmute"));
+        await panel.TransmuteAsync("HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
         // place of the inventory.
@@ -103,13 +103,13 @@ public sealed partial class HoradricCube
         }
 
         Log(_logger, $"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
-        SyncBridge.Run(() => panel.ClickCellsAsync((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute"));
+        await panel.ClickCellsAsync((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (InventoryPanel.FreePlace(Carried(), outWidth, outHeight) is { } place)
-            SyncBridge.Run(() => panel.PutInInventoryAsync(place, outWidth, outHeight, "HoradricCube.Transmute"));
+            await panel.PutInInventoryAsync(place, outWidth, outHeight, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         _legacy.ClosePanels();
         _legacy.ClearCursor();
-        _legacy.PickUpNearby(10);
+        await _legacy.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!_legacy.HasItem(output))
             throw new NavigationStuckException($"No {output} after the transmute.");
     }
@@ -119,7 +119,7 @@ public sealed partial class HoradricCube
     /// it fits, else dropped at her feet (ClearCursor) and left there. True when something was
     /// taken out (the panels are closed then).
     /// </summary>
-    public bool EmptyCube()
+    public async Task<bool> EmptyCubeAsync(CancellationToken cancellationToken = default)
     {
         var panel = _panel;
         var emptied = false;
@@ -129,16 +129,16 @@ public sealed partial class HoradricCube
                 break;
             if (!_reader.ReadMenus().Cube)
             {
-                SyncBridge.Run(() => _inventory.OpenAsync());
+                await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube);
                 if (cube is null)
                     break;
-                SyncBridge.Run(() => panel.OpenAndSettleAsync(cube, "HoradricCube.EmptyCube"));
+                await panel.OpenAndSettleAsync(cube, "HoradricCube.EmptyCube", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             int width = stray.Info?.InventoryWidth ?? 1, height = stray.Info?.InventoryHeight ?? 1;
             Log(_logger, $"Taking {stray.Class} out of the Horadric Cube (it was left in it).");
-            SyncBridge.Run(() => panel.ClickCellsAsync((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube"));
+            await panel.ClickCellsAsync((stray.Position.X, stray.Position.Y), width, height, "HoradricCube.EmptyCube", cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Cursor))
             {
                 Log(_logger, $"The {stray.Class} in the cube was not picked up.");

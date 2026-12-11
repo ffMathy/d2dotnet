@@ -68,36 +68,36 @@ public sealed partial class GoldService
     /// At the stash (only on a visit that goes there anyway): what she carries over <see cref="CarryFloat"/> into it, or
     /// what she lacks of it taken out.
     /// </summary>
-    public void StashGold(GameUi ui)
+    public async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var purse = _reader.ReadInventory();
         // (The old two checks, as Movement's numbers: short of the float with gold stashed, what she lacks taken out.)
         var movement = Movement(purse.Gold, purse.StashGold.Sum());
         if (movement < 0)
         {
-            WithdrawGold(ui, -movement);
+            await WithdrawGoldAsync(ui, -movement, cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (movement == 0)
             return;
         var deposit = movement;
-        if (!_legacy.UseObject(ObjectId.Bank, until: () => _reader.ReadMenus().Stash))
+        if (!await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure("Could not open the stash.");
             return;
         }
 
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.StashGold");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        SyncBridge.Run(() => _stash.ShowTabAsync(LibraryStashPanel.PersonalTab));
-        SyncBridge.Run(() => _inventory.OpenAsync());
+        await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var gold = _reader.ReadInventory().Gold;
         // (The gold dialog of stage 21: its button, the amount typed over the one it offers, all of it, and Enter.)
-        SyncBridge.Run(() => _gold.OpenDepositAsync("TownChores.StashGold"));
-        SyncBridge.Run(() => _gold.TypeAmountAsync(deposit, "TownChores.StashGold"));
+        await _gold.OpenDepositAsync("TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _gold.TypeAmountAsync(deposit, "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         _gold.Confirm();
-        if (Wait(() => _reader.ReadInventory().Gold < gold, 2))
+        if (await WaitAsync(() => _reader.ReadInventory().Gold < gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Stashed {gold - _reader.ReadInventory().Gold} gold (stash: {_reader.ReadInventory().StashGold.Sum()}).");
         else
             _legacy.Failure("Could not stash the gold.");
@@ -108,20 +108,20 @@ public sealed partial class GoldService
     /// Takes gold out of the stash: all of it, or <paramref name="amount"/> (typed over the dialog's amount, which is all
     /// of it), for a purchase that must not cost more than that.
     /// </summary>
-    public void WithdrawGold(GameUi ui, int? amount = null)
+    public async Task WithdrawGoldAsync(GameUi ui, int? amount = null, CancellationToken cancellationToken = default)
     {
-        if (_reader.ReadInventory().StashGold.Sum() <= 0 || !_legacy.UseObject(ObjectId.Bank, until: () => _reader.ReadMenus().Stash))
+        if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        SyncBridge.Run(() => _stash.ShowTabAsync(LibraryStashPanel.PersonalTab));
+        await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
         var gold = _reader.ReadInventory().Gold;
-        SyncBridge.Run(() => _gold.OpenWithdrawAsync("TownChores.WithdrawGold"));
+        await _gold.OpenWithdrawAsync("TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (amount is { } wanted)
-            SyncBridge.Run(() => _gold.TypeAmountAsync(wanted, "TownChores.WithdrawGold"));
+            await _gold.TypeAmountAsync(wanted, "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         _gold.Confirm();
-        if (Wait(() => _reader.ReadInventory().Gold > gold, 2))
+        if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         _legacy.StowCursorAndClosePanels(ui);
     }
@@ -144,9 +144,9 @@ public sealed partial class GoldService
 
     /// <summary>
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button
-    /// offers all of it (as much as can be carried), confirmed with Enter. The rest goes back with <see cref="StashGold"/>.
+    /// offers all of it (as much as can be carried), confirmed with Enter. The rest goes back with <see cref="StashGoldAsync"/>.
     /// </summary>
-    public void WithdrawForPotions(GameUi ui)
+    public async Task WithdrawForPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         if (_legacy.NoPotions)
             return;
@@ -156,26 +156,26 @@ public sealed partial class GoldService
         var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _legacy.LowestDurability(), _plan.SpareMana);
         if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
             return;
-        if (!_legacy.UseObject(ObjectId.Bank, until: () => _reader.ReadMenus().Stash))
+        if (!await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _legacy.Failure("Could not open the stash to take gold out.");
             return;
         }
 
-        _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        SyncBridge.Run(() => _stash.ShowTabAsync(LibraryStashPanel.PersonalTab));
+        await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
         var gold = inventory.Gold;
-        SyncBridge.Run(() => _gold.OpenWithdrawAsync("TownChores.WithdrawForPotions"));
+        await _gold.OpenWithdrawAsync("TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
         _gold.Confirm();
-        if (Wait(() => _reader.ReadInventory().Gold > gold, 2))
+        if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
         else
             _legacy.Failure("Could not take gold out of the stash.");
         _legacy.StowCursorAndClosePanels(ui);
     }
 
-    private bool Wait(Func<bool> condition, double seconds) => TownWaits.Wait(_clock, condition, seconds, "TownChores.Wait");
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

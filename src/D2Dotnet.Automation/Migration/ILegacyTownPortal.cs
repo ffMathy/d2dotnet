@@ -29,13 +29,16 @@ public interface ILegacyTownPortal
     int? RouteLength(AreaId from, AreaId to);
 
     /// <summary>Uses the nearest object of <paramref name="objectClass"/> (walks to it, clicks it) until <paramref name="until"/>.</summary>
-    bool UseObject(ObjectId objectClass, Func<bool> until);
+    /// <remarks>(Stage 63: asynchronous, as the library's member the bot forwards to is.)</remarks>
+    Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default);
 
     /// <summary>Clicks a unit through the game's memory (it walks her there), with the hook in.</summary>
-    void Interact(UnitType type, UnitId id, Point position);
+    /// <remarks>(Stage 63: asynchronous, as the targeter's click it forwards to is.)</remarks>
+    Task InteractAsync(UnitType type, UnitId id, Point position, CancellationToken cancellationToken = default);
 
     /// <summary>The survival check: a potion, or out to town or the game, when life or mana call for it.</summary>
-    void DrinkIfNeeded(MainPlayer player);
+    /// <remarks>(Stage 63: asynchronous, as the bot's survival check is since stage 62.)</remarks>
+    Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default);
 
     /// <summary>Puts back an item held on the cursor.</summary>
     void ClearCursor();
@@ -47,7 +50,8 @@ public interface ILegacyTownPortal
     IEnumerable<Monster> Enemies(Point from, int range);
 
     /// <summary>Fights the monsters within <paramref name="range"/>.</summary>
-    void FightNearby(int range);
+    /// <remarks>(Stage 63: asynchronous, as the clear it forwards to is since stage 62.)</remarks>
+    Task FightNearbyAsync(int range, CancellationToken cancellationToken = default);
 
     /// <summary>The level's walkable grid round her.</summary>
     MapGrid GridHere();
@@ -62,7 +66,8 @@ public interface ILegacyTownPortal
     float MissileHalfWidth { get; }
 
     /// <summary>Teleports to <paramref name="point"/> (quick: no checks of the landing); true once there.</summary>
-    bool TeleportTo(Point point, bool quick);
+    /// <remarks>(Stage 63: asynchronous, as the teleport it forwards to is since stage 61.)</remarks>
+    Task<bool> TeleportToAsync(Point point, bool quick, CancellationToken cancellationToken = default);
 
     /// <summary>Aims the next click or key at <paramref name="target"/>.</summary>
     void Aim(Point player, Point target, int aimHeight);

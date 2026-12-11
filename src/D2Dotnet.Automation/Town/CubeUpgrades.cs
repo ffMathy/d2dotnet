@@ -75,7 +75,7 @@ public sealed partial class CubeUpgrades
     /// With the stash full, combines the surplus runes and gems, carried and stashed. The cube must be carried; the
     /// inputs go in a recipe at a time, taken from the stash when not carried.
     /// </summary>
-    public void Run()
+    public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (!_legacy.HasItem(ItemId.HoradricCube))
             return;
@@ -106,7 +106,7 @@ public sealed partial class CubeUpgrades
 
             if (missing.Count > 0)
             {
-                _stash.Take(missing, "for the cube");
+                await _stash.TakeAsync(missing, "for the cube", cancellationToken).ConfigureAwait(false);
                 _legacy.ClosePanels();
                 var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 if (recipe.Inputs.GroupBy(i => i).Any(k => now.Count(i => i.Class == k.Key) < k.Count()))
@@ -119,7 +119,7 @@ public sealed partial class CubeUpgrades
             Log(_logger, $"The Horadric Cube: {string.Join(", ", recipe.Inputs)} into a {recipe.Output} ({owned.GetValueOrDefault(recipe.Main)} {recipe.Main} owned, {Reserve} kept).");
             try
             {
-                _cube.Transmute(recipe.Inputs, recipe.Output, makeRoom: false);
+                await _cube.TransmuteAsync(recipe.Inputs, recipe.Output, makeRoom: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (NavigationStuckException stuck)
             {

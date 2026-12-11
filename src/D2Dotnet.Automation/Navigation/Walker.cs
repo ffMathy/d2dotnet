@@ -334,7 +334,7 @@ public sealed class Walker
 
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
-                    _doors.OpenInWay(path);
+                    await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
                 Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_legacy.Travelling || !_legacy.TeleportTravel(Player())) ? _legacy.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {

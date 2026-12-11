@@ -72,12 +72,14 @@ public sealed class SellPolicy : IGameLifecycleHandler
     public int Order => 0;
 
     /// <inheritdoc />
-    public void BeforeLeaving(GameLifecycleContext context)
-    {
-    }
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
 
     /// <inheritdoc />
-    public void AfterEntering(GameLifecycleContext context) => ForgetGame();
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        ForgetGame();
+        return default;
+    }
 
     /// <summary>True for a charm: its bonuses count while it is carried in the inventory.</summary>
     public bool IsCharm(Item item)

@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -80,14 +81,14 @@ public sealed class ObtainRunewordActivity : IActivity
             _bot.TravelTo(_bot.Town);
         if (_name is null)
         {
-            _made = _crafter.MakeAll();
+            _made = SyncBridge.Run(() => _crafter.MakeAllAsync());
             return;
         }
 
         if (Runeword() is not { } runeword || Base(runeword) is not { } @base)
             return;
         var gain = _planner.BestFor(@base) is { } best && best.Runeword == runeword ? best.Gain : 0;
-        _made = _crafter.Make(new RunewordPlan(runeword, @base, gain, _forMercenary));
+        _made = SyncBridge.Run(() => _crafter.MakeAsync(new RunewordPlan(runeword, @base, gain, _forMercenary)));
     }
 
     private RunewordInfo? Runeword() =>

@@ -92,7 +92,7 @@ public sealed partial class BaseHunter
     /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
     /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
     /// </summary>
-    public bool InspectShops(GameUi ui, bool now = false)
+    public async Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
@@ -111,13 +111,13 @@ public sealed partial class BaseHunter
         var bought = false;
         foreach (var vendor in GearVendors())
         {
-            var open = vendor == ShopService.PotionVendor(_legacy.Town) ? _shops.OpenPotionShop(ui, vendor) : _shops.OpenTrade(vendor);
+            var open = vendor == ShopService.PotionVendor(_legacy.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!open)
                 continue;
             try
             {
-                _clock.Sleep(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops");
-                var goods = _shops.AllGoods(ui);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops", cancellationToken: cancellationToken).ConfigureAwait(false);
+                var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 var player = _legacy.Player();
                 var equipped = Equipped();
                 var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
@@ -147,20 +147,20 @@ public sealed partial class BaseHunter
                     _runewords.RememberSockets(basePlan.Base);
                     if (BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
                         && InventoryRoom.Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
-                        && _shops.BuyThis(ui, basePlan.Base))
+                        && await _shops.BuyThisAsync(ui, basePlan.Base, cancellationToken: cancellationToken).ConfigureAwait(false))
                     {
                         bought = true;
                         Log(_logger, $"From {vendor}'s shop: a base for {basePlan}.");
                     }
                 }
 
-                bought |= BuySwapCurse(ui, vendor, goods, player);
+                bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {
                     if (!BudgetLeft() || _shops.Purse() < ShopService.RepairReserve * 2
                         || !InventoryRoom.Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
                         break;
-                    if (_shops.BuyThis(ui, item))
+                    if (await _shops.BuyThisAsync(ui, item, cancellationToken: cancellationToken).ConfigureAwait(false))
                     {
                         bought = true;
                         Log(_logger, forHer.Contains(item)
@@ -171,7 +171,7 @@ public sealed partial class BaseHunter
             }
             finally
             {
-                _legacy.CloseDialog();
+                await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -185,7 +185,7 @@ public sealed partial class BaseHunter
     // Amazon's Lower Resist, from Nightmare and level 30) that she owns no charges of: the shop's weapon with the most
     // charges of it bought (the research: a Wand of Lower Resistance from Akara or Drognan), the repair reserve kept, past
     // the look's budget (it is what her immunity fallback casts). Put on the swap by the visit's next step.
-    private bool BuySwapCurse(GameUi ui, MonsterId vendor, IReadOnlyList<Item> goods, MainPlayer player)
+    private async Task<bool> BuySwapCurseAsync(GameUi ui, MonsterId vendor, IReadOnlyList<Item> goods, MainPlayer player, CancellationToken cancellationToken = default)
     {
         if (_profiles is not { } profiles)
             return false;
@@ -197,7 +197,7 @@ public sealed partial class BaseHunter
             if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
                 || _shops.Purse() < ShopService.RepairReserve * 2
                 || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
-                || !_shops.BuyThis(ui, weapon))
+                || !await _shops.BuyThisAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
             bought = true;
             Log(_logger, $"From {vendor}'s shop: a {weapon.Info?.Name ?? weapon.Class.ToString()} with {WeaponSkills.ChargesOf(weapon, curse)?.Charges} charges of "
@@ -212,7 +212,7 @@ public sealed partial class BaseHunter
     /// mercenary wears, and than the best base carried) looked for in the shops of every other town she has reached, by
     /// waypoint, at most every 30 minutes; then back to this town. True when something was bought.
     /// </summary>
-    public bool HuntBases(GameUi ui)
+    public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
         if (UtcNow < NextHunt || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
@@ -230,12 +230,12 @@ public sealed partial class BaseHunter
         AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
         foreach (var town in towns.Where(t => t != home && _data.Levels.Find(t)?.Act is { } act && _bot.HasBeenInAct(act)))
         {
-            _bot.TravelTo(town);
-            bought |= InspectShops(ui, now: true);
+            await _bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            bought |= await InspectShopsAsync(ui, now: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (_legacy.Town != home)
-            _bot.TravelTo(home);
+            await _bot.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
         return bought;
     }
 
