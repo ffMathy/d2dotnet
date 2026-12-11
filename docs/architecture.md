@@ -3894,6 +3894,45 @@ flowchart TB
     each quest as before; no new Idle or Slow lines.
 
 57. **Act 4.** Fallen Angel, Hell Forge, Terror's End with `DiabloSealsTactic`. *Verify:* a live Act 4.
+    *Done:* `Quests.Act4`, moved verbatim onto `QuestActivity` (the bot's calls the seams', `Boss.Fight` the
+    `ILegacyQuestSteps.FightBoss`, the walk with its fight on the way the seam's `WalkTo`, `Bot.Log` the quest's logger, `Stuck` a
+    `NavigationStuckException`, `Clock.Sleep` and `DateTime.UtcNow` the services' clock with their old names):
+    `TheFallenAngel` (Izual, the `ClearAreaQuest` shape with the list's arguments, as Act 1's and Radament's);
+    `HellsForge` (HellForgeQuest verbatim: the soulstone from Cain when not carried, the Hellforge in the River of Flame,
+    Hephasto in up to four rounds, the stone set, the hammer worn by `QuestSteps.Wield` for up to four strikes and put back
+    by `PutBackWeapon`, the `EquipmentService` of stage 53 calling the SampleBot's `Act3.WearInHand`/`WearOldWeapon`, the
+    old weapon kept on disk too; as before the hammer is put back after the strikes whatever they did, and the check that
+    throws comes after); `TerrorsEnd` holding `DiabloSealsTactic` (an `IBossTactic`, priority 20, `CanUse` in the Chaos
+    Sanctuary, `Fight` the seals opened nearest first through `QuestSteps.VisitAllPresets` (stage 53's lift of this very
+    loop; its chain named "Terror's End" so the lines read as before), at each the second's pause and `FightSealBosses`
+    verbatim, then Diablo waited for at the star with the mana topped up, the seal bosses hunted round the seals up to
+    twice, and fought; true when killed); `Act4Quests.All` (the Fallen Angel, Hell's Forge, Terror's End, the act's
+    rewards and waypoints, Tyrael's way to Harrogath). No seam member was needed. The SampleBot's `HellForgeQuest` and
+    `TerrorsEndQuest` stay as forwarders, and its `ClearAreaQuest` forwarder makes `TheFallenAngel` for Izual (types,
+    ids, titles and reward givers unchanged, so `QuestRunner_next` and the selector's order are). Departures, and why:
+    the tactic is held and asked by its quest, not registered in the `BossFighter`'s chain, as the Act 3 tactics of
+    stage 56 (the chain is asked by `KillBoss` after the walk to the boss, and Diablo is placed nowhere until the seals
+    are open); the Chaos Sanctuary with no seal is checked before the visit so it still fails with "The Chaos Sanctuary
+    places no seals." (VisitAllPresets words it its own way); the tactic's kill line and picture are named by the
+    context ("Diablo killed.", as before for Diablo). Tests: `Act4QuestsTests` (12, over the act quests' fake, nothing
+    added to it: Izual where placed and Tyrael; Hell's Forge with the soulstone from Cain, the hammer from Hephasto and
+    the strike with it in hand, her weapon worn again; the soulstone carried; Cain giving none and no forge; no hammer
+    after four rounds; a forge not taking the strike, the weapon worn again before the throw; the seals nearest first
+    with their bosses and Diablo at the star; De Seis hunted round the seals and Diablo waited for again; Diablo not
+    coming after two hunts; no seals; the tactic's `CanUse`, priority and boss; `Act4Quests.All`'s order);
+    `Act3QuestsTests`, `LayeringTests` and `NoSwallowedInterruptsTests` green. Built and unit-tested only, as this run
+    asked. (`DecisionGoldenTests.Teleport_decisions` fails before and after this stage: it calls the bot's
+    `NextTeleport` by reflection, which an earlier stage moved; not this stage's.)
+    Deferred live check: a `--trail` run of Act 4 with a quest-done screenshot for each: Izual ("Act4TheFallenAngel: to
+    PlainsOfDespair for Izual.", "Izual is placed at ...: going there.", his fight, Tyrael, the two skill points); Hell's
+    Forge ("Hell's Forge: Mephisto's Soulstone from Cain." when not carried, Cain, "Hell's Forge: to the Hellforge in the
+    River of Flame.", Hephasto fought, the "got the Hellforge Hammer" screenshot, the stone set, "Wearing HellforgeHammer",
+    the strike, "Wearing her <weapon> again instead of HellforgeHammer", the "the soulstone smashed" screenshot with the
+    gems picked up, old-weapon-<character>.txt written then deleted, Cain's reward); Terror's End ("Terror's End: to
+    DiabloSealN." nearest first, "DiabloSealN is open.", "Seal boss ... fighting it." for the Grand Vizier, Lord De Seis
+    and the Infector, the "the seals open" screenshot, the mana topped up, Diablo at the star, the "Diablo killed"
+    screenshot, "Terror's End: the goal is met."; a De Seis hunt if one happens); the act's rewards and waypoints;
+    Tyrael's way to Harrogath; the panel naming each quest as before; no new Idle or Slow lines.
 
 58. **Act 5 and the end.** Siege on Harrogath, Rescue on Mount Arreat, Prison of Ice, Betrayal of Harrogath, Rite of
     Passage with `AncientsTactic`, Eve of Destruction with `BaalWavesTactic`, and `NextDifficulty` (TheEnd.Enter).
