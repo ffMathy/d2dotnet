@@ -3676,3 +3676,21 @@ static D2Dotnet.Automation.Quests.Act3.Act3Quests.All(D2Dotnet.Automation.Quests
 static D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.OrbSmashed(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
 static D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.WillMade(D2Dotnet.Automation.Migration.ILegacyQuestSteps! bot) -> bool
 static D2Dotnet.Automation.Quests.Act3.TheGuardian.Mephisto(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
+D2Dotnet.Automation.Quests.Act4.Act4Quests
+D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic
+D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.CanUse(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.DiabloSealsTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context) -> bool
+D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Priority.get -> int
+D2Dotnet.Automation.Quests.Act4.HellsForge
+D2Dotnet.Automation.Quests.Act4.HellsForge.HellsForge(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act4.TerrorsEnd
+D2Dotnet.Automation.Quests.Act4.TerrorsEnd.TerrorsEnd(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic! seals) -> void
+D2Dotnet.Automation.Quests.Act4.TheFallenAngel
+D2Dotnet.Automation.Quests.Act4.TheFallenAngel.TheFallenAngel(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
+override D2Dotnet.Automation.Quests.Act4.HellsForge.Quest.get -> D2Dotnet.QuestId
+override D2Dotnet.Automation.Quests.Act4.HellsForge.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+override D2Dotnet.Automation.Quests.Act4.TerrorsEnd.Quest.get -> D2Dotnet.QuestId
+static D2Dotnet.Automation.Quests.Act4.Act4Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act4.TerrorsEnd.Diablo(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Combat.BossContext!
+static readonly D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Seals -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ObjectId>!

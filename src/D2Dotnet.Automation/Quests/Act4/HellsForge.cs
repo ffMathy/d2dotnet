@@ -1,0 +1,87 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Quests.Act4;
+
+// Stage 57 of docs/architecture.md: the SampleBot's HellForgeQuest (QuestsAct4.cs) moved verbatim onto QuestActivity: the
+// bot's calls the ILegacyQuestSteps seam's (Boss.Fight its FightBoss, the walk's fight on the way its WalkTo's), Bot.Log the
+// quest's logger, Stuck a NavigationStuckException, Clock.Sleep the services' clock with the same name, the quest items its
+// QuestItems, IsDone (Act3.GoalMet) QuestActivity's default. Act3.WearInHand and WearOldWeapon round the strikes are
+// QuestSteps.Wield and PutBackWeapon (the EquipmentService of stage 53, which calls them, the old weapon kept on disk too):
+// as before, the hammer is put back after the strikes whatever they did, and a throw before that leaves it worn for the
+// town's chore.
+
+/// <summary>
+/// Hell's Forge: Mephisto's Soulstone from Cain, Hephasto the Armorer killed at the Hellforge in the River of Flame for
+/// his Hellforge Hammer, the stone set on the forge and smashed with the hammer in hand (gems fall, picked up), then
+/// Cain told.
+/// </summary>
+public sealed class HellsForge(QuestServices services) : QuestActivity(services)
+{
+    /// <inheritdoc/>
+    public override QuestId Quest => QuestId.Act4HellForge;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain4];
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<ItemId> QuestItems => [ItemId.MephistosSoulstone, ItemId.HellforgeHammer];
+
+    /// <inheritdoc/>
+    protected override void RunQuest(QuestContext q)
+    {
+        ArgumentNullException.ThrowIfNull(q);
+        var bot = Services.Bot;
+        if (!bot.HasItem(ItemId.MephistosSoulstone))
+        {
+            q.Log("Hell's Forge: Mephisto's Soulstone from Cain.");
+            bot.TravelTo(bot.Town);
+            bot.TalkTo(MonsterId.DeckardCain4, speech: 6);
+            if (!bot.HasItem(ItemId.MephistosSoulstone))
+                throw new NavigationStuckException("Cain gave no Mephisto's Soulstone.");
+        }
+
+        q.Log("Hell's Forge: to the Hellforge in the River of Flame.");
+        bot.TravelTo(AreaId.RiverOfFlame);
+        var forge = bot.PresetPosition(ObjectId.HellForge) ?? throw new NavigationStuckException("The River of Flame has no Hellforge.");
+        bot.WalkTo(forge, arriveWithin: 8);
+
+        // Hephasto guards the forge; his hammer falls with him.
+        for (var round = 0; round < 4 && !bot.HasItem(ItemId.HellforgeHammer); round++)
+        {
+            bot.FightBoss(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto");
+            bot.FightNearby(30);
+            bot.PickUpNearby(30);
+        }
+
+        if (!bot.HasItem(ItemId.HellforgeHammer))
+            throw new NavigationStuckException("No Hellforge Hammer after Hephasto.");
+        bot.Proof("got the Hellforge Hammer");
+
+        // The stone onto the forge (a click with it carried), then the forge struck with the hammer in hand.
+        bot.WalkTo(forge, arriveWithin: 6);
+        bot.FightNearby(20);
+        if (bot.HasItem(ItemId.MephistosSoulstone))
+            bot.UseObject(ObjectId.HellForge, until: () => !bot.HasItem(ItemId.MephistosSoulstone));
+        q.Steps
+            // (Act3.WearInHand: the old weapon remembered, here on disk too.)
+            .Wield(ItemId.HellforgeHammer)
+            .Do(() =>
+            {
+                for (var strike = 0; strike < 4 && !IsDone(q.Context); strike++)
+                {
+                    bot.UseObject(ObjectId.HellForge, until: () => IsDone(q.Context));
+                    Services.Clock.Sleep(TimeSpan.FromMilliseconds(1500), "HellForgeQuest.Run");
+                }
+            })
+            // (Act3.WearOldWeapon.)
+            .PutBackWeapon()
+            .Run();
+
+        bot.Proof(IsDone(q.Context) ? "the soulstone smashed" : "the soulstone not smashed");
+        bot.PickUpNearby(20);
+        if (!IsDone(q.Context))
+            throw new NavigationStuckException("The Hellforge did not take the strike.");
+        q.Log("Hell's Forge: the soulstone is smashed.");
+    }
+}

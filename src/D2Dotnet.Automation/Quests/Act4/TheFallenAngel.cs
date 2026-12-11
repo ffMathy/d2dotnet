@@ -1,0 +1,10 @@
+using D2Dotnet.Automation.Migration;
+
+namespace D2Dotnet.Automation.Quests.Act4;
+
+// Stage 57 of docs/architecture.md: the SampleBot's ClearAreaQuest entry for Izual (Quests.cs) as the library's
+// ClearAreaQuest shape (stage 54) with the list's arguments, as Act 1's and Radament's are.
+
+/// <summary>The Fallen Angel: Izual killed in the Plains of Despair, then Tyrael (two skill points).</summary>
+public sealed class TheFallenAngel(QuestServices services, ILegacyActQuests acts)
+    : ClearAreaQuest(services, acts, QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, minimumLevel: 1, MonsterId.Tyrael2, MonsterId.Izual);

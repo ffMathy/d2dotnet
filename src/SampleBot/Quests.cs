@@ -31,7 +31,8 @@ internal interface IQuest
 /// </summary>
 // Stage 54 of docs/architecture.md: moved verbatim to the library's Quests.ClearAreaQuest; Act 1's are its Quests.Act1
 // classes (DenOfEvil, SistersBurialGrounds, ForgottenTower, SistersToTheSlaughter), the later acts' the shape with this
-// list's arguments until their stages (stage 55: Act 2's Radament is Quests.Act2.RadamentsLair). A forwarder until stage 69
+// list's arguments until their stages (stage 55: Act 2's Radament is Quests.Act2.RadamentsLair; stage 57: Act 4's Izual is
+// Quests.Act4.TheFallenAngel). A forwarder until stage 69
 // (its place, its id and its title are the list's).
 internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, MonsterId giver, MonsterId? boss = null, string? superUnique = null) : IQuest
 {
@@ -46,7 +47,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
 
     public void Run(Bot bot) => RunOf(bot).Run(MovedQuests.Context);
 
-    // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1 and 2's by its class, the others by the shape.
+    // The quest made anew round the bot asking (it keeps nothing of its own): Acts 1, 2 and 4's by its class, the others by the shape.
     private D2Dotnet.Automation.Quests.ClearAreaQuest RunOf(Bot bot) => id switch
     {
         QuestId.Act1DenOfEvil => new D2Dotnet.Automation.Quests.Act1.DenOfEvil(bot.QuestServices, bot),
@@ -54,6 +55,7 @@ internal sealed class ClearAreaQuest(QuestId id, AreaId area, int minimumLevel, 
         QuestId.Act1TheForgottenTower => new D2Dotnet.Automation.Quests.Act1.ForgottenTower(bot.QuestServices, bot),
         QuestId.Act1SistersToTheSlaughter => new D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter(bot.QuestServices, bot),
         QuestId.Act2RadamentsLair => new D2Dotnet.Automation.Quests.Act2.RadamentsLair(bot.QuestServices, bot),
+        QuestId.Act4TheFallenAngel => new D2Dotnet.Automation.Quests.Act4.TheFallenAngel(bot.QuestServices, bot),
         _ => new D2Dotnet.Automation.Quests.ClearAreaQuest(bot.QuestServices, bot, id, area, minimumLevel, giver, boss, superUnique),
     };
 }
