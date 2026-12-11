@@ -10,8 +10,6 @@ namespace D2Dotnet.Automation.Steps;
 /// </summary>
 public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration generation) : IGameInput
 {
-    public IInputHook? Hook => input.Hook;
-
     public void AimAt((int X, int Y) screen) => input.AimAt(screen);
 
     public void LeftClick() => Sent(input.LeftClick);

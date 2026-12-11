@@ -19,21 +19,24 @@ public sealed class UnitTargetingTests
     [Fact]
     public void With_a_hook_ScreenSearchTargeter_cannot_be_resolved()
     {
-        var services = new ServiceCollection().AddUnitTargeting(new FakeHook());
+        var hook = new FakeHook();
+        var services = new ServiceCollection().AddUnitTargeting(hook, hook);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ScreenSearchTargeter));
         Assert.DoesNotContain(services, d => d.ImplementationType == typeof(ScreenSearchTargeter));
         Assert.Contains(services, d => d.ServiceType == typeof(MemoryUnitTargeter));
         using var provider = services.BuildServiceProvider();
         Assert.Null(provider.GetService<ScreenSearchTargeter>());
         Assert.NotNull(provider.GetService<IInputHook>());
+        Assert.Same(hook, provider.GetService<IProcessMemoryWriter>());
     }
 
     [Fact]
     public void Without_a_hook_only_the_screen_search_is_registered()
     {
-        var services = new ServiceCollection().AddUnitTargeting(hook: null);
+        var services = new ServiceCollection().AddUnitTargeting(hook: null, memory: null);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(MemoryUnitTargeter));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IInputHook));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IProcessMemoryWriter));
         Assert.Contains(services, d => d.ServiceType == typeof(ScreenSearchTargeter));
         using var provider = services.BuildServiceProvider();
         Assert.Null(provider.GetService<MemoryUnitTargeter>());
@@ -46,12 +49,12 @@ public sealed class UnitTargetingTests
         {
             var hook = hooked ? new FakeHook() : null;
             var services = new ServiceCollection()
-                .AddSingleton<IGameInput>(new FakeInput(hook))
+                .AddSingleton<IGameInput>(new FakeInput())
                 .AddSingleton(Reader())
                 .AddSingleton(Window.Value)
                 .AddSingleton<IGameClock>(new GameClock())
                 .AddSingleton<ILearnedClickStore>(new MemoryClickStore())
-                .AddUnitTargeting(hook, _ => () => new Point(100, 100));
+                .AddUnitTargeting(hook, hook, _ => () => new Point(100, 100));
             using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
             var targeter = provider.GetRequiredService<IUnitTargeter>();
             if (hooked)
@@ -70,7 +73,7 @@ public sealed class UnitTargetingTests
     public void The_memory_click_writes_the_hovered_unit_while_it_clicks_at_the_unit()
     {
         var hook = new FakeHook();
-        var input = new FakeInput(hook);
+        var input = new FakeInput();
         using var targeter = new MemoryUnitTargeter(input, hook, 0x1234, Window.Value, () => new Point(100, 100), new GameClock());
         Assert.True(targeter.Interact(new UnitRef(UnitType.Object, new UnitId(77), new Point(104, 100)), MouseButton.Right, (0, -30)));
 
@@ -87,7 +90,7 @@ public sealed class UnitTargetingTests
     public void The_memory_click_aims_20_pixels_up_the_unit_by_default_with_the_left_button()
     {
         var hook = new FakeHook();
-        var input = new FakeInput(hook);
+        var input = new FakeInput();
         using var targeter = new MemoryUnitTargeter(input, hook, 0, Window.Value, () => new Point(50, 50), new GameClock());
         targeter.Interact(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49)));
         Assert.Equal([$"Aim {Window.Value.ToScreen(new Point(50, 50), new Point(52, 49), (0, -20))}", "LeftClick"], input.Sent);
@@ -99,7 +102,7 @@ public sealed class UnitTargetingTests
         var me = new Point(200, 200);
         var unit = new UnitRef(UnitType.Item, new UnitId(9), new Point(202, 201), "Item", null, (0, -5));
         var under = Window.Value.ToScreen(me, unit.Position, (10, -30));
-        var input = new FakeInput(null);
+        var input = new FakeInput();
         var store = new MemoryClickStore();
         var targeter = new ScreenSearchTargeter(input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Item, new UnitId(9)) : null,
             Window.Value, () => me, store);
@@ -118,7 +121,7 @@ public sealed class UnitTargetingTests
     [Fact]
     public void The_screen_search_gives_up_when_the_unit_is_under_no_point_and_holds_nothing()
     {
-        var input = new FakeInput(null);
+        var input = new FakeInput();
         var targeter = new ScreenSearchTargeter(input, () => null, Window.Value, () => new Point(10, 10), new MemoryClickStore());
         var unit = new UnitRef(UnitType.Object, new UnitId(1), new Point(12, 10), "Object:1", (0, -30), (0, -30));
         Assert.False(targeter.Interact(unit));
@@ -169,7 +172,7 @@ public sealed class UnitTargetingTests
         return GameWindow.FromHandle(window.Handle, new GameClock());
     }
 
-    private sealed class FakeHook : IInputHook
+    private sealed class FakeHook : IInputHook, IProcessMemoryWriter
     {
         private readonly Lock _lock = new();
         private readonly List<(nuint Address, byte[] Data)> _writes = [];
@@ -187,7 +190,7 @@ public sealed class UnitTargetingTests
 
         public void Shift(bool down) { }
 
-        public void WriteGame(nuint address, byte[] data)
+        public void Write(nuint address, byte[] data)
         {
             lock (_lock)
             {
@@ -196,22 +199,14 @@ public sealed class UnitTargetingTests
             }
         }
 
-        public void Release() { }
-
-        public (int CursorMoves, int CursorClips, int FocusGrabs) Blocked() => default;
-
-        public bool AimOn => false;
-
-        public (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput) Calls() => default;
+        public BlockedCalls Blocked => default;
     }
 
-    private sealed class FakeInput(IInputHook? hook) : IGameInput
+    private sealed class FakeInput : IGameInput
     {
         public List<string> Sent { get; } = [];
 
         public (int X, int Y)? LastPeek { get; private set; }
-
-        public IInputHook? Hook => hook;
 
         public void AimAt((int X, int Y) screen) => Sent.Add($"Aim {screen}");
 

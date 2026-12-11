@@ -438,7 +438,7 @@ internal sealed partial class Bot
         var stepStart = DateTime.UtcNow;
         // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
         // still asks for the cursor.)
-        var callsAtStart = input.Hook?.Calls();
+        var callsAtStart = hook?.Calls();
         var deadline = DateTime.UtcNow.AddSeconds(2.5);
         var at = 0;
         // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
@@ -660,11 +660,11 @@ internal sealed partial class Bot
             : input.Peek(Aim(player.Position, npc.Position, window.AimHeight), reader.ReadHover) is { } h
                 ? $"peeking at {npc.Class} {npc.Id} hovers {h.Type} {h.Id}{(h.Id == npc.Id ? " (it)" : " (not it)")}"
                 : $"peeking at {npc.Class} {npc.Id} hovers nothing";
-        var reads = input.Hook is { } hook && callsAtStart is { } was && hook.Calls() is var now
+        var reads = hook is { } installed && callsAtStart is { } was && installed.Calls() is var now
             ? $"the game's reads since the step began: cursor {now.Cursor - was.Cursor}, cursor info {now.CursorInfo - was.CursorInfo}, "
               + $"message pos {now.MessagePos - was.MessagePos}, key state {now.KeyState - was.KeyState}, async key state "
               + $"{now.AsyncKeyState - was.AsyncKeyState}, keyboard state {now.KeyboardState - was.KeyboardState}, raw input "
-              + $"{now.RawInput - was.RawInput}; aim told {hook.AimOn}"
+              + $"{now.RawInput - was.RawInput}; aim told {installed.AimOn}"
             : "no hook";
         return $"{reads}; hovered "
                + $"{(hover is { } it ? $"{it.Type} {it.Id}" : "nothing")}; {peeked}; force move key 0x{KeyOf(Keys.ForceMove):X2}; "

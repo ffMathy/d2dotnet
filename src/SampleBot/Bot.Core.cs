@@ -16,7 +16,7 @@ using D2Dotnet.Screen;
 /// no potion left, or when it is stuck.
 /// </remarks>
 internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
-    IUnitTargeter? targeter = null)
+    IUnitTargeter? targeter = null, InputHook? hook = null)
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought
     public const int StepLength = 10; // subtiles between the points the bot moves to
@@ -37,6 +37,16 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     public GameWindow Window => window;
 
     public IGameInput Input => input;
+
+    /// <summary>
+    /// The hook in the game (null without it): the aim, Shift and the calls it blocked. (Stage 19 of
+    /// docs/architecture.md: no longer reached through <see cref="Input"/>; the hover is <see cref="Targeter"/>'s, a write
+    /// into the game <see cref="Memory"/>.)
+    /// </summary>
+    public IInputHook? Hook => hook;
+
+    /// <summary>Writes into the game through the hook's handle (null without the hook).</summary>
+    public IProcessMemoryWriter? Memory => hook?.Memory;
 
     public ICombat Combat { get; set; } = new ClassCombat();
 
@@ -157,8 +167,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// How units are clicked (stage 18): through the game's memory with the hook in, else searched for on the screen.
     /// The provider's (AddUnitTargeting) for the bot it makes; the bots made outside it make their own the same way.
     /// </summary>
-    public IUnitTargeter Targeter => _targeter ??= input.Hook is { } hook
-        ? new MemoryUnitTargeter(input, hook, MemoryUnitTargeter.HoverAddress(reader), window, () => Player().Position, Clock)
+    public IUnitTargeter Targeter => _targeter ??= hook is { } installed
+        ? new MemoryUnitTargeter(input, installed.Memory, MemoryUnitTargeter.HoverAddress(reader), window, () => Player().Position, Clock)
         : NewScreenSearch();
 
     /// <summary>A search on the screen for units, over this bot's input, window, player and learned points.</summary>

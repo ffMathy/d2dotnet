@@ -33,8 +33,9 @@ internal sealed class ClickTargets(Bot bot)
         bool onScreen = false)
     {
         // With the hooks in the game: no point needed at all. The unit is made the game's hovered unit (written into
-        // its memory over and over while the click goes) and the game acts on it wherever the cursor is.
-        if (bot.Input.Hook is not null && !onScreen)
+        // its memory over and over while the click goes) and the game acts on it wherever the cursor is. (The targeter
+        // clicks through memory exactly when the hook is in: AddUnitTargeting and Bot.Targeter, stage 19.)
+        if (bot.Targeter is MemoryUnitTargeter && !onScreen)
         {
             Interact(type, id, position);
             return true;

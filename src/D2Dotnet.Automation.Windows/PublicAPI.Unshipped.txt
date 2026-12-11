@@ -15,18 +15,20 @@ D2Dotnet.Automation.Windows.HoveredUnitOverride
 D2Dotnet.Automation.Windows.HoveredUnitOverride.Dispose() -> void
 D2Dotnet.Automation.Windows.HoveredUnitOverride.Hold(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id) -> void
 D2Dotnet.Automation.Windows.HoveredUnitOverride.Holding(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id) -> System.IDisposable!
-D2Dotnet.Automation.Windows.HoveredUnitOverride.HoveredUnitOverride(D2Dotnet.Automation.Steps.IInputHook! hook, nuint address, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Windows.HoveredUnitOverride.HoveredUnitOverride(D2Dotnet.Memory.IProcessMemoryWriter! memory, nuint address, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Windows.HoveredUnitOverride.Release() -> void
 D2Dotnet.Automation.Windows.InputHook
 D2Dotnet.Automation.Windows.InputHook.Aim((int X, int Y) screen) -> void
 D2Dotnet.Automation.Windows.InputHook.AimOn.get -> bool
-D2Dotnet.Automation.Windows.InputHook.Blocked() -> (int CursorMoves, int CursorClips, int FocusGrabs)
+D2Dotnet.Automation.Windows.InputHook.Blocked.get -> D2Dotnet.Automation.Steps.BlockedCalls
 D2Dotnet.Automation.Windows.InputHook.Calls() -> (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)
 D2Dotnet.Automation.Windows.InputHook.Dispose() -> void
 static D2Dotnet.Automation.Windows.InputHook.Install(int processId, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.InputHook!>? logger = null) -> D2Dotnet.Automation.Windows.InputHook?
 D2Dotnet.Automation.Windows.InputHook.Release() -> void
 D2Dotnet.Automation.Windows.InputHook.Shift(bool down) -> void
-D2Dotnet.Automation.Windows.InputHook.WriteGame(nuint address, byte[]! data) -> void
+D2Dotnet.Automation.Windows.InputHook.Memory.get -> D2Dotnet.Automation.Windows.ProcessMemoryWriter!
+D2Dotnet.Automation.Windows.ProcessMemoryWriter
+D2Dotnet.Automation.Windows.ProcessMemoryWriter.Write(nuint address, byte[]! data) -> void
 D2Dotnet.Automation.Windows.Interop
 static D2Dotnet.Automation.Windows.Interop.ClientToScreen(nint window, ref D2Dotnet.Automation.Windows.Interop.PointI point) -> bool
 const D2Dotnet.Automation.Windows.Interop.EsContinuous = 2147483648 -> uint
@@ -61,7 +63,6 @@ const D2Dotnet.Automation.Windows.Interop.VkSpace = 32 -> int
 const D2Dotnet.Automation.Windows.Interop.VkUp = 38 -> int
 D2Dotnet.Automation.Windows.WindowMessageInput
 D2Dotnet.Automation.Windows.WindowMessageInput.AimAt((int X, int Y) screen) -> void
-D2Dotnet.Automation.Windows.WindowMessageInput.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
 D2Dotnet.Automation.Windows.WindowMessageInput.LeftClick() -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.LetGoOfHeld() -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
@@ -71,7 +72,7 @@ D2Dotnet.Automation.Windows.WindowMessageInput.RightClickStandingStill() -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.ShiftLeftClick() -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.ShiftPressKey(int virtualKey) -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.TypeText(string! text) -> void
-D2Dotnet.Automation.Windows.WindowMessageInput.WindowMessageInput(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Windows.InputHook! hook, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.InputStats! inputs, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.WindowMessageInput!>? logger = null) -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.WindowMessageInput(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Steps.IInputHook! hook, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.InputStats! inputs, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.WindowMessageInput!>? logger = null) -> void
 static extern D2Dotnet.Automation.Windows.Interop.GetAsyncKeyState(int virtualKey) -> short
 static extern D2Dotnet.Automation.Windows.Interop.GetDpiForWindow(nint window) -> uint
 static extern D2Dotnet.Automation.Windows.Interop.GetForegroundWindow() -> nint
@@ -82,7 +83,7 @@ D2Dotnet.Automation.Windows.MemoryUnitTargeter
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.Dispose() -> void
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.Hold(D2Dotnet.Automation.Steps.UnitRef unit) -> System.IDisposable!
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.Interact(D2Dotnet.Automation.Steps.UnitRef unit, D2Dotnet.Automation.Steps.MouseButton button = D2Dotnet.Automation.Steps.MouseButton.Left, (int X, int Y)? aim = null) -> bool
-D2Dotnet.Automation.Windows.MemoryUnitTargeter.MemoryUnitTargeter(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.IInputHook! hook, nuint hoverAddress, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.MemoryUnitTargeter(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.IProcessMemoryWriter! memory, nuint hoverAddress, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.Override.get -> D2Dotnet.Automation.Windows.HoveredUnitOverride!
 D2Dotnet.Automation.Windows.ScreenSearchTargeter
 D2Dotnet.Automation.Windows.ScreenSearchTargeter.Hold(D2Dotnet.Automation.Steps.UnitRef unit) -> System.IDisposable!
@@ -92,4 +93,4 @@ D2Dotnet.Automation.Windows.ScreenSearchTargeter.Search(D2Dotnet.Automation.Step
 D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions
 static D2Dotnet.Automation.Windows.MemoryUnitTargeter.HoverAddress(D2Dotnet.Memory.GameReader! reader) -> nuint
 static D2Dotnet.Automation.Windows.ScreenSearchTargeter.Candidates((int X, int Y) start, bool wide = false) -> System.Collections.Generic.IEnumerable<(int X, int Y)>!
-static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

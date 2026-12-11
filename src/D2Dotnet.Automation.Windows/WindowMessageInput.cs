@@ -19,12 +19,10 @@ namespace D2Dotnet.Automation.Windows;
 /// rest lets the game see the unit under the aim before an attack (without it, clicks on monsters walked to them).
 /// </summary>
 public sealed partial class WindowMessageInput(
-    GameWindow window, InputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
+    GameWindow window, IInputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
     ILogger<WindowMessageInput>? logger = null) : IGameInput
 {
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
-
-    public IInputHook? Hook => hook;
 
     private const uint MouseMove = 0x0200, LeftDown = 0x0201, LeftUp = 0x0202, RightDown = 0x0204, RightUp = 0x0205;
     private const uint KeyDown = 0x0100, KeyUp = 0x0101;

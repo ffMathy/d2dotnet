@@ -1,8 +1,9 @@
 namespace D2Dotnet.Automation.Steps;
 
 // Moved verbatim from the SampleBot's GameInput.cs at stage 17 of docs/architecture.md (namespace and visibility only;
-// the window-message input that implements it is D2Dotnet.Automation.Windows.WindowMessageInput). Hook stays until stage
-// 19, typed as the OS-neutral IInputHook, since this project cannot see the Windows hook.
+// the window-message input that implements it is D2Dotnet.Automation.Windows.WindowMessageInput). Its Hook was removed
+// at stage 19: code that needs the hover takes IUnitTargeter, the aim or Shift IInputHook, a write into the game
+// D2Dotnet.Memory.IProcessMemoryWriter.
 
 /// <summary>How the bot aims, clicks and presses keys in the game.</summary>
 public interface IGameInput
@@ -31,9 +32,6 @@ public interface IGameInput
 
     /// <summary>Puts the cursor at <paramref name="screen"/> for <paramref name="read"/> (to read what is hovered there).</summary>
     T Peek<T>((int X, int Y) screen, Func<T> read);
-
-    /// <summary>The hooks in the game, when installed (they also let the bot tell the game which unit is hovered).</summary>
-    IInputHook? Hook => null;
 }
 
 /// <summary>

@@ -6,8 +6,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Windows;
 
 // Moved from the SampleBot at stage 17 of docs/architecture.md, under the same file name (NoRealInputTests exempts the
-// hook's lookups of the functions it blocks by it): public, implementing IInputHook (what IGameInput.Hook gives), its
-// lines logged to the logger Install is given (the bot's was Bot.Log), each with the same words; otherwise unchanged.
+// hook's lookups of the functions it blocks by it): public, implementing IInputHook, its lines logged to the logger
+// Install is given (the bot's was Bot.Log), each with the same words; otherwise unchanged. At stage 19 IInputHook was
+// narrowed to the aim, Shift and Blocked (now a property, BlockedCalls), and WriteGame became Memory (a
+// ProcessMemoryWriter over the same handle, the same write).
 
 /// <summary>
 /// Hooks in the game process that let the bot aim without the real cursor: <c>GetCursorPos</c> answers the bot's aim
@@ -63,7 +65,14 @@ public sealed partial class InputHook : IInputHook, IDisposable
     {
         _process = process;
         _page = page;
+        Memory = new ProcessMemoryWriter(process);
     }
+
+    /// <summary>
+    /// Writes into the game (data the game reads, such as the hovered unit or the skill key bindings), through the
+    /// hook's own process handle: valid as long as the hook.
+    /// </summary>
+    public ProcessMemoryWriter Memory { get; }
 
     /// <summary>Installs the hooks in the game (or finds them from an earlier run); null when that fails (logged).</summary>
     public static InputHook? Install(int processId, ILogger<InputHook>? logger = null)
@@ -171,9 +180,6 @@ public sealed partial class InputHook : IInputHook, IDisposable
     /// <summary>The game sees Shift down (or not).</summary>
     public void Shift(bool down) => Write(_process, _page + ShiftOn, BitConverter.GetBytes(down ? 1 : 0));
 
-    /// <summary>Writes bytes at an address of the game (data the game reads, such as the hovered unit).</summary>
-    public void WriteGame(nuint address, byte[] data) => Write(_process, (nint)address, data);
-
     /// <summary>The game sees the real cursor and keyboard again.</summary>
     public void Release()
     {
@@ -196,10 +202,13 @@ public sealed partial class InputHook : IInputHook, IDisposable
     private void Guard(bool on) => Write(_process, _page + GuardOn, BitConverter.GetBytes(on ? 1 : 0));
 
     /// <summary>How often the game asked to move the real cursor, to clip it, and to take the focus (all blocked).</summary>
-    public (int CursorMoves, int CursorClips, int FocusGrabs) Blocked()
+    public BlockedCalls Blocked
     {
-        var data = Read(_process, _page + SetCursorPosCalls, 12);
-        return (BitConverter.ToInt32(data, 0), BitConverter.ToInt32(data, 4), BitConverter.ToInt32(data, 8));
+        get
+        {
+            var data = Read(_process, _page + SetCursorPosCalls, 12);
+            return new BlockedCalls(BitConverter.ToInt32(data, 0), BitConverter.ToInt32(data, 4), BitConverter.ToInt32(data, 8));
+        }
     }
 
     /// <summary>Whether the game is told the bot's aim (else it sees the real cursor).</summary>
@@ -466,7 +475,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
         return buffer;
     }
 
-    private static void Write(nint process, nint address, byte[] data)
+    internal static void Write(nint process, nint address, byte[] data)
     {
         if (!WriteProcessMemory(process, address, data, data.Length, out _))
             throw new InvalidOperationException($"cannot write the game at 0x{address:X} (error {Marshal.GetLastWin32Error()})");

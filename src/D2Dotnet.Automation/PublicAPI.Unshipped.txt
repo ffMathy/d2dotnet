@@ -239,7 +239,6 @@ D2Dotnet.Automation.Persistence.WaypointFileStore.Save(string! character, D2Dotn
 D2Dotnet.Automation.Persistence.WaypointFileStore.WaypointFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
 D2Dotnet.Automation.Steps.IGameInput
 D2Dotnet.Automation.Steps.IGameInput.AimAt((int X, int Y) screen) -> void
-D2Dotnet.Automation.Steps.IGameInput.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
 D2Dotnet.Automation.Steps.IGameInput.LeftClick() -> void
 D2Dotnet.Automation.Steps.IGameInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
 D2Dotnet.Automation.Steps.IGameInput.PressKey(int virtualKey) -> void
@@ -250,15 +249,9 @@ D2Dotnet.Automation.Steps.IGameInput.ShiftPressKey(int virtualKey) -> void
 D2Dotnet.Automation.Steps.IGameInput.TypeText(string! text) -> void
 D2Dotnet.Automation.Steps.IInputHook
 D2Dotnet.Automation.Steps.IInputHook.Aim((int X, int Y) screen) -> void
-D2Dotnet.Automation.Steps.IInputHook.AimOn.get -> bool
-D2Dotnet.Automation.Steps.IInputHook.Blocked() -> (int CursorMoves, int CursorClips, int FocusGrabs)
-D2Dotnet.Automation.Steps.IInputHook.Calls() -> (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)
-D2Dotnet.Automation.Steps.IInputHook.Release() -> void
 D2Dotnet.Automation.Steps.IInputHook.Shift(bool down) -> void
-D2Dotnet.Automation.Steps.IInputHook.WriteGame(nuint address, byte[]! data) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput
 D2Dotnet.Automation.Steps.InstrumentedGameInput.AimAt((int X, int Y) screen) -> void
-D2Dotnet.Automation.Steps.InstrumentedGameInput.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
 D2Dotnet.Automation.Steps.InstrumentedGameInput.InstrumentedGameInput(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.GameStateGeneration! generation) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.LeftClick() -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
@@ -439,3 +432,20 @@ static D2Dotnet.Automation.Steps.UnitRef.operator !=(D2Dotnet.Automation.Steps.U
 static D2Dotnet.Automation.Steps.UnitRef.operator ==(D2Dotnet.Automation.Steps.UnitRef left, D2Dotnet.Automation.Steps.UnitRef right) -> bool
 ~override D2Dotnet.Automation.Steps.UnitRef.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.UnitRef.ToString() -> string
+D2Dotnet.Automation.Steps.IInputHook.Blocked.get -> D2Dotnet.Automation.Steps.BlockedCalls
+D2Dotnet.Automation.Steps.BlockedCalls
+D2Dotnet.Automation.Steps.BlockedCalls.BlockedCalls() -> void
+D2Dotnet.Automation.Steps.BlockedCalls.BlockedCalls(int CursorMoves, int CursorClips, int FocusGrabs) -> void
+D2Dotnet.Automation.Steps.BlockedCalls.CursorClips.get -> int
+D2Dotnet.Automation.Steps.BlockedCalls.CursorClips.init -> void
+D2Dotnet.Automation.Steps.BlockedCalls.CursorMoves.get -> int
+D2Dotnet.Automation.Steps.BlockedCalls.CursorMoves.init -> void
+D2Dotnet.Automation.Steps.BlockedCalls.FocusGrabs.get -> int
+D2Dotnet.Automation.Steps.BlockedCalls.FocusGrabs.init -> void
+D2Dotnet.Automation.Steps.BlockedCalls.Deconstruct(out int CursorMoves, out int CursorClips, out int FocusGrabs) -> void
+D2Dotnet.Automation.Steps.BlockedCalls.Equals(D2Dotnet.Automation.Steps.BlockedCalls other) -> bool
+override D2Dotnet.Automation.Steps.BlockedCalls.GetHashCode() -> int
+static D2Dotnet.Automation.Steps.BlockedCalls.operator !=(D2Dotnet.Automation.Steps.BlockedCalls left, D2Dotnet.Automation.Steps.BlockedCalls right) -> bool
+static D2Dotnet.Automation.Steps.BlockedCalls.operator ==(D2Dotnet.Automation.Steps.BlockedCalls left, D2Dotnet.Automation.Steps.BlockedCalls right) -> bool
+~override D2Dotnet.Automation.Steps.BlockedCalls.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.BlockedCalls.ToString() -> string

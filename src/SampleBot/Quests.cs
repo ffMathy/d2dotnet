@@ -454,7 +454,7 @@ internal sealed class QuestRunner(Bot bot)
     private bool _statesLogged;
 
     // What the input hook had blocked when last logged.
-    private (int, int, int) _blockedLogged;
+    private BlockedCalls _blockedLogged;
 
     // Rewards already asked for in this run: each is asked for once.
     private readonly HashSet<QuestId> _rewardsAsked = [];
@@ -826,7 +826,7 @@ internal sealed class QuestRunner(Bot bot)
             Overlay.Quest = quest.Title;
             // Gold farming: no potions bought or drunk, its town chores included.
             bot.NoPotions = quest is GoldFarmQuest;
-            if (bot.Input.Hook?.Blocked() is { } blocked && blocked != _blockedLogged)
+            if (bot.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
             {
                 _blockedLogged = blocked;
                 Bot.Log($"Input hook: the game asked {blocked.CursorMoves} times to move the cursor, {blocked.CursorClips} to clip it, {blocked.FocusGrabs} to take the focus; all blocked.");

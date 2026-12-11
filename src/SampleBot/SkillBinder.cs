@@ -56,7 +56,7 @@ internal static class SkillBinder
         // Written into the game's binding table (the skill id, and 0 for bound): the skill selection's way, a key on the
         // hovered icon, took nothing since the bot's hover is not seen in that menu (twelve seconds of probing at every
         // town visit, and the probes took Teleport, Fire Ball and the tome off their keys).
-        if (bot.Input.Hook is not { } hook)
+        if (bot.Memory is not { } memory)
             return 0;
         var bound = 0;
         foreach (var (skill, slot) in slotOf.Where(p => keys.Skills[p.Value].Skill != p.Key))
@@ -65,7 +65,7 @@ internal static class SkillBinder
             var entry = bot.Reader.Process.ReadBytes(address, 0x1c);
             BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
             BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
-            hook.WriteGame(address, entry);
+            memory.Write(address, entry);
             Clock.Sleep(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind");
             if (bot.Reader.ReadKeyBindings().Skills[slot].Skill == skill)
             {

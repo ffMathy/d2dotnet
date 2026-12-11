@@ -326,7 +326,7 @@ void StartShot(string moment)
 if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-    var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow));
+    var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow), hook: hook);
     var online = GameSession.LeaveForOnlineSelection(tester);
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
 }
@@ -357,7 +357,7 @@ if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
 {
     var startWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
-    var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow));
+    var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow), hook: hook);
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
         if (!GameSession.SelectOfflineCharacter(starter, SavedCharacters.LastPlayed())
@@ -418,11 +418,11 @@ services
     })
     // How units are clicked (stage 18): through memory with the hook in, else (no hook) searched for on the screen; the
     // player read as the bot reads her.
-    .AddUnitTargeting(hook, sp => () => sp.GetRequiredService<Bot>().Player().Position)
+    .AddUnitTargeting(hook, hook?.Memory, sp => () => sp.GetRequiredService<Bot>().Player().Position)
     .AddSingleton<Microsoft.Extensions.Logging.ILogger<ScreenSearchTargeter>>(new BotLogger<ScreenSearchTargeter>())
     .AddSingleton(sp => new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
         sp.GetRequiredService<MapGenerator>(), sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
-        sp.GetRequiredService<IUnitTargeter>()))
+        sp.GetRequiredService<IUnitTargeter>(), hook))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
@@ -1351,7 +1351,7 @@ if (Environment.GetEnvironmentVariable("D2_HOVERCLICK") == "1" && hook is not nu
         var writer = Task.Run(() =>
         {
             while (!stop.IsCancellationRequested)
-                hook.WriteGame(address, record);
+                hook.Memory.Write(address, record);
         });
         Clock.Sleep(TimeSpan.FromMilliseconds(50), "Main");
         Console.WriteLine($"hover while written: {reader.ReadHover()}.");

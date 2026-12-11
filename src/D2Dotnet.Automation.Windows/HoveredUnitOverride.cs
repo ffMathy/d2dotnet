@@ -1,12 +1,13 @@
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Windows;
 
 // Moved from the SampleBot's HoverOverride.cs at stage 17 of docs/architecture.md: renamed HoveredUnitOverride, public,
-// the hook taken as IInputHook (what IGameInput.Hook gives) and the clock (the bot's static Clock) given to it;
-// otherwise unchanged.
+// the hook taken as IInputHook (what the input's Hook gave then) and the clock (the bot's static Clock) given to it;
+// otherwise unchanged. At stage 19 it takes the hook's writer (IProcessMemoryWriter, the same write) instead of the hook.
 
 /// <summary>
 /// Makes a unit the game's hovered unit, wherever the cursor is: its type and id written into the game's hovered-unit
@@ -17,16 +18,16 @@ namespace D2Dotnet.Automation.Windows;
 /// </summary>
 public sealed class HoveredUnitOverride : IDisposable
 {
-    private readonly IInputHook _hook;
+    private readonly IProcessMemoryWriter _memory;
     private readonly IGameClock _clock;
     private readonly nuint _address;
     private readonly Thread _writer;
     private volatile byte[]? _record;
     private volatile bool _stopped;
 
-    public HoveredUnitOverride(IInputHook hook, nuint address, IGameClock clock)
+    public HoveredUnitOverride(IProcessMemoryWriter memory, nuint address, IGameClock clock)
     {
-        _hook = hook;
+        _memory = memory;
         _clock = clock;
         _address = address;
         _writer = new Thread(Write) { IsBackground = true, Name = "Hover override", Priority = ThreadPriority.AboveNormal };
@@ -70,7 +71,7 @@ public sealed class HoveredUnitOverride : IDisposable
             {
                 try
                 {
-                    _hook.WriteGame(_address, record);
+                    _memory.Write(_address, record);
                 }
                 catch (InvalidOperationException)
                 {

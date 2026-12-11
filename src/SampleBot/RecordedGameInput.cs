@@ -8,8 +8,6 @@ internal sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recor
 {
     private (int X, int Y) _aim;
 
-    public IInputHook? Hook => input.Hook;
-
     public void AimAt((int X, int Y) screen)
     {
         _aim = screen;

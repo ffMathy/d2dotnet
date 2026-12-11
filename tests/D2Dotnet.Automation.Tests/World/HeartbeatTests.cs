@@ -151,7 +151,6 @@ public sealed class HeartbeatTests
         Assert.Equal(42, input.Peek((1, 1), () => 42));
         Assert.Equal(11, generation.Current);
         Assert.Equal(8, sent.Sent.Count);
-        Assert.Null(input.Hook);
     }
 
     [Fact]

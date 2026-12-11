@@ -1,5 +1,3 @@
-using D2Dotnet.Automation.World;
-
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
@@ -77,54 +75,5 @@ public sealed class InputStackTests
         Assert.Throws<InvalidOperationException>(() => input.ShiftPressKey(0x31));
         Assert.Throws<InvalidOperationException>(() => input.TypeText("5"));
         Assert.Throws<InvalidOperationException>(() => input.Peek((1, 1), () => 1));
-        Assert.Null(((IGameInput)input).Hook);
-    }
-
-    private sealed class FakeHook : IInputHook
-    {
-        public void Aim((int X, int Y) screen) { }
-
-        public void Shift(bool down) { }
-
-        public void WriteGame(nuint address, byte[] data) { }
-
-        public void Release() { }
-
-        public (int CursorMoves, int CursorClips, int FocusGrabs) Blocked() => default;
-
-        public bool AimOn => false;
-
-        public (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput) Calls() => default;
-    }
-
-    private sealed class HookedInput(IInputHook hook) : IGameInput
-    {
-        public IInputHook? Hook => hook;
-
-        public void AimAt((int X, int Y) screen) { }
-
-        public void LeftClick() { }
-
-        public void RightClick() { }
-
-        public void ShiftLeftClick() { }
-
-        public void RightClickStandingStill() { }
-
-        public void PressKey(int virtualKey) { }
-
-        public void ShiftPressKey(int virtualKey) { }
-
-        public void TypeText(string text) { }
-
-        public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
-    }
-
-    [Fact]
-    public void The_instrumented_input_gives_the_hook_of_the_input_it_wraps()
-    {
-        var hook = new FakeHook();
-        var input = new InstrumentedGameInput(new HookedInput(hook), new GameStateGeneration());
-        Assert.Same(hook, input.Hook);
     }
 }

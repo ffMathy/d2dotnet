@@ -6,7 +6,8 @@ namespace D2Dotnet.Automation.Windows;
 
 // Moved from the SampleBot's ClickTargets.Interact at stage 18 of docs/architecture.md: the bot's
 // input, reader, window, player and clock given to it; the hover held for casts (Bot.Hover) made here too, so one
-// HoveredUnitOverride serves both. Otherwise unchanged.
+// HoveredUnitOverride serves both. Otherwise unchanged. At stage 19 it writes through the hook's IProcessMemoryWriter
+// (the same write) rather than the hook, which it no longer sees.
 
 /// <summary>
 /// Clicks a unit through the game's memory: its type and id written into the hovered-unit record (a flag, the type at
@@ -17,30 +18,30 @@ namespace D2Dotnet.Automation.Windows;
 public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
 {
     private readonly IGameInput _input;
-    private readonly IInputHook _hook;
+    private readonly IProcessMemoryWriter _memory;
     private readonly nuint _hoverAddress;
     private readonly GameWindow _window;
     private readonly Func<Point> _playerPosition;
     private readonly IGameClock _clock;
     private readonly Lazy<HoveredUnitOverride> _override;
 
-    /// <summary>A targeter over the game's hook.</summary>
-    /// <param name="input">The input the clicks go through (its aim told to the game by <paramref name="hook"/>).</param>
-    /// <param name="hook">The hook in the game, which writes the hovered unit.</param>
+    /// <summary>A targeter over the game's memory.</summary>
+    /// <param name="input">The input the clicks go through (its aim told to the game by the hook).</param>
+    /// <param name="memory">Writes the hovered unit into the game (the hook's <see cref="InputHook.Memory"/>).</param>
     /// <param name="hoverAddress">The game's hovered-unit record (<see cref="HoverAddress"/>).</param>
     /// <param name="window">The game's window, which projects the unit's spot on the screen.</param>
     /// <param name="playerPosition">Where she stands now (read afresh at each call).</param>
     /// <param name="clock">The waits.</param>
-    public MemoryUnitTargeter(IGameInput input, IInputHook hook, nuint hoverAddress, GameWindow window,
+    public MemoryUnitTargeter(IGameInput input, IProcessMemoryWriter memory, nuint hoverAddress, GameWindow window,
         Func<Point> playerPosition, IGameClock clock)
     {
         ArgumentNullException.ThrowIfNull(input);
-        ArgumentNullException.ThrowIfNull(hook);
+        ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(playerPosition);
         ArgumentNullException.ThrowIfNull(clock);
-        (_input, _hook, _hoverAddress, _window, _playerPosition, _clock) = (input, hook, hoverAddress, window, playerPosition, clock);
-        _override = new Lazy<HoveredUnitOverride>(() => new HoveredUnitOverride(hook, hoverAddress, clock));
+        (_input, _memory, _hoverAddress, _window, _playerPosition, _clock) = (input, memory, hoverAddress, window, playerPosition, clock);
+        _override = new Lazy<HoveredUnitOverride>(() => new HoveredUnitOverride(memory, hoverAddress, clock));
     }
 
     /// <summary>The address of the game's hovered-unit record, as <paramref name="reader"/> found it.</summary>
@@ -65,7 +66,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         var writer = Task.Run(() =>
         {
             while (!stop.IsCancellationRequested)
-                _hook.WriteGame(_hoverAddress, record);
+                _memory.Write(_hoverAddress, record);
         });
         try
         {
