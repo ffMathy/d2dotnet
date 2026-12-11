@@ -3413,6 +3413,67 @@ flowchart TB
     unchanged (no Hurricane lines).
 
 49. **Assassin** (`Trapsin`): Burst of Speed, trap placement from level 12. *Verify:* to Blood Raven, with its trail.
+    Done: `Profiles.Trapsin`, the Assassin's built-in build (`Profiles.Builtin`), `[Preview]` ("Playing <name> as a Trap
+    Assassin (a new build, not yet proven in a live run) on Normal."; Maxroll's Assassin leveling guide, as research.json has
+    it). Three phases: the base table Fire Blast, `Ranged` at a cast range of 15 with her claws a fallback; from her first
+    point in Wake of Fire (12) `Trapper` with Wake of Fire and Fire Blast, two traps a spot (`CombatStyle.Traps`, new, 5 by
+    default: the game's cap); from the respec (Lightning Sentry) `Trapper` with Lightning Sentry and Charged Bolt Sentry,
+    five a spot. `LayTraps` lays as many as her style asks (`TrapPlacement.Missing(..., count)`), and with them all laid
+    passes to `AttackTarget` when her table holds an attack besides the traps that she can cast (`TrapPlacement.
+    HasAttackBesides`: Fire Blast thrown while the Wake of Fire burns), else waits by them as before; a cast that lays none
+    passes too (before, an attack was counted for nothing, fight after fight); its log line reads "2 Wake of Fire traps laid
+    by it." (was "Lightning Sentrys"). `SkillTableAttack.Choose` leaves traps out (a burst of casts would lay one after
+    another past the cap; no build before had a trap in its table), while `CanHurt` still judges by them. Its tables gained
+    hers from skills.txt and missiles.txt (`SkillTraitsTests` hold them): Fire Blast fire, flying to where it is aimed and
+    bursting there (`PassOver`, `AreaSkills`); Wake of Fire fire; the sentries lightning. `SkillWords` writes "of" and "the"
+    small ("Burst of Speed", "Wake of Fire"), as the game does. Burst of Speed is her buff (`ProfileBuffs`, `StateId.
+    Quickness`, from her first point at 6). The plan: Energy 35 with the points of 2 and 3, Strength as the gear asks, 25 at
+    11, 43 from 22, 48 from 26 (Spirit's Broad Sword), the rest Vitality; Fire Blast 4 (2 to 4 with the Den of Evil's point),
+    Claw Mastery 1, Burst of Speed 2, Fire Blast 5, Burst of Speed 5, Wake of Fire a point a level from 12 to 20 at 31, then
+    Fire Blast. The respec is `RespecTrigger(Den of Evil) { AtLevel = 38, OnlyOn = Nightmare }`; `AfterRespec` spends the 42
+    points: Lightning Sentry 15 and Death Sentry 9 (their most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the
+    way), Burst of Speed 3 (Claw Mastery), Cloak of Shadows and Mind Blast 1 (Psychic Hammer), the rest Charged Bolt Sentry
+    (9), then Lightning Sentry, Charged Bolt Sentry, Shock Web and Fire Blast maxed; Strength 48, then the Sorceress's ramps
+    from 50, the rest Vitality. Immunity: a Death Sentry by a corpse beside a monster her element does not hurt
+    (`ImmunityFallback.AtCorpse`, from its points after the respec), Lower Resist from the wand on her weapon swap (stage
+    47's `SwapCurses`, from Nightmare and 30), else the mercenary. The Act 2 Might mercenary (today's for an Assassin), belt
+    2/2 and `UsesMana`, life 2 and mana 1.5 a point as today, no Teleport reserve, no ground fire of her own.
+    Departures, and why: the guide's Fire Blast "for bosses" and Wake of Fire "for crowds" have no form (one table a phase,
+    no boss skill), so from 12 two traps are laid at every fight, a boss's too, and Fire Blast is thrown while they burn;
+    the quests' points Wake of Fire cannot take yet wait and go to Fire Blast at 31 (8 there), not at once (`CharacterBuild`
+    does not skip a capped step, as for the Javazon and the Wind Druid); Cloak of Shadows and Mind Blast are in the plan, not
+    cast (crowd control is no role yet); the Death Sentries "once corpses exist" are cast only at an immune monster, by a
+    corpse beside it, not in every fight (the cap of five is shared: one laid among the Lightning Sentries takes the place of
+    one); the respec's Charged Bolt Sentry is 9, not the guide's 10 (which counts Nightmare's Radament: 10 at 39); the cast
+    range of 15 for Fire Blast and the traps is unproven live; no Leaf staff at 19 nor the guide's Pike from Halbu (no role
+    buys a runeword's base for a level or a mercenary's weapon); `ManaPerEnergy` stays NeedsOf's 1.5 (charstats.txt's 1.75
+    would move her gear's scores; the War Cry Barbarian kept his 3 life too). Tests: `TrapsinProfileTests` (the profile and
+    its preview mark; the three phases, their kinds, trap counts and cast ranges, the provider's; the ranged tactics on in
+    each; every other build at five traps; two traps or five at a spot, never past the cap; Fire Blast thrown beside the
+    traps, a wait by the sentries; the bind list with Death Sentry and Lower Resist; belt, mana, mercenary, immunity and the
+    old gear numbers; the wand wanted from Nightmare and 30; her skills' elements and traits, no ground fire of hers; Burst of
+    Speed due from its point, out of town, not while up; the respec at 38 in Nightmare only and the plan after it; the gear
+    weighed as a caster's, no weapon wanted; her points level by level from 2 to 40 with the game's skill table, the quests'
+    points waiting to 31 and none left at 31, 37 and the reset at 38; her stats), `FightEngineTests` (a trap never chosen
+    for a burst, Fire Blast thrown beside it, the sentries judging what she hurts), `NewRolesTests` (the skill's words); the
+    tests that held the Assassin as a class without a build (`SorceressProfileTests`, `FightEngineTests`,
+    `TownServicesTests`) hold the Warlock. Built and unit-tested only, as this run asked.
+    Deferred live check: a fresh Assassin with `--trail` from level 1 to Blood Raven: "Playing <name> as a Trap Assassin (a
+    new build, not yet proven in a live run) on Normal."; her points as the plan (Fire Blast from 2, Claw Mastery at 5,
+    Burst of Speed at 6 and 7, Energy 35 by level 3); Fire Blast kills in the Blood Moor and the Den of Evil thrown from
+    afar (screenshots mid-fight: the bombs bursting on the target; if they fall short or fly past, measure the cast range
+    of 15), no "walking into reach" or line-of-sight loops; "Burst of Speed put on (on arrival)" from 6 and "putting on Burst
+    of Speed" on the panel, its icon by her life globe in the screenshots, "(it had worn off)" later, no "did not show on
+    her" lines (if it shows, the state is not `Quickness`: read her states); mana drunk from the 2/2 belt; Blood Raven
+    killed; no new Idle or Slow lines. Later, past the deferred run's reach: from 12 "2 Wake of Fire traps laid by it." and
+    "laying Wake of Fire traps by the ..." on the panel, the traps (monstats' `WakeOfDestruction`; if none is counted, read
+    the trap units' class) by the target in the screenshots and Fire Blast thrown while they burn (no "waiting by her ...
+    traps" while she has Fire Blast's mana), no trap laid in a burst; a fire immune "left to the mercenary" before
+    Nightmare 30; in Nightmare from 30 the Lower Resist wand bought and worn on the swap, as the Javazon's; at 38 in
+    Nightmare "Respec at Akara" once, then "5 Lightning Sentry traps laid by it." and "waiting by her Lightning Sentry
+    traps while they hit the ..." (the sentries at one spot in the screenshots, her traps never targeted), a lightning immune
+    given a Death Sentry by a corpse beside it. The other builds' runs unchanged (no trap lines; skill names on the panel
+    only changed in their small words).
 
 50. **Warlock** (`AbyssWarlock`): Miasma Bolt, the demons as summons, `BladeWarpMobility` from 18. *Verify:* to
     Blood Raven, with its trail, and a Blade Warp hop in the screenshots by level 18.
