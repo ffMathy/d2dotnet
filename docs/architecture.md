@@ -756,7 +756,7 @@ implementation appears.
 | `IPackOpener` | Meteor | none, later Hammers | none | none | none | none | none | none |
 | `IMobility` extra | Teleport | Charge | (Teleport by charges) | none | Leap | none | Burst of Speed buff | **Blade Warp** |
 | `IBuffStrategy` | Frozen Armor | Holy Shield | Bone Armor | none | Battle Orders, Battle Command, Shout | Cyclone Armor | Burst of Speed | none |
-| `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | Goatman, Tainted, Defiler |
+| `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | the best of Goatman, Tainted, Defiler (one: they share a place) |
 | `IImmunityPolicy` | Meteor (cold immunes), skip, mercenary | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
 | Survival overrides | defaults | melee | defaults | defaults | melee | defaults | defaults | defaults |
 
@@ -3477,6 +3477,76 @@ flowchart TB
 
 50. **Warlock** (`AbyssWarlock`): Miasma Bolt, the demons as summons, `BladeWarpMobility` from 18. *Verify:* to
     Blood Raven, with its trail, and a Blade Warp hop in the screenshots by level 18.
+    Done: `Profiles.AbyssWarlock`, the Warlock's built-in build (`Profiles.Builtin`: every one of the eight classes has one
+    now), `[Preview]` ("Playing <name> as an Abyss Warlock (a new build, not yet proven in a live run) on Normal."; the log
+    line's article follows the name; Maxroll's Abyss Warlock leveling guide, as research.json has it, every skill checked
+    against the installed game's skills.txt). Three phases, all `Ranged` at a cast range of 20 with her dagger a fallback:
+    Miasma Bolt; from her first point in Miasma Chains (12) the chains with Miasma Bolt behind; from her first in Abyss (30)
+    Abyss, the chains and the bolt. `SkillTableAttack` gained the three (magic; the chains and Abyss `PassOver`; all three
+    `AreaSkills`; `SkillTraitsTests` hold them) and a table of cooldowns (skills.txt's localdelay: Abyss 30 frames, 1.2 s, no
+    other build's attack has one): a skill with a cooldown is cast once, not in a burst, and left out of the choice until it
+    is over. The plan: Dexterity 25 at 6, Strength 25 at 7 and 8, 48 from 19 (Lam Esen's five with it), the rest Vitality;
+    Miasma Bolt 11 (2 to 11 with the Den of Evil's point), Miasma Chains 4, Sigil: Lethargy (Radament's), Levitate, Echoing
+    Strike and Blade Warp at 16, 17 and 18, Miasma Chains 11 (Izual's two), Enhanced Entropy at 24, Miasma Chains 17 then 20,
+    Abyss from 30. The respec is `RespecTrigger(Den of Evil) { AtLevel = 40, OnlyOn = Nightmare }`; `AfterRespec` spends the
+    47 points: Miasma Bolt 3, Miasma Chains 20, Enhanced Entropy 2, Abyss 10, Levitate, Echoing Strike, Blade Warp, Summon
+    Goatman, Demonic Mastery, Summon Tainted, Summon Defiler, Blood Oath, Consume and the three sigils 1, then Abyss, Miasma
+    Bolt, Sigil: Death 8 and Enhanced Entropy 8 as the guide to 75, then both maxed; Strength 48 and Dexterity 35, the rest
+    Vitality. The demons: one `SummonSpec(SummonDefiler) { OrElse = [SummonTainted, SummonGoatman] }` (new: the skills cast
+    instead when she has no points in the first, their units counted together), as skills.txt's three share pettype "demon"
+    with petmax 1 until Demonic Mastery's fifth point; `ProfileSummons.Due` gives the best she has as its spec. Immunity: a
+    magic immune left to the mercenary (the guide's "skip"). The Act 2 Might mercenary, belt 2/2, `UsesMana`, life 2 and mana
+    1.5 a point (today's for a Warlock), `MobilityManaReserve` Miasma Chains and Miasma Bolt (kept after a Blade Warp).
+    `BladeWarpMobility`: TeleportMobility's cast and hop telemetry moved verbatim into a base, `CastBlinkMobility` (the
+    skill, its name and verbs in the lines, a cooldown, the wait for a cast that has not moved her are a blink's own;
+    Teleport's lines and times unchanged), shared by Blade Warp: a `Blink` from her point at 18, with a melee weapon in her
+    hand (`WeaponSkills.CanCast`: skills.txt's requiresweapon, itypea1 mele), 15 mana, its 0.8 s cooldown (localdelay 20)
+    waited out before a cast and a hop, 1.3 s (travelling) or 2 s waited for her to move (the blade flies first), score 1.9
+    (below Teleport's 2, above the walk and a leap), `CanCrossHiddenWalls` false. The bot's `Mobilities` are Teleport, Blade
+    Warp, Leap and the walk; the `Walker` takes the blinks (Teleport, Blade Warp) and hops with the first she can use, along
+    the teleport path for one that crosses walls, along its own walking path for one that does not, the trip's line in the
+    blink's words ("Warped N times on the way to ..."); the moat (`Act3TheGuardian`) asks for a blink that crosses walls.
+    Departures, and why: the guide's Miasma Bolt "for bosses" has no form (one table a phase, no boss skill), so the
+    strongest with the points is cast at every monster, Abyss once it has 4 (the table's rule); "after all Nightmare
+    quests" has no form (the trigger has no quest of its own), so the respec is asked at 40 in Nightmare, where the guide's
+    Nightmare ends; one demon is kept, not section 5.9's three (the game keeps one); the guide's Consume of the Defiler
+    before a boss, the sigils (Lethargy for control, Death under Baal's pack, Rancor) and Bind Demon are points in the plan,
+    not cast (no role consumes a summon, casts a sigil at a spot or binds a monster yet), so section 5.9's "Sigils" for the
+    immunity is the mercenary; Echoing Strike and Levitate are points on the way to Blade Warp, not cast; whether the blade
+    crosses a hidden wall or water is unproven, so Blade Warp counts as crossing none (the hidden walls and the moat are
+    Teleport's, and her walk hops along its path); the cast ranges are a Fire Ball's 20 (Miasma Bolt flies 50 frames at 20
+    as a Fire Ball does), Blade Warp's hop the teleport's 18 (its blade flies 20 frames at 36, about three quarters of a Fire
+    Ball's flight), all unproven live; no Staff of Teleportation from Ormus at 20 to 23 (no role buys a weapon for a skill);
+    no Strength ramp to a Monarch's after the respec (her off-hand is a grimoire); life and mana a point stay NeedsOf's (the
+    guides' 3 and 2 would move her gear's scores, as the Assassin kept hers). Tests: `AbyssWarlockProfileTests` (the profile
+    and its preview mark, every class with a build; the three phases, their cast ranges and the provider's; the ranged
+    tactics in each; Abyss's cooldown the only one; the bind list with the demons and Blade Warp; belt, mana, mercenary,
+    immunity, the reserve and the old numbers; her skills magic, their traits, Blade Warp's row (hers, 18, a melee weapon);
+    one demon kept, the best she has, none while one stands near, before a boss, not in town; a summon without `OrElse` as
+    before; the respec at 40 in Nightmare only and the plan after it; the gear weighed as a caster's; her points level by
+    level from 2 to 41 with the game's skill table and the reset at 40; her stats), `FightEngineTests` (Abyss cast once, the
+    chains while it cools down, Abyss again after 1.2 s, a magic immune not hurt), `MovementTests` (Blade Warp a blink below
+    Teleport crossing no wall; its mana, weapon and town; the cooldown waited out before a cast and a hop; "Warped" in the
+    trip's line; its longer waits; a movement with Blade Warp and no Teleport blinks with it); the tests that held the
+    Warlock as a class without a build hold a class the library has no name for. Built and unit-tested only, as this run
+    asked. (The golden `Teleport_decisions` fails since stage 28, not from this stage; the architecture tests need the
+    repository's folder, so run them from the tests' own output.)
+    Deferred live check: a fresh Warlock with `--trail` from level 1 to Blood Raven, and on to 18: "Playing <name> as an
+    Abyss Warlock (a new build, not yet proven in a live run) on Normal."; her points as the plan (Miasma Bolt from 2, 3 by
+    the Den of Evil; Dexterity at 6, Strength at 7 and 8) (if she starts with a point in Miasma Bolt, the plan's 11 comes a
+    level early and the point of 11 waits for the chains: check the panel's skills at 2); Miasma Bolt kills in the Blood
+    Moor and the Den of Evil thrown from afar (screenshots mid-fight: the bolt and its cloud on the target), no "walking into
+    reach" or line-of-sight loops; mana drunk from the 2/2 belt; Blood Raven killed; no new Idle or Slow lines. By 18: Blade
+    Warp bound to a key, then hops on the way: "Warped N times on the way to ..." with a cast's time and the gap between
+    hops, a Blade Warp hop in the screenshots (the blade, then her at its landing), no "No Blade Warp: cast at ... but she
+    did not move" lines (if they come: the hop of 18 is past the blade's reach, or the walking path's hop lands behind a
+    wall: measure the reach), no wait over 200 ms but the cooldown's rest between hops; with a bow or no melee weapon in her
+    hand no Blade Warp is tried. Later, past the deferred run's reach: Miasma Chains from 12 (the bolts leaping between
+    monsters in the screenshots); Abyss from 33 or so cast once then the chains ("Abyss" never twice within 1.2 s in the
+    log); a magic immune "left to the mercenary"; at 40 in Nightmare "Respec at Akara" once, then "Summon Defiler cast (1
+    missing)" once a demon is down and never two demons fighting for the place (no Summon Defiler line every few seconds);
+    a hidden wall or the moat never tried with Blade Warp. The other builds' runs unchanged (Teleport's lines word for word,
+    the Sorceress's hops as before, no Blade Warp lines).
 
     A profile drops `[Preview]` only after its live run. A class whose run fails stays preview and is fixed at the
     root before the next class starts.
