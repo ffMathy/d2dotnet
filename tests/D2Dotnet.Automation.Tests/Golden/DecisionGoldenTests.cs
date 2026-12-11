@@ -377,9 +377,10 @@ public sealed class DecisionGoldenTests
         var countess = QuestRunner.Quests.OfType<CountessRunesQuest>().Single();
         string Next(TestBot test, bool countessWaiting)
         {
-            TestBot.Field(countess, "_targetAt").SetValue(countess, DateTime.MinValue);
-            TestBot.Field(countess, "_target").SetValue(countess, null);
-            TestBot.Field(countess, "_nextRound").SetValue(countess, countessWaiting ? DateTime.MaxValue : DateTime.MinValue);
+            // (Stage 52: the runs' state is the library BossRun's BossRunState, kept by the quest.)
+            countess.State.TargetAt = DateTimeOffset.MinValue;
+            countess.State.Target = null;
+            countess.State.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
             return new QuestRunner(test.Bot).Next()?.Title ?? "none";
         }
 
@@ -410,9 +411,10 @@ public sealed class DecisionGoldenTests
         var countess = QuestRunner.Quests.OfType<CountessRunesQuest>().Single();
         void Reset(bool countessWaiting)
         {
-            TestBot.Field(countess, "_targetAt").SetValue(countess, DateTime.MinValue);
-            TestBot.Field(countess, "_target").SetValue(countess, null);
-            TestBot.Field(countess, "_nextRound").SetValue(countess, countessWaiting ? DateTime.MaxValue : DateTime.MinValue);
+            // (Stage 52: the runs' state is the library BossRun's BossRunState, kept by the quest.)
+            countess.State.TargetAt = DateTimeOffset.MinValue;
+            countess.State.Target = null;
+            countess.State.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
         }
 
         // QuestRunner.Next as it was before stage 51.
@@ -426,9 +428,10 @@ public sealed class DecisionGoldenTests
         string Now(TestBot test, bool countessWaiting)
         {
             Reset(countessWaiting);
-            var activities = QuestRunner.Quests.Select(q => (IActivity)new LegacyQuestActivity(q, test.Bot)).ToList();
+            // (Stage 52: as QuestRunner builds them, the gold farming answering the funds requests the selector reads.)
+            var activities = QuestRunner.Activities(test.Bot).Cast<IActivity>().ToList();
             var context = new ActivityContext(new ActivityReporter());
-            var choice = new PriorityActivitySelector().Next(activities, context);
+            var choice = new PriorityActivitySelector(GoldFarmQuest.Funds).Next(activities, context);
             if (choice is not null)
                 Assert.Equal($"the next quest not done: {choice.Activity.Title}", choice.Reason);
             return choice?.Activity.Title ?? "none";

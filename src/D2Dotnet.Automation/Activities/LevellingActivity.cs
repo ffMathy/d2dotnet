@@ -1,0 +1,168 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 52 of docs/architecture.md, section 5.6: the SampleBot's QuestRunner.LevelUp and LevelUpUntil (Quests.cs), moved
+// verbatim, with the levelling state the level policy reads (_levelling, _levellingIn) and the areas explored in this game.
+// Departure, and why: the goal runner still calls it through ILegacyGoalRunner.LevelUp after the town chores (Prepare),
+// as QuestRunner.Run did; putting it first in the selector would run it before them (a behaviour change for its own
+// commit, once the town routine has moved).
+
+/// <summary>What the level policy reads of the levelling: whether it is under way, and where.</summary>
+public interface ILevellingProgress
+{
+    /// <summary>
+    /// True while levelling: its flights are not the quest's (counted, they raised the level wanted faster than she
+    /// gained levels: 35 wanted at 31 within half an hour).
+    /// </summary>
+    bool Levelling { get; }
+
+    /// <summary>The area she is levelling in (the one she was going to, not the one she stands in), or null.</summary>
+    AreaId? LevellingIn { get; }
+}
+
+/// <summary>
+/// Levels in the areas the <see cref="ILevellingAreaSelector"/> picks until her level is <see cref="TargetLevel"/>: the
+/// hardest one she is ready for that this game has not explored yet, else the next one up; a new game when all are
+/// explored; points spent as she levels.
+/// </summary>
+public sealed partial class LevellingActivity : IActivity, ILevellingProgress
+{
+    private readonly ILegacyLevelling _bot;
+    private readonly ILevellingAreaSelector _areas;
+    private readonly AreaDifficultyMemory _memory;
+    private readonly ILogger _logger;
+
+    // The areas explored in this game: their monsters stay dead until a new game. (The map seed does not tell games
+    // apart: a single-player character keeps its map from game to game.)
+    private readonly HashSet<AreaId> _explored = [];
+
+    /// <summary>A levelling that walks through <paramref name="bot"/> to the areas <paramref name="areas"/> picks.</summary>
+    public LevellingActivity(ILegacyLevelling bot, ILevellingAreaSelector areas, AreaDifficultyMemory memory, ILogger<LevellingActivity>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(areas);
+        ArgumentNullException.ThrowIfNull(memory);
+        (_bot, _areas, _memory) = (bot, areas, memory);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The level to reach.</summary>
+    public int TargetLevel { get; set; }
+
+    /// <inheritdoc/>
+    public bool Levelling { get; private set; }
+
+    /// <inheritdoc/>
+    public AreaId? LevellingIn { get; private set; }
+
+    /// <inheritdoc/>
+    public string Title => $"Levelling to {TargetLevel}";
+
+    /// <inheritdoc/>
+    public string LogName => "Levelling";
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MonsterId> RewardGivers => [];
+
+    /// <inheritdoc/>
+    public bool IsDone(ActivityContext context) => (_bot.ReadPlayer()?.Level ?? 0) >= TargetLevel;
+
+    /// <inheritdoc/>
+    public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
+
+    /// <inheritdoc/>
+    public int MinimumLevel(ActivityContext context) => 1;
+
+    /// <inheritdoc/>
+    public void Run(ActivityContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        _context = context;
+        LevelUp(TargetLevel);
+    }
+
+    /// <summary>An activity starts: a flight from now on is its own, not the levelling's.</summary>
+    public void ActivityStarting() => Levelling = false;
+
+    // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
+    // this game has not been explored yet, else the next one up; points are spent as it levels.
+    /// <summary>Levels until her level is <paramref name="level"/>.</summary>
+    public void LevelUp(int level)
+    {
+        TargetLevel = level;
+        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
+        // quest loop's catch, which must not count it.)
+        Levelling = true;
+        LevelUpUntil(level);
+    }
+
+    private void LevelUpUntil(int level)
+    {
+        Log(_logger, $"Level {_bot.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_bot.Player().Level))}.");
+        while (_bot.Player().Level < level)
+        {
+            var characterLevel = _bot.Player().Level;
+            // The areas whose monsters give the most experience for the level; when they are cleared, a new game
+            // brings them back (quicker than clearing easier ones, which give next to nothing).
+            var ready = Choose(characterLevel);
+            if (ready.Where(a => !_memory.IsTooHard(a, characterLevel)).ToList() is { Count: > 0 } easier)
+                ready = easier;
+            else if (_areas.EasierThan(ready, characterLevel) is { Count: > 0 } elsewhere)
+            {
+                // Every one of the act's areas drove her out (Act 4's four, again and again at level 34, and she died in
+                // the River of Flame): the waypoint areas of the acts behind with the next lower monster level.
+                Log(_logger, $"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
+                ready = elsewhere;
+            }
+            var fresh = ready.Where(a => !_explored.Contains(a) && !_bot.IsAvoided(a)).ToList();
+            if (fresh.Count == 0)
+                fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
+            if (fresh.Count == 0)
+            {
+                // The monsters of every levelling area are dead in this game: a new one brings them back.
+                if (_bot.Player().Area != _bot.Town)
+                    _bot.TravelTo(_bot.Town, fight: false);
+                _bot.NewGame();
+                _explored.Clear();
+                continue;
+            }
+            var area = fresh[^1];
+            LevellingIn = area;
+            try
+            {
+                if (area == AreaId.Tristram)
+                    _bot.EnterTristram(); // through the Cairn Stones' portal, not on foot
+                else
+                    _bot.TravelTo(area, fight: true);
+                _bot.ExploreLevel(until: () => _bot.Player().Level >= level);
+            }
+            catch (TooDangerousException danger)
+            {
+                // Out by portal, and the area is done for this game.
+                _bot.Retreat(danger.Message);
+                _bot.ForgetPortal(); // its portal leads back to the danger
+                _explored.Add(area);
+                continue;
+            }
+
+            if (_bot.Player().Level < level)
+                _explored.Add(area);
+            _bot.SpendPoints();
+        }
+
+        LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    private IReadOnlyList<AreaId> Choose(int characterLevel) => _areas.Choose(_context, characterLevel);
+
+    // The context of the last run; before one (the goal runner's LevelUp through its seam), one of the levelling's own.
+    private ActivityContext _context = new(new Diagnostics.ActivityReporter());
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

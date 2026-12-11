@@ -3100,7 +3100,6 @@ D2Dotnet.Automation.Goals.NeedTownInterruptHandler.Handle(D2Dotnet.Automation.Wo
 D2Dotnet.Automation.Goals.NeedTownInterruptHandler.NeedTownInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? logger = null) -> void
 D2Dotnet.Automation.Goals.PriorityActivitySelector
 D2Dotnet.Automation.Goals.PriorityActivitySelector.Next(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! candidates, D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Goals.ActivityChoice?
-D2Dotnet.Automation.Goals.PriorityActivitySelector.PriorityActivitySelector() -> void
 D2Dotnet.Automation.Goals.StoppedInterruptHandler
 D2Dotnet.Automation.Goals.StoppedInterruptHandler.CanHandle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt) -> bool
 D2Dotnet.Automation.Goals.StoppedInterruptHandler.Handle(D2Dotnet.Automation.World.AutomationInterruptedException! interrupt, D2Dotnet.Automation.Goals.InterruptContext! context) -> D2Dotnet.Automation.Goals.InterruptResolution!
@@ -3152,3 +3151,187 @@ static D2Dotnet.Automation.Goals.InterruptResolution.operator !=(D2Dotnet.Automa
 static D2Dotnet.Automation.Goals.InterruptResolution.operator ==(D2Dotnet.Automation.Goals.InterruptResolution? left, D2Dotnet.Automation.Goals.InterruptResolution? right) -> bool
 ~override D2Dotnet.Automation.Activities.Readiness.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Activities.Readiness.ToString() -> string
+D2Dotnet.Automation.Activities.AreaDifficultyMemory
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.AreaDifficultyMemory(D2Dotnet.Automation.Persistence.IAreaDifficultyStore! store) -> void
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.DrivenOut(D2Dotnet.AreaId area, int level) -> D2Dotnet.Automation.Activities.DrivenOutCount
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.IsTooHard(D2Dotnet.AreaId area, int level) -> bool
+D2Dotnet.Automation.Activities.DrivenOutCount
+D2Dotnet.Automation.Activities.DrivenOutCount.AlreadyTooHard = 2 -> D2Dotnet.Automation.Activities.DrivenOutCount
+D2Dotnet.Automation.Activities.DrivenOutCount.FirstTime = 0 -> D2Dotnet.Automation.Activities.DrivenOutCount
+D2Dotnet.Automation.Activities.DrivenOutCount.TooHard = 1 -> D2Dotnet.Automation.Activities.DrivenOutCount
+D2Dotnet.Automation.Activities.GuideLevellingPlan
+D2Dotnet.Automation.Activities.GuideLevellingPlan.Areas(D2Dotnet.Difficulty difficulty, D2Dotnet.ActId act, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.GuideLevellingPlan.BossLevel(D2Dotnet.Difficulty difficulty, D2Dotnet.QuestId quest) -> int
+D2Dotnet.Automation.Activities.GuideLevellingPlan.GuideLevellingPlan() -> void
+D2Dotnet.Automation.Activities.ILevellingAreaSelector
+D2Dotnet.Automation.Activities.ILevellingAreaSelector.Choose(D2Dotnet.Automation.Activities.ActivityContext! context, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.ILevellingAreaSelector.EasierThan(System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>! tooHard, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.ILevellingPlan
+D2Dotnet.Automation.Activities.ILevellingPlan.Areas(D2Dotnet.Difficulty difficulty, D2Dotnet.ActId act, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.ILevellingPlan.BossLevel(D2Dotnet.Difficulty difficulty, D2Dotnet.QuestId quest) -> int
+D2Dotnet.Automation.Activities.ILevellingProgress
+D2Dotnet.Automation.Activities.ILevellingProgress.Levelling.get -> bool
+D2Dotnet.Automation.Activities.ILevellingProgress.LevellingIn.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Activities.IQuestActivity
+D2Dotnet.Automation.Activities.IQuestActivity.Quest.get -> D2Dotnet.QuestId
+D2Dotnet.Automation.Activities.IQuestActivity.WaitsForGuideLevel.get -> bool
+D2Dotnet.Automation.Activities.LevellingActivity
+D2Dotnet.Automation.Activities.LevellingActivity.ActivityStarting() -> void
+D2Dotnet.Automation.Activities.LevellingActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Activities.LevellingActivity.LevelUp(int level) -> void
+D2Dotnet.Automation.Activities.LevellingActivity.Levelling.get -> bool
+D2Dotnet.Automation.Activities.LevellingActivity.LevellingActivity(D2Dotnet.Automation.Migration.ILegacyLevelling! bot, D2Dotnet.Automation.Activities.ILevellingAreaSelector! areas, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Activities.LevellingActivity!>? logger = null) -> void
+D2Dotnet.Automation.Activities.LevellingActivity.LevellingIn.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Activities.LevellingActivity.LogName.get -> string!
+D2Dotnet.Automation.Activities.LevellingActivity.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Activities.LevellingActivity.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Activities.LevellingActivity.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Activities.LevellingActivity.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Activities.LevellingActivity.TargetLevel.get -> int
+D2Dotnet.Automation.Activities.LevellingActivity.TargetLevel.set -> void
+D2Dotnet.Automation.Activities.LevellingActivity.Title.get -> string!
+D2Dotnet.Automation.Activities.LevellingAreaSelector
+D2Dotnet.Automation.Activities.LevellingAreaSelector.BestLevellingAreas(int characterLevel) -> System.Collections.Generic.List<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.LevellingAreaSelector.Choose(D2Dotnet.Automation.Activities.ActivityContext! context, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.LevellingAreaSelector.EasierThan(System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>! tooHard, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.LevellingAreaSelector.GuideAreas(int characterLevel) -> System.Collections.Generic.List<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Activities.LevellingAreaSelector.LevellingAreaSelector(D2Dotnet.Automation.Migration.ILegacyLevelling! bot, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Activities.ILevellingPlan! plan, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory) -> void
+D2Dotnet.Automation.Farming.BossRun
+D2Dotnet.Automation.Farming.BossRun.BossRun(D2Dotnet.Automation.Migration.ILegacyFarming! bot, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Farming.BossRunPreset! preset, D2Dotnet.Automation.Farming.BossRunState! state, D2Dotnet.Automation.Farming.BossRunOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.BossRun!>? logger = null) -> void
+D2Dotnet.Automation.Farming.BossRun.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Farming.BossRun.LogName.get -> string!
+D2Dotnet.Automation.Farming.BossRun.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Farming.BossRun.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Farming.BossRun.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Farming.BossRun.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Farming.BossRun.Title.get -> string!
+D2Dotnet.Automation.Farming.BossRunOptions
+D2Dotnet.Automation.Farming.BossRunOptions.Between.get -> System.TimeSpan
+D2Dotnet.Automation.Farming.BossRunOptions.Between.set -> void
+D2Dotnet.Automation.Farming.BossRunOptions.BossRunOptions() -> void
+D2Dotnet.Automation.Farming.BossRunOptions.MinimumLevel.get -> int
+D2Dotnet.Automation.Farming.BossRunOptions.MinimumLevel.set -> void
+D2Dotnet.Automation.Farming.BossRunOptions.RunsInARow.get -> int
+D2Dotnet.Automation.Farming.BossRunOptions.RunsInARow.set -> void
+D2Dotnet.Automation.Farming.BossRunOptions.WorthRuns.get -> double
+D2Dotnet.Automation.Farming.BossRunOptions.WorthRuns.set -> void
+D2Dotnet.Automation.Farming.BossRunPreset
+D2Dotnet.Automation.Farming.BossRunPreset.<Clone>$() -> D2Dotnet.Automation.Farming.BossRunPreset!
+D2Dotnet.Automation.Farming.BossRunPreset.BossRunPreset(D2Dotnet.AreaId Lair, string! Name, System.Func<D2Dotnet.Game.Monster!, bool>! IsBoss) -> void
+D2Dotnet.Automation.Farming.BossRunPreset.Deconstruct(out D2Dotnet.AreaId Lair, out string! Name, out System.Func<D2Dotnet.Game.Monster!, bool>! IsBoss) -> void
+D2Dotnet.Automation.Farming.BossRunPreset.Equals(D2Dotnet.Automation.Farming.BossRunPreset? other) -> bool
+D2Dotnet.Automation.Farming.BossRunPreset.IsBoss.get -> System.Func<D2Dotnet.Game.Monster!, bool>!
+D2Dotnet.Automation.Farming.BossRunPreset.IsBoss.init -> void
+D2Dotnet.Automation.Farming.BossRunPreset.Lair.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Farming.BossRunPreset.Lair.init -> void
+D2Dotnet.Automation.Farming.BossRunPreset.Name.get -> string!
+D2Dotnet.Automation.Farming.BossRunPreset.Name.init -> void
+D2Dotnet.Automation.Farming.BossRunState
+D2Dotnet.Automation.Farming.BossRunState.BossRunState() -> void
+D2Dotnet.Automation.Farming.BossRunState.NextRound.get -> System.DateTimeOffset
+D2Dotnet.Automation.Farming.BossRunState.NextRound.set -> void
+D2Dotnet.Automation.Farming.BossRunState.RunsLeft.get -> int
+D2Dotnet.Automation.Farming.BossRunState.RunsLeft.set -> void
+D2Dotnet.Automation.Farming.BossRunState.Target.get -> D2Dotnet.Automation.Items.CountessRunewordPlan?
+D2Dotnet.Automation.Farming.BossRunState.Target.set -> void
+D2Dotnet.Automation.Farming.BossRunState.TargetAt.get -> System.DateTimeOffset
+D2Dotnet.Automation.Farming.BossRunState.TargetAt.set -> void
+D2Dotnet.Automation.Farming.BossRuns
+D2Dotnet.Automation.Farming.FundsRequest
+D2Dotnet.Automation.Farming.FundsRequest.<Clone>$() -> D2Dotnet.Automation.Farming.FundsRequest!
+D2Dotnet.Automation.Farming.FundsRequest.Deconstruct(out int Gold, out string! ForWhat) -> void
+D2Dotnet.Automation.Farming.FundsRequest.Equals(D2Dotnet.Automation.Farming.FundsRequest? other) -> bool
+D2Dotnet.Automation.Farming.FundsRequest.ForWhat.get -> string!
+D2Dotnet.Automation.Farming.FundsRequest.ForWhat.init -> void
+D2Dotnet.Automation.Farming.FundsRequest.FundsRequest(int Gold, string! ForWhat) -> void
+D2Dotnet.Automation.Farming.FundsRequest.Gold.get -> int
+D2Dotnet.Automation.Farming.FundsRequest.Gold.init -> void
+D2Dotnet.Automation.Farming.FundsRequests
+D2Dotnet.Automation.Farming.FundsRequests.BeginFarming() -> void
+D2Dotnet.Automation.Farming.FundsRequests.Farming.get -> bool
+D2Dotnet.Automation.Farming.FundsRequests.FundsRequests(int floor = 5000, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.FundsRequests!>? logger = null) -> void
+D2Dotnet.Automation.Farming.FundsRequests.Open.get -> D2Dotnet.Automation.Farming.FundsRequest?
+D2Dotnet.Automation.Farming.FundsRequests.Request(int gold, string! forWhat) -> void
+D2Dotnet.Automation.Farming.FundsRequests.Satisfied() -> void
+D2Dotnet.Automation.Farming.FundsRequests.Target.get -> int
+D2Dotnet.Automation.Farming.FundsRequests.Withdraw() -> void
+D2Dotnet.Automation.Farming.GoldFarmOptions
+D2Dotnet.Automation.Farming.GoldFarmOptions.FromLevel.get -> int
+D2Dotnet.Automation.Farming.GoldFarmOptions.FromLevel.set -> void
+D2Dotnet.Automation.Farming.GoldFarmOptions.GoldFarmOptions() -> void
+D2Dotnet.Automation.Farming.GoldFarmOptions.Spots.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Difficulty, D2Dotnet.AreaId[]![]!>!
+D2Dotnet.Automation.Farming.GoldFarmOptions.Spots.set -> void
+D2Dotnet.Automation.Farming.GoldFarmOptions.StartBelow.get -> int
+D2Dotnet.Automation.Farming.GoldFarmOptions.StartBelow.set -> void
+D2Dotnet.Automation.Farming.GoldFarmOptions.StopAt.get -> int
+D2Dotnet.Automation.Farming.GoldFarmOptions.StopAt.set -> void
+D2Dotnet.Automation.Farming.GoldFarmRun
+D2Dotnet.Automation.Farming.GoldFarmRun.GoldFarmRun(D2Dotnet.Automation.Migration.ILegacyFarming! bot, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Farming.IFundsRequests! funds, D2Dotnet.Automation.Farming.GoldFarmOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.GoldFarmRun!>? logger = null) -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
+D2Dotnet.Automation.Farming.GoldFarmRun.LogName.get -> string!
+D2Dotnet.Automation.Farming.GoldFarmRun.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Farming.GoldFarmRun.Readiness(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Activities.Readiness
+D2Dotnet.Automation.Farming.GoldFarmRun.RewardGivers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Farming.GoldFarmRun.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.Title.get -> string!
+D2Dotnet.Automation.Farming.IFundsActivity
+D2Dotnet.Automation.Farming.IFundsRequests
+D2Dotnet.Automation.Farming.IFundsRequests.BeginFarming() -> void
+D2Dotnet.Automation.Farming.IFundsRequests.Farming.get -> bool
+D2Dotnet.Automation.Farming.IFundsRequests.Open.get -> D2Dotnet.Automation.Farming.FundsRequest?
+D2Dotnet.Automation.Farming.IFundsRequests.Request(int gold, string! forWhat) -> void
+D2Dotnet.Automation.Farming.IFundsRequests.Satisfied() -> void
+D2Dotnet.Automation.Farming.IFundsRequests.Target.get -> int
+D2Dotnet.Automation.Farming.IFundsRequests.Withdraw() -> void
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.EscalatingLevelPolicy(D2Dotnet.Automation.Migration.ILegacyLevelling! bot, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Activities.ILevellingPlan! plan, D2Dotnet.Automation.Activities.ILevellingProgress! levelling, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.EscalatingLevelPolicy!>? logger = null) -> void
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.Record(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Goals.TryOutcome outcome) -> void
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.RequiredLevel(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Goals.PriorityActivitySelector.PriorityActivitySelector(D2Dotnet.Automation.Farming.IFundsRequests? funds = null) -> void
+D2Dotnet.Automation.Migration.ILegacyFarming
+D2Dotnet.Automation.Migration.ILegacyFarming.CountessTarget(D2Dotnet.Difficulty difficulty, double minGain) -> D2Dotnet.Automation.Items.CountessRunewordPlan?
+D2Dotnet.Automation.Migration.ILegacyFarming.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Migration.ILegacyFarming.ExploreLevel(System.Func<bool>? until) -> void
+D2Dotnet.Automation.Migration.ILegacyFarming.FarmingMode(bool on) -> void
+D2Dotnet.Automation.Migration.ILegacyFarming.FightBoss(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name) -> bool
+D2Dotnet.Automation.Migration.ILegacyFarming.Gold() -> int
+D2Dotnet.Automation.Migration.ILegacyFarming.HasBeenInAct(D2Dotnet.ActId act) -> bool
+D2Dotnet.Automation.Migration.ILegacyFarming.HasItem(D2Dotnet.ItemId item) -> bool
+D2Dotnet.Automation.Migration.ILegacyFarming.NewGame() -> void
+D2Dotnet.Automation.Migration.ILegacyFarming.PickUpNearby(int range) -> void
+D2Dotnet.Automation.Migration.ILegacyFarming.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyFarming.ReadMonsters() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Migration.ILegacyFarming.ReadPlayer() -> D2Dotnet.Game.MainPlayer?
+D2Dotnet.Automation.Migration.ILegacyFarming.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Migration.ILegacyFarming.TravelTo(D2Dotnet.AreaId area, bool fight) -> void
+D2Dotnet.Automation.Migration.ILegacyFarming.VisitTown() -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling
+D2Dotnet.Automation.Migration.ILegacyLevelling.Act.get -> D2Dotnet.Maps.GeneratedAct!
+D2Dotnet.Automation.Migration.ILegacyLevelling.EnterTristram() -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling.ExploreLevel(System.Func<bool>? until) -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling.ForgetPortal() -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling.HasBeenInAct(D2Dotnet.ActId act) -> bool
+D2Dotnet.Automation.Migration.ILegacyLevelling.HasWaypoint(D2Dotnet.Game.MainPlayer! player, D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Migration.ILegacyLevelling.IsAvoided(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Migration.ILegacyLevelling.NewGame() -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyLevelling.QuestDone(D2Dotnet.QuestId quest) -> bool
+D2Dotnet.Automation.Migration.ILegacyLevelling.ReadMonsters() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Migration.ILegacyLevelling.ReadPlayer() -> D2Dotnet.Game.MainPlayer?
+D2Dotnet.Automation.Migration.ILegacyLevelling.Retreat(string! reason) -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling.SpendPoints() -> void
+D2Dotnet.Automation.Migration.ILegacyLevelling.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Migration.ILegacyLevelling.TravelTo(D2Dotnet.AreaId area, bool fight) -> void
+const D2Dotnet.Automation.Farming.GoldFarmOptions.DefaultStopAt = 5000 -> int
+override D2Dotnet.Automation.Farming.BossRunPreset.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Farming.BossRunPreset.GetHashCode() -> int
+override D2Dotnet.Automation.Farming.BossRunPreset.ToString() -> string!
+override D2Dotnet.Automation.Farming.FundsRequest.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Farming.FundsRequest.GetHashCode() -> int
+override D2Dotnet.Automation.Farming.FundsRequest.ToString() -> string!
+static D2Dotnet.Automation.Activities.GuideLevellingPlan.Instance.get -> D2Dotnet.Automation.Activities.GuideLevellingPlan!
+static D2Dotnet.Automation.Farming.BossRunPreset.operator !=(D2Dotnet.Automation.Farming.BossRunPreset? left, D2Dotnet.Automation.Farming.BossRunPreset? right) -> bool
+static D2Dotnet.Automation.Farming.BossRunPreset.operator ==(D2Dotnet.Automation.Farming.BossRunPreset? left, D2Dotnet.Automation.Farming.BossRunPreset? right) -> bool
+static D2Dotnet.Automation.Farming.BossRuns.CountessForRunewordRunes.get -> D2Dotnet.Automation.Farming.BossRunPreset!
+static D2Dotnet.Automation.Farming.FundsRequest.operator !=(D2Dotnet.Automation.Farming.FundsRequest? left, D2Dotnet.Automation.Farming.FundsRequest? right) -> bool
+static D2Dotnet.Automation.Farming.FundsRequest.operator ==(D2Dotnet.Automation.Farming.FundsRequest? left, D2Dotnet.Automation.Farming.FundsRequest? right) -> bool

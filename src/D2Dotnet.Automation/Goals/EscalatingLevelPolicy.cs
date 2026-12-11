@@ -1,0 +1,178 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Goals;
+
+// Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's QuestRunner's level wanted (its
+// IRequiredLevelPolicy.RequiredLevel, HardTryLevel) and what a flight counts (CountBossBeating, CountHardTry), moved
+// verbatim with their state (_beatenByBoss, _hardTries, _hardTriedAt, _bossTriedAt, _lastBeating, _bossLifeSeen). Kept by
+// quest as before: an activity says its quest through IQuestActivity (another is keyed by its LogName and has no guide
+// level). The levelling's flights go to the AreaDifficultyMemory, as CountHardTry sent them to _tooHardToLevel.
+// DateTime.UtcNow is the TimeProvider's. Departure, and why: the state is the policy's own for the run (it was the
+// QuestRunner's fields), not yet in a CharacterMemory store: kept for the run, as it was.
+
+/// <summary>
+/// The level an activity needs now: its own minimum, the levelling guide's level before an act boss (raised by one for
+/// every second beating by the boss), and a level more for every third try of any other quest that ended in flight.
+/// </summary>
+public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
+{
+    private readonly ILegacyLevelling _bot;
+    private readonly GameDatabase _data;
+    private readonly ILevellingPlan _plan;
+    private readonly ILevellingProgress _levelling;
+    private readonly AreaDifficultyMemory _memory;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+
+    /// <summary>A policy reading her through <paramref name="bot"/>, over <paramref name="plan"/>.</summary>
+    public EscalatingLevelPolicy(ILegacyLevelling bot, GameDatabase data, ILevellingPlan plan, ILevellingProgress levelling,
+        AreaDifficultyMemory memory, TimeProvider? time = null, ILogger<EscalatingLevelPolicy>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(levelling);
+        ArgumentNullException.ThrowIfNull(memory);
+        (_bot, _data, _plan, _levelling, _memory) = (bot, data, plan, levelling, memory);
+        _time = time ?? TimeProvider.System;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    private DateTimeOffset Now => _time.GetUtcNow();
+
+    // How often each act boss's quest has ended with the character driven out at low life by the boss: every second time
+    // it levels once more before the next try (the guides' levels assume better gear than a bot finds).
+    private readonly Dictionary<string, int> _beatenByBoss = [];
+
+    // Any other quest whose tries end in flight (low life or mana, a death): every third one levels her once more first
+    // (Izual's Plains of Despair drove her out 28 times at level 30, and no level was gained in hours).
+    private readonly Dictionary<string, int> _hardTries = [];
+    private readonly Dictionary<string, int> _hardTriedAt = [];
+    private readonly Dictionary<string, int> _bossTriedAt = [];
+
+    // Driven out (low life, or dead) of an act boss's quest with the boss about: every second time, the level to reach
+    // before the next try goes up by one, from the level it was first tried at.
+    private readonly Dictionary<string, DateTimeOffset> _lastBeating = [];
+    private readonly Dictionary<string, int> _bossLifeSeen = [];
+
+    // The key the counts are kept by: the quest's id (as the old dictionaries were keyed), else the activity's log name.
+    private static string KeyOf(IActivity activity) => activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
+
+    // The quest's name in the log lines (its id).
+    private static string NameOf(IActivity activity) => KeyOf(activity);
+
+    private int BossLevel(IActivity activity) =>
+        activity is IQuestActivity quest ? _plan.BossLevel(_bot.Act.Difficulty, quest.Quest) : 0;
+
+    /// <inheritdoc/>
+    public int RequiredLevel(IActivity activity, ActivityContext context)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        var key = KeyOf(activity);
+        // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
+        var guide = activity is IQuestActivity { WaitsForGuideLevel: true } ? BossLevel(activity) : 0;
+        if (guide > 0)
+            guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(key)) + _beatenByBoss.GetValueOrDefault(key) / 2;
+        return Math.Max(Math.Max(activity.MinimumLevel(context), guide), HardTryLevel(key));
+    }
+
+    // Driven out (low life or mana, too dangerous, a death): CountBossBeating, as the ladder's catches called it.
+    /// <inheritdoc/>
+    public void Record(IActivity activity, TryOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        CountBossBeating(activity);
+    }
+
+    // The level the hard tries ask for (0 when none).
+    private int HardTryLevel(string key) =>
+        _hardTries.GetValueOrDefault(key) >= 3 ? _hardTriedAt[key] + _hardTries[key] / 3 : 0;
+
+    private void CountHardTry(IActivity quest)
+    {
+        // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
+        // her out at once); the next easier one is levelled in until she gains a level.
+        // (The area she was going to level in, not the one she stood in: the River of Flame on the way to the Chaos
+        // Sanctuary.)
+        if (_levelling.Levelling && _bot.ReadPlayer() is { } leveller && !leveller.Area.IsTown())
+        {
+            // (Only when she stands in that area's act: in the Flayer Jungle on another errand, a levelling area left
+            // behind in Act 2 was blamed, and the Dry Hills, the Far Oasis, the Halls of the Dead and the Palace Cellar
+            // went off the list at level 36, until she levelled in the Catacombs for next to nothing.)
+            var area = _levelling.LevellingIn is { } levellingIn && _data.Levels.Find(levellingIn)?.Act == _data.Levels.Find(leveller.Area)?.Act
+                ? levellingIn
+                : leveller.Area;
+            switch (_memory.DrivenOut(area, leveller.Level))
+            {
+                case DrivenOutCount.FirstTime:
+                    Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}, the first time at level {leveller.Level}.");
+                    return;
+                case DrivenOutCount.TooHard:
+                    Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
+                    return;
+                default:
+                    return;
+            }
+        }
+
+        // (Gold farming's trips to town to heal are its way of working without potions, not a sign she is too weak.)
+        var key = KeyOf(quest);
+        if (_levelling.Levelling || quest is IFundsActivity || _bot.ReadPlayer() is not { } player
+            || (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60)))
+            return;
+        _lastBeating[key] = Now;
+        _hardTriedAt.TryAdd(key, player.Level);
+        var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
+        if (tries % 3 == 0)
+            Log(_logger, $"{NameOf(quest)}: driven out {tries} times; levelling to {_hardTriedAt[key] + tries / 3} first.");
+    }
+
+    private void CountBossBeating(IActivity quest)
+    {
+        if (BossLevel(quest) == 0)
+        {
+            CountHardTry(quest);
+            return;
+        }
+
+        var key = KeyOf(quest);
+        var player = _bot.ReadPlayer();
+        if (player is null || _bot.ReadMonsters()
+                .FirstOrDefault(m => DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && player.Position.DistanceTo(m.Position) <= 40) is not { } boss)
+        {
+            // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
+            // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
+            if (player is not null)
+                CountHardTry(quest);
+            return;
+        }
+        // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a
+        // beating; the levelling waits while each round takes some of his life.
+        var bossLife = boss.LifePercent ?? 100;
+        var before = _bossLifeSeen.GetValueOrDefault(key, 100);
+        _bossLifeSeen[key] = bossLife;
+        if (bossLife < before - 2)
+        {
+            Log(_logger, $"{NameOf(quest)}: {boss.Class} is down to {bossLife}% (from {before}%): not counted as a beating.");
+            return;
+        }
+
+        // One fight is one beating: the flee to town and the leaving of the game after it (seconds apart) count once.
+        if (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60))
+            return;
+        _lastBeating[key] = Now;
+        _bossTriedAt.TryAdd(key, player.Level);
+        var beaten = _beatenByBoss[key] = _beatenByBoss.GetValueOrDefault(key) + 1;
+        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten % 2 == 0 ? $"; levelling to {_bossTriedAt[key] + beaten / 2} first" : "")}.");
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

@@ -1,0 +1,171 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Data;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Farming;
+
+// Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's GoldFarmQuest (GoldFarmQuest.cs), moved
+// verbatim. Its statics (the request, the target, the farming) are the IFundsRequests blackboard's; its constants and
+// spots GoldFarmOptions'; bot.NoPotions, ObjectReach and PickupReach are set and put back through the ILegacyFarming seam.
+
+/// <summary>When and where gold is farmed.</summary>
+public sealed class GoldFarmOptions
+{
+    /// <summary>The gold farmed to when nothing dearer is asked for.</summary>
+    public const int DefaultStopAt = 5_000;
+
+    // Everything waits for gold: below 1,000 past level 10, farmed to 5,000 before anything else (quests, rewards,
+    // waypoints, the Leaf staff); then played on until it falls below 10,000 again.
+    // (5,000, not 50,000: the user's call; the Leaf staff costs about 1,000.)
+
+    /// <summary>Farming starts below this much gold (carried and stashed).</summary>
+    public int StartBelow { get; set; } = 1_000;
+
+    /// <summary>The gold farmed to (the <see cref="IFundsRequests"/> floor).</summary>
+    public int StopAt { get; set; } = DefaultStopAt;
+
+    /// <summary>Not below this level.</summary>
+    public int FromLevel { get; set; } = 11;
+
+    /// <summary>
+    /// The guides' farming spots by difficulty (SegmentNext, "Best Farming Areas by Level", read 2026-11-30): each a run
+    /// of areas cleared in turn.
+    /// </summary>
+    public IReadOnlyDictionary<Difficulty, AreaId[][]> Spots { get; set; } = new Dictionary<Difficulty, AreaId[][]>
+    {
+        [Difficulty.Normal] =
+        [
+            [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel1Act2], [AreaId.SwampyPitLevel1, AreaId.SwampyPitLevel2, AreaId.SwampyPitLevel3],
+            // (The guides' Nightmare and Hell loot spot, and the levelling guides' Normal one.)
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
+        ],
+        [Difficulty.Nightmare] =
+        [
+            [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.Mausoleum, AreaId.Crypt],
+            [AreaId.SewersLevel1Act2, AreaId.SewersLevel2Act2, AreaId.SewersLevel3Act2],
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
+        ],
+        [Difficulty.Hell] =
+        [
+            [AreaId.Mausoleum], [AreaId.BurialGrounds], [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel2Act2],
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3], [AreaId.RuinedFane], [AreaId.RuinedTemple],
+            [AreaId.FlayerDungeonLevel3], [AreaId.RiverOfFlame], [AreaId.ChaosSanctuary],
+        ],
+    };
+}
+
+/// <summary>
+/// Gold farming: with less than <see cref="GoldFarmOptions.StartBelow"/> gold (carried and stashed) from
+/// <see cref="GoldFarmOptions.FromLevel"/>, or a purchase asked for through <see cref="IFundsRequests"/>, the guide's
+/// farming spots of her difficulty are cleared (their loot picked up and sold) until she has the target. Nothing else goes
+/// on meanwhile: broke, she cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
+/// guides' one with the highest monster level she can clear (her level less 2), the lowest when none is: items and gold
+/// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
+/// Farm Gold"). A new game between rounds brings the monsters back.
+/// </summary>
+public sealed partial class GoldFarmRun : IFundsActivity
+{
+    private readonly ILegacyFarming _bot;
+    private readonly GameDatabase _data;
+    private readonly IFundsRequests _funds;
+    private readonly GoldFarmOptions _options;
+    private readonly ILogger _logger;
+
+    /// <summary>A gold farm run through <paramref name="bot"/>, answering <paramref name="funds"/>.</summary>
+    public GoldFarmRun(ILegacyFarming bot, GameDatabase data, IFundsRequests funds, GoldFarmOptions? options = null, ILogger<GoldFarmRun>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(funds);
+        (_bot, _data, _funds) = (bot, data, funds);
+        _options = options ?? new GoldFarmOptions();
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public string Title => $"Gold farming (to {_funds.Target:N0})";
+
+    /// <inheritdoc/>
+    public string LogName => "GoldFarming";
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MonsterId> RewardGivers => [];
+
+    /// <inheritdoc/>
+    public int MinimumLevel(ActivityContext context) => 1;
+
+    /// <inheritdoc/>
+    public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
+
+    /// <summary>True unless gold is (to be) farmed; starts and ends the farming as the gold falls and rises.</summary>
+    public bool IsDone(ActivityContext context)
+    {
+        if (_bot.ReadPlayer() is not { } player || player.Level < _options.FromLevel)
+            return true;
+        var gold = _bot.Gold();
+        if (!_funds.Farming && (gold < _options.StartBelow || (_funds.Open is not null && gold < _funds.Target)))
+        {
+            _funds.BeginFarming();
+            Log(_logger, $"Gold: {gold}: farming gold until {_funds.Target}.");
+        }
+        else if (_funds.Open is not null && gold >= _funds.Target)
+        {
+            _funds.Withdraw();
+        }
+        else if (_funds.Farming && gold >= _funds.Target)
+        {
+            _funds.Satisfied();
+            Log(_logger, $"Gold: {gold}: done farming.");
+        }
+
+        return !_funds.Farming;
+    }
+
+    /// <summary>One round: the spot cleared, the loot sold in town, a new game.</summary>
+    public void Run(ActivityContext context)
+    {
+        var spot = Spot();
+        Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): items to sell, the cheapest potions, chests within 30.");
+        _bot.FarmingMode(true);
+        try
+        {
+            foreach (var area in spot)
+            {
+                _bot.TravelTo(area, fight: true);
+                _bot.ExploreLevel(until: null);
+                _bot.PickUpNearby(30);
+            }
+
+            // Loot sold in town, and the monsters back with a new game.
+            _bot.TravelTo(_bot.Town, fight: true);
+            _bot.VisitTown();
+            _bot.NewGame();
+        }
+        finally
+        {
+            _bot.FarmingMode(false);
+        }
+    }
+
+    private int MonsterLevel(AreaId area) =>
+        _data.Levels.Find(area)?.MonsterLevelIn(_bot.Difficulty) ?? 0;
+
+    // The guide's spot with the highest monster level she can clear, at least two acts below the latest she has reached
+    // (easy there: no potions needed); the lowest when none is.
+    private AreaId[] Spot()
+    {
+        var level = _bot.Player().Level;
+        var latest = Enum.GetValues<ActId>().Where(_bot.HasBeenInAct).DefaultIfEmpty(ActId.Act1).Max();
+        var spots = _options.Spots[_bot.Difficulty]
+            .Where(s => _data.Levels.Find(s[0])?.Act is { } act && (act <= latest - 2 || latest < ActId.Act3 && act == ActId.Act1))
+            .OrderBy(s => MonsterLevel(s[0])).ToList();
+        if (spots.Count == 0)
+            spots = _options.Spots[_bot.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
+        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - 2) ?? spots[0];
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

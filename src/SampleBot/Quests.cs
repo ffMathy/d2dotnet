@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
@@ -356,10 +357,21 @@ internal sealed class TravelEastQuest(QuestId after, MonsterId guide, AreaId nex
 /// the bot. Ready at all times (the quests have no readiness of their own yet); one adapter a quest, so the runner's "the
 /// same quest again" holds. Goes when the quests move into the library (stages 54 to 58).
 /// </summary>
-internal sealed class LegacyQuestActivity(IQuest quest, Bot bot) : IActivity
+// (Stage 52: an IQuestActivity, so the library's EscalatingLevelPolicy counts by its quest and asks the guide's level
+// for it, as QuestRunner did by IQuest.Id, the way on to the next act left out as before; the gold farming is an
+// IFundsActivity, which the selector puts first while a purchase waits for gold.)
+internal class LegacyQuestActivity(IQuest quest, Bot bot) : IQuestActivity
 {
+    /// <summary>The quest as an activity: the gold farming as the activity that answers requests for gold.</summary>
+    public static LegacyQuestActivity Of(IQuest quest, Bot bot) =>
+        quest is GoldFarmQuest ? new LegacyFundsActivity(quest, bot) : new LegacyQuestActivity(quest, bot);
+
     /// <summary>The quest.</summary>
     public IQuest Quest => quest;
+
+    QuestId IQuestActivity.Quest => quest.Id;
+
+    public bool WaitsForGuideLevel => quest is not (TravelEastQuest or HellGateQuest);
 
     public string Title => quest.Title;
 
@@ -376,6 +388,9 @@ internal sealed class LegacyQuestActivity(IQuest quest, Bot bot) : IActivity
     public void Run(ActivityContext context) => quest.Run(bot);
 }
 
+/// <summary>The gold farming as an activity: put first while a purchase waits for gold (stage 52).</summary>
+internal sealed class LegacyFundsActivity(IQuest quest, Bot bot) : LegacyQuestActivity(quest, bot), D2Dotnet.Automation.Farming.IFundsActivity;
+
 /// <summary>Every quest the bot knows, in its order (stage 51: the goal the runner runs, a difficulty at a time).</summary>
 internal sealed class LegacyQuestGoal(IReadOnlyList<LegacyQuestActivity> activities) : IGoal
 {
@@ -391,25 +406,38 @@ internal sealed class LegacyQuestGoal(IReadOnlyList<LegacyQuestActivity> activit
 // catch ladder to its interrupt handlers, Next to its PriorityActivitySelector; Run forwards to it a difficulty at a time.
 // What the loop did round each try that has not moved yet is this class's, through the ILegacyGoalRunner seam, and the
 // level wanted (the guide's boss level, the beatings, the hard tries) through IRequiredLevelPolicy, until stage 52.
-internal sealed class QuestRunner : ILegacyGoalRunner, IRequiredLevelPolicy
+// Stage 52: the level wanted moved verbatim to the library's Goals.EscalatingLevelPolicy, the levelling (LevelUp,
+// GuideAreas, BestLevellingAreas, EasierElsewhere and the too-hard memory) to Activities.LevellingActivity,
+// LevellingAreaSelector and AreaDifficultyMemory, which read the world through the ILegacyLevelling seam this class
+// implements; the selector reads the gold farming's requests (GoldFarmQuest.Funds) instead of asking twice over.
+internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 {
     private readonly Bot bot;
     private readonly GameUi ui;
     private readonly LegacyQuestGoal _goal;
     private readonly ActivityContext _context;
     private readonly GoalRunner _runner;
+    private readonly LevellingAreaSelector _areas;
+    private readonly LevellingActivity _levelling;
 
     public QuestRunner(Bot bot)
     {
         this.bot = bot;
         ui = bot.NewUi();
-        _goal = new LegacyQuestGoal(Quests.Select(q => new LegacyQuestActivity(q, bot)).ToList());
+        _goal = new LegacyQuestGoal(Activities(bot));
         _context = new ActivityContext(BotDiagnostics.Reporter);
-        _runner = new GoalRunner(new PriorityActivitySelector(),
-            GoalRunner.DefaultHandlers(this, this, new BotLogger<NeedTownInterruptHandler>(), new BotLogger<StuckInterruptHandler>()),
+        var memory = new AreaDifficultyMemory(BotStores.TooHardToLevel);
+        _areas = new LevellingAreaSelector(this, bot.Data, GuideLevellingPlan.Instance, memory);
+        _levelling = new LevellingActivity(this, _areas, memory, new BotLogger<LevellingActivity>());
+        var levels = new EscalatingLevelPolicy(this, bot.Data, GuideLevellingPlan.Instance, _levelling, memory, logger: new BotLogger<EscalatingLevelPolicy>());
+        _runner = new GoalRunner(new PriorityActivitySelector(GoldFarmQuest.Funds),
+            GoalRunner.DefaultHandlers(this, levels, new BotLogger<NeedTownInterruptHandler>(), new BotLogger<StuckInterruptHandler>()),
             new UnexpectedErrorHandler(this, logger: new BotLogger<UnexpectedErrorHandler>()),
-            this, BotDiagnostics.Reporter, this, new BotLogger<GoalRunner>());
+            levels, BotDiagnostics.Reporter, this, new BotLogger<GoalRunner>());
     }
+
+    /// <summary>The quests as the goal runner's activities, in their order.</summary>
+    public static List<LegacyQuestActivity> Activities(Bot bot) => Quests.Select(q => LegacyQuestActivity.Of(q, bot)).ToList();
 
     public static IReadOnlyList<IQuest> Quests { get; } =
     [
@@ -531,293 +559,8 @@ internal sealed class QuestRunner : ILegacyGoalRunner, IRequiredLevelPolicy
         }
     }
 
-    // The wilderness each act levels in, nearest the town first.
-    /// <summary>
-    /// Where the levelling guides send a character of the level (Maxroll, d2db: Normal), best last: the Den of Evil to
-    /// about 5; Tristram runs (once Cain is free) or the Countess's tower to 15; then the Act 2 tombs, Travincal,
-    /// Baal runs, which the bot cannot reach yet: there, and in Nightmare and Hell, the act's areas with the highest
-    /// monster level for now (see <see cref="BestLevellingAreas"/>).
-    /// </summary>
-    internal List<AreaId> GuideAreas(int characterLevel)
-    {
-        if (bot.Act.Difficulty == Difficulty.Normal && bot.Act.Act == ActId.Act1)
-        {
-            if (characterLevel < 6)
-                return [AreaId.DenOfEvil];
-            if (characterLevel < 15)
-            {
-                return Quests.OfType<SearchForCainQuest>().First().IsDone(bot)
-                    ? [AreaId.Tristram]
-                    : [AreaId.TowerCellarLevel1, AreaId.TowerCellarLevel2, AreaId.TowerCellarLevel3, AreaId.TowerCellarLevel4, AreaId.TowerCellarLevel5];
-            }
-        }
-
-        // The guides' places for the level (the Act 2 tombs, Travincal, Baal's throne, the Chaos Sanctuary, the Pit),
-        // when the character can get there (on foot from town, or from a waypoint it has).
-        var player = bot.Player();
-        var guided = LevellingGuide.Areas(bot.Act.Difficulty, bot.Act.Act, characterLevel)
-            .Where(a => bot.Act.FindRoute(bot.Town, a) is not null
-                        || bot.Act.Levels.Any(l => bot.HasWaypoint(player, l.Id) && bot.Act.FindRoute(l.Id, a) is not null))
-            // Not Baal's throne while his quest is open: levelling there is his waves, the fight it levels for (back
-            // through the portal into wave 4 twice, driven out at 53% each time).
-            .Where(a => a != AreaId.ThroneOfDestruction || Quests.OfType<EveOfDestructionQuest>().All(q => q.IsDone(bot)))
-            .Where(PalaceOpen)
-            .ToList();
-        return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
-    }
-
-    // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
-    // levelling before that, she walked into the guards for a minute at a time, again and again (Nightmare, level 49).
-    private static readonly HashSet<AreaId> Palace = [AreaId.HaremLevel1, AreaId.HaremLevel2, AreaId.PalaceCellarLevel1, AreaId.PalaceCellarLevel2, AreaId.PalaceCellarLevel3];
-
-    private bool PalaceOpen(AreaId area) =>
-        !Palace.Contains(area) || bot.HasWaypoint(bot.Player(), AreaId.PalaceCellarLevel1)
-        || Quests.Any(q => q.Id == QuestId.Act2TaintedSun && q.IsDone(bot));
-
-    // Areas left out of levelling: a portal leads to Tristram; Andariel's lair and the Den of Evil are quest places.
-    private static readonly HashSet<AreaId> NotForLevelling = [AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DenOfEvil];
-
-    /// <summary>
-    /// The act's areas to level in, best last: reachable on foot from town, with monsters at most a level above the
-    /// character (experience falls off for monsters far below it, and much higher ones kill), the four with the
-    /// highest monster level (levels.txt MonLvlEx: the Act 1 Catacombs 11-12, the Tamoe Highland 8...).
-    /// </summary>
-    internal List<AreaId> BestLevellingAreas(int characterLevel)
-    {
-        var difficulty = bot.Act.Difficulty;
-        var here = bot.Act.Levels
-            .Select(l => (l.Id, Monsters: bot.Data.Levels.Find(l.Id)?.MonsterLevelIn(difficulty) ?? 0))
-            .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1 && !NotForLevelling.Contains(l.Id)
-                        && l.Id != bot.Town && bot.Act.FindRoute(bot.Town, l.Id) is not null && PalaceOpen(l.Id))
-            .OrderBy(l => l.Monsters)
-            .TakeLast(4)
-            .ToList();
-
-        // Another act's waypoint areas with monsters nearer her level (an act left behind gives next to nothing: Act 2's
-        // Maggot Lair at level 33 gave no level in an hour): the waypoint takes her there, and the act's own areas
-        // follow once she stands in it.
-        var player = bot.Player();
-        var elsewhere = bot.Data.Levels
-            .Where(l => l.Act != bot.Act.Act && l.Act is { } act && bot.HasBeenInAct(act) && bot.HasWaypoint(player, l.Id)
-                        && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id))
-            .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
-            .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
-            .OrderBy(l => l.Monsters)
-            .TakeLast(2)
-            .ToList();
-        var best = here.Count > 0 ? here[^1].Monsters : 0;
-        if (elsewhere.Count > 0 && elsewhere[^1].Monsters > best + 3 && best < characterLevel - Bot.LowExperienceGap)
-            return elsewhere.Select(l => l.Id).ToList();
-        return here.Select(l => l.Id).ToList();
-    }
-
-    // The areas explored in this game: their monsters stay dead until a new game. (The map seed does not tell games
-    // apart: a single-player character keeps its map from game to game.)
-    private readonly HashSet<AreaId> _explored = [];
-
-    // How often each act boss's quest has ended with the character driven out at low life by the boss: every second time
-    // it levels once more before the next try (the guides' levels assume better gear than a bot finds).
-    private readonly Dictionary<QuestId, int> _beatenByBoss = [];
-
-    // Any other quest whose tries end in flight (low life or mana, a death): every third one levels her once more first
-    // (Izual's Plains of Despair drove her out 28 times at level 30, and no level was gained in hours).
-    private readonly Dictionary<QuestId, int> _hardTries = [];
-    private readonly Dictionary<QuestId, int> _hardTriedAt = [];
-
-    // True while levelling: its flights are not the quest's (counted, they raised the level wanted faster than she
-    // gained levels: 35 wanted at 31 within half an hour).
-    private bool _levelling;
-
-    // Waypoint areas (not towns) of the acts she has reached, below the lowest monster level of the areas that drove her
-    // out, not too hard themselves: the two with the highest monster level.
-    private List<AreaId> EasierElsewhere(IReadOnlyList<AreaId> tooHard, int characterLevel)
-    {
-        var difficulty = bot.Act.Difficulty;
-        int Monsters(AreaId a) => bot.Data.Levels.Find(a)?.MonsterLevelIn(difficulty) ?? 0;
-        var below = tooHard.Select(Monsters).Where(m => m > 0).DefaultIfEmpty(characterLevel).Min();
-        var player = bot.Player();
-        return bot.Data.Levels
-            .Where(l => bot.HasBeenInAct(l.Act) && bot.HasWaypoint(player, l.Id) && !l.Id.IsTown()
-                        && !NotForLevelling.Contains(l.Id) && !_tooHardToLevel.Contains((l.Id, characterLevel)))
-            .Select(l => (l.Id, Monsters: Monsters(l.Id)))
-            .Where(l => l.Monsters > 0 && l.Monsters < below)
-            .OrderBy(l => l.Monsters)
-            .TakeLast(2)
-            .Select(l => l.Id)
-            .ToList();
-    }
-
-    // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
-    // (Kept in a file: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the
-    // levelling went to Act 3 again.)
-    // (too-hard-to-level.txt, "area level" lines: BotStores.TooHardToLevel.)
-    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel = [.. BotStores.TooHardToLevel.Load()];
-
-    private bool SaveTooHardAnd()
-    {
-        SaveTooHard();
-        return true;
-    }
-
-    private void SaveTooHard() => BotStores.TooHardToLevel.Save(_tooHardToLevel); // only a memory across restarts
-    private AreaId? _levellingIn;
-    private readonly HashSet<(AreaId, int)> _drivenOutOnce = [];
-
-    private void CountHardTry(IQuest quest)
-    {
-        // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
-        // her out at once); the next easier one is levelled in until she gains a level.
-        // (The area she was going to level in, not the one she stood in: the River of Flame on the way to the Chaos
-        // Sanctuary.)
-        if (_levelling && bot.Reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
-        {
-            // (Only when she stands in that area's act: in the Flayer Jungle on another errand, a levelling area left
-            // behind in Act 2 was blamed, and the Dry Hills, the Far Oasis, the Halls of the Dead and the Palace Cellar
-            // went off the list at level 36, until she levelled in the Catacombs for next to nothing.)
-            var area = _levellingIn is { } levellingIn && bot.Data.Levels.Find(levellingIn)?.Act == bot.Data.Levels.Find(leveller.Area)?.Act
-                ? levellingIn
-                : leveller.Area;
-            // (The second time at the level: once is a trip to town to heal, not an area too hard. On the first each,
-            // she went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
-            if (_drivenOutOnce.Add((area, leveller.Level)))
-            {
-                Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}, the first time at level {leveller.Level}.");
-                return;
-            }
-
-            if (_tooHardToLevel.Add((area, leveller.Level)) && SaveTooHardAnd())
-                Bot.Log($"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
-            return;
-        }
-
-        // (Gold farming's trips to town to heal are its way of working without potions, not a sign she is too weak.)
-        if (_levelling || quest is GoldFarmQuest || bot.Reader.ReadMainPlayer() is not { } player
-            || (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60)))
-            return;
-        _lastBeating[quest.Id] = DateTime.UtcNow;
-        _hardTriedAt.TryAdd(quest.Id, player.Level);
-        var tries = _hardTries[quest.Id] = _hardTries.GetValueOrDefault(quest.Id) + 1;
-        if (tries % 3 == 0)
-            Bot.Log($"{quest.Id}: driven out {tries} times; levelling to {_hardTriedAt[quest.Id] + tries / 3} first.");
-    }
-
-    // The level the hard tries ask for (0 when none).
-    private int HardTryLevel(IQuest quest) =>
-        _hardTries.GetValueOrDefault(quest.Id) >= 3 ? _hardTriedAt[quest.Id] + _hardTries[quest.Id] / 3 : 0;
-    private readonly Dictionary<QuestId, int> _bossTriedAt = [];
-
-    // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
-    // this game has not been explored yet, else the next one up; points are spent as it levels.
-    private void LevelUp(int level)
-    {
-        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
-        // quest loop's catch, which must not count it.)
-        _levelling = true;
-        LevelUpUntil(level);
-    }
-
-    private void LevelUpUntil(int level)
-    {
-        Bot.Log($"Level {bot.Player().Level}: levelling to {level} in {string.Join(", ", GuideAreas(bot.Player().Level))}.");
-        while (bot.Player().Level < level)
-        {
-            var characterLevel = bot.Player().Level;
-            // The areas whose monsters give the most experience for the level; when they are cleared, a new game
-            // brings them back (quicker than clearing easier ones, which give next to nothing).
-            var ready = GuideAreas(characterLevel);
-            if (ready.Where(a => !_tooHardToLevel.Contains((a, characterLevel))).ToList() is { Count: > 0 } easier)
-                ready = easier;
-            else if (EasierElsewhere(ready, characterLevel) is { Count: > 0 } elsewhere)
-            {
-                // Every one of the act's areas drove her out (Act 4's four, again and again at level 34, and she died in
-                // the River of Flame): the waypoint areas of the acts behind with the next lower monster level.
-                Bot.Log($"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
-                ready = elsewhere;
-            }
-            var fresh = ready.Where(a => !_explored.Contains(a) && !bot.IsAvoided(a)).ToList();
-            if (fresh.Count == 0)
-                fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
-            if (fresh.Count == 0)
-            {
-                // The monsters of every levelling area are dead in this game: a new one brings them back.
-                if (bot.Player().Area != bot.Town)
-                    bot.TravelTo(bot.Town, fight: false);
-                bot.Session.NewGame();
-                _explored.Clear();
-                continue;
-            }
-            var area = fresh[^1];
-            _levellingIn = area;
-            try
-            {
-                if (area == AreaId.Tristram)
-                    SearchForCainQuest.EnterTristram(bot); // through the Cairn Stones' portal, not on foot
-                else
-                    bot.TravelTo(area);
-                bot.ExploreLevel(until: () => bot.Player().Level >= level);
-            }
-            catch (TooDangerous danger)
-            {
-                // Out by portal, and the area is done for this game.
-                bot.Retreat(danger.Message);
-                bot.ForgetPortal(); // its portal leads back to the danger
-                _explored.Add(area);
-                continue;
-            }
-
-            if (bot.Player().Level < level)
-                _explored.Add(area);
-            CharacterBuild.SpendPoints(bot, ui);
-        }
-
-        _levellingIn = null; // levelled: no area to blame any more
-    }
-
-    // The act bosses (Andariel, Duriel, Mephisto, Diablo, Baal).
-    private static HashSet<MonsterId> ActBosses => Bot.ActBosses;
-
-    // Driven out (low life, or dead) of an act boss's quest with the boss about: every second time, the level to reach
-    // before the next try goes up by one, from the level it was first tried at.
-    private readonly Dictionary<QuestId, DateTime> _lastBeating = [];
-    private readonly Dictionary<QuestId, int> _bossLifeSeen = [];
-
-    private void CountBossBeating(IQuest quest)
-    {
-        if (LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id) == 0)
-        {
-            CountHardTry(quest);
-            return;
-        }
-
-        var player = bot.Reader.ReadMainPlayer();
-        if (player is null || bot.Reader.ReadMonsters()
-                .FirstOrDefault(m => ActBosses.Contains(m.Class) && player.Position.DistanceTo(m.Position) <= 40) is not { } boss)
-        {
-            // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
-            // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
-            if (player is not null)
-                CountHardTry(quest);
-            return;
-        }
-        // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a
-        // beating; the levelling waits while each round takes some of his life.
-        var bossLife = boss.LifePercent ?? 100;
-        var before = _bossLifeSeen.GetValueOrDefault(quest.Id, 100);
-        _bossLifeSeen[quest.Id] = bossLife;
-        if (bossLife < before - 2)
-        {
-            Bot.Log($"{quest.Id}: {boss.Class} is down to {bossLife}% (from {before}%): not counted as a beating.");
-            return;
-        }
-
-        // One fight is one beating: the flee to town and the leaving of the game after it (seconds apart) count once.
-        if (_lastBeating.TryGetValue(quest.Id, out var last) && DateTime.UtcNow - last < TimeSpan.FromSeconds(60))
-            return;
-        _lastBeating[quest.Id] = DateTime.UtcNow;
-        _bossTriedAt.TryAdd(quest.Id, player.Level);
-        var beaten = _beatenByBoss[quest.Id] = _beatenByBoss.GetValueOrDefault(quest.Id) + 1;
-        Bot.Log($"{quest.Id}: beaten by the boss {beaten} times{(beaten % 2 == 0 ? $"; levelling to {_bossTriedAt[quest.Id] + beaten / 2} first" : "")}.");
-    }
+    // (Stage 52: moved verbatim to the library's LevellingAreaSelector; a forwarder for Program.cs's look until stage 69.)
+    internal List<AreaId> GuideAreas(int characterLevel) => _areas.GuideAreas(characterLevel);
 
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
     // (Stage 51: the selector's, PriorityActivitySelector, which asks twice over as this did; NextAlive and the error count
@@ -926,14 +669,14 @@ internal sealed class QuestRunner : ILegacyGoalRunner, IRequiredLevelPolicy
         bot.QuickReturn = false;
     }
 
-    void ILegacyGoalRunner.LevelUp(int level) => LevelUp(level);
+    void ILegacyGoalRunner.LevelUp(int level) => _levelling.LevelUp(level);
 
     void ILegacyGoalRunner.Starting(IActivity activity)
     {
         var quest = QuestOf(activity);
         bot.Proof($"{quest.Id} start");
         Overlay.Quest = quest.Title;
-        _levelling = false;
+        _levelling.ActivityStarting();
     }
 
     void ILegacyGoalRunner.Completed(IActivity activity) => bot.ProofQuestLog($"{QuestOf(activity).Id} done");
@@ -948,19 +691,45 @@ internal sealed class QuestRunner : ILegacyGoalRunner, IRequiredLevelPolicy
 
     void ILegacyGoalRunner.Screenshot(string reason) => bot.Screenshot(reason);
 
-    // The level wanted before a quest (stage 51: the runner asks it here, as Run did, until stage 52 moves it).
-    int IRequiredLevelPolicy.RequiredLevel(IActivity activity, ActivityContext context)
-    {
-        var quest = QuestOf(activity);
-        // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
-        var guide = quest is TravelEastQuest or HellGateQuest ? 0 : LevellingGuide.BossLevel(bot.Act.Difficulty, quest.Id);
-        if (guide > 0)
-            guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(quest.Id)) + _beatenByBoss.GetValueOrDefault(quest.Id) / 2;
-        return Math.Max(Math.Max(quest.MinimumLevel, guide), HardTryLevel(quest));
-    }
+    // ---- The levelling's seam (stage 52): the world LevellingActivity, LevellingAreaSelector and EscalatingLevelPolicy read ----
 
-    // Driven out (low life or mana, too dangerous, a death): CountBossBeating, as the ladder's catches called it.
-    void IRequiredLevelPolicy.Record(IActivity activity, TryOutcome outcome) => CountBossBeating(QuestOf(activity));
+    D2Dotnet.Maps.GeneratedAct ILegacyLevelling.Act => bot.Act;
+
+    AreaId ILegacyLevelling.Town => bot.Town;
+
+    MainPlayer ILegacyLevelling.Player() => bot.Player();
+
+    MainPlayer? ILegacyLevelling.ReadPlayer() => bot.Reader.ReadMainPlayer();
+
+    IReadOnlyList<Monster> ILegacyLevelling.ReadMonsters() => bot.Reader.ReadMonsters();
+
+    bool ILegacyLevelling.HasWaypoint(MainPlayer player, AreaId area) => bot.HasWaypoint(player, area);
+
+    bool ILegacyLevelling.HasBeenInAct(ActId act) => bot.HasBeenInAct(act);
+
+    // The quest list's checks as GuideAreas and PalaceOpen asked them.
+    bool ILegacyLevelling.QuestDone(QuestId quest) => quest switch
+    {
+        QuestId.Act1TheSearchForCain => Quests.OfType<SearchForCainQuest>().First().IsDone(bot),
+        QuestId.Act5EveOfDestruction => Quests.OfType<EveOfDestructionQuest>().All(q => q.IsDone(bot)),
+        _ => Quests.Any(q => q.Id == quest && q.IsDone(bot)),
+    };
+
+    bool ILegacyLevelling.IsAvoided(AreaId area) => bot.IsAvoided(area);
+
+    void ILegacyLevelling.TravelTo(AreaId area, bool fight) => bot.TravelTo(area, fight);
+
+    void ILegacyLevelling.EnterTristram() => SearchForCainQuest.EnterTristram(bot);
+
+    void ILegacyLevelling.ExploreLevel(Func<bool>? until) => bot.ExploreLevel(until);
+
+    void ILegacyLevelling.Retreat(string reason) => bot.Retreat(reason);
+
+    void ILegacyLevelling.ForgetPortal() => bot.ForgetPortal();
+
+    void ILegacyLevelling.NewGame() => bot.Session.NewGame();
+
+    void ILegacyLevelling.SpendPoints() => CharacterBuild.SpendPoints(bot, ui);
 
     // Whether the bot's place on the screen was measured in this run (a difficulty's), and whether the run's start out of
     // town was looked at (Prepare): QuestRunner.Run's locals, set again at each difficulty's run.
