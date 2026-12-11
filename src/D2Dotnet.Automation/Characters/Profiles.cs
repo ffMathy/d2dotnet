@@ -273,6 +273,115 @@ public static class Profiles
     };
 
     /// <summary>
+    /// A War Cry Barbarian, levelled as the guides have it (section 6.2's row, from Maxroll's Barbarian leveling guide, read
+    /// 2026-12-11) with one weapon and a shield: Bash, Leap at 6, the shouts (Howl, Taunt, Battle Cry, Shout, Battle Orders
+    /// from 24, Battle Command and War Cry at 30), in melee; at 31 in Normal the Den of Evil's reset into War Cry and its
+    /// synergies (Battle Cry, Battle Orders, Battle Command), then War Cry maxed. Battle Command, Battle Orders and Shout
+    /// kept up; Leap the way out of a danger; an Act 1 Fire Rogue, whose fire hurts what her physical blows do not.
+    /// [Preview] until a live run proves it (stage 46's deferred check).
+    /// </summary>
+    /// <remarks>
+    /// (Stage 46 of docs/architecture.md. Departures from the guide, and why: the guide levels with two weapons (Double
+    /// Swing at 6, Frenzy at 24, Double Throw) and Mace Mastery for its scepters; the gear here is one weapon and a shield
+    /// of any kind (GearEvaluator has no off-hand weapon, nor a weapon's kind), so those points go into Bash, the guide's
+    /// attack before Double Swing, and the table is War Cry then Bash; the respec is the Den of Evil's reset at Akara at 31
+    /// in Normal, not the Cow Level's (no role runs the Cow Level), and its 34 points leave out the guide's single points in
+    /// Whirlwind, Concentrate (with Stun), Leap Attack and Mace Mastery, which nothing casts, for Battle Cry (13, a synergy
+    /// of War Cry's) and a second point of Battle Command; the Dexterity for 50% block from 40 has no form yet (no block
+    /// chance is read), so the guide's Dexterity at the respec and over 32 to 40 are targets; the mercenary is an Act 1
+    /// Rogue of Fire Arrow from Kashya on every difficulty (the guide's, from level 20; there is no level rule for a hire).)
+    /// </remarks>
+    public static CharacterProfile WarCryBarb { get; } = new()
+    {
+        Class = CharacterClass.Barbarian,
+        Build = "War Cry Barbarian",
+        // In melee, at a reach of 3: Bash swung at the target, War Cry (round her, stunning) once it has its points.
+        Style = new CombatStyle(CombatKind.Melee, CastRange: 3, MissileHalfWidth: 0) { AttackRange = 3 },
+        // War Cry once it has 4 points (from the respec, when Bash keeps none), Bash before (the table takes the strongest
+        // with 4 points, or as many as the best has).
+        Skills = new SkillTable([SkillId.WarCry, SkillId.Bash]),
+        // The shouts kept up: Battle Command first (a skill more for Battle Orders), Battle Orders (life, mana and stamina,
+        // hers and her mercenary's), Shout (defense); each from her first point in it.
+        Buffs =
+        [
+            new BuffSpec(SkillId.BattleCommand, StateId.BattleCommand), new BuffSpec(SkillId.BattleOrders, StateId.BattleOrders),
+            new BuffSpec(SkillId.Shout, StateId.Shout),
+        ],
+        Plan = new BuildPlan(
+            // Strength as the gear asks (30 is her start); Dexterity to 35 with the points of 8 to 10, Strength to 41 with
+            // those of 11 to 13 (the guide's; it puts 4 of 13's into Vitality, here into the next level's), the rest
+            // Vitality.
+            Stats:
+            [
+                new StatTarget(StatId.Strength, 30), new StatTarget(StatId.Dexterity, 35) { FromLevel = 8 },
+                new StatTarget(StatId.Strength, 41) { FromLevel = 11 },
+            ],
+            RestOfTheStats: StatId.Vitality,
+            // Bash from 2 (the Den of Evil's point too), the point of 5 saved for Leap at 6, Bash on to 12 (the guide's
+            // Double Swing and Bash), Howl and Shout (with Radament's point: the guide's Shout at 21, here as soon as Howl
+            // is in, a melee build's defense), Taunt, Battle Cry at 18, Increased Stamina, Battle Orders at 24 and Increased
+            // Speed; every point a skill of the plan cannot take yet goes into Bash (to 20, the guide's Bash, Mace Mastery,
+            // Double Throw and Frenzy), then Battle Orders to 5; War Cry at 30 (the point saved for it once Battle Orders
+            // has its 5), Battle Command, then War Cry. (Without the guide's saves before Battle Cry and Battle Orders: three
+            // points each stood unspent for levels, which Bash takes.)
+            Skills:
+            [
+                new(SkillId.Bash, 4), new(SkillId.Leap, 1) { SavePoints = true }, new(SkillId.Bash, 12),
+                new(SkillId.Howl, 1), new(SkillId.Shout, 1), new(SkillId.Taunt, 1), new(SkillId.BattleCry, 1),
+                new(SkillId.IncreasedStamina, 1), new(SkillId.BattleOrders, 1), new(SkillId.IncreasedSpeed, 1),
+                new(SkillId.Bash, 20), new(SkillId.BattleOrders, 5), new(SkillId.WarCry, 1) { SavePoints = true },
+                new(SkillId.BattleCommand, 1), new(SkillId.WarCry, 20),
+            ])
+        {
+            // At 31 in Normal (the guide's, after the Cow Level): the Den of Evil's reset.
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 31, OnlyOn = Difficulty.Normal },
+            AfterRespec = new BuildPlan(
+                // Strength 43 and Dexterity 60 at the respec (the guide's 13 and 40 points over her start), Dexterity to
+                // 65 from 34 and to 70 from 38 (the guide's 10 over 32 to 40), then as the gear asks; the rest Vitality.
+                Stats:
+                [
+                    new StatTarget(StatId.Strength, 43), new StatTarget(StatId.Dexterity, 60),
+                    new StatTarget(StatId.Dexterity, 65) { FromLevel = 34 }, new StatTarget(StatId.Dexterity, 70) { FromLevel = 38 },
+                ],
+                RestOfTheStats: StatId.Vitality,
+                // At 31: War Cry 2, Battle Orders 8 and Battle Command 2 (their most at 31; Howl, Taunt, Battle Cry and
+                // Shout on the way), Leap, Increased Speed and Natural Resistance 1 (Increased Stamina and Iron Skin on the
+                // way), Bash 1, the rest of the 34 into Battle Cry (13); then War Cry maxed, Battle Cry, Taunt and Howl
+                // (its synergies) after.
+                Skills:
+                [
+                    new(SkillId.WarCry, 2), new(SkillId.BattleOrders, 8), new(SkillId.BattleCommand, 2), new(SkillId.Leap, 1),
+                    new(SkillId.IncreasedSpeed, 1), new(SkillId.NaturalResistance, 1), new(SkillId.Bash, 1), new(SkillId.BattleCry, 13),
+                    new(SkillId.WarCry, 20), new(SkillId.BattleCry, 20), new(SkillId.Taunt, 20), new(SkillId.Howl, 20),
+                ])
+            {
+                // The Strength her gear asks at her stage of the game: the Sorceress's ramps from 43 (a Spirit Monarch's
+                // 156 at the end, as for the Hammerdin).
+                StrengthGoal =
+                [
+                    new StrengthRamp(Difficulty.Normal, 43, 50, 31, 40),
+                    new StrengthRamp(Difficulty.Nightmare, 50, 90, 40, 65),
+                    new StrengthRamp(Difficulty.Hell, 90, 156, 65, 80),
+                ],
+                GearStrengthCap = 156,
+            },
+        },
+        // A physical immune (War Cry and Bash are physical) left to the mercenary, whose arrows burn.
+        Immunity = new ImmunityFallback(Mercenary: true),
+        // The Act 1 Fire Rogue (Maxroll's Barbarian guide), from Kashya, on every difficulty.
+        Mercenary = new MercenaryPlan(MercenaryKind.Act1Fire, MercenaryKind.Act1Fire, MercenaryKind.Act1Fire, AreaId.RogueEncampment),
+        // Today's belt for a Barbarian: three columns of healing, one of mana.
+        Belt = new BeltLayout(HealingColumns: 3, ManaColumns: 1, RejuvenationColumns: 0),
+        UsesMana = false,
+        // (GearEvaluator.NeedsOf's numbers for a Barbarian: 3 life a point of Vitality, 1.5 mana a point of Energy.)
+        LifePerVitality = 3,
+        ManaPerEnergy = 1.5,
+        // No Teleport: no mana kept for one.
+        MobilityManaReserve = [],
+        Preview = true,
+    };
+
+    /// <summary>
     /// What a class with no profile of its own plays with: no attack table (the right skill), no build (its points left
     /// unspent), today's mercenary, belt and caster flag for the class.
     /// </summary>
@@ -342,5 +451,7 @@ public static class Profiles
             [CharacterClass.Paladin] = Hammerdin,
             // (Stage 45.)
             [CharacterClass.Necromancer] = BoneNecro,
+            // (Stage 46.)
+            [CharacterClass.Barbarian] = WarCryBarb,
         }.ToFrozenDictionary();
 }

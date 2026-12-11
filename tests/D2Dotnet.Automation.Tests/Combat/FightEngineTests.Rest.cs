@@ -329,7 +329,9 @@ public sealed partial class FightEngineTests
         Assert.False(attack.CanHurt(f.Legacy.Her, immune));
         Assert.True(attack.Melees(f.Legacy.Her, immune));
         Assert.Equal([SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor], SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Take(3));
-        Assert.Empty(SkillTableAttack.AttackSkillsOf(CharacterClass.Barbarian));
+        // (Stage 46: the Barbarian has his War Cry Barbarian's table; a class still without a build has none.)
+        Assert.Equal([SkillId.WarCry, SkillId.Bash], SkillTableAttack.AttackSkillsOf(CharacterClass.Barbarian));
+        Assert.Empty(SkillTableAttack.AttackSkillsOf(CharacterClass.Druid));
     }
 
     [Fact]

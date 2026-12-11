@@ -142,10 +142,11 @@ public sealed class ClassChecksItemsTownTests
     [MemberData(nameof(Classes))]
     public void The_mercenary_is_the_old_kind_on_every_difficulty(CharacterClass characterClass)
     {
-        // MercenaryService.KindFor before stage 42.
+        // MercenaryService.KindFor before stage 42. (Stage 46: a class with a new build of its own keeps it in its generic
+        // profile; the War Cry Barbarian's Act 1 Fire Rogue is WarCryBarbProfileTests'.)
         var old = characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer ? MercenaryKind.Act2Defensive : MercenaryKind.Act2Offensive;
         foreach (var difficulty in new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell })
-            Assert.Equal(old, CharacterProfileProvider.Default.For(characterClass).Mercenary.For(difficulty));
+            Assert.Equal(old, NewBuilds.OldAnswers(characterClass).Mercenary.For(difficulty));
     }
 
     // ---- The respec gate ----

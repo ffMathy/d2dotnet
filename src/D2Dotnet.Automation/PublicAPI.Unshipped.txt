@@ -2903,6 +2903,7 @@ D2Dotnet.Automation.Movement.LeapMobility.MoveTo(D2Dotnet.Automation.Movement.Mo
 D2Dotnet.Automation.Movement.LeapMobility.RequiredSkills.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Movement.LeapMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
 const D2Dotnet.Automation.Movement.LeapMobility.ShortestLeap = 3 -> int
+static D2Dotnet.Automation.Characters.Profiles.WarCryBarb.get -> D2Dotnet.Automation.Characters.CharacterProfile!
 static D2Dotnet.Automation.Movement.LeapMobility.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point to, int reach) -> D2Dotnet.Point?
 static D2Dotnet.Automation.Movement.LeapMobility.Reach(int points) -> int
 static D2Dotnet.Automation.Town.MercenaryService.IsRogue(D2Dotnet.Automation.Characters.MercenaryKind kind) -> bool
