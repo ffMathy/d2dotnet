@@ -460,10 +460,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.StashGold");
         // (The dialog offers all of it: the amount typed over it.)
         for (var i = 0; i < 8; i++)
-            bot.Input.PressKey(Native.VkBack);
+            bot.Input.PressKey(Interop.VkBack);
         bot.Input.TypeText(deposit.ToString());
         Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.StashGold");
-        bot.Input.PressKey(Native.VkReturn);
+        bot.Input.PressKey(Interop.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold < gold, 2))
             Bot.Log($"Stashed {gold - bot.Reader.ReadInventory().Gold} gold (stash: {bot.Reader.ReadInventory().StashGold.Sum()}).");
         else
@@ -708,12 +708,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         if (amount is { } wanted)
         {
             for (var i = 0; i < 8; i++)
-                bot.Input.PressKey(Native.VkBack);
+                bot.Input.PressKey(Interop.VkBack);
             bot.Input.TypeText(wanted.ToString());
             Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.WithdrawGold");
         }
 
-        bot.Input.PressKey(Native.VkReturn);
+        bot.Input.PressKey(Interop.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
             Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         ClosePanels();
@@ -747,7 +747,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
         var gold = inventory.Gold;
         ui.ClickLeftPanel(WithdrawButton);
         Clock.Sleep(TimeSpan.FromMilliseconds(500), "TownChores.WithdrawForPotions");
-        bot.Input.PressKey(Native.VkReturn);
+        bot.Input.PressKey(Interop.VkReturn);
         if (Wait(() => bot.Reader.ReadInventory().Gold > gold, 2))
             Bot.Log($"Took {bot.Reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
         else
@@ -1318,7 +1318,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
             {
                 for (var i = 0; i < entry; i++)
                 {
-                    bot.Input.PressKey(Native.VkDown);
+                    bot.Input.PressKey(Interop.VkDown);
                     Clock.Sleep(TimeSpan.FromMilliseconds(150), "TownChores.HireMercenary");
                 }
 
@@ -1388,12 +1388,12 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     {
         var had = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.Id;
         bool New() => bot.Reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Id != had);
-        bot.Input.PressKey(Native.VkReturn);
+        bot.Input.PressKey(Interop.VkReturn);
         if (!Wait(New, 1.5))
         {
             bot.Input.PressKey(VkUp);
             Clock.Sleep(TimeSpan.FromMilliseconds(200), "TownChores.Confirm");
-            bot.Input.PressKey(Native.VkReturn);
+            bot.Input.PressKey(Interop.VkReturn);
             Wait(New, 3);
         }
     }

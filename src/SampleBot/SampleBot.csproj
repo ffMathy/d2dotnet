@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
@@ -16,6 +16,10 @@
       <!-- WinForms' implicit usings clash with D2Dotnet's Point and Rect: only Overlay.cs uses them, by name. -->
       <Using Remove="System.Drawing" />
       <Using Remove="System.Windows.Forms" />
+      <!-- The input stack moved into the library at stage 17 of docs/architecture.md (IGameInput in Steps; the window,
+           the hook, the window-message input and Interop in Windows). -->
+      <Using Include="D2Dotnet.Automation.Steps" />
+      <Using Include="D2Dotnet.Automation.Windows" />
     </ItemGroup>
 
     <ItemGroup>

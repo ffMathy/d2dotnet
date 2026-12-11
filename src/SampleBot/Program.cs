@@ -280,7 +280,7 @@ foreach (var missing in reader.Offsets.Missing)
 
 // The game told the bot's aim (GetCursorPos hooked in the game), so the player keeps the real mouse. Without the hook
 // the bot does not play: it never moves the mouse pointer.
-using var installed = readOnly ? null : InputHook.Install((int)process.ProcessId);
+using var installed = readOnly ? null : InputHook.Install((int)process.ProcessId, new BotLogger<InputHook>());
 if (installed is null && !readOnly)
 {
     Console.WriteLine("The input hook could not be installed in the game (see above), and the bot never moves the mouse pointer: stopping.");
@@ -291,22 +291,22 @@ var hook = installed;
 
 // The input to the game: window messages, the aim told through the hook. Under --plan or beside a running bot (no
 // hook: it only reads) none, every send refused.
-// Whatever an earlier run left held down in the game is let go of first (see BackgroundInput.LetGoOfHeld).
+// Whatever an earlier run left held down in the game is let go of first (see WindowMessageInput.LetGoOfHeld).
 // Each send moves the game state's generation on (InstrumentedGameInput, stage 16).
 IGameInput InputTo(GameWindow to)
 {
     if (hook is null)
         return new InstrumentedGameInput(new NoInput(), Generation);
-    var input = new BackgroundInput(to, hook);
+    var input = new WindowMessageInput(to, hook, Clock, BotDiagnostics.Reporter, BotDiagnostics.Inputs, new BotLogger<WindowMessageInput>());
     input.LetGoOfHeld();
     return new InstrumentedGameInput(input, Generation);
 }
 // Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
 // bot's waits do not stretch.
-Native.timeBeginPeriod(1);
+Interop.timeBeginPeriod(1);
 // No sleep while she plays (the computer slept from 22:14 to 09:53 with her mid-walk): Windows is told the system is
 // needed until the bot exits. The display may still turn off; the game keeps running.
-Native.SetThreadExecutionState(Native.EsContinuous | Native.EsSystemRequired);
+Interop.SetThreadExecutionState(Interop.EsContinuous | Interop.EsSystemRequired);
 
 // Pictures of the character selection (the trail starts only in a game), for checking the steps below.
 void StartShot(string moment)
@@ -325,7 +325,7 @@ void StartShot(string moment)
 
 if (testCharacterSelection && !readOnly && reader.IsInGame())
 {
-    var testWindow = GameWindow.Of(process.ProcessId);
+    var testWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow));
     var online = GameSession.LeaveForOnlineSelection(tester);
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
@@ -334,12 +334,12 @@ if (testCharacterSelection && !readOnly && reader.IsInGame())
 // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
 if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
 {
-    var titleWindow = GameWindow.Of(process.ProcessId);
+    var titleWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var titleInput = InputTo(titleWindow);
     var titleDeadline = DateTime.UtcNow.AddMinutes(2);
     while (DateTime.UtcNow < titleDeadline && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
     {
-        titleInput.PressKey(Native.VkSpace);
+        titleInput.PressKey(Interop.VkSpace);
         Clock.Sleep(TimeSpan.FromMilliseconds(1000), "Main");
     }
 
@@ -356,7 +356,7 @@ if (!readOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 // selection (an online character) is changed to the offline character played last; failing that, nothing starts.
 if (!readOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
 {
-    var startWindow = GameWindow.Of(process.ProcessId);
+    var startWindow = GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>());
     var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow));
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
@@ -410,7 +410,7 @@ if (reader.IsOnline() || !SavedCharacters.IsOffline(reader.ReadMainPlayer()?.Nam
 services
     .AddSingleton(process)
     .AddSingleton(reader)
-    .AddSingleton(_ => GameWindow.Of(process.ProcessId))
+    .AddSingleton(_ => GameWindow.Of(process.ProcessId, Clock, new BotLogger<GameWindow>()))
     .AddSingleton(sp =>
     {
         IGameInput sent = InputTo(sp.GetRequiredService<GameWindow>());
@@ -1111,11 +1111,11 @@ if (Environment.GetEnvironmentVariable("D2_HIRE") is { Length: > 0 } hireOption)
     for (var i = 0; i < int.Parse(hireOption); i++)
     {
         Clock.Sleep(TimeSpan.FromMilliseconds(120), "Main");
-        bot.Input.PressKey(Native.VkDown);
+        bot.Input.PressKey(Interop.VkDown);
     }
 
     Clock.Sleep(TimeSpan.FromMilliseconds(120), "Main");
-    bot.Input.PressKey(Native.VkReturn);
+    bot.Input.PressKey(Interop.VkReturn);
     Clock.Sleep(TimeSpan.FromMilliseconds(1500), "Main");
     bot.Screenshot("hire-after");
     var shownAfter = reader.ReadWidgets().Values.Where(w => w.IsShown).Select(w => w.Name).ToHashSet();

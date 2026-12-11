@@ -1,4 +1,13 @@
 using System.Runtime.InteropServices;
+using D2Dotnet.Automation.Steps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Windows;
+
+// Moved from the SampleBot at stage 17 of docs/architecture.md, under the same file name (NoRealInputTests exempts the
+// hook's lookups of the functions it blocks by it): public, implementing IInputHook (what IGameInput.Hook gives), its
+// lines logged to the logger Install is given (the bot's was Bot.Log), each with the same words; otherwise unchanged.
 
 /// <summary>
 /// Hooks in the game process that let the bot aim without the real cursor: <c>GetCursorPos</c> answers the bot's aim
@@ -16,7 +25,7 @@ using System.Runtime.InteropServices;
 /// a later run finds it again (by its magic) and reuses it. Nothing is unhooked: with the flags off the stubs pass
 /// every call on.
 /// </remarks>
-internal sealed class InputHook : IDisposable
+public sealed partial class InputHook : IInputHook, IDisposable
 {
     // The data at the start of the page.
     private const int CursorOn = 0x00, CursorX = 0x04, CursorY = 0x08, ShiftOn = 0x0C;
@@ -57,12 +66,13 @@ internal sealed class InputHook : IDisposable
     }
 
     /// <summary>Installs the hooks in the game (or finds them from an earlier run); null when that fails (logged).</summary>
-    public static InputHook? Install(int processId)
+    public static InputHook? Install(int processId, ILogger<InputHook>? logger = null)
     {
+        var log = (ILogger?)logger ?? NullLogger.Instance;
         var process = OpenProcess(ProcessVmOperation | ProcessVmRead | ProcessVmWrite | ProcessQueryInformation, false, processId);
         if (process == 0)
         {
-            Bot.Log($"Input hook: cannot open the game for writing (error {Marshal.GetLastWin32Error()}).");
+            LogCannotOpen(log, Marshal.GetLastWin32Error());
             return null;
         }
 
@@ -84,7 +94,7 @@ internal sealed class InputHook : IDisposable
             var head = Read(process, cursor, 12);
             if (head is not [0xBA, 0x01, 0x00, 0x00, 0x00, 0x48, 0xFF, 0x25, ..])
             {
-                Bot.Log($"Input hook: GetCursorPos looks different on this Windows ({Convert.ToHexString(head)}).");
+                LogCursorDifferent(log, Convert.ToHexString(head));
                 CloseHandle(process);
                 return null;
             }
@@ -101,7 +111,7 @@ internal sealed class InputHook : IDisposable
                 pointed = (nint)BitConverter.ToInt64(Read(process, slot, 8));
                 Restore(process, keyState, KeyStatePrologue);
                 Restore(process, asyncKeyState, AsyncKeyStatePrologue);
-                Bot.Log("Input hook: replaced an older version's hooks.");
+                LogReplacedOlder(log);
             }
 
             if (page == 0)
@@ -126,11 +136,11 @@ internal sealed class InputHook : IDisposable
                     BlockingCode(page + ForegroundStub, ForegroundCalls, ForegroundOriginal, passNull: false));
                 // Last: the cursor slot, one aligned eight byte write.
                 WriteProtected(process, slot, BitConverter.GetBytes((long)(page + CursorStub)));
-                Bot.Log($"Input hook: installed in the game at 0x{page:X}.");
+                LogInstalled(log, page);
             }
             else
             {
-                Bot.Log($"Input hook: found from an earlier run at 0x{page:X}.");
+                LogFound(log, page);
             }
 
             var hook = new InputHook(process, page);
@@ -140,7 +150,7 @@ internal sealed class InputHook : IDisposable
         }
         catch (Exception e)
         {
-            Bot.Log($"Input hook: {e.Message}.");
+            LogFailed(log, e.Message);
             CloseHandle(process);
             return null;
         }
@@ -507,4 +517,23 @@ internal sealed class InputHook : IDisposable
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool FlushInstructionCache(nint process, nint address, nint size);
+
+    // The hook's lines, each in the words Bot.Log wrote before the move.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Input hook: cannot open the game for writing (error {Error}).")]
+    private static partial void LogCannotOpen(ILogger logger, int error);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Input hook: GetCursorPos looks different on this Windows ({Head}).")]
+    private static partial void LogCursorDifferent(ILogger logger, string head);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Input hook: replaced an older version's hooks.")]
+    private static partial void LogReplacedOlder(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Input hook: installed in the game at 0x{Page:X}.")]
+    private static partial void LogInstalled(ILogger logger, nint page);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Input hook: found from an earlier run at 0x{Page:X}.")]
+    private static partial void LogFound(ILogger logger, nint page);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Input hook: {Reason}.")]
+    private static partial void LogFailed(ILogger logger, string reason);
 }

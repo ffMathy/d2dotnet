@@ -151,7 +151,7 @@ internal static class GameSession
             }
 
             bot.WaitWhileLoading();
-            bot.Input.PressKey(Native.VkEscape);
+            bot.Input.PressKey(Interop.VkEscape);
             if (!WaitUntil(() => bot.Reader.ReadMenus().QuitMenu, seconds: 2))
                 continue;
             Clock.Sleep(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit");

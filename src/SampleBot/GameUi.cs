@@ -168,7 +168,7 @@ internal sealed class GameUi(Bot bot)
         var menus = bot.Reader.ReadMenus();
         if (menus.Character || menus.SkillTree || menus.Inventory)
         {
-            bot.Input.PressKey(Native.VkEscape);
+            bot.Input.PressKey(Interop.VkEscape);
             Clock.Sleep(TimeSpan.FromMilliseconds(200), "GameUi.ClosePanels");
         }
     }

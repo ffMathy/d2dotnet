@@ -250,7 +250,7 @@ internal sealed partial class Bot
     {
         for (var i = 0; i < 3 && (reader.ReadMenus() is { NpcInteract: true } or { NpcShop: true }); i++)
         {
-            input.PressKey(Native.VkEscape);
+            input.PressKey(Interop.VkEscape);
             Clock.Sleep(TimeSpan.FromMilliseconds(300), "CloseDialog");
         }
     }

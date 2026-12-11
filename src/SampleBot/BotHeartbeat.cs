@@ -49,5 +49,5 @@ internal sealed class BotHeartbeat
 /// <summary>The stop key of the SampleBot: End, held down (read with GetAsyncKeyState, as Bot.Player() read it).</summary>
 internal sealed class EndKey : IStopKey
 {
-    public bool IsPressed => Native.IsKeyDown(Native.VkEnd);
+    public bool IsPressed => Interop.IsKeyDown(Interop.VkEnd);
 }

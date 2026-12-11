@@ -1,61 +1,15 @@
-/// <summary>How the bot aims, clicks and presses keys in the game.</summary>
-internal interface IGameInput
-{
-    /// <summary>Where the next click or key aims, in screen pixels.</summary>
-    void AimAt((int X, int Y) screen);
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
-    void LeftClick();
+namespace D2Dotnet.Automation.Windows;
 
-    void RightClick();
-
-    /// <summary>A left click with shift held (moves a potion from the inventory to the belt).</summary>
-    void ShiftLeftClick();
-
-    /// <summary>A right click while standing still (shift held), so a cast does not walk the player.</summary>
-    void RightClickStandingStill();
-
-    /// <summary>A key press, aimed (force move and skills act where the cursor is).</summary>
-    void PressKey(int virtualKey);
-
-    /// <summary>A key press with shift held (a belt key: the potion goes to the mercenary).</summary>
-    void ShiftPressKey(int virtualKey);
-
-    /// <summary>Types text into the focused field of the game (a gold amount): one character message each.</summary>
-    void TypeText(string text);
-
-    /// <summary>Puts the cursor at <paramref name="screen"/> for <paramref name="read"/> (to read what is hovered there).</summary>
-    T Peek<T>((int X, int Y) screen, Func<T> read);
-
-    /// <summary>The hooks in the game, when installed (they also let the bot tell the game which unit is hovered).</summary>
-    InputHook? Hook => null;
-}
-
-/// <summary>
-/// The input under <c>--plan</c>, which only reads the game and installs no input hook: every send is refused, so
-/// nothing reaches the game without the hook (and nothing reaches a null hook).
-/// </summary>
-internal sealed class NoInput : IGameInput
-{
-    private static InvalidOperationException Refused() => new("--plan only reads the game: it sends no input.");
-
-    public void AimAt((int X, int Y) screen) => throw Refused();
-
-    public void LeftClick() => throw Refused();
-
-    public void RightClick() => throw Refused();
-
-    public void ShiftLeftClick() => throw Refused();
-
-    public void RightClickStandingStill() => throw Refused();
-
-    public void PressKey(int virtualKey) => throw Refused();
-
-    public void ShiftPressKey(int virtualKey) => throw Refused();
-
-    public void TypeText(string text) => throw Refused();
-
-    public T Peek<T>((int X, int Y) screen, Func<T> read) => throw Refused();
-}
+// Moved from the SampleBot's GameInput.cs (BackgroundInput) at stage 17 of docs/architecture.md: renamed
+// WindowMessageInput, public, given what it reached through the bot's statics (the clock, Bot.Step's reporter, the
+// input counts, Bot.Log's logger), Native now Interop; otherwise unchanged. IGameInput and NoInput went to
+// D2Dotnet.Automation.Steps.
 
 /// <summary>
 /// Window messages sent to the game, which acts on them while another window is in front (or the game is not focused).
@@ -64,9 +18,13 @@ internal sealed class NoInput : IGameInput
 /// never moved and the player keeps the mouse and keyboard. Each message waits until the game has handled it; a 50 ms
 /// rest lets the game see the unit under the aim before an attack (without it, clicks on monsters walked to them).
 /// </summary>
-internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGameInput
+public sealed partial class WindowMessageInput(
+    GameWindow window, InputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
+    ILogger<WindowMessageInput>? logger = null) : IGameInput
 {
-    public InputHook? Hook => hook;
+    private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
+
+    public IInputHook? Hook => hook;
 
     private const uint MouseMove = 0x0200, LeftDown = 0x0201, LeftUp = 0x0202, RightDown = 0x0204, RightUp = 0x0205;
     private const uint KeyDown = 0x0100, KeyUp = 0x0101;
@@ -106,7 +64,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
             var at = Where();
             Send(LeftUp, 0, at);
             Send(RightUp, 0, at);
-            Key(Native.VkShift, down: false);
+            Key(Interop.VkShift, down: false);
         });
     }
 
@@ -121,9 +79,9 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         HoldShift(true);
         try
         {
-            Key(Native.VkShift, down: true);
+            Key(Interop.VkShift, down: true);
             Click(LeftDown, LeftUp, LeftButton, ShiftKey);
-            Key(Native.VkShift, down: false);
+            Key(Interop.VkShift, down: false);
         }
         finally
         {
@@ -139,9 +97,9 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         HoldShift(true);
         try
         {
-            Key(Native.VkShift, down: true);
+            Key(Interop.VkShift, down: true);
             Click(RightDown, RightUp, RightButton, ShiftKey);
-            Key(Native.VkShift, down: false);
+            Key(Interop.VkShift, down: false);
         }
         finally
         {
@@ -154,10 +112,10 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         HoldShift(true);
         try
         {
-            Key(Native.VkShift, down: true);
+            Key(Interop.VkShift, down: true);
             Key(virtualKey, down: true);
             Key(virtualKey, down: false);
-            Key(Native.VkShift, down: false);
+            Key(Interop.VkShift, down: false);
         }
         finally
         {
@@ -185,9 +143,9 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         {
             var key = char.ToUpperInvariant(c);
             Key(key, down: true);
-            Send(0x0102, c, 1 | ((nint)Native.ScanCode(key) << 16));
+            Send(0x0102, c, 1 | ((nint)Interop.ScanCode(key) << 16));
             Key(key, down: false);
-            Clock.Sleep(TimeSpan.FromMilliseconds(100), "BackgroundInput.TypeText");
+            clock.Sleep(TimeSpan.FromMilliseconds(100), "BackgroundInput.TypeText");
         }
     }
 
@@ -197,7 +155,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         Borrowed(screen, () =>
         {
             Send(MouseMove, 0, Where());
-            Clock.Sleep(TimeSpan.FromMilliseconds(60), "BackgroundInput.Peek"); // the game updates what is hovered on its next frames (a few at 60 a second)
+            clock.Sleep(TimeSpan.FromMilliseconds(60), "BackgroundInput.Peek"); // the game updates what is hovered on its next frames (a few at 60 a second)
             result = read();
         });
         return result;
@@ -207,9 +165,9 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     // left it.
     private void Borrowed((int X, int Y) aim, Action action)
     {
-        var step = Bot.Step;
-        Bot.Step = $"{step} (input at {aim})";
-        BotDiagnostics.Inputs.Record();
+        var step = reporter.Step;
+        reporter.Step = $"{step} (input at {aim})";
+        inputs.Record();
         _acting = aim;
         // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
         // reading the cursor again then. The hook gives the real cursor back when the bot stops.
@@ -220,7 +178,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
         }
         finally
         {
-            Bot.Step = step;
+            reporter.Step = step;
         }
     }
 
@@ -242,7 +200,7 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     private void Settle(nint at)
     {
         if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
-            Clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
+            clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
         (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
     }
 
@@ -252,13 +210,16 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     // lParam: repeat count 1, the scan code at bit 16, and for a release the previous-state and transition bits.
     private void Key(int virtualKey, bool down)
     {
-        var lParam = 1 | ((nint)Native.ScanCode(virtualKey) << 16) | (down ? 0 : unchecked((nint)0xC000_0000));
+        var lParam = 1 | ((nint)Interop.ScanCode(virtualKey) << 16) | (down ? 0 : unchecked((nint)0xC000_0000));
         Send(down ? KeyDown : KeyUp, virtualKey, lParam);
     }
 
     private void Send(uint message, nint wParam, nint lParam)
     {
-        if (!Native.Send(window.Handle, message, wParam, lParam))
-            Bot.Log($"The game did not take message 0x{message:X4} within a second.");
+        if (!Interop.Send(window.Handle, message, wParam, lParam))
+            LogNotTaken(_logger, message);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The game did not take message 0x{MessageId:X4} within a second.")]
+    private static partial void LogNotTaken(ILogger logger, uint messageId);
 }

@@ -117,11 +117,11 @@ internal static class Shop
             for (var i = 0; i < option; i++)
             {
                 Clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
-                bot.Input.PressKey(Native.VkDown);
+                bot.Input.PressKey(Interop.VkDown);
             }
 
             Clock.Sleep(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys");
-            bot.Input.PressKey(Native.VkReturn);
+            bot.Input.PressKey(Interop.VkReturn);
             deadline = DateTime.UtcNow.AddSeconds(settle);
             while (DateTime.UtcNow < deadline && !done())
                 Clock.Sleep(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys");

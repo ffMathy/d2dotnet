@@ -668,7 +668,7 @@ internal sealed partial class Bot
             : "no hook";
         return $"{reads}; hovered "
                + $"{(hover is { } it ? $"{it.Type} {it.Id}" : "nothing")}; {peeked}; force move key 0x{KeyOf(Keys.ForceMove):X2}; "
-               + $"window foreground {Native.GetForegroundWindow() == window.Handle}, minimized {Native.IsIconic(window.Handle)}, "
+               + $"window foreground {Interop.GetForegroundWindow() == window.Handle}, minimized {Interop.IsIconic(window.Handle)}, "
                + $"client {window.ClientArea()}";
     }
 

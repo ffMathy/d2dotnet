@@ -193,9 +193,7 @@ internal sealed class TestBot
         // bottom panel is), whatever the screen.
         var window = new NativeWindow();
         window.CreateHandle(new CreateParams { Style = unchecked((int)0x80000000), Width = 1280, Height = 720, Caption = "golden" });
-        var constructor = typeof(GameWindow).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, [typeof(nint)])
-                          ?? throw new MissingMethodException(nameof(GameWindow), ".ctor");
-        return (GameWindow)constructor.Invoke([window.Handle]);
+        return GameWindow.FromHandle(window.Handle, BotClock.Clock);
     }
 
     // A process with nothing in it: the reader answers from its source and reads none of it.

@@ -1230,7 +1230,7 @@ internal sealed class RespecQuest : IQuest
             // menu open never pressed it).
             if (DateTime.UtcNow >= nextEnter)
             {
-                bot.Input.PressKey(Native.VkReturn);
+                bot.Input.PressKey(Interop.VkReturn);
                 nextEnter = DateTime.UtcNow.AddSeconds(1);
             }
 

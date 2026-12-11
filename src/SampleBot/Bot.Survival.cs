@@ -20,7 +20,7 @@ internal sealed partial class Bot
             var deadline = DateTime.UtcNow.AddSeconds(30);
             while (DateTime.UtcNow < deadline && reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
             {
-                input.PressKey(Native.VkEscape);
+                input.PressKey(Interop.VkEscape);
                 Clock.Sleep(TimeSpan.FromMilliseconds(1500), "ComeBackFromDeath");
             }
         }

@@ -1,1 +1,80 @@
 #nullable enable
+D2Dotnet.Automation.Windows.GameWindow
+D2Dotnet.Automation.Windows.GameWindow.AimHeight.get -> int
+D2Dotnet.Automation.Windows.GameWindow.AimHeight.set -> void
+D2Dotnet.Automation.Windows.GameWindow.ClientArea() -> (int X, int Y, int Width, int Height)
+static D2Dotnet.Automation.Windows.GameWindow.FromHandle(nint handle, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameWindow!>? logger = null) -> D2Dotnet.Automation.Windows.GameWindow!
+D2Dotnet.Automation.Windows.GameWindow.Handle.get -> nint
+D2Dotnet.Automation.Windows.GameWindow.InClientPhysical((int X, int Y) screen) -> nint
+D2Dotnet.Automation.Windows.GameWindow.IsClickable((int X, int Y) point) -> bool
+static D2Dotnet.Automation.Windows.GameWindow.Of(uint processId, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameWindow!>? logger = null) -> D2Dotnet.Automation.Windows.GameWindow!
+D2Dotnet.Automation.Windows.GameWindow.ToPhysical((int X, int Y) screen) -> (int X, int Y)
+D2Dotnet.Automation.Windows.GameWindow.ToScreen(D2Dotnet.Point player, D2Dotnet.Point target, (int X, int Y) originalPixels) -> (int X, int Y)
+D2Dotnet.Automation.Windows.GameWindow.ToScreen(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight = 0) -> (int X, int Y)
+D2Dotnet.Automation.Windows.HoveredUnitOverride
+D2Dotnet.Automation.Windows.HoveredUnitOverride.Dispose() -> void
+D2Dotnet.Automation.Windows.HoveredUnitOverride.Hold(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.Windows.HoveredUnitOverride.Holding(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id) -> System.IDisposable!
+D2Dotnet.Automation.Windows.HoveredUnitOverride.HoveredUnitOverride(D2Dotnet.Automation.Steps.IInputHook! hook, nuint address, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Windows.HoveredUnitOverride.Release() -> void
+D2Dotnet.Automation.Windows.InputHook
+D2Dotnet.Automation.Windows.InputHook.Aim((int X, int Y) screen) -> void
+D2Dotnet.Automation.Windows.InputHook.AimOn.get -> bool
+D2Dotnet.Automation.Windows.InputHook.Blocked() -> (int CursorMoves, int CursorClips, int FocusGrabs)
+D2Dotnet.Automation.Windows.InputHook.Calls() -> (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)
+D2Dotnet.Automation.Windows.InputHook.Dispose() -> void
+static D2Dotnet.Automation.Windows.InputHook.Install(int processId, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.InputHook!>? logger = null) -> D2Dotnet.Automation.Windows.InputHook?
+D2Dotnet.Automation.Windows.InputHook.Release() -> void
+D2Dotnet.Automation.Windows.InputHook.Shift(bool down) -> void
+D2Dotnet.Automation.Windows.InputHook.WriteGame(nuint address, byte[]! data) -> void
+D2Dotnet.Automation.Windows.Interop
+static D2Dotnet.Automation.Windows.Interop.ClientToScreen(nint window, ref D2Dotnet.Automation.Windows.Interop.PointI point) -> bool
+const D2Dotnet.Automation.Windows.Interop.EsContinuous = 2147483648 -> uint
+const D2Dotnet.Automation.Windows.Interop.EsSystemRequired = 1 -> uint
+static D2Dotnet.Automation.Windows.Interop.GetClientRect(nint window, out D2Dotnet.Automation.Windows.Interop.Rect rect) -> bool
+static D2Dotnet.Automation.Windows.Interop.GetCursorPos(out D2Dotnet.Automation.Windows.Interop.PointI point) -> bool
+static D2Dotnet.Automation.Windows.Interop.IsIconic(nint window) -> bool
+static D2Dotnet.Automation.Windows.Interop.IsKeyDown(int virtualKey) -> bool
+D2Dotnet.Automation.Windows.Interop.PointI
+D2Dotnet.Automation.Windows.Interop.PointI.PointI() -> void
+D2Dotnet.Automation.Windows.Interop.PointI.X -> int
+D2Dotnet.Automation.Windows.Interop.PointI.Y -> int
+D2Dotnet.Automation.Windows.Interop.Rect
+D2Dotnet.Automation.Windows.Interop.Rect.Bottom -> int
+D2Dotnet.Automation.Windows.Interop.Rect.Left -> int
+D2Dotnet.Automation.Windows.Interop.Rect.Rect() -> void
+D2Dotnet.Automation.Windows.Interop.Rect.Right -> int
+D2Dotnet.Automation.Windows.Interop.Rect.Top -> int
+static D2Dotnet.Automation.Windows.Interop.ScanCode(int virtualKey) -> uint
+static D2Dotnet.Automation.Windows.Interop.ScreenToClient(nint window, ref D2Dotnet.Automation.Windows.Interop.PointI point) -> bool
+static D2Dotnet.Automation.Windows.Interop.Send(nint window, uint message, nint wParam, nint lParam, uint timeoutMs = 1000) -> bool
+static D2Dotnet.Automation.Windows.Interop.SendMessageTimeout(nint window, uint message, nint wParam, nint lParam, uint flags, uint timeoutMs, out nint result) -> nint
+static D2Dotnet.Automation.Windows.Interop.ShowWindow(nint window, int command) -> bool
+const D2Dotnet.Automation.Windows.Interop.SwShowNoActivate = 4 -> int
+const D2Dotnet.Automation.Windows.Interop.VkBack = 8 -> int
+const D2Dotnet.Automation.Windows.Interop.VkDown = 40 -> int
+const D2Dotnet.Automation.Windows.Interop.VkEnd = 35 -> int
+const D2Dotnet.Automation.Windows.Interop.VkEscape = 27 -> int
+const D2Dotnet.Automation.Windows.Interop.VkReturn = 13 -> int
+const D2Dotnet.Automation.Windows.Interop.VkShift = 16 -> int
+const D2Dotnet.Automation.Windows.Interop.VkSpace = 32 -> int
+const D2Dotnet.Automation.Windows.Interop.VkUp = 38 -> int
+D2Dotnet.Automation.Windows.WindowMessageInput
+D2Dotnet.Automation.Windows.WindowMessageInput.AimAt((int X, int Y) screen) -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
+D2Dotnet.Automation.Windows.WindowMessageInput.LeftClick() -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.LetGoOfHeld() -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
+D2Dotnet.Automation.Windows.WindowMessageInput.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.RightClick() -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.RightClickStandingStill() -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.ShiftLeftClick() -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.ShiftPressKey(int virtualKey) -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.TypeText(string! text) -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.WindowMessageInput(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Windows.InputHook! hook, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.InputStats! inputs, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.WindowMessageInput!>? logger = null) -> void
+static extern D2Dotnet.Automation.Windows.Interop.GetAsyncKeyState(int virtualKey) -> short
+static extern D2Dotnet.Automation.Windows.Interop.GetDpiForWindow(nint window) -> uint
+static extern D2Dotnet.Automation.Windows.Interop.GetForegroundWindow() -> nint
+static extern D2Dotnet.Automation.Windows.Interop.SendMessage(nint window, uint message, nint wParam, nint lParam) -> nint
+static extern D2Dotnet.Automation.Windows.Interop.SetThreadExecutionState(uint flags) -> uint
+static extern D2Dotnet.Automation.Windows.Interop.timeBeginPeriod(uint milliseconds) -> uint

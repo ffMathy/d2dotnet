@@ -200,7 +200,7 @@ internal sealed partial class Bot
         CloseDialog();
         if (reader.ReadMenus().Waypoint)
         {
-            input.PressKey(Native.VkEscape);
+            input.PressKey(Interop.VkEscape);
             Clock.Sleep(TimeSpan.FromMilliseconds(300), "UseWaypoint");
         }
 

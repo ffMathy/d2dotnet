@@ -138,7 +138,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
     public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
 
-    private HoverOverride? _hover;
+    private HoveredUnitOverride? _hover;
 
     private Runewords? _runewords;
 
@@ -149,8 +149,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by
     /// a pixel inside its selection box.
     /// </summary>
-    public HoverOverride? Hover => input.Hook is { } hook
-        ? _hover ??= new HoverOverride(hook, unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover))
+    public HoveredUnitOverride? Hover => input.Hook is { } hook
+        ? _hover ??= new HoveredUnitOverride(hook, unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover), Clock)
         : null;
 
     private ClickTargets? _clicks;
@@ -163,7 +163,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     {
         for (var i = 0; i < 3 && reader.ReadMenus().IsAnyPanelOpen; i++)
         {
-            input.PressKey(Native.VkEscape);
+            input.PressKey(Interop.VkEscape);
             Clock.Sleep(TimeSpan.FromMilliseconds(250), "ClosePanels");
         }
     }

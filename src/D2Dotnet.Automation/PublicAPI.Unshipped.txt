@@ -237,6 +237,48 @@ D2Dotnet.Automation.Persistence.WaypointFileStore
 D2Dotnet.Automation.Persistence.WaypointFileStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
 D2Dotnet.Automation.Persistence.WaypointFileStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.AreaId>! areas) -> void
 D2Dotnet.Automation.Persistence.WaypointFileStore.WaypointFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Steps.IGameInput
+D2Dotnet.Automation.Steps.IGameInput.AimAt((int X, int Y) screen) -> void
+D2Dotnet.Automation.Steps.IGameInput.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
+D2Dotnet.Automation.Steps.IGameInput.LeftClick() -> void
+D2Dotnet.Automation.Steps.IGameInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
+D2Dotnet.Automation.Steps.IGameInput.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.IGameInput.RightClick() -> void
+D2Dotnet.Automation.Steps.IGameInput.RightClickStandingStill() -> void
+D2Dotnet.Automation.Steps.IGameInput.ShiftLeftClick() -> void
+D2Dotnet.Automation.Steps.IGameInput.ShiftPressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.IGameInput.TypeText(string! text) -> void
+D2Dotnet.Automation.Steps.IInputHook
+D2Dotnet.Automation.Steps.IInputHook.Aim((int X, int Y) screen) -> void
+D2Dotnet.Automation.Steps.IInputHook.AimOn.get -> bool
+D2Dotnet.Automation.Steps.IInputHook.Blocked() -> (int CursorMoves, int CursorClips, int FocusGrabs)
+D2Dotnet.Automation.Steps.IInputHook.Calls() -> (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)
+D2Dotnet.Automation.Steps.IInputHook.Release() -> void
+D2Dotnet.Automation.Steps.IInputHook.Shift(bool down) -> void
+D2Dotnet.Automation.Steps.IInputHook.WriteGame(nuint address, byte[]! data) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput
+D2Dotnet.Automation.Steps.InstrumentedGameInput.AimAt((int X, int Y) screen) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
+D2Dotnet.Automation.Steps.InstrumentedGameInput.InstrumentedGameInput(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.GameStateGeneration! generation) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.LeftClick() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
+D2Dotnet.Automation.Steps.InstrumentedGameInput.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.RightClick() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.RightClickStandingStill() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.ShiftLeftClick() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.ShiftPressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.TypeText(string! text) -> void
+D2Dotnet.Automation.Steps.NoInput
+D2Dotnet.Automation.Steps.NoInput.AimAt((int X, int Y) screen) -> void
+D2Dotnet.Automation.Steps.NoInput.LeftClick() -> void
+D2Dotnet.Automation.Steps.NoInput.NoInput() -> void
+D2Dotnet.Automation.Steps.NoInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
+D2Dotnet.Automation.Steps.NoInput.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.NoInput.RightClick() -> void
+D2Dotnet.Automation.Steps.NoInput.RightClickStandingStill() -> void
+D2Dotnet.Automation.Steps.NoInput.ShiftLeftClick() -> void
+D2Dotnet.Automation.Steps.NoInput.ShiftPressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.NoInput.TypeText(string! text) -> void
 D2Dotnet.Automation.World.AreaArrivalGuard
 D2Dotnet.Automation.World.AreaArrivalGuard.AreaArrivalGuard(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events) -> void
 D2Dotnet.Automation.World.AreaArrivalGuard.ArrivedAt.get -> System.DateTime?
