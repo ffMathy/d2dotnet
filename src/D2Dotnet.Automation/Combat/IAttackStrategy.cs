@@ -1,0 +1,82 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md, section 5.3: the SampleBot's ICombat (Combat.cs) is the IAttackStrategy, without the
+// Bot parameter and without MeteorAt (the IPackOpener's). Departures from the plan's shape, and why: synchronous like every
+// step round it (stage 28's departure), so Attack, not AttackAsync; the choice is the skill itself (null for the left
+// skill, as ClassCombat.Choose gave it), not an AttackChoice record, as nothing else is chosen yet; and the members take
+// her as read, not a FightContext, because the clear of an area (CanHurt through the monster reads) and the walk (the
+// pack opener) ask them outside a fight. ResistanceAgainst, Melees and Selected stay, as ICombat had them.
+
+/// <summary>How she damages one target, once per call.</summary>
+/// <remarks>
+/// Default <see cref="SkillTableAttack"/>: the class's attack skills, strongest first, the one that can be paid for and is
+/// not resisted, cast in a burst at the target held as the hovered unit; the staff without one. The Sorceress's Meteor
+/// rules are its <see cref="SorceressMeteorTactics"/>.
+/// </remarks>
+public interface IAttackStrategy
+{
+    /// <summary>The skills it needs to attack at all (none: without one it attacks with the right skill or the staff).</summary>
+    IReadOnlyList<SkillId> RequiredSkills { get; }
+
+    /// <summary>The skill it would attack <paramref name="target"/> with now (none given: any), or null for the left skill.</summary>
+    SkillId? Choose(MainPlayer player, Monster? target = null);
+
+    /// <summary>
+    /// True when the attack it would make now stops at the first monster it meets (a bolt, a fireball, a melee swing),
+    /// so a monster in between takes the hit; false for area and piercing skills (Blizzard, Meteor, Lightning...).
+    /// </summary>
+    bool StopsAtFirstHit(MainPlayer player);
+
+    /// <summary>
+    /// The resistance stat against the attack it would make now (fire for Fire Bolt...), or null for a physical
+    /// attack. A monster with 100 or more there is immune to it.
+    /// </summary>
+    StatId? ResistanceAgainst(MainPlayer player);
+
+    /// <summary>True when one of the character's attacks can hurt the monster.</summary>
+    bool CanHurt(MainPlayer player, Monster target);
+
+    /// <summary>True when the attack on the monster now would be the left skill (the staff).</summary>
+    bool Melees(MainPlayer player, Monster target);
+
+    /// <summary>Attacks <paramref name="target"/> once (a burst of casts, or a swing).</summary>
+    void Attack(MainPlayer player, Monster target);
+
+    /// <summary>The skill selected last, for the log.</summary>
+    SkillId? Selected { get; }
+}
+
+/// <summary>Opens on a pack at a spot before she lands there (a Meteor where a teleport lands).</summary>
+/// <remarks>Default <see cref="NoPackOpener"/>. Sorceress: <see cref="SorceressMeteorTactics"/>'s Meteor.</remarks>
+public interface IPackOpener
+{
+    /// <summary>Opens on the pack at <paramref name="at"/>; false when nothing was cast.</summary>
+    bool OpenOnPack(MainPlayer player, Point at);
+}
+
+/// <summary>Opens on no pack (a class without a skill for it).</summary>
+public sealed class NoPackOpener : IPackOpener
+{
+    /// <inheritdoc/>
+    public bool OpenOnPack(MainPlayer player, Point at) => false;
+}
+
+/// <summary>
+/// A class's own rules round the skill table's attack: a skill held back at a target it does not fit, and a cast before
+/// the aim (the Sorceress's Meteor at a pack standing still, at her own feet, at her mercenary's pack).
+/// </summary>
+/// <remarks>
+/// A hook of <see cref="SkillTableAttack"/>, not a decorator round it as the plan drew it: the Meteor's rule acts inside the
+/// choice (the skill taken out of the usable ones, before the pack's and the weak target's picks), where a decorator
+/// cannot reach.
+/// </remarks>
+public interface IAttackTactics
+{
+    /// <summary>False when <paramref name="skill"/> is held back at <paramref name="target"/> (it is not chosen).</summary>
+    bool Allows(SkillId skill, Monster? target);
+
+    /// <summary>Before the aim of an attack: a cast of its own (true), or nothing (false).</summary>
+    bool BeforeAttack(MainPlayer player);
+}

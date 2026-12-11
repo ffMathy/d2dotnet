@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Migration;
 // ask of the SampleBot: her read (Bot.Player), the act's map (Bot.Act and the one held, _act) and the grid here
 // (Bot.GridHere and the one held, _grid), the retreat (Bot.Retreating, the Survival stages' Retreat), the travel flag
 // and the walk under way (the Traveler's Travelling, the Walker's Current: L3, which the L1 reads may not use), the
-// class's attack (Combat.CanHurt: ClassCombat, stage 36's IAttackStrategy) and the fight of one monster (Bot.Fight,
+// class's attack (CanHurt: the bot's IAttackStrategy, the SkillTableAttack it builds since stage 36) and the fight of one monster (Bot.Fight,
 // which forwards to the library's FightEngine since stage 35: the clear asks it here until the composition root hands
 // the clear its engine). The SampleBot's Bot implements it; it goes when the last of these moves.
 

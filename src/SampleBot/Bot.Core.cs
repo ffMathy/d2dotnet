@@ -48,7 +48,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGener
     /// <summary>Writes into the game through the hook's handle (null without the hook).</summary>
     public IProcessMemoryWriter? Memory => hook?.Memory;
 
-    public ICombat Combat { get; set; } = new ClassCombat();
+    // (Stage 36 of docs/architecture.md: the class's attack is the library's IAttackStrategy, SkillTableAttack, built in
+    // Bot.Combat.cs.)
 
     /// <summary>What the bot thinks of items.</summary>
     public ItemRules Items { get; } = new(data);

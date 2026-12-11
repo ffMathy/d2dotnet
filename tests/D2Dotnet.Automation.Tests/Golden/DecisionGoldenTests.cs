@@ -33,7 +33,9 @@ public sealed class DecisionGoldenTests
 
     /// <summary>
     /// <c>ClassCombat.Choose</c> (the skill at each monster near her, and with no target), <c>StopsAtFirstHit</c>,
-    /// <c>ResistanceAgainst</c>, <c>CanHurt</c> and <c>Melees</c> at each fight, as recorded and with her mana gone.
+    /// <c>ResistanceAgainst</c>, <c>CanHurt</c> and <c>Melees</c> at each fight, as recorded and with her mana gone. (Stage
+    /// 36: ClassCombat is the library's SkillTableAttack with its SorceressMeteorTactics, the bot's Combat, a new one for
+    /// each replayed bot as before; the answers stay as pinned.)
     /// </summary>
     [GoldenFact]
     public void ClassCombat_decisions()
@@ -46,14 +48,14 @@ public sealed class DecisionGoldenTests
                 var test = TestBot.At(moment);
                 test.Source.Player = player;
                 var bot = test.Bot;
-                var combat = new ClassCombat();
-                lines.Add($"{moment}, {variant}: right skill {player.RightSkill}, no target {TestBot.Call<SkillId?>(combat, "Choose", bot, player, null)?.ToString() ?? "left"}, "
-                          + $"stops at the first hit {combat.StopsAtFirstHit(bot, player)}, resistance against {combat.ResistanceAgainst(bot, player)?.ToString() ?? "none"}");
+                var combat = bot.Combat;
+                lines.Add($"{moment}, {variant}: right skill {player.RightSkill}, no target {combat.Choose(player, null)?.ToString() ?? "left"}, "
+                          + $"stops at the first hit {combat.StopsAtFirstHit(player)}, resistance against {combat.ResistanceAgainst(player)?.ToString() ?? "none"}");
                 foreach (var target in bot.Enemies(player.Position, 30).Take(8).ToList())
                 {
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%: "
-                              + $"{TestBot.Call<SkillId?>(combat, "Choose", bot, player, target)?.ToString() ?? "left"}, can hurt {combat.CanHurt(bot, player, target)}, "
-                              + $"melees {combat.Melees(bot, player, target)}");
+                              + $"{combat.Choose(player, target)?.ToString() ?? "left"}, can hurt {combat.CanHurt(player, target)}, "
+                              + $"melees {combat.Melees(player, target)}");
                 }
             }
         }

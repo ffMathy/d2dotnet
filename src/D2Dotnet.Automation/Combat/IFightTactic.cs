@@ -12,7 +12,10 @@ namespace D2Dotnet.Automation.Combat;
 /// <remarks>
 /// Defaults, in Bot.Fight's order: <c>LightningDodge</c> (100), <c>FireStep</c> (200), <c>ImmuneTarget</c> (300),
 /// <c>CurseEvasion</c> (400), <c>SummonerPriority</c> (500), <c>BossKite</c> (600), <c>DiabloBeamDodge</c> (700),
-/// <c>AvoidRetaliation</c> (800); then the rest of the old loop (the SampleBot's LegacyFightTail until stage 36).
+/// <c>AvoidRetaliation</c> (800); stage 36's split of the rest of the old loop: <c>PressingAttacker</c> (900),
+/// <c>DoorOnLine</c> (1000), <c>LineOfSight</c> (1100), <c>Approach</c> (1200), <c>Kite</c> (1300),
+/// <c>ArmsLengthAttacker</c> (1350), <c>ClearLine</c> (1400), <c>NoDamageReposition</c> (1500), <c>CasterMeleeGiveUp</c>
+/// (1600), and last the attack on the target, <c>AttackTarget</c> (1700).
 /// </remarks>
 public interface IFightTactic
 {
@@ -183,4 +186,10 @@ public sealed class FightContext
     /// the curse; the tactics before that do not ask it).
     /// </summary>
     public MapGrid Grid => _grid ??= _gridHere();
+
+    /// <summary>
+    /// The closed door <c>DoorOnLine</c> found this tick on the line to the target (or beside her while her moves get no
+    /// shot), null when none: one it could not try blocks the line for <c>LineOfSight</c> (stage 36: the old loop's local).
+    /// </summary>
+    public GameObject? ClosedDoor { get; set; }
 }

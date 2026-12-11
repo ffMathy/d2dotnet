@@ -1,0 +1,252 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md, section 5.3: the SampleBot's Boss.Fight (Quests.cs) is the BossFighter, which asks its
+// IBossTactics, the highest Priority whose CanUse holds first: PlainBossTactic for every boss (Boss.Fight's loop, moved
+// verbatim with its comments) and PortalFirstBossTactic in an act boss's level (Bot.HitAndRun: Duriel's, the Council's...),
+// the same loop with the town portal opened where the boss is first seen. The walk is the Walker's (Bot.WalkTo), the
+// portal the TownPortalService's (Bot.OpenPortalHere), the fight of one monster the seam's (Bot.Fight, the FightEngine's),
+// the picture the seam's (Bot.Proof). Departures, and why: synchronous (Fight, not FightAsync) like every step round it;
+// the outcome is Boss.Fight's bool (dead, or not), not a FightOutcome, as nothing asks more; the context holds the
+// boss's test and name, not a Monster, because Boss.Fight finds the boss itself (and again after it is lost); the
+// mobility's CanUse is not asked, as neither tactic needs one.
+
+/// <summary>A boss to fight: how it is told from the others, its name, and her as read when the fight began.</summary>
+public sealed class BossContext
+{
+    /// <summary>The boss told by <paramref name="isBoss"/>, named <paramref name="name"/> in the log.</summary>
+    public BossContext(Func<Monster, bool> isBoss, string name, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(isBoss);
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(player);
+        (IsBoss, Name, Player) = (isBoss, name, player);
+    }
+
+    /// <summary>True for the boss.</summary>
+    public Func<Monster, bool> IsBoss { get; }
+
+    /// <summary>Its name, as the log and the pictures say it.</summary>
+    public string Name { get; }
+
+    /// <summary>Her, as read when the fight began.</summary>
+    public MainPlayer Player { get; }
+}
+
+/// <summary>How to fight one boss. Several per boss; the highest <see cref="Priority"/> whose <see cref="CanUse"/> holds wins.</summary>
+public interface IBossTactic
+{
+    /// <summary>Higher is asked first.</summary>
+    int Priority { get; }
+
+    /// <summary>True when this tactic fits the boss and where she is.</summary>
+    bool CanUse(BossContext context);
+
+    /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
+    bool Fight(BossContext context);
+}
+
+/// <summary>A boss fought until dead, by the first of its tactics that can be used.</summary>
+public sealed class BossFighter
+{
+    private readonly ILegacyCombat _combat;
+
+    /// <summary>A boss fighter asking <paramref name="tactics"/>, highest priority first.</summary>
+    public BossFighter(ILegacyCombat combat, IEnumerable<IBossTactic> tactics)
+    {
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(tactics);
+        _combat = combat;
+        // (A stable sort: two of the same priority keep the order they were given in.)
+        Tactics = tactics.OrderByDescending(t => t.Priority).ToList();
+    }
+
+    /// <summary>The tactics, in the order they are asked.</summary>
+    public IReadOnlyList<IBossTactic> Tactics { get; }
+
+    /// <summary>The tactic that would fight the boss now (none when none can be used).</summary>
+    public IBossTactic? For(BossContext context) => Tactics.FirstOrDefault(t => t.CanUse(context));
+
+    /// <summary>
+    /// The boss (in sight) fought until dead: a fight ends when it is out of sight a moment (Andariel's "lost after
+    /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
+    /// False when it is still alive (or never seen).
+    /// </summary>
+    public bool Fight(Func<Monster, bool> isBoss, string name)
+    {
+        var context = new BossContext(isBoss, name, _combat.Player());
+        return For(context) is { } tactic && tactic.Fight(context);
+    }
+}
+
+/// <summary>Every boss: found, walked up to, fought until dead (Boss.Fight).</summary>
+public sealed class PlainBossTactic : IBossTactic
+{
+    private readonly BossRounds _rounds;
+
+    /// <summary>The plain fight of a boss.</summary>
+    /// <param name="reader">The boss's reads.</param>
+    /// <param name="monsters">Whether it is immune to every skill she has.</param>
+    /// <param name="combat">Her read, the grid and the fight of one monster.</param>
+    /// <param name="fight">The pictures.</param>
+    /// <param name="walker">The walk up to it, fighting on the way.</param>
+    /// <param name="logger">The log lines.</param>
+    public PlainBossTactic(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, Walker walker, ILogger? logger = null) =>
+        _rounds = new BossRounds(reader, monsters, combat, fight, walker, logger);
+
+    /// <inheritdoc/>
+    public int Priority => 0;
+
+    /// <inheritdoc/>
+    public bool CanUse(BossContext context) => true;
+
+    /// <inheritdoc/>
+    public bool Fight(BossContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return _rounds.Fight(context, whenFound: null);
+    }
+}
+
+/// <summary>
+/// A boss in an act boss's level (Duriel's, the Council's...): the plain fight, with a town portal opened where the boss is
+/// first seen, out of its reach, to walk into when life runs low and come back with the boss still hurt.
+/// </summary>
+public sealed class PortalFirstBossTactic : IBossTactic
+{
+    private readonly BossRounds _rounds;
+    private readonly TownPortalService _portals;
+    private readonly IReadOnlySet<AreaId> _hitAndRun;
+    private readonly ILogger _logger;
+
+    /// <summary>The fight of a boss with a way out left standing first.</summary>
+    /// <param name="reader">The boss's reads.</param>
+    /// <param name="monsters">Whether it is immune to every skill she has.</param>
+    /// <param name="combat">Her read, the grid and the fight of one monster.</param>
+    /// <param name="fight">The pictures.</param>
+    /// <param name="walker">The walk up to it, fighting on the way.</param>
+    /// <param name="portals">The town portal opened and left standing.</param>
+    /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
+    /// <param name="logger">The log lines.</param>
+    public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, Walker walker,
+        TownPortalService portals, IReadOnlySet<AreaId> hitAndRunAreas, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(portals);
+        ArgumentNullException.ThrowIfNull(hitAndRunAreas);
+        _rounds = new BossRounds(reader, monsters, combat, fight, walker, logger);
+        (_portals, _hitAndRun) = (portals, hitAndRunAreas);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Priority => 10;
+
+    /// <inheritdoc/>
+    public bool CanUse(BossContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return _hitAndRun.Contains(context.Player.Area);
+    }
+
+    /// <inheritdoc/>
+    public bool Fight(BossContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return _rounds.Fight(context, whenFound: () =>
+        {
+            // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
+            // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
+            // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
+            if (_portals.OpenPortalHere())
+                CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
+        });
+    }
+}
+
+// Boss.Fight's loop (Quests.cs), moved verbatim with its comments: the two tactics share it, the portal's tactic with its
+// opening where the boss is first seen.
+internal sealed class BossRounds
+{
+    private readonly GameReader _reader;
+    private readonly MonsterQueries _monsters;
+    private readonly ILegacyCombat _combat;
+    private readonly ILegacyFight _fight;
+    private readonly Walker _walker;
+    private readonly ILogger _logger;
+
+    public BossRounds(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, Walker walker, ILogger? logger)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(walker);
+        (_reader, _monsters, _combat, _fight, _walker) = (reader, monsters, combat, fight, walker);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    public bool Fight(BossContext context, Action? whenFound)
+    {
+        var name = context.Name;
+        bool IsBoss(Monster m) => context.IsBoss(m);
+        Point? lastSeen = null;
+        for (var round = 0; round < 12; round++)
+        {
+            if (_reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
+            {
+                if (round == 0)
+                {
+                    Log($"{name} found.");
+                    _fight.Proof($"{name} found", true);
+                    // (Stage 36: the town portal left standing in an act boss's level is the PortalFirstBossTactic's.)
+                    whenFound?.Invoke();
+                }
+
+                // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
+                // up to it first, fighting on the way; only close does 0% mean dead.
+                lastSeen = found.Position;
+                if (_combat.Player().Position.DistanceTo(found.Position) > 25)
+                {
+                    _walker.WalkTo(_combat.GridHere(), found.Position, arriveWithin: 20, fight: true,
+                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _combat.Player().Position.DistanceTo(b.Position) <= 20);
+                    continue;
+                }
+
+                if (found.LifePercent == 0)
+                    break;
+                // Immune to every skill she has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
+                // staff among her pack until she died): left for another game, whose roll of her modifiers may differ.
+                if (_monsters.IsImmune(_combat.Player(), found))
+                {
+                    Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
+                    _fight.Proof($"{name} immune", true);
+                    return false;
+                }
+
+                _combat.Fight(found.Id, seconds: 120);
+            }
+            else if (lastSeen is { } spot)
+            {
+                _walker.WalkTo(_combat.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss));
+                if (!_reader.ReadMonsters().Any(IsBoss))
+                    break;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _combat.Player().Position.DistanceTo(alive.Position) <= 25;
+    }
+}

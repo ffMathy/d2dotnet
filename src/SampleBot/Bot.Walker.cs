@@ -58,7 +58,7 @@ internal sealed partial class Bot : ILegacyWalk
 
     bool ILegacyWalk.MonsterToFight() => MonsterToFight();
 
-    bool ILegacyWalk.MeteorAt(MainPlayer player, Point at) => Combat.MeteorAt(this, player, at);
+    bool ILegacyWalk.MeteorAt(MainPlayer player, Point at) => PackOpener.OpenOnPack(player, at);
 
     void ILegacyWalk.PickUpNearby() => PickUpNearby();
 

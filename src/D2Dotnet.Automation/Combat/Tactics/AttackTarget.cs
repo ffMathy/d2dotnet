@@ -1,0 +1,45 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.World;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md: the last of what stage 35 left as the SampleBot's LegacyFightTail (Bot.Fight.cs), moved
+// verbatim: the attack on the target, the IAttackStrategy's (the plan's "the chain ends with IAttackStrategy"); the time
+// the clock's.
+
+/// <summary>Nothing else to do first: the target attacked. It always handles the tick.</summary>
+public sealed class AttackTarget : IFightTactic
+{
+    private readonly IAttackStrategy _attack;
+    private readonly IActivityReporter _reporter;
+    private readonly TimeProvider _time;
+
+    /// <summary>Attacks the target with <paramref name="attack"/>.</summary>
+    /// <param name="attack">The class's attack.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="clock">The time of the first cast.</param>
+    public AttackTarget(IAttackStrategy attack, IActivityReporter reporter, IGameClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(attack);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_attack, _reporter, _time) = (attack, reporter, clock.Time);
+    }
+
+    /// <inheritdoc/>
+    public int Order => 1700;
+
+    /// <inheritdoc/>
+    public TacticResult Try(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = context.Session;
+        session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
+        _reporter.Step = $"fighting {session.Name} {session.Id.Value}";
+        _attack.Attack(context.Player, context.Target);
+        session.Attacks++;
+        session.CastsWithoutDamage++;
+        session.MovesWithoutAttack = 0;
+        return TacticResult.Handled;
+    }
+}

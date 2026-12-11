@@ -15,7 +15,13 @@ using D2Dotnet.Maps;
 // old order (LightningDodge, FireStep, ImmuneTarget, CurseEvasion, SummonerPriority, BossKite, DiabloBeamDodge,
 // AvoidRetaliation), the rest of the old loop the bot's LegacyFightTail (Bot.Fight.cs, until stage 36); what they
 // borrow from the bot is the seam ILegacyFight, implemented below.
-internal sealed partial class Bot : ILegacyCombat, ILegacyFight
+//
+// Stage 36: the rest of the loop is split into the tactics PressingAttacker, DoorOnLine, LineOfSight, Approach, Kite,
+// ArmsLengthAttacker, ClearLine, NoDamageReposition, CasterMeleeGiveUp and AttackTarget, in the old order; the class's
+// attack (ClassCombat) is the library's SkillTableAttack with the Sorceress's SorceressMeteorTactics (also the walk's
+// IPackOpener), what it borrows the seam ILegacyAttack, implemented below; Boss.Fight is the BossFighter with its
+// PlainBossTactic and PortalFirstBossTactic.
+internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 {
     private MonsterQueries? _monsterQueries;
     private TargetBlacklist? _blacklist;
@@ -43,9 +49,33 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
     public AreaClearer Clearer => _clearer ??= new AreaClearer(MonsterQueries, Blacklist, new SummonersFirstSelector(MonsterQueries), this,
         BotDiagnostics.Reporter);
 
+    private FlinchWatch? _flinches;
+    private SorceressMeteorTactics? _meteors;
+    private SkillTableAttack? _attack;
+
+    /// <summary>When she last flinched from a hit.</summary>
+    public FlinchWatch Flinches => _flinches ??= new FlinchWatch(Clock.Time);
+
+    /// <summary>The class's attack: the skill table, the Sorceress's Meteor round it (ClassCombat, moved).</summary>
+    public IAttackStrategy Combat => TableAttack;
+
+    private SkillTableAttack TableAttack => _attack ??= NewAttack();
+
+    // (ClassCombat held one motion tracker for its choice and its Meteor: the attack and its Meteor tactics share one.)
+    private SkillTableAttack NewAttack()
+    {
+        var motion = new MonsterMotionTracker(Clock.Time);
+        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, this, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
+        return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion, _meteors,
+            new BotLogger<SkillTableAttack>());
+    }
+
+    /// <summary>The Meteor at a pack where a teleport lands (ICombat.MeteorAt, moved).</summary>
+    public IPackOpener PackOpener => (TableAttack.Tactics as IPackOpener) ?? new NoPackOpener();
+
     private FightEngine? _fights;
 
-    /// <summary>The fight of one monster: the tactics in order each tick, the rest of the old loop last.</summary>
+    /// <summary>The fight of one monster: the tactics in order each tick, the attack on the target last.</summary>
     public FightEngine Fights => _fights ??= new FightEngine(reader, data, MonsterQueries, Blacklist, this, this, BotDiagnostics.Reporter, Clock,
     [
         new LightningDodge(Hazards),
@@ -56,8 +86,26 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
         new BossKite(MonsterQueries, Movement, this, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
         new DiabloBeamDodge(Hazards, Vitals, this, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
         new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()),
-        new LegacyFightTail(this),
+        new PressingAttacker(MonsterQueries, Combat, Clock),
+        new DoorOnLine(reader, Doors),
+        new LineOfSight(MonsterQueries, Positioning, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<LineOfSight>()),
+        new Approach(MonsterQueries, this, this, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
+        new Kite(MonsterQueries, Hazards, Flinches, Movement, this, this, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
+        new ArmsLengthAttacker(MonsterQueries, Combat, Clock),
+        new ClearLine(MonsterQueries, Positioning, Combat, this, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
+        new NoDamageReposition(MonsterQueries, this, BotDiagnostics.Reporter, Clock, new BotLogger<NoDamageReposition>()),
+        new CasterMeleeGiveUp(MonsterQueries, Combat, this, new BotLogger<CasterMeleeGiveUp>()),
+        new AttackTarget(Combat, BotDiagnostics.Reporter, Clock),
     ], new BotLogger<FightEngine>());
+
+    private BossFighter? _bosses;
+
+    /// <summary>A boss fought until dead (Boss.Fight, moved): in an act boss's level with a town portal standing first.</summary>
+    public BossFighter Bosses => _bosses ??= new BossFighter(this,
+    [
+        new PortalFirstBossTactic(reader, MonsterQueries, this, this, Walker, TownPortal, HitAndRun, new BotLogger<PortalFirstBossTactic>()),
+        new PlainBossTactic(reader, MonsterQueries, this, this, Walker, new BotLogger<PlainBossTactic>()),
+    ]);
 
     // ---- ILegacyCombat ----
 
@@ -80,7 +128,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
 
     int ILegacyCombat.FightRange => FightRange;
 
-    bool ILegacyCombat.CanHurt(MainPlayer player, Monster monster) => Combat.CanHurt(this, player, monster);
+    bool ILegacyCombat.CanHurt(MainPlayer player, Monster monster) => Combat.CanHurt(player, monster);
 
     void ILegacyCombat.Fight(UnitId id, int seconds) => Fight(id, seconds);
 
@@ -100,5 +148,18 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
 
     void ILegacyFight.CheckMercenaryKind() => TownChores.CheckMercenaryKind(this);
 
-    SkillId? ILegacyFight.SelectedAttack => (Combat as ClassCombat)?.Selected;
+    SkillId? ILegacyFight.SelectedAttack => Combat.Selected;
+
+    // ---- ILegacyAttack ----
+
+    (int X, int Y) ILegacyAttack.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
+
+    // (ClassCombat.Attack's height: found on the screen without the hook, the window's own with it.)
+    int ILegacyAttack.AimHeightFor(Monster target) => Hover is null ? AimHeightFor(target) : Window.AimHeight;
+
+    IDisposable? ILegacyAttack.HoldHover(UnitId target) => Hover?.Holding(UnitType.Monster, target);
+
+    double ILegacyAttack.ManaCostOf(MainPlayer player, SkillId skill) => ManaCostOf(player, skill);
+
+    void ILegacyAttack.SkillKeyFailed(SkillId skill) => SkillKeyFailed(skill);
 }

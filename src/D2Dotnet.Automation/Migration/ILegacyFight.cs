@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Migration;
 // MoveTo, the movement's TeleportMobility and WalkMobility, which the composition root will hand over), the trail's
 // pictures (Bot.Proof, Screenshot), the survival check with its repairs and mercenary (Bot.DrinkIfNeeded), the
 // mercenary's kind (TownChores.CheckMercenaryKind, the Town stages) and the skill the class's combat chose last
-// (ClassCombat.Selected, stage 36's IAttackStrategy). The SampleBot's Bot implements it; it goes when the last of these
+// (ClassCombat.Selected; since stage 36 the bot's IAttackStrategy, SkillTableAttack.Selected). The SampleBot's Bot implements it; it goes when the last of these
 // moves.
 
 /// <summary>What the fight of one monster and its tactics still borrow from the SampleBot's bot.</summary>

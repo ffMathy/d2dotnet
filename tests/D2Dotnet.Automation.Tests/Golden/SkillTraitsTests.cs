@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// Stage 12 of docs/architecture.md: <see cref="SkillTraits"/>, read from the installed game's skills.txt and
-/// missiles.txt, says of the Sorceress's attack skills what <c>ClassCombat</c>'s hand tables say (<c>Elements</c>,
+/// missiles.txt, says of the Sorceress's attack skills what <c>ClassCombat</c>'s hand tables say (the library's SkillTableAttack since stage 36) (<c>Elements</c>,
 /// <c>PassOver</c>, <c>AreaSkills</c>, over <c>AttackSkills</c>), and ties the ground fire the bot takes for her own
 /// (<c>Bot.OwnFire</c>) to her skills. The tables are read from the SampleBot itself, so a change to either shows here.
 /// </summary>
@@ -15,12 +15,12 @@ public sealed class SkillTraitsTests
     private static SkillTraits Traits => GoldenGame.Install!.Data.SkillTraits;
 
     private static IReadOnlyList<SkillId> SorceressAttacks =>
-        TestBot.Field<Dictionary<CharacterClass, SkillId[]>>(typeof(ClassCombat), "AttackSkills")[CharacterClass.Sorceress];
+        TestBot.Field<Dictionary<CharacterClass, SkillId[]>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "AttackSkills")[CharacterClass.Sorceress];
 
     [GoldenFact]
     public void Elements_AreCombatsElements()
     {
-        var elements = TestBot.Field<Dictionary<SkillId, StatId>>(typeof(ClassCombat), "Elements");
+        var elements = TestBot.Field<Dictionary<SkillId, StatId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "Elements");
         foreach (var skill in SorceressAttacks.Concat(elements.Keys).Distinct())
         {
             var expected = elements.TryGetValue(skill, out var stat) ? stat : (StatId?)null;
@@ -31,7 +31,7 @@ public sealed class SkillTraitsTests
     [GoldenFact]
     public void Pierces_IsCombatsPassOver()
     {
-        var passOver = TestBot.Field<HashSet<SkillId>>(typeof(ClassCombat), "PassOver");
+        var passOver = TestBot.Field<HashSet<SkillId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "PassOver");
         foreach (var skill in SorceressAttacks.Concat(passOver).Distinct())
         {
             var trait = Traits.Find(skill);
@@ -43,7 +43,7 @@ public sealed class SkillTraitsTests
     [GoldenFact]
     public void Area_IsCombatsAreaSkills()
     {
-        var area = TestBot.Field<HashSet<SkillId>>(typeof(ClassCombat), "AreaSkills");
+        var area = TestBot.Field<HashSet<SkillId>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "AreaSkills");
         foreach (var skill in SorceressAttacks.Concat(area).Distinct())
         {
             var trait = Traits.Find(skill);

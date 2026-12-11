@@ -1082,6 +1082,8 @@ internal sealed class QuestRunner(Bot bot)
 }
 
 /// <summary>A boss fought until dead.</summary>
+// (Stage 36 of docs/architecture.md: Boss.Fight is the library's Combat.BossFighter with its PlainBossTactic and, in an act
+// boss's level, PortalFirstBossTactic, moved verbatim and built in Bot.Combat.cs; a forwarder until stage 69.)
 internal static class Boss
 {
     /// <summary>
@@ -1089,62 +1091,7 @@ internal static class Boss
     /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
     /// False when it is still alive (or never seen).
     /// </summary>
-    public static bool Fight(Bot bot, Func<Monster, bool> isBoss, string name)
-    {
-        bool IsBoss(Monster m) => isBoss(m);
-        Point? lastSeen = null;
-        for (var round = 0; round < 12; round++)
-        {
-            if (bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
-            {
-                if (round == 0)
-                {
-                    Bot.Log($"{name} found.");
-                    bot.Proof($"{name} found");
-                    // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
-                    // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
-                    // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
-                    if (Bot.HitAndRun.Contains(bot.Player().Area) && bot.OpenPortalHere())
-                        Bot.Log($"A town portal standing for the fight with {name}.");
-                }
-
-                // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
-                // up to it first, fighting on the way; only close does 0% mean dead.
-                lastSeen = found.Position;
-                if (bot.Player().Position.DistanceTo(found.Position) > 25)
-                {
-                    bot.WalkTo(bot.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        until: () => bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && bot.Player().Position.DistanceTo(b.Position) <= 20);
-                    continue;
-                }
-
-                if (found.LifePercent == 0)
-                    break;
-                // Immune to every skill she has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
-                // staff among her pack until she died): left for another game, whose roll of her modifiers may differ.
-                if (bot.IsImmune(bot.Player(), found))
-                {
-                    Bot.Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
-                    bot.Proof($"{name} immune");
-                    return false;
-                }
-
-                bot.Fight(found.Id, seconds: 120);
-            }
-            else if (lastSeen is { } spot)
-            {
-                bot.WalkTo(bot.GridHere(), spot, arriveWithin: 10, fight: true, until: () => bot.Reader.ReadMonsters().Any(IsBoss));
-                if (!bot.Reader.ReadMonsters().Any(IsBoss))
-                    break;
-            }
-            else
-            {
-                break;
-            }
-        }
-
-        return bot.Reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && bot.Player().Position.DistanceTo(alive.Position) <= 25;
-    }
+    public static bool Fight(Bot bot, Func<Monster, bool> isBoss, string name) => bot.Bosses.Fight(isBoss, name);
 }
 
 /// <summary>
