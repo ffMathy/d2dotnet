@@ -537,9 +537,11 @@ internal sealed partial class Bot
                 }
 
                 Step = $"fighting {name} {id.Value} (round the wall)";
-                if (!MoveTo(path[Math.Min(4, path.Count - 1)]) && CanCast(Player(), SkillId.Teleport)
-                    && path.Take(Math.Min(TeleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
-                    && TeleportTo(hop, quick: true))
+                // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport along the
+                // path when it has a landing past the walk's spot.)
+                var hop = path.Take(Math.Min(TeleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
+                if (Movement.Move(new MoveRequest(path[Math.Min(4, path.Count - 1)])
+                        { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }) == MobilityKind.Blink)
                     Log($"Could not walk round the wall to {name}: teleported to {hop}.");
                 continue;
             }
