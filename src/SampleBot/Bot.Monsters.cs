@@ -176,7 +176,7 @@ internal sealed partial class Bot
         }
 
         // Not found this time (it moved, it was dark): low for now, and looked for again (three times, then kept low).
-        if ((_aimMisses[monster.Class] = _aimMisses.GetValueOrDefault(monster.Class) + 1) >= 1)
+        if ((_aimMisses[monster.Class] = _aimMisses.GetValueOrDefault(monster.Class) + 1) >= 3)
             _aimHeights[monster.Class] = 15;
         return 15;
     }
