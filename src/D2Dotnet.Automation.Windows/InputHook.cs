@@ -157,7 +157,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
             hook.Guard(true);
             return hook;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
             LogFailed(log, e.Message);
             CloseHandle(process);

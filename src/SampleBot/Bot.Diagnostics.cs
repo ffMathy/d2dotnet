@@ -138,7 +138,7 @@ internal sealed partial class Bot
                     Log($"Hang probe: no input for {(DateTime.UtcNow - since).TotalSeconds:F0} s with {Enemies(me.Position, 12).Count()} monsters within 12 (life {me.LifePercent}%); where: {Where}; the step: {Step}.");
                     Screenshot("hang probe");
                 }
-                catch (Exception e)
+                catch (Exception e) when (e is not D2Dotnet.Automation.World.AutomationInterruptedException)
                 {
                     Log($"Hang probe: {e.Message}");
                 }
@@ -166,7 +166,7 @@ internal sealed partial class Bot
                 {
                     inPlay = reader.ReadMainPlayer() is { } me && (me.GetStat(StatId.Life) ?? 0) > 0 && !reader.ReadMenus().LoadingScreen;
                 }
-                catch (Exception)
+                catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
                 {
                     continue;
                 }
@@ -203,7 +203,7 @@ internal sealed partial class Bot
                 {
                     player = reader.ReadMainPlayer();
                 }
-                catch (Exception)
+                catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
                 {
                     continue;
                 }

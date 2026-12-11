@@ -98,7 +98,7 @@ internal static class Overlay
         {
             _status = Status();
         }
-        catch (Exception)
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
             // (A read while the game loads; the last lines stay.)
         }
@@ -202,7 +202,7 @@ internal static class Overlay
             {
                 _fonts.AddMemoryFont(memory, bytes.Length);
             }
-            catch (Exception)
+            catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
             {
                 return null;
             }
@@ -272,7 +272,7 @@ internal static class Overlay
                 enemies = Overlay.Enemies?.Invoke() ?? [];
                 quests = Overlay.ActQuests?.Invoke();
             }
-            catch (Exception)
+            catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
             {
                 // (A read while the game loads: none this time.)
             }

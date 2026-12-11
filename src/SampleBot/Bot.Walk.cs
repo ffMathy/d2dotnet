@@ -45,7 +45,7 @@ internal sealed partial class Bot
             if (me is not null)
                 return $"on through {me.Area}";
         }
-        catch (Exception e) when (e is not BotStopped)
+        catch (Exception e) when (e is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
         }
 

@@ -9,23 +9,53 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// <c>NeedTown</c>, <c>TooDangerous</c>, <c>Died</c>, <c>Stuck</c> and <c>Stopped</c> are thrown from deep inside walks
 /// and fights, and hundreds of fixes count on them reaching the code that handles them. A catch of every exception
 /// (<c>catch</c>, <c>catch (Exception)</c>) takes them too, unless its filter lets them pass: it must carry
-/// <c>when (e is not AutomationInterruptedException)</c> (the family's base from stage 51), or, until then, a filter
-/// that rejects each interrupt by name, or one that accepts only named exceptions that are none of them
-/// (<c>when (e is IOException or UnauthorizedAccessException)</c>). Read over the automation sources: the SampleBot
-/// (where the automation code is until it moves) and the automation projects once they exist. The catches of an
-/// interrupt by name are listed too: only an <c>IInterruptHandler</c> may catch one, once stage 51 has made them.
-/// Report-only until stage 51.
+/// <c>when (e is not AutomationInterruptedException)</c> (the family's base), or a filter that rejects each interrupt by
+/// name, or one that accepts only named exceptions that are none of them (<c>when (e is IOException or
+/// UnauthorizedAccessException)</c>). Read over the automation sources: the SampleBot (where the automation code is until
+/// it moves) and the automation projects. Only the goal layer (<c>D2Dotnet.Automation.Goals</c>: the GoalRunner and its
+/// <c>IInterruptHandler</c>s) catches an interrupt by name; the catches by name elsewhere that stage 51 found (each a
+/// recovery round one step, a walk tried another way when stuck, a stop caught to log it) are listed and may only go.
+/// Enforcing from stage 51.
 /// </summary>
 public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
 {
-    private const bool Enforcing = false;
+    private const bool Enforcing = true;
 
     private static readonly string[] Projects = ["SampleBot", "D2Dotnet.Automation", "D2Dotnet.Automation.Windows"];
 
-    // The interrupts today (SampleBot, Bot.Exceptions.cs) and their base from stage 51. Stuck is a BotStopped.
-    private static readonly string[] Interrupts = ["BotStopped", "LowLife", "NeedTown", "TooDangerous", "Died", "Stuck"];
+    // The interrupts by the SampleBot's names (Bot.Exceptions.cs) and the library's (World.Interrupts, Combat), and their
+    // base. Stuck is a BotStopped.
+    private static readonly string[] Interrupts =
+    [
+        "BotStopped", "LowLife", "NeedTown", "TooDangerous", "Died", "Stuck",
+        "AutomationStoppedException", "LowLifeException", "NeedTownException", "TooDangerousException",
+        "CharacterDiedException", "NavigationStuckException", InterruptBase,
+    ];
 
     private const string InterruptBase = "AutomationInterruptedException";
+
+    // Where interrupts are handled: the goal runner and its handlers.
+    private const string GoalLayer = "D2Dotnet.Automation/Goals/";
+
+    // The catches of an interrupt by name outside the goal layer when stage 51 made it enforcing, by file and the interrupts
+    // caught, with how many. Each is a recovery round one step that the stages to come move into a handler or a quest of
+    // the library (the SampleBot's with its quests and its Program, stages 52 to 69). The list may only shrink: a new catch
+    // fails, and so does an entry whose catches are gone (take it out).
+    private static readonly (string File, string Caught, int Count)[] KnownByName =
+    [
+        ("SampleBot/Program.cs", "BotStopped", 2),        // no game from the character selection; the run's stop, its exit code
+        ("SampleBot/Program.cs", "NeedTown", 1),          // a probe's errand on the way to the true tomb, ignored
+        ("SampleBot/Program.cs", "LowLife", 1),           // the run's flight, its exit code
+        ("SampleBot/Quests.cs", "BotStopped", 1),         // the Cairn Stones shut without the scroll: the scroll, then
+        ("SampleBot/Quests.cs", "TooDangerous", 1),       // the levelling: out by portal, the area done for this game
+        ("SampleBot/QuestsAct5.cs", "BotStopped", 1),     // out of the game through the red portal as its click was checked
+        ("SampleBot/Shop.cs", "Died", 1),                 // a death on the way to the shop probe
+        ("D2Dotnet.Automation/Navigation/LevelExplorer.cs", "NavigationStuckException", 1),  // a room of the level skipped
+        ("D2Dotnet.Automation/Navigation/TravelLegs.cs", "NavigationStuckException", 1),     // a town portal after a stuck leg
+        ("D2Dotnet.Automation/Navigation/WarpTraveler.cs", "NavigationStuckException", 2),   // another warp, another exit
+        ("D2Dotnet.Automation/Town/CubeUpgrades.cs", "NavigationStuckException", 1),         // a transmute that failed
+        ("D2Dotnet.Automation/Town/RestockService.cs", "NavigationStuckException", 1),       // the rejuvenation's transmute that failed
+    ];
 
     private static readonly Regex CatchKeyword = new(@"\bcatch\b");
 
@@ -36,20 +66,21 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
     public void No_catch_of_every_exception_swallows_an_interrupt()
     {
         var offences = new List<string>();
-        var byName = new List<string>();
+        var byName = new List<(string File, string Where, string Caught)>();
         var catches = 0;
         foreach (var file in ArchitectureRule.SourcesOf(Projects))
         {
             var code = CodeOnly(File.ReadAllText(file));
+            var shownFile = ArchitectureRule.Shown(file);
             foreach (Match match in CatchKeyword.Matches(code))
             {
                 catches++;
                 var (declaration, filter) = Clause(code, match.Index + match.Length);
-                var where = $"{ArchitectureRule.Shown(file)}:{LineOf(code, match.Index)}";
+                var where = $"{shownFile}:{LineOf(code, match.Index)}";
                 var type = declaration is null ? null : declaration.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
                 if (type is not null && Interrupts.Contains(type.Split('.')[^1]))
                 {
-                    byName.Add($"{where}: catches {type} (only an IInterruptHandler may, from stage 51)");
+                    byName.Add((shownFile, where, type.Split('.')[^1]));
                     continue;
                 }
 
@@ -61,7 +92,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
                 if (filter is not null && OnlyNamed.Match(filter) is { Success: true } named
                     && Names(named.Groups[1].Value).All(Interrupts.Contains))
                 {
-                    byName.Add($"{where}: catches {string.Join(" or ", Names(named.Groups[1].Value))} (only an IInterruptHandler may, from stage 51)");
+                    byName.Add((shownFile, where, string.Join(" or ", Names(named.Groups[1].Value).Order(StringComparer.Ordinal))));
                     continue;
                 }
 
@@ -72,9 +103,31 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
             }
         }
 
-        var summary = $"{catches} catch clause(s) read: {offences.Count} take every exception, interrupts included; "
-                      + $"{byName.Count} catch an interrupt by name";
-        ArchitectureRule.Report(output, nameof(NoSwallowedInterruptsTests), Enforcing, summary, [.. offences, .. byName]);
+        // By name: the goal layer's are its job; elsewhere, no more than the list has, and none of the list gone.
+        var outside = byName.Where(c => !c.File.StartsWith(GoalLayer, StringComparison.Ordinal)).ToList();
+        foreach (var group in outside.GroupBy(c => (c.File, c.Caught)))
+        {
+            var known = KnownByName.Where(k => k.File == group.Key.File && k.Caught == group.Key.Caught).Sum(k => k.Count);
+            if (group.Count() > known)
+            {
+                offences.AddRange(group.Select(c =>
+                    $"{c.Where}: catches {c.Caught} outside the goal layer (only the GoalRunner and its IInterruptHandlers may; {known} known here)"));
+            }
+        }
+
+        foreach (var (file, caught, count) in KnownByName)
+        {
+            var now = outside.Count(c => c.File == file && c.Caught == caught);
+            if (now < count)
+                offences.Add($"{file}: {count} catch(es) of {caught} listed, {now} left: take the list's entry down to {now}");
+        }
+
+        foreach (var (_, where, caught) in outside)
+            output.WriteLine($"  (listed) {where}: catches {caught}");
+
+        var summary = $"{catches} catch clause(s) read: {offences.Count} offence(s); {byName.Count - outside.Count} catch(es) of an "
+                      + $"interrupt by name in the goal layer, {outside.Count} listed outside it";
+        ArchitectureRule.Report(output, nameof(NoSwallowedInterruptsTests), Enforcing, summary, offences);
     }
 
     private static bool LetsInterruptsPass(string? filter)
@@ -88,7 +141,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
         if (not.Success)
         {
             var rejected = Names(not.Groups[1].Value);
-            if (rejected.Contains("BotStopped") && Interrupts.Where(i => i != "Stuck").All(rejected.Contains))
+            if (rejected.Contains("BotStopped") && Interrupts.Take(6).Where(i => i != "Stuck").All(rejected.Contains))
                 return true;
         }
 

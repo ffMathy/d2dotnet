@@ -616,7 +616,7 @@ if (Environment.GetEnvironmentVariable("D2_STATS") == "1")
                 Console.WriteLine($"+0x{offset:X}: {count} stats: " + string.Join(", ", Enumerable.Range(0, (int)count)
                     .Select(i => $"{(StatId)BitConverter.ToInt16(bytes, i * 8 + 2)}={BitConverter.ToInt32(bytes, i * 8 + 4)}")));
         }
-        catch
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
             // not readable: not a list
         }
@@ -1033,7 +1033,7 @@ if (Environment.GetEnvironmentVariable("D2_CURSOR") == "1")
             id = process.ReadUInt32(ptr + 8);
             mode = process.ReadUInt32(ptr + 0xC);
         }
-        catch (Exception)
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
         }
 
@@ -1192,7 +1192,7 @@ if (Environment.GetEnvironmentVariable("D2_POTSCAN") == "1")
     void AddPointers(string name, nuint at, int depth)
     {
         byte[] bytes;
-        try { bytes = process.ReadBytes(at, 0x400); } catch (Exception) { return; }
+        try { bytes = process.ReadBytes(at, 0x400); } catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException) { return; }
         for (var o = 0; o < 0x400; o += 8)
         {
             var ptr = (nuint)BitConverter.ToUInt64(bytes, o);
@@ -1212,7 +1212,7 @@ if (Environment.GetEnvironmentVariable("D2_POTSCAN") == "1")
             var bytes = process.ReadBytes(at, 0x2000);
             return Enumerable.Range(0, 0x2000 / 4).Select(i => BitConverter.ToUInt32(bytes, i * 4)).ToArray();
         }
-        catch (Exception)
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
             return new uint[0x2000 / 4];
         }
@@ -1273,7 +1273,7 @@ if (Environment.GetEnvironmentVariable("D2_POTLISTS") == "1")
             for (var n = 0; list > 0x10000 && list < 0x7FFFFFFFFFFF && n < 30 && seen.Add(list); n++)
             {
                 string text;
-                try { text = ListText(list); } catch (Exception) { return; }
+                try { text = ListText(list); } catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException) { return; }
                 if (text.Length == 0)
                     return;
                 Console.WriteLine($"  {how} 0x{list:X}: {text}");
@@ -1320,7 +1320,7 @@ if (Environment.GetEnvironmentVariable("D2_STATES") == "1")
             var bytes = process.ReadBytes(at, 0x1000);
             return Enumerable.Range(0, 0x1000 / 4).Select(i => BitConverter.ToUInt32(bytes, i * 4)).ToArray();
         }
-        catch (Exception)
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
             return new uint[0x1000 / 4];
         }
@@ -1548,7 +1548,7 @@ if (Environment.GetEnvironmentVariable("D2_VISIT") is { Length: > 0 } visitSpec)
 
         Console.WriteLine($"Wrote {dump}.");
     }
-    catch (Exception e)
+    catch (Exception e) when (e is not D2Dotnet.Automation.World.AutomationInterruptedException)
     {
         Console.WriteLine($"Trouble: {e.Message}");
     }
