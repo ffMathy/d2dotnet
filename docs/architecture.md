@@ -2668,6 +2668,44 @@ flowchart TB
     commit. The rest of the old loop runs as one `LegacyFightTail` tactic.
     *Working:* golden tests over recorded fights assert that the same rule fires on the same tick. *Verify:* live:
     Blood Raven, a lightning-enchanted unique, a curse.
+    *Done.* In `Combat`: `FightEngine` is Bot.Fight, moved verbatim with its comments: the opening (the step, the
+    reason, the picture and line of a notable one), the checks each tick that end the fight (no time left, no attack
+    4 s in or for 4 s later, the target killed or lost), the survival check and the mercenary's kind at each tick, and
+    the closing (the give-up left for a minute with its screenshot, three unhurt give-ups, a kill clearing the kind, the
+    closing line). The loop's locals are a `FightSession` made by the call; a tick's reads are a `FightContext` (her,
+    the target, the grid made at the first ask: the old loop made it after the immunity check, and no tactic before
+    asks it). Each rule of the loop's body is an `IFightTactic` asked in `Order`, the first that handles the tick ends
+    it (the old `continue`), one that ends the fight gives the outcome (`TacticResult.End`, the old `break`):
+    `LightningDodge` (100), `FireStep` (200), `ImmuneTarget` (300), `CurseEvasion` (400, with the bot's
+    `_cursedSince`, kept across fights as it was), `SummonerPriority` (500), `BossKite` (600), `DiabloBeamDodge` (700,
+    reading `VitalsHistory`) and `AvoidRetaliation` (800), one commit each. The rest of the old loop, from the monster
+    pressing her on, is the SampleBot's `LegacyFightTail` (order 10 000, nested in `Bot`, moved as it was: each
+    `continue` is `Handled`, each `break` an `End`, the locals the session's); stage 36 splits it. `_modesSeen` is the
+    session's `ModesSeen`. What the engine and tactics borrow from the bot is the new seam `ILegacyFight` (CanCast,
+    TeleportTo, MoveTo, Proof, Screenshot, DrinkIfNeeded, CheckMercenaryKind, the skill the class chose last), built in
+    `Bot.Combat.cs` (`Bot.Fights`); Bot.Fight forwards to the engine. Departures, and why: the tactics are synchronous
+    (`Try`, not `TryAsync`), like every step round them since stage 28; `AppliesTo(CharacterProfile)` is left out
+    until the profiles exist (stage 40), as every tactic applies to the one class played; `ImmuneTarget` is a tactic
+    the plan did not name, because the old loop ended the fight there, between the fire and the curse, and a rule of
+    the chain keeps it in the same place; `ILegacyCombat.Fight` stays (the bot forwards it to the engine), as the
+    clear of an area asks it through the seam until the composition root hands the clear its engine. The golden test
+    was written from the moved tactics, not before the move: the old loop could not run one tick at a time without
+    acting, so `FightEngineTests` pins each rule against the old conditions (its limits, spots and lines) and
+    `FightTacticsGoldenTests` (`FightTactics.txt`) pins which rule handles the first tick at the four monsters nearest
+    her in each recorded fight (as recorded, and cursed by Amplify Damage), with the moves it asks for, for stage 36's
+    split to keep. `SkillTraitsTests` reads `OwnFire` where stage 34 put it. Green with the Architecture tests; the
+    golden `Teleport_decisions` test still calls Bot's `NextTeleport`, which stage 28 moved (a failure from before this
+    stage). Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run with fights of each moved rule, the log's "X N: killed after ..." lines and the
+    Idle and Slow lines no worse than the baseline: Blood Raven (a boss within 7 moved away from: "BloodRaven at ...:
+    walking to ..." or "teleported to ...", the step "fighting BloodRaven N (away from the boss)"; her zombies in the
+    line handled by the rest of the loop as before; screenshots of the start, mid-fight and the kill), a
+    lightning-enchanted unique or a scarab pack ("throws lightning when hit: stepping off to ..." or "... cannot get off
+    it (pinned by others): fighting from here."; a charged bolt dodged), a curse in Act 4 ("Cursed (AmplifyDamage) with N
+    monsters within 14: teleporting away until it wears off.", "waiting out ...", "The curse has worn off after N s"),
+    a summoner left for ("left for a summoner" then the shaman fought), fire stepped out of in a fight, and an immune
+    monster ended at once ("immune to every attack"); the panel's step as a player would read it; nothing that fought
+    before now gives up sooner (compare the attacks and outcomes per kill with a run before stage 35).
 
 36. **Combat III: the rest and the attack.** PressingAttacker, DoorOnLine, LineOfSight, Approach, Kite, ClearLine,
     NoDamageReposition and CasterMeleeGiveUp; `ICombat` becomes `IAttackStrategy` with `ClassCombat` as
