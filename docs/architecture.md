@@ -2906,7 +2906,7 @@ flowchart TB
     equal (bot.Selling.IsToSell where bot.Items.IsToSell was). Built and unit-tested only, as this run asked.
     Deferred live check: a `--trail` run of town visits over at least one new game and a Countess run: the "why kept"
     lines ("Carried, not sold: ...", once per item per game, again after a new game) compared with the baseline; a
-    runeword made in the cube-free way ("Runeword: making ...", "... is in the ...", "Runeword: X is made." and its
+    runeword made ("Runeword: making ...", "... is in the ...", "Runeword: X is made." and its
     proof screenshot), the runes taken from the stash for it; "Strength wanted: N for a ..." when a clear upgrade needs
     Strength, and the stat points going there; the mercenary resurrected or hired ("Resurrected the mercenary at ...",
     "Hired a mercenary at Greiz ...") and judged in the field ("The mercenary is Act2Defensive (states ...)"), geared
