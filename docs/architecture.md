@@ -1565,12 +1565,20 @@ flowchart TB
    number), and an offline game's ids are short (it numbers units from 1) anyway: the fought unit's id now has its
    own rule, and "walking to Point {...}" reads "Walking to a spot" (it read "Walking a spot"). (b) The panel's last
    events said "Killed DarkStalker": they name the game's things as words now. `OverlayStepTests` holds both; run2607
-   showed "Fighting Dark Archer" and "Killed Dark Stalker". *Still open:* run2607, started by a swap that stopped the
-   bot while it chose the difficulty of a new game, could not walk in the Rogue Encampment for 40 s (mode 5, "walk
-   stalled" with nothing in the way, three tries, then a new game, after which she walked at once); run2603, started
-   by a swap that stopped one walking to Cain, did the same by Ormus. Stage 7 put these down to the walks to Ormus and
-   Akara; both followed a run stopped mid-action, which the stage 7 button release at the start did not cover. The
-   cause is not proven (the game's own button or menu state after the stop is the lead), so nothing was changed for it.
+   showed "Fighting Dark Archer" and "Killed Dark Stalker". (c) Review: (b)'s rule for a name's trailing number
+   ("Meshif2") also took the floor from every area name with one ("Walking to the way into Tower Cellar Level",
+   "Pit Level", as run2607's panel showed): a name that is an `AreaId` now keeps its number, in the step and the
+   events; `OverlayStepTests` holds it. (d) Review: run2607, started by a swap that stopped the bot while it chose the
+   difficulty of a new game, could not walk in the Rogue Encampment for 40 s (mode 5, "walk stalled" with nothing in
+   the way, three tries, then a new game), as run2603 by Ormus and run2602 before it. A stall now logs what the game
+   makes of the input (its reads of the cursor and keys through the hook, the hovered unit, a peek at a town NPC near
+   her, the move key, the window). Run2609, started by a swap that stopped one walking to the Bank, stood the same way:
+   the game read the cursor all along (about 30 a second) but hovered nothing, even with the aim on Akara; one left
+   button up sent into the client at 600,400 and she walked at once. The stopped run had left the left button held,
+   and the stage 7 release at the start did not let go of it: it sent the ups at the screen's corner (no aim yet), far
+   outside the client, and the game ignored them. The release now goes at the middle of the client, the cursor told
+   there too. Proven by a swap with a left button left held on purpose (run2610): the first portal click took and her
+   walks in the Rogue Encampment went with no stall.
 
 9. **TownNpcs.** Create `D2Dotnet.Data.TownNpcs` (healer, smith, potions, scrolls, keys, hireling, Cain, gambler and
    quest givers per town; `NpcTown(MonsterId)`), merging `Bot.NpcTowns` (3053), `Bot.Healers` (4191),
