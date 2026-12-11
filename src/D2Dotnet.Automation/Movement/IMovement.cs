@@ -3,7 +3,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of docs/architecture.md: section 5.3's IMovement, synchronous like every step round it until the steps turn
-// asynchronous (MoveToAsync and EscapeAsync then). Stage 29 replaces the copies of "teleport, else walk" with it.
+// asynchronous (MoveToAsync and EscapeAsync then). Stage 29 replaced the copies of "teleport, else walk" with it: the
+// quest's MoveTo and the fire and lightning dodges with MoveTo and Escape, the fight's other shapes with Move.
 
 /// <summary>
 /// Moves to a spot with the best usable mobility; replaces the copies of "teleport, else walk". <see cref="Escape"/> is
@@ -19,4 +20,11 @@ public interface IMovement
 
     /// <summary>Gets out to <paramref name="to"/>: a teleport there with the fight's mana too, else a straight run.</summary>
     bool Escape(Point to);
+
+    /// <summary>
+    /// Moves as <paramref name="request"/> asks: the usable mobilities best first (the walk first when asked), the next
+    /// tried when one did not move her.
+    /// </summary>
+    /// <returns>The kind of the mobility that moved her; null when none did.</returns>
+    MobilityKind? Move(MoveRequest request);
 }

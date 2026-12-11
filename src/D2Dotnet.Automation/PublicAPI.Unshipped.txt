@@ -1137,12 +1137,10 @@ D2Dotnet.Automation.Movement.MobilityKind.Blink = 1 -> D2Dotnet.Automation.Movem
 D2Dotnet.Automation.Movement.MobilityKind.Dash = 2 -> D2Dotnet.Automation.Movement.MobilityKind
 D2Dotnet.Automation.Movement.MobilityKind.Walk = 0 -> D2Dotnet.Automation.Movement.MobilityKind
 D2Dotnet.Automation.Movement.MoveContext
-D2Dotnet.Automation.Movement.MoveContext.Deconstruct(out D2Dotnet.Game.MainPlayer! Player, out bool Fleeing) -> void
 D2Dotnet.Automation.Movement.MoveContext.Equals(D2Dotnet.Automation.Movement.MoveContext other) -> bool
 D2Dotnet.Automation.Movement.MoveContext.Fleeing.get -> bool
 D2Dotnet.Automation.Movement.MoveContext.Fleeing.init -> void
 D2Dotnet.Automation.Movement.MoveContext.MoveContext() -> void
-D2Dotnet.Automation.Movement.MoveContext.MoveContext(D2Dotnet.Game.MainPlayer! Player, bool Fleeing = false) -> void
 D2Dotnet.Automation.Movement.MoveContext.Player.get -> D2Dotnet.Game.MainPlayer!
 D2Dotnet.Automation.Movement.MoveContext.Player.init -> void
 D2Dotnet.Automation.Movement.TeleportMobility
@@ -1213,3 +1211,40 @@ static D2Dotnet.Automation.Movement.TeleportOptions.operator !=(D2Dotnet.Automat
 static D2Dotnet.Automation.Movement.TeleportOptions.operator ==(D2Dotnet.Automation.Movement.TeleportOptions? left, D2Dotnet.Automation.Movement.TeleportOptions? right) -> bool
 ~override D2Dotnet.Automation.Movement.MoveContext.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Movement.MoveContext.ToString() -> string
+D2Dotnet.Automation.Movement.DefaultMovement.Move(D2Dotnet.Automation.Movement.MoveRequest! request) -> D2Dotnet.Automation.Movement.MobilityKind?
+D2Dotnet.Automation.Movement.IMovement.Move(D2Dotnet.Automation.Movement.MoveRequest! request) -> D2Dotnet.Automation.Movement.MobilityKind?
+D2Dotnet.Automation.Movement.MoveContext.Deconstruct(out D2Dotnet.Game.MainPlayer! Player, out bool Fleeing, out bool? Quick, out bool? Straight) -> void
+D2Dotnet.Automation.Movement.MoveContext.IsQuick.get -> bool
+D2Dotnet.Automation.Movement.MoveContext.IsStraight.get -> bool
+D2Dotnet.Automation.Movement.MoveContext.MoveContext(D2Dotnet.Game.MainPlayer! Player, bool Fleeing = false, bool? Quick = null, bool? Straight = null) -> void
+D2Dotnet.Automation.Movement.MoveContext.Quick.get -> bool?
+D2Dotnet.Automation.Movement.MoveContext.Quick.init -> void
+D2Dotnet.Automation.Movement.MoveContext.Straight.get -> bool?
+D2Dotnet.Automation.Movement.MoveContext.Straight.init -> void
+D2Dotnet.Automation.Movement.MoveRequest
+D2Dotnet.Automation.Movement.MoveRequest.<Clone>$() -> D2Dotnet.Automation.Movement.MoveRequest!
+D2Dotnet.Automation.Movement.MoveRequest.Cast.get -> bool
+D2Dotnet.Automation.Movement.MoveRequest.Cast.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.CastTo.get -> D2Dotnet.Point?
+D2Dotnet.Automation.Movement.MoveRequest.CastTo.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.Deconstruct(out D2Dotnet.Point To) -> void
+D2Dotnet.Automation.Movement.MoveRequest.Equals(D2Dotnet.Automation.Movement.MoveRequest? other) -> bool
+D2Dotnet.Automation.Movement.MoveRequest.Fleeing.get -> bool
+D2Dotnet.Automation.Movement.MoveRequest.Fleeing.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.MoveRequest(D2Dotnet.Point To) -> void
+D2Dotnet.Automation.Movement.MoveRequest.OnFootFirst.get -> bool
+D2Dotnet.Automation.Movement.MoveRequest.OnFootFirst.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.Quick.get -> bool?
+D2Dotnet.Automation.Movement.MoveRequest.Quick.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.Straight.get -> bool?
+D2Dotnet.Automation.Movement.MoveRequest.Straight.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.TargetFor(D2Dotnet.Automation.Movement.IMobility! mobility) -> D2Dotnet.Point
+D2Dotnet.Automation.Movement.MoveRequest.To.get -> D2Dotnet.Point
+D2Dotnet.Automation.Movement.MoveRequest.To.init -> void
+D2Dotnet.Automation.Movement.MoveRequest.Trying.get -> System.Action<D2Dotnet.Automation.Movement.IMobility!>?
+D2Dotnet.Automation.Movement.MoveRequest.Trying.init -> void
+override D2Dotnet.Automation.Movement.MoveRequest.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Movement.MoveRequest.GetHashCode() -> int
+override D2Dotnet.Automation.Movement.MoveRequest.ToString() -> string!
+static D2Dotnet.Automation.Movement.MoveRequest.operator !=(D2Dotnet.Automation.Movement.MoveRequest? left, D2Dotnet.Automation.Movement.MoveRequest? right) -> bool
+static D2Dotnet.Automation.Movement.MoveRequest.operator ==(D2Dotnet.Automation.Movement.MoveRequest? left, D2Dotnet.Automation.Movement.MoveRequest? right) -> bool

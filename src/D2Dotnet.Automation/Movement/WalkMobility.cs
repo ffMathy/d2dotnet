@@ -79,12 +79,12 @@ public sealed partial class WalkMobility : IMobility
     public double Score(MoveContext context, Point to) => 1;
 
     /// <summary>
-    /// Fleeing, a straight run at <paramref name="to"/> (<see cref="MoveTo(Point)"/>); else a walk along the level's paths
-    /// to within 2 of it, nothing fought on the way.
+    /// Fleeing (or asked straight), a straight run at <paramref name="to"/> (<see cref="MoveTo(Point)"/>); else a walk
+    /// along the level's paths to within 2 of it, nothing fought on the way.
     /// </summary>
     public bool MoveTo(MoveContext context, Point to)
     {
-        if (context.Fleeing)
+        if (context.IsStraight)
             return MoveTo(to);
         _legacy.WalkTo(_legacy.GridHere(), to, arriveWithin: 2, fight: false);
         return _legacy.Player().Position.DistanceTo(to) <= 2;

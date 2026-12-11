@@ -5,8 +5,8 @@ namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of docs/architecture.md: the default IMovement. Its two forms are the two shapes the copies of "teleport, else
 // walk" take today: QuestsAct3's MoveTo (already within 3: nothing; a teleport there, else a walk along the paths) and the
-// fight's escapes (Bot.Fight's "CanCast(Teleport, fleeing) && TeleportTo(quick, fleeing), else MoveTo"). Stage 29 swaps the
-// copies for it, one per commit.
+// fight's escapes (Bot.Fight's "CanCast(Teleport, fleeing) && TeleportTo(quick, fleeing), else MoveTo"); Move takes the
+// fight's other shapes (stage 29, which swapped the copies for it one per commit).
 
 /// <summary>
 /// Moves with the best usable mobility: the highest <see cref="IMobility.Score"/> among those that
@@ -41,29 +41,44 @@ public sealed class DefaultMovement : IMovement
     /// <inheritdoc/>
     public bool MoveTo(Point to)
     {
-        var context = new MoveContext(_legacy.Player());
-        if (context.Player.Position.DistanceTo(to) <= 3)
+        if (_legacy.Player().Position.DistanceTo(to) <= 3)
             return true;
-        return Move(context, to);
+        return Move(new MoveRequest(to)) is not null;
     }
 
     /// <inheritdoc/>
-    public bool Escape(Point to) => Move(new MoveContext(_legacy.Player(), Fleeing: true), to);
+    public bool Escape(Point to) => Move(new MoveRequest(to) { Fleeing = true }) is not null;
+
+    /// <inheritdoc/>
+    public MobilityKind? Move(MoveRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var first = new MoveContext(_legacy.Player(), request.Fleeing, request.Quick, request.Straight);
+        var order = request.OnFootFirst
+            ? _mobilities.OrderBy(m => m.Kind == MobilityKind.Walk ? 0 : 1).ThenByDescending(m => m.Score(first, request.TargetFor(m)))
+            : _mobilities.OrderByDescending(m => m.Score(first, request.TargetFor(m)));
+        var context = first;
+        var tried = false;
+        foreach (var mobility in order.ToList())
+        {
+            if (!request.Cast && mobility.Kind != MobilityKind.Walk)
+                continue;
+            // (Read again for each after the first: the failed move may have changed where she is, and whether the next
+            // can be used is asked when it comes to it, as the copies asked CanCast only after the walk had failed.)
+            if (tried)
+                context = context with { Player = _legacy.Player() };
+            if (!mobility.CanUse(context))
+                continue;
+            tried = true;
+            request.Trying?.Invoke(mobility);
+            if (mobility.MoveTo(context, request.TargetFor(mobility)))
+                return mobility.Kind;
+        }
+
+        return null;
+    }
 
     /// <summary>The mobilities that can be used to <paramref name="to"/>, best first.</summary>
     public IReadOnlyList<IMobility> Usable(MoveContext context, Point to) =>
         _mobilities.Where(m => m.CanUse(context)).OrderByDescending(m => m.Score(context, to)).ToList();
-
-    private bool Move(MoveContext context, Point to)
-    {
-        foreach (var mobility in Usable(context, to))
-        {
-            if (mobility.MoveTo(context, to))
-                return true;
-            // (Read again for the next: the failed move may have changed where she is.)
-            context = context with { Player = _legacy.Player() };
-        }
-
-        return false;
-    }
 }

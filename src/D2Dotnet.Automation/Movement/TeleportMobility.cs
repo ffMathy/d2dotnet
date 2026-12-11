@@ -81,7 +81,7 @@ public sealed partial class TeleportMobility : IMobility
 
     /// <summary>A teleport to <paramref name="to"/>; fleeing, the quick one with the fight's mana too.</summary>
     public bool MoveTo(MoveContext context, Point to) =>
-        TeleportTo(to, quick: context.Fleeing, fleeing: context.Fleeing);
+        TeleportTo(to, quick: context.IsQuick, fleeing: context.Fleeing);
 
     /// <summary>
     /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the

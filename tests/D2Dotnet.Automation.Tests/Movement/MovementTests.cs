@@ -378,6 +378,82 @@ public sealed class MovementTests
         Assert.True(walk.CanUse(context with { Player = FakeGame.Alive(AreaId.RogueEncampment) }));
     }
 
+    // ---- DefaultMovement.Move (stage 29: the fight's shapes of "teleport, else walk") ----
+
+    [Fact]
+    public void Move_says_which_kind_moved_her()
+    {
+        var (movement, _, _) = Movement(teleportUsable: true);
+        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(130, 100))));
+        (movement, _, _) = Movement(teleportUsable: false);
+        Assert.Equal(MobilityKind.Walk, movement.Move(new MoveRequest(new Point(130, 100))));
+        (movement, _, _) = Movement(teleportUsable: false, walkMoves: false);
+        Assert.Null(movement.Move(new MoveRequest(new Point(130, 100))));
+    }
+
+    [Fact]
+    public void The_boss_kite_teleports_far_off_but_walks_to_the_near_spot()
+    {
+        // Bot.Fight's boss kite: TeleportTo(far, fleeing) else MoveTo(escape), the walk said before it goes.
+        var (movement, teleport, walk) = Movement(teleportUsable: true, teleportMoves: false);
+        var told = new List<MobilityKind>();
+        var kind = movement.Move(new MoveRequest(new Point(111, 100)) { CastTo = new Point(124, 100), Fleeing = true, Quick = false, Trying = m => told.Add(m.Kind) });
+        Assert.Equal(MobilityKind.Walk, kind);
+        Assert.Equal(["124,100 True"], teleport.Moves);
+        Assert.Equal(["111,100 True"], walk.Moves);
+        Assert.Equal([MobilityKind.Blink, MobilityKind.Walk], told);
+        Assert.Equal((false, true), (teleport.Contexts[0].IsQuick, walk.Contexts[0].IsStraight));
+    }
+
+    [Fact]
+    public void The_step_back_hops_only_when_asked_to_cast()
+    {
+        // Bot.Fight's step back from a pack: a hop for more than 4 steps, quick and not fleeing, else a straight run.
+        var (movement, teleport, walk) = Movement(teleportUsable: true);
+        Assert.Equal(MobilityKind.Walk, movement.Move(new MoveRequest(new Point(104, 100)) { Quick = true, Straight = true, Cast = false }));
+        Assert.Empty(teleport.Moves);
+        Assert.Equal((false, true), (walk.Contexts[0].Fleeing, walk.Contexts[0].IsStraight));
+
+        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(112, 100)) { CastTo = new Point(110, 100), Quick = true, Straight = true }));
+        Assert.Equal(["110,100 False"], teleport.Moves);
+        Assert.Equal((true, false), (teleport.Contexts[0].IsQuick, teleport.Contexts[0].Fleeing));
+    }
+
+    [Fact]
+    public void On_foot_first_teleports_only_when_the_walk_did_not_get_her_there()
+    {
+        // Bot.Fight's way to a clear shot and round a wall: MoveTo, else (held behind a pillar) a teleport.
+        var (movement, teleport, walk) = Movement(teleportUsable: true);
+        Assert.Equal(MobilityKind.Walk, movement.Move(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
+        Assert.Empty(teleport.Moves);
+
+        walk.Moving = false;
+        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
+        Assert.Equal(["115,100 False"], teleport.Moves);
+        Assert.Equal(2, walk.Moves.Count);
+    }
+
+    [Fact]
+    public void The_move_context_takes_quick_and_straight_from_fleeing_unless_told()
+    {
+        var player = FakeGame.Alive(AreaId.BloodMoor);
+        Assert.Equal((true, true), (new MoveContext(player, true).IsQuick, new MoveContext(player, true).IsStraight));
+        Assert.Equal((false, false), (new MoveContext(player).IsQuick, new MoveContext(player).IsStraight));
+        Assert.Equal((true, false), (new MoveContext(player, Quick: true).IsQuick, new MoveContext(player, Quick: true).IsStraight));
+        Assert.False(new MoveContext(player, true, Quick: false).IsQuick);
+    }
+
+    [Fact]
+    public void A_request_sends_a_walk_to_its_spot_and_a_cast_to_its_cast_spot()
+    {
+        var walk = new Mobility(MobilityKind.Walk, 1, true, true);
+        var blink = new Mobility(MobilityKind.Blink, 2, true, true);
+        var dash = new Mobility(MobilityKind.Dash, 2, true, true);
+        var request = new MoveRequest(new Point(1, 1)) { CastTo = new Point(2, 2) };
+        Assert.Equal((new Point(1, 1), new Point(2, 2), new Point(2, 2)), (request.TargetFor(walk), request.TargetFor(blink), request.TargetFor(dash)));
+        Assert.Equal(new Point(1, 1), new MoveRequest(new Point(1, 1)).TargetFor(blink));
+    }
+
     // ---- Fixture ----
 
     private static readonly DateTimeOffset FakeClockStart = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
@@ -424,17 +500,22 @@ public sealed class MovementTests
         return (walk, legacy, input, clock, log);
     }
 
-    private static (DefaultMovement Movement, Mobility Teleport, Mobility Walk) Movement(bool teleportUsable, bool teleportMoves = true)
+    private static (DefaultMovement Movement, Mobility Teleport, Mobility Walk) Movement(bool teleportUsable, bool teleportMoves = true,
+        bool walkMoves = true)
     {
         var legacy = new Legacy();
         var teleport = new Mobility(MobilityKind.Blink, 2, teleportUsable, teleportMoves);
-        var walk = new Mobility(MobilityKind.Walk, 1, usable: true, moves: true);
+        var walk = new Mobility(MobilityKind.Walk, 1, usable: true, moves: walkMoves);
         return (new DefaultMovement(legacy, [walk, teleport]), teleport, walk);
     }
 
     private sealed class Mobility(MobilityKind kind, double score, bool usable, bool moves) : IMobility
     {
         public List<string> Moves { get; } = [];
+
+        public List<MoveContext> Contexts { get; } = [];
+
+        public bool Moving { get; set; } = moves;
 
         public MobilityKind Kind => kind;
 
@@ -449,7 +530,8 @@ public sealed class MovementTests
         public bool MoveTo(MoveContext context, Point to)
         {
             Moves.Add($"{to.X},{to.Y} {context.Fleeing}");
-            return moves;
+            Contexts.Add(context);
+            return Moving;
         }
     }
 

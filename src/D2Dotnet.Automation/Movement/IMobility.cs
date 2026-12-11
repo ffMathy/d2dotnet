@@ -12,7 +12,24 @@ namespace D2Dotnet.Automation.Movement;
 /// Out of a danger (fire, lightning, a curse, a boss beside her): the mana kept for the fight is spent on it too, the cast
 /// waited on briefly, and on foot it is a straight run, not a walk along the paths.
 /// </param>
-public readonly record struct MoveContext(MainPlayer Player, bool Fleeing = false);
+/// <param name="Quick">
+/// A cast that has not moved her soon failed (a teleport's 0.8 s, else 1.5); null: as <paramref name="Fleeing"/> says.
+/// </param>
+/// <param name="Straight">
+/// On foot, a straight run at the spot (force move), not a walk along the level's paths; null: as
+/// <paramref name="Fleeing"/> says.
+/// </param>
+public readonly record struct MoveContext(MainPlayer Player, bool Fleeing = false, bool? Quick = null, bool? Straight = null)
+{
+    // (Stage 29 of docs/architecture.md: the fight's copies of "teleport, else walk" cast quick without fleeing (the step
+    // back from a pack, the way to a clear shot) and run straight without fleeing; fleeing alone said both before.)
+
+    /// <summary>True when a cast that has not moved her soon failed.</summary>
+    public bool IsQuick => Quick ?? Fleeing;
+
+    /// <summary>True when on foot it is a straight run, not a walk along the paths.</summary>
+    public bool IsStraight => Straight ?? Fleeing;
+}
 
 /// <summary>A way to move. Several are registered; the highest score that can be used wins.</summary>
 /// <remarks>
