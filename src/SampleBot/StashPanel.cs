@@ -330,40 +330,8 @@ internal static class StashPanel
         (GridX + Cell * cell.X + Cell * width / 2, GridY + Cell * cell.Y + Cell * height / 2);
 
     /// <summary>The top-left cell of the first free place in the personal tab for an item of the size, or null.</summary>
-    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> stashed, int width, int height)
-    {
-        var used = new bool[Columns, Rows];
-        foreach (var item in stashed)
-        {
-            for (var dx = 0; dx < (item.Info?.InventoryWidth ?? 1); dx++)
-            {
-                for (var dy = 0; dy < (item.Info?.InventoryHeight ?? 1); dy++)
-                {
-                    int x = item.Position.X + dx, y = item.Position.Y + dy;
-                    if (x is >= 0 and < Columns && y is >= 0 and < Rows)
-                        used[x, y] = true;
-                }
-            }
-        }
-
-        for (var x = 0; x + width <= Columns; x++)
-        {
-            for (var y = 0; y + height <= Rows; y++)
-            {
-                var free = true;
-                for (var dx = 0; dx < width && free; dx++)
-                {
-                    for (var dy = 0; dy < height && free; dy++)
-                        free = !used[x + dx, y + dy];
-                }
-
-                if (free)
-                    return (x, y);
-            }
-        }
-
-        return null;
-    }
+    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> stashed, int width, int height) =>
+        new ItemGrid(Columns, Rows, stashed).FreePlace(width, height);
 
     private static bool Wait(Func<bool> condition, double seconds)
     {

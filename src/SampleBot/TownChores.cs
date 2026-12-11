@@ -208,8 +208,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
                 {
                     int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
                     var others = carried.Where(i => i.Id != item.Id).ToList();
-                    var places = Enumerable.Range(0, Columns - width + 1).SelectMany(x => Enumerable.Range(0, Rows - height + 1).Select(y => (X: x, Y: y)))
-                        .Where(p => FitsAt(others, p.X, p.Y, width, height))
+                    var places = ItemGrid.Inventory(others).Places(width, height)
                         .OrderByDescending(p => p.X).ThenByDescending(p => p.Y).ToList();
                     if (places.Count > 0 && places[0].X > item.Position.X)
                     {
@@ -329,20 +328,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     }
 
     // True when an item of the size fits with its top-left cell at (x, y) among the items.
-    private static bool FitsAt(IReadOnlyList<Item> items, int x, int y, int width, int height)
-    {
-        var used = Used(items);
-        for (var dx = 0; dx < width; dx++)
-        {
-            for (var dy = 0; dy < height; dy++)
-            {
-                if (used[x + dx, y + dy])
-                    return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool FitsAt(IReadOnlyList<Item> items, int x, int y, int width, int height) => ItemGrid.Inventory(items).FitsAt(x, y, width, height);
 
     /// <summary>
     /// The free block for a really big item made again before leaving town (a big item picked up into it, potions bought
@@ -368,10 +354,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     private IReadOnlyList<Item> Equipped() => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
 
     /// <summary>The free cells of the 10 by 4 inventory.</summary>
-    public int FreeCells() => Columns * Rows - Used(Carried()).Cast<bool>().Count(u => u);
+    public int FreeCells() => ItemGrid.Inventory(Carried()).FreeCells;
 
     /// <summary>The free cells of the 10 by 4 inventory with these items carried.</summary>
-    public static int FreeCellsOf(IReadOnlyList<Item> carried) => Columns * Rows - Used(carried).Cast<bool>().Count(u => u);
+    public static int FreeCellsOf(IReadOnlyList<Item> carried) => ItemGrid.Inventory(carried).FreeCells;
 
     /// <summary>The block kept free in the inventory for a really big item (a two-handed weapon or a body armour is 2 by 4 or 2 by 3).</summary>
     public const int ReserveWidth = 2, ReserveHeight = 4;
@@ -383,90 +369,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     /// True when an item of the size fits somewhere among the carried items and leaves the free block for a really big
     /// item (<see cref="ReserveWidth"/> by <see cref="ReserveHeight"/>).
     /// </summary>
-    public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height)
-    {
-        var used = Used(carried);
-        foreach (var (x, y) in Places(used, width, height))
-        {
-            Mark(used, x, y, width, height, true);
-            var reserve = Places(used, ReserveWidth, ReserveHeight).Any();
-            Mark(used, x, y, width, height, false);
-            if (reserve)
-                return true;
-        }
-
-        return false;
-    }
-
-    private static void Mark(bool[,] used, int x, int y, int width, int height, bool value)
-    {
-        for (var dx = 0; dx < width; dx++)
-        {
-            for (var dy = 0; dy < height; dy++)
-                used[x + dx, y + dy] = value;
-        }
-    }
-
-    private static IEnumerable<(int X, int Y)> Places(bool[,] used, int width, int height)
-    {
-        for (var x = 0; x + width <= Columns; x++)
-        {
-            for (var y = 0; y + height <= Rows; y++)
-            {
-                var free = true;
-                for (var dx = 0; dx < width && free; dx++)
-                {
-                    for (var dy = 0; dy < height && free; dy++)
-                        free = !used[x + dx, y + dy];
-                }
-
-                if (free)
-                    yield return (x, y);
-            }
-        }
-    }
+    public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height) =>
+        ItemGrid.Inventory(carried).FitsKeeping(width, height, ReserveWidth, ReserveHeight);
 
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
-    public static bool Fits(IReadOnlyList<Item> carried, int width, int height)
-    {
-        var used = Used(carried);
-        for (var x = 0; x + width <= Columns; x++)
-        {
-            for (var y = 0; y + height <= Rows; y++)
-            {
-                var free = true;
-                for (var dx = 0; dx < width && free; dx++)
-                {
-                    for (var dy = 0; dy < height && free; dy++)
-                        free = !used[x + dx, y + dy];
-                }
-
-                if (free)
-                    return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool[,] Used(IReadOnlyList<Item> carried)
-    {
-        var used = new bool[Columns, Rows];
-        foreach (var item in carried.Where(i => i.Location == ItemLocation.Inventory))
-        {
-            for (var dx = 0; dx < (item.Info?.InventoryWidth ?? 1); dx++)
-            {
-                for (var dy = 0; dy < (item.Info?.InventoryHeight ?? 1); dy++)
-                {
-                    int x = item.Position.X + dx, y = item.Position.Y + dy;
-                    if (x is >= 0 and < Columns && y is >= 0 and < Rows)
-                        used[x, y] = true;
-                }
-            }
-        }
-
-        return used;
-    }
+    public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
 
     private static (int X, int Y) CentreOf(Item item) => InventoryPanel.CentreOf(item);
 
@@ -509,19 +416,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, ItemRules rules)
     }
 
     // The top-left cell of the first free place of the size in the inventory, or null.
-    private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height)
-    {
-        for (var x = 0; x + width <= Columns; x++)
-        {
-            for (var y = 0; y + height <= Rows; y++)
-            {
-                if (FitsAt(carried, x, y, width, height))
-                    return (x, y);
-            }
-        }
-
-        return null;
-    }
+    private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).FreePlace(width, height);
 
     private Item? OnCursor() => bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
@@ -1682,40 +1577,8 @@ internal static class InventoryPanel
         (GridX + Cell * cell.X + Cell * width / 2, GridY + Cell * cell.Y + Cell * height / 2);
 
     /// <summary>The top-left cell of the first free place an item of the size fits in among the carried items, or null.</summary>
-    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height)
-    {
-        var used = new bool[10, 4];
-        foreach (var item in items.Where(i => i.Location == ItemLocation.Inventory))
-        {
-            for (var dx = 0; dx < (item.Info?.InventoryWidth ?? 1); dx++)
-            {
-                for (var dy = 0; dy < (item.Info?.InventoryHeight ?? 1); dy++)
-                {
-                    int x = item.Position.X + dx, y = item.Position.Y + dy;
-                    if (x is >= 0 and < 10 && y is >= 0 and < 4)
-                        used[x, y] = true;
-                }
-            }
-        }
-
-        for (var y = 0; y + height <= 4; y++)
-        {
-            for (var x = 0; x + width <= 10; x++)
-            {
-                var free = true;
-                for (var dx = 0; dx < width && free; dx++)
-                {
-                    for (var dy = 0; dy < height && free; dy++)
-                        free = !used[x + dx, y + dy];
-                }
-
-                if (free)
-                    return (x, y);
-            }
-        }
-
-        return null;
-    }
+    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
+        ItemGrid.Inventory(items).FreePlace(width, height, GridScan.ByRow);
 
     /// <summary>Drinks a potion of the kind from the inventory (a right click on it); false when there is none.</summary>
     public static bool Drink(Bot bot, GameUi ui, PotionType type)

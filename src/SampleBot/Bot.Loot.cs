@@ -59,21 +59,15 @@ internal sealed partial class Bot
         var inventory = reader.ReadInventory();
         var player = Player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-        var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        var grid = ItemGrid.Inventory(inventory.Items);
         bool Droppable(Item i) => !ItemRules.IsKept(i) && !(ItemRules.IsSupply(i) && !i.IsPotion) && !Items.IsGoodCharm(i, player);
-        bool Covers(Item i, int x, int y) =>
-            i.Position.X < x + width && x < i.Position.X + (i.Info?.InventoryWidth ?? 1)
-            && i.Position.Y < y + height && y < i.Position.Y + (i.Info?.InventoryHeight ?? 1);
         ((int X, int Y) Cell, Item Out)? best = null;
-        for (var x = 0; x + width <= 10; x++)
+        foreach (var (x, y) in grid.Positions(width, height))
         {
-            for (var y = 0; y + height <= 4; y++)
-            {
-                var under = carried.Where(i => Covers(i, x, y)).ToList();
-                if (under is [var only] && Droppable(only)
-                    && (best is null || (Items.IsToSell(only, player, equipped) && !Items.IsToSell(best.Value.Out, player, equipped))))
-                    best = ((x, y), only);
-            }
+            var under = grid.Covering(x, y, width, height);
+            if (under is [var only] && Droppable(only)
+                && (best is null || (Items.IsToSell(only, player, equipped) && !Items.IsToSell(best.Value.Out, player, equipped))))
+                best = ((x, y), only);
         }
 
         return best;
@@ -112,25 +106,20 @@ internal sealed partial class Bot
                 : keepPotions && i.IsPotion ? null
                 : i.IsRejuvenationPotion ? 20
                 : i.IsPotion ? 3 : 2;
-            bool Covers(Item i, int x, int y) =>
-                i.Position.X < x + width && x < i.Position.X + (i.Info?.InventoryWidth ?? 1)
-                && i.Position.Y < y + height && y < i.Position.Y + (i.Info?.InventoryHeight ?? 1);
             // The place whose items cost least to give up (dropping single cells here and there never made a 2x2 hole:
             // eight potions went, three rejuvenations among them, and the tome still did not fit): its items go, the
             // cheapest first, until the place is free.
-            List<Item>? cheapest = null;
+            var grid = ItemGrid.Inventory(carried);
+            IReadOnlyList<Item>? cheapest = null;
             var cheapestCost = double.MaxValue;
-            for (var x = 0; x + width <= 10; x++)
+            foreach (var (x, y) in grid.Positions(width, height))
             {
-                for (var y = 0; y + height <= 4; y++)
-                {
-                    var under = carried.Where(i => Covers(i, x, y)).ToList();
-                    var costs = under.Select(Cost).ToList();
-                    if (costs.Any(c => c is null) || costs.Sum(c => c!.Value) is var total && total >= cheapestCost)
-                        continue;
-                    cheapest = under;
-                    cheapestCost = total;
-                }
+                var under = grid.Covering(x, y, width, height);
+                var costs = under.Select(Cost).ToList();
+                if (costs.Any(c => c is null) || costs.Sum(c => c!.Value) is var total && total >= cheapestCost)
+                    continue;
+                cheapest = under;
+                cheapestCost = total;
             }
 
             var drop = cheapest?.OrderBy(i => Cost(i)).FirstOrDefault();
