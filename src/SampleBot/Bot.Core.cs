@@ -18,7 +18,7 @@ using D2Dotnet.Screen;
 internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input,
     IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null,
     D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null, D2Dotnet.Automation.Survival.RetreatOptions? retreatOptions = null,
-    D2Dotnet.Automation.Session.NewGameFallbackBudget? newGameBudget = null)
+    D2Dotnet.Automation.Session.NewGameFallbackBudget? newGameBudget = null, D2Dotnet.Automation.Town.ArrivalOptions? arrivalOptions = null)
     : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
     public const int FightRange = 18; // subtiles: monsters nearer than this are fought

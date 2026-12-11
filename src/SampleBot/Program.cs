@@ -419,7 +419,8 @@ services
         sp.GetRequiredService<IUnitTargeter>(), hook, sp.GetRequiredService<StashLayout>(),
         sp.GetRequiredService<D2Dotnet.Automation.Survival.ISurvivalPolicy>(),
         sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>(),
-        sp.GetRequiredService<D2Dotnet.Automation.Session.NewGameFallbackBudget>()))
+        sp.GetRequiredService<D2Dotnet.Automation.Session.NewGameFallbackBudget>(),
+        sp.GetRequiredService<D2Dotnet.Automation.Town.ArrivalOptions>()))
     .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
     // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
     .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)

@@ -1016,3 +1016,80 @@ override D2Dotnet.Automation.Session.GameLifecycleContext.GetHashCode() -> int
 override D2Dotnet.Automation.Session.GameLifecycleContext.ToString() -> string!
 static D2Dotnet.Automation.Session.GameLifecycleContext.operator !=(D2Dotnet.Automation.Session.GameLifecycleContext? left, D2Dotnet.Automation.Session.GameLifecycleContext? right) -> bool
 static D2Dotnet.Automation.Session.GameLifecycleContext.operator ==(D2Dotnet.Automation.Session.GameLifecycleContext? left, D2Dotnet.Automation.Session.GameLifecycleContext? right) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Aim(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight) -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.CanCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal.ClearCursor() -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.ClosePanels() -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.DrinkIfNeeded(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Enemies(D2Dotnet.Point from, int range) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Failure(string! message) -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.FightNearby(int range) -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.GridHere() -> D2Dotnet.Maps.MapGrid!
+D2Dotnet.Automation.Migration.ILegacyTownPortal.GroundFire() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.Migration.ILegacyTownPortal.InFire(D2Dotnet.Point point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Interact(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id, D2Dotnet.Point position) -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.MissileHalfWidth.get -> float
+D2Dotnet.Automation.Migration.ILegacyTownPortal.MoveTo(D2Dotnet.Point point) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Proof(string! moment) -> void
+D2Dotnet.Automation.Migration.ILegacyTownPortal.RouteLength(D2Dotnet.AreaId from, D2Dotnet.AreaId to) -> int?
+D2Dotnet.Automation.Migration.ILegacyTownPortal.TeleportTo(D2Dotnet.Point point, bool quick) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal.Town.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Migration.ILegacyTownPortal.UseObject(D2Dotnet.ObjectId objectClass, System.Func<bool>! until) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal.WaitForArea(D2Dotnet.AreaId area, int seconds) -> bool
+D2Dotnet.Automation.Migration.ILegacyTownPortal.WaitWhileLoading() -> void
+D2Dotnet.Automation.Town.ArrivalOptions
+D2Dotnet.Automation.Town.ArrivalOptions.AmbushBosses.get -> System.Collections.Generic.ISet<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Town.ArrivalOptions.AmbushBosses.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.AmbushPackSize.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.AmbushPackSize.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.AmbushRange.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.AmbushRange.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.ArrivalOptions() -> void
+D2Dotnet.Automation.Town.ArrivalOptions.BossKeep.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.BossKeep.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.BossRange.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.BossRange.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.IsAmbush(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! waiting, bool hitAndRun) -> bool
+D2Dotnet.Automation.Town.ArrivalOptions.MaxHop.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.MaxHop.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.MaxPath.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.MaxPath.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.MonsterKeep.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.MonsterKeep.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.NeedsClearing(int bosses, int pack) -> bool
+D2Dotnet.Automation.Town.ArrivalOptions.PackRange.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.PackRange.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.PackSize.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.PackSize.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.PortalLookInterval.get -> System.TimeSpan
+D2Dotnet.Automation.Town.ArrivalOptions.PortalLookInterval.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.PortalLooks.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.PortalLooks.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.PortalReach.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.PortalReach.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.ThreatRange.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.ThreatRange.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.WalkSteps.get -> int
+D2Dotnet.Automation.Town.ArrivalOptions.WalkSteps.init -> void
+D2Dotnet.Automation.Town.PortalTracker
+D2Dotnet.Automation.Town.PortalTracker.AfterEntering(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Town.PortalTracker.Area.get -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Town.PortalTracker.BeforeLeaving(D2Dotnet.Automation.Session.GameLifecycleContext! context) -> void
+D2Dotnet.Automation.Town.PortalTracker.Forget() -> void
+D2Dotnet.Automation.Town.PortalTracker.Order.get -> int
+D2Dotnet.Automation.Town.PortalTracker.PortalTracker() -> void
+D2Dotnet.Automation.Town.PortalTracker.Remember(D2Dotnet.AreaId area) -> void
+D2Dotnet.Automation.Town.TownPortalService
+D2Dotnet.Automation.Town.TownPortalService.ClearOfPortalArrival() -> void
+D2Dotnet.Automation.Town.TownPortalService.EnterTownPortal(D2Dotnet.AreaId from, int reach = 12) -> bool
+D2Dotnet.Automation.Town.TownPortalService.OpenPortalHere() -> bool
+D2Dotnet.Automation.Town.TownPortalService.Options.get -> D2Dotnet.Automation.Town.ArrivalOptions!
+D2Dotnet.Automation.Town.TownPortalService.OwnPortalHere(D2Dotnet.Game.MainPlayer! player, int reach) -> D2Dotnet.Game.GameObject?
+D2Dotnet.Automation.Town.TownPortalService.ReturnThroughPortal(D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Town.TownPortalService.TakePortalBack(D2Dotnet.AreaId destination) -> bool
+D2Dotnet.Automation.Town.TownPortalService.TownPortalHome(string! why) -> bool
+D2Dotnet.Automation.Town.TownPortalService.TownPortalService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Town.PortalTracker! tracker, D2Dotnet.Automation.Town.ArrivalOptions! options, D2Dotnet.Automation.Survival.Retreat! retreat, D2Dotnet.Automation.Migration.ILegacyTownPortal! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownPortalService!>? logger = null) -> void
+D2Dotnet.Automation.Town.TownPortalService.Tracker.get -> D2Dotnet.Automation.Town.PortalTracker!
+static D2Dotnet.Automation.Town.TownPortalService.WorthTakingBack(D2Dotnet.AreaId there, D2Dotnet.AreaId destination, int fromThere, int fromTown, System.Collections.Generic.ISet<D2Dotnet.AreaId>! hitAndRunAreas, System.Func<bool>! portalStanding) -> bool

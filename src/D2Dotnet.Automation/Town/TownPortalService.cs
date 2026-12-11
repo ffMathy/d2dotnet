@@ -1,0 +1,444 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 27 of docs/architecture.md: the SampleBot's Bot.Portals.cs (TownPortalHome, EnterTownPortal, OwnPortalHere,
+// OpenPortalHere, ReturnThroughPortal, TakePortalBack, ClearOfPortalArrival and CastTownPortal), moved verbatim with
+// their comments. The area of the portal left standing is the PortalTracker's (was Bot._portalArea); the ambush rule and
+// the step clear of the arrival are ArrivalOptions' numbers; the hit-and-run levels and the avoided areas are the
+// Retreat's. Departures: the times come from the clock's TimeProvider (the system's in the bot, so the same), and the
+// log lines go through [LoggerMessage] in the same words.
+
+/// <summary>
+/// Town portals (docs/architecture.md, section 3.2): home by one (cast from the tome's key, else a right click on it, or
+/// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
+/// by, clear of what waits at it.
+/// </summary>
+public sealed partial class TownPortalService
+{
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly ISkillCaster _caster;
+    private readonly InventoryPanel _inventory;
+    private readonly GameUi _ui;
+    private readonly IActivityReporter _reporter;
+    private readonly PortalTracker _tracker;
+    private readonly ArrivalOptions _options;
+    private readonly Retreat _retreat;
+    private readonly ILegacyTownPortal _legacy;
+    private readonly ILogger _logger;
+
+    /// <summary>Town portals read through <paramref name="reader"/> and cast through <paramref name="caster"/>.</summary>
+    /// <param name="reader">The inventory and the objects (the portals).</param>
+    /// <param name="clock">The waits and the times.</param>
+    /// <param name="caster">The tome's key, or the aim at her and the click.</param>
+    /// <param name="inventory">The inventory panel, opened for a right click on the tome or a scroll.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="reporter">The step shown, and the reason.</param>
+    /// <param name="tracker">The area of the portal left standing in town.</param>
+    /// <param name="options">The ambush rule and the step clear of an arrival.</param>
+    /// <param name="retreat">The hit-and-run levels and the areas avoided.</param>
+    /// <param name="legacy">What is still the SampleBot's (the moves, the fights, the clicks, the waits).</param>
+    /// <param name="logger">The log lines.</param>
+    public TownPortalService(GameReader reader, IGameClock clock, ISkillCaster caster, InventoryPanel inventory, GameUi ui,
+        IActivityReporter reporter, PortalTracker tracker, ArrivalOptions options, Retreat retreat, ILegacyTownPortal legacy,
+        ILogger<TownPortalService>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(retreat);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_reader, _clock, _caster, _inventory, _ui, _reporter) = (reader, clock, caster, inventory, ui, reporter);
+        (_tracker, _options, _retreat, _legacy) = (tracker, options, retreat, legacy);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The area of the portal left standing in town.</summary>
+    public PortalTracker Tracker => _tracker;
+
+    /// <summary>The arrival's rules.</summary>
+    public ArrivalOptions Options => _options;
+
+    /// <summary>
+    /// True when the portal back to <paramref name="there"/> is worth taking on the way to <paramref name="destination"/>:
+    /// fewer levels from there than from town, not into a hit-and-run level only to pass through it, and a portal standing
+    /// (read last, only when the rest holds).
+    /// </summary>
+    /// <param name="there">The portal's area.</param>
+    /// <param name="destination">Where she is going.</param>
+    /// <param name="fromThere">Levels from <paramref name="there"/> to the destination (0 when the same).</param>
+    /// <param name="fromTown">Levels from town to the destination.</param>
+    /// <param name="hitAndRunAreas">The hit-and-run levels (<see cref="RetreatOptions.HitAndRunAreas"/>).</param>
+    /// <param name="portalStanding">Whether a town portal stands in town.</param>
+    public static bool WorthTakingBack(AreaId there, AreaId destination, int fromThere, int fromTown, ISet<AreaId> hitAndRunAreas,
+        Func<bool> portalStanding)
+    {
+        ArgumentNullException.ThrowIfNull(hitAndRunAreas);
+        ArgumentNullException.ThrowIfNull(portalStanding);
+        // (Into a boss's lair only to go there: levelling in the Worldstone Keep, back through the Throne of Destruction
+        // each time, into Baal's fifth wave waiting at the portal.)
+        return !(fromThere >= fromTown || (there != destination && hitAndRunAreas.Contains(there)) || !portalStanding());
+    }
+
+    /// <summary>
+    /// From town, goes back through the town portal the character came home by, when its area is the destination or
+    /// on the way to it (fewer levels from there than from town). False when there is no such portal.
+    /// </summary>
+    public bool TakePortalBack(AreaId destination)
+    {
+        if (_tracker.Area is not { } there || _legacy.Player().Area != _legacy.Town || _retreat.IsAvoided(there))
+            return false;
+        var fromThere = there == destination ? 0 : _legacy.RouteLength(there, destination) ?? int.MaxValue;
+        var fromTown = _legacy.RouteLength(_legacy.Town, destination) ?? int.MaxValue;
+        if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal)))
+        {
+            _tracker.Forget();
+            return false;
+        }
+
+        Log(_logger, $"Back to {there} through the town portal.");
+        _tracker.Forget();
+        if (!_legacy.UseObject(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there))
+        {
+            _legacy.Failure("Could not take the town portal back.");
+            return false;
+        }
+
+        _legacy.WaitWhileLoading();
+        // Out among a pack that waits at the portal (it followed her to it: Baal's fifth wave, dead 3 s after coming
+        // back, her Teleport cast going nowhere): straight back through it, and the way on foot from the waypoint.
+        var arrived = _legacy.Player();
+        var waiting = _legacy.Enemies(arrived.Position, _options.AmbushRange).ToList();
+        if (_options.IsAmbush(waiting, _retreat.Options.HitAndRunAreas.Contains(there)))
+        {
+            Log(_logger, $"Back through the portal into {waiting.Count} monsters waiting at it: to town again, and the way on foot.");
+            _legacy.Proof("a pack at the portal");
+            // (The portal's object can lag the arrival: read again for up to a second.)
+            for (var look = 0; look < _options.PortalLooks && !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && _legacy.Player().Position.DistanceTo(o.Position) < _options.PortalReach); look++)
+                _clock.Sleep(_options.PortalLookInterval, "TakePortalBack");
+            if (EnterTownPortal(there, reach: _options.PortalReach))
+            {
+                _legacy.WaitWhileLoading();
+                return false;
+            }
+
+            Log(_logger, $"The portal did not take her back (portals: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode} owner '{o.Owner}'"))}): away from them instead.");
+        }
+
+        ClearOfPortalArrival();
+        return true;
+    }
+
+    /// <summary>
+    /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
+    /// there is no scroll, or the portal did not take the player to town.
+    /// </summary>
+    public bool TownPortalHome(string why)
+    {
+        ArgumentNullException.ThrowIfNull(why);
+        using var reason = _reporter.Because(why);
+        var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
+            ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
+        // Her own portal standing near (opened on meeting an act boss): into it, no cast under the blows. Farther off a
+        // new one here is quicker (26 steps to the old one under Mephisto's lightning, and she died on the way).
+        var here = _legacy.Player();
+        if (OwnPortalHere(here, 12) is { } standing)
+        {
+            _reporter.Step = "into her standing town portal";
+            Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
+            if (here.Position.DistanceTo(standing.Position) > 8)
+                _legacy.TeleportTo(standing.Position, quick: false);
+            if (EnterTownPortal(here.Area, reach: 45))
+            {
+                _tracker.Remember(here.Area);
+                return true;
+            }
+
+            Log(_logger, "Her standing town portal did not take her: opening another.");
+        }
+
+        if (book is null)
+            return false;
+
+        _reporter.Step = "opening a town portal";
+        var from = _legacy.Player().Area;
+        _legacy.DrinkIfNeeded(_legacy.Player());
+        _legacy.ClearCursor();
+        // Twice: a cast can be lost to a blow (stunned by a champion in Tal Rasha's tomb); the second time from the
+        // inventory, whatever the key did.
+        var opened = false;
+        for (var attempt = 0; attempt < 2 && !opened; attempt++)
+        {
+            if (attempt > 0 || !CastTownPortal(book))
+            {
+                // No key for the tome (or a loose scroll only, or the key's cast lost): a right click on it in the inventory.
+                book = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) ?? book;
+                _inventory.Open();
+                _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
+                _clock.Sleep(TimeSpan.FromMilliseconds(300), "TownPortalHome");
+                _inventory.Close();
+                _legacy.ClosePanels();
+            }
+
+            // The portal rises in front of the player within a second or so.
+            var deadline = Now().AddSeconds(3);
+            while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && _legacy.Player().Position.DistanceTo(o.Position) < 8)))
+            {
+                _legacy.DrinkIfNeeded(_legacy.Player()); // the blows go on while the portal rises
+                _clock.Sleep(TimeSpan.FromMilliseconds(150), "TownPortalHome");
+            }
+
+            if (!opened)
+                _legacy.Failure($"The town portal did not open{(attempt == 0 ? "; trying again" : "")}.");
+            else
+                Log(_logger, $"The town portal is up after {(Now() - deadline.AddSeconds(-3)).TotalSeconds:F1} s.");
+        }
+
+        if (!opened)
+            return false;
+
+        if (!EnterTownPortal(from))
+        {
+            _legacy.Failure("Could not go through the town portal.");
+            return false;
+        }
+
+        _legacy.WaitWhileLoading();
+        if (_legacy.Player().Area == _legacy.Town)
+            _tracker.Remember(from);
+        return _legacy.Player().Area == _legacy.Town;
+    }
+
+    /// <summary>
+    /// Into the portal she just opened (hers, or one with no owner, within <paramref name="reach"/>), from
+    /// <paramref name="from"/>; true once in town.
+    /// </summary>
+    // Into the portal she just opened: clicked through the game's memory (it walks her there), and clicked again every
+    // 0.7 s until she has left the level: a click while the portal still rises is lost, and the general object click
+    // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
+    // harmless. Logs how long each part took, and the portal's modes.
+    public bool EnterTownPortal(AreaId from, int reach = 12)
+    {
+        var started = Now();
+        var deadline = started.AddSeconds(8);
+        var clicks = 0;
+        var fights = 0;
+        var lastDistance = double.MaxValue;
+        var modes = new List<uint>();
+        // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
+        // she was in with no click made, and she stood 10 s under the High Council's fire waiting for town).
+        bool Left()
+        {
+            for (var read = 0; read < 3; read++)
+            {
+                if (read > 0)
+                    _clock.Sleep(TimeSpan.FromMilliseconds(100), "Left");
+                if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+                    return false;
+            }
+
+            return true;
+        }
+
+        while (Now() < deadline)
+        {
+            if (Left())
+                break;
+            if (_reader.ReadMainPlayer() is not { } me || me.Area != from)
+                continue;
+            if (_reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < reach
+                        && (o.Owner.Length == 0 || o.Owner == me.Name))
+                    .MinBy(o => me.Position.DistanceTo(o.Position)) is not { } portal)
+                return false;
+            if (modes.Count == 0 || modes[^1] != portal.Mode)
+                modes.Add(portal.Mode);
+            _legacy.DrinkIfNeeded(me);
+            // Still rising (mode 1): a click now is lost; clicked the moment it is open (mode 2).
+            if (portal.Mode == 1)
+            {
+                _clock.Sleep(TimeSpan.FromMilliseconds(50), "EnterTownPortal");
+                continue;
+            }
+
+            // Clicked twice and no nearer (monsters between her and it, or round her): they are fought off first, and
+            // the portal gets more time (up to 20 s in all).
+            var distance = me.Position.DistanceTo(portal.Position);
+            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && fights < 3 && _legacy.Enemies(me.Position, 12).Any())
+            {
+                fights++;
+                Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: clearing the way.");
+                _legacy.FightNearby(12);
+                deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
+                clicks = 0;
+                lastDistance = double.MaxValue;
+                continue;
+            }
+
+            lastDistance = distance;
+
+            _legacy.Interact(UnitType.Object, portal.Id, portal.Position);
+            clicks++;
+            var next = Now().AddMilliseconds(350);
+            while (Now() < next && _reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+                _clock.Sleep(TimeSpan.FromMilliseconds(50), "EnterTownPortal");
+        }
+
+        var left = Left();
+        Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
+        if (!left)
+            return false;
+        _legacy.WaitWhileLoading();
+        return _legacy.WaitForArea(_legacy.Town, seconds: 10);
+    }
+
+    /// <summary>Her own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
+    public GameObject? OwnPortalHere(MainPlayer player, int reach)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == player.Name && player.Position.DistanceTo(o.Position) <= reach)
+            .MinBy(o => player.Position.DistanceTo(o.Position));
+    }
+
+    /// <summary>
+    /// Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight, to walk
+    /// into instead of casting one under the blows, and back through from town with the boss still hurt (a level with
+    /// no player in it stands still: its monsters do not heal). False when none could be opened.
+    /// </summary>
+    public bool OpenPortalHere()
+    {
+        var player = _legacy.Player();
+        if (OwnPortalHere(player, 60) is not null)
+            return true;
+        var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
+            ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
+        if (book is null)
+            return false;
+        if (!CastTownPortal(book))
+        {
+            _inventory.Open();
+            _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
+            _clock.Sleep(TimeSpan.FromMilliseconds(300), "OpenPortalHere");
+            _inventory.Close();
+            _legacy.ClosePanels();
+        }
+
+        var deadline = Now().AddSeconds(3);
+        while (Now() < deadline && OwnPortalHere(_legacy.Player(), 12) is null)
+            _clock.Sleep(TimeSpan.FromMilliseconds(100), "OpenPortalHere");
+        var opened = OwnPortalHere(_legacy.Player(), 12) is not null;
+        Log(_logger, opened ? $"A town portal opened in {player.Area}, left standing as the way out." : "The town portal to leave standing did not open.");
+        return opened;
+    }
+
+    /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
+    public bool ReturnThroughPortal(AreaId area)
+    {
+        if (_legacy.Player().Area != _legacy.Town || _tracker.Area != area || !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal))
+            return false;
+        Log(_logger, $"Back to {area} through her town portal.");
+        if (!_legacy.UseObject(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == area))
+            return false;
+        _legacy.WaitWhileLoading();
+        ClearOfPortalArrival();
+        return _legacy.Player().Area == area;
+    }
+
+    /// <summary>
+    /// Just through a town portal into danger (the portal she left beside a boss, the boss waiting on it): away at
+    /// once, before anything else. A boss within 15 or 4 monsters within 8: a teleport 18 or more from them, out of
+    /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, she
+    /// stood in his lightning at 8% the next second and died.)
+    /// </summary>
+    public void ClearOfPortalArrival()
+    {
+        var player = _legacy.Player();
+        var bosses = _legacy.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
+        var pack = _legacy.Enemies(player.Position, _options.PackRange).ToList();
+        if (!_options.NeedsClearing(bosses.Count, pack.Count))
+            return;
+        var threats = _legacy.Enemies(player.Position, _options.ThreatRange).ToList();
+        var grid = _legacy.GridHere();
+        var fire = _legacy.GroundFire();
+        // (Only a boss's distance is the keep: without one, every monster is kept MonsterKeep away.)
+        var keep = bosses.Count > 0 ? _options.BossKeep : 12;
+        bool Safe(Point p) => threats.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? keep : _options.MonsterKeep)) && !_legacy.InFire(p, fire);
+        var to = grid.FindPathTo(player.Position, p => Safe(p) && p.DistanceTo(player.Position) <= _options.MaxHop
+                     && grid.IsLineClear(p, (bosses.FirstOrDefault() ?? pack[0]).Position, _legacy.MissileHalfWidth), maxLength: _options.MaxPath)
+                 ?? grid.FindPathTo(player.Position, Safe, maxLength: _options.MaxPath);
+        if (to is not { Count: > 1 })
+        {
+            Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
+            return;
+        }
+
+        _reporter.Step = "away from the portal";
+        var teleported = _legacy.CanCast(player, SkillId.Teleport) && _legacy.TeleportTo(to[^1], quick: true);
+        if (!teleported)
+            _legacy.MoveTo(to[Math.Min(to.Count - 1, _options.WalkSteps)]);
+        Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
+        _legacy.Proof("away from the portal");
+    }
+
+    // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills), with no
+    // inventory to open and close. Spammed: the key again while the right skill is not the tome, a right click every
+    // 40 ms (a click during a cast or a stun is ignored, so none is wasted) until the tome loses a charge, then only
+    // the wait for the portal. (One key press, a wait for the switch and one click lost the click to a stun, and the
+    // portal came seconds later.) True once the portal stands by her; false when the tome has no key or none opened.
+    private bool CastTownPortal(Item book)
+    {
+        if (book.Class != ItemId.TomeOfTownPortal || _caster.KeyFor(SkillId.TomeOfTownPortal) is not { } key)
+            return false;
+        _legacy.ClosePanels();
+        int Charges() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id)?.GetStat(StatId.Quantity) ?? 0;
+        var before = Charges();
+        var cast = false;
+        var started = Now();
+        var deadline = started.AddSeconds(4);
+        while (Now() < deadline)
+        {
+            var me = _legacy.Player();
+            if (_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < 8))
+            {
+                Log(_logger, $"Town portal open {(Now() - started).TotalMilliseconds:F0} ms after the first key.");
+                return true;
+            }
+
+            _legacy.DrinkIfNeeded(me);
+            if (!cast && Charges() < before)
+                cast = true;
+            if (cast)
+            {
+                _clock.Sleep(TimeSpan.FromMilliseconds(40), "CastTownPortal");
+                continue;
+            }
+
+            // (Stage 20 of docs/architecture.md: the key, or the aim at her and the click, is the library's SkillCaster.)
+            _caster.PressOrCast(me, SkillId.TomeOfTownPortal, key, () => _legacy.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal");
+        }
+
+        Log(_logger, $"Town portal: none opened from the skill key in 4 s (cast {cast}).");
+        return false;
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

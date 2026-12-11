@@ -16,7 +16,7 @@ internal sealed partial class Bot
     {
         Log($"{reason} Leaving the game to try again.");
         Proof("leaving the game");
-        // (The portal of this game is forgotten by the new game itself: ForgetPortalOnNewGame.)
+        // (The portal of this game is forgotten by the new game itself: the PortalTracker, a lifecycle handler.)
         ClosePanels();
         Session.NewGame();
         HealInTown();
