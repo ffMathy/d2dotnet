@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using D2Dotnet.Automation.Diagnostics;
 
 namespace D2Dotnet.Automation.World;
@@ -11,6 +12,7 @@ public sealed class DeathGuard : IHeartbeatGuard
 {
     private readonly IAutomationEvents _events;
     private volatile bool _suspended;
+    private volatile bool _reported;
 
     /// <summary>A guard publishing on <paramref name="events"/>.</summary>
     public DeathGuard(IAutomationEvents events)
@@ -32,12 +34,30 @@ public sealed class DeathGuard : IHeartbeatGuard
         set => _suspended = value;
     }
 
+    /// <summary>
+    /// True from the beat that threw for her death until a beat sees her alive again: the death is being handled (the
+    /// waits' heartbeat, <see cref="WaitHeartbeat"/>, does not throw it again meanwhile; a read of the player does, as
+    /// before). Changes nothing the guard does.
+    /// </summary>
+    public bool Reported => _reported;
+
+    /// <summary>Whether <paramref name="player"/> is dead: no life stat left, or 0.</summary>
+    public static bool IsDead(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return (player.GetStat(StatId.Life) ?? 0) == 0;
+    }
+
     /// <inheritdoc />
     public void Check(HeartbeatContext context)
     {
         var player = context.Player;
-        if (!_suspended && (player.GetStat(StatId.Life) ?? 0) == 0) // a dead character has no life stat left, or 0
+        var dead = (player.GetStat(StatId.Life) ?? 0) == 0; // a dead character has no life stat left, or 0
+        if (!dead)
+            _reported = false;
+        if (!_suspended && dead)
         {
+            _reported = true;
             _events.Publish(new CharacterDied(player.Area, player.Position));
             throw new CharacterDiedException(player.Area, player.Position);
         }

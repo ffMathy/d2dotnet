@@ -5,8 +5,8 @@ namespace D2Dotnet.Automation.World;
 /// its reason, and logs a Slow line when it took over 200 ms more than it was meant to (<see cref="GameClock"/>), so
 /// the delay rule of CLAUDE.md shows in the log and can be tested with a fake <see cref="TimeProvider"/>.
 /// <c>Thread.Sleep</c> and a <c>Task.Delay</c> without a <see cref="TimeProvider"/> are banned in the automation
-/// projects (BannedWaits.txt). Each wait also observes cancellation; from stage 23 it is a safe point that beats the
-/// heartbeat (off until then).
+/// projects (BannedWaits.txt). Each wait also observes cancellation, and from stage 23 it can be a safe point that beats
+/// the heartbeat (<see cref="ClockOptions.BeatOnWait"/>, on a thread given one by <see cref="BeatOn"/>).
 /// </summary>
 public interface IGameClock
 {
@@ -38,6 +38,16 @@ public interface IGameClock
 
     /// <summary>The wait running now on the thread with this managed id (null when it is not waiting through the clock).</summary>
     ClockWait? WaitOn(int managedThreadId);
+
+    /// <summary>
+    /// Makes the waits on the calling thread safe points of <paramref name="heartbeat"/> until the scope returned is
+    /// disposed (the heartbeat it replaced, if any, is then given back): with <see cref="ClockOptions.BeatOnWait"/> each
+    /// wait beats it after waiting, and every <see cref="ClockOptions.BeatEvery"/> within a longer wait, at most once a
+    /// <see cref="ClockOptions.BeatEvery"/> (its own last beat counts) and never inside a beat. The beat's exception (an
+    /// <see cref="AutomationInterruptedException"/>) ends the wait there. Waits on other threads (a hover writer, a
+    /// probe) never beat it.
+    /// </summary>
+    IDisposable BeatOn(IHeartbeat heartbeat);
 }
 
 /// <summary>A wait in progress: why, how long it was meant to last, and when it began (one instance a wait).</summary>

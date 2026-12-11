@@ -18,25 +18,39 @@ namespace D2Dotnet.Automation.World;
 /// <item><see cref="UntilAsync"/> logs "Slow: waiting for Why took N ms." when it took over the threshold, and "Slow:
 /// waiting for Why gave up after N ms." on a timeout.</item>
 /// </list>
-/// Each wait moves the game state's <see cref="GameStateGeneration"/> on as it ends (stage 16). The heartbeat at
-/// waits stays off until stage 23.
+/// Each wait moves the game state's <see cref="GameStateGeneration"/> on as it ends (stage 16). With
+/// <see cref="ClockOptions.BeatOnWait"/> (stage 23) each wait on a thread given a heartbeat (<see cref="BeatOn"/>) is a
+/// safe point: the heartbeat is beaten after the wait, and every <see cref="ClockOptions.BeatEvery"/> within a longer
+/// one, never more often than that, never inside a beat; a guard's exception ends the wait there.
 /// </summary>
 public sealed partial class GameClock : IGameClock
 {
     private readonly ILogger _logger;
     private readonly GameStateGeneration? _generation;
     private readonly ConcurrentDictionary<int, ClockWait> _waits = new();
+    private readonly ConcurrentDictionary<int, SafePoint> _safePoints = new();
+
+    // True on a thread while the clock beats a heartbeat there: a wait inside the beat (a guard's screenshot) is no
+    // safe point of its own.
+    [ThreadStatic]
+    private static bool t_inSafePoint;
 
     /// <summary>
     /// A clock on <paramref name="time"/> (the system's when none is given), logging to <paramref name="logger"/>; each
-    /// wait, as it ends, moves <paramref name="generation"/> on (stage 16: a read after a pause is fresh).
+    /// wait, as it ends, moves <paramref name="generation"/> on (stage 16: a read after a pause is fresh); waiting as
+    /// <paramref name="options"/> say (stage 23: whether a wait beats the heartbeat).
     /// </summary>
-    public GameClock(TimeProvider? time = null, ILogger<GameClock>? logger = null, GameStateGeneration? generation = null)
+    public GameClock(TimeProvider? time = null, ILogger<GameClock>? logger = null, GameStateGeneration? generation = null,
+        ClockOptions? options = null)
     {
         Time = time ?? TimeProvider.System;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
         _generation = generation;
+        Options = options ?? new ClockOptions();
     }
+
+    /// <summary>How the clock waits: whether its waits beat the heartbeat (stage 23), and how often.</summary>
+    public ClockOptions Options { get; }
 
     /// <summary>The generation of the game state each wait moves on as it ends, or null.</summary>
     public GameStateGeneration? Generation => _generation;
@@ -55,8 +69,11 @@ public sealed partial class GameClock : IGameClock
     {
         ArgumentNullException.ThrowIfNull(why);
         cancellationToken.ThrowIfCancellationRequested();
+        var point = SafePointHere();
         var start = Time.GetTimestamp();
-        if (ReferenceEquals(Time, TimeProvider.System))
+        if (point is not null && IsLong(duration))
+            SleepInSlices(why, duration, point, start, cancellationToken);
+        else if (ReferenceEquals(Time, TimeProvider.System))
         {
             var wait = Begin(why, duration);
             try
@@ -72,18 +89,37 @@ public sealed partial class GameClock : IGameClock
             SleepOnTimer(why, duration, cancellationToken);
 
         Measured(why, duration, Time.GetElapsedTime(start));
+        Beat(point);
     }
 
     /// <inheritdoc />
     public async ValueTask DelayAsync(TimeSpan duration, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(why);
+        // (The safe point is the calling thread's: the flow that waits, whichever thread it goes on after.)
+        var point = SafePointHere();
         var start = Time.GetTimestamp();
         var wait = Begin(why, duration);
         try
         {
-            // (The overload with a TimeProvider: the only Task.Delay the ban lets through.)
-            await Task.Delay(duration, Time, cancellationToken).ConfigureAwait(false);
+            if (point is not null && IsLong(duration))
+            {
+                CheckDuration(duration);
+                while (true)
+                {
+                    var left = Left(duration, start) ?? Options.BeatEvery;
+                    if (left <= TimeSpan.Zero)
+                        break;
+                    await Task.Delay(left < Options.BeatEvery ? left : Options.BeatEvery, Time, cancellationToken).ConfigureAwait(false);
+                    if (Left(duration, start) is { } rest && rest <= TimeSpan.Zero)
+                        break;
+                    _generation?.Advance();
+                    Beat(point);
+                }
+            }
+            else
+                // (The overload with a TimeProvider: the only Task.Delay the ban lets through.)
+                await Task.Delay(duration, Time, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -91,6 +127,7 @@ public sealed partial class GameClock : IGameClock
         }
 
         Measured(why, duration, Time.GetElapsedTime(start));
+        Beat(point);
     }
 
     /// <inheritdoc />
@@ -99,6 +136,7 @@ public sealed partial class GameClock : IGameClock
     {
         ArgumentNullException.ThrowIfNull(done);
         ArgumentNullException.ThrowIfNull(why);
+        var point = SafePointHere();
         var start = Time.GetTimestamp();
         var wait = Begin(why, timeout);
         bool met;
@@ -123,6 +161,7 @@ public sealed partial class GameClock : IGameClock
                 await Task.Delay(left < PollInterval ? left : PollInterval, Time, cancellationToken).ConfigureAwait(false);
                 // (Each poll is a wait: the game may have changed, so the next check reads afresh.)
                 _generation?.Advance();
+                Beat(point);
             }
         }
         finally
@@ -135,11 +174,149 @@ public sealed partial class GameClock : IGameClock
             LogGaveUp(_logger, why, took.TotalMilliseconds);
         else if (took > SlowThreshold)
             LogSlowUntil(_logger, why, took.TotalMilliseconds);
+        Beat(point);
         return met;
     }
 
     /// <inheritdoc />
     public ClockWait? WaitOn(int managedThreadId) => _waits.TryGetValue(managedThreadId, out var wait) ? wait : null;
+
+    /// <inheritdoc />
+    public IDisposable BeatOn(IHeartbeat heartbeat)
+    {
+        ArgumentNullException.ThrowIfNull(heartbeat);
+        var thread = Environment.CurrentManagedThreadId;
+        var point = new SafePoint(heartbeat, _safePoints.TryGetValue(thread, out var outer) ? outer : null);
+        _safePoints[thread] = point;
+        return new SafePointScope(this, thread, point);
+    }
+
+    /// <summary>The heartbeat the waits on the thread with this managed id beat (null when none was given).</summary>
+    public IHeartbeat? HeartbeatOn(int managedThreadId) =>
+        _safePoints.TryGetValue(managedThreadId, out var point) ? point.Heartbeat : null;
+
+    // The safe point of a wait begun on this thread: none with the beat at waits off, without a heartbeat for the
+    // thread, or inside a beat (a guard that waits).
+    private SafePoint? SafePointHere() =>
+        Options.BeatOnWait && !InBeat && _safePoints.TryGetValue(Environment.CurrentManagedThreadId, out var point)
+            ? point
+            : null;
+
+    private static bool InBeat => t_inSafePoint || Heartbeat.BeatingOnThisThread;
+
+    // Long enough to be cut into slices with a beat between: over one BeatEvery, or infinite.
+    private bool IsLong(TimeSpan duration) => duration > Options.BeatEvery || duration == Timeout.InfiniteTimeSpan;
+
+    // What is left of a wait begun at start (null: an infinite wait, never over).
+    private TimeSpan? Left(TimeSpan duration, long start) =>
+        duration == Timeout.InfiniteTimeSpan ? null : duration - Time.GetElapsedTime(start);
+
+    // Beats the safe point's heartbeat unless it (or this clock) beat it less than BeatEvery ago. Its exception (the stop
+    // key, a death) is the wait's.
+    private void Beat(SafePoint? point)
+    {
+        if (point is null || InBeat)
+            return;
+        var now = Time.GetUtcNow();
+        var last = point.Heartbeat.LastBeat;
+        var tried = point.LastTry;
+        if (now - (last > tried ? last : tried) < Options.BeatEvery)
+            return;
+        point.LastTry = now;
+        t_inSafePoint = true;
+        try
+        {
+            point.Heartbeat.Beat();
+        }
+        finally
+        {
+            t_inSafePoint = false;
+        }
+    }
+
+    // A long wait on a safe point: slices of BeatEvery (the last what is left), each shown on the thread while it runs
+    // and moving the generation on as it ends, a beat between two; the beat after the last is Sleep's. The slices end
+    // when the whole duration has passed, so the beats' own time is inside the wait, not added to it.
+    private void SleepInSlices(string why, TimeSpan duration, SafePoint point, long start, CancellationToken cancellationToken)
+    {
+        CheckDuration(duration);
+        var wait = new ClockWait(why, duration, Time.GetUtcNow());
+        while (true)
+        {
+            var left = Left(duration, start) ?? Options.BeatEvery;
+            if (left <= TimeSpan.Zero)
+                return;
+            WaitSlice(wait, left < Options.BeatEvery ? left : Options.BeatEvery, cancellationToken);
+            if (Left(duration, start) is { } rest && rest <= TimeSpan.Zero)
+                return;
+            Beat(point);
+        }
+    }
+
+    // One slice of a long wait: on the system's clock the same wait as a short one; on another provider its timer, the
+    // wait shown once the timer runs (as SleepOnTimer).
+    private void WaitSlice(ClockWait wait, TimeSpan slice, CancellationToken cancellationToken)
+    {
+        if (ReferenceEquals(Time, TimeProvider.System))
+        {
+            Show(wait);
+            try
+            {
+                SleepOnSystem(slice, cancellationToken);
+            }
+            finally
+            {
+                End(wait);
+            }
+
+            return;
+        }
+
+        using var elapsed = new ManualResetEventSlim();
+        using var timer = Time.CreateTimer(static state => ((ManualResetEventSlim)state!).Set(), elapsed, slice,
+            Timeout.InfiniteTimeSpan);
+        Show(wait);
+        try
+        {
+            elapsed.Wait(cancellationToken);
+        }
+        finally
+        {
+            End(wait);
+        }
+    }
+
+    // A thread's heartbeat for its waits, the one it replaced (given back when the scope ends), and when a wait last
+    // tried to beat it.
+    private sealed class SafePoint(IHeartbeat heartbeat, SafePoint? outer)
+    {
+        private long _lastTryTicks = DateTimeOffset.MinValue.UtcTicks;
+
+        public IHeartbeat Heartbeat { get; } = heartbeat;
+
+        public SafePoint? Outer { get; } = outer;
+
+        public DateTimeOffset LastTry
+        {
+            get => new(Interlocked.Read(ref _lastTryTicks), TimeSpan.Zero);
+            set => Interlocked.Exchange(ref _lastTryTicks, value.UtcTicks);
+        }
+    }
+
+    private sealed class SafePointScope(GameClock clock, int thread, SafePoint point) : IDisposable
+    {
+        private int _disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                return;
+            if (point.Outer is { } outer)
+                clock._safePoints.TryUpdate(thread, outer, point);
+            else
+                clock._safePoints.TryRemove(new KeyValuePair<int, SafePoint>(thread, point));
+        }
+    }
 
     // The system's clock: Thread.Sleep itself when nothing can cancel the wait (the same wait as before the move, and its
     // ArgumentOutOfRangeException for a negative duration), else the token's handle with the same check.
@@ -195,9 +372,11 @@ public sealed partial class GameClock : IGameClock
     private ClockWait Begin(string why, TimeSpan duration)
     {
         var wait = new ClockWait(why, duration, Time.GetUtcNow());
-        _waits[Environment.CurrentManagedThreadId] = wait;
+        Show(wait);
         return wait;
     }
+
+    private void Show(ClockWait wait) => _waits[Environment.CurrentManagedThreadId] = wait;
 
     // Removes this wait only (an async wait may end on another thread, which may be in a wait of its own by then), and
     // moves the game state's generation on: what was read before the wait is stale.

@@ -317,7 +317,6 @@ D2Dotnet.Automation.World.DeathGuard.Suspended.get -> bool
 D2Dotnet.Automation.World.DeathGuard.Suspended.set -> void
 D2Dotnet.Automation.World.GameClock
 D2Dotnet.Automation.World.GameClock.DelayAsync(System.TimeSpan duration, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
-D2Dotnet.Automation.World.GameClock.GameClock(System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.GameClock!>? logger = null, D2Dotnet.Automation.World.GameStateGeneration? generation = null) -> void
 D2Dotnet.Automation.World.GameClock.Generation.get -> D2Dotnet.Automation.World.GameStateGeneration?
 D2Dotnet.Automation.World.GameClock.PollInterval.get -> System.TimeSpan
 D2Dotnet.Automation.World.GameClock.PollInterval.init -> void
@@ -663,3 +662,35 @@ static D2Dotnet.Automation.Steps.Panels.VendorPanel.IsHireling(D2Dotnet.MonsterI
 static D2Dotnet.Automation.Steps.Panels.VendorPanel.TradeOption(D2Dotnet.MonsterId npc, bool mercenaryDead) -> int
 static D2Dotnet.Automation.Steps.Panels.WaypointPanel.HasWaypoint(D2Dotnet.AreaId area) -> bool
 static D2Dotnet.Automation.Steps.Panels.WaypointPanel.PlaceOf(D2Dotnet.AreaId area) -> (int Tab, int Row)?
+D2Dotnet.Automation.World.ClockOptions
+D2Dotnet.Automation.World.ClockOptions.<Clone>$() -> D2Dotnet.Automation.World.ClockOptions!
+D2Dotnet.Automation.World.ClockOptions.BeatEvery.get -> System.TimeSpan
+D2Dotnet.Automation.World.ClockOptions.BeatEvery.init -> void
+D2Dotnet.Automation.World.ClockOptions.BeatOnWait.get -> bool
+D2Dotnet.Automation.World.ClockOptions.BeatOnWait.init -> void
+D2Dotnet.Automation.World.ClockOptions.ClockOptions() -> void
+D2Dotnet.Automation.World.ClockOptions.Equals(D2Dotnet.Automation.World.ClockOptions? other) -> bool
+D2Dotnet.Automation.World.DeathGuard.Reported.get -> bool
+D2Dotnet.Automation.World.GameClock.BeatOn(D2Dotnet.Automation.World.IHeartbeat! heartbeat) -> System.IDisposable!
+D2Dotnet.Automation.World.GameClock.GameClock(System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.GameClock!>? logger = null, D2Dotnet.Automation.World.GameStateGeneration? generation = null, D2Dotnet.Automation.World.ClockOptions? options = null) -> void
+D2Dotnet.Automation.World.GameClock.HeartbeatOn(int managedThreadId) -> D2Dotnet.Automation.World.IHeartbeat?
+D2Dotnet.Automation.World.GameClock.Options.get -> D2Dotnet.Automation.World.ClockOptions!
+D2Dotnet.Automation.World.Heartbeat.NewContext(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.World.HeartbeatContext!
+D2Dotnet.Automation.World.HeartbeatContext.HeartbeatContext(D2Dotnet.Automation.World.IGameState! state, System.DateTimeOffset now, D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.World.HeartbeatGapMonitor
+D2Dotnet.Automation.World.HeartbeatGapMonitor.HeartbeatGapMonitor(D2Dotnet.Automation.World.IHeartbeat! heartbeat, System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.World.HeartbeatGapMonitor.Observe(bool inPlay, string! step) -> string?
+D2Dotnet.Automation.World.HeartbeatGapMonitor.Threshold.get -> System.TimeSpan
+D2Dotnet.Automation.World.HeartbeatGapMonitor.Threshold.init -> void
+D2Dotnet.Automation.World.IGameClock.BeatOn(D2Dotnet.Automation.World.IHeartbeat! heartbeat) -> System.IDisposable!
+D2Dotnet.Automation.World.WaitHeartbeat
+D2Dotnet.Automation.World.WaitHeartbeat.Beat() -> void
+D2Dotnet.Automation.World.WaitHeartbeat.LastBeat.get -> System.DateTimeOffset
+D2Dotnet.Automation.World.WaitHeartbeat.WaitHeartbeat(D2Dotnet.Automation.World.Heartbeat! heartbeat, D2Dotnet.Automation.World.CachedGameState! state, D2Dotnet.Automation.World.DeathGuard? death = null, D2Dotnet.Automation.World.StopKeyGuard? stop = null) -> void
+override D2Dotnet.Automation.World.ClockOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.World.ClockOptions.GetHashCode() -> int
+override D2Dotnet.Automation.World.ClockOptions.ToString() -> string!
+static D2Dotnet.Automation.World.ClockOptions.operator !=(D2Dotnet.Automation.World.ClockOptions? left, D2Dotnet.Automation.World.ClockOptions? right) -> bool
+static D2Dotnet.Automation.World.ClockOptions.operator ==(D2Dotnet.Automation.World.ClockOptions? left, D2Dotnet.Automation.World.ClockOptions? right) -> bool
+static D2Dotnet.Automation.World.DeathGuard.IsDead(D2Dotnet.Game.MainPlayer! player) -> bool
+static D2Dotnet.Automation.World.Heartbeat.BeatingOnThisThread.get -> bool

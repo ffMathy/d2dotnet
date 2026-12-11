@@ -18,7 +18,9 @@ internal sealed class BotHeartbeat
         Death = new DeathGuard(Events);
         Arrival = new AreaArrivalGuard(Events);
         Stuck = new StuckWatchdog(Events, BotDiagnostics.Reporter, new StuckWatchdogOptions { Limit = Bot.StuckLimit });
-        Heartbeat = new Heartbeat([new StopKeyGuard(new EndKey()), Death, Arrival, Stuck], State);
+        Stop = new StopKeyGuard(new EndKey());
+        Heartbeat = new Heartbeat([Stop, Death, Arrival, Stuck], State);
+        AtWaits = new WaitHeartbeat(Heartbeat, State, Death, Stop);
         Trail = new ProofTrail(bot, Events);
         // Stuck: logged with a screenshot (in the trail when one runs), before the stop (Bot.cs's WatchForStuck).
         Events.Subscribe<CharacterStuck>(e => bot.Failure(e.Message));
@@ -32,6 +34,15 @@ internal sealed class BotHeartbeat
 
     /// <summary>The guards in order: End, death, arrival, stuck.</summary>
     public Heartbeat Heartbeat { get; }
+
+    /// <summary>
+    /// The heartbeat the clock's waits on the bot's thread beat (stage 23): <see cref="Heartbeat"/>, but out of a game,
+    /// and while a death is being handled, the stop key alone.
+    /// </summary>
+    public WaitHeartbeat AtWaits { get; }
+
+    /// <summary>The stop key's guard (End).</summary>
+    public StopKeyGuard Stop { get; }
 
     /// <summary>The death guard (suspended while she is brought back to life).</summary>
     public DeathGuard Death { get; }

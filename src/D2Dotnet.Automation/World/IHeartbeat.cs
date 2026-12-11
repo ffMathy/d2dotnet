@@ -43,6 +43,14 @@ public sealed class HeartbeatContext
         (State, Now) = (state, now);
     }
 
+    /// <summary>A beat on <paramref name="state"/> at <paramref name="now"/>, the player already read (<paramref name="player"/>).</summary>
+    public HeartbeatContext(IGameState state, DateTimeOffset now, MainPlayer player)
+        : this(state, now)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        _player = player;
+    }
+
     /// <summary>The game state of the beat.</summary>
     public IGameState State { get; }
 

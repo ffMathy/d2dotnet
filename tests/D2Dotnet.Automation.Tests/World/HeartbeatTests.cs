@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Tests.World;
 /// the player; each guard does what its part of Bot.Player() did (End, the death, the arrival, the stuck watchdog,
 /// whose rule is checked against Bot.cs's WatchForStuck, kept verbatim here).
 /// </summary>
-public sealed class HeartbeatTests
+public sealed partial class HeartbeatTests
 {
     // The parts of the game a test sets, counting the reads that reach it.
     private sealed class PartsSource : IGameReadSource

@@ -437,6 +437,10 @@ var quests = provider.GetRequiredService<QuestRunner>();
 bot.StartWatchdog();
 bot.StartHangProbe();
 bot.StartIdleLog();
+// Every clock wait on this thread (the bot's) is a safe point of the bot's heartbeat (stage 23; the clock's
+// ClockOptions.BeatOnWait says whether it beats), and a thread of its own logs the gaps in it.
+using var safePoints = Clock.BeatOn(bot.Heart.AtWaits);
+bot.StartHeartbeatGapLog();
 // (What missiles.txt gave: the ground fire she keeps out of.)
 Bot.Log($"missiles.txt: {bot.Data.Missiles.Count} classes; ground fire: {string.Join(", ", bot.Data.Missiles.Values.Where(m => m.IsGroundFire).Select(m => m.Name))}.");
 // What the bot does, where and why, over the game (a click-through window of the bot's own).

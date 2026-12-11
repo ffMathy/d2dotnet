@@ -148,6 +148,37 @@ internal sealed partial class Bot
     }
 
     /// <summary>
+    /// The watchdog of section 7.1 of docs/architecture.md (stage 23): a thread that only reads, ten times a second, and
+    /// logs "No heartbeat for 1.2 s in Step "..."." when the bot's heartbeat (a read of the player, or a clock wait on the
+    /// bot's thread) went missing for over 500 ms while she was in play (in a game, alive, no load): a stretch in which
+    /// the stop key, a death or a potion to drink could not be noticed.
+    /// </summary>
+    public void StartHeartbeatGapLog()
+    {
+        var monitor = new D2Dotnet.Automation.World.HeartbeatGapMonitor(Heart.Heartbeat);
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                Clock.Sleep(TimeSpan.FromMilliseconds(100), "StartHeartbeatGapLog");
+                bool inPlay;
+                try
+                {
+                    inPlay = reader.ReadMainPlayer() is { } me && (me.GetStat(StatId.Life) ?? 0) > 0 && !reader.ReadMenus().LoadingScreen;
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                if (monitor.Observe(inPlay, Step) is { } line)
+                    Log(line);
+            }
+        }) { IsBackground = true, Name = "heartbeat gaps" };
+        thread.Start();
+    }
+
+    /// <summary>
     /// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
     /// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting. Since stage
     /// 15 the line also names the clock's waits the bot's thread (the one that starts the log) stood in meanwhile, with

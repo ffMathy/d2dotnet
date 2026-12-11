@@ -228,6 +228,14 @@ public sealed partial class PanelsTests
             ValueTask.FromResult(done());
 
         public ClockWait? WaitOn(int managedThreadId) => null;
+        public IDisposable BeatOn(IHeartbeat heartbeat) => new NoBeat();
+
+        private sealed class NoBeat : IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
     }
 
     private sealed class PanelInput : IGameInput
