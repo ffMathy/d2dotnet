@@ -73,3 +73,13 @@ public sealed class GoldenFactAttribute : FactAttribute
             Skip = $"The game is not installed at {GoldenGame.InstallPath}: the golden tests need its data (D2DOTNET_GAME names another folder).";
     }
 }
+
+/// <summary>A golden theory: skipped, with the reason, where the game is not installed, as <see cref="GoldenFactAttribute"/>.</summary>
+public sealed class GoldenTheoryAttribute : TheoryAttribute
+{
+    public GoldenTheoryAttribute()
+    {
+        if (!GoldenGame.IsInstalled)
+            Skip = $"The game is not installed at {GoldenGame.InstallPath}: the golden tests need its data (D2DOTNET_GAME names another folder).";
+    }
+}

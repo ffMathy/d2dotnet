@@ -84,7 +84,7 @@ public sealed class ItemsTests
 
     // ---- GearEvaluator ----
 
-    [Theory]
+    [GoldenTheory]
     [InlineData("cap", GearSlot.Head)]
     [InlineData("rin", GearSlot.Ring)]
     [InlineData("amu", GearSlot.Neck)]
@@ -94,7 +94,7 @@ public sealed class ItemsTests
     [InlineData("hp1", GearSlot.None)]
     public void Each_kind_of_gear_has_its_slot(string code, GearSlot slot) => Assert.Equal(slot, Gear().SlotOf(Of(code)));
 
-    [Fact]
+    [GoldenFact]
     public void The_mercenary_s_weapon_is_his_act_s_and_class_items_are_hers()
     {
         var gear = Gear();
@@ -106,7 +106,7 @@ public sealed class ItemsTests
         Assert.Equal(GearSlot.None, gear.MercenarySlotOf(Of("lrg"), MonsterId.Guard));
     }
 
-    [Fact]
+    [GoldenFact]
     public void She_wears_what_her_level_strength_and_dexterity_meet()
     {
         var gear = Gear();
@@ -117,7 +117,7 @@ public sealed class ItemsTests
         Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 30, strength: needs), shield));
     }
 
-    [Fact]
+    [GoldenFact]
     public void The_build_weighs_its_maxed_attacks_most_and_a_one_point_utility_least()
     {
         var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress
@@ -135,7 +135,7 @@ public sealed class ItemsTests
         Assert.Equal(3, barbarian.LifePerVitality);
     }
 
-    [Fact]
+    [GoldenFact]
     public void Unidentified_magic_has_no_score_and_a_broken_item_scores_nothing()
     {
         var gear = Gear();
@@ -146,7 +146,7 @@ public sealed class ItemsTests
         }, CharacterClass.Sorceress));
     }
 
-    [Fact]
+    [GoldenFact]
     public void Anything_she_can_wear_beats_an_empty_slot()
     {
         var gear = Gear();
@@ -155,7 +155,7 @@ public sealed class ItemsTests
         Assert.False(gear.IsUpgrade(Of("hp1"), her, []));
     }
 
-    [Fact]
+    [GoldenFact]
     public void A_clear_upgrade_kept_out_by_strength_alone_is_the_strength_wanted_and_one_out_of_reach_is_not()
     {
         var gear = Gear();
@@ -175,7 +175,7 @@ public sealed class ItemsTests
 
     // ---- SellPolicy ----
 
-    [Fact]
+    [GoldenFact]
     public void Keys_tomes_unidentified_magic_and_what_she_would_wear_are_not_sold()
     {
         var gear = Gear();
@@ -190,7 +190,7 @@ public sealed class ItemsTests
         Assert.False(sell.IsCharm(Of("cap")));
     }
 
-    [Fact]
+    [GoldenFact]
     public void The_carried_gear_is_explained_once_a_game()
     {
         var sell = new SellPolicy(Data, Gear());
@@ -202,7 +202,7 @@ public sealed class ItemsTests
 
     // ---- The stash's policy ----
 
-    [Fact]
+    [GoldenFact]
     public void The_stash_asks_the_gear_rules()
     {
         var gear = Gear();
@@ -218,7 +218,7 @@ public sealed class ItemsTests
 
     // ---- RunewordPlanner ----
 
-    [Fact]
+    [GoldenFact]
     public void A_fingerprint_leaves_out_the_sockets_and_the_durability()
     {
         var a = Of("lsd") with { Stats = new StatList([new Stat(StatId.NumSockets, 3), new Stat(StatId.Durability, 10)]) };
@@ -227,7 +227,7 @@ public sealed class ItemsTests
         Assert.NotEqual(RunewordPlanner.Fingerprint(a), RunewordPlanner.Fingerprint(a with { IsEthereal = true }));
     }
 
-    [Fact]
+    [GoldenFact]
     public void A_planned_base_is_told_apart_from_one_in_the_game()
     {
         var kind = Data.FindItem("sst")!;
@@ -237,7 +237,7 @@ public sealed class ItemsTests
         Assert.False(RunewordPlanner.IsPlanned(Of("sst")));
     }
 
-    [Fact]
+    [GoldenFact]
     public void Sockets_read_are_remembered_and_a_base_not_flagged_socketed_has_none()
     {
         var (planner, store, _) = Planner([]);
@@ -250,7 +250,7 @@ public sealed class ItemsTests
         Assert.Equal(0, planner.Sockets(Of("sst")));
     }
 
-    [Fact]
+    [GoldenFact]
     public void Leaf_is_planned_in_a_two_socket_staff_with_Tir_and_Ral_and_a_refused_base_only_for_this_game()
     {
         var (planner, _, _) = Planner([Owned(ItemId.TirRune), Owned(ItemId.RalRune)]);
@@ -268,7 +268,7 @@ public sealed class ItemsTests
         Assert.NotNull(planner.BestFor(staff));
     }
 
-    [Fact]
+    [GoldenFact]
     public void Without_the_runes_nothing_is_planned()
     {
         var (planner, _, _) = Planner([Owned(ItemId.TirRune)]);
