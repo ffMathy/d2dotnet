@@ -206,9 +206,9 @@ if (Environment.GetEnvironmentVariable("D2_TYPES") == "1")
 }
 
 // Two bots at once would fight over the cursor and the keys: one at a time.
-// (A read-only look, D2_STATS, sends no input: it may run beside a bot.)
+// (A read-only look, D2_STATS or --plan (its input refuses every send), sends no input: it may run beside a bot.)
 using var single = new Mutex(true, @"Local\D2Dotnet.SampleBot", out var first);
-if (!first && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
+if (!first && !planOnly && Environment.GetEnvironmentVariable("D2_STATS") != "1" && Environment.GetEnvironmentVariable("D2_KEYS") != "1"
     && Environment.GetEnvironmentVariable("D2_GEAR") != "1" && Environment.GetEnvironmentVariable("D2_RUNEWORDS") != "1"
     && Environment.GetEnvironmentVariable("D2_PATH") is not { Length: > 0 } && Environment.GetEnvironmentVariable("D2_NEAR") != "1"
     && Environment.GetEnvironmentVariable("D2_FLAGS") != "1" && Environment.GetEnvironmentVariable("D2_SOCKETS") != "1")
