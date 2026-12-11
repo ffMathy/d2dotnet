@@ -31,6 +31,33 @@ internal interface IGameInput
 }
 
 /// <summary>
+/// The input under <c>--plan</c>, which only reads the game and installs no input hook: every send is refused, so
+/// nothing reaches the game without the hook (and nothing reaches a null hook).
+/// </summary>
+internal sealed class NoInput : IGameInput
+{
+    private static InvalidOperationException Refused() => new("--plan only reads the game: it sends no input.");
+
+    public void AimAt((int X, int Y) screen) => throw Refused();
+
+    public void LeftClick() => throw Refused();
+
+    public void RightClick() => throw Refused();
+
+    public void ShiftLeftClick() => throw Refused();
+
+    public void RightClickStandingStill() => throw Refused();
+
+    public void PressKey(int virtualKey) => throw Refused();
+
+    public void ShiftPressKey(int virtualKey) => throw Refused();
+
+    public void TypeText(string text) => throw Refused();
+
+    public T Peek<T>((int X, int Y) screen, Func<T> read) => throw Refused();
+}
+
+/// <summary>
 /// Window messages sent to the game, which acts on them while another window is in front (or the game is not focused).
 /// The game aims at the cursor (<c>GetCursorPos</c>) and reads Shift from the keyboard's state (<c>GetKeyState</c>), not
 /// from a message: the <see cref="InputHook"/> tells it the aim and Shift for each action, so the real mouse pointer is

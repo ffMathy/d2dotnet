@@ -243,7 +243,11 @@ if (installed is null && !planOnly)
     return 1;
 }
 
-var hook = installed!;
+var hook = installed;
+
+// The input to the game: window messages, the aim told through the hook. Under --plan (no hook: it only reads) none,
+// every send refused.
+IGameInput InputTo(GameWindow to) => hook is not null ? new BackgroundInput(to, hook) : new NoInput();
 // Sleeps as long as asked (the default timer wakes every 15.6 ms): the hover override writes every few, and the
 // bot's waits do not stretch.
 Native.timeBeginPeriod(1);
@@ -269,7 +273,7 @@ void StartShot(string moment)
 if (testCharacterSelection && !planOnly && reader.IsInGame())
 {
     var testWindow = GameWindow.Of(process.ProcessId);
-    var tester = new Bot(reader, game.Data, game.Maps, testWindow, new BackgroundInput(testWindow, hook));
+    var tester = new Bot(reader, game.Data, game.Maps, testWindow, InputTo(testWindow));
     var online = GameSession.LeaveForOnlineSelection(tester);
     StartShot(online ? "online-character-selected" : "online-character-not-selected");
 }
@@ -278,7 +282,7 @@ if (testCharacterSelection && !planOnly && reader.IsInGame())
 if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
 {
     var titleWindow = GameWindow.Of(process.ProcessId);
-    var titleInput = new BackgroundInput(titleWindow, hook);
+    var titleInput = InputTo(titleWindow);
     var titleDeadline = DateTime.UtcNow.AddMinutes(2);
     while (DateTime.UtcNow < titleDeadline && reader.ReadMapContext() is null && !reader.IsInCharacterSelection())
     {
@@ -300,7 +304,7 @@ if (!planOnly && reader.ReadMapContext() is null && !reader.IsInCharacterSelecti
 if (!planOnly && reader.ReadMapContext() is null && reader.IsInCharacterSelection())
 {
     var startWindow = GameWindow.Of(process.ProcessId);
-    var starter = new Bot(reader, game.Data, game.Maps, startWindow, new BackgroundInput(startWindow, hook));
+    var starter = new Bot(reader, game.Data, game.Maps, startWindow, InputTo(startWindow));
     if (!SavedCharacters.IsOffline(reader.ReadCharacterSelectionName()))
     {
         if (!GameSession.SelectOfflineCharacter(starter, SavedCharacters.LastPlayed())
@@ -349,7 +353,7 @@ if (reader.IsOnline() || !SavedCharacters.IsOffline(reader.ReadMainPlayer()?.Nam
 }
 
 var window = GameWindow.Of(process.ProcessId);
-IGameInput input = new BackgroundInput(window, hook);
+IGameInput input = InputTo(window);
 if (recorder is not null)
     input = new RecordedGameInput(input, recorder);
 var bot = new Bot(reader, game.Data, game.Maps, window, input);
