@@ -2556,6 +2556,61 @@ flowchart TB
     `NeedTown` raised by `TownTripCheck` at the same moment), `ShrineUser` and quest item recovery.
     *Working:* the golden `IsWanted` tests are equal. *Verify:* live: talk to every Act 1 NPC, a selling trip
     triggered by loot, a quest item picked up.
+    *Done.* In `D2Dotnet.Automation.Interaction`: `ObjectInteractor` holds Bot.UseObject and PresetPosition;
+    `NpcInteractor` TalkTo, OpenDialog and CloseDialog (the NPC's town the facts' `TownNpcs.NpcTown`, which was
+    Bot.NpcTowns; the journey there the `Traveler`'s); `Cinematics` Bot.WaitThroughCinematic, TravelEastQuest's Space
+    presses after Tyrael's portal (`SkipArrival`) and TheEnd's Esc (`SkipEnd`); `LootCollector` PickUpNearby,
+    RecoverQuestItems (the quest item recovery), IgnoreItem (`Ignore`, with `Ignored`) and QuestItems, with the items left
+    for good and the tries at each (were `_unreachableItems`, `_pickTries`) and `PickupReach`; `ShrineUser`
+    UseNearbyObjects with the objects used (`_usedObjects`), `ObjectReach` and `ShrineReach`. All moved verbatim with their
+    comments and lines; the times are the clock's `TimeProvider` (the system's in the bot, so the same). `IsWanted` is
+    `DefaultPickupPolicy`, an `IPickupPolicy` (`Decide(Item, PickupContext) -> PickupDecision`: `Take`, `Leave`, or
+    `NeedsRoom` for a valuable find with no room), pure: the selling trip it started is `Town.TownTripCheck.NoRoomFor`,
+    which `LootCollector.IsWanted` asks at that same moment when the policy says NeedsRoom (with `_nextSellingTrip`; the
+    trip itself, Bot.SellingTrip, moved there too, and throws the `NeedTownException` as before when she cannot go and come
+    back). `TownTripCheck` also holds the repairs trip of an exploring walk (`RepairTripIfDue`, with `_nextRepairTrip`) and
+    the trip for something broken (Bot.GoRepairWhenBroken as `RepairWhenBroken`, with `_nextBrokenCheck` and
+    `_brokenSentToTown`). In `Items`: `InventoryRoom` holds the room the policy asks (TownChores.FreeCellsOf, HasReserve,
+    FitsKeepingReserve, Fits and the reserve's 2 by 4; Shop.LootRoom and FitsColumn; the SampleBot's forward). What they
+    still borrow from the bot is the new seam `ILegacyInteraction` (what an item is worth and whether it is worn, the
+    loose scrolls, the belt's layout, the no-potion rule, MakeRoomFor, IsImmune, the selling visit, RepairsAffordable and
+    Proof), implemented in `Bot.Interaction.cs`, which builds them; the bot's members forward. Departures, and why: the
+    doors, warps, waypoints and town portals (stages 27 to 32) still reach the object click through their seams'
+    `UseObject`, the waypoints the dialog's close through `ILegacyNavigation.CloseDialog`, the walk the pick-up and the
+    shrines through `ILegacyWalk`, and the NPC menu (L2) the dialog through `ILegacyNpcDialog`: each is a cycle (the walk
+    opens doors and the object click walks; the NPCs travel and the travel closes dialogs; the walk picks up and the
+    pick-up walks; a panel may not call up into L3), which the bot's lazy members break by forwarding at the call, so
+    those seam members now forward to the library and stay until the composition root builds the parts (a `Lazy` or a
+    factory there); `ShrineUser.Helps` is the shrine table as a static, asked per shrine with the same read of her (it was
+    a local function over one read); `PickupContext` holds her, what she carries and her mercenary, and the policy asks
+    the no-potion rule and the belt's layout of the seam, as the code read them at that point; the golden `IsWanted` and
+    `MakeRoomFor` tests set the `TownTripCheck`'s `_nextSellingTrip` and read the `LootCollector`'s `Ignored` (the answers
+    unchanged). Tests: `InteractionTests` (the room and the belt's columns; the policy: gold while worth it, what is worth
+    it asked with her gold carried and stashed and the gear of both, a loose scroll left, the block kept free and taken
+    only by a valuable or a big item, a small one in any cell once the block is gone, NeedsRoom for a valuable find with
+    no room, gold farming's plain gear, a potion into the belt or up to the reserve, one beyond its kind's columns left;
+    the town trips: to sell and back once in five minutes, none on a retreat or without a scroll, a town errand when the
+    portal fails either way, gold farming's every time, none from town, repairs with the gold once in ten minutes,
+    something broken once per item and not from town; the pick-up: quest items first then the nearest, nothing with a
+    monster close she can hurt, three tries then left for good and a quest item never, gold's plain low click, an
+    ignored item never, a full find sold on the way, quest items lying about recovered; the objects: clicked through
+    memory and waited for, none in sight a failure, the one asked for of two, the preset; the NPCs: the dialog opened by
+    the click and closed with Escape, one that never opens a failure with a screenshot each try, a quest speech enough
+    when asked, Escape three times at most; the cinematics: Space every three seconds until there, none over the loading
+    screen, a timeout, the seven Spaces of an arrival; the shrines that help, an experience shrine first and each object
+    used once, chests only when quiet and locked ones with a key, nothing on a retreat), green; the golden `IsWanted` and
+    `MakeRoomFor` tests equal. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run that talks to every Act 1 NPC (Akara, Kashya, Charsi, Gheed, Warriv, Cain:
+    "X: attempt 0, at ...", no "Could not open X's dialog."), an NPC of another act's town ("X lives in Y: going there
+    first."), a quest speech let run (Akara after the Den, "the click began their speech"); a selling trip started by
+    loot ("No room for the Rare X: to town to sell, and back by the portal." then "Back in X after selling: picking up
+    on.", the item picked up after), a quest item picked up (the Scroll of Inifuss or the Horadric Malus, "Picked up
+    X."), one dropped for room and recovered ("The X lies at ...: picking it up."); chests opened and their drop picked
+    up, a shrine used ("Using a X Shrine."), none on a retreat; the repairs trip ("Equipment is nearly broken ...") and a
+    broken item's trip once; an act's closing cinematic skipped (Warriv east, Tyrael's portal) and the end's Esc; the
+    panel's step ("... (picking up X)", "opening X's dialog, attempt N") as a player would read it; screenshots of an NPC
+    dialog, the selling trip in town and the find picked up after it, a chest's drop, a shrine; the Idle and Slow lines
+    equal to the baseline (no new stretch in OpenDialog, UseObject, PickUpNearby or WaitThroughCinematic).
 
 34. **Combat I.** `MonsterQueries`, `ThreatTracker` (4301-4356), `HazardService` (ground fire, lightning, rays),
     `AreaClearer` (FightNearby) + `SummonersFirstSelector`, `RangedPositioning` (WayToClearShot, CastRange,

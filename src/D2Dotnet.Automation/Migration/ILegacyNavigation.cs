@@ -12,7 +12,10 @@ namespace D2Dotnet.Automation.Migration;
 // each room (TownChores.CheckMercenaryKind, stage 37) and the repairs trip (Bot.LowestDurability, RepairsAffordable and
 // _nextRepairTrip, the TownTripCheck of stage 33). Stage 32's travel and waypoints (Navigation.Traveler, its legs and the
 // WaypointTraveler) borrow the same, and the NPC dialog closed after a waypoint that did not take her (Bot.CloseDialog,
-// NpcInteractor at stage 33). The SampleBot's Bot implements it; it goes when the last of these moves.
+// NpcInteractor at stage 33). Stage 33: UseObject and CloseDialog are the library's ObjectInteractor and NpcInteractor,
+// which the bot forwards to, still reached through this seam (the walk opens doors and the object click walks; the NPCs
+// travel and the travel closes dialogs) until the composition root builds them; the repairs trip is the TownTripCheck's,
+// forwarded the same way. The SampleBot's Bot implements it; it goes when the last of these moves.
 
 /// <summary>What the doors, warps, seams and exploring still borrow from the SampleBot's bot.</summary>
 public interface ILegacyNavigation

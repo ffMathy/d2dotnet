@@ -5,7 +5,8 @@ namespace D2Dotnet.Automation.Migration;
 
 // A migration seam (docs/architecture.md, section 12.1): the town portals (Town.TownPortalService) moved at stage 27,
 // before the heartbeat's player read and the town (Bot.Player, Bot.Town), the act map's routes (Bot.Act.FindRoute, stage
-// 32), the general object click (Bot.UseObject, stage 33), the click through memory with its recording
+// 32), the general object click (Bot.UseObject; since stage 33 the ObjectInteractor's, which the bot forwards to, reached
+// here as the doors reach it), the click through memory with its recording
 // (Bot.Clicks.Interact, ClickTargets, stage 69), the survival check's entry (Bot.DrinkIfNeeded), the cursor and the
 // panels (Bot.ClearCursor, ClosePanels), the fights and their reads (Bot.Enemies, FightNearby, GridHere, GroundFire, InFire, MissileHalfWidth,
 // stage 34), the movement (Bot.TeleportTo and Aim, stage 28; the step clear of an arrival is IMovement since stage 29) and the diagnostics (Bot.Failure, Proof).

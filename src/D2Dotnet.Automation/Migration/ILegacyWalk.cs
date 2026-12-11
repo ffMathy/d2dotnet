@@ -9,7 +9,9 @@ namespace D2Dotnet.Automation.Migration;
 // (Bot._travelling; since stage 32 the Navigation.Traveler's Travelling, which the bot forwards, MoveContext's later), the fight's reads and the fight itself (Bot.Oncoming, IsImmune, GivenUp,
 // Hopeless, GivesExperience, FightNearby, MonsterToFight and the class's Meteor, stages 34 to 36), the pick-up, the
 // chests and shrines and the belt (Bot.PickUpNearby, UseNearbyObjects and RefillBeltWhenQuiet, stage 33) and the
-// screenshot of a stall. (The doors went at stage 31: the DoorService's.)
+// screenshot of a stall. (The doors went at stage 31: the DoorService's. Stage 33: the pick-up and the chests and shrines
+// are the library's LootCollector and ShrineUser, which the bot forwards to; the walk still reaches them through this
+// seam, since they walk.)
 // The SampleBot's Bot implements it; it goes when the last of these moves.
 
 /// <summary>What the walk still borrows from the SampleBot's bot.</summary>
