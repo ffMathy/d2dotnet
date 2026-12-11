@@ -51,6 +51,9 @@ internal sealed class ClassCombat : ICombat
 
     private SkillId? _selected;
 
+    // The time of each part of the last choice (see Choose).
+    private string _chooseLaps = "";
+
     // Where each monster was seen lately (the last two seconds), for telling which stand still.
     private readonly Dictionary<UnitId, List<(DateTime At, Point Position)>> _seen = [];
 
@@ -142,7 +145,7 @@ internal sealed class ClassCombat : ICombat
         var height = bot.Hover is null ? bot.AimHeightFor(target) : bot.Window.AimHeight;
         if (watch.ElapsedMilliseconds > 150)
             Bot.Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
-                    + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses).");
+                    + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
         if (!MeteorOnHerself(bot, player))
             MeteorAtMercenary(bot, player);
         bot.Aim(player.Position, target.Position, height);
@@ -292,6 +295,11 @@ internal sealed class ClassCombat : ICombat
     // points (or as many as the best has). Null for the left skill.
     private SkillId? Choose(Bot bot, MainPlayer player, Monster? target = null)
     {
+        // (The time of each part, for a slow attack start's line: none showed in run2254's 105 kills, so which part it is
+        // when one comes is read here, not guessed.)
+        var laps = System.Diagnostics.Stopwatch.StartNew();
+        _chooseLaps = "";
+        void Lap(string part) => _chooseLaps += $"{part} {laps.ElapsedMilliseconds} ms, ";
         if (AttackSkills.TryGetValue(player.Class, out var table))
         {
             var usable = table
@@ -299,8 +307,10 @@ internal sealed class ClassCombat : ICombat
                 .Where(s => bot.CanCast(player, s.Skill) && (player.RightSkill == s.Skill || KeyFor(bot, s.Skill) is not null))
                 .Where(s => target is null || !Elements.TryGetValue(s.Skill, out var element) || bot.Resistance(target, element) < 95)
                 .ToList();
+            Lap("usable");
             if (usable.Any(s => s.Skill == SkillId.Meteor) && !MeteorFits(bot, target))
                 usable.RemoveAll(s => s.Skill == SkillId.Meteor);
+            Lap("Meteor");
             // The strongest skill (the table's order) once it has a few points: 4, or as many as the best has.
             int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
             // A pack round the target (three or more within 5): a skill that hits them all (Fire Ball's blast), with any
@@ -310,6 +320,7 @@ internal sealed class ClassCombat : ICombat
             if (target is not null && (bot.Enemies(target.Position, 6).Count() >= 3 || bot.Enemies(player.Position, 10).Count() >= 4)
                 && usable.Where(s => AreaSkills.Contains(s.Skill) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
                 return area;
+            Lap("pack");
             // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
             // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !bot.GivesExperience(player, target)
