@@ -91,12 +91,23 @@ internal sealed class BackgroundInput(GameWindow window, InputHook hook) : IGame
     /// 15 on the warp up did nothing for two minutes; one left button up sent beside the bot and she was through the
     /// portal at once.)
     /// </summary>
+    /// <remarks>
+    /// The ups go at the middle of the game's client area, the cursor told there too: sent at the screen's corner (no
+    /// aim yet at the start, so far outside the client) the game ignored them, and the button stayed held. (Run2609,
+    /// started by a swap that stopped one walking to the Bank: she stood in the Rogue Encampment, mode 5, every move key
+    /// ignored and no unit hovered, though the game read the cursor all along; one left button up sent at 600,400 in the
+    /// client and she walked at once. Runs 2602, 2603 and 2607 stood the same way for 40 s, until a new game.)
+    /// </remarks>
     public void LetGoOfHeld()
     {
-        var at = Where();
-        Send(LeftUp, 0, at);
-        Send(RightUp, 0, at);
-        Key(Native.VkShift, down: false);
+        var (x, y, width, height) = window.ClientArea();
+        Borrowed((x + width / 2, y + height / 2), () =>
+        {
+            var at = Where();
+            Send(LeftUp, 0, at);
+            Send(RightUp, 0, at);
+            Key(Native.VkShift, down: false);
+        });
     }
 
     public void LeftClick() => Borrowed(_aim, () => Click(LeftDown, LeftUp, LeftButton, 0));
