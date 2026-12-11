@@ -32,8 +32,8 @@ internal sealed partial class Bot
         _gameScope = gameScopes.Create(reader);
         old?.Dispose();
         if (_gameScope?.Character is { } character)
-            // (Stage 44: a build not yet proven live says so.)
-            Log($"Playing {character.Name} as a {character.Profile.Build}{(character.Profile.Preview ? " (a new build, not yet proven in a live run)" : "")} on {character.Difficulty}.");
+            // (Stage 44: a build not yet proven live says so; stage 50: "an Abyss Warlock", the article as the name asks.)
+            Log($"Playing {character.Name} as {("AEIOU".Contains(character.Profile.Build[0], StringComparison.Ordinal) ? "an" : "a")} {character.Profile.Build}{(character.Profile.Preview ? " (a new build, not yet proven in a live run)" : "")} on {character.Difficulty}.");
     }
 }
 

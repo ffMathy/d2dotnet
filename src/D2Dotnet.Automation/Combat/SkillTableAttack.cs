@@ -145,6 +145,9 @@ public sealed class SkillTableAttack : IAttackStrategy
         // (Stage 49: the trap Assassin's Fire Blast flies to where it is aimed and bursts there: missiles.txt's, which
         // SkillTraitsTests hold.)
         SkillId.FireBlast,
+        // (Stage 50: the Abyss Warlock's Miasma Chains leap from monster to monster, Abyss pulls in and bursts where it is
+        // cast: missiles.txt's, which SkillTraitsTests hold. Miasma Bolt stops at the first it hits.)
+        SkillId.MiasmaChains, SkillId.Abyss,
     ];
 
     // The element of each attack skill, by the resistance that stops it.
@@ -168,6 +171,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         // has them; the traps are judged by CanHurt and the immunity, never chosen by Choose.)
         [SkillId.FireBlast] = StatId.FireResist, [SkillId.WakeOfFire] = StatId.FireResist,
         [SkillId.LightningSentry] = StatId.LightningResist, [SkillId.ChargedBoltSentry] = StatId.LightningResist,
+        // (Stage 50: the Abyss Warlock's Miasma Bolt, Miasma Chains and Abyss are magic, as skills.txt's EType has them.)
+        [SkillId.MiasmaBolt] = StatId.MagicResist, [SkillId.MiasmaChains] = StatId.MagicResist, [SkillId.Abyss] = StatId.MagicResist,
     };
 
     // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
@@ -197,7 +202,29 @@ public sealed class SkillTableAttack : IAttackStrategy
         SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure,
         // (Stage 49: the trap Assassin's Fire Blast bursts where it hits: missiles.txt's explosion, which SkillTraitsTests hold.)
         SkillId.FireBlast,
+        // (Stage 50: the Abyss Warlock's Miasma Bolt leaves a cloud where it hits, Miasma Chains a cloud at each monster,
+        // Abyss bursts round where it is cast: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
+        SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss,
     ];
+
+    // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) Skills the game will not cast again for a while after a
+    // cast (skills.txt's localdelay, in frames of 40 ms): cast once, not in a burst (the clicks after the first do nothing
+    // until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast. No build
+    // before had one in its table.
+    private static readonly Dictionary<SkillId, TimeSpan> Cooldowns = new()
+    {
+        [SkillId.Abyss] = TimeSpan.FromMilliseconds(30 * 40),
+    };
+
+    // When each skill with a cooldown was last cast.
+    private readonly Dictionary<SkillId, DateTime> _castAt = [];
+
+    /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
+    public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
+
+    // True while the skill's cooldown since its last cast is not over.
+    private bool Cooling(SkillId skill) =>
+        Cooldowns.TryGetValue(skill, out var cooldown) && _castAt.TryGetValue(skill, out var at) && Now() < at + cooldown;
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
     // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
@@ -262,6 +289,14 @@ public sealed class SkillTableAttack : IAttackStrategy
             {
                 _input.RightClickStandingStill();
                 _clock.Sleep(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack");
+                // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
+                // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
+                if (Cooldowns.ContainsKey(chosen))
+                {
+                    _castAt[chosen] = Now();
+                    return;
+                }
+
                 var me = _combat.Player();
                 _flinches.Note(me);
                 // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
@@ -319,6 +354,8 @@ public sealed class SkillTableAttack : IAttackStrategy
                 // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
                 // after another past the game's cap. No build before had a trap in its table.)
                 .Where(s => !TrapPlacement.IsTrap(s.Skill))
+                // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
+                .Where(s => !Cooling(s.Skill))
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
                 .ToList();
             Lap("usable");

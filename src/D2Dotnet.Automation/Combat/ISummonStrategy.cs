@@ -85,8 +85,14 @@ public sealed class ProfileSummons : ISummonStrategy
         if (profile.Summons.Count == 0 || player.Area.IsTown() || enemyNear && moment != BuffMoment.BeforeBoss)
             return [];
         var standing = monsters.Where(m => m.IsPet && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= CountRadius).ToList();
+        // (Stage 50: a summon with skills cast instead (the Warlock's demons) is the first of them she has points in, given
+        // back as that skill's spec.)
+        static bool Has(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
         return profile.Summons
-            .Where(s => player.Level >= s.From && player.Skills.TryGetValue(s.Skill, out var points) && points.Level > 0)
+            .Where(s => player.Level >= s.From)
+            .Select(s => s.OrElse.Count == 0 ? s
+                : s.AllSkills.Where(k => Has(player, k)).Select(k => (SkillId?)k).FirstOrDefault() is { } best ? s with { Skill = best, OrElse = [] } : s)
+            .Where(s => Has(player, s.Skill))
             .Select(s => (Spec: s, Missing: s.Count - standing.Count(m => s.Units.Contains(m.Class))))
             .Where(s => s.Missing > 0 && canCast(s.Spec.Skill))
             .ToList();

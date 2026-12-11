@@ -2969,6 +2969,9 @@ D2Dotnet.Automation.Characters.CombatStyle.Traps.init -> void
 static D2Dotnet.Automation.Characters.Profiles.Trapsin.get -> D2Dotnet.Automation.Characters.CharacterProfile!
 static D2Dotnet.Automation.Combat.TrapPlacement.HasAttackBesides(System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! table, System.Func<D2Dotnet.SkillId, bool>! usable) -> bool
 static D2Dotnet.Automation.Combat.TrapPlacement.Missing(D2Dotnet.SkillId skill, D2Dotnet.Point spot, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, int count) -> int
+D2Dotnet.Automation.Characters.SummonSpec.AllSkills.get -> System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SummonSpec.OrElse.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.SummonSpec.OrElse.init -> void
 D2Dotnet.Automation.Movement.BladeWarpMobility
 D2Dotnet.Automation.Movement.BladeWarpMobility.BladeWarpMobility(D2Dotnet.Automation.Migration.ILegacyMovement! legacy, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Movement.CastTiming! timing, System.Func<D2Dotnet.SkillId, bool>? weaponCasts = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Movement.BladeWarpMobility!>? logger = null) -> void
 D2Dotnet.Automation.Movement.CastBlinkMobility
@@ -2997,6 +3000,8 @@ override D2Dotnet.Automation.Movement.BladeWarpMobility.Skill.get -> D2Dotnet.Sk
 override D2Dotnet.Automation.Movement.TeleportMobility.CanCrossHiddenWalls.get -> bool
 override D2Dotnet.Automation.Movement.TeleportMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
 override D2Dotnet.Automation.Movement.TeleportMobility.Skill.get -> D2Dotnet.SkillId
+static D2Dotnet.Automation.Characters.Profiles.AbyssWarlock.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+static D2Dotnet.Automation.Combat.SkillTableAttack.CooldownOf(D2Dotnet.SkillId skill) -> System.TimeSpan
 static readonly D2Dotnet.Automation.Movement.BladeWarpMobility.SkillCooldown -> System.TimeSpan
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Cooldown.get -> System.TimeSpan

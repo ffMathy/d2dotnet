@@ -247,6 +247,20 @@ public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
     /// <see cref="MonsterId.ClayGolem"/>), by which hers are told and counted. (Stage 43.)
     /// </summary>
     public IReadOnlyList<MonsterId> Units { get; init; } = [];
+
+    // (Stage 50 of docs/architecture.md: the Warlock's demons. Summon Goatman, Summon Tainted and Summon Defiler share
+    // skills.txt's pettype "demon", whose petmax is 1 until Demonic Mastery's fifth point: a second demon sends the first
+    // away, so the three are one summon kept up with the best she has, not three.)
+
+    /// <summary>
+    /// Skills cast instead of <see cref="Skill"/>, in order, when she has no points in it (the Warlock's Summon Tainted, then
+    /// Summon Goatman, for Summon Defiler): summons the game keeps a shared count of. <see cref="Units"/> holds what each
+    /// brings, all counted together. None: the skill alone.
+    /// </summary>
+    public IReadOnlyList<SkillId> OrElse { get; init; } = [];
+
+    /// <summary>The skill and the ones cast instead of it, in order.</summary>
+    public IEnumerable<SkillId> AllSkills => OrElse.Prepend(Skill);
 }
 
 /// <summary>
@@ -423,6 +437,6 @@ public sealed record CharacterProfile
     /// </summary>
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
-            .Concat(Summons.Select(s => s.Skill))
+            .Concat(Summons.SelectMany(s => s.AllSkills))
             .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills).Distinct();
 }
