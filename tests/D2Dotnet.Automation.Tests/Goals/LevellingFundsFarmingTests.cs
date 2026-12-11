@@ -31,7 +31,7 @@ public sealed class LevellingFundsFarmingTests
 {
     private static readonly DateTimeOffset Noon = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
-    private static MainPlayer Her(int level, AreaId area = AreaId.BloodMoor, Point? at = null) => new()
+    internal static MainPlayer Her(int level, AreaId area = AreaId.BloodMoor, Point? at = null) => new()
     {
         Class = CharacterClass.Sorceress,
         IsMainPlayer = true,
@@ -60,7 +60,7 @@ public sealed class LevellingFundsFarmingTests
         public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
 
-    private sealed class MemoryStore : IAreaDifficultyStore
+    internal sealed class MemoryStore : IAreaDifficultyStore
     {
         public List<(AreaId Area, int Level)> Kept { get; } = [];
 
@@ -76,7 +76,7 @@ public sealed class LevellingFundsFarmingTests
         }
     }
 
-    private sealed class FakeLevelling : ILegacyLevelling
+    internal sealed class FakeLevelling : ILegacyLevelling
     {
         public List<string> Log { get; } = [];
 
@@ -159,7 +159,7 @@ public sealed class LevellingFundsFarmingTests
         public AreaId? LevellingIn { get; set; }
     }
 
-    private sealed class FakeAreas(params AreaId[] areas) : ILevellingAreaSelector
+    internal sealed class FakeAreas(params AreaId[] areas) : ILevellingAreaSelector
     {
         public IReadOnlyList<AreaId> Easier { get; set; } = [];
 
