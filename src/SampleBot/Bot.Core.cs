@@ -1,0 +1,246 @@
+using D2Dotnet;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using D2Dotnet.Screen;
+
+/// <summary>
+/// What every task of the bot uses: reading the game, aiming, walking, travelling between levels, fighting with the
+/// class's combat, drinking potions and exploring a level.
+/// </summary>
+/// <remarks>
+/// It only reads the game's memory and sends the mouse and keys a player would: as window messages (the game can be in
+/// the background; the real cursor is borrowed for about 80 ms per click or key, as the game aims at it) or synthesized
+/// (the game must be in front, and the bot pauses while it is not). It stops when End is pressed, when life is low with
+/// no potion left, or when it is stuck.
+/// </remarks>
+internal sealed partial class Bot(GameReader reader, GameDatabase data, MapGenerator maps, GameWindow window, IGameInput input)
+{
+    public const int FightRange = 18; // subtiles: monsters nearer than this are fought
+    public const int StepLength = 10; // subtiles between the points the bot moves to
+
+    private DateTime _lastPotion = DateTime.MinValue;
+    // The last healing (or mana) potion and the life (mana) then: a potion heals over several seconds, so another waits.
+    private DateTime _lastThawing = DateTime.MinValue;
+    private DateTime _lastHealing = DateTime.MinValue, _lastMana = DateTime.MinValue, _lastAntidote = DateTime.MinValue, _lastStatesLog = DateTime.MinValue;
+    private int _lifeAtHealing;
+    private bool _retreating;
+    private GeneratedAct? _act;
+    private KeyBindings? _keys;
+
+    public GameReader Reader => reader;
+
+    public GameDatabase Data => data;
+
+    public GameWindow Window => window;
+
+    public IGameInput Input => input;
+
+    public ICombat Combat { get; set; } = new ClassCombat();
+
+    /// <summary>What the bot thinks of items.</summary>
+    public ItemRules Items { get; } = new(data);
+
+    /// <summary>The key bindings, read once.</summary>
+    public KeyBindings Keys => _keys ??= reader.ReadKeyBindings();
+
+    /// <summary>Reads the key bindings again (after binding skills).</summary>
+    public void RefreshKeys() => _keys = null;
+
+    /// <summary>
+    /// Reads the game's skill hotkeys again and binds the skills the bot casts (the class's attack skills, Teleport and
+    /// the town portal tome) where one has lost its key: a new game loads the character's saved hotkeys (IceBolt on F1,
+    /// FireBolt on F2), undoing the bot's bindings, and a key read before then pressed something else (Teleport's F5
+    /// selected nothing for a day and a half: 13,000 "teleports" that never moved her). Returns how many were bound.
+    /// </summary>
+    public int BindSkillKeys()
+    {
+        RefreshKeys();
+        var bound = SkillBinder.Bind(this, ClassCombat.AttackSkillsOf(Player().Class).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal));
+        RefreshKeys();
+        return bound;
+    }
+
+    private DateTime _keysCheckedAt = DateTime.MinValue;
+
+    // A skill key that did not select its skill: the bindings are read again and bound anew, at most every 10 s.
+    internal void SkillKeyFailed(SkillId skill)
+    {
+        if (DateTime.UtcNow - _keysCheckedAt < TimeSpan.FromSeconds(10))
+            return;
+        _keysCheckedAt = DateTime.UtcNow;
+        var bound = BindSkillKeys();
+        Log($"{skill}'s key did not select it: the game's hotkeys read again, {bound} skills bound anew.");
+    }
+
+    /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
+    public GeneratedAct Act
+    {
+        get
+        {
+            var context = reader.ReadMapContext() ?? throw new BotStopped("Not in a game any more.");
+            var act = data.Levels.Find(context.Area)?.Act ?? throw new BotStopped($"{context.Area} is in no act.");
+            if (_act is null || _act.Act != act || _act.Seed != context.Seed || _act.Difficulty != context.Difficulty)
+                _act = maps.Generate(context.Seed, context.Difficulty, act);
+                Items.Difficulty = context.Difficulty;
+                Items.IsRunewordBase ??= item => Runewords.IsWorthyBase(item);
+            return _act;
+        }
+    }
+
+    // ---- Reading ----
+
+    /// <summary>The main player; stops the bot when End is pressed or the game is gone.</summary>
+    // When the player came into the level (for how long the first move takes after it).
+    private DateTime? _arrivedAt;
+
+    public MainPlayer Player()
+    {
+        if (Native.IsKeyDown(Native.VkEnd))
+            throw new BotStopped("End pressed.");
+        var player = reader.ReadMainPlayer() ?? throw new BotStopped("Not in a game any more.");
+        if (!_respawning && (player.GetStat(StatId.Life) ?? 0) == 0) // a dead character has no life stat left, or 0
+        {
+            Proof("died");
+            throw new Died(player.Area, player.Position);
+        }
+
+        if (player.Area != _lastArea)
+        {
+            _lastArea = player.Area;
+            _arrivedAt = DateTime.UtcNow;
+            Proof($"arrived in {player.Area}");
+        }
+
+        WatchForStuck(player);
+        return player;
+    }
+
+    /// <summary>How long she may stay within the same 10 by 10 tiles (50 by 50 subtiles) before the bot stops.</summary>
+    public static readonly TimeSpan StuckLimit = TimeSpan.FromMinutes(5);
+
+    private const int StuckBox = 25; // subtiles either way from where she settled: 10 tiles across
+    private (AreaId Area, Point At) _settled;
+    private DateTime _settledSince = DateTime.UtcNow;
+    private DateTime _lastSeen = DateTime.UtcNow;
+
+    // Stuck detection: within the same 10 by 10 tiles of one level for more than five minutes (a door that will not
+    // open, a warp that does not take her, a fight that goes nowhere), a screenshot and the bot stops, so the cause is
+    // fixed rather than retried for hours. Time out of a game (a new game being made) does not count.
+    private void WatchForStuck(MainPlayer player)
+    {
+        var now = DateTime.UtcNow;
+        var away = now - _lastSeen > TimeSpan.FromSeconds(30);
+        _lastSeen = now;
+        if (away || player.Area != _settled.Area
+            || Math.Abs(player.Position.X - _settled.At.X) > StuckBox || Math.Abs(player.Position.Y - _settled.At.Y) > StuckBox)
+        {
+            _settled = (player.Area, player.Position);
+            _settledSince = now;
+            return;
+        }
+
+        if (now - _settledSince <= StuckLimit)
+            return;
+        var message = $"Stuck: within 10 tiles of {_settled.At} in {player.Area} for {(now - _settledSince).TotalMinutes:F0} minutes (doing: {Step}).";
+        _settledSince = now; // (the screenshot below reads the player again)
+        Failure(message);
+        throw new BotStopped(message);
+    }
+
+    private GameUi? _ui;
+
+    /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
+    public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
+
+    private HoverOverride? _hover;
+
+    private Runewords? _runewords;
+
+    /// <summary>The runewords her runes make, and the bases for them.</summary>
+    public Runewords Runewords => _runewords ??= new Runewords(this);
+
+    /// <summary>
+    /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by
+    /// a pixel inside its selection box.
+    /// </summary>
+    public HoverOverride? Hover => input.Hook is { } hook
+        ? _hover ??= new HoverOverride(hook, unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover))
+        : null;
+
+    private ClickTargets? _clicks;
+
+    /// <summary>The game's panels, for the bot's own use (waypoints, the inventory).</summary>
+    public GameUi Ui => _ui ??= new GameUi(this);
+
+    /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
+    public void ClosePanels()
+    {
+        for (var i = 0; i < 3 && reader.ReadMenus().IsAnyPanelOpen; i++)
+        {
+            input.PressKey(Native.VkEscape);
+            Thread.Sleep(250);
+        }
+    }
+
+    /// <summary>
+    /// Gold farming: no potion bought or drunk (they cost what the farming earns). Low life or mana sends her to town by
+    /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
+    /// </summary>
+    public bool NoPotions { get; set; }
+
+    // A new game was started for want of a route (once a run: it starts in town).
+    private bool _newGameForRoute;
+
+    /// <summary>The path walked last (for the overlay's trail) and when it was set.</summary>
+    public IReadOnlyList<Point> Route { get; private set; } = [];
+    public DateTime RouteAt { get; private set; }
+
+    /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
+    public int ObjectReach { get; set; } = 12;
+
+    /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
+    public int ShrineReach { get; set; } = 30;
+
+    /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
+    public int PickupReach { get; set; } = 15;
+
+    // ---- Input ----
+
+    /// <summary>Aims the next click or key at <paramref name="target"/>, and returns where that is on screen.</summary>
+    public (int X, int Y) Aim(Point player, Point target, int aimHeight)
+    {
+        var screen = window.ToScreen(player, target, aimHeight);
+        if (!window.IsClickable(screen))
+        {
+            // Off screen or over the bottom panel: aim at the same direction, closer.
+            var halfway = new Point((player.X + target.X) / 2, (player.Y + target.Y) / 2);
+            if (halfway != target && halfway != player)
+                return Aim(player, halfway, aimHeight);
+        }
+
+        input.AimAt(screen);
+        return screen;
+    }
+
+    public void Press(KeyBinding binding)
+    {
+        var key = KeyOf(binding) ?? throw new BotStopped("A key the bot needs (force move or a belt slot) is not bound.");
+        input.PressKey(key);
+    }
+
+    /// <summary>The virtual key of a binding (its primary key, else its secondary), or null when it has none.</summary>
+    public static int? KeyOf(KeyBinding binding)
+    {
+        foreach (var key in new[] { binding.Primary, binding.Secondary })
+        {
+            if (!key.IsNone && key.First is not (0 or 0xFF))
+                return key.First;
+        }
+
+        return null;
+    }
+
+    public static double Distance(Point a, Point b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
+}

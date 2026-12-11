@@ -1,0 +1,396 @@
+using D2Dotnet;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using D2Dotnet.Screen;
+
+internal sealed partial class Bot
+{
+    /// <summary>Logs a failure with a screenshot of it (in the trail when one runs), so it can be seen what went wrong.</summary>
+    public void Failure(string message)
+    {
+        Log(message);
+        if (TrailFolder is null)
+            Screenshot(message);
+        else
+            Proof(message);
+    }
+
+    /// <summary>Times a part of the bot's work; logs it when it took over 100 ms (where the character idles).</summary>
+    private readonly struct Timed(string what) : IDisposable
+    {
+        private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        public void Dispose()
+        {
+            var ms = System.Diagnostics.Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+            if (ms > 100)
+                Log($"Slow: {what} took {ms:F0} ms.");
+        }
+    }
+
+    // A teleport, its time added up: the cast (one that moved her), the casts that did not, and the gap since the last
+    // one ended (what the walk did between the hops).
+    // The time from arriving in an area to her first move there (a walk step or a teleport), logged once an area.
+    private void NoteFirstMove(AreaId area, string how)
+    {
+        if (_arrivedAt is not { } arrived)
+            return;
+        Log($"Moving ({how}) {(DateTime.UtcNow - arrived).TotalSeconds:F1} s after arriving in {area}.");
+        _arrivedAt = null;
+    }
+
+    public static void Log(string message)
+    {
+        _lastLog = DateTime.UtcNow;
+        if (!message.StartsWith("Screenshot:", StringComparison.Ordinal))
+            Overlay.Add(message);
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
+    }
+
+    private static DateTime _lastLog = DateTime.UtcNow;
+
+    /// <summary>What the bot is doing now, for the watchdog (see <see cref="StartWatchdog"/>).</summary>
+    public static string Step { get; set; } = "starting";
+
+    // Why she does what she does now: reasons nested as the work goes (the quest, a town trip in it, a chore in that).
+    private static readonly List<string> Reasons = [];
+
+    /// <summary>Why she does what she does now: the innermost reason, and the outermost (the quest) when it is another.</summary>
+    public static string Why
+    {
+        get
+        {
+            lock (Reasons)
+                return Reasons.Count switch
+                {
+                    0 => "",
+                    1 => Reasons[0],
+                    _ => $"{Reasons[^1]}  ·  {Reasons[0]}",
+                };
+        }
+    }
+
+    /// <summary>A reason for what follows, until the returned scope is disposed (see <see cref="Why"/>).</summary>
+    public static IDisposable Because(string why)
+    {
+        lock (Reasons)
+            Reasons.Add(why);
+        return new Reason(why);
+    }
+
+    private sealed class Reason(string why) : IDisposable
+    {
+        private bool _done;
+
+        public void Dispose()
+        {
+            if (_done)
+                return;
+            _done = true;
+            lock (Reasons)
+            {
+                var at = Reasons.LastIndexOf(why);
+                if (at >= 0)
+                    Reasons.RemoveRange(at, Reasons.Count - at);
+            }
+        }
+    }
+
+    /// <summary>Inputs sent to the game so far, and when the last went (for the idle log: busy, or ignored).</summary>
+    public static int InputCount;
+    public static DateTime LastInputAt;
+
+    /// <summary>
+    /// Logs, with a screenshot, when nothing was logged for <paramref name="seconds"/>: the step the bot is in and the
+    /// main thread's place, so a hang shows where it is.
+    /// </summary>
+    public void StartWatchdog(int seconds = 45)
+    {
+        Point? lastPosition = null;
+        _watchdog = new Timer(_ =>
+        {
+            // A long quiet walk is not a hang: only standing still with nothing logged is.
+            var position = reader.ReadMainPlayer()?.Position;
+            var moved = position is { } p && lastPosition is { } q && Distance(p, q) > 3;
+            lastPosition = position;
+            if (moved || DateTime.UtcNow - _lastLog < TimeSpan.FromSeconds(seconds))
+                return;
+            // (Nor is a new game's loading screen, or the menus before it: the game takes over a minute to make one.)
+            if (position is null || reader.ReadMenus().LoadingScreen)
+            {
+                _lastLog = DateTime.UtcNow;
+                return;
+            }
+
+            Failure($"Watchdog: nothing logged and no move for {seconds} s; the step is: {Step}.");
+        }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
+    }
+
+    private Timer? _watchdog;
+
+    /// <summary>Where in the walk or the potion checks the bot is (for the hang probe: the step alone did not say).</summary>
+    public static string Where { get; set; } = "";
+
+    /// <summary>
+    /// Logs where the bot is when no input went out for 5 s with monsters within 12, out of town: she stood 24 s among
+    /// Death Maulers in the Bloody Foothills, 55% to dead, no potion drunk and nothing logged.
+    /// </summary>
+    public void StartHangProbe()
+    {
+        var thread = new Thread(() =>
+        {
+            var (count, since, logged) = (InputCount, DateTime.UtcNow, false);
+            AreaId? lastArea = null;
+            while (true)
+            {
+                Thread.Sleep(500);
+                try
+                {
+                    // (A loading screen or a new area is no hang: it waited 8 s through a portal's load.)
+                    var area = reader.ReadMainPlayer()?.Area;
+                    if (InputCount != count || area != lastArea || reader.ReadMenus().LoadingScreen)
+                    {
+                        lastArea = area;
+                        (count, since, logged) = (InputCount, DateTime.UtcNow, false);
+                        continue;
+                    }
+                    if (logged || DateTime.UtcNow - since < TimeSpan.FromSeconds(5) || reader.ReadMainPlayer() is not { } me
+                        || me.Area.IsTown() || !Enemies(me.Position, 12).Any())
+                        continue;
+                    logged = true;
+                    Log($"Hang probe: no input for {(DateTime.UtcNow - since).TotalSeconds:F0} s with {Enemies(me.Position, 12).Count()} monsters within 12 (life {me.LifePercent}%); where: {Where}; the step: {Step}.");
+                    Screenshot("hang probe");
+                }
+                catch (Exception e)
+                {
+                    Log($"Hang probe: {e.Message}");
+                }
+            }
+        }) { IsBackground = true, Name = "hang probe" };
+        thread.Start();
+    }
+
+    /// <summary>
+    /// Logs every stretch of more than 100 ms in which she stands doing nothing (neutral: not walking, casting or hit)
+    /// once it ends, with how long and the steps the bot was in meanwhile: where the bot keeps her waiting.
+    /// </summary>
+    public void StartIdleLog()
+    {
+        var thread = new Thread(() =>
+        {
+            DateTime? since = null;
+            var inTown = false;
+            var areaAtStart = default(AreaId);
+            var steps = new List<string>();
+            var inputsAtStart = 0;
+            while (true)
+            {
+                Thread.Sleep(50);
+                MainPlayer? player;
+                try
+                {
+                    player = reader.ReadMainPlayer();
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+
+                if (player is { IsIdle: true })
+                {
+                    if (since is null)
+                        (since, inTown, areaAtStart, inputsAtStart) = (DateTime.UtcNow, player.Area.IsTown(), player.Area, InputCount);
+                    var step = Step;
+                    if (steps.Count == 0 || steps[^1] != step)
+                        steps.Add(step);
+                    continue;
+                }
+
+                if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
+                    // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
+                    Log($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
+                        + $" [{InputCount - inputsAtStart} inputs in it{(InputCount > inputsAtStart ? $", the first {(LastInputAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
+                since = null;
+                steps.Clear();
+            }
+        }) { IsBackground = true, Name = "Idle log" };
+        thread.Start();
+    }
+
+    /// <summary>
+    /// Saves a picture of the game window to %LOCALAPPDATA%\D2Dotnet\screenshots, named after the time and
+    /// <paramref name="reason"/>, and logs where; for seeing afterwards what went wrong. Returns the path, or null when
+    /// the picture could not be taken.
+    /// </summary>
+    public string? Screenshot(string reason) => Save(ScreenshotFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true);
+
+    private static readonly string ScreenshotFolder =
+        Path.Combine(BotFiles.Folder, "screenshots");
+
+    // ---- The screenshot trail ----
+
+    /// <summary>The folder of this run's screenshot trail, or null when there is none (see <see cref="StartTrail"/>).</summary>
+    public string? TrailFolder { get; private set; }
+
+    private int _trailCount;
+    private Timer? _trailTimer;
+
+    /// <summary>
+    /// Starts a trail of screenshots for this run, as proof of what happened: one every <paramref name="seconds"/>, and
+    /// one at each moment <see cref="Proof"/> is called (a boss found and killed, a quest done, a death...). They go in a
+    /// folder of their own under screenshots/trail, numbered in order; trails older than two days are deleted, and the
+    /// screenshots never take more than <see cref="ScreenshotBudget"/> (the oldest go first).
+    /// </summary>
+    public void StartTrail(int seconds)
+    {
+        var root = Path.Combine(ScreenshotFolder, "trail");
+        Directory.CreateDirectory(root);
+        foreach (var old in new DirectoryInfo(root).GetDirectories().Where(d => d.CreationTimeUtc < DateTime.UtcNow.AddDays(-2)))
+        {
+            try
+            {
+                old.Delete(recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+
+        KeepWithinBudget();
+
+        TrailFolder = Path.Combine(root, $"{DateTime.Now:yyyyMMdd-HHmmss}");
+        Directory.CreateDirectory(TrailFolder);
+        Log($"Screenshot trail: {TrailFolder} (every {seconds} s and at each key moment).");
+        _trailTimer = new Timer(_ => Proof("", log: false), null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
+    }
+
+    /// <summary>A screenshot in the trail, named after the moment (nothing when no trail is running).</summary>
+    public void Proof(string moment, bool log = true)
+    {
+        if (TrailFolder is not { } folder)
+            return;
+        var number = Interlocked.Increment(ref _trailCount);
+        var area = _lastArea is { } a ? a.ToString() : "";
+        Save(folder, $"{number:D4}-{DateTime.Now:HHmmss}-{area}", moment, log);
+    }
+
+    /// <summary>Opens the quest log, pictures it in the trail (or as a plain screenshot without one), and closes it: proof of a quest's state.</summary>
+    public void ProofQuestLog(string moment)
+    {
+        ClosePanels();
+        Press(Keys.QuestLog);
+        Thread.Sleep(700);
+        if (TrailFolder is null)
+            Screenshot(moment);
+        else
+            Proof(moment);
+        ClosePanels();
+    }
+
+    private AreaId? _lastArea;
+    private readonly object _captureLock = new();
+    private readonly object _savingLock = new();
+    private Task _saving = Task.CompletedTask;
+
+    /// <summary>Waits (up to 10 seconds) until the screenshots taken so far are on disk: before the bot exits.</summary>
+    public void FlushScreenshots()
+    {
+        Task saving;
+        lock (_savingLock)
+            saving = _saving;
+        saving.Wait(TimeSpan.FromSeconds(10));
+    }
+    private int _savedSinceCheck;
+
+    /// <summary>The most the screenshots (trails and single ones) may take on disk: 1 GB, a rolling window.</summary>
+    public const long ScreenshotBudget = 1L << 30;
+
+    /// <summary>
+    /// Deletes the oldest screenshots until all of them take at most <see cref="ScreenshotBudget"/>, and the trail
+    /// folders left empty (a picture every 3 seconds as PNG once filled a 1 TB disk).
+    /// </summary>
+    public static void KeepWithinBudget()
+    {
+        try
+        {
+            if (!Directory.Exists(ScreenshotFolder))
+                return;
+            var files = new DirectoryInfo(ScreenshotFolder).EnumerateFiles("*", SearchOption.AllDirectories)
+                .OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+            long kept = 0;
+            foreach (var file in files)
+            {
+                if (kept + file.Length <= ScreenshotBudget)
+                {
+                    kept += file.Length;
+                    continue;
+                }
+
+                try
+                {
+                    file.Delete();
+                }
+                catch (IOException)
+                {
+                }
+            }
+
+            var trails = Path.Combine(ScreenshotFolder, "trail");
+            if (Directory.Exists(trails))
+            {
+                foreach (var empty in new DirectoryInfo(trails).GetDirectories().Where(d => !d.EnumerateFileSystemInfos().Any()))
+                    empty.Delete();
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log($"Could not keep the screenshots within their budget: {e.Message}");
+        }
+    }
+
+    private string? Save(string folder, string prefix, string reason, bool log)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
+            var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+            // Only the capture holds the bot up (a fraction of a second); the JPEG, the file and the budget's scan of the
+            // folder (1 to 2 seconds together, before every first cast on arriving somewhere) are done in the background,
+            // one after another.
+            Screenshot shot;
+            lock (_captureLock)
+                shot = GameScreen.Capture(window.Handle);
+            lock (_savingLock)
+            {
+                _saving = _saving.ContinueWith(_ =>
+                {
+                    try
+                    {
+                        // The overlay drawn over it (the capture is of the game window alone).
+                        if (Overlay.Frame() is { } frame)
+                            shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
+                        shot.SaveJpeg(path, quality: 80);
+                        if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
+                            KeepWithinBudget();
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        Log($"No screenshot saved at {path}: {e.Message}");
+                    }
+                }, TaskScheduler.Default);
+            }
+
+            if (log)
+                Log($"Screenshot: {path}");
+            return path;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            Log($"No screenshot: {e.Message}");
+            return null;
+        }
+    }
+}

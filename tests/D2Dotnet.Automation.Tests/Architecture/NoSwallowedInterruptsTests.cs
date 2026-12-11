@@ -22,7 +22,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
 
     private static readonly string[] Projects = ["SampleBot", "D2Dotnet.Automation", "D2Dotnet.Automation.Windows"];
 
-    // The interrupts today (SampleBot, Bot.cs) and their base from stage 51. Stuck is a BotStopped.
+    // The interrupts today (SampleBot, Bot.Exceptions.cs) and their base from stage 51. Stuck is a BotStopped.
     private static readonly string[] Interrupts = ["BotStopped", "LowLife", "NeedTown", "TooDangerous", "Died", "Stuck"];
 
     private const string InterruptBase = "AutomationInterruptedException";

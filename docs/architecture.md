@@ -1429,6 +1429,23 @@ flowchart TB
    Text is cut and pasted, nothing else.
    *Working:* same class, same members. *Verify:* `ildasm` output of SampleBot.dll before and after differs only in
    member order; a short live run.
+   *Done:* each of the class's 272 member chunks (a member with its comments, or a run of fields with no blank line
+   between them) went whole, in its old order, to the file of its concern; the section markers (`// ---- Fighting ----`
+   and the rest) went with the first chunk after them. Where a section mixed concerns the chunks were split by member:
+   `Enemies`, `GivesExperience`, `ShocksWhenHit`, `IsImmune`/`IsDeadly`/`Resistance`/`InTheWay`, `PresetMonster` and the
+   aim-height calibration in `Bot.Monsters.cs`; the doors in `Bot.Objects.cs`; death and the corpse, the belt refill and
+   the mercenary in `Bot.Survival.cs`; `ExitAndRetry`, `SellingTrip`, `GoRepairWhenBroken` and `Retreat` in
+   `Bot.Retreat.cs`; the static tables (`NpcTowns`, `DangerousCurses`, `BossLairs`, `HitAndRun`, `ActBosses`, `Healers`)
+   in `Bot.Tables.cs`; the input (`Aim`, `Press`, `KeyOf`), `Distance` and the settings properties in `Bot.Core.cs`
+   with the constructor. The exception types are in `Bot.Exceptions.cs`. Line numbers this plan gives as `Bot.cs:N`
+   are those of `Bot.cs` before the split (commit e687ef5). *Verified:* ildasm (NETFX 4.8 tools) of both builds,
+   compared block by block (every method, property, event, field and type as a multiset, the ordinals in
+   compiler-made names such as `<Fight>b__123_0` and `DisplayClass123_0`, the data-blob addresses and the
+   state-machine attributes' type-name blobs set aside, since they follow member order): 8714 blocks each, all equal
+   but the instance and static constructors, whose instructions are the same multiset in another order (the field
+   initializers run in file order now). No initializer reads another field across files (instance initializers
+   cannot; the one static that reads another, `HitAndRun` from `BossLairs`, is in the same file, after it). Build
+   with no warning, the filtered tests green, and a live run on the split build (Khalim's Will at Travincal).
 
 6. **Latent bugs, one commit each.** (a) The braces at Bot.cs:94-97 (`Items.Difficulty`/`IsRunewordBase` run on
    every `Act` get); (b) the braces at Bot.cs:2569-2571 (`MoveTo(escape[^1])` after a successful teleport);
