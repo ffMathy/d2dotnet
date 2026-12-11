@@ -1744,6 +1744,34 @@ flowchart TB
     The static `Bot.Step/Why/Because/Where/Log/InputCount/LastInputAt` become forwarders to them.
     *Working:* every call site unchanged. *Verify:* the watchdog, hang probe and idle log still fire (provoke a hang
     with a debug flag); the overlay still shows the step.
+    *Done:* `D2Dotnet.Automation.Diagnostics` holds `IActivityReporter`/`ActivityReporter` (Step and Where volatile,
+    the reasons a stack under their own lock, `Why` as before; also `LastLogAt` and `Logged()`, the old `_lastLog`,
+    from a `TimeProvider`), `InputStats` (`Record()`, `Count`, `LastAt`: Interlocked, from a `TimeProvider`) and
+    `IAutomationEvents`/`AutomationEventBus` (handlers per event type, copied on change, called on the publisher's
+    thread), with the first event, `LogWritten`. `D2Dotnet.Extensions.DependencyInjection` has `AddD2Automation()`,
+    which adds with `TryAdd` the clock, those three and the stage-13 stores (over `DataFolder.DefaultPath()`). In the
+    SampleBot, `BotDiagnostics` holds the three instances; `Bot.Step`, `Why`, `Because`, `Where`, `_lastLog`,
+    `InputCount` and `LastInputAt` forward to them, and `Bot.Log` notes the time on the reporter and publishes
+    `LogWritten`, which the overlay takes (Program.cs subscribes `Overlay.Add`, the screenshot lines left out as
+    before). Program.cs builds a `ServiceCollection` at the start (the install, its database and map generator, the
+    `BotDiagnostics` and `BotStores` instances, then `AddD2Automation`) and, once the game is entered, adds the process,
+    the reader, the `GameWindow`, the `IGameInput` (the recorder's decorator around it under `--record`), `Bot` and
+    `QuestRunner` as singletons and builds the provider (`ValidateScopes`, `ValidateOnBuild`); the main bot is resolved
+    from it. Two departures from the text, and why: the process and the reader are registered as the instances made
+    where they always were (the offsets, the hook and the recorder need them before any game is entered, and the
+    provider's disposal would otherwise change when the process handle closes); and the short-lived bots of the title
+    screen and the character selection (each with a window of its own, made before the game) stay outside the
+    container. `GameInput.cs` calls `BotDiagnostics.Inputs.Record()` instead of `Bot.InputCount++` and the
+    `LastInputAt` write, the only call site changed (a counter can no longer be written from outside). A debug flag,
+    `D2_HANG=<seconds>`, makes the bot stand silent that long before it plays, for the live check. `DiagnosticsTests`
+    pin the reporter's reasons, the clock's times, the counts (also from many threads), the bus, the forwarders and
+    `AddD2Automation`'s `TryAdd`. Built and unit-tested only, as this run asked; no live run yet.
+    Deferred live check: with `D2_HANG=60` out of town among monsters, the log shows the hang probe line after about 5 s
+    (no input, monsters within 12, with `Where` and the step "a hang provoked for 60 s (D2_HANG)"), the watchdog's
+    "Watchdog: nothing logged and no move for 45 s; the step is: ..." with its screenshot, and an Idle line when she
+    moves again with its input count; without the flag, the overlay's panel shows the step and the why as before and its
+    recent lines and events (a kill, a quest done) still appear; `--record` still records the input; no new Idle or
+    Slow line against the baseline.
 
 15. **IGameClock.** `GameClock` on `TimeProvider` with `Sleep`, `DelayAsync` and `UntilAsync`, each measured and
     logging Idle/Slow with its reason. Replace every `Thread.Sleep(n)` in SampleBot (248 sites, mechanical) with
