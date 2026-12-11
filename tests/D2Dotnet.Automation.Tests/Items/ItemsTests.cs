@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;

@@ -14,8 +14,8 @@ public sealed class SkillTraitsTests
 {
     private static SkillTraits Traits => GoldenGame.Install!.Data.SkillTraits;
 
-    private static IReadOnlyList<SkillId> SorceressAttacks =>
-        TestBot.Field<Dictionary<CharacterClass, SkillId[]>>(typeof(D2Dotnet.Automation.Combat.SkillTableAttack), "AttackSkills")[CharacterClass.Sorceress];
+    // (Stage 40: the attack table is the profile's.)
+    private static IReadOnlyList<SkillId> SorceressAttacks => D2Dotnet.Automation.Characters.Profiles.FireSorceress.Skills.Attacks;
 
     [GoldenFact]
     public void Elements_AreCombatsElements()
