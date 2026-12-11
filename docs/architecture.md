@@ -2770,6 +2770,46 @@ flowchart TB
     state (section 8).
     *Working:* `new TownChores(bot).Run()` at its six call sites becomes `TownRoutine.RunAsync`. *Verify:* a golden
     test lists the tasks run for recorded town contexts; live: a full visit in each act's town.
+    *Done.* In `Activities`: `ITownTask` (`Name`, `ShouldRun(TownContext, out reason)`, `Run`), `TownTaskResult`
+    (`Skipped`, `Done`, `Changed`), `TownContext` (the profile, the state, the steps as they went), `TownStep` (the task,
+    the reason the panel shows while it runs, the follow-ups `IfChanged`), `TownVisitProfile` `Full`, `Quick` and
+    `Selling` (with `TownTaskNames`) in exactly TownChores.Run's and SellingVisit's order and reasons, and `TownRoutine`,
+    which runs a profile's steps in order, each within its reason, the follow-ups of a step whose task changed something
+    (the old `if (WearSetGroup()) WearUpgrades();`, the purchases' `WearUpgrades(); GearMercenary();`), nothing out of town
+    (but the selling visit, made wherever she is, as it was), the full visit in place of the quick one with her corpse in
+    town, and the visit's close whatever happened (the old finally) through the new seam `ILegacyTown` (`InTown`,
+    `CorpseInTown`, `EndVisit`). The SampleBot's `TownTasks.cs` holds the tasks, each wrapping today's TownChores method
+    (or the call Run made: the stash's, the cube's, the shop's), the old ifs before a call their `ShouldRun`; the pieces of
+    Run that were no method (her corpse picked up, what she carries logged, the quick visit's announcement, the broken
+    item and the short belt, the leftovers identified and sold, the close) are TownChores methods now, moved verbatim.
+    The 9 statics are task state: `RepairTask.NoRepairUntil` and `FailedWithGold` (was `RepairFailedWithGold`, read by
+    the retreat), `HireMercenaryTask.NoHireUntil`, `InspectShopsTask.LookedOverIn`, `HuntBasesTask.NextHunt`, and the
+    routine's `TownVisitState` (`RightMercenaryKind`, `MercenaryBesideSince`, `NextHireEntry`, `MercenaryDead`, read by
+    the shop and written by the survival check). `_refusedByMercenary`, `_refusedKinds` and `_whyLogged` stay statics
+    for stage 39 (MercenaryService, the item formatter). The six call sites call `Bot.VisitTown(profile, ui)`
+    (`TownTasks.Visit`, one TownChores per visit, its `_mercenaryWantsGold` the visit's as it was, with the GameUi the
+    caller gave, as before); `TownChores.Run` and `SellingVisit` stay as one-line forwarders. Departures, and why:
+    synchronous (`Run`, not `RunAsync`), like every step round it; no `ITownTask.Order`, because the old visit runs some
+    tasks more than once (the repair before spending and after it, the upgrades worn after each purchase, the belt, the
+    keys, the sale), so a profile is the sequence of steps naming their tasks; the state keeps the statics' lifetime (the
+    process: one bot, one `TownTasks`), the game scope of section 8.3 waiting for stage 40; `TownVisitState` also holds the
+    mercenary's kind and death, as they are reset together with `_besideSince`. Tests: `TownRoutineTests` (the order and
+    reasons, a skipped task's reason, the follow-ups within the step's reason, nothing out of town, the selling visit
+    anywhere, the quick visit made full with her corpse in town, the close after a throw, a missing task refused before
+    anything runs, the three default profiles step by step); the golden `TownVisits.txt` lists, at each recorded town
+    moment (as recorded, with her corpse in town, out of town), the steps of the full (nothing changing, everything
+    changing), quick and selling visits run by the bot's own tasks over the replayed game, their work not done, with the
+    reason shown while each runs and why a skipped one was skipped. Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run with a full town visit in each act's town (Rogue Encampment, Lut Gholein, Kurast
+    Docks, the Pandemonium Fortress, Harrogath): the log's lines in the old order ("Carrying (...)", identify, the
+    stash's upgrades, "Durability: ..." and "Repaired at X", the mercenary geared, the runes cubed, the treasures stashed,
+    the sale, the purchases, "Inventory packed", the gold stashed last), the panel's reasons as before ("worn items lose
+    durability: ...", "loot of no use to her: ..."), a screenshot at the visit's start and end in each town; one quick
+    visit after a hit-and-run fight ("A quick town visit: the belt refilled, then back to the fight.", a broken item
+    repaired when there is one) and one selling trip through the portal and back; the mercenary's kind judged in the field
+    ("The mercenary is X (states ...)") and a dead one resurrected; a failed repair not tried again for 30 minutes and no
+    retreat for repairs with no more gold than at the failure; no visit that leaves a dialog or panel open or an item on
+    the cursor, and the Idle and Slow lines in town no worse than the baseline.
 
 38. **Town II: services.** `ShopService` + `RestockService` + `ProfileRestockPlan` (Shop.cs 243-607 and the belt
     layout), `StashService`, `GoldService`, `RepairService`, `IdentifyService`, `HoradricCube` (QuestsAct3.cs:626,
