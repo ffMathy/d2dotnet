@@ -6,11 +6,11 @@ namespace D2Dotnet.Automation.Migration;
 // A migration seam (docs/architecture.md, section 12.1): the town portals (Town.TownPortalService) moved at stage 27,
 // before the heartbeat's player read and the town (Bot.Player, Bot.Town), the act map's routes (Bot.Act.FindRoute, stage
 // 32), the general object click (Bot.UseObject, stage 33), the click through memory with its recording
-// (Bot.Clicks.Interact, ClickTargets, stage 69), the loading screen and the wait for an area (Bot.WaitWhileLoading,
-// WaitForArea, stage 31), the survival check's entry (Bot.DrinkIfNeeded), the cursor and the panels (Bot.ClearCursor,
-// ClosePanels), the fights and their reads (Bot.Enemies, FightNearby, GridHere, GroundFire, InFire, MissileHalfWidth,
+// (Bot.Clicks.Interact, ClickTargets, stage 69), the survival check's entry (Bot.DrinkIfNeeded), the cursor and the
+// panels (Bot.ClearCursor, ClosePanels), the fights and their reads (Bot.Enemies, FightNearby, GridHere, GroundFire, InFire, MissileHalfWidth,
 // stage 34), the movement (Bot.TeleportTo and Aim, stage 28; the step clear of an arrival is IMovement since stage 29) and the diagnostics (Bot.Failure, Proof).
-// The SampleBot's Bot implements it; it goes when the last of these moves.
+// (The loading screen's wait and the wait for an area went at stage 31: the Navigation.IAreaTransitionWaiter's.) The
+// SampleBot's Bot implements it; it goes when the last of these moves.
 
 /// <summary>What the town portals still borrow from the SampleBot's bot.</summary>
 public interface ILegacyTownPortal
@@ -32,12 +32,6 @@ public interface ILegacyTownPortal
 
     /// <summary>Clicks a unit through the game's memory (it walks her there), with the hook in.</summary>
     void Interact(UnitType type, UnitId id, Point position);
-
-    /// <summary>Waits while the loading screen is up.</summary>
-    void WaitWhileLoading();
-
-    /// <summary>Waits up to <paramref name="seconds"/> for her to stand in <paramref name="area"/>; true once she does.</summary>
-    bool WaitForArea(AreaId area, int seconds);
 
     /// <summary>The survival check: a potion, or out to town or the game, when life or mana call for it.</summary>
     void DrinkIfNeeded(MainPlayer player);

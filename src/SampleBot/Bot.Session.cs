@@ -25,14 +25,14 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     /// The one new-game path: Save and Exit, Play, and around it the old game's portal forgotten, the skill keys bound
     /// again and her corpse picked up.
     /// </summary>
-    public GameSessionManager Session => _session ??= new GameSessionManager(Entry, reader, input, Clock, Death, this,
+    public GameSessionManager Session => _session ??= new GameSessionManager(Entry, reader, input, Clock, Transitions, Death, this,
         LifecycleHandlers(), new BotLogger<GameSessionManager>());
 
     /// <summary>Her corpse: the marker on disk, the gear remembered, the check after a pickup.</summary>
     public CorpseRecovery Corpses => _corpses ??= new CorpseRecovery(BotStores.Corpse, reader, Clock, this, new BotLogger<CorpseRecovery>());
 
     /// <summary>A death: back to life, a new game for the corpse, the corpse picked up.</summary>
-    public DeathRecovery Death => _death ??= new DeathRecovery(reader, input, Clock, Heart.Death, Corpses, () => Session, this,
+    public DeathRecovery Death => _death ??= new DeathRecovery(reader, input, Clock, Transitions, Heart.Death, Corpses, () => Session, this,
         new BotLogger<DeathRecovery>());
 
     /// <summary>The retreat to town, and the areas it avoids.</summary>
@@ -56,7 +56,6 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
 
     // ---- ILegacySession ----
 
-    void ILegacySession.WaitWhileLoading() => WaitWhileLoading();
 
     void ILegacySession.Screenshot(string reason) => Screenshot(reason);
 

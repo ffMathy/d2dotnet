@@ -215,7 +215,7 @@ public sealed class TownPortalTests
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
-        var service = new TownPortalService(reader, clock, new NoCaster(), inventory, ui, new ActivityReporter(clock.Time), new PortalTracker(),
+        var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new NoCaster(), inventory, ui, new ActivityReporter(clock.Time), new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), legacy);
         return (service, legacy, game);
     }

@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
@@ -24,6 +25,7 @@ public sealed partial class DeathRecovery
     private readonly GameReader _reader;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
+    private readonly IAreaTransitionWaiter _transitions;
     private readonly DeathGuard _deathGuard;
     private readonly CorpseRecovery _corpses;
     private readonly Func<GameSessionManager> _session;
@@ -34,14 +36,17 @@ public sealed partial class DeathRecovery
     /// <param name="reader">The game's memory.</param>
     /// <param name="input">The Esc key.</param>
     /// <param name="clock">The waits.</param>
+    /// <param name="transitions">The waits for the loading screen and for an area.</param>
     /// <param name="deathGuard">The heartbeat's death guard, suspended while she is brought back.</param>
     /// <param name="corpses">The corpse's marker and pickup.</param>
     /// <param name="session">The new-game path (late: it brings her back to life itself when she dies as she leaves).</param>
     /// <param name="legacy">What is still done through the SampleBot's bot.</param>
     /// <param name="logger">The log lines.</param>
-    public DeathRecovery(GameReader reader, IGameInput input, IGameClock clock, DeathGuard deathGuard, CorpseRecovery corpses,
-        Func<GameSessionManager> session, ILegacyDeath legacy, ILogger<DeathRecovery>? logger = null)
+    public DeathRecovery(GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions, DeathGuard deathGuard,
+        CorpseRecovery corpses, Func<GameSessionManager> session, ILegacyDeath legacy, ILogger<DeathRecovery>? logger = null)
     {
+        ArgumentNullException.ThrowIfNull(transitions);
+        _transitions = transitions;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
@@ -101,7 +106,7 @@ public sealed partial class DeathRecovery
         }
         if (!ComeBack() || _reader.ReadMainPlayer() is not { } back)
             throw new AutomationStoppedException("Pressing Esc did not bring the character back.");
-        _legacy.WaitForArea(back.Area, seconds: 10);
+        _transitions.WaitForArea(back.Area, seconds: 10);
 
         // In a single player game a new game brings the corpse, with all its gear, to town (only the gold dropped is
         // lost): quicker and safer than going back through what killed the character.

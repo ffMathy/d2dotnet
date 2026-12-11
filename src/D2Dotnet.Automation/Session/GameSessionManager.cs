@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -30,6 +31,7 @@ public sealed partial class GameSessionManager
     private readonly GameReader _reader;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
+    private readonly IAreaTransitionWaiter _transitions;
     private readonly DeathRecovery _death;
     private readonly ILegacySession _legacy;
     private readonly IReadOnlyList<IGameLifecycleHandler> _handlers;
@@ -40,13 +42,16 @@ public sealed partial class GameSessionManager
     /// <param name="reader">The game's memory.</param>
     /// <param name="input">The keys and clicks.</param>
     /// <param name="clock">The waits.</param>
+    /// <param name="transitions">The waits for the loading screen and for an area.</param>
     /// <param name="death">Brings her back to life when she dies as she leaves.</param>
     /// <param name="legacy">What is still done through the SampleBot's bot.</param>
     /// <param name="handlers">What is done before leaving and after entering, by their order.</param>
     /// <param name="logger">The log lines.</param>
-    public GameSessionManager(GameEntry entry, GameReader reader, IGameInput input, IGameClock clock, DeathRecovery death,
-        ILegacySession legacy, IEnumerable<IGameLifecycleHandler> handlers, ILogger<GameSessionManager>? logger = null)
+    public GameSessionManager(GameEntry entry, GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions,
+        DeathRecovery death, ILegacySession legacy, IEnumerable<IGameLifecycleHandler> handlers, ILogger<GameSessionManager>? logger = null)
     {
+        ArgumentNullException.ThrowIfNull(transitions);
+        _transitions = transitions;
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
@@ -151,7 +156,7 @@ public sealed partial class GameSessionManager
                 _clock.Sleep(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit");
             }
 
-            _legacy.WaitWhileLoading();
+            _transitions.WaitWhileLoading();
             _input.PressKey(VirtualKeys.Escape);
             if (!_entry.WaitUntil(() => _reader.ReadMenus().QuitMenu, seconds: 2))
                 continue;

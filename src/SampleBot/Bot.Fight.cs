@@ -472,27 +472,10 @@ internal sealed partial class Bot
             if (closedDoor is null && movesWithoutAttack >= 1)
                 closedDoor = reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && o.Position.DistanceTo(player.Position) <= 5)
                     .MinBy(o => o.Position.DistanceTo(player.Position));
-            if (closedDoor is not null && !_openingDoor && !_stuckDoors.Contains((player.Area, closedDoor.Position)))
+            if (closedDoor is not null && Doors.CanTry(player.Area, closedDoor))
             {
-                Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
-                _openingDoor = true;
-                try
-                {
-                    var opened = UseObject(closedDoor.Class, until: () => !reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id);
-                    Clock.Sleep(TimeSpan.FromMilliseconds(500), "Fight");
-                    var after = reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
-                    Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");
-                    if (!opened)
-                    {
-                        _stuckDoors.Add((player.Area, closedDoor.Position));
-                        grid.Block(closedDoor.Position, radius: 2);
-                    }
-                }
-                finally
-                {
-                    _openingDoor = false;
-                }
-
+                // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's.)
+                Doors.OpenBetween(closedDoor, name, player.Area, grid);
                 continue;
             }
 

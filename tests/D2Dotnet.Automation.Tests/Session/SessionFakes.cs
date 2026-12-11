@@ -208,3 +208,19 @@ internal sealed class RecordedDeath(FakeGame game) : ILegacyDeath
 
     public string Surroundings(Point at) => "near: nothing.";
 }
+
+/// <summary>The waits between areas, answered by <see cref="OnLoading"/> and <see cref="OnArea"/> (stage 31: they were the seams').</summary>
+internal sealed class FakeTransitions : D2Dotnet.Automation.Navigation.IAreaTransitionWaiter
+{
+    public Action OnLoading { get; init; } = () => { };
+
+    public Func<AreaId, int, bool> OnArea { get; init; } = (_, _) => true;
+
+    public List<string> Calls { get; } = [];
+
+    public void WaitWhileIn(AreaId start, int seconds, double? stillFor = null) => Calls.Add($"while in {start}");
+
+    public bool WaitForArea(AreaId area, int seconds) => OnArea(area, seconds);
+
+    public void WaitWhileLoading() => OnLoading();
+}

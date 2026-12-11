@@ -1,0 +1,352 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 31 of docs/architecture.md (section 5.5): the way out of a stall, WalkToCore's chain of else-ifs after a step
+// that did not get her on (stage 30's Walker kept it inline), as handlers tried in Order, each moved verbatim with its
+// comments and lines: a closed door (DoorStuckHandler), a wall the map does not show (HiddenWallStuckHandler, by
+// teleport), her own mercenary in a doorway (MercenaryInWayStuckHandler, keeping its 800 ms), something else in the way
+// (SidestepStuckHandler) and, at the tenth failed step, giving up (GiveUpStuckHandler: the Stuck). Departures: the
+// steps stay synchronous (Try, not TryAsync: stage 28's reason); GiveUp is tried last, as the plan has it, where the
+// else-if tried it first: the same, as the others act only every third failure and the tenth is not one, and nothing
+// else counts the failures on; one if/else block of the mercenary and the side step is two handlers, each with the
+// lines it said.
+
+/// <summary>What a stuck handler made of a stall.</summary>
+public enum StuckResolution
+{
+    /// <summary>Not this handler's kind of stall: the next one is tried.</summary>
+    NotMine,
+
+    /// <summary>Something was done about it: the walk goes on (and counts the failures on, unless the handler cleared them).</summary>
+    Handled,
+}
+
+/// <summary>A stall of a walk: a step along <see cref="Path"/> that did not get her on.</summary>
+public sealed class StuckContext
+{
+    /// <summary>A stall of <paramref name="session"/> on <paramref name="grid"/>, walking along <paramref name="path"/>.</summary>
+    public StuckContext(MapGrid grid, WalkSession session, IReadOnlyList<Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(path);
+        (Grid, Session, Path) = (grid, session, path);
+    }
+
+    /// <summary>The level's walkable grid (blocked where the way turned out shut).</summary>
+    public MapGrid Grid { get; }
+
+    /// <summary>The walk (its target, its failed steps, the path it keeps).</summary>
+    public WalkSession Session { get; }
+
+    /// <summary>The path the step followed.</summary>
+    public IReadOnlyList<Point> Path { get; }
+
+    /// <summary>Where the walk goes.</summary>
+    public Point Target => Session.Target;
+
+    /// <summary>The failed steps in a row, this one counted.</summary>
+    public int Failures => Session.Failures;
+}
+
+/// <summary>
+/// One way out of a stall, tried in <see cref="Order"/>: DoorStuckHandler, HiddenWallStuckHandler (only with Teleport and
+/// the mana for it), MercenaryInWayStuckHandler (keeps its 800 ms on purpose), SidestepStuckHandler, GiveUpStuckHandler (Stuck).
+/// </summary>
+public interface IStuckHandler
+{
+    /// <summary>When it is tried: lower first.</summary>
+    int Order { get; }
+
+    /// <summary>Does something about the stall when it is this handler's kind; <see cref="StuckResolution.NotMine"/> else.</summary>
+    StuckResolution Try(StuckContext context);
+}
+
+/// <summary>The stuck handlers, tried in their order until one takes the stall.</summary>
+public sealed class StuckChain
+{
+    private readonly IReadOnlyList<IStuckHandler> _handlers;
+
+    /// <summary>A chain of <paramref name="handlers"/>, tried by their <see cref="IStuckHandler.Order"/>.</summary>
+    public StuckChain(IEnumerable<IStuckHandler> handlers)
+    {
+        ArgumentNullException.ThrowIfNull(handlers);
+        _handlers = handlers.OrderBy(h => h.Order).ToList();
+    }
+
+    /// <summary>The handlers in the order they are tried.</summary>
+    public IReadOnlyList<IStuckHandler> Handlers => _handlers;
+
+    /// <summary>Tries each handler in turn; the first that takes it ends the chain.</summary>
+    public StuckResolution Resolve(StuckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        foreach (var handler in _handlers)
+        {
+            if (handler.Try(context) is var resolution and not StuckResolution.NotMine)
+                return resolution;
+        }
+
+        return StuckResolution.NotMine;
+    }
+}
+
+/// <summary>A closed door near her (within 6) is what is in the way: opened (every third failed step).</summary>
+public sealed class DoorStuckHandler : IStuckHandler
+{
+    private readonly DoorService _doors;
+    private readonly ILegacyMovement _movement;
+    private readonly GameReader _reader;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that opens the door through <paramref name="doors"/>.</summary>
+    public DoorStuckHandler(DoorService doors, ILegacyMovement movement, GameReader reader, ILogger<DoorStuckHandler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(doors);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(reader);
+        (_doors, _movement, _reader) = (doors, movement, reader);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 100;
+
+    /// <inheritdoc />
+    public StuckResolution Try(StuckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = _movement.Player();
+        if (context.Failures % 3 != 0 || _doors.Opening
+            || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && player.Position.DistanceTo(o.Position) <= 6)
+                .MinBy(o => player.Position.DistanceTo(o.Position)) is not { } door)
+            return StuckResolution.NotMine;
+        // A closed door is what is in the way.
+        NavigationLog.Line(_logger, $"Blocked by a {door.Class}: opening it.");
+        _doors.OpenBlocking(door);
+        return StuckResolution.Handled;
+    }
+}
+
+/// <summary>
+/// A wall the map does not show: teleported over it along the path (every third failed step, with Teleport and the mana);
+/// back at the same one, blocked on the map and another way looked for; a third time, the Stuck.
+/// </summary>
+public sealed class HiddenWallStuckHandler : IStuckHandler
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyWalk _walk;
+    private readonly TeleportMobility _teleport;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that teleports over the wall with <paramref name="teleport"/>.</summary>
+    public HiddenWallStuckHandler(ILegacyMovement movement, ILegacyWalk walk, TeleportMobility teleport, ILogger<HiddenWallStuckHandler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(teleport);
+        (_movement, _walk, _teleport) = (movement, walk, teleport);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 200;
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <inheritdoc />
+    public StuckResolution Try(StuckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var (grid, session, path) = (context.Grid, context.Session, context.Path);
+        if (!(context.Failures % 3 == 0 && _movement.CanCast(_movement.Player(), SkillId.Teleport, fleeing: false)
+              && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
+              && _teleport.TeleportTo(beyond)))
+            return StuckResolution.NotMine;
+        // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
+        // walked into for five minutes): teleported over it, along the path.
+        session.Failures = 0;
+        var from = _movement.Player().Position;
+        var before = session.OverWalls.Count(p => p.DistanceTo(from) <= 6);
+        session.OverWalls.Add(from);
+        Log($"Blocked: teleported over it to {beyond}.");
+        if (before >= 2)
+        {
+            _walk.Screenshot("stuck");
+            throw new NavigationStuckException($"Blocked at {from} on the way to {context.Target} for the third time, though she teleported over it each time.");
+        }
+        if (before == 1)
+        {
+            // Back at the same wall: the map's way through it is no way; another is looked for.
+            grid.Block(path[Math.Min(4, path.Count - 1)], radius: 2);
+            session.LastPath = null;
+            Log($"Back at the same hidden wall: blocking it on the map, looking for another way to {context.Target}.");
+        }
+
+        return StuckResolution.Handled;
+    }
+}
+
+/// <summary>
+/// Her own mercenary in the way (in a doorway: he does not step aside): back the way she came (every third failed step),
+/// so he follows her out of it into the open, where she goes round him; 800 ms for him to follow, on purpose.
+/// </summary>
+public sealed class MercenaryInWayStuckHandler : IStuckHandler
+{
+    private readonly ILegacyMovement _movement;
+    private readonly GameReader _reader;
+    private readonly WalkMobility _walk;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that backs off with <paramref name="walk"/>.</summary>
+    public MercenaryInWayStuckHandler(ILegacyMovement movement, GameReader reader, WalkMobility walk, IGameClock clock,
+        ILogger<MercenaryInWayStuckHandler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_movement, _reader, _walk, _clock) = (movement, reader, walk, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 300;
+
+    /// <inheritdoc />
+    public StuckResolution Try(StuckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Failures % 3 != 0)
+            return StuckResolution.NotMine;
+        var (grid, path) = (context.Grid, context.Path);
+        var here = _movement.Player().Position;
+        var ahead = path[Math.Min(3, path.Count - 1)];
+        // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
+        // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
+        var mercenaryInWay = _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(here) <= 4
+            && m.Position.DistanceTo(ahead) < here.DistanceTo(ahead));
+        if (!mercenaryInWay)
+            return StuckResolution.NotMine;
+        var back = BackOff(grid, here, ahead);
+        if (back != default)
+        {
+            _walk.MoveTo(back);
+            NavigationLog.Line(_logger, "Her mercenary is in the way: backing off for him to follow.");
+            _clock.Sleep(TimeSpan.FromMilliseconds(800), "WalkToCore");
+        }
+
+        NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
+        return StuckResolution.Handled;
+    }
+
+    /// <summary>
+    /// Where she backs off to from <paramref name="here"/>, the mercenary between her and <paramref name="ahead"/>:
+    /// straight back 8 when that is walkable, else the free side step farthest from <paramref name="ahead"/>; none
+    /// (default) when nothing round her is walkable.
+    /// </summary>
+    public static Point BackOff(MapGrid grid, Point here, Point ahead)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
+        var length = Math.Max(1, Math.Sqrt(ax * ax + ay * ay));
+        var straightBack = new Point(here.X - (int)Math.Round(ax / length * 8), here.Y - (int)Math.Round(ay / length * 8));
+        return (grid.IsWalkable(straightBack) ? [straightBack] : Array.Empty<Point>())
+            .Concat(SidestepStuckHandler.Steps
+                .Select(d => new Point(here.X + d.X, here.Y + d.Y))
+                .Where(grid.IsWalkable)
+                .OrderBy(p => -p.DistanceTo(ahead)))
+            .FirstOrDefault();
+    }
+}
+
+/// <summary>
+/// Something the map does not show is in the way (a unit, a barrel): the spot ahead blocked on the map, a step back a
+/// little in a free direction (every third failed step), and the walk goes round it.
+/// </summary>
+public sealed class SidestepStuckHandler : IStuckHandler
+{
+    private readonly ILegacyMovement _movement;
+    private readonly WalkMobility _walk;
+    private readonly Random _random;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that steps aside with <paramref name="walk"/>, the side picked by <paramref name="random"/>.</summary>
+    public SidestepStuckHandler(ILegacyMovement movement, WalkMobility walk, Random? random = null, ILogger<SidestepStuckHandler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(walk);
+        (_movement, _walk) = (movement, walk);
+        _random = random ?? Random.Shared;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The steps aside tried, from where she stands.</summary>
+    internal static readonly (int X, int Y)[] Steps = [(6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5)];
+
+    /// <inheritdoc />
+    public int Order => 400;
+
+    /// <inheritdoc />
+    public StuckResolution Try(StuckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Failures % 3 != 0)
+            return StuckResolution.NotMine;
+        var (grid, path) = (context.Grid, context.Path);
+        // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
+        // direction, and go round the spot.
+        var here = _movement.Player().Position;
+        var ahead = path[Math.Min(3, path.Count - 1)];
+        grid.Block(ahead, radius: 1);
+        var back = Steps
+            .Select(d => new Point(here.X + d.X, here.Y + d.Y))
+            .Where(grid.IsWalkable)
+            .OrderBy(_ => _random.Next())
+            .FirstOrDefault();
+        if (back != default)
+            _walk.MoveTo(back);
+        NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
+        return StuckResolution.Handled;
+    }
+}
+
+/// <summary>The tenth failed step in a row: a screenshot, and the Stuck.</summary>
+public sealed class GiveUpStuckHandler : IStuckHandler
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyWalk _walk;
+
+    /// <summary>A handler that gives up, with <paramref name="walk"/>'s screenshot.</summary>
+    public GiveUpStuckHandler(ILegacyMovement movement, ILegacyWalk walk)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(walk);
+        (_movement, _walk) = (movement, walk);
+    }
+
+    /// <summary>The failed steps in a row that end the walk.</summary>
+    public const int MaxFailures = 10;
+
+    /// <inheritdoc />
+    public int Order => 1000;
+
+    /// <inheritdoc />
+    public StuckResolution Try(StuckContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Failures < MaxFailures)
+            return StuckResolution.NotMine;
+        _walk.Screenshot("stuck");
+        throw new NavigationStuckException($"Stuck at {_movement.Player().Position} on the way to {context.Target}.");
+    }
+}

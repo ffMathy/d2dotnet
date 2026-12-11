@@ -1,0 +1,109 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Tests.Navigation;
+
+/// <summary>
+/// The game as the doors, warps, seams and waits of stage 31 read it: her (the movement fake's, or set here), the
+/// objects, monsters and warps in sight, and the menus (the loading screen). <see cref="OnRead"/> runs before each read.
+/// </summary>
+internal sealed class NavWorld : IGameReadSource
+{
+    private readonly Func<MainPlayer?> _player;
+
+    public NavWorld(MovementTests.Legacy movement) => _player = movement.Player;
+
+    public NavWorld(Func<MainPlayer?> player) => _player = player;
+
+    public List<GameObject> Objects { get; } = [];
+
+    public List<Monster> Monsters { get; } = [];
+
+    public List<LevelWarp> Warps { get; } = [];
+
+    public OpenMenus Menus { get; set; }
+
+    public Action<string>? OnRead { get; set; }
+
+    public GameReader Reader => new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
+
+    public T Read<T>(string read)
+    {
+        OnRead?.Invoke(read);
+        return (T)(read switch
+        {
+            "MainPlayer" => _player(),
+            "Hover" => null,
+            "Menus" => Menus,
+            "Objects" => (object)Objects.ToList(),
+            "Monsters" => Monsters.ToList(),
+            "Warps" => Warps.ToList(),
+            "IsInGame" or "PlayerInWorld" => true,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+    }
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}
+
+/// <summary>What the doors, warps, seams and exploring borrow from the bot, recorded.</summary>
+internal sealed class FakeNavigation : ILegacyNavigation
+{
+    public List<string> Calls { get; } = [];
+
+    /// <summary>What a click on an object does; true (clicked, and what was waited for came) by default.</summary>
+    public Func<ObjectId, UnitId?, bool> OnUseObject { get; set; } = (_, _) => true;
+
+    public GeneratedAct Act { get; set; } = new();
+
+    public bool Retreating { get; set; }
+
+    public bool UseObject(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null)
+    {
+        Calls.Add($"use {objectClass}{(only is { } id ? $" {id.Value}" : "")}");
+        return OnUseObject(objectClass, only);
+    }
+
+    public bool ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback)
+    {
+        Calls.Add($"click {key} {id.Value} at {position.X},{position.Y}");
+        return true;
+    }
+
+    public void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Calls.Add($"interact {id.Value} aim {aim.X},{aim.Y}");
+
+    public void ClearAround() => Calls.Add("clear around");
+
+    public void Failure(string message) => Calls.Add($"failure: {message}");
+
+    public void CheckMercenaryKind() => Calls.Add("mercenary kind");
+
+    public void RepairTripIfDue() => Calls.Add("repairs?");
+}

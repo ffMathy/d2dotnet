@@ -1,0 +1,164 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 31 of docs/architecture.md: the SampleBot's doors, moved verbatim with their comments: Bot.OpenDoorInWay and
+// ClosedDoorOnLine (Bot.Objects.cs), the door that blocks a walk (Bot.Walker.cs's OpenBlockingDoor, from WalkToCore) and
+// the door between her and a monster (Bot.Fight's), with the doors that would not open (_stuckDoors) and the flag of a
+// door being opened (_openingDoor, Opening here). The click is still the bot's UseObject (the seam's, until stage 33).
+
+/// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
+public sealed class DoorService
+{
+    private readonly ILegacyMovement _movement;
+    private readonly ILegacyNavigation _legacy;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    // Doors that would not open, by level (the same game's layout; a new game keeps the same map).
+    private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
+
+    /// <summary>Doors opened through <paramref name="legacy"/>'s object click.</summary>
+    /// <param name="movement">The player's read and the level's grid.</param>
+    /// <param name="legacy">The object click.</param>
+    /// <param name="reader">The doors in sight.</param>
+    /// <param name="clock">The wait after a door between her and a monster.</param>
+    /// <param name="logger">The log lines.</param>
+    public DoorService(ILegacyMovement movement, ILegacyNavigation legacy, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_movement, _legacy, _reader, _clock) = (movement, legacy, reader, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>True while a door is being opened (the walk up to it must not open it again).</summary>
+    public bool Opening { get; private set; }
+
+    /// <summary>True when the door at <paramref name="at"/> in <paramref name="area"/> would not open (a wall from now on).</summary>
+    public bool IsStuck(AreaId area, Point at) => _stuckDoors.Contains((area, at));
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    private MainPlayer Player() => _movement.Player();
+
+    /// <summary>
+    /// Opens a closed door on the next stretch of <paramref name="path"/> (the map counts its doorway as open);
+    /// throws the Stuck when it does not open (a wall from then on, blocked on the level's grid).
+    /// </summary>
+    // A closed door on the next stretch of the path (the map counts its doorway as open: the Monastery Gate's): opened
+    // with a click first.
+    public void OpenInWay(IReadOnlyList<Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        // (Opening it walks up to it: that walk must not open it again.)
+        if (Opening)
+            return;
+        var me = Player().Position;
+        var ahead = path.Take(WalkMobility.StepLength + 6).ToList();
+        var area = Player().Area;
+        if (_reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
+                && !_stuckDoors.Contains((area, o.Position))
+                && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
+            return;
+        Log($"Opening a {door.Class} at {door.Position}.");
+        Opening = true;
+        try
+        {
+            if (!_legacy.UseObject(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))
+            {
+                // Not opened: a wall from now on in this level, and the way goes round it.
+                Log($"The {door.Class} at {door.Position} does not open: going round it.");
+                _stuckDoors.Add((area, door.Position));
+                _movement.GridHere().Block(door.Position, radius: 2);
+                throw new NavigationStuckException($"The {door.Class} at {door.Position} does not open.");
+            }
+        }
+        finally
+        {
+            Opening = false;
+        }
+    }
+
+    /// <summary>Opens <paramref name="door"/>, which blocks her (the walk up to it opens no door).</summary>
+    // (Was WalkToCore's, then Bot.Walker.cs's OpenBlockingDoor.)
+    public void OpenBlocking(GameObject door)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        Opening = true;
+        try
+        {
+            _legacy.UseObject(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
+        }
+        finally
+        {
+            Opening = false;
+        }
+    }
+
+    /// <summary>
+    /// True when <paramref name="door"/> is worth a try between her and a monster: no door is being opened and it is
+    /// not one that would not open.
+    /// </summary>
+    public bool CanTry(AreaId area, GameObject door)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        return !Opening && !_stuckDoors.Contains((area, door.Position));
+    }
+
+    /// <summary>
+    /// Opens the closed <paramref name="door"/> between her and <paramref name="name"/> (bolts burst on it); one that is
+    /// not clicked is a wall from then on, blocked on <paramref name="grid"/>.
+    /// </summary>
+    // (Was Bot.Fight's: a closed door on the line, or one beside her while her moves get no shot.)
+    public void OpenBetween(GameObject door, string name, AreaId area, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        ArgumentNullException.ThrowIfNull(grid);
+        var closedDoor = door;
+        Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
+        Opening = true;
+        try
+        {
+            var opened = _legacy.UseObject(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id);
+            _clock.Sleep(TimeSpan.FromMilliseconds(500), "Fight");
+            var after = _reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
+            Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");
+            if (!opened)
+            {
+                _stuckDoors.Add((area, closedDoor.Position));
+                grid.Block(closedDoor.Position, radius: 2);
+            }
+        }
+        finally
+        {
+            Opening = false;
+        }
+    }
+
+    /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
+    public GameObject? ClosedDoorOnLine(Point a, Point b) => ClosedDoorOnLine(_reader.ReadObjects(), a, b);
+
+    /// <summary>Of <paramref name="objects"/>, a closed door within 2 subtiles of the line from a to b, if any.</summary>
+    public static GameObject? ClosedDoorOnLine(IEnumerable<GameObject> objects, Point a, Point b)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
+        return objects.Where(o => o.IsDoor && o.IsSelectable).FirstOrDefault(o =>
+        {
+            var t = length == 0 ? 0 : Math.Clamp(((o.Position.X - a.X) * dx + (o.Position.Y - a.Y) * dy) / length, 0, 1);
+            double px = a.X + t * dx - o.Position.X, py = a.Y + t * dy - o.Position.Y;
+            return px * px + py * py <= 4;
+        });
+    }
+}

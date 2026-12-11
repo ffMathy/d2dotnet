@@ -1,0 +1,537 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Tests.Navigation;
+
+/// <summary>
+/// Stage 31 of docs/architecture.md: the way out of a stall (WalkToCore's else-ifs) as the <see cref="StuckChain"/>'s
+/// handlers, the doors as the <see cref="DoorService"/>, what is in the way of a warp as the
+/// <see cref="IWarpObstacleHandler"/>s, the seams' and the exploring's pure parts, and the waits between areas
+/// (<see cref="AreaTransitionWaiter"/>), each as the SampleBot had it.
+/// </summary>
+public sealed class StuckDoorsWarpsTests
+{
+    // ---- The stuck chain ----
+
+    [Fact]
+    public void The_stuck_handlers_are_tried_door_hidden_wall_mercenary_side_step_give_up()
+    {
+        var f = new Fixture();
+        Assert.Equal([typeof(DoorStuckHandler), typeof(HiddenWallStuckHandler), typeof(MercenaryInWayStuckHandler),
+            typeof(SidestepStuckHandler), typeof(GiveUpStuckHandler)], f.Chain.Handlers.Select(h => h.GetType()).ToList());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void Only_every_third_failed_step_does_anything(int failures)
+    {
+        var f = new Fixture();
+        var grid = Corridor();
+        var session = new WalkSession(new Point(140, 100), "the way into the Tower Cellar") { Failures = failures };
+        Assert.Equal(StuckResolution.NotMine, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.Empty(f.BlockedLines.Lines.Concat(f.WallLines.Lines).Concat(f.MercenaryLines.Lines).Concat(f.SideLines.Lines));
+        Assert.True(grid.IsWalkable(new Point(103, 100)));
+    }
+
+    [Fact]
+    public void The_tenth_failed_step_gives_up_with_a_screenshot()
+    {
+        var f = new Fixture();
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = GiveUpStuckHandler.MaxFailures };
+        var error = Assert.Throws<NavigationStuckException>(() => f.Chain.Resolve(new StuckContext(Corridor(), session, PathAhead())));
+        Assert.Equal($"Stuck at {new Point(100, 100)} on the way to {new Point(140, 100)}.", error.Message);
+        Assert.Equal(["screenshot stuck"], f.Walk.Shots);
+    }
+
+    [Fact]
+    public void A_closed_door_beside_her_is_opened_and_said()
+    {
+        var f = new Fixture();
+        f.World.Objects.Add(Door(5, new Point(104, 100)));
+        var opening = false;
+        f.Navigation.OnUseObject = (_, _) => opening = f.Doors.Opening;
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
+        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(Corridor(), session, PathAhead())));
+        Assert.Equal(["Blocked by a DoorCathedralLeft: opening it."], f.BlockedLines.Lines);
+        Assert.Equal(["use DoorCathedralLeft 5"], f.Navigation.Calls);
+        Assert.True(opening);
+        Assert.False(f.Doors.Opening);
+    }
+
+    [Fact]
+    public void A_door_further_than_6_is_not_what_is_in_the_way()
+    {
+        var f = new Fixture();
+        f.World.Objects.Add(Door(5, new Point(108, 100)));
+        var grid = Corridor();
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
+        f.Chain.Resolve(new StuckContext(grid, session, PathAhead()));
+        Assert.Empty(f.Navigation.Calls);
+        Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.SideLines.Lines);
+    }
+
+    [Fact]
+    public void Without_the_mana_for_a_teleport_no_wall_is_hopped_and_something_unseen_is_gone_round()
+    {
+        var f = new Fixture();
+        f.Movement.Mana = false;
+        var grid = Corridor();
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 6 };
+        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        // (The spot 3 ahead blocked on the map; no free side to step to in a corridor 1 wide.)
+        Assert.False(grid.IsWalkable(new Point(104, 100)));
+        Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.SideLines.Lines);
+        Assert.Empty(f.WallLines.Lines);
+        Assert.Empty(session.OverWalls);
+    }
+
+    [Fact]
+    public void Her_mercenary_in_the_way_is_not_blocked_on_the_map()
+    {
+        var f = new Fixture();
+        f.Movement.Mana = false;
+        f.World.Monsters.Add(new Monster { Id = new UnitId(40), Class = MonsterId.Act5Hireling1Hand, Position = new Point(102, 100) });
+        var grid = Corridor();
+        var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
+        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.True(grid.IsWalkable(new Point(104, 100)));
+        Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.MercenaryLines.Lines);
+        Assert.Empty(f.SideLines.Lines);
+    }
+
+    [Fact]
+    public void Backing_off_for_the_mercenary_is_straight_back_else_the_side_farthest_from_him()
+    {
+        var open = Open();
+        Assert.Equal(new Point(92, 100), MercenaryInWayStuckHandler.BackOff(open, new Point(100, 100), new Point(103, 100)));
+        // (Straight back walled: the free side step farthest from the way ahead, the first of two as far.)
+        var walledBehind = Open();
+        walledBehind.Block(new Point(92, 100));
+        Assert.Equal(new Point(95, 95), MercenaryInWayStuckHandler.BackOff(walledBehind, new Point(100, 100), new Point(103, 100)));
+        Assert.Equal(default, MercenaryInWayStuckHandler.BackOff(Corridor(), new Point(100, 100), new Point(103, 100)));
+    }
+
+    // ---- The doors ----
+
+    [Fact]
+    public void A_door_on_the_way_ahead_is_opened()
+    {
+        var f = new Fixture();
+        f.World.Objects.Add(Door(7, new Point(106, 101)));
+        f.Doors.OpenInWay(PathAhead());
+        Assert.Equal(["use DoorCathedralLeft 7"], f.Navigation.Calls);
+        Assert.Equal([$"Opening a DoorCathedralLeft at {new Point(106, 101)}."], f.DoorLines.Lines);
+        Assert.False(f.Doors.IsStuck(AreaId.BloodMoor, new Point(106, 101)));
+    }
+
+    [Fact]
+    public void A_door_that_does_not_open_is_a_wall_from_then_on_and_the_walk_is_stuck()
+    {
+        var f = new Fixture();
+        f.World.Objects.Add(Door(7, new Point(106, 101)));
+        f.Navigation.OnUseObject = (_, _) => false;
+        var error = Assert.Throws<NavigationStuckException>(() => f.Doors.OpenInWay(PathAhead()));
+        Assert.Equal($"The DoorCathedralLeft at {new Point(106, 101)} does not open.", error.Message);
+        Assert.True(f.Doors.IsStuck(AreaId.BloodMoor, new Point(106, 101)));
+        Assert.False(f.Doors.Opening);
+        Assert.Equal($"The DoorCathedralLeft at {new Point(106, 101)} does not open: going round it.", f.DoorLines.Lines[^1]);
+
+        // (Not tried again.)
+        f.Navigation.Calls.Clear();
+        f.Doors.OpenInWay(PathAhead());
+        Assert.Empty(f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void A_door_off_the_way_or_open_already_is_left_alone()
+    {
+        var f = new Fixture();
+        f.World.Objects.Add(Door(7, new Point(106, 110)));
+        f.World.Objects.Add(Door(8, new Point(104, 100)) with { IsSelectable = false });
+        f.Doors.OpenInWay(PathAhead());
+        Assert.Empty(f.Navigation.Calls);
+    }
+
+    [Fact]
+    public void A_door_between_her_and_a_monster_that_is_not_clicked_blocks_the_line()
+    {
+        var f = new Fixture();
+        var door = Door(9, new Point(110, 100));
+        f.World.Objects.Add(door);
+        f.Navigation.OnUseObject = (_, _) => false;
+        var grid = Open();
+        Assert.True(f.Doors.CanTry(AreaId.BloodMoor, door));
+        f.Doors.OpenBetween(door, "Zombie", AreaId.BloodMoor, grid);
+        Assert.Equal([$"A closed DoorCathedralLeft at {door.Position} is between her and Zombie: opening it.",
+            $"The DoorCathedralLeft at {door.Position}: not clicked, mode now 0."], f.DoorLines.Lines);
+        Assert.Contains("Fight", f.Clock.Waits);
+        Assert.False(grid.IsWalkable(door.Position));
+        Assert.False(f.Doors.CanTry(AreaId.BloodMoor, door));
+    }
+
+    [Fact]
+    public void A_closed_door_counts_on_the_line_within_2()
+    {
+        GameObject[] objects = [Door(1, new Point(110, 102)), Door(2, new Point(120, 104)), Door(3, new Point(105, 100)) with { IsSelectable = false }];
+        Assert.Equal(1u, DoorService.ClosedDoorOnLine(objects, new Point(100, 100), new Point(130, 100))!.Id.Value);
+        Assert.Null(DoorService.ClosedDoorOnLine(objects.Skip(1), new Point(100, 100), new Point(130, 100)));
+    }
+
+    // ---- What is in the way of a warp ----
+
+    [Fact]
+    public void The_warp_obstacles_are_tried_lever_cover_standing_on_it_portal_over_it()
+    {
+        var f = new Fixture();
+        var obstacles = f.Obstacles();
+        Assert.Equal([typeof(LeverWarpObstacle), typeof(CoverWarpObstacle), typeof(StandingOnWarpObstacle), typeof(PortalOverWarpObstacle)],
+            obstacles.OrderBy(o => o.Order).Select(o => o.GetType()).ToList());
+    }
+
+    [Fact]
+    public void A_lever_in_sight_is_pulled_and_the_stairs_given_their_time()
+    {
+        var f = new Fixture();
+        var lever = f.Obstacles().OfType<LeverWarpObstacle>().Single();
+        var context = new WarpContext(AreaId.SewersLevel1Act3, AreaId.SewersLevel2Act3, new LevelWarp(new UnitId(3), 12, new Point(120, 100)), 0);
+        Assert.False(lever.Applies(context));
+        f.World.Objects.Add(new GameObject { Id = new UnitId(11), Class = ObjectId.Act3SewerStairsToLevel3, Position = new Point(90, 90), IsSelectable = true });
+        Assert.True(lever.Applies(context));
+        Assert.Equal(WarpObstacleOutcome.Cleared, lever.Clear(context));
+        Assert.Equal(["use Act3SewerStairsToLevel3 11"], f.Navigation.Calls);
+        Assert.Equal(["EnterWarp"], f.Clock.Waits);
+    }
+
+    [Fact]
+    public void A_trap_door_over_the_warp_covers_it_and_a_door_on_it_only_after_a_click_that_did_nothing()
+    {
+        var warp = new Point(100, 100);
+        var trapDoor = new GameObject { Id = new UnitId(1), Class = ObjectId.TrappDoor, Position = new Point(104, 100) };
+        var door = Door(2, new Point(102, 100));
+        Assert.Equal(trapDoor, CoverWarpObstacle.Cover([trapDoor], warp, attempt: 0));
+        Assert.Null(CoverWarpObstacle.Cover([trapDoor with { Position = new Point(108, 100) }], warp, attempt: 0));
+        Assert.Null(CoverWarpObstacle.Cover([door], warp, attempt: 0));
+        Assert.Equal(door, CoverWarpObstacle.Cover([door], warp, attempt: 1));
+    }
+
+    [Fact]
+    public void A_town_portal_over_the_warp_moves_the_aim_past_it()
+    {
+        var f = new Fixture();
+        var portal = f.Obstacles().OfType<PortalOverWarpObstacle>().Single();
+        var context = new WarpContext(AreaId.WorldstoneKeepLevel1, AreaId.WorldstoneKeepLevel2, new LevelWarp(new UnitId(3), 12, new Point(100, 100)), 1);
+        Assert.False(portal.Applies(context));
+        f.World.Objects.Add(new GameObject { Id = new UnitId(1), Class = ObjectId.TownPortal, Position = new Point(99, 101) });
+        Assert.True(portal.Applies(context));
+        Assert.Equal(WarpObstacleOutcome.Cleared, portal.Clear(context));
+        Assert.Equal(new Point(102, 98), context.AimAt);
+        Assert.Equal(new Point(100, 98), PortalOverWarpObstacle.AimPast(new Point(100, 100), new Point(100, 101)));
+    }
+
+    // ---- Seams and exploring ----
+
+    [Fact]
+    public void The_distance_to_the_next_level_is_along_the_four_axes_up_to_20()
+    {
+        var (a, b) = (Level(AreaId.BloodMoor, 0), Level(AreaId.ColdPlains, 10));
+        var grid = new MapGrid(a, b);
+        Assert.Equal(1, SeamCrosser.DistanceToOtherLevel(grid, a, new Point(49, 25)));
+        Assert.Equal(5, SeamCrosser.DistanceToOtherLevel(grid, a, new Point(45, 25)));
+        Assert.Equal(20, SeamCrosser.DistanceToOtherLevel(grid, a, new Point(25, 25)));
+    }
+
+    [Fact]
+    public void A_seam_is_walkable_when_the_main_parts_of_both_levels_join_and_the_answer_is_kept()
+    {
+        var f = new Fixture();
+        var (a, b) = (Level(AreaId.BloodMoor, 0), Level(AreaId.ColdPlains, 10));
+        f.Navigation.Act = new GeneratedAct { Seed = 7, Levels = [a, b] };
+        var seams = new SeamCrosser(f.Movement, f.Navigation, f.Walker, f.Transitions);
+        Assert.True(seams.IsWalkable(new RouteStep(a, b, [])));
+        Assert.Equal(50 * 50, seams.MainRegion(a).Count);
+
+        // (A wall all along the border: no way from one into the other.)
+        var (c, d) = (Level(AreaId.StonyField, 0, wallAtRight: true), Level(AreaId.UndergroundPassageLevel1, 10));
+        f.Navigation.Act = new GeneratedAct { Seed = 8, Levels = [c, d] };
+        Assert.False(seams.IsWalkable(new RouteStep(c, d, [])));
+    }
+
+    [Fact]
+    public void A_rooms_middle_is_in_subtiles_from_the_levels_corner()
+    {
+        var level = new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(10, 20, 40, 40) };
+        Assert.Equal(new Point(20, 25), LevelExplorer.RoomCentre(level, new MapRoom(new Rect(12, 22, 4, 6), 0, 0, 0)));
+    }
+
+    [Fact]
+    public void The_spots_passed_are_noted_only_while_exploring()
+    {
+        var f = new Fixture();
+        var explorer = new LevelExplorer(f.Movement, f.Navigation, f.Walk, f.Walker, f.Clock);
+        explorer.NotePassing(new Point(1, 1));
+        Assert.False(explorer.Exploring);
+    }
+
+    // ---- The waits between areas ----
+
+    [Fact]
+    public void Waiting_for_an_area_she_is_in_gives_its_units_a_moment()
+    {
+        var player = FakeGame.Alive(AreaId.ColdPlains);
+        var world = new NavWorld(() => player);
+        var clock = new FakeClock();
+        Assert.True(new AreaTransitionWaiter(world.Reader, clock).WaitForArea(AreaId.ColdPlains, seconds: 3));
+        Assert.Equal(["WaitForArea", "WaitForArea"], clock.Waits);
+        Assert.Equal(TimeSpan.FromMilliseconds(450), clock.Time.GetUtcNow() - Start);
+    }
+
+    [Fact]
+    public void Waiting_for_an_area_she_never_reaches_ends_after_its_seconds_and_a_loading_screen_adds_three()
+    {
+        var player = FakeGame.Alive(AreaId.BloodMoor);
+        var world = new NavWorld(() => player);
+        var clock = new FakeClock();
+        var waiter = new AreaTransitionWaiter(world.Reader, clock);
+        Assert.False(waiter.WaitForArea(AreaId.ColdPlains, seconds: 3));
+        var plain = clock.Time.GetUtcNow() - Start;
+        Assert.InRange(plain.TotalSeconds, 3, 3.2);
+
+        // (A loading screen for the first second: the deadline is three seconds after it, then she is there.)
+        var loads = 0;
+        world.Menus = new OpenMenus { LoadingScreen = true };
+        clock.OnWait = () =>
+        {
+            if (++loads == 10)
+                (world.Menus, player) = (default, player with { Area = AreaId.ColdPlains });
+        };
+        Assert.True(waiter.WaitForArea(AreaId.ColdPlains, seconds: 1));
+    }
+
+    [Fact]
+    public void Waiting_while_in_an_area_ends_when_she_leaves_or_has_stood_still_after_a_click_that_did_nothing()
+    {
+        var player = FakeGame.Alive(AreaId.BloodMoor);
+        var world = new NavWorld(() => player);
+        var clock = new FakeClock();
+        var waiter = new AreaTransitionWaiter(world.Reader, clock);
+        waiter.WaitWhileIn(AreaId.BloodMoor, seconds: 8, stillFor: 1.2);
+        Assert.InRange((clock.Time.GetUtcNow() - Start).TotalSeconds, 1.2, 1.4);
+
+        var waits = 0;
+        clock.OnWait = () =>
+        {
+            if (++waits == 3)
+                player = player with { Area = AreaId.DenOfEvil };
+        };
+        waiter.WaitWhileIn(AreaId.BloodMoor, seconds: 8);
+        Assert.Equal(3, waits);
+    }
+
+    [Fact]
+    public void Waiting_while_loading_waits_300_ms_then_while_the_screen_is_up()
+    {
+        var world = new NavWorld(() => FakeGame.Alive(AreaId.BloodMoor)) { Menus = new OpenMenus { LoadingScreen = true } };
+        var clock = new FakeClock();
+        var waits = 0;
+        clock.OnWait = () =>
+        {
+            if (++waits == 3)
+                world.Menus = default;
+        };
+        new AreaTransitionWaiter(world.Reader, clock).WaitWhileLoading();
+        Assert.Equal(["WaitWhileLoading", "WaitWhileLoading", "WaitWhileLoading"], clock.Waits);
+        Assert.Equal(TimeSpan.FromMilliseconds(700), clock.Time.GetUtcNow() - Start);
+    }
+
+    // ---- Fixture ----
+
+    private static readonly DateTimeOffset Start = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+
+    private static GameObject Door(uint id, Point at) =>
+        new() { Id = new UnitId(id), Class = ObjectId.DoorCathedralLeft, Position = at, IsSelectable = true };
+
+    // Along the row y = 100, from where she stands (100, 100) on.
+    private static List<Point> PathAhead() => Enumerable.Range(1, 40).Select(i => new Point(100 + i, 100)).ToList();
+
+    // An open level of 200 by 200 subtiles at the world's origin.
+    private static MapGrid Open() => new(Level(AreaId.BloodMoor, 0, size: 200));
+
+    // Only the row y = 100 from x = 97 to 104 is open: no side to step to, nothing straight back.
+    private static MapGrid Corridor()
+    {
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 200; y++)
+            for (var x = 0; x < 200; x++)
+                if (y != 100 || x < 97 || x > 104)
+                    cells[y * 200 + x] = CollisionMap.BlockPlayer;
+        return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+    }
+
+    // A square level, open, size subtiles a side, its corner at tile x (wallAtRight: its last column a wall).
+    private static MapLevel Level(AreaId id, int tileX, int size = 50, bool wallAtRight = false)
+    {
+        var cells = new ushort[size * size];
+        if (wallAtRight)
+            for (var y = 0; y < size; y++)
+                cells[y * size + size - 1] = CollisionMap.BlockPlayer;
+        return new MapLevel { Id = id, Bounds = new Rect(tileX, 0, size / MapLevel.SubtilesPerTile, size / MapLevel.SubtilesPerTile), Collision = new CollisionMap(size, size, cells) };
+    }
+
+    private sealed class Fixture
+    {
+        public Fixture()
+        {
+            World = new NavWorld(Movement);
+            var reader = World.Reader;
+            var input = new MovementTests.Input();
+            var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
+            var reporter = new ActivityReporter(Clock.Time);
+            Teleport = new TeleportMobility(Movement, new Caster(), input, reader, Clock, new CastTiming());
+            Walking = new WalkMobility(Movement, input, () => keys, reader, Clock, reporter);
+            Doors = new DoorService(Movement, Navigation, reader, Clock, DoorLines);
+            Chain = new StuckChain([
+                new GiveUpStuckHandler(Movement, Walk),
+                new SidestepStuckHandler(Movement, Walking, new Random(1), SideLines),
+                new HiddenWallStuckHandler(Movement, Walk, Teleport, WallLines),
+                new DoorStuckHandler(Doors, Movement, reader, BlockedLines),
+                new MercenaryInWayStuckHandler(Movement, reader, Walking, Clock, MercenaryLines),
+            ]);
+            Walker = new Walker(Movement, Walk, reader, Clock, reporter, new TeleportPlanner(Movement, new Window(), Clock, new TeleportOptions()),
+                Teleport, Walking, new InterjectionRunner([]), Doors, Chain);
+        }
+
+        public MovementTests.Legacy Movement { get; } = new();
+
+        public FakeNavigation Navigation { get; } = new();
+
+        public WalkSeam Walk { get; } = new();
+
+        public FakeClock Clock { get; } = new();
+
+        public FakeTransitions Transitions { get; } = new();
+
+        public NavWorld World { get; }
+
+        public TeleportMobility Teleport { get; }
+
+        public WalkMobility Walking { get; }
+
+        public DoorService Doors { get; }
+
+        public StuckChain Chain { get; }
+
+        public Walker Walker { get; }
+
+        public ListLogger<DoorService> DoorLines { get; } = new();
+
+        public ListLogger<DoorStuckHandler> BlockedLines { get; } = new();
+
+        public ListLogger<SidestepStuckHandler> SideLines { get; } = new();
+
+        public ListLogger<HiddenWallStuckHandler> WallLines { get; } = new();
+
+        public ListLogger<MercenaryInWayStuckHandler> MercenaryLines { get; } = new();
+
+        public List<IWarpObstacleHandler> Obstacles()
+        {
+            var reader = World.Reader;
+            var data = new D2Dotnet.Data.GameDatabase(new NoFiles());
+            return
+            [
+                new PortalOverWarpObstacle(reader),
+                new StandingOnWarpObstacle(Movement, Walker),
+                new CoverWarpObstacle(Movement, Navigation, reader, data, Transitions, Clock),
+                new LeverWarpObstacle(Navigation, reader, Clock),
+            ];
+        }
+    }
+
+    // The walk's seam: only the screenshot is asked here (and the fight's range by the explorer).
+    private sealed class WalkSeam : ILegacyWalk
+    {
+        public List<string> Shots { get; } = [];
+
+        public string Describe(Point at) => "Akara";
+
+        public void ClearCursor()
+        {
+        }
+
+        public void NotePassing()
+        {
+        }
+
+        public bool TeleportTravel(MainPlayer me) => false;
+
+        public bool Travelling => false;
+
+        public int OncomingRange => 25;
+
+        public int FightRange => 18;
+
+        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => [];
+
+        public bool IsImmune(MainPlayer player, Monster monster) => false;
+
+        public bool GivenUp(UnitId id) => false;
+
+        public bool Hopeless(MainPlayer player, Monster monster) => false;
+
+        public bool GivesExperience(MainPlayer player, Monster monster) => true;
+
+        public void FightNearby(int range, Func<Monster, bool>? worth = null)
+        {
+        }
+
+        public bool MonsterToFight() => false;
+
+        public bool MeteorAt(MainPlayer player, Point at) => false;
+
+        public void PickUpNearby()
+        {
+        }
+
+        public void UseNearbyObjects(bool shrinesOnly)
+        {
+        }
+
+        public void RefillBeltWhenQuiet()
+        {
+        }
+
+        public void Screenshot(string why) => Shots.Add($"screenshot {why}");
+    }
+
+    private sealed class Caster : ISkillCaster
+    {
+        public int? KeyFor(SkillId skill) => 0x74;
+
+        public RightSkillSelection SelectRight(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why) => RightSkillSelection.Selected;
+
+        public bool PressOrCast(MainPlayer player, SkillId skill, int key, Action aim, string why) => false;
+    }
+
+    private sealed class Window : IClientArea
+    {
+        public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
+    }
+
+    private sealed class NoFiles : D2Dotnet.Files.IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+}

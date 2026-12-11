@@ -7,7 +7,8 @@ using D2Dotnet.Game;
 // WalkTo forwards), the walk's state a WalkSession made per call (was _walkTarget, _walkPath and _walkingToName), the
 // chores at each step its interjections (OncomingThreat, Loot, ShrineAndChest, BeltRefill), run in the same order by an
 // InterjectionRunner that never starts one while it runs (was _usingObject); the hit noted on the way is the walker's
-// (was _hitWhileWalking). What the walk still borrows from the bot is the seam ILegacyWalk, implemented below.
+// (was _hitWhileWalking). What the walk still borrows from the bot is the seam ILegacyWalk, implemented below. (Stage 31:
+// the doors and the way out of a stall are the DoorService's and the StuckChain's, Bot.Navigation.cs.)
 internal sealed partial class Bot : ILegacyWalk
 {
     private Walker? _walker;
@@ -20,7 +21,7 @@ internal sealed partial class Bot : ILegacyWalk
             new ShrineAndChestInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<ShrineAndChestInterjection>()),
             new BeltRefillInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<BeltRefillInterjection>()),
         ]),
-        new BotLogger<Walker>());
+        Doors, StuckHandlers(), new BotLogger<Walker>());
 
     // ---- ILegacyWalk ----
 
@@ -28,10 +29,11 @@ internal sealed partial class Bot : ILegacyWalk
 
     void ILegacyWalk.ClearCursor() => ClearCursor();
 
+    // (Stage 31: the spots passed while exploring are the LevelExplorer's.)
     void ILegacyWalk.NotePassing()
     {
-        if (_passed is { Count: < 20000 })
-            _passed.Add(Player().Position);
+        if (Explorer.Exploring)
+            Explorer.NotePassing(Player().Position);
     }
 
     bool ILegacyWalk.TeleportTravel(MainPlayer me) => TeleportTravel(me);
@@ -63,26 +65,6 @@ internal sealed partial class Bot : ILegacyWalk
     void ILegacyWalk.UseNearbyObjects(bool shrinesOnly) => UseNearbyObjects(shrinesOnly);
 
     void ILegacyWalk.RefillBeltWhenQuiet() => RefillBeltWhenQuiet();
-
-    bool ILegacyWalk.IsStuckDoor(AreaId area, Point at) => _stuckDoors.Contains((area, at));
-
-    void ILegacyWalk.OpenDoorInWay(IReadOnlyList<Point> path) => OpenDoorInWay(path);
-
-    bool ILegacyWalk.OpeningDoor => _openingDoor;
-
-    void ILegacyWalk.OpenBlockingDoor(GameObject door)
-    {
-        // (Moved from WalkToCore: the door's re-entrancy flag stays the bot's until the DoorService of stage 31.)
-        _openingDoor = true;
-        try
-        {
-            UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id);
-        }
-        finally
-        {
-            _openingDoor = false;
-        }
-    }
 
     void ILegacyWalk.Screenshot(string why) => Screenshot(why);
 }

@@ -120,7 +120,7 @@ public sealed class CorpseAndDeathTests
     }
 
     private static DeathRecovery Death(FakeGame game, KeptInput input, FakeClock clock, DeathGuard guard, CorpseRecovery corpses, RecordedDeath legacy) =>
-        new(game.Reader, input, clock, guard, corpses, () => throw new InvalidOperationException("No new game in this test."), legacy);
+        new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."), legacy);
 
     [Fact]
     public void Back_to_life_by_Esc_with_the_death_guard_suspended_meanwhile()
@@ -193,7 +193,7 @@ public sealed class CorpseAndDeathTests
         var death = Death(game, input, clock, new DeathGuard(new AutomationEventBus()), corpses, legacy);
         var entry = new GameEntry(game.Reader, input, new Area(), clock, new Difficulties());
         Handler corpse = new(200, calls, "corpse"), keys = new(100, calls, "keys"), late = new(200, calls, "late"), portal = new(0, calls, "portal");
-        var session = new GameSessionManager(entry, game.Reader, input, clock, death, new NoSession(), [corpse, keys, late, portal]);
+        var session = new GameSessionManager(entry, game.Reader, input, clock, new FakeTransitions(), death, new NoSession(), [corpse, keys, late, portal]);
         Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
     }
 

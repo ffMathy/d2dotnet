@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -28,6 +29,7 @@ public sealed partial class TownPortalService
 {
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
+    private readonly IAreaTransitionWaiter _transitions;
     private readonly ISkillCaster _caster;
     private readonly InventoryPanel _inventory;
     private readonly GameUi _ui;
@@ -42,6 +44,7 @@ public sealed partial class TownPortalService
     /// <summary>Town portals read through <paramref name="reader"/> and cast through <paramref name="caster"/>.</summary>
     /// <param name="reader">The inventory and the objects (the portals).</param>
     /// <param name="clock">The waits and the times.</param>
+    /// <param name="transitions">The waits for the loading screen and for an area.</param>
     /// <param name="caster">The tome's key, or the aim at her and the click.</param>
     /// <param name="inventory">The inventory panel, opened for a right click on the tome or a scroll.</param>
     /// <param name="ui">The panels' clicks.</param>
@@ -52,7 +55,7 @@ public sealed partial class TownPortalService
     /// <param name="movement">The step clear of an arrival: a teleport, else a straight run.</param>
     /// <param name="legacy">What is still the SampleBot's (the moves, the fights, the clicks, the waits).</param>
     /// <param name="logger">The log lines.</param>
-    public TownPortalService(GameReader reader, IGameClock clock, ISkillCaster caster, InventoryPanel inventory, GameUi ui,
+    public TownPortalService(GameReader reader, IGameClock clock, IAreaTransitionWaiter transitions, ISkillCaster caster, InventoryPanel inventory, GameUi ui,
         IActivityReporter reporter, PortalTracker tracker, ArrivalOptions options, Retreat retreat, IMovement movement,
         ILegacyTownPortal legacy, ILogger<TownPortalService>? logger = null)
     {
@@ -67,6 +70,8 @@ public sealed partial class TownPortalService
         ArgumentNullException.ThrowIfNull(retreat);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(transitions);
+        _transitions = transitions;
         (_reader, _clock, _caster, _inventory, _ui, _reporter) = (reader, clock, caster, inventory, ui, reporter);
         (_tracker, _options, _retreat, _movement, _legacy) = (tracker, options, retreat, movement, legacy);
         _logger = logger ?? (ILogger)NullLogger.Instance;
@@ -123,7 +128,7 @@ public sealed partial class TownPortalService
             return false;
         }
 
-        _legacy.WaitWhileLoading();
+        _transitions.WaitWhileLoading();
         // Out among a pack that waits at the portal (it followed her to it: Baal's fifth wave, dead 3 s after coming
         // back, her Teleport cast going nowhere): straight back through it, and the way on foot from the waypoint.
         var arrived = _legacy.Player();
@@ -137,7 +142,7 @@ public sealed partial class TownPortalService
                 _clock.Sleep(_options.PortalLookInterval, "TakePortalBack");
             if (EnterTownPortal(there, reach: _options.PortalReach))
             {
-                _legacy.WaitWhileLoading();
+                _transitions.WaitWhileLoading();
                 return false;
             }
 
@@ -223,7 +228,7 @@ public sealed partial class TownPortalService
             return false;
         }
 
-        _legacy.WaitWhileLoading();
+        _transitions.WaitWhileLoading();
         if (_legacy.Player().Area == _legacy.Town)
             _tracker.Remember(from);
         return _legacy.Player().Area == _legacy.Town;
@@ -307,8 +312,8 @@ public sealed partial class TownPortalService
         Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
         if (!left)
             return false;
-        _legacy.WaitWhileLoading();
-        return _legacy.WaitForArea(_legacy.Town, seconds: 10);
+        _transitions.WaitWhileLoading();
+        return _transitions.WaitForArea(_legacy.Town, seconds: 10);
     }
 
     /// <summary>Her own town portal in this level within <paramref name="reach"/>, if one stands.</summary>
@@ -359,7 +364,7 @@ public sealed partial class TownPortalService
         Log(_logger, $"Back to {area} through her town portal.");
         if (!_legacy.UseObject(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == area))
             return false;
-        _legacy.WaitWhileLoading();
+        _transitions.WaitWhileLoading();
         ClearOfPortalArrival();
         return _legacy.Player().Area == area;
     }

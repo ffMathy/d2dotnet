@@ -7,56 +7,10 @@ using D2Dotnet.Screen;
 
 internal sealed partial class Bot
 {
-    /// <summary>Force-moves towards a nearby point; true when the player got close to it.</summary>
-    // A closed door on the next stretch of the path (the map counts its doorway as open: the Monastery Gate's): opened
-    // with a click first.
-    private void OpenDoorInWay(IReadOnlyList<Point> path)
-    {
-        // (Opening it walks up to it: that walk must not open it again.)
-        if (_openingDoor)
-            return;
-        var me = Player().Position;
-        var ahead = path.Take(StepLength + 6).ToList();
-        var area = Player().Area;
-        if (reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
-                && !_stuckDoors.Contains((area, o.Position))
-                && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
-            return;
-        Log($"Opening a {door.Class} at {door.Position}.");
-        _openingDoor = true;
-        try
-        {
-            if (!UseObject(door.Class, until: () => !reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))
-            {
-                // Not opened: a wall from now on in this level, and the way goes round it.
-                Log($"The {door.Class} at {door.Position} does not open: going round it.");
-                _stuckDoors.Add((area, door.Position));
-                GridHere().Block(door.Position, radius: 2);
-                throw new Stuck($"The {door.Class} at {door.Position} does not open.");
-            }
-        }
-        finally
-        {
-            _openingDoor = false;
-        }
-    }
-
-    private bool _openingDoor;
-
+    // (Stage 31 of docs/architecture.md: OpenDoorInWay and ClosedDoorOnLine, with the doors that would not open
+    // (_stuckDoors) and the door being opened (_openingDoor), moved verbatim to the library's Navigation.DoorService.)
     /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
-    private GameObject? ClosedDoorOnLine(Point a, Point b)
-    {
-        double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
-        return reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable).FirstOrDefault(o =>
-        {
-            var t = length == 0 ? 0 : Math.Clamp(((o.Position.X - a.X) * dx + (o.Position.Y - a.Y) * dy) / length, 0, 1);
-            double px = a.X + t * dx - o.Position.X, py = a.Y + t * dy - o.Position.Y;
-            return px * px + py * py <= 4;
-        });
-    }
-
-    // Doors that would not open, by level (the same game's layout; a new game keeps the same map).
-    private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
+    private GameObject? ClosedDoorOnLine(Point a, Point b) => Doors.ClosedDoorOnLine(a, b);
 
     // ---- Objects and NPCs ----
 

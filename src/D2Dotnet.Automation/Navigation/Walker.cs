@@ -17,10 +17,12 @@ namespace D2Dotnet.Automation.Navigation;
 // and the loop's locals the chores read), so a walk inside a walk no longer overwrites the outer one's path; the chores
 // at each step (the fight on the way, the pick-up, the chests and shrines, the belt) are the interjections, run by the
 // InterjectionRunner at the same point and in the same order, with the same step lines and Slow lines; the hit noted on
-// the way is the walker's (was Bot._hitWhileWalking). The way out of a stall (a door, a hidden wall, the mercenary, a
-// side step, giving up) stays here, verbatim, until the stuck chain of stage 31. Departures: the times come from the
+// the way is the walker's (was Bot._hitWhileWalking). Departures: the times come from the
 // clock's TimeProvider (the system's in the bot, so the same); the log lines go through [LoggerMessage] in the same
 // words; the stall's Stuck is the library's NavigationStuckException (the SampleBot's Stuck, by that name there).
+// Stage 31: the doors are the DoorService's (were the bot's, through the seam), and the way out of a stall (a door, a
+// hidden wall, the mercenary, a side step, giving up), the else-ifs after a failed step, is the StuckChain's handlers,
+// moved verbatim; the spots teleported over a hidden wall from are the session's OverWalls (was a local here).
 
 /// <summary>
 /// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
@@ -37,6 +39,8 @@ public sealed class Walker
     private readonly TeleportMobility _teleport;
     private readonly WalkMobility _walk;
     private readonly InterjectionRunner _interjections;
+    private readonly DoorService _doors;
+    private readonly StuckChain _stuck;
     private readonly ILogger _logger;
 
     /// <summary>A walker that moves through <paramref name="walk"/> and <paramref name="teleport"/>.</summary>
@@ -49,10 +53,16 @@ public sealed class Walker
     /// <param name="teleport">The hops.</param>
     /// <param name="walk">The steps on foot.</param>
     /// <param name="interjections">The chores at each step.</param>
+    /// <param name="doors">The doors on the way.</param>
+    /// <param name="stuck">The ways out of a stall.</param>
     /// <param name="logger">The log lines.</param>
     public Walker(ILegacyMovement movement, ILegacyWalk legacy, GameReader reader, IGameClock clock, IActivityReporter reporter,
-        TeleportPlanner planner, TeleportMobility teleport, WalkMobility walk, InterjectionRunner interjections, ILogger<Walker>? logger = null)
+        TeleportPlanner planner, TeleportMobility teleport, WalkMobility walk, InterjectionRunner interjections, DoorService doors,
+        StuckChain stuck, ILogger<Walker>? logger = null)
     {
+        ArgumentNullException.ThrowIfNull(doors);
+        ArgumentNullException.ThrowIfNull(stuck);
+        (_doors, _stuck) = (doors, stuck);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
@@ -157,9 +167,8 @@ public sealed class Walker
         // her bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
         var lastPack = (Landing: default(Point), Count: int.MaxValue);
-        // The spots she teleported over a wall the map does not show from: landing on the wrong side of it, the path led
-        // round and back to the same spot (the Flayer Jungle: 90 minutes of it).
-        var overWalls = new List<Point>();
+        // (The spots she teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
+        // session's OverWalls, stage 31.)
         var hops = 0;
         var teleportMs = 0.0;
         DateTime? hopsSince = null;
@@ -193,7 +202,7 @@ public sealed class Walker
                 foreach (var door in _reader.ReadObjects().Where(o => o.IsDoor))
                 {
                     // A door that would not open (the game never takes a click on it: one in Andariel's level) is a wall.
-                    if (_legacy.IsStuckDoor(Player().Area, door.Position) && door.Mode != 2)
+                    if (_doors.IsStuck(Player().Area, door.Position) && door.Mode != 2)
                         grid.Block(door.Position, radius: 2);
                     else
                         grid.Open(door.Position, radius: 2);
@@ -300,80 +309,18 @@ public sealed class Walker
 
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
-                    _legacy.OpenDoorInWay(path);
+                    _doors.OpenInWay(path);
                 Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (_walk.FollowPath(path, WalkMobility.StepLength, fight && (!_legacy.Travelling || !_legacy.TeleportTravel(Player())) ? _legacy.MonsterToFight : null))
                 {
                     session.Failures = 0;
                 }
-                else if (++session.Failures >= 10)
+                else
                 {
-                    _legacy.Screenshot("stuck");
-                    throw new NavigationStuckException($"Stuck at {Player().Position} on the way to {target}.");
-                }
-                else if (session.Failures % 3 == 0 && !_legacy.OpeningDoor
-                         && _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && Player().Position.DistanceTo(o.Position) <= 6)
-                             .MinBy(o => Player().Position.DistanceTo(o.Position)) is { } door)
-                {
-                    // A closed door is what is in the way.
-                    Log($"Blocked by a {door.Class}: opening it.");
-                    _legacy.OpenBlockingDoor(door);
-                }
-                else if (session.Failures % 3 == 0 && _movement.CanCast(Player(), SkillId.Teleport, fleeing: false)
-                         && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
-                         && _teleport.TeleportTo(beyond))
-                {
-                    // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
-                    // walked into for five minutes): teleported over it, along the path.
-                    session.Failures = 0;
-                    var from = Player().Position;
-                    var before = overWalls.Count(p => p.DistanceTo(from) <= 6);
-                    overWalls.Add(from);
-                    Log($"Blocked: teleported over it to {beyond}.");
-                    if (before >= 2)
-                    {
-                        _legacy.Screenshot("stuck");
-                        throw new NavigationStuckException($"Blocked at {from} on the way to {target} for the third time, though she teleported over it each time.");
-                    }
-                    if (before == 1)
-                    {
-                        // Back at the same wall: the map's way through it is no way; another is looked for.
-                        grid.Block(path[Math.Min(4, path.Count - 1)], radius: 2);
-                        session.LastPath = null;
-                        Log($"Back at the same hidden wall: blocking it on the map, looking for another way to {target}.");
-                    }
-                }
-                else if (session.Failures % 3 == 0)
-                {
-                    // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
-                    // direction, and go round the spot.
-                    var here = Player().Position;
-                    var ahead = path[Math.Min(3, path.Count - 1)];
-                    // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
-                    // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
-                    var mercenaryInWay = _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(here) <= 4
-                        && m.Position.DistanceTo(ahead) < here.DistanceTo(ahead));
-                    if (!mercenaryInWay)
-                        grid.Block(ahead, radius: 1);
-                    var (ax, ay) = (ahead.X - here.X, ahead.Y - here.Y);
-                    var length = Math.Max(1, Math.Sqrt(ax * ax + ay * ay));
-                    var straightBack = new Point(here.X - (int)Math.Round(ax / length * 8), here.Y - (int)Math.Round(ay / length * 8));
-                    var back = (mercenaryInWay && grid.IsWalkable(straightBack) ? [straightBack] : Array.Empty<Point>())
-                        .Concat(new[] { (6, 0), (-6, 0), (0, 6), (0, -6), (5, 5), (-5, -5), (5, -5), (-5, 5) }
-                            .Select(d => new Point(here.X + d.Item1, here.Y + d.Item2))
-                            .Where(grid.IsWalkable)
-                            .OrderBy(p => mercenaryInWay ? -p.DistanceTo(ahead) : Random.Shared.Next()))
-                        .FirstOrDefault();
-                    if (back != default)
-                    {
-                        _walk.MoveTo(back);
-                        if (mercenaryInWay)
-                        {
-                            Log("Her mercenary is in the way: backing off for him to follow.");
-                            _clock.Sleep(TimeSpan.FromMilliseconds(800), "WalkToCore");
-                        }
-                    }
-                    Log($"Blocked at {here}: going round.");
+                    // (Stage 31: a closed door, a hidden wall, the mercenary, a side step, and at the tenth failed step
+                    // giving up: the StuckChain's handlers, as the else-ifs here were.)
+                    ++session.Failures;
+                    _stuck.Resolve(new StuckContext(grid, session, path));
                 }
             }
         }

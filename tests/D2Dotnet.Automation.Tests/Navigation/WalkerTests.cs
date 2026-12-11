@@ -284,8 +284,17 @@ public sealed class WalkerTests
         var planner = new TeleportPlanner(movement, new Window(), clock, new TeleportOptions());
         var teleport = new TeleportMobility(movement, new Caster(), input, reader, clock, new CastTiming());
         var walk = new WalkMobility(movement, input, () => keys, reader, clock, reporter);
+        // (Stage 31: the doors and the way out of a stall are the DoorService's and the StuckChain's, as in the bot.)
+        var doors = new DoorService(movement, new FakeNavigation(), reader, clock);
+        var stuck = new StuckChain([
+            new DoorStuckHandler(doors, movement, reader),
+            new HiddenWallStuckHandler(movement, legacy, teleport),
+            new MercenaryInWayStuckHandler(movement, reader, walk, clock),
+            new SidestepStuckHandler(movement, walk),
+            new GiveUpStuckHandler(movement, legacy),
+        ]);
         var walker = new Walker(movement, legacy, reader, clock, reporter, planner, teleport, walk,
-            new InterjectionRunner([new LootInterjection(legacy, reporter, clock)]));
+            new InterjectionRunner([new LootInterjection(legacy, reporter, clock)]), doors, stuck);
         legacy.Walker = walker;
         return (new Fixture(walker, movement), movement, legacy, clock, steps);
     }
@@ -391,16 +400,6 @@ public sealed class WalkerTests
         public void UseNearbyObjects(bool shrinesOnly) => Calls.Add(shrinesOnly ? "shrines only" : "chests and shrines");
 
         public void RefillBeltWhenQuiet() => Calls.Add("refill belt");
-
-        public bool IsStuckDoor(AreaId area, Point at) => false;
-
-        public void OpenDoorInWay(IReadOnlyList<Point> path)
-        {
-        }
-
-        public bool OpeningDoor => false;
-
-        public void OpenBlockingDoor(GameObject door) => Calls.Add("open door");
 
         public void Screenshot(string why) => Calls.Add($"screenshot {why}");
     }

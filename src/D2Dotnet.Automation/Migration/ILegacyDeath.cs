@@ -4,9 +4,9 @@ namespace D2Dotnet.Automation.Migration;
 
 // A migration seam (docs/architecture.md, section 12.1): the death and the corpse (Survival.DeathRecovery and
 // CorpseRecovery) moved at stage 26, before the corpse's pickup (Bot.PickUpCorpse: a walk and a click, stages 30 and 33),
-// the town and the heartbeat's player read (Bot.Town, Bot.Player), the healer (Bot.HealInTown, stage 37), the wait for
-// an area (Bot.WaitForArea, stage 32) and the diagnostics (Bot.Failure, Screenshot, Surroundings). The SampleBot's Bot
-// implements it; it goes when the last of these moves.
+// the town and the heartbeat's player read (Bot.Town, Bot.Player), the healer (Bot.HealInTown, stage 37) and the
+// diagnostics (Bot.Failure, Screenshot, Surroundings). (The wait for an area went at stage 31: the
+// Navigation.IAreaTransitionWaiter's.) The SampleBot's Bot implements it; it goes when the last of these moves.
 
 /// <summary>What the death and the corpse still borrow from the SampleBot's bot.</summary>
 public interface ILegacyDeath
@@ -22,9 +22,6 @@ public interface ILegacyDeath
 
     /// <summary>Heals in town when her life is below <paramref name="below"/> percent.</summary>
     void HealInTown(int below);
-
-    /// <summary>Waits up to <paramref name="seconds"/> for her to stand in <paramref name="area"/>; true once she does.</summary>
-    bool WaitForArea(AreaId area, int seconds);
 
     /// <summary>Logs a failure with a screenshot of it.</summary>
     void Failure(string message);

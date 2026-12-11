@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -77,98 +78,12 @@ internal sealed partial class Bot
 
     // ---- Exploring ----
 
-    // Where she stood on her way while exploring a level (each step of a walk), for the rooms passed through; null otherwise.
-    private List<Point>? _passed;
-
-    // How near the middle of a room she has to come for it to count as looked at (its monsters read from the game).
-    private const int RoomSeenWithin = 35;
-
+    // (Stage 31 of docs/architecture.md: ExploreLevel and RoomCentre, with the spots passed on the way (_passed), moved
+    // verbatim to the library's Navigation.LevelExplorer; forwarders until stage 69.)
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public void ExploreLevel(Func<bool>? until = null)
-    {
-        var level = Act[Player().Area];
-        var grid = new MapGrid(level);
-        if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
-            throw new BotStopped($"The player at {Player().Position} is not on the generated {level.Id}: the map does not match the game.");
+    public void ExploreLevel(Func<bool>? until = null) => Explorer.Explore(until);
 
-        var rooms = level.Rooms
-            .Select(r => grid.NearestWalkable(level.ToWorld(RoomCentre(level, r)), 25))
-            .OfType<Point>()
-            .Where(p => grid.FindPath(Player().Position, p) is not null)
-            .ToList();
-        var visited = new HashSet<int>();
-        _passed = [];
-        var quietRooms = 0;
-        DateTime? roomDone = null;
-        while (visited.Count < rooms.Count && until?.Invoke() != true)
-        {
-            // While levelling, 15 rooms in a row without a monster in sight: this game's monsters here are dead.
-            if (until is not null && quietRooms >= 15)
-            {
-                Log($"{level.Id}: no monster in the last {quietRooms} rooms; it looks cleared.");
-                break;
-            }
-
-            if (roomDone is { } done && (DateTime.UtcNow - done).TotalMilliseconds > 100)
-                Log($"Slow: {(DateTime.UtcNow - done).TotalMilliseconds:F0} ms between two rooms.");
-            var here = Player().Position;
-            // A room is not for walking into: it is a place monsters may be, and the game holds the monsters of the rooms
-            // round her (read up to 70 off). Every room she passed within 35 of the middle of (on the way to another, or
-            // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
-            // below). Walking to the middle of each one made a zigzag of the whole level.
-            _passed.Add(here);
-            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= RoomSeenWithin)).ToList();
-            visited.UnionWith(passedBy);
-            _passed.Clear();
-            if (visited.Count >= rooms.Count)
-                break;
-            // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
-            // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
-            // walk there fights them on the way.
-            var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
-            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > FightRange).MinBy(m => here.DistanceTo(m.Position));
-            var next = seen is not null
-                ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
-                : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
-            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : "")}.");
-            TownChores.CheckMercenaryKind(this);
-            try
-            {
-                WalkTo(grid, rooms[next], arriveWithin: 8, fight: true, until: until);
-            }
-            catch (Stuck stuck)
-            {
-                Log($"{stuck.Message} Skipping the room.");
-            }
-
-            roomDone = DateTime.UtcNow;
-
-            // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
-            if (LowestDurability() < 0.15 && !Retreating && DateTime.UtcNow > _nextRepairTrip
-                && reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && RepairsAffordable())
-            {
-                _nextRepairTrip = DateTime.UtcNow.AddMinutes(10);
-                throw new NeedTown($"Equipment is nearly broken ({LowestDurability():P0} durability left): to town for repairs.");
-            }
-            quietRooms = Enemies(Player().Position, 35).Any() ? 0 : quietRooms + 1;
-            here = Player().Position;
-            for (var i = 0; i < rooms.Count; i++)
-            {
-                if (here.DistanceTo(rooms[i]) <= RoomSeenWithin)
-                    visited.Add(i);
-            }
-
-            visited.Add(next);
-        }
-
-        _passed = null;
-        if (until?.Invoke() != true)
-            FightNearby(range: 30);
-    }
-
-    public static Point RoomCentre(MapLevel level, MapRoom room) => new(
-        (room.Bounds.X - level.Bounds.X) * MapLevel.SubtilesPerTile + room.Bounds.Width * MapLevel.SubtilesPerTile / 2,
-        (room.Bounds.Y - level.Bounds.Y) * MapLevel.SubtilesPerTile + room.Bounds.Height * MapLevel.SubtilesPerTile / 2);
+    public static Point RoomCentre(MapLevel level, MapRoom room) => LevelExplorer.RoomCentre(level, room);
 
     /// <summary>The walkable grid of the player's level, made once per level.</summary>
     public MapGrid GridHere()

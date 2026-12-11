@@ -18,7 +18,7 @@ internal sealed partial class Bot : ILegacyTownPortal
     public PortalTracker Portals => _portals ??= new PortalTracker();
 
     /// <summary>Town portals: home by one, one left standing for a boss, back through the one she came home by.</summary>
-    public TownPortalService TownPortal => _townPortals ??= new TownPortalService(reader, Clock, Caster, InventoryUi, Ui,
+    public TownPortalService TownPortal => _townPortals ??= new TownPortalService(reader, Clock, Transitions, Caster, InventoryUi, Ui,
         BotDiagnostics.Reporter, Portals, arrivalOptions ?? new ArrivalOptions { AmbushBosses = ActBosses }, Retreater, Movement, this,
         new BotLogger<TownPortalService>());
 
@@ -63,8 +63,6 @@ internal sealed partial class Bot : ILegacyTownPortal
     bool ILegacyTownPortal.UseObject(ObjectId objectClass, Func<bool> until) => UseObject(objectClass, until);
 
     void ILegacyTownPortal.Interact(UnitType type, UnitId id, Point position) => Clicks.Interact(type, id, position);
-
-    void ILegacyTownPortal.WaitWhileLoading() => WaitWhileLoading();
 
     void ILegacyTownPortal.FightNearby(int range) => FightNearby(range);
 
