@@ -2010,6 +2010,36 @@ flowchart TB
     tabs and stacked slots, and `GoldDialog` into `Steps.Panels`, laid out from `HdLayout`/`StashLayout` singletons.
     *Working:* TownChores calls the panels through forwarders. *Verify:* live: stash, take, stacked tabs, gold in
     and out, spending a stat point.
+    *Done.* `D2Dotnet.Automation.Steps.Panels` holds `GameUi` (GameUi.cs verbatim: the stat and skill points, the
+    left and right panels' clicks, `ClosePanels`; its reader, data, input, window, player, keys, clock, calibration store
+    and failure given to it, its three log lines through `[LoggerMessage]`, the deadlines on the clock's time),
+    `InventoryPanel` (its grid, `Open`, `Close`, `FreePlace`), `StashPanel` (the tab constants, `ShowTab`,
+    `ShowPersonalTabOnceOpen`, the personal tab's grid and `FreePlace`, `SlotCentre`, `StackTab`), `GoldDialog`
+    (`OpenDeposit`, `OpenWithdraw`, `TypeAmount`, `Confirm`: the steps of `TownChores.StashGold`, `WithdrawGold` and
+    `WithdrawForPotions`, each wait keeping its caller's name), `HdLayout` (one immutable `Default`: every number the
+    SampleBot held, with `PanelGrid` and `PanelTabs`) and `StashLayout` (`StashPanel.LoadSlots` as `Parse`/`From(files)`).
+    `IClientArea` (Steps) is the window's client area, implemented by `GameWindow`; `VirtualKeys` gains `Escape`, `Back`
+    and `Return`. Program.cs reads the `StashLayout` once from the install and registers it and `HdLayout.Default` as
+    singletons; `Bot` takes the stash layout (an optional last constructor parameter, given to all three bots of
+    Program.cs, empty for the golden tests' bot) and offers `Ui`, `NewUi()` (each former `new GameUi(bot)`),
+    `InventoryUi`, `StashUi` and `GoldUi`. The SampleBot's static `InventoryPanel` and `StashPanel` stay with one-line
+    forwarders (geometry, `Open`/`Close`, `ShowTab`, `StackTab`, `FreePlace`; `SlotCentre` now takes the bot, whose
+    layout it is), so TownChores and the quests call the panels through them; the old `GameUi` class is gone (the
+    library's has the same members). Departures, and why: the stash's static `Slots` (a mutable static) is now the
+    bot's `StashUi.Stash`; what goes in and out of the stash (`StoreTreasures`, `TakeUpgrades`, `Take`, the swap),
+    opening it (it uses the stash object, `Bot.UseObject`), `Drink` and `RefillBelt` stay in the SampleBot until the
+    stash service, the object interactor and the potion drinker move; the panels stay synchronous, as the other steps.
+    `PanelsTests` pin the layout's numbers against the old constants, the forwarders' geometry, the clicks' points
+    with and without a kept calibration, the gold dialog's keys, text and named waits, the stash tabs' clicks and waits,
+    the stash slots parsed from a layout file, and that the SampleBot keeps no `GameUi`. Built and unit-tested only, as
+    this run asked; no live run yet.
+    Deferred live check: a `--trail` run with a town visit: treasures stashed ("Stashed the ... : of no use now, never
+    sold.") and taken ("Took the ... from the stash"), runes and gems put on the gems and runes tabs ("Put N runes and
+    gems on the stash's gems and runes tabs") and one taken from a stacked slot ("from the stash's stacks"); gold in
+    ("Stashed N gold") and out ("Took N gold out of the stash"), the dialog's amount typed over; a stat point and a
+    skill point spent after a level-up ("Spent a stat point on ...", "Spent a skill point on ...") with the kept
+    calibration; the belt refilled from the inventory; the screenshots showing the clicks on the right tabs and cells;
+    no new Idle or Slow line against the baseline.
 
 22. **Panels II.** `VendorPanel` (OpenTrade, BuyThis, Buy, AllGoods, tabs), `WaypointPanel` (the library's
     `Areas.Waypoints` tab and row table instead of Bot.cs:491/680), `NpcDialog` (`Shop.ChooseOption`,
