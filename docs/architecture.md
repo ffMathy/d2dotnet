@@ -2713,6 +2713,57 @@ flowchart TB
     becomes `BossFighter` + `PlainBossTactic` and `PortalFirstBossTactic`.
     *Working:* golden tests equal. *Verify:* live: Andariel, Duriel (portal first), the Council, plus one forced
     exit at low life; screenshots along the way.
+    *Done.* In `Combat`: the rest of the old loop (stage 35's `LegacyFightTail`) is split into tactics, moved verbatim
+    with their comments, in the old order: `PressingAttacker` (900), `DoorOnLine` (1000), `LineOfSight` (1100),
+    `Approach` (1200), `Kite` (1300), `ArmsLengthAttacker` (1350), `ClearLine` (1400), `NoDamageReposition` (1500),
+    `CasterMeleeGiveUp` (1600) and `AttackTarget` (1700, "the chain ends with IAttackStrategy"); each `continue` is
+    `Handled`, each `break` an `End` with its outcome, the locals the `FightSession`'s. `ICombat` is `IAttackStrategy`
+    (without the Bot parameter and without MeteorAt), `ClassCombat` its `SkillTableAttack` (the Sorceress table
+    unchanged), the Meteor's rules (MeteorFits, at her feet, at the mercenary's pack, at a spot) `SorceressMeteorTactics`,
+    which is also the walk's `IPackOpener` (`NoPackOpener` the default); `Bot.LastFlinch`/`FlinchedLately` is
+    `FlinchWatch`, noted by the attack's burst and asked by `Kite`. What the attack still borrows from the bot is the new
+    seam `ILegacyAttack` (the aim and its height, the hover held for a burst, a skill's mana cost, the skill key that did
+    not select). `Boss.Fight` is `BossFighter`, asking its `IBossTactic`s highest `Priority` first: `PlainBossTactic`
+    (the loop as it was) and `PortalFirstBossTactic` (in an act boss's level, `Bot.HitAndRun`: the same loop with the
+    town portal opened where the boss is first seen; `CanUse` asked when the fight begins, before any move, where the old
+    loop asked it at the first sight, which is the same moment). The SampleBot builds them all in `Bot.Combat.cs`
+    (`Bot.Combat`, `Bot.PackOpener`, `Bot.Fights`, `Bot.Bosses`); `ClassCombat` and `Boss.Fight` stay as one-line
+    forwarders. Departures, and why: synchronous (`Attack`, `Fight`, not the async forms), like every step round them;
+    `IAttackStrategy.Choose` gives the skill (null for the staff), not an `AttackChoice`, and its members take her as
+    read, not a `FightContext`, as the clear of an area and the walk ask them outside a fight; `SorceressMeteorTactics`
+    is a hook of `SkillTableAttack` (`IAttackTactics`: `Allows`, `BeforeAttack`) rather than a decorator round it,
+    because the Meteor's rule acts inside the choice, before the pack's and the weak target's picks; `ArmsLengthAttacker`
+    is a tactic the plan did not name (the old loop hit the one at arm's length there, after the step back and before the
+    line); the closed door `DoorOnLine` finds is the tick's (`FightContext.ClosedDoor`), as a door it cannot try still
+    blocks the line for `LineOfSight`, as the old loop's local did; `BossContext` holds the boss's test and name, not a
+    `Monster`, as the loop finds the boss itself (and again after losing it); the boss fight's outcome is the old bool.
+    Tests: `FightEngineTests.Rest.cs` pins each split rule against the old conditions (the one pressing her hit first,
+    not an immune one; a door on the line opened, one that did not open blocking the line; a door beside her once moves
+    got no shot; a wall walked round for a clear shot, no way round ending the fight; closer to casting range, then a
+    teleport, then given up, never into a crowd or beside a champion; a step back from two at arm's length, not from one
+    at good health, once a second and a half, and none after one that got her nowhere; past one in the line four times,
+    then it hit; a hurt target's fight put off, eight casts that did not hurt moving her; the staff not taken among
+    others past Normal; the attack on the target with its counts), the attack (the table's strongest skill with points,
+    a resisted one not, the staff at an immune one; the Meteor held back at one on the move, cast at a pack standing still
+    and where she lands, not at a few points), the flinch, and the boss fight (the highest usable tactic, the portal's in
+    an act boss's level; a boss fought until dead, an immune one left with `false`). The golden `FightTactics.txt` is
+    equal (the rest standing in for the split rules); `FightTacticsSplit.txt` pins the same ticks run by the whole chain
+    as the bot builds it, the attacks (with the skill the bot's attack would choose) and a door's opening kept, written
+    from the moved tactics as stage 35's was; `ClassCombat.txt` is equal through the bot's `Combat`; `SkillTraitsTests`
+    reads the tables where they moved. Green with the Architecture tests (the golden `Teleport_decisions` failure is from
+    before stage 35). Built and unit-tested only, as this run asked.
+    Deferred live check: a `--trail` run that fights Andariel ("Andariel found." and its picture, the fight's "Andariel
+    N: killed after ..." with "with <skill>", the boss stepped back from and kited, screenshots of the start, mid-fight
+    and the kill), Duriel and the High Council with the portal first ("A town portal standing for the fight with
+    Duriel.", the portal seen standing in a screenshot), one forced exit at low life through that portal and back with
+    the boss still hurt; in ordinary fights each split rule seen at least once in the log or on the panel (the one at arm's
+    length hit first, "A closed X ... is between her and Y: opening it.", "fighting X N (to a clear shot)" / "(round the
+    wall)", "(closer, out of range)" and "Could not get closer to X", "Stepped back from ... this fight.", "X is in the
+    way of Y: moving N steps for a clear shot.", "N attacks did not hurt X: moving closer.", "no skill of hers hurts it
+    ... not with the staff, left alone." in Nightmare); the Meteor at a pack where a teleport lands, at her own feet and at
+    the mercenary's pack ("Meteor at her own feet: ...", "Meteor at the mercenary's pack: ..."), and only at a pack
+    standing still; no new "Slow attack start" lines; the attacks and outcomes per kill no worse than a run before stage
+    35, and the Idle and Slow lines no worse than the baseline.
 
 37. **Town I: the pipeline.** `TownRoutine` + `ITownTask`, each task wrapping today's TownChores method;
     `TownVisitProfile` Full, Quick and Selling in exactly TownChores.Run's order. The 9 TownChores statics become task
