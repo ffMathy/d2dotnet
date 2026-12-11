@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/analyzers/">
+    <Project Path="analyzers/D2Dotnet.Analyzers/D2Dotnet.Analyzers.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/D2Dotnet/D2Dotnet.csproj" />
     <Project Path="src/SampleBot/SampleBot.csproj" />
