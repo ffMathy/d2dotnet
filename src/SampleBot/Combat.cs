@@ -54,33 +54,14 @@ internal sealed class ClassCombat : ICombat
     // The time of each part of the last choice (see Choose).
     private string _chooseLaps = "";
 
-    // Where each monster was seen lately (the last two seconds), for telling which stand still.
-    private readonly Dictionary<UnitId, List<(DateTime At, Point Position)>> _seen = [];
+    // Where each monster was seen lately (the last two seconds), for telling which stand still. (Stage 34 of
+    // docs/architecture.md: _seen, Observe and StandsStill are the library's Combat.MonsterMotionTracker, moved verbatim.)
+    private readonly D2Dotnet.Automation.Combat.MonsterMotionTracker _motion = new();
 
-    private void Observe(IEnumerable<Monster> monsters)
-    {
-        var now = DateTime.UtcNow;
-        foreach (var monster in monsters)
-        {
-            if (!_seen.TryGetValue(monster.Id, out var track))
-                _seen[monster.Id] = track = [];
-            track.Add((now, monster.Position));
-            track.RemoveAll(t => now - t.At > TimeSpan.FromSeconds(2));
-        }
+    private void Observe(IEnumerable<Monster> monsters) => _motion.Observe(monsters);
 
-        if (_seen.Count > 500)
-        {
-            foreach (var gone in _seen.Where(kv => kv.Value.Count == 0 || now - kv.Value[^1].At > TimeSpan.FromSeconds(5)).Select(kv => kv.Key).ToList())
-                _seen.Remove(gone);
-        }
-    }
-
-    // True when the monster has been seen for at least 0.4 s and has moved at most 2 subtiles in that time (standing,
-    // or fighting in place); unknown counts as moving.
-    private bool StandsStill(Monster monster) =>
-        _seen.TryGetValue(monster.Id, out var track)
-        && track.Where(t => DateTime.UtcNow - t.At >= TimeSpan.FromMilliseconds(400)).ToList() is { Count: > 0 } older
-        && older.All(t => t.Position.DistanceTo(monster.Position) <= 2);
+    // True when the monster has been seen for at least 0.4 s and has moved at most 2 subtiles in that time.
+    private bool StandsStill(Monster monster) => _motion.StandsStill(monster);
 
     /// <summary>
     /// Meteor only at a pack standing still: three or more monsters within 5 of the target (it included), none of them

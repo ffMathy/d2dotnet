@@ -11,13 +11,5 @@ global using LowLife = D2Dotnet.Automation.World.LowLifeException;
 global using NeedTown = D2Dotnet.Automation.World.NeedTownException;
 // Stage 30: Stuck: the bot could not get past something on the way (thrown by the library's Walker, see Bot.WalkTo).
 global using Stuck = D2Dotnet.Automation.World.NavigationStuckException;
-using D2Dotnet;
-using D2Dotnet.Data;
-using D2Dotnet.Game;
-using D2Dotnet.Maps;
-using D2Dotnet.Memory;
-using D2Dotnet.Screen;
-
-/// <summary>Something too dangerous for the character is near: the bot leaves the area (see <see cref="Bot.IsDeadly"/>).</summary>
-internal sealed class TooDangerous(string reason) : Exception(reason);
-
+// Stage 34: TooDangerous: something too dangerous is near, the bot leaves the area (thrown by the library's AreaClearer).
+global using TooDangerous = D2Dotnet.Automation.Combat.TooDangerousException;

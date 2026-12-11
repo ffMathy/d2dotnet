@@ -1669,3 +1669,70 @@ static D2Dotnet.Automation.Items.InventoryRoom.FreeCellsOf(System.Collections.Ge
 static D2Dotnet.Automation.Items.InventoryRoom.HasReserve(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried) -> bool
 ~override D2Dotnet.Automation.Interaction.PickupDecision.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Interaction.PickupDecision.ToString() -> string
+D2Dotnet.Automation.Combat.AreaClearer
+D2Dotnet.Automation.Combat.AreaClearer.AreaClearer(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.Combat.ITargetSelector! selector, D2Dotnet.Automation.Migration.ILegacyCombat! legacy, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter) -> void
+D2Dotnet.Automation.Combat.AreaClearer.FightNearby(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null) -> void
+D2Dotnet.Automation.Combat.HazardService
+D2Dotnet.Automation.Combat.HazardService.DodgeLightning(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster? from = null) -> bool
+D2Dotnet.Automation.Combat.HazardService.GroundFire() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.Combat.HazardService.HazardService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Migration.ILegacyCombat! legacy, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.HazardService!>? logger = null) -> void
+D2Dotnet.Automation.Combat.HazardService.StepOutOfFire(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Combat.ITargetSelector
+D2Dotnet.Automation.Combat.ITargetSelector.Next(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! candidates) -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Combat.MonsterMotionTracker
+D2Dotnet.Automation.Combat.MonsterMotionTracker.MonsterMotionTracker(System.TimeProvider? time = null) -> void
+D2Dotnet.Automation.Combat.MonsterMotionTracker.Observe(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> void
+D2Dotnet.Automation.Combat.MonsterMotionTracker.StandsStill(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.RangedPositioning
+D2Dotnet.Automation.Combat.RangedPositioning.RangedPositioning(D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.Migration.ILegacyCombat! legacy) -> void
+D2Dotnet.Automation.Combat.RangedPositioning.WayToClearShot(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! enemies, int castRange = 19) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+D2Dotnet.Automation.Combat.SummonersFirstSelector
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Next(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! candidates) -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.SummonersFirstSelector(D2Dotnet.Automation.World.MonsterQueries! monsters) -> void
+D2Dotnet.Automation.Combat.TooDangerousException
+D2Dotnet.Automation.Combat.TooDangerousException.TooDangerousException() -> void
+D2Dotnet.Automation.Combat.TooDangerousException.TooDangerousException(string! reason) -> void
+D2Dotnet.Automation.Combat.TooDangerousException.TooDangerousException(string! reason, System.Exception! inner) -> void
+D2Dotnet.Automation.Migration.ILegacyCombat
+D2Dotnet.Automation.Migration.ILegacyCombat.Act.get -> D2Dotnet.Maps.GeneratedAct!
+D2Dotnet.Automation.Migration.ILegacyCombat.CanHurt(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Migration.ILegacyCombat.CurrentWalk.get -> (D2Dotnet.Point Target, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>? Path)?
+D2Dotnet.Automation.Migration.ILegacyCombat.Fight(D2Dotnet.Game.UnitId id, int seconds) -> void
+D2Dotnet.Automation.Migration.ILegacyCombat.FightRange.get -> int
+D2Dotnet.Automation.Migration.ILegacyCombat.GridHere() -> D2Dotnet.Maps.MapGrid!
+D2Dotnet.Automation.Migration.ILegacyCombat.KnownAct.get -> D2Dotnet.Maps.GeneratedAct?
+D2Dotnet.Automation.Migration.ILegacyCombat.KnownGrid.get -> D2Dotnet.Maps.MapGrid?
+D2Dotnet.Automation.Migration.ILegacyCombat.Player() -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Migration.ILegacyCombat.Retreating.get -> bool
+D2Dotnet.Automation.Migration.ILegacyCombat.Travelling.get -> bool
+D2Dotnet.Automation.World.MonsterQueries
+D2Dotnet.Automation.World.MonsterQueries.DrainsMana(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.MonsterQueries.Enemies(D2Dotnet.Point from, int range) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.World.MonsterQueries.GivesExperience(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.MonsterQueries.IsDeadly(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.MonsterQueries.IsImmune(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.MonsterQueries.IsSummoner(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.MonsterQueries.MonsterQueries(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Migration.ILegacyCombat! legacy) -> void
+D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int
+D2Dotnet.Automation.World.TargetBlacklist
+D2Dotnet.Automation.World.TargetBlacklist.GiveUp(D2Dotnet.Game.UnitId id, System.TimeSpan time) -> void
+D2Dotnet.Automation.World.TargetBlacklist.GivenUp(D2Dotnet.Game.UnitId id) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.Hopeless(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.NoteKilled(D2Dotnet.AreaId area, D2Dotnet.MonsterId kind) -> void
+D2Dotnet.Automation.World.TargetBlacklist.NoteUnhurt(D2Dotnet.AreaId area, D2Dotnet.MonsterId kind) -> int
+D2Dotnet.Automation.World.TargetBlacklist.TargetBlacklist(D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.World.ThreatTracker
+D2Dotnet.Automation.World.ThreatTracker.MonsterToFight() -> bool
+D2Dotnet.Automation.World.ThreatTracker.Oncoming(D2Dotnet.Point me, D2Dotnet.Point target, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>? path) -> System.Collections.Generic.List<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.World.ThreatTracker.ThreatTracker(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.Migration.ILegacyCombat! legacy, D2Dotnet.Automation.World.IGameClock! clock, float missileHalfWidth) -> void
+const D2Dotnet.Automation.Combat.RangedPositioning.CastRange = 20 -> int
+const D2Dotnet.Automation.Combat.RangedPositioning.MissileHalfWidth = 0.75 -> float
+const D2Dotnet.Automation.World.MonsterQueries.DeadlyBelowLevel = 13 -> int
+const D2Dotnet.Automation.World.MonsterQueries.LowExperienceGap = 5 -> int
+const D2Dotnet.Automation.World.MonsterQueries.SummonerReach = 10 -> int
+const D2Dotnet.Automation.World.ThreatTracker.OncomingRange = 25 -> int
+static D2Dotnet.Automation.Combat.HazardService.FromRay(D2Dotnet.Point a, D2Dotnet.Point b, D2Dotnet.Point p) -> double
+static D2Dotnet.Automation.Combat.HazardService.InFire(D2Dotnet.Point p, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire) -> bool
+static D2Dotnet.Automation.World.MonsterQueries.AttackUsesMana(D2Dotnet.Game.MainPlayer! player) -> bool
+static D2Dotnet.Automation.World.MonsterQueries.InTheWay(D2Dotnet.Point from, D2Dotnet.Game.Monster! target, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! enemies) -> D2Dotnet.Game.Monster?
+static D2Dotnet.Automation.World.MonsterQueries.ShocksWhenHit(D2Dotnet.Game.Monster! monster) -> bool

@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Data;
@@ -159,47 +160,11 @@ internal sealed partial class Bot
     }
 
     // How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).
-    private const int OncomingRange = 25;
+    // (Stage 34 of docs/architecture.md: the threats on the way are the library's World.ThreatTracker, Bot.Combat.cs.)
+    private const int OncomingRange = ThreatTracker.OncomingRange;
 
-    // Where each monster near her was seen last, for telling which come at her.
-    private readonly Dictionary<UnitId, (Point At, DateTime When)> _lastSeenAt = [];
-
-    /// <summary>
-    /// The monsters within <see cref="OncomingRange"/> ahead of her on the way to <paramref name="target"/> (within 45°
-    /// of where the path leads 10 steps on, or within 5 of the path's next 40 points) that are coming at her (moved a
-    /// subtile or more towards her since last seen, in the last 3 s), or ahead and already within 12.
-    /// </summary>
-    private List<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path)
-    {
-        var now = DateTime.UtcNow;
-        var ahead = path is { Count: > 0 } ? path[Math.Min(10, path.Count - 1)] : target;
-        double ax = ahead.X - me.X, ay = ahead.Y - me.Y;
-        var aheadLength = Math.Sqrt(ax * ax + ay * ay);
-        var next = path?.Take(40).ToList() ?? [];
-        var found = new List<Monster>();
-        foreach (var m in Enemies(me, OncomingRange))
-        {
-            double mx = m.Position.X - me.X, my = m.Position.Y - me.Y;
-            var distance = Math.Sqrt(mx * mx + my * my);
-            var inFront = (aheadLength >= 1 && distance >= 1 && (mx * ax + my * ay) / (distance * aheadLength) >= Math.Cos(Math.PI / 4))
-                          || next.Any(p => p.DistanceTo(m.Position) <= 5);
-            var coming = _lastSeenAt.TryGetValue(m.Id, out var was) && now - was.When < TimeSpan.FromSeconds(3)
-                         && was.At.DistanceTo(m.Position) >= 1
-                         && (m.Position.X - was.At.X) * -mx + (m.Position.Y - was.At.Y) * -my > 0;
-            if (!_lastSeenAt.TryGetValue(m.Id, out var last) || now - last.When > TimeSpan.FromSeconds(0.4))
-                _lastSeenAt[m.Id] = (m.Position, now);
-            if (inFront && (coming || distance <= 12))
-                found.Add(m);
-        }
-
-        if (_lastSeenAt.Count > 300)
-        {
-            foreach (var old in _lastSeenAt.Where(kv => now - kv.Value.When > TimeSpan.FromSeconds(10)).Select(kv => kv.Key).ToList())
-                _lastSeenAt.Remove(old);
-        }
-
-        return found;
-    }
+    /// <summary>The monsters ahead of her on the way to <paramref name="target"/> that are coming at her.</summary>
+    private List<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => Threats.Oncoming(me, target, path);
 
     /// <summary>
     /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for

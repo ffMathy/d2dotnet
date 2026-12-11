@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -20,197 +21,49 @@ internal sealed partial class Bot
 
     // ---- Fighting ----
 
+    // Stage 34 of docs/architecture.md: FightNearby is the library's Combat.AreaClearer (with its SummonersFirstSelector),
+    // CastRange and MissileHalfWidth its RangedPositioning's, the monsters given up on its World.TargetBlacklist
+    // (Bot.Combat.cs), moved verbatim; these forward to them.
+
     /// <summary>
-    /// Fights the enemies within <paramref name="range"/> until none is left: summoners first (shamans, nests, Blood
-    /// Raven: what makes more monsters), from a little further; then those a missile can reach in a straight line, then
-    /// the others the player can walk to within twice the range.
+    /// Fights the enemies within <paramref name="range"/> until none is left: summoners first, from a little further;
+    /// then those a missile can reach in a straight line, then the others the player can walk to within twice the range.
     /// </summary>
-    public void FightNearby(int range, Func<Monster, bool>? worth = null)
-    {
-        var skipped = new HashSet<UnitId>();
-        var outer = Step;
-        while (true)
-        {
-            Step = $"{outer} (looking for a fight)";
-            if (!Retreating && Player() is { Level: < DeadlyBelowLevel } me
-                && Enemies(me.Position, 25).FirstOrDefault(IsDeadly) is { } deadly)
-                throw new TooDangerous($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous below level {DeadlyBelowLevel}.");
-            var player = Player();
-            var grid = GridHere();
-            var enemies = Enemies(player.Position, range + SummonerReach)
-                .Where(m => !skipped.Contains(m.Id) && !GivenUp(m.Id) && !Hopeless(player, m) && !IsImmune(player, m) && (player.Position.DistanceTo(m.Position) <= range || IsSummoner(m)))
-                .Where(m => worth?.Invoke(m) != false)
-                .ToList();
-            var target = enemies
-                .OrderBy(m => IsSummoner(m) ? 0 : 1)
-                .ThenBy(m => AttackUsesMana(player) && DrainsMana(m) ? 0 : 1)
-                .ThenBy(m => grid.IsLineClear(player.Position, m.Position, MissileHalfWidth) ? 0 : 1)
-                .ThenBy(m => player.Position.DistanceTo(m.Position))
-                .FirstOrDefault();
-            if (target is null)
-            {
-                Step = outer; // (else each call nests one more "(looking for a fight)")
-                return;
-            }
+    public void FightNearby(int range, Func<Monster, bool>? worth = null) => Clearer.FightNearby(range, worth);
 
-            // (A search limited to the fight distance: a full one across a big level, for a monster on the far side of
-            // a wall, takes seconds each.)
-            if (!grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
-                && grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 2, maxLength: 2 * FightRange) is null)
-            {
-                skipped.Add(target.Id); // behind walls and far round (or no way at all): leave it
-                continue;
-            }
+    // How far a bolt is cast from, in subtiles.
+    private const int CastRange = RangedPositioning.CastRange;
 
-            Fight(target.Id, seconds: IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12);
-            skipped.Add(target.Id); // one fight each per round: one that ended at once ("no way to it") is not picked again
-        }
-    }
+    // Half a missile's width, in subtiles.
+    private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
 
-    // How far a bolt is cast from, in subtiles: Fire Bolt and the like fade out further away, and an aim much further
-    // is off the screen.
-    private const int CastRange = 20;
+    private bool GivenUp(UnitId id) => Blacklist.GivenUp(id);
 
-    // Half a missile's width, in subtiles: a bolt clips a wall's end or corner the thin line between centres misses.
-    private const float MissileHalfWidth = 0.75f;
-
-    // Monsters given up on, left alone until the time: picked again at once, they eat the same 30 seconds again.
-    private readonly Dictionary<UnitId, DateTime> _givenUp = [];
-
-    private bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && DateTime.UtcNow < until;
-
-    // Kinds of monster given up on unhurt three times in an area, none of them killed there since (Tal Rasha's black locusts, young rock worms: no shot at
-    // them, 5 to 14 s stood at each while the next one was picked): left alone there from then on.
-    private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
-
-    private bool Hopeless(MainPlayer player, Monster monster) =>
-        monster.Type is MonsterType.Normal or MonsterType.Minion
-        && _unhurtGiveUps.TryGetValue((player.Area, monster.Class), out var times) && times >= 3;
+    private bool Hopeless(MainPlayer player, Monster monster) => Blacklist.Hopeless(player, monster);
 
     // ---- Fire on the ground ----
 
-    // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
-    private static readonly HashSet<string> OwnFire = new(StringComparer.OrdinalIgnoreCase) { "firewall", "firewallmaker", "blaze", "meteorfire" };
+    // Stage 34: the fire, the lightning and the rays are the library's Combat.HazardService, the clear shot its
+    // RangedPositioning (Bot.Combat.cs), moved verbatim; these forward to them.
 
-    private readonly HashSet<string> _fireSeen = [];
+    /// <summary>Where enemy fire lies on the ground within 20 of her; a sorceress's own is left out.</summary>
+    public IReadOnlyList<Point> GroundFire() => Hazards.GroundFire();
 
-    /// <summary>
-    /// Where enemy fire lies on the ground within 20 of her (missiles.txt fire that stays where it is: fire walls,
-    /// burning ground); a sorceress's own is left out. Each kind is logged the first time it is seen.
-    /// </summary>
-    public IReadOnlyList<Point> GroundFire()
-    {
-        var player = Player();
-        var own = player.Class == CharacterClass.Sorceress;
-        var fire = new List<Point>();
-        foreach (var missile in reader.ReadMissiles())
-        {
-            if (missile.Position.DistanceTo(player.Position) > 20)
-                break; // (nearest first)
-            // (Every kind seen once in the log: proof the missiles are read, and what is about.)
-            if (_fireSeen.Add("any " + (missile.Name ?? missile.Class.ToString())))
-                Log($"Missile seen: {missile.Name ?? $"class {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
-            if (!missile.IsGroundFire || (own && missile.Name is { } name && OwnFire.Contains(name)))
-                continue;
-            if (_fireSeen.Add(missile.Name ?? missile.Class.ToString()))
-                Log($"Fire on the ground: {missile.Name ?? $"missile {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her).");
-            fire.Add(missile.Position);
-        }
-
-        return fire;
-    }
-
-    // How far a spot is from the ray that starts at a and goes through b (a beam cast from a at b): its distance to
-    // the line for a spot ahead of a, else its distance to a.
-    private static double FromRay(Point a, Point b, Point p)
-    {
-        double dx = b.X - a.X, dy = b.Y - a.Y, px = p.X - a.X, py = p.Y - a.Y;
-        var length = Math.Sqrt(dx * dx + dy * dy);
-        if (length < 0.001 || px * dx + py * dy <= 0)
-            return Math.Sqrt(px * px + py * py);
-        return Math.Abs(px * dy - py * dx) / length;
-    }
+    // How far a spot is from the ray that starts at a and goes through b (a beam cast from a at b).
+    private static double FromRay(Point a, Point b, Point p) => HazardService.FromRay(a, b, p);
 
     // True when a spot is within 3 of fire on the ground.
-    private static bool InFire(Point p, IReadOnlyList<Point> fire) => fire.Any(f => p.DistanceTo(f) < 3);
+    private static bool InFire(Point p, IReadOnlyList<Point> fire) => HazardService.InFire(p, fire);
 
-    /// <summary>
-    /// Out of fire on the ground when she stands within 2 of it: to the nearest spot 4 or more from any (walked, else
-    /// teleported). True when she moved.
-    /// </summary>
-    public bool StepOutOfFire(MainPlayer player)
-    {
-        var fire = GroundFire();
-        if (!fire.Any(f => f.DistanceTo(player.Position) <= 3))
-            return false;
-        var grid = GridHere();
-        if (grid.FindPathTo(player.Position, p => fire.All(f => p.DistanceTo(f) >= 5), maxLength: 24) is not { Count: > 1 } way)
-            return false;
-        Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
-        Step = "out of the fire";
-        // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
-        // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        Movement.Escape(way[^1]);
-        return true;
-    }
+    /// <summary>Out of fire on the ground when she stands within 2 of it. True when she moved.</summary>
+    public bool StepOutOfFire(MainPlayer player) => Hazards.StepOutOfFire(player);
 
-    private DateTime _lastLightningDodge = DateTime.MinValue;
+    /// <summary>Enemy lightning within 6 of her: out of its way at once, at most once every 0.6 s. True when she moved.</summary>
+    public bool DodgeLightning(MainPlayer player, Monster? from = null) => Hazards.DodgeLightning(player, from);
 
-    /// <summary>
-    /// Enemy lightning within 6 of her (Diablo's red lightning, a Storm Caster's bolts, a lightning enchanted
-    /// monster's charged bolts): out of its way at once, to a spot 7 or more from every bolt and, with a boss
-    /// <paramref name="from"/>, off the line from it to her (a beam goes on along it); by Teleport when she can. At
-    /// most once every 0.6 s. True when she moved.
-    /// </summary>
-    public bool DodgeLightning(MainPlayer player, Monster? from = null)
-    {
-        if (DateTime.UtcNow - _lastLightningDodge < TimeSpan.FromMilliseconds(600))
-            return false;
-        var bolts = new List<Missile>();
-        foreach (var missile in reader.ReadMissiles())
-        {
-            if (missile.Position.DistanceTo(player.Position) > 6)
-                break; // (nearest first)
-            if (missile.IsLightning)
-                bolts.Add(missile);
-        }
-
-        if (bolts.Count == 0)
-            return false;
-        var grid = GridHere();
-        var fire = GroundFire();
-        var way = grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
-                && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),
-            maxLength: 30);
-        if (way is not { Count: > 1 })
-            return false;
-        _lastLightningDodge = DateTime.UtcNow;
-        Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
-        Step = "out of the lightning";
-        // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        Movement.Escape(way[^1]);
-        return true;
-    }
-
-    /// <summary>
-    /// The way to the nearest place from which the target can be shot (no wall and no other monster in the line, no
-    /// monster within 3 subtiles, within <paramref name="castRange"/> of it), at most 15 steps; null when there is none.
-    /// </summary>
-    public IReadOnlyList<Point>? WayToClearShot(MapGrid grid, Monster target, IReadOnlyList<Monster> enemies, int castRange = CastRange - 1)
-    {
-        var others = enemies.Where(e => e.Id != target.Id).ToList();
-        var fire = GroundFire();
-        // Past Normal, not into the pack: 3 from the others let her walk 12 steps into a unique Dark Shaman's seven, and
-        // she went from 51% to dead in two seconds of fireballs (Catacombs 2, Nightmare).
-        var hard = _act?.Difficulty is Difficulty.Nightmare or Difficulty.Hell;
-        var packed = others.Any(e => e.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique) || target.Type is MonsterType.Unique or MonsterType.SuperUnique;
-        var keep = !hard ? 3 : packed ? 8 : 6;
-        return grid.FindPathTo(Player().Position, p =>
-            p.DistanceTo(target.Position) is var d && d <= castRange && d >= (hard ? 10 : 8)
-            && others.All(e => p.DistanceTo(e.Position) >= keep) && !InFire(p, fire)
-            && grid.IsLineClear(p, target.Position, MissileHalfWidth)
-            && InTheWay(p, target, others) is null, maxLength: 15);
-    }
+    /// <summary>The way to the nearest place from which the target can be shot, at most 15 steps; null when there is none.</summary>
+    public IReadOnlyList<Point>? WayToClearShot(MapGrid grid, Monster target, IReadOnlyList<Monster> enemies, int castRange = CastRange - 1) =>
+        Positioning.WayToClearShot(grid, target, enemies, castRange);
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     public void Fight(UnitId id, int seconds = 12)
@@ -722,20 +575,20 @@ internal sealed partial class Bot
         var endLife = reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
         if (outcome is "gave up" or "no shot")
         {
-            _givenUp[id] = DateTime.UtcNow.AddMinutes(1);
+            // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
+            Blacklist.GiveUp(id, TimeSpan.FromMinutes(1));
             Screenshot($"gave up on {name}");
             if (first is not null && endLife >= (startLife ?? 100))
             {
                 var key = (Player().Area, first.Class);
-                _unhurtGiveUps[key] = _unhurtGiveUps.GetValueOrDefault(key) + 1;
-                if (_unhurtGiveUps[key] == 3)
+                if (Blacklist.NoteUnhurt(key.Area, key.Class) == 3)
                     Log($"{name}: given up on unhurt three times in {key.Item1}: left alone here until one is killed.");
             }
         }
         // (One of the kind killed: it can be hit here after all.)
         if (outcome == "killed" && first is not null)
         {
-            _unhurtGiveUps.Remove((Player().Area, first.Class));
+            Blacklist.NoteKilled(Player().Area, first.Class);
         }
         if (notable)
             Proof($"{name} {outcome}");
@@ -781,13 +634,6 @@ internal sealed partial class Bot
     }
 
     // A monster she would fight now in range with a clear line (what ends a walk step early); or one coming at her
-    // along the way ahead, from further.
-    private bool MonsterToFight()
-    {
-        var me = Player();
-        var grid = _grid;
-        return Enemies(me.Position, FightRange).Any(m => !IsImmune(me, m) && (!Traveler.Travelling || GivesExperience(me, m))
-            && (grid is null || grid.IsLineClear(me.Position, m.Position, MissileHalfWidth)))
-            || Oncoming(me.Position, Walker.Current?.Target ?? default, Walker.Current?.Path).Any(m => !IsImmune(me, m) && !GivenUp(m.Id) && !Hopeless(me, m));
-    }
+    // along the way ahead, from further. (Stage 34: the library's World.ThreatTracker.)
+    private bool MonsterToFight() => Threats.MonsterToFight();
 }

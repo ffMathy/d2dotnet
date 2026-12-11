@@ -1,0 +1,178 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.World;
+
+// Stage 34 of docs/architecture.md: the SampleBot's monster reads (Bot.Monsters.cs: Enemies, LowExperienceGap,
+// DrainsMana, AttackUsesMana, GivesExperience, ShocksWhenHit, IsImmune, IsDeadly, DeadlyBelowLevel, Resistance,
+// SummonerReach, IsSummoner, InTheWay), moved verbatim with their comments. What they ask of the bot (the act's
+// difficulty, the class's attack) is the seam ILegacyCombat; the bot's members forward here. The aim heights and the
+// screen calibration stay the bot's (L2 screen work).
+
+/// <summary>What the monsters near her are: enemies, worth their experience, immune, deadly, summoners, in the way.</summary>
+public sealed class MonsterQueries
+{
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly ILegacyCombat _legacy;
+
+    /// <summary>Reads through <paramref name="reader"/>, with the tables of <paramref name="data"/>.</summary>
+    /// <param name="reader">The monsters in sight.</param>
+    /// <param name="data">monstats.txt, superuniques.txt, levels.txt.</param>
+    /// <param name="legacy">The act's difficulty and the class's attack.</param>
+    public MonsterQueries(GameReader reader, GameDatabase data, ILegacyCombat legacy)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(legacy);
+        (_reader, _data, _legacy) = (reader, data, legacy);
+    }
+
+    /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
+    public IEnumerable<Monster> Enemies(Point from, int range) =>
+        // (Not the barbarians freed from their cages in the Frigid Highlands, POW: she stepped back from one as from a monster.)
+        _reader.ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
+
+    /// <summary>
+    /// Monster levels this far below the character's give little experience (the game cuts it once the character is
+    /// more than five levels above the monster), so a travelling character runs past them.
+    /// </summary>
+    public const int LowExperienceGap = 5;
+
+    /// <summary>True when the monster's hits drain mana: a Ghost or another of its kind, a will-o'-wisp, or a unique with Mana Burn.</summary>
+    public bool DrainsMana(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _data.Monsters.Find(monster.Class)?.DrainsMana == true || monster.Mods.Contains(ManaBurnMod);
+    }
+
+    // monumod.txt: manahit (a unique's Mana Burn).
+    private const int ManaBurnMod = (int)MonsterMod.ManaBurn;
+
+    /// <summary>True when the character's attack costs mana (a spell on the right button, not Attack).</summary>
+    public static bool AttackUsesMana(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return player.RightSkill != SkillId.AttackSkill;
+    }
+
+    /// <summary>True when the monster's level (its area's, +2 for a champion, +3 for a unique) is worth fighting for.</summary>
+    public bool GivesExperience(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        if (_data.Levels.Find(player.Area)?.MonsterLevelIn(_legacy.Act.Difficulty) is not { } level || level <= 0)
+            return true;
+        level += monster.Type switch { MonsterType.Champion => 2, MonsterType.Unique or MonsterType.SuperUnique => 3, _ => 0 };
+        return level >= player.Level - LowExperienceGap;
+    }
+
+    /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
+    // (Moved to D2Dotnet.Game.MonsterTraits.ShocksWhenHit, stage 11.)
+    public static bool ShocksWhenHit(Monster monster) => monster.ShocksWhenHit();
+
+    /// <summary>
+    /// True when the monster resists the attack the character would make now so much (95% or more, such as
+    /// Bishibosh against Fire Bolt: fire enchanted and magic resistant) that fighting it is a waste.
+    /// </summary>
+    // Act IV's trapped souls: fire-spitting traps in the walls, never hurt (twelve casts each, life still 100%).
+    public bool IsImmune(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_legacy.CanHurt(player, monster);
+    }
+
+    /// <summary>
+    /// True for a unique, champion or super unique that is lightning enchanted (Rakanishu, packs with it): every hit on it sends out charged bolts,
+    /// which kill a low level character from full life within seconds.
+    /// </summary>
+    public bool IsDeadly(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return monster.Mods.Contains(LightningEnchanted)
+               || (monster.Type == MonsterType.SuperUnique && _data.Monsters.Find(monster.Class) is { } info
+                   && _data.SuperUniques.Where(u => u.MonsterCode == info.Code).Any(u => u.Mods.First == LightningEnchanted || u.Mods.Second == LightningEnchanted || u.Mods.Third == LightningEnchanted));
+    }
+
+    // monumod.txt: lightning enchanted (read on a unique Foul Crow; a unique Vile Hunter pack with it killed the
+    // sorceress as she stepped out of a portal).
+    private const int LightningEnchanted = (int)MonsterMod.LightningEnchanted;
+
+    /// <summary>The level below which deadly monsters are left alone.</summary>
+    public const int DeadlyBelowLevel = 13;
+
+    /// <summary>
+    /// A monster's resistance: its class's for the difficulty (monstats.txt), with its unique modifiers (magic
+    /// resistant +40 to fire, cold and lightning; fire, cold and lightning enchanted +50 to theirs) and what its stats
+    /// add. A random unique's modifiers are not known, so they are not counted.
+    /// </summary>
+    public int Resistance(Monster monster, StatId resistance)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        var info = _data.Monsters.Find(monster.Class);
+        var value = info?.ResistancesIn(_legacy.KnownAct?.Difficulty ?? Difficulty.Normal).Of(resistance) ?? 0;
+        // The modifiers read from memory (any unique or champion), else a super unique's from superuniques.txt.
+        IEnumerable<int> mods = monster.Mods;
+        if (monster.Mods.Count == 0 && monster.Type == MonsterType.SuperUnique && info is not null
+            && _data.SuperUniques.FirstOrDefault(u => u.MonsterCode == info.Code) is { } unique)
+            mods = [unique.Mods.First, unique.Mods.Second, unique.Mods.Third];
+        {
+            foreach (var mod in mods)
+            {
+                value += (mod, resistance) switch
+                {
+                    (8, StatId.FireResist or StatId.ColdResist or StatId.LightningResist) => 40,
+                    (9, StatId.FireResist) or (17, StatId.LightningResist) or (18, StatId.ColdResist) => 50,
+                    _ => 0,
+                };
+            }
+        }
+
+        // The game's own stat, when the monster carries it, already holds the base (monstats) and its modifiers: not
+        // added to the table's (a Burning Dead's 50 fire read as 100, immune, and she hit them with her sword).
+        return monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
+    }
+
+    /// <summary>How much further than the fight range summoners are gone for.</summary>
+    public const int SummonerReach = 10;
+
+    /// <summary>True when the monster makes more monsters (raises the dead, lets them out of a nest, lays eggs): it is fought first.</summary>
+    public bool IsSummoner(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _data.Monsters.Find(monster.Class)?.IsSummoner == true;
+    }
+
+    /// <summary>
+    /// The nearest other enemy standing in the line from <paramref name="from"/> to the target, which a bolt would hit
+    /// instead; null when the line is free of monsters.
+    /// </summary>
+    public static Monster? InTheWay(Point from, Monster target, IEnumerable<Monster> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(enemies);
+        double dx = target.Position.X - from.X, dy = target.Position.Y - from.Y;
+        var length = Math.Sqrt(dx * dx + dy * dy);
+        if (length < 1)
+            return null;
+        Monster? nearest = null;
+        var nearestAlong = double.MaxValue;
+        foreach (var other in enemies)
+        {
+            if (other.Id == target.Id)
+                continue;
+            double ox = other.Position.X - from.X, oy = other.Position.Y - from.Y;
+            var along = (ox * dx + oy * dy) / length; // how far along the line
+            var aside = Math.Abs(ox * dy - oy * dx) / length; // how far from it
+            if (along > 0.5 && along < length - 1 && aside < InTheWayWidth && along < nearestAlong)
+                (nearest, nearestAlong) = (other, along);
+        }
+
+        return nearest;
+    }
+
+    // Subtiles either side of a missile's line where a monster is hit instead of the target (a monster is about 2 wide).
+    private const double InTheWayWidth = 1.6;
+}
