@@ -309,6 +309,10 @@ public sealed class GoalsTests
 
         public IReadOnlyList<SkillId> RequiredSkills => [];
 
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(to));
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(Escape(to));
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Move(request));
+
         public bool MoveTo(Point to) => false;
 
         public bool Escape(Point to) => false;

@@ -761,6 +761,12 @@ public sealed class InteractionTests
 
         public void ClosePanels() => _legacy.ClosePanels();
 
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, CancellationToken cancellationToken = default)
+        {
+            WalkTo(grid, target, arriveWithin, fight);
+            return Task.CompletedTask;
+        }
+
         public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => _legacy.WalkTo(grid, target, arriveWithin, fight);
     }
 

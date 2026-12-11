@@ -33,35 +33,35 @@ public sealed class StuckDoorsWarpsTests
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(4)]
-    public void Only_every_third_failed_step_does_anything(int failures)
+    public async Task Only_every_third_failed_step_does_anything(int failures)
     {
         var f = new Fixture();
         var grid = Corridor();
         var session = new WalkSession(new Point(140, 100), "the way into the Tower Cellar") { Failures = failures };
-        Assert.Equal(StuckResolution.NotMine, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.Equal(StuckResolution.NotMine, await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead())));
         Assert.Empty(f.BlockedLines.Lines.Concat(f.WallLines.Lines).Concat(f.MercenaryLines.Lines).Concat(f.SideLines.Lines));
         Assert.True(grid.IsWalkable(new Point(103, 100)));
     }
 
     [Fact]
-    public void The_tenth_failed_step_gives_up_with_a_screenshot()
+    public async Task The_tenth_failed_step_gives_up_with_a_screenshot()
     {
         var f = new Fixture();
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = GiveUpStuckHandler.MaxFailures };
-        var error = Assert.Throws<NavigationStuckException>(() => f.Chain.Resolve(new StuckContext(Corridor(), session, PathAhead())));
+        var error = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Chain.ResolveAsync(new StuckContext(Corridor(), session, PathAhead())));
         Assert.Equal($"Stuck at {new Point(100, 100)} on the way to {new Point(140, 100)}.", error.Message);
         Assert.Equal(["screenshot stuck"], f.Walk.Shots);
     }
 
     [Fact]
-    public void A_closed_door_beside_her_is_opened_and_said()
+    public async Task A_closed_door_beside_her_is_opened_and_said()
     {
         var f = new Fixture();
         f.World.Objects.Add(Door(5, new Point(104, 100)));
         var opening = false;
         f.Navigation.OnUseObject = (_, _) => opening = f.Doors.Opening;
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
-        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(Corridor(), session, PathAhead())));
+        Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(new StuckContext(Corridor(), session, PathAhead())));
         Assert.Equal(["Blocked by a DoorCathedralLeft: opening it."], f.BlockedLines.Lines);
         Assert.Equal(["use DoorCathedralLeft 5"], f.Navigation.Calls);
         Assert.True(opening);
@@ -69,25 +69,25 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void A_door_further_than_6_is_not_what_is_in_the_way()
+    public async Task A_door_further_than_6_is_not_what_is_in_the_way()
     {
         var f = new Fixture();
         f.World.Objects.Add(Door(5, new Point(108, 100)));
         var grid = Corridor();
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
-        f.Chain.Resolve(new StuckContext(grid, session, PathAhead()));
+        await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead()));
         Assert.Empty(f.Navigation.Calls);
         Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.SideLines.Lines);
     }
 
     [Fact]
-    public void Without_the_mana_for_a_teleport_no_wall_is_hopped_and_something_unseen_is_gone_round()
+    public async Task Without_the_mana_for_a_teleport_no_wall_is_hopped_and_something_unseen_is_gone_round()
     {
         var f = new Fixture();
         f.Movement.Mana = false;
         var grid = Corridor();
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 6 };
-        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead())));
         // (The spot 3 ahead blocked on the map; no free side to step to in a corridor 1 wide.)
         Assert.False(grid.IsWalkable(new Point(104, 100)));
         Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.SideLines.Lines);
@@ -96,14 +96,14 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void Without_teleport_at_all_no_wall_is_hopped_and_something_unseen_is_gone_round_the_same()
+    public async Task Without_teleport_at_all_no_wall_is_hopped_and_something_unseen_is_gone_round_the_same()
     {
         // (Stage 41: the hidden wall's handler asks for a mobility that crosses hidden walls; a character with none walks
         // round as one without the mana for a teleport does.)
         var f = new Fixture(teleport: false);
         var grid = Corridor();
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 6 };
-        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead())));
         Assert.False(grid.IsWalkable(new Point(104, 100)));
         Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.SideLines.Lines);
         Assert.Empty(f.WallLines.Lines);
@@ -111,14 +111,14 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void Her_mercenary_in_the_way_is_not_blocked_on_the_map()
+    public async Task Her_mercenary_in_the_way_is_not_blocked_on_the_map()
     {
         var f = new Fixture();
         f.Movement.Mana = false;
         f.World.Monsters.Add(new Monster { Id = new UnitId(40), Class = MonsterId.Act5Hireling1Hand, Position = new Point(102, 100) });
         var grid = Corridor();
         var session = new WalkSession(new Point(140, 100), "Akara") { Failures = 3 };
-        Assert.Equal(StuckResolution.Handled, f.Chain.Resolve(new StuckContext(grid, session, PathAhead())));
+        Assert.Equal(StuckResolution.Handled, await f.Chain.ResolveAsync(new StuckContext(grid, session, PathAhead())));
         Assert.True(grid.IsWalkable(new Point(104, 100)));
         Assert.Equal([$"Blocked at {new Point(100, 100)}: going round."], f.MercenaryLines.Lines);
         Assert.Empty(f.SideLines.Lines);
@@ -178,7 +178,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void A_door_between_her_and_a_monster_that_is_not_clicked_blocks_the_line()
+    public async Task A_door_between_her_and_a_monster_that_is_not_clicked_blocks_the_line()
     {
         var f = new Fixture();
         var door = Door(9, new Point(110, 100));
@@ -186,7 +186,7 @@ public sealed class StuckDoorsWarpsTests
         f.Navigation.OnUseObject = (_, _) => false;
         var grid = Open();
         Assert.True(f.Doors.CanTry(AreaId.BloodMoor, door));
-        f.Doors.OpenBetween(door, "Zombie", AreaId.BloodMoor, grid);
+        await f.Doors.OpenBetweenAsync(door, "Zombie", AreaId.BloodMoor, grid);
         Assert.Equal([$"A closed DoorCathedralLeft at {door.Position} is between her and Zombie: opening it.",
             $"The DoorCathedralLeft at {door.Position}: not clicked, mode now 0."], f.DoorLines.Lines);
         Assert.Contains("Fight", f.Clock.Waits);
@@ -214,7 +214,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void A_lever_in_sight_is_pulled_and_the_stairs_given_their_time()
+    public async Task A_lever_in_sight_is_pulled_and_the_stairs_given_their_time()
     {
         var f = new Fixture();
         var lever = f.Obstacles().OfType<LeverWarpObstacle>().Single();
@@ -222,7 +222,7 @@ public sealed class StuckDoorsWarpsTests
         Assert.False(lever.Applies(context));
         f.World.Objects.Add(new GameObject { Id = new UnitId(11), Class = ObjectId.Act3SewerStairsToLevel3, Position = new Point(90, 90), IsSelectable = true });
         Assert.True(lever.Applies(context));
-        Assert.Equal(WarpObstacleOutcome.Cleared, lever.Clear(context));
+        Assert.Equal(WarpObstacleOutcome.Cleared, await lever.ClearAsync(context));
         Assert.Equal(["use Act3SewerStairsToLevel3 11"], f.Navigation.Calls);
         Assert.Equal(["EnterWarp"], f.Clock.Waits);
     }
@@ -240,7 +240,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public void A_town_portal_over_the_warp_moves_the_aim_past_it()
+    public async Task A_town_portal_over_the_warp_moves_the_aim_past_it()
     {
         var f = new Fixture();
         var portal = f.Obstacles().OfType<PortalOverWarpObstacle>().Single();
@@ -248,7 +248,7 @@ public sealed class StuckDoorsWarpsTests
         Assert.False(portal.Applies(context));
         f.World.Objects.Add(new GameObject { Id = new UnitId(1), Class = ObjectId.TownPortal, Position = new Point(99, 101) });
         Assert.True(portal.Applies(context));
-        Assert.Equal(WarpObstacleOutcome.Cleared, portal.Clear(context));
+        Assert.Equal(WarpObstacleOutcome.Cleared, await portal.ClearAsync(context));
         Assert.Equal(new Point(102, 98), context.AimAt);
         Assert.Equal(new Point(100, 98), PortalOverWarpObstacle.AimPast(new Point(100, 100), new Point(100, 101)));
     }
@@ -300,24 +300,24 @@ public sealed class StuckDoorsWarpsTests
     // ---- The waits between areas ----
 
     [Fact]
-    public void Waiting_for_an_area_she_is_in_gives_its_units_a_moment()
+    public async Task Waiting_for_an_area_she_is_in_gives_its_units_a_moment()
     {
         var player = FakeGame.Alive(AreaId.ColdPlains);
         var world = new NavWorld(() => player);
         var clock = new FakeClock();
-        Assert.True(new AreaTransitionWaiter(world.Reader, clock).WaitForArea(AreaId.ColdPlains, seconds: 3));
+        Assert.True(await new AreaTransitionWaiter(world.Reader, clock).WaitForAreaAsync(AreaId.ColdPlains, seconds: 3));
         Assert.Equal(["WaitForArea", "WaitForArea"], clock.Waits);
         Assert.Equal(TimeSpan.FromMilliseconds(450), clock.Time.GetUtcNow() - Start);
     }
 
     [Fact]
-    public void Waiting_for_an_area_she_never_reaches_ends_after_its_seconds_and_a_loading_screen_adds_three()
+    public async Task Waiting_for_an_area_she_never_reaches_ends_after_its_seconds_and_a_loading_screen_adds_three()
     {
         var player = FakeGame.Alive(AreaId.BloodMoor);
         var world = new NavWorld(() => player);
         var clock = new FakeClock();
         var waiter = new AreaTransitionWaiter(world.Reader, clock);
-        Assert.False(waiter.WaitForArea(AreaId.ColdPlains, seconds: 3));
+        Assert.False(await waiter.WaitForAreaAsync(AreaId.ColdPlains, seconds: 3));
         var plain = clock.Time.GetUtcNow() - Start;
         Assert.InRange(plain.TotalSeconds, 3, 3.2);
 
@@ -329,17 +329,17 @@ public sealed class StuckDoorsWarpsTests
             if (++loads == 10)
                 (world.Menus, player) = (default, player with { Area = AreaId.ColdPlains });
         };
-        Assert.True(waiter.WaitForArea(AreaId.ColdPlains, seconds: 1));
+        Assert.True(await waiter.WaitForAreaAsync(AreaId.ColdPlains, seconds: 1));
     }
 
     [Fact]
-    public void Waiting_while_in_an_area_ends_when_she_leaves_or_has_stood_still_after_a_click_that_did_nothing()
+    public async Task Waiting_while_in_an_area_ends_when_she_leaves_or_has_stood_still_after_a_click_that_did_nothing()
     {
         var player = FakeGame.Alive(AreaId.BloodMoor);
         var world = new NavWorld(() => player);
         var clock = new FakeClock();
         var waiter = new AreaTransitionWaiter(world.Reader, clock);
-        waiter.WaitWhileIn(AreaId.BloodMoor, seconds: 8, stillFor: 1.2);
+        await waiter.WaitWhileInAsync(AreaId.BloodMoor, seconds: 8, stillFor: 1.2);
         Assert.InRange((clock.Time.GetUtcNow() - Start).TotalSeconds, 1.2, 1.4);
 
         var waits = 0;
@@ -348,12 +348,12 @@ public sealed class StuckDoorsWarpsTests
             if (++waits == 3)
                 player = player with { Area = AreaId.DenOfEvil };
         };
-        waiter.WaitWhileIn(AreaId.BloodMoor, seconds: 8);
+        await waiter.WaitWhileInAsync(AreaId.BloodMoor, seconds: 8);
         Assert.Equal(3, waits);
     }
 
     [Fact]
-    public void Waiting_while_loading_waits_300_ms_then_while_the_screen_is_up()
+    public async Task Waiting_while_loading_waits_300_ms_then_while_the_screen_is_up()
     {
         var world = new NavWorld(() => FakeGame.Alive(AreaId.BloodMoor)) { Menus = new OpenMenus { LoadingScreen = true } };
         var clock = new FakeClock();
@@ -363,7 +363,7 @@ public sealed class StuckDoorsWarpsTests
             if (++waits == 3)
                 world.Menus = default;
         };
-        new AreaTransitionWaiter(world.Reader, clock).WaitWhileLoading();
+        await new AreaTransitionWaiter(world.Reader, clock).WaitWhileLoadingAsync();
         Assert.Equal(["WaitWhileLoading", "WaitWhileLoading", "WaitWhileLoading"], clock.Waits);
         Assert.Equal(TimeSpan.FromMilliseconds(700), clock.Time.GetUtcNow() - Start);
     }

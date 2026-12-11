@@ -608,6 +608,10 @@ public sealed class Act3QuestsTests
 
         public bool Has(MobilityKind kind) => true;
 
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(to));
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(Escape(to));
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Move(request));
+
         public bool MoveTo(Point to)
         {
             bot.Calls.Add($"MoveTo ({to.X}, {to.Y})");
@@ -633,6 +637,8 @@ public sealed class Act3QuestsTests
         public bool Has(MainPlayer player) => has;
 
         public double Score(MoveContext context, Point to) => 1;
+
+        public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(context, to));
 
         public bool MoveTo(MoveContext context, Point to) => true;
     }

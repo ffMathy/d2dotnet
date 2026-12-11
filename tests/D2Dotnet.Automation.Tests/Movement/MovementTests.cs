@@ -9,6 +9,7 @@ using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
+using System.Runtime.CompilerServices;
 
 namespace D2Dotnet.Automation.Tests.Movement;
 
@@ -135,26 +136,26 @@ public sealed class MovementTests
     // ---- TeleportMobility ----
 
     [Fact]
-    public void No_teleport_in_town()
+    public async Task No_teleport_in_town()
     {
         var (teleport, legacy, input, _) = Teleport();
         legacy.Area = AreaId.RogueEncampment;
         Assert.False(teleport.CanUse(new MoveContext(legacy.Player())));
-        Assert.False(teleport.TeleportTo(new Point(120, 100)));
+        Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
         Assert.Empty(input.Clicks);
     }
 
     [Fact]
-    public void No_teleport_without_the_mana_or_a_key()
+    public async Task No_teleport_without_the_mana_or_a_key()
     {
         var (teleport, legacy, input, log) = Teleport();
         legacy.Mana = false;
         Assert.False(teleport.CanUse(new MoveContext(legacy.Player())));
-        Assert.False(teleport.TeleportTo(new Point(120, 100)));
+        Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
         Assert.StartsWith("No Teleport: not the mana for it", log.Lines[^1], StringComparison.Ordinal);
         legacy.Mana = true;
         var (keyless, _, _, keylessLog) = Teleport(new Caster { Key = null });
-        Assert.False(keyless.TeleportTo(new Point(120, 100)));
+        Assert.False(await keyless.TeleportToAsync(new Point(120, 100)));
         Assert.Equal("No Teleport: it has no key.", keylessLog.Lines[^1]);
         Assert.Empty(input.Clicks);
     }
@@ -170,57 +171,57 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void A_key_that_does_not_select_teleport_binds_the_keys_again()
+    public async Task A_key_that_does_not_select_teleport_binds_the_keys_again()
     {
         var (teleport, legacy, input, _) = Teleport(new Caster { Selection = RightSkillSelection.NotSelected });
-        Assert.False(teleport.TeleportTo(new Point(120, 100)));
+        Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
         Assert.Contains("keys failed Teleport", legacy.Calls);
         Assert.Empty(input.Clicks);
     }
 
     [Fact]
-    public void A_teleport_aims_and_right_clicks_and_is_done_once_she_moved()
+    public async Task A_teleport_aims_and_right_clicks_and_is_done_once_she_moved()
     {
         var (teleport, legacy, input, _) = Teleport();
         input.OnRightClick = () => legacy.At = new Point(118, 100);
-        Assert.True(teleport.TeleportTo(new Point(120, 100)));
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
         Assert.Equal(["aim 120,100"], legacy.Calls);
         Assert.Single(input.Clicks);
         // (Raw: the cursor where the point is, as the window puts it.)
         legacy.Calls.Clear();
         input.OnRightClick = () => legacy.At = new Point(140, 100);
-        Assert.True(teleport.TeleportTo(new Point(140, 100), raw: true));
+        Assert.True(await teleport.TeleportToAsync(new Point(140, 100), raw: true));
         Assert.Equal(["screen 140,100"], legacy.Calls);
     }
 
     [Theory]
     [InlineData(false, 1500)]
     [InlineData(true, 840)]
-    public void A_cast_that_does_not_move_her_fails_after_the_wait(bool quick, int waitedMs)
+    public async Task A_cast_that_does_not_move_her_fails_after_the_wait(bool quick, int waitedMs)
     {
         var clock = new FakeClock();
         var (teleport, _, _, log) = Teleport(clock: clock);
-        Assert.False(teleport.TeleportTo(new Point(120, 100), quick: quick));
+        Assert.False(await teleport.TeleportToAsync(new Point(120, 100), quick: quick));
         Assert.StartsWith("No Teleport: cast at", log.Lines[^1], StringComparison.Ordinal);
         // (60 ms at a time until the deadline: 1.5 s, or 0.8 s travelling.)
         Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
     }
 
     [Fact]
-    public void The_next_hop_waits_out_the_last_casts_animation()
+    public async Task The_next_hop_waits_out_the_last_casts_animation()
     {
         var clock = new FakeClock();
         var (teleport, legacy, input, log) = Teleport(clock: clock);
         input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
-        var ms = 0.0;
-        Assert.True(teleport.TimedTeleport(new Point(110, 100), ref ms));
+        var ms = new StrongBox<double>(0.0);
+        Assert.True(await teleport.TimedTeleportAsync(new Point(110, 100), ms));
         Assert.DoesNotContain("TimedTeleport", clock.Waits);
-        Assert.True(teleport.TimedTeleport(new Point(120, 100), ref ms));
+        Assert.True(await teleport.TimedTeleportAsync(new Point(120, 100), ms));
         // (The first cast's 60 ms waited for her to move: 490 ms more of its animation, a Sorceress at 0% faster cast rate.)
         Assert.Contains("TimedTeleport", clock.Waits);
         Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(60));
-        Assert.Equal(120, ms);
-        teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms);
+        Assert.Equal(120, ms.Value);
+        teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms.Value);
         Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.06:F2} s, between hops {0.49:F2} s, 0 casts that did not move her ({0.0:F1} s).", log.Lines[^1]);
     }
 
@@ -291,35 +292,35 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void A_leap_aims_at_its_landing_right_clicks_and_is_done_once_she_moved()
+    public async Task A_leap_aims_at_its_landing_right_clicks_and_is_done_once_she_moved()
     {
         var (leap, legacy, input) = Leap();
         input.OnRightClick = () => legacy.At = new Point(105, 100);
-        Assert.True(leap.LeapTo(new Point(130, 100)));
+        Assert.True(await leap.LeapToAsync(new Point(130, 100)));
         Assert.Equal(["first move leaping", "aim 105,100"], legacy.Calls);
         Assert.Single(input.Clicks);
         // A leap that does not move her fails; none is cast in a town or where there is no landing.
         input.OnRightClick = null;
-        Assert.False(leap.LeapTo(new Point(140, 100)));
+        Assert.False(await leap.LeapToAsync(new Point(140, 100)));
         legacy.Area = AreaId.RogueEncampment;
-        Assert.False(leap.LeapTo(new Point(140, 100)));
+        Assert.False(await leap.LeapToAsync(new Point(140, 100)));
         legacy.Area = AreaId.BloodMoor;
-        Assert.False(leap.LeapTo(new Point(legacy.At.X + 1, legacy.At.Y)));
+        Assert.False(await leap.LeapToAsync(new Point(legacy.At.X + 1, legacy.At.Y)));
     }
 
     [Fact]
-    public void A_leap_whose_key_does_not_select_it_rebinds_the_keys()
+    public async Task A_leap_whose_key_does_not_select_it_rebinds_the_keys()
     {
         var legacy = new Legacy { Skills = LeapPoints(1) };
         var input = new Input();
         var leap = new LeapMobility(legacy, new Caster { Selection = RightSkillSelection.NotSelected }, input, new FakeClock());
-        Assert.False(leap.LeapTo(new Point(130, 100)));
+        Assert.False(await leap.LeapToAsync(new Point(130, 100)));
         Assert.Contains("keys failed Leap", legacy.Calls);
         Assert.Empty(input.Clicks);
     }
 
     [Fact]
-    public void An_escape_leaps_out_when_she_has_leap_and_runs_without()
+    public async Task An_escape_leaps_out_when_she_has_leap_and_runs_without()
     {
         var legacy = new Legacy { Skills = LeapPoints(1) };
         var input = new Input();
@@ -329,7 +330,7 @@ public sealed class MovementTests
         var leap = new LeapMobility(legacy, new Caster(), input, clock);
         var movement = new DefaultMovement(legacy, [leap, walk]);
         input.OnRightClick = () => legacy.At = new Point(105, 100);
-        Assert.True(movement.Escape(new Point(130, 100)));
+        Assert.True(await movement.EscapeAsync(new Point(130, 100)));
         Assert.Single(input.Clicks);
         // Not a blink: the rules that need one do not take it.
         Assert.False(movement.Can(MobilityKind.Blink));
@@ -360,7 +361,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void Blade_warp_needs_its_mana_a_melee_weapon_and_to_be_out_of_town()
+    public async Task Blade_warp_needs_its_mana_a_melee_weapon_and_to_be_out_of_town()
     {
         var weapon = true;
         var (warp, legacy, input, log) = BladeWarp(weaponCasts: s => s != SkillId.BladeWarp || weapon);
@@ -374,53 +375,53 @@ public sealed class MovementTests
         legacy.Mana = false;
         Assert.False(warp.CanUse(new MoveContext(legacy.Player())));
         Assert.True(warp.CanUse(new MoveContext(legacy.Player(), Fleeing: true)));
-        Assert.False(warp.CastTo(new Point(120, 100)));
+        Assert.False(await warp.CastToAsync(new Point(120, 100)));
         Assert.StartsWith("No Blade Warp: not the mana for it", log.Lines[^1], StringComparison.Ordinal);
         legacy.Mana = true;
         legacy.Area = AreaId.RogueEncampment;
         Assert.False(warp.CanUse(new MoveContext(legacy.Player())));
         Assert.True(warp.Has(legacy.Player()));
-        Assert.False(warp.CastTo(new Point(120, 100)));
+        Assert.False(await warp.CastToAsync(new Point(120, 100)));
         Assert.Empty(input.Clicks);
     }
 
     [Fact]
-    public void A_blade_warp_aims_right_clicks_and_waits_out_its_cooldown_before_the_next()
+    public async Task A_blade_warp_aims_right_clicks_and_waits_out_its_cooldown_before_the_next()
     {
         var clock = new FakeClock();
         var (warp, legacy, input, log) = BladeWarp(clock: clock);
         input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
-        Assert.True(warp.CastTo(new Point(110, 100)));
+        Assert.True(await warp.CastToAsync(new Point(110, 100)));
         Assert.Equal(["aim 110,100"], legacy.Calls);
         Assert.DoesNotContain("BladeWarpMobility.Cooldown", clock.Waits);
         // At once again: the rest of the 0.8 s cooldown waited out first.
-        Assert.True(warp.CastTo(new Point(120, 100)));
+        Assert.True(await warp.CastToAsync(new Point(120, 100)));
         Assert.Contains("BladeWarpMobility.Cooldown", clock.Waits);
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(800));
         // On a trip, a hop waits out the cooldown (longer than the cast's animation), and the trip's line says she warped.
-        var ms = 0.0;
-        Assert.True(warp.TimedHop(new Point(130, 100), ref ms));
+        var ms = new StrongBox<double>(0.0);
+        Assert.True(await warp.TimedHopAsync(new Point(130, 100), ms));
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(1600));
         Assert.Contains("first move warping", legacy.Calls);
-        warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms);
+        warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms.Value);
         Assert.StartsWith("Warped 1 times on the way to", log.Lines[^1], StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData(false, 2040)]
     [InlineData(true, 1320)]
-    public void A_blade_warp_that_does_not_move_her_fails_after_its_longer_wait(bool quick, int waitedMs)
+    public async Task A_blade_warp_that_does_not_move_her_fails_after_its_longer_wait(bool quick, int waitedMs)
     {
         var clock = new FakeClock();
         var (warp, _, _, log) = BladeWarp(clock: clock);
-        Assert.False(warp.CastTo(new Point(120, 100), quick: quick));
+        Assert.False(await warp.CastToAsync(new Point(120, 100), quick: quick));
         Assert.StartsWith("No Blade Warp: cast at", log.Lines[^1], StringComparison.Ordinal);
         // (The blade flies before she warps: 2 s, or 1.3 s travelling, 60 ms at a time.)
         Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
     }
 
     [Fact]
-    public void Without_teleport_the_blinks_are_blade_warps_and_the_keys_bound_have_it()
+    public async Task Without_teleport_the_blinks_are_blade_warps_and_the_keys_bound_have_it()
     {
         var (warp, legacy, input, _) = BladeWarp();
         var clock = new FakeClock();
@@ -430,7 +431,7 @@ public sealed class MovementTests
         Assert.True(movement.Can(MobilityKind.Blink));
         Assert.Equal([SkillId.BladeWarp], movement.RequiredSkills);
         input.OnRightClick = () => legacy.At = new Point(118, 100);
-        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(120, 100)) { Only = MobilityKind.Blink, Quick = true }));
+        Assert.Equal(MobilityKind.Blink, await movement.MoveAsync(new MoveRequest(new Point(120, 100)) { Only = MobilityKind.Blink, Quick = true }));
         Assert.Single(input.Clicks);
     }
 
@@ -457,7 +458,7 @@ public sealed class MovementTests
     // ---- WalkMobility ----
 
     [Fact]
-    public void A_straight_run_reaches_the_spot()
+    public async Task A_straight_run_reaches_the_spot()
     {
         var (walk, legacy, input, clock, _) = Walk();
         input.OnKey = key =>
@@ -465,22 +466,73 @@ public sealed class MovementTests
             if (key == ForceMoveKey)
                 legacy.StepTowardAim(3);
         };
-        Assert.True(walk.MoveTo(new Point(110, 100)));
+        Assert.True(await walk.MoveToAsync(new Point(110, 100), default));
         Assert.All(clock.Waits, w => Assert.Equal("MoveTo", w));
         Assert.Contains("drink", legacy.Calls);
     }
 
+    // ---- Stage 61: the moves are asynchronous, their token passed down to the waits ----
+
     [Fact]
-    public void A_straight_run_that_does_not_move_gives_up_after_0_4_seconds()
+    public async Task A_straight_run_ends_at_its_first_wait_when_its_token_is_cancelled()
     {
         var (walk, _, input, clock, _) = Walk();
-        Assert.False(walk.MoveTo(new Point(110, 100)));
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => walk.MoveToAsync(new Point(110, 100), cancelled.Token));
+        // (One press, then the wait that took the token: nothing pressed after it.)
+        Assert.Equal("MoveTo", Assert.Single(clock.Waits));
+        Assert.Single(input.Keys);
+    }
+
+    [Fact]
+    public async Task A_step_along_a_path_ends_at_its_first_wait_when_its_token_is_cancelled()
+    {
+        var (walk, _, _, clock, _) = Walk();
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        var path = Enumerable.Range(0, 30).Select(i => new Point(100 + i, 100)).ToList();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => walk.FollowPathAsync(path, 10, cancellationToken: cancelled.Token));
+        Assert.Equal("FollowPath", Assert.Single(clock.Waits));
+    }
+
+    [Fact]
+    public async Task A_teleport_ends_at_its_first_wait_when_its_token_is_cancelled()
+    {
+        var clock = new FakeClock();
+        var (teleport, _, _, _) = Teleport(clock: clock);
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => teleport.TeleportToAsync(new Point(110, 100), cancellationToken: cancelled.Token));
+        Assert.Equal("TeleportTo", Assert.Single(clock.Waits));
+    }
+
+    [Fact]
+    public async Task The_moves_hand_their_token_to_the_mobility_that_moves_her()
+    {
+        var (movement, _, walk) = Movement(teleportUsable: false);
+        using var source = new CancellationTokenSource();
+        Assert.True(await movement.MoveToAsync(new Point(130, 100), source.Token));
+        Assert.Equal(source.Token, walk.LastToken);
+        using var escape = new CancellationTokenSource();
+        Assert.True(await movement.EscapeAsync(new Point(130, 100), escape.Token));
+        Assert.Equal(escape.Token, walk.LastToken);
+        using var move = new CancellationTokenSource();
+        Assert.Equal(MobilityKind.Walk, await movement.MoveAsync(new MoveRequest(new Point(130, 100)), move.Token));
+        Assert.Equal(move.Token, walk.LastToken);
+    }
+
+    [Fact]
+    public async Task A_straight_run_that_does_not_move_gives_up_after_0_4_seconds()
+    {
+        var (walk, _, input, clock, _) = Walk();
+        Assert.False(await walk.MoveToAsync(new Point(110, 100), default));
         Assert.Equal(4, input.Keys.Count);
         Assert.Equal(TimeSpan.FromMilliseconds(480), clock.Time.GetUtcNow() - FakeClockStart);
     }
 
     [Fact]
-    public void Following_a_path_to_its_end_shows_it_as_the_route()
+    public async Task Following_a_path_to_its_end_shows_it_as_the_route()
     {
         var (walk, legacy, input, clock, _) = Walk();
         input.OnKey = key =>
@@ -489,7 +541,7 @@ public sealed class MovementTests
                 legacy.StepTowardAim(3);
         };
         var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
-        Assert.True(walk.FollowPath(path, 30));
+        Assert.True(await walk.FollowPathAsync(path, 30));
         Assert.Same(path, walk.Route);
         Assert.Equal(FakeClockStart.UtcDateTime, walk.RouteAt);
         Assert.Contains("first move walking", legacy.Calls);
@@ -497,7 +549,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void A_fight_in_range_ends_the_step_once_she_moved()
+    public async Task A_fight_in_range_ends_the_step_once_she_moved()
     {
         var (walk, legacy, input, _, _) = Walk();
         input.OnKey = key =>
@@ -507,16 +559,16 @@ public sealed class MovementTests
         };
         var path = Enumerable.Range(0, 41).Select(i => new Point(100 + i, 100)).ToList();
         var asked = 0;
-        Assert.True(walk.FollowPath(path, 40, () => ++asked > 0));
+        Assert.True(await walk.FollowPathAsync(path, 40, () => ++asked > 0));
         Assert.True(legacy.At.X is >= 102 and < 140);
     }
 
     [Fact]
-    public void A_stalled_step_logs_why_and_presses_space()
+    public async Task A_stalled_step_logs_why_and_presses_space()
     {
         var (walk, legacy, input, _, log) = Walk();
         var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
-        Assert.False(walk.FollowPath(path, 20));
+        Assert.False(await walk.FollowPathAsync(path, 20));
         Assert.Equal(0x20, input.Keys[^1]);
         Assert.StartsWith("Walk stalled at", log.Lines[^2], StringComparison.Ordinal);
         Assert.Equal("Walk stalled: the input watched.", log.Lines[^1]);
@@ -524,7 +576,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void Hit_on_the_way_is_noted_for_the_walk()
+    public async Task Hit_on_the_way_is_noted_for_the_walk()
     {
         var (walk, legacy, input, _, _) = Walk();
         legacy.Enemy = true;
@@ -537,49 +589,49 @@ public sealed class MovementTests
             }
         };
         var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
-        Assert.True(walk.FollowPath(path, 20));
+        Assert.True(await walk.FollowPathAsync(path, 20));
         Assert.Contains("hit while walking", legacy.Calls);
     }
 
     // ---- DefaultMovement ----
 
     [Fact]
-    public void Already_there_nothing_moves()
+    public async Task Already_there_nothing_moves()
     {
         var (movement, teleport, walk) = Movement(teleportUsable: true);
-        Assert.True(movement.MoveTo(new Point(102, 101)));
+        Assert.True(await movement.MoveToAsync(new Point(102, 101)));
         Assert.Empty(teleport.Moves);
         Assert.Empty(walk.Moves);
     }
 
     [Fact]
-    public void A_teleport_when_one_can_be_cast_else_a_walk()
+    public async Task A_teleport_when_one_can_be_cast_else_a_walk()
     {
         var (movement, teleport, walk) = Movement(teleportUsable: true);
-        Assert.True(movement.MoveTo(new Point(130, 100)));
+        Assert.True(await movement.MoveToAsync(new Point(130, 100)));
         Assert.Equal(["130,100 False"], teleport.Moves);
         Assert.Empty(walk.Moves);
 
         (movement, teleport, walk) = Movement(teleportUsable: false);
-        Assert.True(movement.MoveTo(new Point(130, 100)));
+        Assert.True(await movement.MoveToAsync(new Point(130, 100)));
         Assert.Empty(teleport.Moves);
         Assert.Equal(["130,100 False"], walk.Moves);
     }
 
     [Fact]
-    public void A_teleport_that_does_not_move_her_is_walked()
+    public async Task A_teleport_that_does_not_move_her_is_walked()
     {
         var (movement, teleport, walk) = Movement(teleportUsable: true, teleportMoves: false);
-        Assert.True(movement.MoveTo(new Point(130, 100)));
+        Assert.True(await movement.MoveToAsync(new Point(130, 100)));
         Assert.Single(teleport.Moves);
         Assert.Single(walk.Moves);
     }
 
     [Fact]
-    public void An_escape_is_fleeing()
+    public async Task An_escape_is_fleeing()
     {
         var (movement, teleport, _) = Movement(teleportUsable: true);
-        Assert.True(movement.Escape(new Point(101, 100)));
+        Assert.True(await movement.EscapeAsync(new Point(101, 100)));
         Assert.Equal(["101,100 True"], teleport.Moves);
     }
 
@@ -611,23 +663,23 @@ public sealed class MovementTests
     // ---- DefaultMovement.Move (stage 29: the fight's shapes of "teleport, else walk") ----
 
     [Fact]
-    public void Move_says_which_kind_moved_her()
+    public async Task Move_says_which_kind_moved_her()
     {
         var (movement, _, _) = Movement(teleportUsable: true);
-        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(130, 100))));
+        Assert.Equal(MobilityKind.Blink, await movement.MoveAsync(new MoveRequest(new Point(130, 100))));
         (movement, _, _) = Movement(teleportUsable: false);
-        Assert.Equal(MobilityKind.Walk, movement.Move(new MoveRequest(new Point(130, 100))));
+        Assert.Equal(MobilityKind.Walk, await movement.MoveAsync(new MoveRequest(new Point(130, 100))));
         (movement, _, _) = Movement(teleportUsable: false, walkMoves: false);
-        Assert.Null(movement.Move(new MoveRequest(new Point(130, 100))));
+        Assert.Null(await movement.MoveAsync(new MoveRequest(new Point(130, 100))));
     }
 
     [Fact]
-    public void The_boss_kite_teleports_far_off_but_walks_to_the_near_spot()
+    public async Task The_boss_kite_teleports_far_off_but_walks_to_the_near_spot()
     {
         // Bot.Fight's boss kite: TeleportTo(far, fleeing) else MoveTo(escape), the walk said before it goes.
         var (movement, teleport, walk) = Movement(teleportUsable: true, teleportMoves: false);
         var told = new List<MobilityKind>();
-        var kind = movement.Move(new MoveRequest(new Point(111, 100)) { CastTo = new Point(124, 100), Fleeing = true, Quick = false, Trying = m => told.Add(m.Kind) });
+        var kind = await movement.MoveAsync(new MoveRequest(new Point(111, 100)) { CastTo = new Point(124, 100), Fleeing = true, Quick = false, Trying = m => told.Add(m.Kind) });
         Assert.Equal(MobilityKind.Walk, kind);
         Assert.Equal(["124,100 True"], teleport.Moves);
         Assert.Equal(["111,100 True"], walk.Moves);
@@ -636,29 +688,29 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void The_step_back_hops_only_when_asked_to_cast()
+    public async Task The_step_back_hops_only_when_asked_to_cast()
     {
         // Bot.Fight's step back from a pack: a hop for more than 4 steps, quick and not fleeing, else a straight run.
         var (movement, teleport, walk) = Movement(teleportUsable: true);
-        Assert.Equal(MobilityKind.Walk, movement.Move(new MoveRequest(new Point(104, 100)) { Quick = true, Straight = true, Cast = false }));
+        Assert.Equal(MobilityKind.Walk, await movement.MoveAsync(new MoveRequest(new Point(104, 100)) { Quick = true, Straight = true, Cast = false }));
         Assert.Empty(teleport.Moves);
         Assert.Equal((false, true), (walk.Contexts[0].Fleeing, walk.Contexts[0].IsStraight));
 
-        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(112, 100)) { CastTo = new Point(110, 100), Quick = true, Straight = true }));
+        Assert.Equal(MobilityKind.Blink, await movement.MoveAsync(new MoveRequest(new Point(112, 100)) { CastTo = new Point(110, 100), Quick = true, Straight = true }));
         Assert.Equal(["110,100 False"], teleport.Moves);
         Assert.Equal((true, false), (teleport.Contexts[0].IsQuick, teleport.Contexts[0].Fleeing));
     }
 
     [Fact]
-    public void On_foot_first_teleports_only_when_the_walk_did_not_get_her_there()
+    public async Task On_foot_first_teleports_only_when_the_walk_did_not_get_her_there()
     {
         // Bot.Fight's way to a clear shot and round a wall: MoveTo, else (held behind a pillar) a teleport.
         var (movement, teleport, walk) = Movement(teleportUsable: true);
-        Assert.Equal(MobilityKind.Walk, movement.Move(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
+        Assert.Equal(MobilityKind.Walk, await movement.MoveAsync(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
         Assert.Empty(teleport.Moves);
 
         walk.Moving = false;
-        Assert.Equal(MobilityKind.Blink, movement.Move(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
+        Assert.Equal(MobilityKind.Blink, await movement.MoveAsync(new MoveRequest(new Point(108, 100)) { CastTo = new Point(115, 100), OnFootFirst = true, Quick = true, Straight = true }));
         Assert.Equal(["115,100 False"], teleport.Moves);
         Assert.Equal(2, walk.Moves.Count);
     }
@@ -730,7 +782,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void Without_teleport_no_blink_is_had_nor_bound_and_a_blink_only_move_does_nothing()
+    public async Task Without_teleport_no_blink_is_had_nor_bound_and_a_blink_only_move_does_nothing()
     {
         var (movement, legacy, input) = Mover(teleport: false);
         Assert.False(movement.Can(MobilityKind.Blink, new MoveContext(legacy.Player(), Fleeing: true)));
@@ -738,13 +790,13 @@ public sealed class MovementTests
         Assert.True(movement.Has(MobilityKind.Walk));
         Assert.Empty(movement.RequiredSkills);
         // (The curse's and Diablo's beam's hops: only a blink, no walk after it.)
-        Assert.Null(movement.Move(new MoveRequest(new Point(110, 100)) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
+        Assert.Null(await movement.MoveAsync(new MoveRequest(new Point(110, 100)) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }));
         Assert.Empty(input.Clicks);
         Assert.Empty(input.Keys);
     }
 
     [Fact]
-    public void A_character_without_teleport_walks_the_route_one_without_the_mana_for_it_walks()
+    public async Task A_character_without_teleport_walks_the_route_one_without_the_mana_for_it_walks()
     {
         // The same move, by a Sorceress whose Teleport cannot be paid for and by a character with no Teleport at all.
         var (withTeleport, noMana, noManaInput) = Mover(teleport: true);
@@ -760,8 +812,8 @@ public sealed class MovementTests
         }
 
         var request = new MoveRequest(new Point(112, 100)) { CastTo = new Point(130, 100), Straight = true };
-        Assert.Equal(MobilityKind.Walk, withTeleport.Move(request));
-        Assert.Equal(MobilityKind.Walk, walkOnly.Move(request));
+        Assert.Equal(MobilityKind.Walk, await withTeleport.MoveAsync(request));
+        Assert.Equal(MobilityKind.Walk, await walkOnly.MoveAsync(request));
         Assert.Equal(noMana.At, walker.At);
         Assert.Equal(noManaInput.Keys, walkerInput.Keys);
         Assert.Equal(noMana.Aimed, walker.Aimed);
@@ -844,6 +896,15 @@ public sealed class MovementTests
         public bool Has(MainPlayer player) => usable;
 
         public double Score(MoveContext context, Point to) => score;
+
+        /// <summary>The token the last move was given.</summary>
+        public CancellationToken LastToken { get; private set; }
+
+        public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default)
+        {
+            LastToken = cancellationToken;
+            return Task.FromResult(MoveTo(context, to));
+        }
 
         public bool MoveTo(MoveContext context, Point to)
         {
@@ -936,6 +997,12 @@ public sealed class MovementTests
         }
 
         public void ClosePanels() => Calls.Add("close panels");
+
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, CancellationToken cancellationToken = default)
+        {
+            WalkTo(grid, target, arriveWithin, fight);
+            return Task.CompletedTask;
+        }
 
         public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => Calls.Add($"walk to {target.X},{target.Y}");
     }

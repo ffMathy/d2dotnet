@@ -90,6 +90,8 @@ internal sealed class FakeClock : IGameClock
     public void Sleep(TimeSpan duration, string why, CancellationToken cancellationToken = default)
     {
         Waits.Add(why);
+        // (As the game clock: a cancelled token ends the wait with an OperationCanceledException; stage 61's tests.)
+        cancellationToken.ThrowIfCancellationRequested();
         Fake.Advance(duration);
         OnWait?.Invoke();
     }
@@ -217,6 +219,20 @@ internal sealed class FakeTransitions : D2Dotnet.Automation.Navigation.IAreaTran
     public Func<AreaId, int, bool> OnArea { get; init; } = (_, _) => true;
 
     public List<string> Calls { get; } = [];
+
+    public Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default)
+    {
+        WaitWhileIn(start, seconds, stillFor);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Task.FromResult(WaitForArea(area, seconds));
+
+    public Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default)
+    {
+        WaitWhileLoading();
+        return Task.CompletedTask;
+    }
 
     public void WaitWhileIn(AreaId start, int seconds, double? stillFor = null) => Calls.Add($"while in {start}");
 

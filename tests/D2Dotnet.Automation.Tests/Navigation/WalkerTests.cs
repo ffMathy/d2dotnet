@@ -32,26 +32,26 @@ public sealed class WalkerTests
     // ---- InterjectionRunner ----
 
     [Fact]
-    public void The_interjections_run_by_priority()
+    public async Task The_interjections_run_by_priority()
     {
         var log = new List<string>();
         var runner = new InterjectionRunner([new Errand("belt", 400, log), new Errand("oncoming", 100, log), new Errand("loot", 200, log),
             new Errand("shrines", 300, log)]);
-        runner.Run(Context());
+        await runner.RunAsync(Context());
         Assert.Equal(["oncoming", "loot", "shrines", "belt"], log);
     }
 
     [Fact]
-    public void One_not_wanted_is_skipped_and_the_rest_run()
+    public async Task One_not_wanted_is_skipped_and_the_rest_run()
     {
         var log = new List<string>();
         var runner = new InterjectionRunner([new Errand("loot", 200, log), new Errand("belt", 400, log) { Wanted = false }]);
-        runner.Run(Context());
+        await runner.RunAsync(Context());
         Assert.Equal(["loot"], log);
     }
 
     [Fact]
-    public void One_is_never_started_inside_itself_but_the_others_run_there()
+    public async Task One_is_never_started_inside_itself_but_the_others_run_there()
     {
         // (The walk to a chest: the fight and the pick-up on the way ran inside the chest's errand, the chests again
         // did not; that was UseNearbyObjects's _usingObject.)
@@ -61,27 +61,27 @@ public sealed class WalkerTests
         chest.Inside = () =>
         {
             Assert.True(runner.IsRunning(chest));
-            runner.Run(Context());
+            D2Dotnet.Automation.World.SyncBridge.Run(() => runner.RunAsync(Context()));
         };
-        runner.Run(Context());
+        await runner.RunAsync(Context());
         Assert.Equal(["oncoming", "chests", "oncoming", "belt", "belt"], log);
         Assert.False(runner.IsRunning(chest));
     }
 
     [Fact]
-    public void An_interjection_that_throws_is_not_left_running()
+    public async Task An_interjection_that_throws_is_not_left_running()
     {
         var log = new List<string>();
         var failing = new Errand("fight", 100, log) { Inside = () => throw new InvalidOperationException("an interrupt") };
         var runner = new InterjectionRunner([failing]);
-        Assert.Throws<InvalidOperationException>(() => runner.Run(Context()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(Context()));
         Assert.False(runner.IsRunning(failing));
     }
 
     // ---- The default interjections ----
 
     [Fact]
-    public void The_chores_on_foot_are_the_walks_in_its_order_with_its_lines()
+    public async Task The_chores_on_foot_are_the_walks_in_its_order_with_its_lines()
     {
         var (walker, _, legacy, _, _) = Make();
         var reporter = new Reporter();
@@ -89,13 +89,13 @@ public sealed class WalkerTests
         var steps = new List<string>();
         reporter.OnStep = steps.Add;
         var runner = Defaults(legacy, reporter, clock);
-        runner.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        await runner.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["fight 18 worth=False", "pick up", "chests and shrines", "refill belt"], legacy.Calls);
         Assert.Equal(["walking to Akara (picking up)", "walking to Akara (chests and shrines)", "walking to Akara (refilling the belt)"], steps);
     }
 
     [Fact]
-    public void Travelling_by_teleport_the_shrines_alone_and_no_belt_asked_once()
+    public async Task Travelling_by_teleport_the_shrines_alone_and_no_belt_asked_once()
     {
         var (walker, _, legacy, _, _) = Make();
         var reporter = new Reporter();
@@ -103,50 +103,50 @@ public sealed class WalkerTests
         reporter.OnStep = steps.Add;
         var runner = Defaults(legacy, reporter, new FakeClock());
         var asked = 0;
-        runner.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => ++asked > 0));
+        await runner.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => ++asked > 0));
         Assert.Equal(1, asked);
         Assert.Equal(["fight 18 worth=False", "pick up", "shrines only"], legacy.Calls);
         Assert.Equal("walking to Akara (shrines)", steps[^1]);
     }
 
     [Fact]
-    public void Oncoming_monsters_are_fought_first_from_further()
+    public async Task Oncoming_monsters_are_fought_first_from_further()
     {
         var (walker, _, legacy, _, _) = Make();
         legacy.OncomingNow = [new Monster { Id = new UnitId(9), Class = MonsterId.Zombie, Position = new Point(110, 100) }];
         var log = new ListLogger<OncomingThreatInterjection>();
         var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock(), log);
-        oncoming.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["fight 25 worth=True", "fight 18 worth=False"], legacy.Calls);
         Assert.Equal(["1 coming at her along the way ahead: fighting them first."], log.Lines);
     }
 
     [Fact]
-    public void Travelling_only_what_is_worth_it_is_fought_unless_hemmed_in()
+    public async Task Travelling_only_what_is_worth_it_is_fought_unless_hemmed_in()
     {
         var (walker, _, legacy, _, _) = Make();
         legacy.Travelling = true;
         var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock());
         var session = new WalkSession(new Point(150, 100), "Akara");
-        oncoming.Run(new InterjectionContext(walker.Walker, session, () => false));
+        await oncoming.RunAsync(new InterjectionContext(walker.Walker, session, () => false));
         Assert.Equal(["fight 18 worth=True"], legacy.Calls);
 
         // (A step that failed: hemmed in, everything close, 8 at most while life is high.)
         legacy.Calls.Clear();
         session.Failures = 1;
-        oncoming.Run(new InterjectionContext(walker.Walker, session, () => false));
+        await oncoming.RunAsync(new InterjectionContext(walker.Walker, session, () => false));
         Assert.Equal(["fight 8 worth=False"], legacy.Calls);
     }
 
     [Fact]
-    public void A_hit_on_the_way_is_fought_back_once_and_said()
+    public async Task A_hit_on_the_way_is_fought_back_once_and_said()
     {
         var (walker, _, legacy, _, _) = Make();
         legacy.Travelling = true;
         var log = new ListLogger<OncomingThreatInterjection>();
         var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock(), log);
         walker.Walker.NoteHitWhileWalking();
-        oncoming.Run(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["Hit while walking (life 100%): fighting back."], log.Lines);
         Assert.Equal(["fight 8 worth=False"], legacy.Calls);
         Assert.False(walker.Walker.HitWhileWalking);
@@ -155,10 +155,10 @@ public sealed class WalkerTests
     // ---- Walker ----
 
     [Fact]
-    public void A_walk_where_she_is_names_the_spot_and_ends_with_no_session()
+    public async Task A_walk_where_she_is_names_the_spot_and_ends_with_no_session()
     {
         var (fixture, movement, legacy, _, steps) = Make();
-        fixture.Walker.WalkTo(Open(), movement.At, arriveWithin: 2, fight: true);
+        await fixture.Walker.WalkToAsync(Open(), movement.At, arriveWithin: 2, fight: true);
         Assert.Equal(["walking to Akara"], steps);
         Assert.Null(fixture.Walker.Current);
         Assert.Null(fixture.Walker.WalkingTo);
@@ -166,7 +166,7 @@ public sealed class WalkerTests
     }
 
     [Fact]
-    public void A_walk_inside_a_walk_has_its_own_session_and_keeps_the_outer_hit()
+    public async Task A_walk_inside_a_walk_has_its_own_session_and_keeps_the_outer_hit()
     {
         var (fixture, movement, legacy, _, _) = Make();
         var walker = fixture.Walker;
@@ -179,12 +179,13 @@ public sealed class WalkerTests
             outer = walker.Current;
             walker.NoteHitWhileWalking();
             legacy.OnPickUp = null;
-            walker.WalkTo(Open(), movement.At, arriveWithin: 2, fight: false, what: "a Rare Ring on the ground");
+            // (The pick-up's callback is synchronous: the walk inside it bridged, as the bot's pick-up does.)
+            D2Dotnet.Automation.World.SyncBridge.Run(() => walker.WalkToAsync(Open(), movement.At, arriveWithin: 2, fight: false, what: "a Rare Ring on the ground"));
             hitInside = walker.HitWhileWalking;
             Assert.Same(outer, walker.Current);
             movement.At = new Point(target.X - 2, target.Y);
         };
-        walker.WalkTo(Open(), target, arriveWithin: 0, fight: true);
+        await walker.WalkToAsync(Open(), target, arriveWithin: 0, fight: true);
         Assert.NotNull(outer);
         Assert.Equal(target, outer!.Target);
         Assert.True(hitInside);
@@ -194,22 +195,35 @@ public sealed class WalkerTests
     }
 
     [Fact]
-    public void A_new_walk_forgets_a_hit_noted_after_the_last()
+    public async Task A_new_walk_forgets_a_hit_noted_after_the_last()
     {
         var (fixture, movement, _, _, _) = Make();
         fixture.Walker.NoteHitWhileWalking();
-        fixture.Walker.WalkTo(Open(), movement.At, arriveWithin: 2, fight: true);
+        await fixture.Walker.WalkToAsync(Open(), movement.At, arriveWithin: 2, fight: true);
         Assert.False(fixture.Walker.HitWhileWalking);
     }
 
     [Fact]
-    public void No_path_is_stuck()
+    public async Task A_walk_ends_at_its_first_wait_when_its_token_is_cancelled_and_gives_its_session_back()
+    {
+        // (Stage 61: the walk is asynchronous; its token reaches the step's wait, and the session is the outer one's again.)
+        var (fixture, movement, _, clock, _) = Make();
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => fixture.Walker.WalkToAsync(Open(), new Point(movement.At.X + 40, movement.At.Y),
+            arriveWithin: 2, fight: false, cancellationToken: cancelled.Token));
+        Assert.Equal("FollowPath", Assert.Single(clock.Waits));
+        Assert.Null(fixture.Walker.Current);
+    }
+
+    [Fact]
+    public async Task No_path_is_stuck()
     {
         var (fixture, movement, _, _, _) = Make();
         // (A wall from 60 to 140: no way from 100 to 180... she stands in it, so from the left side.)
         movement.At = new Point(10, 100);
-        var error = Assert.Throws<D2Dotnet.Automation.World.NavigationStuckException>(() =>
-            fixture.Walker.WalkTo(Walled(60, 140), new Point(180, 100), arriveWithin: 2, fight: false));
+        var error = await Assert.ThrowsAsync<D2Dotnet.Automation.World.NavigationStuckException>(() =>
+            fixture.Walker.WalkToAsync(Walled(60, 140), new Point(180, 100), arriveWithin: 2, fight: false));
         Assert.Equal($"No path from {new Point(10, 100)} to {new Point(180, 100)}.", error.Message);
     }
 
@@ -331,6 +345,12 @@ public sealed class WalkerTests
         public int Priority => priority;
 
         public bool Wants(InterjectionContext context) => Wanted;
+
+        public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
 
         public void Run(InterjectionContext context)
         {

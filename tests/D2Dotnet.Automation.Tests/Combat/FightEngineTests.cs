@@ -464,6 +464,10 @@ public sealed partial class FightEngineTests
 
         public bool Has(MobilityKind kind) => Can(kind);
 
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(to));
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(Escape(to));
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Move(request));
+
         public bool MoveTo(Point to) => true;
 
         public bool Escape(Point to)
@@ -502,6 +506,8 @@ public sealed partial class FightEngineTests
             public bool Has(MainPlayer player) => true;
 
             public double Score(MoveContext context, Point to) => 0;
+
+            public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(context, to));
 
             public bool MoveTo(MoveContext context, Point to) => true;
         }

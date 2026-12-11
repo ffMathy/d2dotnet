@@ -431,6 +431,10 @@ public sealed class CombatTests
 
         public bool Has(MobilityKind kind) => true;
 
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(to));
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(Escape(to));
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Move(request));
+
         public bool MoveTo(Point to) => true;
 
         public bool Escape(Point to)

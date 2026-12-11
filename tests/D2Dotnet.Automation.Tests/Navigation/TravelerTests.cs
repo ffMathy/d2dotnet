@@ -42,7 +42,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void Each_hop_tries_the_legs_in_order_until_one_takes_her_on()
+    public async Task Each_hop_tries_the_legs_in_order_until_one_takes_her_on()
     {
         var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
         var calls = new List<string>();
@@ -51,40 +51,65 @@ public sealed class TravelerTests
             new Leg(10, s => { calls.Add($"first {s.Here}"); return false; }),
             new Leg(30, s => { calls.Add("never"); return true; }),
         ]);
-        traveler.TravelTo(AreaId.StonyField);
+        await traveler.TravelToAsync(AreaId.StonyField);
         Assert.Equal(["first BloodMoor", "second BloodMoor hop 1", "first ColdPlains", "second ColdPlains hop 2"], calls);
     }
 
     [Fact]
-    public void A_journey_where_she_stands_takes_no_hop()
+    public async Task A_leg_that_awaits_ends_the_hop_before_the_next_leg_is_tried_and_gets_the_journeys_token()
     {
-        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
-            [new Leg(10, _ => throw new InvalidOperationException("A hop."))]);
-        traveler.TravelTo(AreaId.BloodMoor);
+        // (Stage 61: each leg awaited in turn; the first that takes her on ends the hop, as Any did.)
+        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
+        var calls = new List<string>();
+        var tokens = new List<CancellationToken>();
+        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [
+            new AwaitingLeg(10, async (s, token) =>
+            {
+                await Task.Yield();
+                calls.Add($"first {s.Here}");
+                tokens.Add(token);
+                movement.Area = s.Area;
+                return true;
+            }),
+            new Leg(20, _ => { calls.Add("never"); return true; }),
+        ]);
+        using var source = new CancellationTokenSource();
+        await traveler.TravelToAsync(AreaId.ColdPlains, cancellationToken: source.Token);
+        Assert.Equal(["first BloodMoor"], calls);
+        Assert.Equal([source.Token], tokens);
+        Assert.False(traveler.Travelling);
     }
 
     [Fact]
-    public void A_hop_no_leg_takes_is_no_route()
+    public async Task A_journey_where_she_stands_takes_no_hop()
+    {
+        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+            [new Leg(10, _ => throw new InvalidOperationException("A hop."))]);
+        await traveler.TravelToAsync(AreaId.BloodMoor);
+    }
+
+    [Fact]
+    public async Task A_hop_no_leg_takes_is_no_route()
     {
         var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
             [new Leg(10, _ => false)]);
-        var error = Assert.Throws<AutomationStoppedException>(() => traveler.TravelTo(AreaId.StonyField));
+        var error = await Assert.ThrowsAsync<AutomationStoppedException>(() => traveler.TravelToAsync(AreaId.StonyField));
         Assert.Equal("No route from BloodMoor to StonyField.", error.Message);
     }
 
     [Fact]
-    public void Forty_hops_at_most()
+    public async Task Forty_hops_at_most()
     {
         var hops = 0;
         var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
             [new Leg(10, _ => ++hops > 0)]);
-        var error = Assert.Throws<AutomationStoppedException>(() => traveler.TravelTo(AreaId.StonyField));
+        var error = await Assert.ThrowsAsync<AutomationStoppedException>(() => traveler.TravelToAsync(AreaId.StonyField));
         Assert.Equal("Travelling to StonyField takes too many steps.", error.Message);
         Assert.Equal(Traveler.MaxHops, hops);
     }
 
     [Fact]
-    public void Each_hop_knows_where_she_came_into_the_level_and_the_act_s_town()
+    public async Task Each_hop_knows_where_she_came_into_the_level_and_the_act_s_town()
     {
         var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor, At = new Point(120, 130) };
         TravelState? seen = null;
@@ -94,14 +119,14 @@ public sealed class TravelerTests
             movement.Area = AreaId.ColdPlains;
             return true;
         })]);
-        traveler.TravelTo(AreaId.ColdPlains, fight: false);
+        await traveler.TravelToAsync(AreaId.ColdPlains, fight: false);
         Assert.NotNull(seen);
         Assert.Equal((AreaId.ColdPlains, false, AreaId.BloodMoor, new Point(120, 130), AreaId.RogueEncampment),
             (seen.Area, seen.Fight, seen.Here, seen.Entry, seen.Town));
     }
 
     [Fact]
-    public void A_leg_can_go_somewhere_else_first_inside_the_journey()
+    public async Task A_leg_can_go_somewhere_else_first_inside_the_journey()
     {
         var movement = new MovementTests.Legacy { Area = AreaId.ColdPlains };
         var calls = new List<string>();
@@ -110,19 +135,20 @@ public sealed class TravelerTests
             calls.Add($"{s.Here} to {s.Area}");
             if (s.Area == AreaId.CatacombsLevel1 && s.Here != s.Town)
             {
-                s.TravelFirstTo(s.Town);
+                // (The fake leg is synchronous: the journey inside it bridged, as a synchronous caller does.)
+                D2Dotnet.Automation.World.SyncBridge.Run(() => s.TravelFirstToAsync(s.Town));
                 return true;
             }
 
             movement.Area = s.Area;
             return true;
         })]);
-        traveler.TravelTo(AreaId.CatacombsLevel1);
+        await traveler.TravelToAsync(AreaId.CatacombsLevel1);
         Assert.Equal(["ColdPlains to CatacombsLevel1", "ColdPlains to RogueEncampment", "RogueEncampment to CatacombsLevel1"], calls);
     }
 
     [Fact]
-    public void She_is_a_traveller_while_travelling_and_as_before_after()
+    public async Task She_is_a_traveller_while_travelling_and_as_before_after()
     {
         var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
         Traveler? traveler = null;
@@ -134,7 +160,7 @@ public sealed class TravelerTests
             return true;
         })]);
         Assert.False(traveler.Travelling);
-        traveler.TravelTo(AreaId.ColdPlains);
+        await traveler.TravelToAsync(AreaId.ColdPlains);
         Assert.Equal([true], during);
         Assert.False(traveler.Travelling);
 
@@ -150,7 +176,7 @@ public sealed class TravelerTests
         // (A journey that fails leaves her as she was.)
         movement.Area = AreaId.BloodMoor;
         var failing = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, _ => false)]);
-        Assert.Throws<AutomationStoppedException>(() => failing.TravelTo(AreaId.StonyField));
+        await Assert.ThrowsAsync<AutomationStoppedException>(() => failing.TravelToAsync(AreaId.StonyField));
         Assert.False(failing.Travelling);
     }
 
@@ -161,35 +187,35 @@ public sealed class TravelerTests
     [InlineData(AreaId.ColdPlains, 2, false, false)]
     [InlineData(AreaId.ColdPlains, 3, true, false)]
     [InlineData(AreaId.BloodMoor, 3, false, false)]
-    public void Home_by_town_portal_from_more_than_a_level_away_keeping_three_scrolls(AreaId here, int scrolls, bool retreating, bool taken)
+    public async Task Home_by_town_portal_from_more_than_a_level_away_keeping_three_scrolls(AreaId here, int scrolls, bool retreating, bool taken)
     {
         var f = new Fixture();
         f.Movement.Area = here;
         f.Navigation.Retreating = retreating;
         f.Portals.Scrolls = scrolls;
         var leg = new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines);
-        Assert.Equal(taken, leg.TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.Equal(taken, await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(taken ? new[] { $"home: to town from {here}: a portal is quicker than the walk" } : [], f.Portals.Calls);
         Assert.Equal(taken ? new[] { $"{here} -> RogueEncampment by town portal." } : [], f.PortalLines.Lines);
     }
 
     [Fact]
-    public void A_portal_home_that_does_not_open_falls_through_to_the_next_leg()
+    public async Task A_portal_home_that_does_not_open_falls_through_to_the_next_leg()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.StonyField;
         f.Portals.Home = false;
-        Assert.False(new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines).TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.False(await new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines).TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(["StonyField -> RogueEncampment by town portal."], f.PortalLines.Lines);
     }
 
     [Fact]
-    public void The_portal_back_is_asked_for_the_journey_s_end()
+    public async Task The_portal_back_is_asked_for_the_journey_s_end()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.Portals.Back = true;
-        Assert.True(new PortalBackLeg(f.Portals).TryTravel(f.State(AreaId.StonyField)));
+        Assert.True(await new PortalBackLeg(f.Portals).TryTravelAsync(f.State(AreaId.StonyField)));
         Assert.Equal(["back towards StonyField"], f.Portals.Calls);
     }
 
@@ -217,21 +243,21 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void No_route_is_left_to_the_fallbacks()
+    public async Task No_route_is_left_to_the_fallbacks()
     {
         var f = new Fixture();
         var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals);
-        Assert.False(leg.TryTravel(f.State(AreaId.ArcaneSanctuary)));
+        Assert.False(await leg.TryTravelAsync(f.State(AreaId.ArcaneSanctuary)));
     }
 
     [Fact]
-    public void With_no_way_on_foot_the_red_portal_is_taken()
+    public async Task With_no_way_on_foot_the_red_portal_is_taken()
     {
         var f = new Fixture();
         var lines = new ListLogger<RedPortalLeg>();
         f.Movement.Area = AreaId.Tristram;
         var leg = new RedPortalLeg(f.Movement, f.Navigation, f.World.Reader, f.Transitions, lines);
-        Assert.False(leg.TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.False(await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
 
         f.World.Objects.Add(new GameObject { Id = new UnitId(9), Class = ObjectId.PermanentTownPortal, Position = new Point(110, 100) });
         f.Navigation.OnUseObject = (_, _) =>
@@ -239,7 +265,7 @@ public sealed class TravelerTests
             f.Movement.Area = AreaId.StonyField;
             return true;
         };
-        Assert.True(leg.TryTravel(f.State(AreaId.RogueEncampment)));
+        Assert.True(await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(["No way from Tristram to RogueEncampment on foot: taking the red portal."], lines.Lines);
         Assert.Equal(["use PermanentTownPortal"], f.Navigation.Calls);
         Assert.Equal([AreaId.StonyField], f.Transitions.Areas);
@@ -250,38 +276,38 @@ public sealed class TravelerTests
     [InlineData(AreaId.LostCity, AreaId.CanyonOfTheMagi, 0, false)]
     [InlineData(AreaId.RogueEncampment, AreaId.CanyonOfTheMagi, 1, false)]
     [InlineData(AreaId.LostCity, AreaId.RogueEncampment, 1, false)]
-    public void With_no_way_on_foot_a_portal_home_to_the_waypoints(AreaId here, AreaId area, int scrolls, bool taken)
+    public async Task With_no_way_on_foot_a_portal_home_to_the_waypoints(AreaId here, AreaId area, int scrolls, bool taken)
     {
         var f = new Fixture();
         var lines = new ListLogger<NoRoutePortalHomeLeg>();
         f.Movement.Area = here;
         f.Portals.Scrolls = scrolls;
-        Assert.Equal(taken, new NoRoutePortalHomeLeg(f.Portals, lines).TryTravel(f.State(area)));
+        Assert.Equal(taken, await new NoRoutePortalHomeLeg(f.Portals, lines).TryTravelAsync(f.State(area)));
         Assert.Equal(taken ? new[] { $"No way from {here} to {area} on foot: to town by town portal first." } : [], lines.Lines);
         Assert.Equal(taken ? new[] { $"home: no way from {here} to {area} on foot: to the waypoints in town" } : [], f.Portals.Calls);
     }
 
     [Fact]
-    public void The_new_game_for_want_of_a_route_is_once_a_process_and_never_from_town()
+    public async Task The_new_game_for_want_of_a_route_is_once_a_process_and_never_from_town()
     {
         var f = new Fixture();
         var budget = new NewGameFallbackBudget();
         // (The session is never reached here: in town, or the one new game already taken.)
         var leg = new NewGameLeg(budget, (GameSessionManager)RuntimeHelpers.GetUninitializedObject(typeof(GameSessionManager)));
         f.Movement.Area = AreaId.RogueEncampment;
-        Assert.False(leg.TryTravel(f.State(AreaId.CanyonOfTheMagi)));
+        Assert.False(await leg.TryTravelAsync(f.State(AreaId.CanyonOfTheMagi)));
         Assert.False(budget.Used);
         Assert.True(budget.TryTake());
         f.Movement.Area = AreaId.LostCity;
-        Assert.False(leg.TryTravel(f.State(AreaId.CanyonOfTheMagi)));
+        Assert.False(await leg.TryTravelAsync(f.State(AreaId.CanyonOfTheMagi)));
     }
 
     [Fact]
-    public void The_waypoint_of_a_level_passed_never_ends_the_hop()
+    public async Task The_waypoint_of_a_level_passed_never_ends_the_hop()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
-        Assert.False(new ActivatePassingWaypointLeg(f.Waypoints).TryTravel(f.State(AreaId.StonyField)));
+        Assert.False(await new ActivatePassingWaypointLeg(f.Waypoints).TryTravelAsync(f.State(AreaId.StonyField)));
         Assert.Empty(f.Navigation.Calls);
     }
 
@@ -347,13 +373,13 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void A_waypoint_used_is_recorded()
+    public async Task A_waypoint_used_is_recorded()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.World.Objects.Add(Waypoint());
         f.Navigation.OnUseObject = (_, _) => true;
-        Assert.True(f.Waypoints.UseWaypoint(AreaId.DarkWood));
+        Assert.True(await f.Waypoints.UseWaypointAsync(AreaId.DarkWood));
         Assert.Equal(["use Act1WildernessWaypoint"], f.Navigation.Calls);
         Assert.Equal(["choose DarkWood"], f.Menu.Calls);
         Assert.Equal([AreaId.DarkWood], f.Transitions.Areas);
@@ -361,7 +387,7 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void A_waypoint_that_does_not_take_her_is_forgotten_and_not_tried_again()
+    public async Task A_waypoint_that_does_not_take_her_is_forgotten_and_not_tried_again()
     {
         var f = new Fixture();
         var lines = new ListLogger<WaypointTraveler>();
@@ -370,7 +396,7 @@ public sealed class TravelerTests
         f.World.Objects.Add(Waypoint());
         f.Transitions.Arrives = false;
         f.Registry.Areas.Add(AreaId.DarkWood);
-        Assert.False(waypoints.UseWaypoint(AreaId.DarkWood));
+        Assert.False(await waypoints.UseWaypointAsync(AreaId.DarkWood));
         Assert.Contains(AreaId.DarkWood, f.Memory.FailedWaypoints);
         Assert.Equal(["forget DarkWood"], f.Registry.Calls);
         Assert.Equal(["The waypoint did not take the player to DarkWood.", "Forgetting the DarkWood waypoint."], lines.Lines);
@@ -379,33 +405,33 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void No_waypoint_object_and_none_on_the_map_is_a_failure()
+    public async Task No_waypoint_object_and_none_on_the_map_is_a_failure()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.BloodMoor;
-        Assert.False(f.Waypoints.UseWaypoint(AreaId.DarkWood));
+        Assert.False(await f.Waypoints.UseWaypointAsync(AreaId.DarkWood));
         Assert.Equal(["failure: Could not open the waypoint."], f.Navigation.Calls);
-        Assert.False(f.Waypoints.UseWaypoint(AreaId.BloodMoor));
+        Assert.False(await f.Waypoints.UseWaypointAsync(AreaId.BloodMoor));
     }
 
     [Fact]
-    public void A_waypoint_passed_is_activated_once_and_recorded()
+    public async Task A_waypoint_passed_is_activated_once_and_recorded()
     {
         var f = new Fixture();
         f.Movement.Area = AreaId.ColdPlains;
         f.Movement.At = new Point(65, 5);
         f.World.Objects.Add(Waypoint());
-        f.Waypoints.ActivateWaypointHere();
+        await f.Waypoints.ActivateWaypointHereAsync();
         Assert.Equal(["use Act1WildernessWaypoint"], f.Navigation.Calls);
         Assert.Equal(["remember ColdPlains"], f.Registry.Calls);
         Assert.Contains("ActivateWaypointHereOnce", f.Clock.Waits);
 
         // (On record now, in town, on a retreat: left alone.)
         f.Navigation.Calls.Clear();
-        f.Waypoints.ActivateWaypointHere();
+        await f.Waypoints.ActivateWaypointHereAsync();
         f.Registry.Areas.Clear();
         f.Navigation.Retreating = true;
-        f.Waypoints.ActivateWaypointHere();
+        await f.Waypoints.ActivateWaypointHereAsync();
         Assert.Empty(f.Navigation.Calls);
     }
 
@@ -510,9 +536,18 @@ public sealed class TravelerTests
         return (new WaypointRegistry(world.Reader, new GameDatabase(new NoFiles()), store, movement.Player), store, world);
     }
 
+    private sealed class AwaitingLeg(int order, Func<TravelState, CancellationToken, Task<bool>> travel) : ITravelLeg
+    {
+        public int Order => order;
+
+        public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) => travel(state, cancellationToken);
+    }
+
     private sealed class Leg(int order, Func<TravelState, bool> travel) : ITravelLeg
     {
         public int Order => order;
+
+        public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) => Task.FromResult(TryTravel(state));
 
         public bool TryTravel(TravelState state) => travel(state);
     }
@@ -578,6 +613,20 @@ public sealed class TravelerTests
         public bool Arrives { get; set; } = true;
 
         public List<AreaId> Areas { get; } = [];
+
+        public Task WaitWhileInAsync(AreaId start, int seconds, double? stillFor = null, CancellationToken cancellationToken = default)
+        {
+            WaitWhileIn(start, seconds, stillFor);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Task.FromResult(WaitForArea(area, seconds));
+
+        public Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default)
+        {
+            WaitWhileLoading();
+            return Task.CompletedTask;
+        }
 
         public void WaitWhileIn(AreaId start, int seconds, double? stillFor = null)
         {

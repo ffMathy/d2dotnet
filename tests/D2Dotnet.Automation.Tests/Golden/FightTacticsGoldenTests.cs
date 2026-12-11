@@ -246,7 +246,10 @@ public sealed class FightTacticsGoldenTests
 
         IReadOnlyList<SkillId> IMovement.RequiredSkills => [SkillId.Teleport];
 
-        bool IMovement.MoveTo(Point to) => MoveTo(to);
+        public Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(to));
+        public Task<bool> EscapeAsync(Point to, CancellationToken cancellationToken = default) => Task.FromResult(Escape(to));
+        public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Move(request));
+
 
         public bool Escape(Point to)
         {
