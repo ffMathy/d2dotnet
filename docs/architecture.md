@@ -5098,6 +5098,55 @@ flowchart TB
     taken when nearer, with the arrival's ambush rule (a pack at the portal in a hit-and-run level: straight back to town)
     and the step clear of a boss at the arrival; her standing portal before a boss walked into; repairs trips when her gear
     is nearly broken or broken; NPC dialogs that never open pictured in the trail; no new Idle or Slow stretch.
+    *Step 14, done.* `ILegacyTownServices` and `ILegacyMercenary` are retired: the files, their PublicAPI.Unshipped entries,
+    `Bot`'s implementations (Bot.TownServices.cs's, with `ChoresOn`) and D2Dotnet.Tools' `ReadOnlyTownServices` are deleted.
+    First, moved verbatim with their comments: TownChores' `StowCursorItemAsync` and `ClosePanelsAsync` (the seams'
+    `StowCursorItemAsync` and `StowCursorAndClosePanelsAsync`) into `Items.CursorStower` (`StowCursorItemAsync(ui)`,
+    `StowCursorAndClosePanelsAsync(ui)`, with `FreeSpot` and the grid's constants), and `SellLootHereAsync` with
+    `SellInOpenShopAsync` (the seam's `SellLootToSmithAsync`) into `Town.LootSale` (`SellLootToSmithAsync(ui)`,
+    `SellInOpenShopAsync(ui, items)`, with the shop's drop point); the visit's `GameUi` is passed in, and TownChores keeps
+    one-line forwarders for its own callers (its other closes, the keys, the sale). The consumers take what the seams forwarded
+    to, the same calls in the same order: the gold, the stash, the cube, the restock, the repairs, the identify, the cube
+    upgrades, the mercenary, the runewords made and the base hunt a `Town.TownServiceRoles` (her as the heartbeat reads her,
+    the act's map for the town, the `FieldMode` for `NoPotions`, the `InventoryKeeper` as `ICarriedItems`, `ICursorClearer`
+    and `IRoomMaker`, the `PanelCloser`, the `CursorStower`, the `ObjectInteractor`, the `NpcInteractor`'s dialog close and
+    the `LootCollector`, the last three `Lazy`, and the `ProofTrail`); the repairs the `LootSale`; the mercenary and the base
+    hunt the `Traveler` (`Lazy<ITraveler>`), the `WaypointRegistry` (`HasBeenInAct(act, the act's own)`, as `Bot.HasBeenInAct`
+    asked it) and the act's map for the difficulty and the seed; the mercenary the funds requests as `Town.IGoldRequests`
+    (`Request(gold, forWhat)`, which `Farming.FundsRequests` implements); the shops the reader and the town visit's
+    `MercenaryState` (`TownRoutine.State`) for whether the mercenary is dead (the seam's rule, moved verbatim into
+    `ShopService`, its one user); the restock plan her, the act's map, the `FieldMode` and `ICarriedItems`; the runeword
+    planner her read as a `Func<MainPlayer>` (the bot's `Player`, the tool's plain read). Departures, and why: (1) nothing is
+    registered, against the plan's list (convention (b)): every one of these services takes the bot's hand-built panels
+    (`InventoryPanel`, `GameUi`, `NpcDialog`, `VendorPanel`, the stash's, cube's and gold's), the walk's hand-built roles (the
+    objects, the NPCs, the pick-up, the travel) or the `InventoryKeeper`, and `SellPolicy`, `GearStashPolicy` and the
+    `RunewordPlanner` take the bot's `GearEvaluator` (`Bot.Items`, made by the bot); they stay hand-built in
+    Bot.TownServices.cs and are registered with the panels and the walk. The `RunewordPlanner` and the `SellPolicy` stay in
+    Bot.Session's lifecycle list, in order. (2) The roles are one parameter object, `TownServiceRoles` (as `TownPortalRoles`
+    at step 13), its cycle edges `Lazy`. (3) A small role, `Items.ICarriedItems` (`HasItem`, `KeysCarried`, `TownPortals`,
+    `LowestDurability`; the `InventoryKeeper`'s), so the restock plan's tests give what she carries without the keeper's
+    panels (convention (d), as `IRoomMaker` at step 13). (4) The planner takes `Func<MainPlayer>`, not the `HeartbeatPlayer`,
+    and the tool's runeword probe gives it `LiveGame.Player` rather than building read-only roles from `AddD2Automation`: the
+    planner asks for nothing but her, the tool references no DI extension, and a heartbeat's guards (End, a death, the stuck
+    watchdog) have no place in a read-only probe beside the bot; the bot's reads are what they were (its `Player`, a beat
+    each). (5) The moved waits are the town's `TownWaits.WaitAsync` (TownChores' `Wait` loop on the game's clock under the
+    same name, "TownChores.Wait", as the stage 63 moves made them), where TownChores slept synchronously; the clock and the
+    times are the same. (6) The town is the act's map's first town level (`IActMap`, as at steps 9, 12 and 13: the
+    `Traveler`'s rule, which `Bot.Town` forwarded to). Tests: `TownServicesTests`' `TownLegacy` gives the restock plan the
+    act's town (`IActMap`), a `FieldMode` and `ICarriedItems`, her through `FakeGame.Heart`; `ItemsTests`' planner reads her
+    from the fake game (`ItemsLegacy` gone); both seam facts now check the seams are gone (and `FundsRequests` is an
+    `IGoldRequests`, the `InventoryKeeper` an `ICarriedItems`); `ItemGridGoldenTests` calls `CursorStower.FreeSpot` (the
+    InventoryGrid golden file unchanged). The solution compiles; the D2Dotnet.Automation.Tests (all but the maps) and the
+    SampleBot.Tests (all, built inside the repository, the architecture and golden tests among them: Runewords, StashGrid,
+    CubePacking, InventoryGrid) pass.
+    Deferred live check (step 14): under `supervise.sh` with `--trail`, a full town visit: items identified (Cain, else the
+    tome), treasures stashed and upgrades taken out, the gold over the float stashed and what she lacks withdrawn, repairs at
+    the smith (loot sold to him when short of gold, the repair tried again), potions, scrolls and keys bought (none but the
+    cheapest while gold farming), cube rejuvenations and rune and gem upgrades made, runewords made in the bases carried,
+    the shops looked over and the bases hunted across the reached towns, the mercenary resurrected or hired (gold farming
+    asked for when he cannot be paid) and geared, an item left on the cursor put into the inventory before a panel closes,
+    and loot sold to the smith; `d2dotnet`'s read-only probes (the runeword probe among them) still run beside the bot; no
+    new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
