@@ -4958,6 +4958,48 @@ flowchart TB
     checked; the Sorceress's Meteor on a pack where a hop lands; a fight given up pictured ("gave up on ..."); the walks of
     the approach and the steps off a lightning thrower; the screenshots of the fight and the kill; no new Idle or Slow
     stretch.
+    *Step 11, done.* `ILegacyWalk` is retired: the file, its PublicAPI.Unshipped entries and `Bot`'s implementation
+    (Bot.Walker.cs) are deleted, with `Bot`'s forwarders only it called (`Describe`, `OncomingRange`, `Oncoming`, `GivenUp`,
+    `Hopeless`, `MonsterToFight`, `GivesExperience`, `TeleportTravel`, `FightRange`). Its consumers take what it forwarded
+    to, the same calls in the same order: the `Walker` takes a `WalkerRoles` (the spot's name, the cursor, the
+    `LevelExplorer` through `Lazy` for the spots passed, the `IWalkState` for the travel flag, the movement through `Lazy`,
+    the `TargetBlacklist`, the `ThreatTracker` for what ends a step early, the fight on the way and the Meteor through
+    `Lazy`); `TeleportTravel` moved onto the `Walker` verbatim with its comments (not retreating, the walk state's, and the
+    movement's `Can(Blink)`), and the oncoming errand asks it of the context's walker; `OncomingThreatInterjection` takes
+    the `ThreatTracker`, the `MonsterQueries`, the `TargetBlacklist`, the `IWalkState` and the fight (`Lazy`), with
+    `ThreatTracker`'s two range constants; `LootInterjection` the pick-up (`Lazy`), `ShrineAndChestInterjection` the chests
+    and shrines (`Lazy`), `BeltRefillInterjection` the belt; `LevelExplorer` the fight (`Lazy`) and `ThreatTracker.FightRange`;
+    `HiddenWallStuckHandler` and `GiveUpStuckHandler` the `IScreenshots`. `Bot.Walker` builds the five interjections in their
+    order (the oncoming threat, the buffs, the pick-up, the chests and shrines, the belt) and the stuck chain keeps its five
+    handlers in Bot.Navigation.cs's order. Departures, and why: (1) six small roles rather than the concrete classes
+    (convention (d)), as `IStraightWalk` at step 10: `Diagnostics.ISpotDescriber` (the `SpotDescriber`),
+    `Items.ICursorClearer` (the `InventoryKeeper`), `Combat.INearbyFight` (the `AreaClearer`), `Interaction.INearbyLoot`
+    (the `LootCollector`, its default range, as the seam asked), `Interaction.INearbyObjects` (the `ShrineUser`) and
+    `Survival.IBeltRefill` (the `BeltRefiller`): the walk's tests note each errand rather than run the fight, the pick-up
+    or the act's map, as the seam's fakes did. (2) The walker's roles are one parameter object, `WalkerRoles`, rather than
+    nine more constructor parameters (the walker takes fourteen besides). (3) The cycle edges (the explorer, the movement, the
+    fight, the Meteor, the pick-up, the chests and shrines) are `Lazy`; the Meteor's is `Bot.PackOpener` resolved once,
+    which is the attack's `SorceressMeteorTactics` made with it (its `NoPackOpener` branch never ran: the attack is made
+    first). (4) Nothing is registered yet (convention (b)): the `Walker` takes the `DoorService` and the `LevelExplorer`
+    the seam `ILegacyNavigation` (step 12), the oncoming errand the `ThreatTracker` over the hand-built `WalkState`, the
+    pick-up and the chests the `LootCollector` and `ShrineUser` over `ILegacyNavigation`; the walker, its interjections,
+    the `DoorService` and the stuck chain are registered with step 12, in these orders, and with them the movement (its
+    `WalkMobility` takes the walker) and so the fight that step 10 left hand-built. Tests: the seam's fakes (WalkerTests'
+    `Walk`, the `WalkSeam`s of InteractionTests, StuckDoorsWarpsTests and TravelerTests, MovementTests' proxy) became one
+    `WalkErrands` (Navigation/WalkErrands.cs) faking the six roles, `IScreenshots`, `IWalkState` and `IPackOpener`, each
+    call noted as before, over the library's own `TargetBlacklist`, `ThreatTracker` and `LevelExplorer`; the threats read
+    every monster as immune (what ends a step early never there, as the fakes' `MonsterToFight` was false), and the oncoming
+    errand's test puts the world's Zombie on her way ahead (`MoveWorld.Enemy`) instead of the fake's list, its monster reads
+    hurting all (`MoveWorld.Queries`). `DecisionGoldenTests.Teleport_decisions` fails in the full golden run (the Golden,
+    Architecture and World filters together) and passes alone and with its class, before this step as after (checked on
+    the step's base commit): it asks the `TeleportPlanner` and the grid, which this step does not touch.
+    Deferred live check (step 11): under `supervise.sh` with `--trail`, walks through a level with the oncoming fights (a
+    pack coming at her along the way fought first, "N coming at her along the way ahead"), the loot picked up, shrines and
+    chests used on the way and the belt refilled when quiet; by teleport, nothing fought on the way but a pack where a hop
+    lands (the Meteor first), the shrines alone taken; a level explored with the rooms passed counted; a stuck walk opens a
+    door, teleports over a hidden wall, waits out the mercenary, sidesteps or gives up with its "stuck" screenshot as
+    before; the panel names the walk's target as before ("walking to Akara", "the way into the Tower Cellar"); no new Idle
+    or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
