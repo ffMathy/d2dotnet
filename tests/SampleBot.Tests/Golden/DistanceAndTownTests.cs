@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Golden;
@@ -61,6 +62,7 @@ public sealed class DistanceAndTownTests
     public void IsTown_is_true_for_the_areas_with_a_healer_and_no_other()
     {
         foreach (var area in Enum.GetValues<AreaId>())
-            Assert.True(Bot.Healers.ContainsKey(area) == area.IsTown(), $"{area}: healer {Bot.Healers.ContainsKey(area)}, IsTown {area.IsTown()}");
+            // (Stage 69, step 5: Bot.Healers, a forwarder to TownNpcs, went with Bot.Tables.cs; the TownHealer reads TownNpcs.)
+            Assert.True((TownNpcs.Of(area) is not null) == area.IsTown(), $"{area}: healer {TownNpcs.Of(area)?.Healer}, IsTown {area.IsTown()}");
     }
 }

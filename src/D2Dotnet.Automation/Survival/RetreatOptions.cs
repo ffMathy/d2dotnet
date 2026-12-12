@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Survival;
 
 // Stage 26 of docs/architecture.md (section 5.8): the retreat's numbers, today's values (the SampleBot's Bot.Retreat and
-// its table Bot.HitAndRun).
+// its table Bot.HitAndRun; stage 69, step 5: that table deleted, the bot passing these defaults).
 
 /// <summary>The retreat's rules (docs/architecture.md, section 5.8): the hit-and-run levels and the avoidance window.</summary>
 public sealed class RetreatOptions

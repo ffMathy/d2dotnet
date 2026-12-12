@@ -1,7 +1,9 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,7 +17,7 @@ namespace D2Dotnet.Automation.Windows;
 /// nothing that searches the screen), without one <see cref="ScreenSearchTargeter"/>; the clicks on units
 /// (<see cref="UnitClicks"/>) and the aim at the window (<see cref="GameWindowAim"/>). Since step 3 also the stop key
 /// (<see cref="EndKey"/>), the game window's pictures (<see cref="GameScreenshots"/>) and the diagnostics of a stalled
-/// walk (<see cref="StallDiagnostics"/>).
+/// walk (<see cref="StallDiagnostics"/>); since step 5 the skill selections (<see cref="SkillSelection"/>).
 /// </summary>
 public static class WindowsGameInputServiceCollectionExtensions
 {
@@ -95,8 +97,24 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.AddSingleton(sp => new StallDiagnostics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<GameWindowAim>(), sp.GetRequiredService<GameWindow>(), hook as InputHook,
             sp.GetRequiredService<KeyBindingsCache>()));
+
+        // The skill selections (stage 69, step 5: was the SampleBot's SkillBinder): Attack made the left skill, its icon found
+        // in pictures of the window; her read as Bot.Player() reads her.
+        services.AddSingleton(sp => new SkillSelection(sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<GameReader>(), HeartbeatPlayer(sp), sp.GetRequiredService<PanelCloser>(), sp.GetRequiredService<IGameClock>(),
+            sp.GetService<ILogger<SkillSelection>>()));
+        services.AddSingleton<ISkillSelection>(sp => sp.GetRequiredService<SkillSelection>());
         return services;
     }
+
+    // Her, read as Bot.Player() reads her: the game state invalidated, a heartbeat, the state's player.
+    private static Func<MainPlayer> HeartbeatPlayer(IServiceProvider services) => () =>
+    {
+        var state = services.GetRequiredService<IGameState>();
+        state.Invalidate();
+        services.GetRequiredService<IHeartbeat>().Beat();
+        return state.Player;
+    };
 
     private static Func<Point> HeartbeatPosition(IServiceProvider services) => () =>
     {

@@ -56,7 +56,7 @@ internal sealed partial class Bot : ILegacyInteraction
 
     async Task ILegacyInteraction.SellingVisitAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Selling, NewUi(), cancellationToken: cancellationToken);
 
-    bool ILegacyInteraction.RepairsAffordable() => RepairsAffordable();
+    bool ILegacyInteraction.RepairsAffordable() => Repairs.RepairsAffordable();
 
     void ILegacyInteraction.Proof(string moment) => Proof(moment);
 }

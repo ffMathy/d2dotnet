@@ -165,7 +165,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     /// <summary>A boss fought until dead (Boss.Fight, moved): in an act boss's level with a town portal standing first.</summary>
     public BossFighter Bosses => _bosses ??= new BossFighter(this,
     [
-        new PortalFirstBossTactic(reader, MonsterQueries, this, this, Walker, TownPortal, HitAndRun, new BotLogger<PortalFirstBossTactic>()),
+        new PortalFirstBossTactic(reader, MonsterQueries, this, this, Walker, TownPortal, HitAndRunAreas, new BotLogger<PortalFirstBossTactic>()),
         new PlainBossTactic(reader, MonsterQueries, this, this, Walker, new BotLogger<PlainBossTactic>()),
     ], Buffs, Summons);
 

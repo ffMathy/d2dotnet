@@ -1,0 +1,123 @@
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Survival;
+
+// Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of docs/architecture.md, with
+// its comments: TendMercenary and its five fields, the FieldUpkeep's part at each step. What it asked of the bot is given
+// to it: the reader, the input and the key bindings (the belt's keys), the clock, the mercenary's state (the town
+// routine's, MercenaryDead), the monsters near her, the trail's key moments (Proof) and the belt's surplus (the restock
+// plan, Shop.Surplus's target). Its lines go through ILogger in the same words. Departure, and why: its times read the
+// clock's time (the system's in the bot, as DateTime.UtcNow was), so a test can move it on.
+
+/// <summary>The mercenary kept alive with her belt's potions, and his death noticed.</summary>
+public sealed partial class MercenaryTender
+{
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly Func<KeyBindings> _keys;
+    private readonly IGameClock _clock;
+    private readonly MercenaryState _mercenaryState;
+    private readonly MonsterQueries _monsters;
+    private readonly Action<string> _proof;
+    private readonly IRestockPlan _plan;
+    private readonly ILogger _logger;
+
+    private DateTime _mercenaryFedAt = DateTime.MinValue;
+    private (UnitId Id, int Life)? _mercenarySeen;
+
+    // His life as read when a potion was given (to see that it took), the units whose life read 50% or more (a reading
+    // that moves: a new one read 24% in town, never changing, and was given four rejuvenations), and a pause.
+    private (UnitId Id, int Life, DateTime At)? _mercenaryFed;
+    private readonly HashSet<UnitId> _mercenaryReadsLife = [];
+    private DateTime _mercenaryFeedingPausedUntil = DateTime.MinValue;
+
+    /// <summary>The mercenary tended through <paramref name="reader"/> and <paramref name="input"/>.</summary>
+    /// <param name="reader">The mercenary, the corpses and the belt.</param>
+    /// <param name="input">The belt key given to the mercenary (Shift held).</param>
+    /// <param name="keys">The game's key bindings (the belt's keys).</param>
+    /// <param name="clock">The times of his potions.</param>
+    /// <param name="mercenaryState">Whether the mercenary is dead (the town visits' state).</param>
+    /// <param name="monsters">The monsters near her (counted at his death).</param>
+    /// <param name="proof">Pictures a key moment in the trail (the mercenary's death).</param>
+    /// <param name="plan">The belt's surplus healing potion.</param>
+    /// <param name="logger">Where its lines go.</param>
+    public MercenaryTender(GameReader reader, IGameInput input, Func<KeyBindings> keys, IGameClock clock, MercenaryState mercenaryState,
+        MonsterQueries monsters, Action<string> proof, IRestockPlan plan, ILogger<MercenaryTender>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(mercenaryState);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(proof);
+        ArgumentNullException.ThrowIfNull(plan);
+        (_reader, _input, _keys, _clock, _mercenaryState, _monsters, _proof, _plan) = (reader, input, keys, clock, mercenaryState, monsters, proof, plan);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// The mercenary kept alive: below half his life, a healing potion from her belt (Shift and the belt key give it to
+    /// him), a rejuvenation below a quarter; at most one every 2.5 s, and not her last two healing potions unless he is
+    /// below a quarter. His death is logged with a screenshot. (Nothing healed him before: he died again and again in
+    /// the Chaos Sanctuary under Amplify Damage and Decrepify, and every new one cost gold.)
+    /// </summary>
+    /// <param name="player">Her, as just read.</param>
+    public void TendMercenary(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var life = mercenary?.LifePercent ?? 0;
+        if (_mercenarySeen is { } seen && (mercenary is null || mercenary.Id == seen.Id) && life == 0 && seen.Life > 0
+            && !player.Area.IsTown() && (mercenary is not null || _reader.ReadCorpses().Any(c => c.Id == seen.Id)))
+        {
+            Log(_logger, $"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near her).");
+            _mercenaryState.MercenaryDead = true;
+            _proof("the mercenary died");
+        }
+
+        if (life > 0)
+            _mercenaryState.MercenaryDead = false;
+        _mercenarySeen = mercenary is null ? _mercenarySeen is { } last && _reader.ReadCorpses().Any(c => c.Id == last.Id) ? (last.Id, 0) : null : (mercenary.Id, life);
+        if (mercenary is not null && life >= 50)
+            _mercenaryReadsLife.Add(mercenary.Id);
+
+        // The last potion did not raise his life (as read): his reading is not to be trusted; none for two minutes.
+        if (_mercenaryFed is { } fed && Now() - fed.At > TimeSpan.FromSeconds(1.5))
+        {
+            if (mercenary?.Id == fed.Id && life <= fed.Life)
+            {
+                _mercenaryFeedingPausedUntil = Now().AddMinutes(2);
+                Log(_logger, $"The mercenary's life still reads {life}% after a potion: no more potions for him for two minutes.");
+            }
+
+            _mercenaryFed = null;
+        }
+
+        if (mercenary is null || life is 0 or >= 50 || player.Area.IsTown() || !_mercenaryReadsLife.Contains(mercenary.Id)
+            || Now() < _mercenaryFeedingPausedUntil || Now() - _mercenaryFedAt < TimeSpan.FromSeconds(2.5))
+            return;
+        var belt = _reader.ReadInventory().Belt;
+        var healing = belt.Items.Count(i => i.IsHealingPotion);
+        var potion = life < 25
+            ? belt.FindPotion(PotionType.Rejuvenation) ?? belt.FindPotion(PotionType.Healing)
+            : healing > 2 ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null;
+        if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
+            return;
+        _input.ShiftPressKey(key);
+        _mercenaryFedAt = Now();
+        _mercenaryFed = (mercenary.Id, life, Now());
+        Log(_logger, $"The mercenary's life is {life}%: gave him a {potion.Class} from belt column {potion.Position.X + 1}.");
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

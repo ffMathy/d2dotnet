@@ -1,0 +1,206 @@
+using System.Reflection;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+
+namespace D2Dotnet.Automation.Tests.Survival;
+
+/// <summary>
+/// Stage 69 (step 5) of docs/architecture.md: the mercenary's potions, the FieldUpkeep's part moved from the SampleBot's
+/// Bot.TendMercenary. Below half his life a potion from her belt (Shift and the belt key); when a potion did not raise his
+/// life as read (a reading stuck at 24% in town once took four rejuvenations), no more potions for him for two minutes.
+/// </summary>
+public sealed class MercenaryTenderTests
+{
+    private const int BeltKey = 0x31;
+
+    [Fact]
+    public void A_potion_that_does_not_raise_his_life_pauses_his_potions_for_two_minutes()
+    {
+        var f = new Fixture();
+        f.Mercenary(life: 60);
+        f.Tend();
+        Assert.Empty(f.Input.Keys);
+
+        // Below half: a healing potion from belt column 1, Shift held.
+        f.Mercenary(life: 20);
+        f.Tend();
+        Assert.Equal([BeltKey], f.Input.Keys);
+        Assert.Contains("The mercenary's life is 20%: gave him a SuperHealingPotion from belt column 1.", f.Lines);
+
+        // 2 s on, his life still reads 20%: the reading is not trusted, none for two minutes.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
+        f.Tend();
+        Assert.Equal([BeltKey], f.Input.Keys);
+        Assert.Contains("The mercenary's life still reads 20% after a potion: no more potions for him for two minutes.", f.Lines);
+
+        // Still within the two minutes.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(100));
+        f.Tend();
+        Assert.Equal([BeltKey], f.Input.Keys);
+
+        // The two minutes over: a potion again.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(25));
+        f.Tend();
+        Assert.Equal([BeltKey, BeltKey], f.Input.Keys);
+        Assert.False(f.State.MercenaryDead);
+    }
+
+    [Fact]
+    public void A_potion_that_raises_his_life_is_followed_by_the_next_after_two_and_a_half_seconds()
+    {
+        var f = new Fixture();
+        f.Mercenary(life: 60);
+        f.Tend();
+        f.Mercenary(life: 20);
+        f.Tend();
+        Assert.Equal([BeltKey], f.Input.Keys);
+
+        // It took (22%), but not 2.5 s since the last.
+        f.Mercenary(life: 22);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
+        f.Tend();
+        Assert.Equal([BeltKey], f.Input.Keys);
+        Assert.DoesNotContain(f.Lines, l => l.Contains("still reads", StringComparison.Ordinal));
+
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        f.Tend();
+        Assert.Equal([BeltKey, BeltKey], f.Input.Keys);
+    }
+
+    [Fact]
+    public void A_reading_never_seen_at_half_or_more_gets_no_potion()
+    {
+        // (A new one read 24% in town, never changing, and was given four rejuvenations.)
+        var f = new Fixture();
+        f.Mercenary(life: 24);
+        f.Tend();
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
+        f.Tend();
+        Assert.Empty(f.Input.Keys);
+    }
+
+    private sealed class Fixture : IGameReadSource
+    {
+        private readonly MercenaryTender _tender;
+        private readonly List<Monster> _monsters = [];
+
+        public Fixture()
+        {
+            var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
+            var keys = new KeyBindings { UseBelt = [.. Enumerable.Range(0, KeyBindings.BeltSlots).Select(c => new KeyBinding(new Key((byte)(BeltKey + c), 0), default))] };
+            var monsters = new MonsterQueries(reader, new GameDatabase(new NoFiles()), Unused<ILegacyCombat>());
+            _tender = new MercenaryTender(reader, Input, () => keys, Clock, State, monsters, Proofs.Add, Unused<IRestockPlan>(), new LineLogger(Lines));
+        }
+
+        public FakeClock Clock { get; } = new();
+
+        public KeptInput Input { get; } = new();
+
+        public MercenaryState State { get; } = new();
+
+        public List<string> Proofs { get; } = [];
+
+        public List<string> Lines { get; } = [];
+
+        private MainPlayer Her { get; } = new()
+        {
+            Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]),
+        };
+
+        // Two healing potions in her belt (not more: the surplus rule is not asked).
+        private Inventory Inventory { get; } = new()
+        {
+            Belt = new Belt
+            {
+                Items =
+                [
+                    new Item
+                    {
+                        Id = new UnitId(2000), Class = ItemId.SuperHealingPotion, Location = ItemLocation.Belt, Position = new Point(0, 0),
+                        Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "Super Healing Potion", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
+                    },
+                    new Item
+                    {
+                        Id = new UnitId(2001), Class = ItemId.SuperHealingPotion, Location = ItemLocation.Belt, Position = new Point(1, 0),
+                        Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "Super Healing Potion", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
+                    },
+                ],
+            },
+        };
+
+        public void Mercenary(int life)
+        {
+            _monsters.Clear();
+            _monsters.Add(new Monster
+            {
+                Id = new UnitId(7), Class = MonsterId.Guard, Position = new Point(102, 100),
+                Stats = new StatList([new Stat(StatId.Life, (Monster.FullLife * life + 99) / 100)]),
+            });
+        }
+
+        public void Tend() => _tender.TendMercenary(Her);
+
+        public T Read<T>(string read) => (T)(read switch
+        {
+            "MainPlayer" => Her,
+            "Monsters" => (object)_monsters.ToList(),
+            "Corpses" => new List<Monster>(),
+            "Inventory" => Inventory,
+            _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
+        })!;
+    }
+
+    // A role the tender is given but does not ask in these cases: any call to it fails the test.
+    private static T Unused<T>() where T : class => DispatchProxy.Create<T, UnusedProxy>();
+
+    /// <summary>Fails any call (a role not asked in a test).</summary>
+    public class UnusedProxy : DispatchProxy
+    {
+        /// <inheritdoc/>
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
+    }
+
+    private sealed class LineLogger(List<string> lines) : ILogger<MercenaryTender>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            lines.Add(formatter(state, exception));
+    }
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}

@@ -77,7 +77,7 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
     public GoldService Gold => _gold ??= new GoldService(reader, Clock, GoldUi, StashUi, InventoryUi, RestockPlan, this, new BotLogger<GoldService>());
 
     /// <summary>The repairs at the smith, and what the last failed one left (TownChores.Repair, moved).</summary>
-    public RepairService Repairs => _repairs ??= new RepairService(reader, Clock, Shops, Gold, this, new BotLogger<RepairService>());
+    public RepairService Repairs => _repairs ??= new RepairService(reader, Clock, Shops, Gold, this, FieldMode, new BotLogger<RepairService>());
 
     /// <summary>Identifying at Cain or with the tome (TownChores.Identify, moved).</summary>
     public IdentifyService Identifier => _identifier ??= new IdentifyService(reader, Clock, Shops, InventoryUi, this, new BotLogger<IdentifyService>());

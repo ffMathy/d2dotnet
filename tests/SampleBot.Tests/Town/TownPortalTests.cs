@@ -56,7 +56,8 @@ public sealed class TownPortalTests
     public void The_default_ambush_bosses_are_the_bots_act_bosses()
     {
         var options = new ArrivalOptions();
-        Assert.True(options.AmbushBosses.SetEquals(Bot.ActBosses));
+        // Bot.ActBosses as it was (Bot.Tables.cs, deleted at stage 69's step 5, the bot's tables now these defaults).
+        Assert.True(options.AmbushBosses.SetEquals([MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab]));
         Assert.Equal((10, 5, 4, 12), (options.AmbushRange, options.AmbushPackSize, options.PortalLooks, options.PortalReach));
         Assert.Equal(TimeSpan.FromMilliseconds(250), options.PortalLookInterval);
         Assert.Equal((15, 8, 4, 30, 18, 8), (options.BossRange, options.PackRange, options.PackSize, options.ThreatRange, options.BossKeep, options.MonsterKeep));

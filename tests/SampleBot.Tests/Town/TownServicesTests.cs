@@ -197,6 +197,33 @@ public sealed class TownServicesTests
         Assert.Equal(wanted, RepairService.Wanted(lowest, broken, gold, now, now.AddMinutes(lockedMinutes), failedWithGold));
     }
 
+    // Bot.RepairsAffordable, moved at stage 69's step 5: more gold than at the last failure, and none while gold farming once
+    // the smith has not repaired (the farming read on the field's mode, which the funds requests set).
+    [Theory]
+    [InlineData(5_000, -1, false, true)]
+    [InlineData(5_000, -1, true, true)]
+    [InlineData(1_814, 2_030, false, false)]
+    [InlineData(2_030, 2_030, false, false)]
+    [InlineData(2_031, 2_030, false, true)]
+    [InlineData(2_031, 2_030, true, false)]
+    [InlineData(0, -1, false, true)]
+    public void Repairs_are_affordable_with_more_gold_than_at_the_last_failure_and_not_while_farming_after_one(int gold, int failedWithGold,
+        bool farming, bool affordable) =>
+        Assert.Equal(affordable, RepairService.Affordable(gold, failedWithGold, farming));
+
+    [Fact]
+    public void The_field_mode_s_farming_follows_the_funds_requests()
+    {
+        var mode = new D2Dotnet.Automation.Survival.FieldMode();
+        var funds = new D2Dotnet.Automation.Farming.FundsRequests { FieldMode = mode };
+        funds.Request(8_000, "a mercenary");
+        Assert.False(mode.Farming);
+        funds.BeginFarming();
+        Assert.True(mode.Farming && funds.Farming);
+        funds.Satisfied();
+        Assert.False(mode.Farming || funds.Farming);
+    }
+
     // ---- CubeUpgrades ----
 
     [Fact]

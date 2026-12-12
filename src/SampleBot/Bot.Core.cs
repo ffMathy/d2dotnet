@@ -278,11 +278,19 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     // (Stage 69: the PanelCloser's; a forwarder while the seams and the SampleBot's files call it.)
     public void ClosePanels() => PanelCloser.ClosePanels();
 
+    /// <summary>What the field is played for now: gold farming drinks no potion (stage 69, step 5: the library's FieldMode).</summary>
+    public D2Dotnet.Automation.Survival.FieldMode FieldMode => field ??= _services.GetRequiredService<D2Dotnet.Automation.Survival.FieldMode>();
+
     /// <summary>
     /// Gold farming: no potion bought or drunk (they cost what the farming earns). Low life or mana sends her to town by
     /// portal instead (healed there for nothing); close to dying with monsters about, out of the game.
     /// </summary>
-    public bool NoPotions { get; set; }
+    // (Stage 69, step 5: the FieldMode's; a forwarder while the seams and the SampleBot's files read and set it.)
+    public bool NoPotions
+    {
+        get => FieldMode.NoPotions;
+        set => FieldMode.NoPotions = value;
+    }
 
     // A new game started for want of a route (once a process: it starts in town): the NewGameFallbackBudget (stage 26).
     private readonly D2Dotnet.Automation.Session.NewGameFallbackBudget _newGameBudget = newGameBudget ?? new();

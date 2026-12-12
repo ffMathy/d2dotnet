@@ -184,7 +184,11 @@ public sealed class RetreatTests
     [Fact]
     public void The_default_hit_and_run_levels_are_the_bots()
     {
-        Assert.True(new RetreatOptions().HitAndRunAreas.SetEquals(Bot.HitAndRun));
+        // Bot.HitAndRun as it was (Bot.Tables.cs, deleted at stage 69's step 5, the bot's tables now these defaults):
+        // BossLairs and Travincal.
+        AreaId[] bossLairs = [AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3, AreaId.ChaosSanctuary,
+            AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber];
+        Assert.True(new RetreatOptions().HitAndRunAreas.SetEquals([.. bossLairs, AreaId.Travincal]));
         Assert.Equal(TimeSpan.FromMinutes(3), new RetreatOptions().RepeatWithin);
         Assert.Equal(TimeSpan.FromMinutes(10), new RetreatOptions().AvoidFor);
     }

@@ -31,3 +31,8 @@ D2Dotnet.Automation.Windows.StallDiagnostics.Watch() -> System.Func<D2Dotnet.Gam
 const D2Dotnet.Automation.Windows.GameScreenshots.DefaultBudget = 1073741824 -> long
 static D2Dotnet.Automation.Windows.GameScreenshots.FolderIn(string! dataFolder) -> string!
 static D2Dotnet.Automation.Windows.GameScreenshots.Of(D2Dotnet.Automation.Windows.GameWindow! window, string! folder, D2Dotnet.Automation.Diagnostics.IScreenshotLayer? layer, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameScreenshots!>? logger) -> D2Dotnet.Automation.Windows.GameScreenshots!
+D2Dotnet.Automation.Windows.SkillSelection
+D2Dotnet.Automation.Windows.SkillSelection.MakeLeftAttack() -> bool
+D2Dotnet.Automation.Windows.SkillSelection.OpenRight() -> bool
+D2Dotnet.Automation.Windows.SkillSelection.SkillSelection(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.SkillSelection!>? logger = null) -> void
+static D2Dotnet.Automation.Windows.SkillSelection.FindIcons(D2Dotnet.Screen.Screenshot! before, D2Dotnet.Screen.Screenshot! after, (int X, int Y, int Width, int Height) client, bool leftHalf = false) -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!

@@ -8,20 +8,7 @@ using D2Dotnet.Screen;
 
 internal sealed partial class Bot
 {
-    /// <summary>
-    /// Leaves the danger by leaving the game: Save and Exit (the single player menu stops the game at once), and a new
-    /// game, where the character starts again in town with the monsters back; quicker and safer than a portal, and the
-    /// next try is more experience.
-    /// </summary>
-    public async Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
-    {
-        Log($"{reason} Leaving the game to try again.");
-        Proof("leaving the game");
-        // (The portal of this game is forgotten by the new game itself: the PortalTracker, a lifecycle handler.)
-        ClosePanels();
-        await Session.NewGameAsync(cancellationToken: cancellationToken);
-        await HealInTownAsync(cancellationToken: cancellationToken);
-    }
+    // (Stage 69, step 5: ExitAndRetryAsync moved verbatim to the library's GameSessionManager, the TownHealer through Lazy.)
 
     /// <summary>True while an area is avoided (the character had to leave it twice in a row): the Retreat's (stage 26).</summary>
     public bool IsAvoided(AreaId area) => Retreater.IsAvoided(area);
@@ -30,12 +17,7 @@ internal sealed partial class Bot
     // moved verbatim to the library's Town.TownTripCheck; its one caller, IsWanted, is the LootCollector's, so SellingTrip's
     // forwarder went; GoRepairWhenBroken's went at stage 69.)
 
-    // No more gold than when the smith last did not repair: a trip for repairs would fail the same way. Nor while gold
-    // farming once he has not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold
-    // more, 1,814 against 2,030, and out of the Pit for it at once).
-    private bool RepairsAffordable() =>
-        reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() > TownTasks.Repair.FailedWithGold
-        && !(Funds.Farming && TownTasks.Repair.FailedWithGold >= 0);
+    // (Stage 69, step 5: RepairsAffordable moved verbatim to the library's RepairService, the farming read on the FieldMode.)
 
     /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back (the Retreat's).</summary>
     public bool QuickReturn

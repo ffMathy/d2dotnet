@@ -136,8 +136,7 @@ public sealed class TownNpcsTests
     {
         foreach (var npc in Enum.GetValues<MonsterId>())
             Assert.True(OldNpcTowns.TryGetValue(npc, out var old) ? TownNpcs.NpcTown(npc) == old : TownNpcs.NpcTown(npc) is null, $"{npc}");
-        // The bot's own table, a forwarder now.
-        Assert.Equal(OldNpcTowns.OrderBy(p => p.Key), TestBot.Field<IReadOnlyDictionary<MonsterId, AreaId>>(typeof(Bot), "NpcTowns").OrderBy(p => p.Key));
+        // (Stage 69, step 5: the bot's own table, a forwarder, went with Bot.Tables.cs.)
     }
 
     [Fact]
@@ -145,7 +144,7 @@ public sealed class TownNpcsTests
     {
         foreach (var area in AllAreas)
             Assert.Equal(OldHealers.TryGetValue(area, out var old) ? old : null, TownNpcs.Of(area)?.Healer);
-        Assert.Equal(OldHealers.OrderBy(p => p.Key), Bot.Healers.OrderBy(p => p.Key));
+        // (Stage 69, step 5: Bot.Healers, a forwarder, went with Bot.Tables.cs; the TownHealer reads TownNpcs.Of(town).Healer.)
     }
 
     [Fact]

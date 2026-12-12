@@ -256,7 +256,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
 
     void ILegacyGoalRunner.Completed(IActivity activity) => bot.ProofQuestLog($"{IdOf(activity)} done");
 
-    async Task ILegacyGoalRunner.ExitAndRetryAsync(string reason, CancellationToken cancellationToken) => await bot.ExitAndRetryAsync(reason, cancellationToken: cancellationToken);
+    async Task ILegacyGoalRunner.ExitAndRetryAsync(string reason, CancellationToken cancellationToken) => await bot.Session.ExitAndRetryAsync(reason, cancellationToken: cancellationToken);
 
     async Task ILegacyGoalRunner.RetreatAsync(string reason, CancellationToken cancellationToken) => await bot.RetreatAsync(reason, cancellationToken: cancellationToken);
 

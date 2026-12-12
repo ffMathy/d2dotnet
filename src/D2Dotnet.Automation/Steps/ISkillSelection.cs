@@ -1,0 +1,16 @@
+namespace D2Dotnet.Automation.Steps;
+
+// Stage 69 of docs/architecture.md (step 5): the SampleBot's SkillBinder.MakeLeftAttack (section 5.2's SetLeftSkill)
+// behind one role. The Windows implementation is D2Dotnet.Automation.Windows.SkillSelection: the skill selection opened
+// with a click on its button, its icons found in pictures of the window (what changed when it opened), each clicked in
+// turn until the left skill reads Attack.
+
+/// <summary>The game's skill selections, opened from the skill buttons on the HUD.</summary>
+public interface ISkillSelection
+{
+    /// <summary>
+    /// Makes the plain attack the left skill when it is not (a click on her corpse with Throw on the left throws instead of
+    /// picking it up). True when the left skill is Attack.
+    /// </summary>
+    bool MakeLeftAttack();
+}

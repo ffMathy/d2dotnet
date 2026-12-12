@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -12,7 +13,8 @@ namespace D2Dotnet.Automation.Town;
 // Repair task (NoRepairUntil, FailedWithGold: once TownChores' statics), moved verbatim with its comments; the RepairTask
 // forwards its state here. The gate is Wanted, the old first if as a method. The sale of loot to the smith when short of
 // gold is still the bot's (ILegacyTownServices.SellLootToSmith: the sale, stage 39). Departure: the times are the clock's
-// (the system's in the bot, so the same).
+// (the system's in the bot, so the same). Stage 69 (step 5): Bot.RepairsAffordable moved here verbatim, the funds
+// requests' farming flag read on the field's mode (FieldMode.Farming, which the FundsRequests set).
 
 /// <summary>Repairs at the town's smith once something worn is below half its durability, or broken.</summary>
 public sealed partial class RepairService
@@ -25,6 +27,7 @@ public sealed partial class RepairService
     private readonly ShopService _shops;
     private readonly GoldService _gold;
     private readonly ILegacyTownServices _legacy;
+    private readonly FieldMode _fieldMode;
     private readonly ILogger _logger;
 
     /// <summary>The repairs at the smith's shop opened through <paramref name="shops"/>.</summary>
@@ -33,10 +36,13 @@ public sealed partial class RepairService
     /// <param name="shops">The smith's shop.</param>
     /// <param name="gold">Gold taken out of the stash for the repair.</param>
     /// <param name="legacy">What is still the SampleBot's (the town, the durability, the sale to the smith, the diagnostics).</param>
+    /// <param name="fieldMode">Whether gold is being farmed (no repairs trip after a failed one until the round ends).</param>
     /// <param name="logger">The log lines.</param>
     public RepairService(GameReader reader, IGameClock clock, ShopService shops, GoldService gold, ILegacyTownServices legacy,
-        ILogger<RepairService>? logger = null)
+        FieldMode fieldMode, ILogger<RepairService>? logger = null)
     {
+        ArgumentNullException.ThrowIfNull(fieldMode);
+        _fieldMode = fieldMode;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(shops);
@@ -64,6 +70,23 @@ public sealed partial class RepairService
     public static bool Wanted(double lowest, bool broken, int gold, DateTime now, DateTime noRepairUntil, int failedWithGold) =>
         // (Not again with no more gold than when the smith last did not: the second try of a visit failed the same way.)
         !(lowest >= 0.5 || gold < 100 || (now < noRepairUntil && !broken) || gold <= failedWithGold);
+
+    // No more gold than when the smith last did not repair: a trip for repairs would fail the same way. Nor while gold
+    // farming once he has not: the round ends in town, where repairs are tried with what it brought in (run2524: 5 gold
+    // more, 1,814 against 2,030, and out of the Pit for it at once).
+    /// <summary>
+    /// Whether a trip to town for repairs can pay: more gold (carried and stashed) than when the smith last did not
+    /// repair, and not while gold farming once he has not.
+    /// </summary>
+    public bool RepairsAffordable() =>
+        _reader.ReadInventory() is var purse && Affordable(purse.Gold + purse.StashGold.Sum(), FailedWithGold, _fieldMode.Farming);
+
+    /// <summary>
+    /// The rule of <see cref="RepairsAffordable"/>: more <paramref name="gold"/> than when the smith last did not repair
+    /// (<paramref name="failedWithGold"/>, -1 after a repair), and not while <paramref name="farming"/> once he has not.
+    /// </summary>
+    public static bool Affordable(int gold, int failedWithGold, bool farming) =>
+        gold > failedWithGold && !(farming && failedWithGold >= 0);
 
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
     public async Task RepairAsync(GameUi ui, CancellationToken cancellationToken = default)

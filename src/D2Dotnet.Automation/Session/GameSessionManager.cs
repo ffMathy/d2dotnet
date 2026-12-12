@@ -1,7 +1,9 @@
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -14,6 +16,8 @@ namespace D2Dotnet.Automation.Session;
 // six direct exits (the route's fallback, ExitAndRetry, Respawn, the corpse's recovery, the Countess's runs, gold
 // farming, --new-game) and the quests' new games all call it; what each did around it is an IGameLifecycleHandler (the
 // corpse picked up before leaving and after entering, the skill keys bound again, the portal forgotten).
+// Stage 69 (step 5): the SampleBot's Bot.ExitAndRetryAsync (Bot.Retreat.cs) moved here verbatim, with its comment: the
+// panels closed, the new game, and healed in town (the TownHealer, through Lazy: it walks through roles made after this).
 
 /// <summary>
 /// Leaving the game and starting a new one with the same character (a new game brings the monsters back; a single-player
@@ -35,6 +39,9 @@ public sealed partial class GameSessionManager
     private readonly DeathRecovery _death;
     private readonly ILegacySession _legacy;
     private readonly IReadOnlyList<IGameLifecycleHandler> _handlers;
+    private readonly PanelCloser _panels;
+    private readonly Lazy<TownHealer> _healer;
+    private readonly Action<string> _proof;
     private readonly ILogger _logger;
 
     /// <summary>The new-game path over <paramref name="entry"/>, running <paramref name="handlers"/> around each new game.</summary>
@@ -46,10 +53,18 @@ public sealed partial class GameSessionManager
     /// <param name="death">Brings her back to life when she dies as she leaves.</param>
     /// <param name="legacy">What is still done through the SampleBot's bot.</param>
     /// <param name="handlers">What is done before leaving and after entering, by their order.</param>
+    /// <param name="panels">Closes the panels before leaving to try again.</param>
+    /// <param name="healer">Heals her in town after leaving to try again.</param>
+    /// <param name="proof">Pictures a key moment in the trail (leaving the game).</param>
     /// <param name="logger">The log lines.</param>
     public GameSessionManager(GameEntry entry, GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions,
-        DeathRecovery death, ILegacySession legacy, IEnumerable<IGameLifecycleHandler> handlers, ILogger<GameSessionManager>? logger = null)
+        DeathRecovery death, ILegacySession legacy, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, Lazy<TownHealer> healer,
+        Action<string> proof, ILogger<GameSessionManager>? logger = null)
     {
+        ArgumentNullException.ThrowIfNull(panels);
+        ArgumentNullException.ThrowIfNull(healer);
+        ArgumentNullException.ThrowIfNull(proof);
+        (_panels, _healer, _proof) = (panels, healer, proof);
         ArgumentNullException.ThrowIfNull(transitions);
         _transitions = transitions;
         ArgumentNullException.ThrowIfNull(entry);
@@ -94,6 +109,23 @@ public sealed partial class GameSessionManager
         // (After entering: the skill keys bound again, a corpse brought to town picked up.)
         foreach (var handler in _handlers)
             await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Leaves the danger by leaving the game: Save and Exit (the single player menu stops the game at once), and a new
+    /// game, where the character starts again in town with the monsters back; quicker and safer than a portal, and the
+    /// next try is more experience.
+    /// </summary>
+    /// <param name="reason">Why, logged first.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
+    {
+        Log(_logger, $"{reason} Leaving the game to try again.");
+        _proof("leaving the game");
+        // (The portal of this game is forgotten by the new game itself: the PortalTracker, a lifecycle handler.)
+        _panels.ClosePanels();
+        await NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A new game on <paramref name="difficulty"/>; true once in it.</summary>

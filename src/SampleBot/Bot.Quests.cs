@@ -155,7 +155,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     Task ILegacyActQuests.ImbueAcceptAsync(string why, CancellationToken cancellationToken) => ImbueUi.AcceptAsync(why, cancellationToken: cancellationToken);
 
-    async Task<bool> ILegacyActQuests.TopUpManaAsync(int percent, CancellationToken cancellationToken) => await TopUpManaAsync(percent, cancellationToken: cancellationToken);
+    async Task<bool> ILegacyActQuests.TopUpManaAsync(int percent, CancellationToken cancellationToken) => await Upkeep.TopUpManaAsync(percent, cancellationToken: cancellationToken);
 
     void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryUi.CentreOf(item), right: true);
 

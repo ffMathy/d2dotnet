@@ -3,7 +3,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Town;
 
 // Stage 27 of docs/architecture.md (section 5.8): the numbers of the arrival through a town portal, today's values (the
-// SampleBot's Bot.TakePortalBack's ambush rule and Bot.ClearOfPortalArrival, with its table Bot.ActBosses).
+// SampleBot's Bot.TakePortalBack's ambush rule and Bot.ClearOfPortalArrival, with its table Bot.ActBosses;
+// stage 69, step 5: that table deleted, the bot passing these defaults).
 
 /// <summary>
 /// The rules of an arrival through a town portal (docs/architecture.md, section 5.8): the ambush on the way back into a

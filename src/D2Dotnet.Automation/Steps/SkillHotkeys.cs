@@ -9,8 +9,9 @@ namespace D2Dotnet.Automation.Steps;
 // writer, player, clock, panels, key cache and failure screenshot given to it; its "Bound ..." line in the same words
 // through [LoggerMessage]. The skills to bind come from one list (BindList: what the class casts, the mobility skills
 // and the Tome of Town Portal), which replaces the three lists of Bot.cs:70, Quests.cs:916 and Program.cs:1746.
-// Making the plain attack the left skill (SkillBinder.MakeLeftAttack, section 5.2's SetLeftSkillAsync) stays in the
-// SampleBot for now: it clicks icons found in pictures of the game's window, which this OS-neutral project cannot take.
+// Making the plain attack the left skill (SkillBinder.MakeLeftAttack, section 5.2's SetLeftSkillAsync) is not here: it
+// clicks icons found in pictures of the game's window, which this OS-neutral project cannot take (stage 69, step 5:
+// Steps.ISkillSelection, implemented by D2Dotnet.Automation.Windows' SkillSelection).
 // At stage 60 EnsureBound became EnsureBoundAsync (its wait after each write awaited on the clock).
 
 /// <summary>Binds skills to the game's skill hotkeys by writing its key binding table.</summary>

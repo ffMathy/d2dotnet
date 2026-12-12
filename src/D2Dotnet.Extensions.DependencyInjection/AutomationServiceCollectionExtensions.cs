@@ -85,6 +85,10 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton(new RetreatOptions());
         services.TryAddSingleton<NewGameFallbackBudget>();
 
+        // The field's mode (stage 69, step 5: was Bot.NoPotions, and the funds requests' farming flag the repairs read): one
+        // a process, as the bot's were.
+        services.TryAddSingleton<FieldMode>();
+
         // Town portals (stage 27): the arrival's rules (today's ambush rule on the way back, and the step clear of the
         // portal).
         services.TryAddSingleton(new ArrivalOptions());

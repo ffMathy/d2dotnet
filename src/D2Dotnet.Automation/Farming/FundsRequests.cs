@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Survival;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -67,7 +68,19 @@ public sealed partial class FundsRequests : IFundsRequests
     public int Target { get; private set; }
 
     /// <inheritdoc/>
-    public bool Farming { get; private set; }
+    public bool Farming
+    {
+        get;
+        private set
+        {
+            field = value;
+            // (Stage 69, step 5: the field's mode follows it, for what reads the farming below this layer: the repairs.)
+            FieldMode?.Farming = value;
+        }
+    }
+
+    /// <summary>The field's mode, whose farming flag follows <see cref="Farming"/> (null: none kept).</summary>
+    public FieldMode? FieldMode { get; init; }
 
     /// <summary>
     /// Asks for gold farming until <paramref name="gold"/> (at least the floor): a purchase waiting for the gold.

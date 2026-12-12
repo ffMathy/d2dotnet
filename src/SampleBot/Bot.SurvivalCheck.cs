@@ -33,35 +33,15 @@ internal sealed partial class Bot : ILegacySurvival
     /// </summary>
     public SurvivalContext SurvivalContextOf(MainPlayer player) => SurvivalCheck.ContextOf(player);
 
-    // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).
-    SurvivalContext ILegacySurvival.ReadSurvival(MainPlayer player)
-    {
-        var now = DateTime.UtcNow;
-        var inventory = reader.ReadInventory();
-        var hitAndRun = HitAndRun.Contains(player.Area);
-        return new SurvivalContext
-        {
-            Now = now,
-            Life = player.LifePercent ?? 100,
-            Mana = player.ManaPercent ?? 100,
-            Area = player.Area,
-            Position = player.Position,
-            Class = player.Class,
-            UsesMana = Game.ProfileOf(player).UsesMana,
-            States = player.States,
-            LifeReplenishing = player.BaseStats.Contains(StatId.ReplenishLife),
-            Difficulty = ActMap.KnownAct?.Difficulty,
-            Retreating = this.Retreating,
-            NoPotions = NoPotions,
-            InHitAndRunLevel = hitAndRun,
-            OwnPortalDistance = hitAndRun && OwnPortalHere(player, 400) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
-            TownPortals = inventory.TownPortalCharges(),
-            Enemies = [.. Enemies(player.Position, 30)],
-            Belt = inventory.Belt,
-            Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
-            HealingSurplus = () => Shop.Surplus(this, inventory.Belt, PotionType.Healing),
-        };
-    }
+    /// <summary>
+    /// The read of a survival check (stage 69, step 5: the library's SurvivalContextReader, was ILegacySurvival.ReadSurvival's
+    /// body here; hand-built: the retreat, the town portals, the monster queries and the restock plan are the bot's).
+    /// </summary>
+    public SurvivalContextReader SurvivalReader => field ??= new SurvivalContextReader(reader, RetreatRules, Game.ProfileOf, ActMap, Retreater,
+        FieldMode, TownPortal, MonsterQueries, RestockPlan);
+
+    // The read of a check (stage 69: the SurvivalContextReader's).
+    SurvivalContext ILegacySurvival.ReadSurvival(MainPlayer player) => SurvivalReader.Read(player);
 
     MainPlayer ILegacySurvival.Player() => Player();
 

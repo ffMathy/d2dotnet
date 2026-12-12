@@ -25,8 +25,10 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     /// The one new-game path: Save and Exit, Play, and around it the old game's portal forgotten, the skill keys bound
     /// again and her corpse picked up.
     /// </summary>
+    // (Stage 69, step 5: with Bot.ExitAndRetryAsync, which takes the panels, the healer through Lazy and the trail.)
     public GameSessionManager Session => _session ??= new GameSessionManager(Entry, reader, input, Clock, Transitions, Death, this,
-        LifecycleHandlers(), new BotLogger<GameSessionManager>());
+        LifecycleHandlers(), PanelCloser, new Lazy<D2Dotnet.Automation.Town.TownHealer>(() => Healer), moment => Proof(moment),
+        new BotLogger<GameSessionManager>());
 
     /// <summary>Her corpse: the marker on disk, the gear remembered, the check after a pickup.</summary>
     public CorpseRecovery Corpses => _corpses ??= new CorpseRecovery(BotStores.Corpse, reader, Clock, this, new BotLogger<CorpseRecovery>());
@@ -37,7 +39,16 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
 
     /// <summary>The retreat to town, and the areas it avoids.</summary>
     public D2Dotnet.Automation.Survival.Retreat Retreater => _retreat ??= new D2Dotnet.Automation.Survival.Retreat(
-        retreatOptions ?? new RetreatOptions { HitAndRunAreas = HitAndRun }, Clock, this, new BotLogger<D2Dotnet.Automation.Survival.Retreat>());
+        RetreatRules, Clock, this, new BotLogger<D2Dotnet.Automation.Survival.Retreat>());
+
+    /// <summary>
+    /// The retreat's rules (the GoalHost injects the registered ones; stage 69, step 5: the defaults when none, whose
+    /// hit-and-run levels equal the bot's HitAndRun table of Bot.Tables.cs, deleted).
+    /// </summary>
+    public RetreatOptions RetreatRules { get; } = retreatOptions ?? new RetreatOptions();
+
+    /// <summary>The levels fought hit and run from her own standing portal (the retreat's rules').</summary>
+    public System.Collections.Frozen.FrozenSet<AreaId> HitAndRunAreas => field ??= System.Collections.Frozen.FrozenSet.ToFrozenSet(RetreatRules.HitAndRunAreas);
 
     /// <summary>The one new game a process may start for want of a route.</summary>
     public NewGameFallbackBudget NewGameBudget => _newGameBudget;

@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// dangerous curse, the policy's decisions are the ones pinned at stage 24 in <c>Golden/Survival.txt</c> (where the old
 /// tree and the policy agreed at every check), and the bot's DrinkIfNeeded acts on exactly that decision: the potion's
 /// belt key or a right click in the inventory, <see cref="LowLifeException"/> or <see cref="NeedTownException"/> with the
-/// decision's reason, nothing for a plain go-on. (A wait for mana, 25 s of standing, is not run: its decision is pinned
+/// decision's reason, nothing for a plain go-on (stage 69, step 5: run through the library's FieldUpkeep). (A wait for mana, 25 s of standing, is not run: its decision is pinned
 /// and the unit tests check it; a drink from the inventory, which opens it, is run with the inventory shown open.)
 /// </summary>
 public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
@@ -132,7 +132,8 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
     {
         try
         {
-            await bot.DrinkIfNeededAsync(player);
+            // (Stage 69, step 5: the library's FieldUpkeep, which the bot's DrinkIfNeededAsync forwards to.)
+            await bot.Upkeep.DrinkIfNeededAsync(player);
             return null;
         }
         catch (LowLifeException e)

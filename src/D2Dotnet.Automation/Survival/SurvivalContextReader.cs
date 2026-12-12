@@ -1,0 +1,87 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Survival;
+
+// Moved verbatim from the SampleBot's ILegacySurvival.ReadSurvival (Bot.SurvivalCheck.cs) at stage 69 (step 5) of
+// docs/architecture.md, with its comment: the read of a survival check. What it asked of the bot is given to it: the
+// reader, the hit-and-run levels (the RetreatOptions' HitAndRunAreas, which equal the bot's HitAndRun table it read), her
+// profile (the game scope's, as Game.ProfileOf read it), the act's difficulty, the retreat under way, the field's mode, her
+// own portal, the monsters near her and the belt's surplus (the restock plan). The bot's seam forwards to it until
+// ILegacySurvival goes.
+
+/// <summary>What a survival check reads: her vitals, the level, her potions and portals, the enemies near her.</summary>
+public sealed class SurvivalContextReader
+{
+    private readonly GameReader _reader;
+    private readonly RetreatOptions _retreatOptions;
+    private readonly Func<MainPlayer, CharacterProfile> _profileOf;
+    private readonly ActMapCache _actMap;
+    private readonly Retreat _retreat;
+    private readonly FieldMode _fieldMode;
+    private readonly TownPortalService _portals;
+    private readonly MonsterQueries _monsters;
+    private readonly IRestockPlan _plan;
+
+    /// <summary>The read of a check through <paramref name="reader"/>.</summary>
+    /// <param name="reader">Her inventory and belt.</param>
+    /// <param name="retreatOptions">The hit-and-run levels.</param>
+    /// <param name="profileOf">Her profile (whether she uses mana).</param>
+    /// <param name="actMap">The act's difficulty.</param>
+    /// <param name="retreat">Whether she is retreating.</param>
+    /// <param name="fieldMode">Whether potions are drunk (not while gold farming).</param>
+    /// <param name="portals">Her own portal in the level.</param>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="plan">The belt's surplus healing potion.</param>
+    public SurvivalContextReader(GameReader reader, RetreatOptions retreatOptions, Func<MainPlayer, CharacterProfile> profileOf, ActMapCache actMap,
+        Retreat retreat, FieldMode fieldMode, TownPortalService portals, MonsterQueries monsters, IRestockPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(retreatOptions);
+        ArgumentNullException.ThrowIfNull(profileOf);
+        ArgumentNullException.ThrowIfNull(actMap);
+        ArgumentNullException.ThrowIfNull(retreat);
+        ArgumentNullException.ThrowIfNull(fieldMode);
+        ArgumentNullException.ThrowIfNull(portals);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(plan);
+        (_reader, _retreatOptions, _profileOf, _actMap, _retreat, _fieldMode, _portals, _monsters, _plan) =
+            (reader, retreatOptions, profileOf, actMap, retreat, fieldMode, portals, monsters, plan);
+    }
+
+    // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).
+    /// <summary>The survival context read now for <paramref name="player"/>, without the life seen and the potions' times.</summary>
+    /// <param name="player">Her, as just read.</param>
+    public SurvivalContext Read(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var now = DateTime.UtcNow;
+        var inventory = _reader.ReadInventory();
+        var hitAndRun = _retreatOptions.HitAndRunAreas.Contains(player.Area);
+        return new SurvivalContext
+        {
+            Now = now,
+            Life = player.LifePercent ?? 100,
+            Mana = player.ManaPercent ?? 100,
+            Area = player.Area,
+            Position = player.Position,
+            Class = player.Class,
+            UsesMana = _profileOf(player).UsesMana,
+            States = player.States,
+            LifeReplenishing = player.BaseStats.Contains(StatId.ReplenishLife),
+            Difficulty = _actMap.KnownAct?.Difficulty,
+            Retreating = _retreat.Retreating,
+            NoPotions = _fieldMode.NoPotions,
+            InHitAndRunLevel = hitAndRun,
+            OwnPortalDistance = hitAndRun && _portals.OwnPortalHere(player, 400) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
+            TownPortals = inventory.TownPortalCharges(),
+            Enemies = [.. _monsters.Enemies(player.Position, 30)],
+            Belt = inventory.Belt,
+            Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
+            HealingSurplus = () => _plan.Surplus(inventory.Belt, PotionType.Healing),
+        };
+    }
+}

@@ -12,8 +12,9 @@ internal sealed partial class Bot : ILegacyFarming
     /// The purchases waiting for gold, and the farming: one for the bot (stage 69: was the static GoldFarmQuest.Funds), read
     /// by the goal runner's selector and answered by the gold farming.
     /// </summary>
-    public D2Dotnet.Automation.Farming.FundsRequests Funds { get; } =
-        new(D2Dotnet.Automation.Farming.GoldFarmOptions.DefaultStopAt, new BotLogger<D2Dotnet.Automation.Farming.FundsRequests>());
+    // (Stage 69, step 5: its farming flag kept on the field's mode too, which the RepairService reads.)
+    public D2Dotnet.Automation.Farming.FundsRequests Funds => field ??=
+        new(D2Dotnet.Automation.Farming.GoldFarmOptions.DefaultStopAt, new BotLogger<D2Dotnet.Automation.Farming.FundsRequests>()) { FieldMode = FieldMode };
 
     Difficulty ILegacyFarming.Difficulty => Act.Difficulty;
 
