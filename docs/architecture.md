@@ -5055,6 +5055,49 @@ flowchart TB
     trap doors over warps (the Ancient Tunnels', the Lost City's) used; the mercenary's kind checked and the repairs trip
     while exploring a level; NPC dialogs opened and closed (a waypoint that did not take her closes the dialog); a failure
     pictured in the trail; no new Idle or Slow stretch on warp, object or NPC clicks.
+    *Step 13, done.* `ILegacyInteraction` and `ILegacyTownPortal` are retired: the files, their PublicAPI.Unshipped entries and
+    `Bot`'s implementations (Bot.Interaction.cs's and Bot.Portals.cs's) are deleted, with `Bot`'s forwarders only they called
+    (`Shop.BeltLayout`, `IsImmune`, `GroundFire`, `InFire`, `MissileHalfWidth`, `DrinkIfNeededAsync`). Their consumers take what
+    they forwarded to, the same calls in the same order: the `DefaultPickupPolicy` the `IItemEvaluator` (the `GearEvaluator`'s
+    `IsWorthPickingUp` and `SlotOf`), `KeepPolicy.IsLooseScroll` with a full tome, the `IRestockPlan`'s `BeltLayout` and the
+    `FieldMode`; the `LootCollector` the `MonsterQueries`' `IsImmune` and the room made by the `InventoryKeeper`; the
+    `NpcInteractor` the `ProofTrail`'s `Proof`; the `TownTripCheck` the `FieldMode`, the town visit (`Town.ITownVisits`,
+    `VisitAsync(TownVisitProfile.Selling)`) and the `RepairService`; the `TownPortalService` a `TownPortalRoles` (her as the
+    heartbeat reads her, the act's map for the town and the routes, the object click, `IUnitClicks`, the `FieldUpkeep`, the
+    `InventoryKeeper`'s cursor, the `PanelCloser`, the `MonsterQueries`, the `AreaClearer`, the `IPlayerGrid`, the
+    `HazardService` with its `InFire`, `RangedPositioning.MissileHalfWidth`, the `TeleportMobility`, `IScreenAim` and the
+    `ProofTrail`). `ITownVisits` is implemented by the SampleBot's `TownTasks` (through a new `GameUi`, as the bot's selling
+    visit made it) and registered by the SampleBot's `GoalHost`; `AddD2Automation` registers the `PortalTracker`, which `Bot`
+    resolves. Departures, and why: (1) `TownVisitProfile`, `TownStep` and `TownTaskNames` moved from Activities (L4) into Town
+    (L3), verbatim, in a commit of their own: `ITownVisits`, a Town role, names the profile, and an L3 file may not use L4
+    (the layering rule reads the usings); the shipped PublicAPI entries are marked `*REMOVED*` and added again under Town.
+    (2) Small roles where the tests would otherwise need the whole concrete role (convention (d), as at steps 11 and 12):
+    `Items.IRoomMaker` (`MakeRoomForAsync`; the `InventoryKeeper`), `Town.IRepairBudget` (`RepairsAffordable`; the
+    `RepairService`), and `IsWorthPickingUp` added to `IItemEvaluator` (section 5.4's gear questions, the loot's among them)
+    rather than the policy taking the `GearEvaluator`. (3) The town's act map is asked through `IActMap`, not the
+    `ActMapCache` (as at steps 9 and 12): the town is the act's first town level (the `Traveler`'s rule, which `Bot.Town`
+    forwarded to) and a route's length `FindRoute(...)?.Count` (the `ActMapCache`'s). (4) The portals' roles are one parameter
+    object, `TownPortalRoles` (as `WalkerRoles` at step 11), its cycle edges `Lazy` (the object click, the survival check, the
+    fight, the teleport); the town trips take the visit and the repairs through `Lazy`, the pick-up the room. (5) Only the
+    `PortalTracker` is registered, against the plan's list (convention (b)): the `LootCollector` and the `ShrineUser` take
+    the walker (still hand-built), the `TownTripCheck` the `TownPortalService`, and that the `Retreat`, the movement and the
+    caster, all still hand-built; they stay hand-built in Bot.Interaction.cs and Bot.Portals.cs and are registered with
+    the walker and the movement. Tests: `InteractionTests`' `Rules` fakes the new roles (`IItemEvaluator`, `IRestockPlan`,
+    `IRoomMaker`, the monster reads' `IHurtCheck` through `MoveWorld.Queries`, `ITownVisits`, `IRepairBudget`) over a real
+    `FieldMode`, each call noted as before; the loose scroll is a real scroll beside a full tome; the NPC's screenshots are
+    the `ProofTrail`'s moments (`FakeNavigation.Moments`); `TownPortalTests`' `Legacy` fakes the portals' roles over an act of
+    five levels in a row (the routes the tests asked), the game's monsters through the monster reads, a real `PanelCloser`,
+    `HazardService` and `ProofTrail`; `FoundationServicesTests` checks the `PortalTracker` is one a provider. The solution
+    compiles; the D2Dotnet.Automation.Tests (all) and the SampleBot.Tests (all, built inside the repository, the
+    architecture and golden tests among them, `IsWanted` and `BeltLayout` included) pass, but for
+    `DecisionGoldenTests.Teleport_decisions` in the full run, which passes with its class, as seen since step 1.
+    Deferred live check (step 13): under `supervise.sh` with `--trail`, items picked up as before (gold, potions into the belt
+    by its layout, gear worth wearing or selling, quest items with room made for them, nothing with a monster she can hurt
+    close); a valuable find with a full inventory takes her home by town portal for the selling visit and back through the
+    same portal; town portals opened (cast from the tome's key, else a right click on it) and taken home, the portal back
+    taken when nearer, with the arrival's ambush rule (a pack at the portal in a hit-and-run level: straight back to town)
+    and the step clear of a boss at the arrival; her standing portal before a boss walked into; repairs trips when her gear
+    is nearly broken or broken; NPC dialogs that never open pictured in the trail; no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
