@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,6 +9,8 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 36 of docs/architecture.md: another monster in the line, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the attack and whether it stops at the first hit are the
 // IAttackStrategy's, the way to a clear shot RangedPositioning's, the walk the seam's (Bot.MoveTo), the time the clock's.
+// Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
+// WalkMobility's, which the seam forwarded to), the same call.
 
 /// <summary>
 /// Another monster in the line of an attack that stops at the first hit: to where the line is free (4 times a fight),
@@ -19,7 +21,7 @@ public sealed class ClearLine : IFightTactic
     private readonly MonsterQueries _monsters;
     private readonly RangedPositioning _positioning;
     private readonly IAttackStrategy _attack;
-    private readonly ILegacyFight _legacy;
+    private readonly IStraightWalk _walk;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -28,20 +30,20 @@ public sealed class ClearLine : IFightTactic
     /// <param name="monsters">The enemies near her, and the one in the way.</param>
     /// <param name="positioning">The way to a clear shot.</param>
     /// <param name="attack">The class's attack (and whether it stops at the first hit).</param>
-    /// <param name="legacy">The walk.</param>
+    /// <param name="walk">The walk.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The time of the first cast.</param>
     /// <param name="logger">The log lines.</param>
-    public ClearLine(MonsterQueries monsters, RangedPositioning positioning, IAttackStrategy attack, ILegacyFight legacy, IActivityReporter reporter,
+    public ClearLine(MonsterQueries monsters, RangedPositioning positioning, IAttackStrategy attack, IStraightWalk walk, IActivityReporter reporter,
         IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(positioning);
         ArgumentNullException.ThrowIfNull(attack);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _positioning, _attack, _legacy, _reporter, _time) = (monsters, positioning, attack, legacy, reporter, clock.Time);
+        (_monsters, _positioning, _attack, _walk, _reporter, _time) = (monsters, positioning, attack, walk, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -69,7 +71,7 @@ public sealed class ClearLine : IFightTactic
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
                 _reporter.Step = $"fighting {name} {id.Value} (past one in the way)";
-                await _legacy.MoveToAsync(way[Math.Min(8, way.Count - 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _walk.MoveToAsync(way[Math.Min(8, way.Count - 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
                 return TacticResult.Handled;
             }
 

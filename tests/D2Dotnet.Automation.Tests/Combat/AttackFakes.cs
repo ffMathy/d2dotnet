@@ -88,9 +88,12 @@ internal static class AttackRoles
         return new SkillKeyBinder(failures, keys, () => profile, () => new Standing(), TimeProvider.System, failures);
     }
 
-    /// <summary>The mana rules over <paramref name="data"/> (none: no skill has a known cost, each costs 0).</summary>
+    /// <summary>
+    /// The mana rules over <paramref name="data"/> (none: a game whose skills table is empty, so no skill has a known cost,
+    /// each costs 0, and she can cast every skill she has, as the ILegacyFight fakes' CanCast had it before stage 69's step 10).
+    /// </summary>
     public static SkillMana Mana(GameDatabase? data = null) =>
-        new(data ?? new GameDatabase(new NoFiles()), () => [], player => CharacterProfileProvider.Default.For(player.Class));
+        new(data ?? new GameDatabase(new NoSkillCosts()), () => [], player => CharacterProfileProvider.Default.For(player.Class));
 
     private sealed class Standing : IMovement
     {
@@ -108,6 +111,18 @@ internal static class AttackRoles
 
         public Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) =>
             Task.FromResult<MobilityKind?>(null);
+    }
+
+    // (A skills table with its columns and no row: every skill unknown, so free.)
+    private sealed class NoSkillCosts : IGameFileProvider
+    {
+        private static bool IsSkills(string path) => path.Replace('\\', '/').EndsWith("excel/skills.txt", StringComparison.OrdinalIgnoreCase);
+
+        public bool Exists(string path) => IsSkills(path);
+
+        public byte[]? ReadFile(string path) => IsSkills(path) ? "*Id\tskill\r\n"u8.ToArray() : null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
 
     private sealed class NoFiles : IGameFileProvider

@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -21,6 +20,8 @@ namespace D2Dotnet.Automation.Combat;
 // The blast's radius is the skill's description, 2.6 yards at level 1 and a third of a yard more each level; a subtile is
 // two thirds of a yard, so 4 subtiles at level 1 and half a subtile more a level. Unproven live (the stage's deferred
 // check: the pack round the corpse dies).
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
 /// Blows up a corpse among living monsters before an attack (the profile's <see cref="CharacterProfile.CorpseFollowUp"/>,
@@ -30,7 +31,7 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
 {
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyFight _fight;
+    private readonly SkillMana _mana;
     private readonly SkillCast _cast;
     private readonly IActivityReporter? _reporter;
     private readonly ICharacterProfileProvider _profiles;
@@ -43,19 +44,19 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     /// <summary>Casts the profile's corpse skill through <paramref name="cast"/>.</summary>
     /// <param name="reader">The corpses near her.</param>
     /// <param name="monsters">The living enemies round a corpse.</param>
-    /// <param name="fight">Whether she has the skill's mana.</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
     /// <param name="cast">The cast at the corpse, held as the hovered unit.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her corpse skill (the built-in profiles when none is given).</param>
-    public CorpseExplosionFollowUp(GameReader reader, MonsterQueries monsters, ILegacyFight fight, SkillCast cast,
+    public CorpseExplosionFollowUp(GameReader reader, MonsterQueries monsters, SkillMana mana, SkillCast cast,
         IActivityReporter? reporter = null, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(cast);
-        (_reader, _monsters, _fight, _cast, _reporter) = (reader, monsters, fight, cast, reporter);
+        (_reader, _monsters, _mana, _cast, _reporter) = (reader, monsters, mana, cast, reporter);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -136,7 +137,7 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
     }
 
     private SkillId? Usable(MainPlayer player) =>
-        _profiles.For(player).CorpseFollowUp is { } skill && HasPoints(player, skill) && _fight.CanCast(player, skill, false) && _cast.CanSelect(player, skill)
+        _profiles.For(player).CorpseFollowUp is { } skill && HasPoints(player, skill) && _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill)
             ? skill
             : null;
 

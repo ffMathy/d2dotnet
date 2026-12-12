@@ -1,10 +1,10 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -125,8 +125,23 @@ public sealed class FightTacticsGoldenTests
     }
 
     /// <summary>The fight's parts over the replayed bot, the moves it asks for kept, not made.</summary>
-    private sealed class Kept(Bot bot) : ILegacyFight, IMovement, IAttackStrategy
+    // (Stage 69, step 10: the ILegacyFight seam retired; it keeps the walk straight at a spot, the pictures (through a real
+    // ProofTrail), the survival check and the mercenary's kind the fight asks of the roles, the casts' mana the bot's SkillMana.)
+    private sealed class Kept : IStraightWalk, IFieldUpkeep, IMercenaryKindCheck, IScreenshots, IMovement, IAttackStrategy
     {
+        private readonly Bot bot;
+
+        public Kept(Bot bot)
+        {
+            this.bot = bot;
+            var events = new AutomationEventBus();
+            events.Subscribe<KeyMoment>(e => Moves.Add($"picture \"{e.Moment}\""));
+            Proof = new ProofTrail(this, events, new AreaArrivalGuard(events));
+        }
+
+        /// <summary>The trail the fight's pictures go through (none running: each key moment kept as a move).</summary>
+        public ProofTrail Proof { get; }
+
         public FakeClock Clock { get; } = new();
 
         public ActivityReporter Reporter { get; } = new();
@@ -139,7 +154,8 @@ public sealed class FightTacticsGoldenTests
             var monsters = of.MonsterQueries;
             var blacklist = new TargetBlacklist(Clock);
             var hazards = new HazardService(reader, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock);
-            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock,
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, Proof, this, new Lazy<IFieldUpkeep>(() => this),
+                new Lazy<IMercenaryKindCheck>(() => this), this, Reporter, Clock,
             [
                 new LightningDodge(hazards),
                 new FireStep(hazards),
@@ -147,7 +163,7 @@ public sealed class FightTacticsGoldenTests
                 new CurseEvasion(monsters, hazards, of.ActMap, this, Reporter, Clock),
                 new SummonerPriority(monsters, blacklist),
                 new BossKite(monsters, this, of.PlayerRead, Reporter),
-                new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
+                new DiabloBeamDodge(hazards, new VitalsHistory(), Proof, this, Reporter, Clock),
                 new AvoidRetaliation(monsters, this, Reporter),
                 new Rest(),
             ]);
@@ -161,7 +177,8 @@ public sealed class FightTacticsGoldenTests
             var hazards = new HazardService(reader, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock);
             var positioning = new RangedPositioning(hazards, of.PlayerRead, of.ActMap);
             var hop = of.TeleportPaths.Options.Hop;
-            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock,
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, Proof, this, new Lazy<IFieldUpkeep>(() => this),
+                new Lazy<IMercenaryKindCheck>(() => this), this, Reporter, Clock,
             [
                 new LightningDodge(hazards),
                 new FireStep(hazards),
@@ -169,7 +186,7 @@ public sealed class FightTacticsGoldenTests
                 new CurseEvasion(monsters, hazards, of.ActMap, this, Reporter, Clock),
                 new SummonerPriority(monsters, blacklist),
                 new BossKite(monsters, this, of.PlayerRead, Reporter),
-                new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
+                new DiabloBeamDodge(hazards, new VitalsHistory(), Proof, this, Reporter, Clock),
                 // (Stage 43: a ranged build's tactics gated by her style, MoveIntoReach and LayTraps beside them, as Bot.Fights
                 // has them; for the Fire Sorceress each gate lets its tactic through and the new ones pass.)
                 new ForCombatKinds(new AvoidRetaliation(monsters, this, Reporter), null, ForCombatKinds.RangedKinds),
@@ -183,7 +200,7 @@ public sealed class FightTacticsGoldenTests
                 new ForCombatKinds(new ClearLine(monsters, positioning, this, this, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new NoDamageReposition(monsters, this, Reporter, Clock),
                 new CasterMeleeGiveUp(monsters, this, of.ActMap),
-                new LayTraps(reader, this, new SkillCast(new NoKeys(), bot.ScreenAim, bot.Targeter, bot.SkillKeys, new RecordingGameInput(), Clock), Clock, Reporter),
+                new LayTraps(reader, bot.Mana, new SkillCast(new NoKeys(), bot.ScreenAim, bot.Targeter, bot.SkillKeys, new RecordingGameInput(), Clock), Clock, Reporter),
                 new AttackTarget(this, Reporter, Clock),
             ]);
         }
@@ -213,11 +230,7 @@ public sealed class FightTacticsGoldenTests
 
         public SkillId? Selected => null;
 
-        // ---- ILegacyFight ----
-
-        public SkillId? SelectedAttack => null;
-
-        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => bot.CanCast(player, skill, fleeing);
+        // ---- What the fight asks of the roles round it ----
 
         // (Stage 41: the teleports are the movement's blinks, kept by Move in the same words.)
         private bool TeleportTo(Point point, bool quick, bool fleeing)
@@ -232,9 +245,23 @@ public sealed class FightTacticsGoldenTests
             return true;
         }
 
-        public void Proof(string moment, bool log) => Moves.Add($"picture \"{moment}\"");
+        public string Folder => "";
 
-        public void Screenshot(string reason) => Moves.Add($"screenshot \"{reason}\"");
+        public string? Screenshot(string reason)
+        {
+            Moves.Add($"screenshot \"{reason}\"");
+            return null;
+        }
+
+        public string? Save(string folder, string prefix, string reason, bool log) => null;
+
+        public void KeepWithinBudget()
+        {
+        }
+
+        public void Flush()
+        {
+        }
 
         public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
         {
@@ -256,7 +283,7 @@ public sealed class FightTacticsGoldenTests
 
         // (Stage 41: a blink as the gates asked Teleport of the bot before, her as the caller read her.)
         public bool Can(MobilityKind kind, MoveContext context) =>
-            kind != MobilityKind.Blink || bot.CanCast(context.Player, SkillId.Teleport, context.Fleeing);
+            kind != MobilityKind.Blink || bot.Mana.CanCast(context.Player, SkillId.Teleport, context.Fleeing);
 
         public bool Has(MobilityKind kind) => true;
 

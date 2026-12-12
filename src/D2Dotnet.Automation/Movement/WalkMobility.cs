@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Movement;
 /// On foot (docs/architecture.md, section 6.4): always there. Along a path a tile ahead at a time (force move), or
 /// straight at a spot; a step that does not move her ends early.
 /// </summary>
-public sealed partial class WalkMobility : IMobility
+public sealed partial class WalkMobility : IMobility, IStraightWalk
 {
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;

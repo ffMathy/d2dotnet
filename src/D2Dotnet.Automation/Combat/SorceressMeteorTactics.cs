@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -16,6 +15,8 @@ namespace D2Dotnet.Automation.Combat;
 // (Stage 62: BeforeAttackAsync and OpenOnPackAsync, the Meteor's select and its wait for the cast awaited.)
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim is the IScreenAim's, the key that selected nothing the
 // SkillKeyBinder's, as the bot forwarded them.)
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
 /// The Sorceress's Meteor round the skill table's attack: only at a pack standing still, at her own feet when monsters
@@ -26,7 +27,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyFight _fight;
+    private readonly SkillMana _mana;
     private readonly IScreenAim _aim;
     private readonly SkillKeyBinder _keys;
     private readonly ISkillCaster _caster;
@@ -42,7 +43,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     /// <param name="reader">The missiles (a Meteor still burning) and the mercenary.</param>
     /// <param name="monsters">The monsters near her and their fire resistance.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="fight">The cast's mana.</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
     /// <param name="aim">The aim.</param>
     /// <param name="keys">Binds the keys again when one did not select its skill.</param>
     /// <param name="caster">The Meteor selected by its key.</param>
@@ -50,21 +51,21 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     /// <param name="clock">The wait for the cast, and the 3 s between Meteors.</param>
     /// <param name="motion">Where the monsters were seen lately (the attack's).</param>
     /// <param name="logger">The log lines.</param>
-    public SorceressMeteorTactics(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight fight, IScreenAim aim, SkillKeyBinder keys,
+    public SorceressMeteorTactics(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, SkillMana mana, IScreenAim aim, SkillKeyBinder keys,
         ISkillCaster caster, IGameInput input, IGameClock clock, MonsterMotionTracker motion, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(motion);
-        (_reader, _monsters, _player, _fight, _aim, _keys, _caster, _input, _clock, _time, _motion) =
-            (reader, monsters, player, fight, aim, keys, caster, input, clock, clock.Time, motion);
+        (_reader, _monsters, _player, _mana, _aim, _keys, _caster, _input, _clock, _time, _motion) =
+            (reader, monsters, player, mana, aim, keys, caster, input, clock, clock.Time, motion);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -77,7 +78,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     // True when the monster has been seen for at least 0.4 s and has moved at most 2 subtiles in that time.
     private bool StandsStill(Monster monster) => _motion.StandsStill(monster);
 
-    private bool CanCast(MainPlayer player, SkillId skill) => _fight.CanCast(player, skill, false);
+    private bool CanCast(MainPlayer player, SkillId skill) => _mana.CanCast(player, skill, false);
 
     private int? KeyFor(SkillId skill) => _caster.KeyFor(skill);
 

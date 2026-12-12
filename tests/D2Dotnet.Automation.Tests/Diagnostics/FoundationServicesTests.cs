@@ -86,4 +86,17 @@ public sealed class FoundationServicesTests
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.World.TargetBlacklist>(),
             provider.GetRequiredService<D2Dotnet.Automation.World.TargetBlacklist>());
     }
+
+    [Fact]
+    public void Her_flinches_the_monsters_motion_and_her_weapon_s_skills_are_one_a_provider()
+    {
+        // (Stage 69, step 10: were Bot.Flinches, the attack's one motion tracker and Bot.WeaponSkills, one a bot; the
+        // weapon's skills over the game's reader and data.)
+        var game = new D2Dotnet.Automation.Tests.Session.FakeGame();
+        using var provider = Provider(new StringWriter(), s => s.AddSingleton(game.Reader).AddSingleton(game.Reader.Database));
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Combat.FlinchWatch>(), provider.GetRequiredService<D2Dotnet.Automation.Combat.FlinchWatch>());
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Combat.MonsterMotionTracker>(),
+            provider.GetRequiredService<D2Dotnet.Automation.Combat.MonsterMotionTracker>());
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Items.WeaponSkills>(), provider.GetRequiredService<D2Dotnet.Automation.Items.WeaponSkills>());
+    }
 }

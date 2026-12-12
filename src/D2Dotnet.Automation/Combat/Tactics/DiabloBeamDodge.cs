@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -13,13 +12,14 @@ namespace D2Dotnet.Automation.Combat;
 // How fast her life falls is the survival check's VitalsHistory (stage 25), read through it (section 8.3), the time the
 // clock's. Stage 41: the dodge is a blink of the movement's (IMovement.Can(Blink), then Move with only a blink), not a
 // Teleport asked of the seam by name.
+// Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
 
 /// <summary>Diablo's Red Lightning Hose: when her life falls fast near him, a teleport sideways off his line.</summary>
 public sealed class DiabloBeamDodge : IFightTactic
 {
     private readonly HazardService _hazards;
     private readonly VitalsHistory _vitals;
-    private readonly ILegacyFight _legacy;
+    private readonly ProofTrail _proof;
     private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
@@ -28,21 +28,21 @@ public sealed class DiabloBeamDodge : IFightTactic
     /// <summary>Dodges Diablo's beam when <paramref name="vitals"/> shows her life falling fast.</summary>
     /// <param name="hazards">The fire on the ground (not landed in).</param>
     /// <param name="vitals">Her life of the last seconds.</param>
-    /// <param name="legacy">The picture.</param>
+    /// <param name="proof">The picture in the trail.</param>
     /// <param name="movement">The blink aside (a teleport) and whether she can.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The pace of the dodges.</param>
     /// <param name="logger">The log lines.</param>
-    public DiabloBeamDodge(HazardService hazards, VitalsHistory vitals, ILegacyFight legacy, IMovement movement, IActivityReporter reporter,
+    public DiabloBeamDodge(HazardService hazards, VitalsHistory vitals, ProofTrail proof, IMovement movement, IActivityReporter reporter,
         IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(hazards);
         ArgumentNullException.ThrowIfNull(vitals);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_hazards, _vitals, _legacy, _movement, _reporter, _time) = (hazards, vitals, legacy, movement, reporter, clock.Time);
+        (_hazards, _vitals, _proof, _movement, _reporter, _time) = (hazards, vitals, proof, movement, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -79,7 +79,7 @@ public sealed class DiabloBeamDodge : IFightTactic
             Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
             _reporter.Step = $"fighting {name} {id.Value} (out of his lightning)";
             if (session.BeamDodges == 1)
-                _legacy.Proof("out of Diablo's lightning", log: true);
+                _proof.Proof("out of Diablo's lightning", log: true);
             await _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }

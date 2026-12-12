@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -21,6 +21,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 62: FightAsync, as section 5.3 has it (still Boss.Fight's bool): the buffs, the summons, the walks up to the boss and
 // the fights of it awaited, a token passed down; the opening where the boss is first seen stays an Action (the town portal
 // is the Town stage's).
+// Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
 
 /// <summary>A boss to fight: how it is told from the others, its name, and her as read when the fight began.</summary>
 public sealed class BossContext
@@ -112,12 +113,12 @@ public sealed class PlainBossTactic : IBossTactic
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
     /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
-    /// <param name="fight">The pictures.</param>
+    /// <param name="proof">The pictures in the trail.</param>
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="logger">The log lines.</param>
     public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ILegacyFight fight, Walker walker, ILogger? logger = null) =>
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, fight, walker, logger);
+        ProofTrail proof, Walker walker, ILogger? logger = null) =>
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
 
     /// <inheritdoc/>
     public int Priority => 0;
@@ -150,18 +151,18 @@ public sealed class PortalFirstBossTactic : IBossTactic
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
     /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
-    /// <param name="fight">The pictures.</param>
+    /// <param name="proof">The pictures in the trail.</param>
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="portals">The town portal opened and left standing.</param>
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
     /// <param name="logger">The log lines.</param>
     public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ILegacyFight fight, Walker walker,
+        ProofTrail proof, Walker walker,
         TownPortalService portals, IReadOnlySet<AreaId> hitAndRunAreas, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(hitAndRunAreas);
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, fight, walker, logger);
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
         (_portals, _hitAndRun) = (portals, hitAndRunAreas);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -201,21 +202,21 @@ internal sealed class BossRounds
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly IMonsterFight _monsterFight;
-    private readonly ILegacyFight _fight;
+    private readonly ProofTrail _proof;
     private readonly Walker _walker;
     private readonly ILogger _logger;
 
     public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ILegacyFight fight, Walker walker, ILogger? logger)
+        ProofTrail proof, Walker walker, ILogger? logger)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(monsterFight);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(walker);
-        (_reader, _monsters, _player, _grid, _monsterFight, _fight, _walker) = (reader, monsters, player, grid, monsterFight, fight, walker);
+        (_reader, _monsters, _player, _grid, _monsterFight, _proof, _walker) = (reader, monsters, player, grid, monsterFight, proof, walker);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -233,7 +234,7 @@ internal sealed class BossRounds
                 if (round == 0)
                 {
                     Log($"{name} found.");
-                    _fight.Proof($"{name} found", true);
+                    _proof.Proof($"{name} found", true);
                     // (Stage 36: the town portal left standing in an act boss's level is the PortalFirstBossTactic's.)
                     if (whenFound is not null)
                         await whenFound(cancellationToken).ConfigureAwait(false);
@@ -256,7 +257,7 @@ internal sealed class BossRounds
                 if (_monsters.IsImmune(_player.Player(), found))
                 {
                     Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
-                    _fight.Proof($"{name} immune", true);
+                    _proof.Proof($"{name} immune", true);
                     return false;
                 }
 

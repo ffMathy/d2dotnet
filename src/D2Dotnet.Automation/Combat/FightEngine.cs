@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -18,6 +19,10 @@ namespace D2Dotnet.Automation.Combat;
 // forwards here.
 // Stage 62: TickAsync and FightAsync, each tactic, the survival check and the mercenary's kind awaited in the same order,
 // a token passed down; nothing else changed.
+// Stage 69 (step 10): the ILegacyFight seam retired; what it forwarded to is given instead: the pictures (the ProofTrail's
+// Proof and the IScreenshots' Screenshot: Bot.Proof and Bot.Screenshot), the survival check (IFieldUpkeep: Bot.Upkeep's,
+// through Lazy), the mercenary's kind (IMercenaryKindCheck: the MercenaryService's, through Lazy) and the skill used last
+// (the attack's Selected: Bot.Combat.Selected); the same calls in the same order.
 
 /// <summary>Fights one monster: its tactics, in order, each tick, until it dies, leaves, or the time is up.</summary>
 public sealed class FightEngine : IMonsterFight
@@ -28,7 +33,11 @@ public sealed class FightEngine : IMonsterFight
     private readonly TargetBlacklist _blacklist;
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly ILegacyFight _legacy;
+    private readonly ProofTrail _proof;
+    private readonly IScreenshots _screenshots;
+    private readonly Lazy<IFieldUpkeep> _upkeep;
+    private readonly Lazy<IMercenaryKindCheck> _mercenary;
+    private readonly IAttackStrategy _attack;
     private readonly IActivityReporter _reporter;
     private readonly IGameClock _clock;
     private readonly TimeProvider _time;
@@ -41,13 +50,18 @@ public sealed class FightEngine : IMonsterFight
     /// <param name="blacklist">The monsters given up on, and the kinds left alone in an area.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="legacy">The pictures, the survival check, the mercenary's kind and the skill used.</param>
+    /// <param name="proof">The pictures of a notable fight in the trail.</param>
+    /// <param name="screenshots">The picture of a fight given up.</param>
+    /// <param name="upkeep">The survival check at each tick (taken late: its trips to town fight their way there).</param>
+    /// <param name="mercenary">The mercenary's kind, checked at each tick (taken late).</param>
+    /// <param name="attack">The class's attack: the skill it chose last, for the closing line.</param>
     /// <param name="reporter">The step and the reason on the panel.</param>
     /// <param name="clock">The fight's times.</param>
     /// <param name="tactics">The rules of the loop, run lowest <see cref="IFightTactic.Order"/> first.</param>
     /// <param name="logger">The log lines.</param>
     public FightEngine(GameReader reader, GameDatabase data, MonsterQueries monsters, TargetBlacklist blacklist, HeartbeatPlayer player, IPlayerGrid grid,
-        ILegacyFight legacy, IActivityReporter reporter, IGameClock clock, IEnumerable<IFightTactic> tactics, ILogger? logger = null)
+        ProofTrail proof, IScreenshots screenshots, Lazy<IFieldUpkeep> upkeep, Lazy<IMercenaryKindCheck> mercenary, IAttackStrategy attack,
+        IActivityReporter reporter, IGameClock clock, IEnumerable<IFightTactic> tactics, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
@@ -55,12 +69,16 @@ public sealed class FightEngine : IMonsterFight
         ArgumentNullException.ThrowIfNull(blacklist);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(proof);
+        ArgumentNullException.ThrowIfNull(screenshots);
+        ArgumentNullException.ThrowIfNull(upkeep);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(attack);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(tactics);
-        (_reader, _data, _monsters, _blacklist, _player, _grid, _legacy, _reporter, _clock, _time) =
-            (reader, data, monsters, blacklist, player, grid, legacy, reporter, clock, clock.Time);
+        (_reader, _data, _monsters, _blacklist, _player, _grid, _proof, _screenshots, _upkeep, _mercenary, _attack, _reporter, _clock, _time) =
+            (reader, data, monsters, blacklist, player, grid, proof, screenshots, upkeep, mercenary, attack, reporter, clock, clock.Time);
         // (A stable sort: two of the same order keep the order they were given in.)
         Tactics = tactics.OrderBy(t => t.Order).ToList();
         _logger = logger ?? NullLogger.Instance;
@@ -115,7 +133,7 @@ public sealed class FightEngine : IMonsterFight
               + $"{first.Position.DistanceTo(_player.Player().Position):F0} away{(first.Position.DistanceTo(_player.Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");
         if (session.Notable)
         {
-            _legacy.Proof($"fighting {name}", log: true);
+            _proof.Proof($"fighting {name}", log: true);
             Log($"{name} {id.Value} is {first!.Type}{(first.SuperUniqueId is { } su ? $" {su} ({_data.SuperUniques.Find(su)?.Code})" : "")}, mods [{string.Join(", ", first.Mods)}].");
         }
         var nextPicture = Now().AddSeconds(5);
@@ -126,7 +144,7 @@ public sealed class FightEngine : IMonsterFight
         {
             if (session.Notable && Now() >= nextPicture)
             {
-                _legacy.Proof($"fighting {name}", log: false);
+                _proof.Proof($"fighting {name}", log: false);
                 nextPicture = Now().AddSeconds(5);
             }
 
@@ -149,7 +167,7 @@ public sealed class FightEngine : IMonsterFight
             }
 
             var player = _player.Player();
-            await _legacy.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
                 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
                 session.ModesSeen.Add(now.Mode);
@@ -159,7 +177,7 @@ public sealed class FightEngine : IMonsterFight
                 break;
             }
 
-            _legacy.CheckMercenaryKind();
+            _mercenary.Value.CheckMercenaryKind();
             var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere), cancellationToken).ConfigureAwait(false);
             if (result.Verdict == TacticVerdict.End)
             {
@@ -173,7 +191,7 @@ public sealed class FightEngine : IMonsterFight
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
             _blacklist.GiveUp(id, TimeSpan.FromMinutes(1));
-            _legacy.Screenshot($"gave up on {name}");
+            _screenshots.Screenshot($"gave up on {name}");
             if (first is not null && endLife >= (startLife ?? 100))
             {
                 var key = (_player.Player().Area, first.Class);
@@ -187,10 +205,10 @@ public sealed class FightEngine : IMonsterFight
             _blacklist.NoteKilled(_player.Player().Area, first.Class);
         }
         if (session.Notable)
-            _legacy.Proof($"{name} {outcome}", log: true);
+            _proof.Proof($"{name} {outcome}", log: true);
         Log($"{name} {id.Value}: {outcome} after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks"
             + (session.FirstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
-            + (_legacy.SelectedAttack is { } used ? $" with {used}" : "") + ", " +
+            + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
             // (A river stalker's modes, to tell when it hides under water.)
             + (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));

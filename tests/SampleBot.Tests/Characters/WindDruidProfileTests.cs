@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Tests.Combat;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
@@ -157,7 +156,7 @@ public sealed class WindDruidProfileTests
         var keys = new Keys { Bound = [SkillId.Hurricane] };
         var clicks = new Clicks();
         var clock = new FakeClock();
-        var buffs = new FightBuffs(new Mana(), new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time);
+        var buffs = new FightBuffs(AttackRoles.Mana(), new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time);
         var windy = Her(38, skills: [(SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.True(buffs.Allows(SkillId.Tornado, null));
         Assert.True((await buffs.BeforeAttackAsync(windy)));
@@ -172,7 +171,7 @@ public sealed class WindDruidProfileTests
         Assert.True((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal(2, clicks.StandingStill);
         // Not for a Druid before the respec, nor without its key.
-        Assert.False((await new FightBuffs(new Mana(), new SkillCast(new Keys(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
+        Assert.False((await new FightBuffs(AttackRoles.Mana(), new SkillCast(new Keys(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
         Assert.False((await buffs.BeforeAttackAsync(Her(20, skills: [(SkillId.Fissure, 9)]))));
         Assert.Equal(2, clicks.StandingStill);
     }
@@ -327,39 +326,6 @@ public sealed class WindDruidProfileTests
         public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
 
         public TacticResult Try(FightContext context) => TacticResult.Pass;
-    }
-
-    private sealed class Mana : ILegacyFight
-    {
-        public SkillId? SelectedAttack => null;
-
-        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => player.Skills.ContainsKey(skill);
-
-        public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(point));
-
-        public bool MoveTo(Point point) => false;
-
-        public void Proof(string moment, bool log)
-        {
-        }
-
-        public void Screenshot(string reason)
-        {
-        }
-
-        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
-        {
-            DrinkIfNeeded(player);
-            return Task.CompletedTask;
-        }
-
-        public void DrinkIfNeeded(MainPlayer player)
-        {
-        }
-
-        public void CheckMercenaryKind()
-        {
-        }
     }
 
     private sealed class Keys : ISkillCaster

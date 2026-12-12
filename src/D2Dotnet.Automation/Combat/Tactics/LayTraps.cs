@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -12,12 +11,14 @@ namespace D2Dotnet.Automation.Combat;
 // target laid there, then she waits nearby while they fight, the traps' hits counted as her attacks (the fight is not
 // given up for "no shot" while they work). Only for a Trapper build; it comes before AttackTarget, which a trapper
 // reaches only without a trap skill she can lay.
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>A trapper lays her traps by the target and waits nearby.</summary>
 public sealed class LayTraps : IFightTactic
 {
     private readonly GameReader _reader;
-    private readonly ILegacyFight _fight;
+    private readonly SkillMana _mana;
     private readonly SkillCast _cast;
     private readonly IGameClock _clock;
     private readonly IActivityReporter _reporter;
@@ -26,21 +27,21 @@ public sealed class LayTraps : IFightTactic
 
     /// <summary>Lays traps through <paramref name="cast"/>.</summary>
     /// <param name="reader">Her traps standing.</param>
-    /// <param name="fight">Whether she has a skill's mana.</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
     /// <param name="cast">The casts at the spot.</param>
     /// <param name="clock">The wait while the traps fight.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her style and table (the built-in profiles when none is given).</param>
-    public LayTraps(GameReader reader, ILegacyFight fight, SkillCast cast, IGameClock clock, IActivityReporter reporter, ILogger? logger = null,
+    public LayTraps(GameReader reader, SkillMana mana, SkillCast cast, IGameClock clock, IActivityReporter reporter, ILogger? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_reader, _fight, _cast, _clock, _reporter) = (reader, fight, cast, clock, reporter);
+        (_reader, _mana, _cast, _clock, _reporter) = (reader, mana, cast, clock, reporter);
         _profiles = profiles ?? CharacterProfileProvider.Default;
         _logger = logger ?? NullLogger.Instance;
     }
@@ -60,7 +61,7 @@ public sealed class LayTraps : IFightTactic
             return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
-                && _fight.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
+                && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
             return TacticResult.Pass;
         // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
@@ -79,7 +80,7 @@ public sealed class LayTraps : IFightTactic
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it.");
         }
         else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
-                     && _fight.CanCast(player, s, false) && _cast.CanSelect(player, s)))
+                     && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
         {
             // (Stage 49: her traps all laid, an attack besides them thrown while they work, the trap Assassin's Fire Blast
             // beside her Wake of Fire: AttackTarget's, whose choice leaves the traps out.)

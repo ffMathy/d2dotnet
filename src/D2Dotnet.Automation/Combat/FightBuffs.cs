@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,6 +13,8 @@ namespace D2Dotnet.Automation.Combat;
 // the Sorceress's Meteor and the Necromancer's Corpse Explosion; each does nothing for a build without its skill), as the
 // corpse's was (stage 45's departure). The cast is not waited for (a wait in a fight is a stand): a cast whose state has
 // not shown is not tried again for a moment, by which time the attack's burst has given it time to show.
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
 /// Casts the profile's <see cref="CharacterProfile.FightBuffs"/> on herself before an attack when their state is missing
@@ -21,7 +22,7 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class FightBuffs : IAttackTactics
 {
-    private readonly ILegacyFight _fight;
+    private readonly SkillMana _mana;
     private readonly SkillCast _cast;
     private readonly TimeProvider _time;
     private readonly IActivityReporter? _reporter;
@@ -30,19 +31,19 @@ public sealed class FightBuffs : IAttackTactics
     private readonly Dictionary<SkillId, DateTimeOffset> _notBefore = [];
 
     /// <summary>Casts the fight buffs of her profile through <paramref name="cast"/>.</summary>
-    /// <param name="fight">Whether she has a skill's mana.</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
     /// <param name="cast">The cast on herself.</param>
     /// <param name="time">The time a cast is not tried again before.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her fight buffs (the built-in profiles when none is given).</param>
-    public FightBuffs(ILegacyFight fight, SkillCast cast, TimeProvider time, IActivityReporter? reporter = null, ILogger? logger = null,
+    public FightBuffs(SkillMana mana, SkillCast cast, TimeProvider time, IActivityReporter? reporter = null, ILogger? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(time);
-        (_fight, _cast, _time, _reporter) = (fight, cast, time, reporter);
+        (_mana, _cast, _time, _reporter) = (mana, cast, time, reporter);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -77,7 +78,7 @@ public sealed class FightBuffs : IAttackTactics
         ArgumentNullException.ThrowIfNull(player);
         var now = _time.GetUtcNow();
         if (Due(_profiles.For(player), player, s => (!_notBefore.TryGetValue(s, out var at) || now >= at)
-                                                    && _fight.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } buff)
+                                                    && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } buff)
             return false;
         var name = SkillWords.Of(buff.Skill);
         if (_reporter is not null)

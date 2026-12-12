@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -15,6 +14,8 @@ namespace D2Dotnet.Automation.Combat;
 // interjection's question at each step without a cast. A cast whose state does not show is not tried again for 10
 // seconds (a skill the game refuses where she stands is not clicked at every step).
 // (Stage 62: KeepUpAsync, as section 5.3 has it: the casts and the wait for the state awaited, a token passed down.)
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>When the buffs are looked at.</summary>
 public enum BuffMoment
@@ -43,7 +44,7 @@ public interface IBuffStrategy
 public sealed class ProfileBuffs : IBuffStrategy
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyFight _fight;
+    private readonly SkillMana _mana;
     private readonly SkillCast _cast;
     private readonly IGameClock _clock;
     private readonly TimeProvider _time;
@@ -54,20 +55,20 @@ public sealed class ProfileBuffs : IBuffStrategy
 
     /// <summary>Casts the buffs of her profile through <paramref name="cast"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="fight">Whether she has a skill's mana.</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
     /// <param name="cast">The casts on herself.</param>
     /// <param name="clock">The wait for the state to show.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her buffs (the built-in profiles when none is given).</param>
-    public ProfileBuffs(HeartbeatPlayer player, ILegacyFight fight, SkillCast cast, IGameClock clock, IActivityReporter? reporter = null,
+    public ProfileBuffs(HeartbeatPlayer player, SkillMana mana, SkillCast cast, IGameClock clock, IActivityReporter? reporter = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _fight, _cast, _clock, _time, _reporter) = (player, fight, cast, clock, clock.Time, reporter);
+        (_player, _mana, _cast, _clock, _time, _reporter) = (player, mana, cast, clock, clock.Time, reporter);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -116,7 +117,7 @@ public sealed class ProfileBuffs : IBuffStrategy
 
     private bool CanCastNow(MainPlayer player, SkillId skill) =>
         (!_notBefore.TryGetValue(skill, out var at) || _time.GetUtcNow() >= at)
-        && _fight.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
+        && _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
 
     /// <inheritdoc/>
     public bool Wants(MainPlayer player)

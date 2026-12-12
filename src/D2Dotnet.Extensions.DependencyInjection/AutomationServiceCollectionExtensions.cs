@@ -1,4 +1,6 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
@@ -8,6 +10,7 @@ using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -146,6 +149,20 @@ public static class AutomationServiceCollectionExtensions
         // take roles still hand-built (the class's attack, the movement, the fight engine) and are registered with them.
         services.TryAddSingleton(sp => new CurseMarks(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()));
+
+        // When she last flinched, where the monsters were seen lately (the attack's and its Meteor's one tracker) and which
+        // skills the weapon she wears casts (stage 69, step 10: were hand-built by Bot), over the clock and the reader's
+        // equipped items. The rest of the fight (the casts, the attack, the buffs, the summons, the engine and its tactics,
+        // the boss fight) takes roles still hand-built (the movement and its walker, the key binder over it, the field upkeep,
+        // the town portal) and is registered with them.
+        services.TryAddSingleton(sp => new FlinchWatch(sp.GetRequiredService<IGameClock>().Time));
+        services.TryAddSingleton(sp => new MonsterMotionTracker(sp.GetRequiredService<IGameClock>().Time));
+        services.TryAddSingleton(sp =>
+        {
+            var reader = sp.GetRequiredService<GameReader>();
+            return new WeaponSkills(sp.GetRequiredService<GameDatabase>(),
+                () => reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList(), sp.GetRequiredService<IGameClock>().Time);
+        });
 
         // The run's screenshot trail (--trail), its key moments and failures pictured (stage 69, step 3: was the SampleBot's
         // ProofTrail and Bot.Proof and Failure), and the quest log pictured (Bot.ProofQuestLog), over the registered pictures.

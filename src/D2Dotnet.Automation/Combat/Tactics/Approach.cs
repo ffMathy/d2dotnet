@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -12,35 +11,37 @@ namespace D2Dotnet.Automation.Combat;
 // (Bot.Fight.cs), moved verbatim with its comments; the walk and the teleport are the seam's (Bot.MoveTo and TeleportTo),
 // the cast range RangedPositioning's, the teleport's hop the planner's options. Stage 41: the hop towards it is a blink of
 // the movement's (IMovement.Can(Blink), then Move with only a blink), no longer a Teleport asked of the seam by name.
+// Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
+// WalkMobility's, which the seam forwarded to), the same call.
 
 /// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move her.</summary>
 public sealed class Approach : IFightTactic
 {
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyFight _legacy;
+    private readonly IStraightWalk _walk;
     private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
     private readonly int _teleportHop;
     private readonly ILogger _logger;
 
-    /// <summary>Walks closer through <paramref name="legacy"/>.</summary>
+    /// <summary>Walks closer through <paramref name="walk"/>.</summary>
     /// <param name="monsters">The enemies where the walk leads.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="legacy">The walk.</param>
+    /// <param name="walk">The walk.</param>
     /// <param name="movement">The blink towards it (a teleport) when two walks did not move her.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="teleportHop">How far one teleport goes along a path, in steps (the planner's <c>TeleportOptions.Hop</c>).</param>
     /// <param name="logger">The log lines.</param>
-    public Approach(MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight legacy, IMovement movement, IActivityReporter reporter, int teleportHop,
+    public Approach(MonsterQueries monsters, HeartbeatPlayer player, IStraightWalk walk, IMovement movement, IActivityReporter reporter, int teleportHop,
         ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _player, _legacy, _movement, _reporter, _teleportHop) = (monsters, player, legacy, movement, reporter, teleportHop);
+        (_monsters, _player, _walk, _movement, _reporter, _teleportHop) = (monsters, player, walk, movement, reporter, teleportHop);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -81,7 +82,7 @@ public sealed class Approach : IFightTactic
                 return TacticResult.End("no shot");
             }
 
-            await _legacy.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _walk.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
             // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
             if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)

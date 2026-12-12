@@ -1,11 +1,11 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
@@ -288,7 +288,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         var diablo = Foe(1, new Point(115, 100), kind: MonsterId.Diablo, type: MonsterType.SuperUnique);
-        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Movement, f.Reporter, f.Clock, f.Lines);
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight.Proof, f.Movement, f.Reporter, f.Clock, f.Lines);
         var context = f.Context(diablo);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context))); // (her life steady)
         f.Vitals.Add(f.Now, 100);
@@ -314,7 +314,7 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         f.Vitals.Add(f.Now, 100);
         f.Roles.Her = f.Roles.Her with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
-        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Movement, f.Reporter, f.Clock, f.Lines);
+        var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight.Proof, f.Movement, f.Reporter, f.Clock, f.Lines);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(1, new Point(115, 100), kind: MonsterId.Mephisto, type: MonsterType.SuperUnique)))));
     }
 
@@ -395,6 +395,8 @@ public sealed partial class FightEngineTests
             Roles = new Roles(grid ?? Open());
             World = new CombatWorld(() => Roles.Her);
             Data = data ?? new GameDatabase(new NoFiles());
+            // (Stage 69, step 10: the casts' mana is the real SkillMana's, over the game's skills when given, else free.)
+            Mana = AttackRoles.Mana(data);
             Reader = World.Reader(Data);
             Monsters = new MonsterQueries(Reader, Data, Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
@@ -406,6 +408,8 @@ public sealed partial class FightEngineTests
         public DateTime Now => Clock.Time.GetUtcNow().UtcDateTime;
 
         public GameDatabase Data { get; }
+
+        public SkillMana Mana { get; }
 
         public GameReader Reader { get; }
 
@@ -432,7 +436,8 @@ public sealed partial class FightEngineTests
         public ListLogger<CurseEvasion> CurseLines { get; } = new();
 
         public FightEngine Engine(IEnumerable<IFightTactic> tactics) =>
-            new(Reader, Data, Monsters, Blacklist, Roles.Heart, Roles, Fight, Reporter, Clock, tactics, Lines);
+            new(Reader, Data, Monsters, Blacklist, Roles.Heart, Roles, Fight.Proof, Fight, new Lazy<IFieldUpkeep>(() => Fight),
+                new Lazy<IMercenaryKindCheck>(() => Fight), new KeptAttack { Selected = SkillId.FireBolt }, Reporter, Clock, tactics, Lines);
 
         public CurseEvasion Curse() => new(Monsters, Hazards, Roles, Movement, Reporter, Clock, CurseLines);
 
@@ -515,10 +520,22 @@ public sealed partial class FightEngineTests
         }
     }
 
-    /// <summary>What the fight borrows from the bot: the casts' mana, the moves, the pictures, the checks at each tick.</summary>
-    private sealed class FakeFight : ILegacyFight
+    /// <summary>
+    /// What the fight asks of the roles round it: the walk straight at a spot, the pictures (a key moment through a real
+    /// ProofTrail, kept here), the survival check and the mercenary's kind at each tick (stage 69, step 10: was the
+    /// ILegacyFight seam's fake; the casts' mana is the real SkillMana's, AttackRoles.Mana).
+    /// </summary>
+    private sealed class FakeFight : IStraightWalk, IFieldUpkeep, IMercenaryKindCheck, IScreenshots
     {
-        public bool Teleport { get; set; } = true;
+        public FakeFight()
+        {
+            var events = new AutomationEventBus();
+            events.Subscribe<KeyMoment>(e => Proofs.Add(e.Moment));
+            Proof = new ProofTrail(this, events, new AreaArrivalGuard(events));
+        }
+
+        /// <summary>The trail the fight's pictures go through (none running: each key moment kept in <see cref="Proofs"/>).</summary>
+        public ProofTrail Proof { get; }
 
         public List<Point> Walks { get; } = [];
 
@@ -530,25 +547,13 @@ public sealed partial class FightEngineTests
 
         public int MercenaryChecks { get; private set; }
 
-        public SkillId? SelectedAttack => SkillId.FireBolt;
-
-        /// <summary>Only the skills she has can be cast (as the bot's CanCast has it), else any.</summary>
-        public bool OnlyHers { get; set; }
-
-        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) =>
-            (skill != SkillId.Teleport || Teleport) && (!OnlyHers || player.Skills.ContainsKey(skill));
-
-        public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken = default) => Task.FromResult(MoveTo(point));
+        public Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken) => Task.FromResult(MoveTo(point));
 
         public bool MoveTo(Point point)
         {
             Walks.Add(point);
             return true;
         }
-
-        public void Proof(string moment, bool log) => Proofs.Add(moment);
-
-        public void Screenshot(string reason) => Screenshots.Add(reason);
 
         public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
         {
@@ -559,6 +564,24 @@ public sealed partial class FightEngineTests
         public void DrinkIfNeeded(MainPlayer player) => Drinks++;
 
         public void CheckMercenaryKind() => MercenaryChecks++;
+
+        public string Folder => "";
+
+        public string? Screenshot(string reason)
+        {
+            Screenshots.Add(reason);
+            return null;
+        }
+
+        public string? Save(string folder, string prefix, string reason, bool log) => null;
+
+        public void KeepWithinBudget()
+        {
+        }
+
+        public void Flush()
+        {
+        }
     }
 
     /// <summary>

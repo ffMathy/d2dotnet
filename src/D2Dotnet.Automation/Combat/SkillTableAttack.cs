@@ -1,8 +1,8 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -28,6 +28,9 @@ namespace D2Dotnet.Automation.Combat;
 // that selected nothing (SkillKeyBinder.KeyFailedAsync); the same calls in the same order.
 // Stage 69 (step 9): the ILegacyCombat seam retired: her read is the HeartbeatPlayer's; the attack is the monster reads'
 // IHurtCheck (its CanHurt, which the seam's CanHurt forwarded to).
+// Stage 69 (step 10): the ILegacyFight seam retired: the casts' mana is the SkillMana's CanCast (Bot.CanCast forwarded to
+// it) and the survival check in a burst the IFieldUpkeep's (Bot.Upkeep's, taken late: its trips to town fight their way
+// there, and the fight attacks through this); the same calls in the same order.
 
 /// <summary>
 /// Attacks with the best skill the character has and can pay for, from a table per class (strongest first): the skill
@@ -47,7 +50,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyFight _fight;
+    private readonly Lazy<IFieldUpkeep> _upkeep;
     private readonly IScreenAim _aim;
     private readonly IUnitTargeter _targeter;
     private readonly SkillMana _mana;
@@ -78,7 +81,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
     /// <param name="reader">The target's life in a burst.</param>
     /// <param name="monsters">The monsters near her, their resistances and experience.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="fight">The casts' mana and the survival check in a burst.</param>
+    /// <param name="upkeep">The survival check in a burst (taken late).</param>
     /// <param name="aim">The aim, and the height above a monster's feet.</param>
     /// <param name="targeter">Holds the target as the game's hovered unit for a burst.</param>
     /// <param name="mana">The skills' mana costs.</param>
@@ -96,7 +99,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
     /// Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
     /// table, as before.
     /// </param>
-    public SkillTableAttack(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight fight, IScreenAim aim,
+    public SkillTableAttack(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, Lazy<IFieldUpkeep> upkeep, IScreenAim aim,
         IUnitTargeter targeter, SkillMana mana, SkillKeyBinder keys, ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
@@ -105,7 +108,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(upkeep);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(targeter);
         ArgumentNullException.ThrowIfNull(mana);
@@ -115,8 +118,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(flinches);
         ArgumentNullException.ThrowIfNull(motion);
-        (_reader, _monsters, _player, _fight, _aim, _targeter, _mana, _keys, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
-            (reader, monsters, player, fight, aim, targeter, mana, keys, caster, input, clock, clock.Time, flinches, motion, tactics);
+        (_reader, _monsters, _player, _upkeep, _aim, _targeter, _mana, _keys, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
+            (reader, monsters, player, upkeep, aim, targeter, mana, keys, caster, input, clock, clock.Time, flinches, motion, tactics);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -323,7 +326,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
                 // burst left her idle about 250 ms, some 2,000 times a night.)
                 if (Now() >= deadline && (!me.IsIdle || Now() >= deadline.AddMilliseconds(600)))
                     return;
-                await _fight.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
+                await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
@@ -372,7 +375,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         {
             var usable = table
                 .Select((skill, order) => (Skill: skill, Order: order))
-                .Where(s => _fight.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
+                .Where(s => _mana.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
                 // (Stage 47: cast with the weapon in her hands: no arrow from a javelin, none from a bow without a quiver.)
                 .Where(s => WeaponCasts(s.Skill))
                 // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
@@ -411,7 +414,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         }
 
         // No table for the class, or nothing of it usable: the right skill when it is an attack that can be paid for.
-        return player.RightSkill is not (SkillId.AttackSkill or SkillId.None) && _fight.CanCast(player, player.RightSkill, false)
+        return player.RightSkill is not (SkillId.AttackSkill or SkillId.None) && _mana.CanCast(player, player.RightSkill, false)
             ? player.RightSkill
             : null;
     }

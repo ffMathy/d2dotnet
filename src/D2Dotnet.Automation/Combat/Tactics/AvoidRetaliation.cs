@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -8,6 +8,8 @@ namespace D2Dotnet.Automation.Combat;
 
 // Stage 35 of docs/architecture.md: the rule of Bot.Fight's loop for a monster that throws lightning when hit
 // (Bot.Fight.cs), moved verbatim with its comments: first whether a step off can be done at all, then the step.
+// Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
+// WalkMobility's, which the seam forwarded to), the same call.
 
 /// <summary>
 /// One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to 10 or
@@ -16,21 +18,21 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class AvoidRetaliation : IFightTactic
 {
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyFight _legacy;
+    private readonly IStraightWalk _walk;
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
-    /// <summary>Steps off a lightning thrower through the walk of <paramref name="legacy"/>.</summary>
+    /// <summary>Steps off a lightning thrower through the walk of <paramref name="walk"/>.</summary>
     /// <param name="monsters">The enemies near her (pinned by others).</param>
-    /// <param name="legacy">The walk to the spot off it.</param>
+    /// <param name="walk">The walk to the spot off it.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public AvoidRetaliation(MonsterQueries monsters, ILegacyFight legacy, IActivityReporter reporter, ILogger? logger = null)
+    public AvoidRetaliation(MonsterQueries monsters, IStraightWalk walk, IActivityReporter reporter, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _legacy, _reporter) = (monsters, legacy, reporter);
+        (_monsters, _walk, _reporter) = (monsters, walk, reporter);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -69,7 +71,7 @@ public sealed class AvoidRetaliation : IFightTactic
             session.ShockFrom = player.Position;
             Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
             _reporter.Step = $"fighting {name} {id.Value} (off a lightning thrower)";
-            await _legacy.MoveToAsync(off[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _walk.MoveToAsync(off[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 

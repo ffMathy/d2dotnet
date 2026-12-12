@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Tests.Navigation;
@@ -311,9 +312,10 @@ public sealed partial class FightEngineTests
     public void The_table_s_strongest_skill_with_points_is_chosen_and_a_resisted_one_is_not()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Fight.OnlyHers = true;
-        f.Roles.Her = f.Roles.Her with
+                f.Roles.Her = f.Roles.Her with
         {
+            // (Stage 69, step 10: the casts' mana is the real SkillMana's over the game's skills: the mana for them.)
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, 1000)]),
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(10, 0, 0), [SkillId.FireBall] = new(5, 0, 0) }.ToFrozenDictionary(),
         };
         var (attack, _) = AttackOf(f);
@@ -344,9 +346,10 @@ public sealed partial class FightEngineTests
     public void A_trap_is_never_cast_in_a_burst_fire_blast_is_thrown_beside_it_and_the_traps_judge_what_she_hurts()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Fight.OnlyHers = true;
-        f.Roles.Her = f.Roles.Her with
+                f.Roles.Her = f.Roles.Her with
         {
+            // (Stage 69, step 10: the casts' mana is the real SkillMana's over the game's skills: the mana for them.)
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, 1000)]),
             Class = CharacterClass.Assassin,
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.WakeOfFire] = new(8, 0, 0), [SkillId.FireBlast] = new(5, 0, 0) }.ToFrozenDictionary(),
         };
@@ -373,9 +376,10 @@ public sealed partial class FightEngineTests
     public async Task Abyss_is_cast_once_then_miasma_chains_while_it_cools_down_and_a_magic_immune_is_not_hurt()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        f.Fight.OnlyHers = true;
-        f.Roles.Her = f.Roles.Her with
+                f.Roles.Her = f.Roles.Her with
         {
+            // (Stage 69, step 10: the casts' mana is the real SkillMana's over the game's skills: the mana for them.)
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, 1000)]),
             Class = CharacterClass.Warlock,
             Skills = new Dictionary<SkillId, SkillPoints>
             {
@@ -404,8 +408,7 @@ public sealed partial class FightEngineTests
     public async Task Meteor_is_held_back_at_one_on_the_move_and_cast_at_a_pack_where_she_lands()
     {
         var f = new Fixture();
-        f.Fight.OnlyHers = true;
-        f.Roles.Her = f.Roles.Her with
+                f.Roles.Her = f.Roles.Her with
         {
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Meteor] = new(12, 0, 0) }.ToFrozenDictionary(),
             RightSkill = SkillId.Meteor,
@@ -456,11 +459,11 @@ public sealed partial class FightEngineTests
         Assert.True((await fighter.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel")));
         Assert.Equal(["plain"], asked);
         // In an act boss's level, the town portal first.
-        var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
+        var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
             new HashSet<AreaId> { AreaId.CatacombsLevel4 });
         Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her)));
         Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her with { Area = AreaId.CatacombsLevel4 })));
-        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight, Uninitialized<Walker>()).Priority);
+        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>()).Priority);
     }
 
     [Fact]
@@ -474,7 +477,7 @@ public sealed partial class FightEngineTests
             Assert.Equal(120, seconds);
             f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight, Uninitialized<Walker>());
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>());
         f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
         Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
         Assert.Equal([new UnitId(1)], fights);
@@ -504,8 +507,8 @@ public sealed partial class FightEngineTests
         var keys = AttackRoles.Keys();
         var caster = new AnyKey();
         var motion = new MonsterMotionTracker(f.Clock.Time);
-        var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Roles.Heart, f.Fight, aim, keys, caster, input, f.Clock, motion);
-        return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, f.Fight, aim, new FakeTargeter(), AttackRoles.Mana(f.Data), keys, caster, input, f.Clock,
+        var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Roles.Heart, f.Mana, aim, keys, caster, input, f.Clock, motion);
+        return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), aim, new FakeTargeter(), f.Mana, keys, caster, input, f.Clock,
             new FlinchWatch(f.Clock.Time), motion, meteors), input);
     }
 
@@ -553,7 +556,7 @@ public sealed partial class FightEngineTests
 
         public void Attack(MainPlayer player, Monster target) => Attacks.Add($"attack {target.Id.Value}");
 
-        public SkillId? Selected => null;
+        public SkillId? Selected { get; init; }
     }
 
     /// <summary>A boss tactic that notes it fought.</summary>

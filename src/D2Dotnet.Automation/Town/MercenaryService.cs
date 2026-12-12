@@ -64,7 +64,7 @@ public class MercenaryState
 /// The mercenary: which kind a class takes, hired or brought back in town, judged by his aura in the field, and geared
 /// with what she carries that he would do better with.
 /// </summary>
-public sealed partial class MercenaryService : IGameLifecycleHandler
+public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenaryKindCheck
 {
     private const int VkUp = 0x26;
 

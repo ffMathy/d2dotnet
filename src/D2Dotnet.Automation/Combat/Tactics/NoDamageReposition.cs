@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -10,6 +10,8 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 36 of docs/architecture.md: the casts that do nothing, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the walk is the seam's (Bot.MoveTo), the time the clock's. Its life
 // falling is noted (and the fight put off) on every tick that reaches it, as the old loop did, and passes on.
+// Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
+// WalkMobility's, which the seam forwarded to), the same call.
 
 /// <summary>
 /// Eight attacks that did not hurt the target (something the map does not show in the way): to another spot with a
@@ -18,24 +20,24 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class NoDamageReposition : IFightTactic
 {
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyFight _legacy;
+    private readonly IStraightWalk _walk;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
     /// <summary>Moves when the casts do nothing.</summary>
     /// <param name="monsters">The enemies near her and the target's resistances (for the log).</param>
-    /// <param name="legacy">The walk.</param>
+    /// <param name="walk">The walk.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The fight's deadline put off.</param>
     /// <param name="logger">The log lines.</param>
-    public NoDamageReposition(MonsterQueries monsters, ILegacyFight legacy, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    public NoDamageReposition(MonsterQueries monsters, IStraightWalk walk, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _legacy, _reporter, _time) = (monsters, legacy, reporter, clock.Time);
+        (_monsters, _walk, _reporter, _time) = (monsters, walk, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -79,7 +81,7 @@ public sealed class NoDamageReposition : IFightTactic
                 p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
                 && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
             _reporter.Step = $"fighting {name} {id.Value} (casts not hurting)";
-            await _legacy.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _walk.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 

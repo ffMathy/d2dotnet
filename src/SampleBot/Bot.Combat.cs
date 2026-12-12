@@ -1,6 +1,5 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -16,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 // Stage 35: the fight of one monster (Bot.Fight) is the library's Combat.FightEngine, its first rules tactics in the
 // old order (LightningDodge, FireStep, ImmuneTarget, CurseEvasion, SummonerPriority, BossKite, DiabloBeamDodge,
 // AvoidRetaliation), the rest of the old loop the bot's LegacyFightTail (Bot.Fight.cs, until stage 36); what they
-// borrow from the bot is the seam ILegacyFight, implemented below.
+// borrowed from the bot was the seam ILegacyFight (retired at stage 69, step 10).
 //
 // Stage 36: the rest of the loop is split into the tactics PressingAttacker, DoorOnLine, LineOfSight, Approach, Kite,
 // ArmsLengthAttacker, ClearLine, NoDamageReposition, CasterMeleeGiveUp and AttackTarget, in the old order; the class's
@@ -37,7 +36,15 @@ using Microsoft.Extensions.DependencyInjection;
 // Walker), the fight of one monster (IMonsterFight: the FightEngine) and the class's attack as the monster reads' hurt
 // check (IHurtCheck: the SkillTableAttack, through Lazy); the fight's range is ThreatTracker.FightRange. CurseMarks and
 // TargetBlacklist are registered by AddD2Automation and resolved here.
-internal sealed partial class Bot : ILegacyFight
+//
+// Stage 69 (step 10): ILegacyFight retired. The fight's parts take what it forwarded to: the casts' mana (Mana, the
+// SkillMana), the walk straight at a spot (IStraightWalk: Walking, the WalkMobility), the pictures (the ProofTrail and
+// IScreenshots), the survival check (IFieldUpkeep: Upkeep, through Lazy), the mercenary's kind (IMercenaryKindCheck:
+// Mercenaries, through Lazy) and the skill chosen last (Combat.Selected). FlinchWatch, the attack's MonsterMotionTracker and
+// WeaponSkills are registered by AddD2Automation and resolved here; the rest of the fight (the casts, the attack, the
+// buffs, the summons, the engine with its tactics and the boss fight) still takes roles hand-built here (the movement and
+// its walker, the key binder over the movement, the field upkeep, the town portal) and is registered with them.
+internal sealed partial class Bot
 {
     private MonsterQueries? _monsterQueries;
     private ThreatTracker? _threats;
@@ -61,8 +68,8 @@ internal sealed partial class Bot : ILegacyFight
     private D2Dotnet.Automation.Items.WeaponSkills? _weaponSkills;
 
     /// <summary>Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws).</summary>
-    public D2Dotnet.Automation.Items.WeaponSkills WeaponSkills => _weaponSkills ??= new D2Dotnet.Automation.Items.WeaponSkills(data,
-        () => reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList(), Clock.Time);
+    // (Stage 69, step 10: registered by AddD2Automation, over the reader's equipped items and the clock's time, as made here.)
+    public D2Dotnet.Automation.Items.WeaponSkills WeaponSkills => _weaponSkills ??= _services.GetRequiredService<D2Dotnet.Automation.Items.WeaponSkills>();
 
     private WeaponSwapCast? _swapCast;
 
@@ -93,7 +100,8 @@ internal sealed partial class Bot : ILegacyFight
     private SkillTableAttack? _attack;
 
     /// <summary>When she last flinched from a hit.</summary>
-    public FlinchWatch Flinches => _flinches ??= new FlinchWatch(Clock.Time);
+    // (Stage 69, step 10: registered by AddD2Automation, over the clock's time, as made here.)
+    public FlinchWatch Flinches => _flinches ??= _services.GetRequiredService<FlinchWatch>();
 
     /// <summary>The class's attack: the skill table, the Sorceress's Meteor round it (ClassCombat, moved).</summary>
     public IAttackStrategy Combat => TableAttack;
@@ -101,13 +109,14 @@ internal sealed partial class Bot : ILegacyFight
     private SkillTableAttack TableAttack => _attack ??= NewAttack();
 
     // (ClassCombat held one motion tracker for its choice and its Meteor: the attack and its Meteor tactics share one.)
+    // (Stage 69, step 10: that one is the provider's, registered by AddD2Automation; nothing else asks for it.)
     private SkillTableAttack NewAttack()
     {
-        var motion = new MonsterMotionTracker(Clock.Time);
-        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, PlayerRead, this, ScreenAim, SkillKeys, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
+        var motion = _services.GetRequiredService<MonsterMotionTracker>();
+        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, PlayerRead, Mana, ScreenAim, SkillKeys, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
         // (Stage 45: the Necromancer's Corpse Explosion beside the Meteor; each does nothing for a build without its skill.)
         // (Stage 48: the Druid's Hurricane cast round her first, as the fight begins.)
-        return new SkillTableAttack(reader, MonsterQueries, PlayerRead, this, ScreenAim, Targeter, Mana, SkillKeys, Caster, input, Clock, Flinches, motion,
+        return new SkillTableAttack(reader, MonsterQueries, PlayerRead, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(() => Upkeep), ScreenAim, Targeter, Mana, SkillKeys, Caster, input, Clock, Flinches, motion,
             new AttackTacticsChain(FightBuffs, _meteors, CorpseExplosions),
             new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, PlayerRead, ScreenAim, Targeter, SkillKeys, Caster, input, Clock), WeaponSkills);
     }
@@ -120,21 +129,21 @@ internal sealed partial class Bot : ILegacyFight
     public SkillCast SkillCast => _skillCast ??= new SkillCast(Caster, ScreenAim, Targeter, SkillKeys, input, Clock);
 
     /// <summary>Her profile's buffs, kept up (stage 43).</summary>
-    public IBuffStrategy Buffs => _buffs ??= new ProfileBuffs(PlayerRead, this, SkillCast, Clock, BotDiagnostics.Reporter,
+    public IBuffStrategy Buffs => _buffs ??= new ProfileBuffs(PlayerRead, Mana, SkillCast, Clock, BotDiagnostics.Reporter,
         new BotLogger<ProfileBuffs>(), ProfileProvider);
 
     /// <summary>Her profile's summons, kept up (stage 43).</summary>
-    public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, PlayerRead, this, SkillCast, BotDiagnostics.Reporter,
+    public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, PlayerRead, Mana, SkillCast, BotDiagnostics.Reporter,
         new BotLogger<ProfileSummons>(), ProfileProvider);
 
     private FightBuffs? _fightBuffs;
 
     /// <summary>Her profile's fight buffs, cast round her before an attack (the Druid's Hurricane; stage 48).</summary>
-    public FightBuffs FightBuffs => _fightBuffs ??= new FightBuffs(this, SkillCast, Clock.Time, BotDiagnostics.Reporter,
+    public FightBuffs FightBuffs => _fightBuffs ??= new FightBuffs(Mana, SkillCast, Clock.Time, BotDiagnostics.Reporter,
         new BotLogger<FightBuffs>(), ProfileProvider);
 
     /// <summary>A corpse among the monsters blown up before an attack, and beside one her attacks do not hurt (stage 45).</summary>
-    public CorpseExplosionFollowUp CorpseExplosions => _corpseExplosions ??= new CorpseExplosionFollowUp(reader, MonsterQueries, this, SkillCast,
+    public CorpseExplosionFollowUp CorpseExplosions => _corpseExplosions ??= new CorpseExplosionFollowUp(reader, MonsterQueries, Mana, SkillCast,
         BotDiagnostics.Reporter, new BotLogger<CorpseExplosionFollowUp>(), ProfileProvider);
 
     /// <summary>The Meteor at a pack where a teleport lands (ICombat.MeteorAt, moved).</summary>
@@ -144,7 +153,9 @@ internal sealed partial class Bot : ILegacyFight
     private FightEngine? _fights;
 
     /// <summary>The fight of one monster: the tactics in order each tick, the attack on the target last.</summary>
-    public FightEngine Fights => _fights ??= new FightEngine(reader, data, MonsterQueries, Blacklist, PlayerRead, PlayerGrid, this, BotDiagnostics.Reporter, Clock,
+    public FightEngine Fights => _fights ??= new FightEngine(reader, data, MonsterQueries, Blacklist, PlayerRead, PlayerGrid, Heart.Trail, Screenshots,
+        new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(() => Upkeep), new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(() => Mercenaries), Combat,
+        BotDiagnostics.Reporter, Clock,
     [
         new LightningDodge(Hazards),
         new FireStep(Hazards),
@@ -154,23 +165,23 @@ internal sealed partial class Bot : ILegacyFight
         new CurseEvasion(MonsterQueries, Hazards, ActMap, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
         new SummonerPriority(MonsterQueries, Blacklist),
         new BossKite(MonsterQueries, Movement, PlayerRead, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
-        new DiabloBeamDodge(Hazards, Vitals, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
-        new ForCombatKinds(new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()), ProfileProvider,
+        new DiabloBeamDodge(Hazards, Vitals, Heart.Trail, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
+        new ForCombatKinds(new AvoidRetaliation(MonsterQueries, Walking, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()), ProfileProvider,
             ForCombatKinds.RangedKinds),
         new PressingAttacker(MonsterQueries, Combat, Clock),
         new DoorOnLine(reader, Doors),
         new ForCombatKinds(new LineOfSight(MonsterQueries, Positioning, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<LineOfSight>()),
             ProfileProvider, ForCombatKinds.RangedKinds),
-        new Approach(MonsterQueries, PlayerRead, this, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
+        new Approach(MonsterQueries, PlayerRead, Walking, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
         new MoveIntoReach(Movement, PlayerRead, BotDiagnostics.Reporter, new BotLogger<MoveIntoReach>(), ProfileProvider),
         new ForCombatKinds(new Kite(MonsterQueries, Hazards, Flinches, Movement, ActMap, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
             ProfileProvider, ForCombatKinds.RangedKinds),
         new ArmsLengthAttacker(MonsterQueries, Combat, Clock),
-        new ForCombatKinds(new ClearLine(MonsterQueries, Positioning, Combat, this, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
+        new ForCombatKinds(new ClearLine(MonsterQueries, Positioning, Combat, Walking, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
             ProfileProvider, ForCombatKinds.RangedKinds),
-        new NoDamageReposition(MonsterQueries, this, BotDiagnostics.Reporter, Clock, new BotLogger<NoDamageReposition>()),
+        new NoDamageReposition(MonsterQueries, Walking, BotDiagnostics.Reporter, Clock, new BotLogger<NoDamageReposition>()),
         new CasterMeleeGiveUp(MonsterQueries, Combat, ActMap, new BotLogger<CasterMeleeGiveUp>(), ProfileProvider),
-        new LayTraps(reader, this, SkillCast, Clock, BotDiagnostics.Reporter, new BotLogger<LayTraps>(), ProfileProvider),
+        new LayTraps(reader, Mana, SkillCast, Clock, BotDiagnostics.Reporter, new BotLogger<LayTraps>(), ProfileProvider),
         new AttackTarget(Combat, BotDiagnostics.Reporter, Clock),
     ], new BotLogger<FightEngine>());
 
@@ -179,24 +190,7 @@ internal sealed partial class Bot : ILegacyFight
     /// <summary>A boss fought until dead (Boss.Fight, moved): in an act boss's level with a town portal standing first.</summary>
     public BossFighter Bosses => _bosses ??= new BossFighter(PlayerRead,
     [
-        new PortalFirstBossTactic(reader, MonsterQueries, PlayerRead, PlayerGrid, Fights, this, Walker, TownPortal, HitAndRunAreas, new BotLogger<PortalFirstBossTactic>()),
-        new PlainBossTactic(reader, MonsterQueries, PlayerRead, PlayerGrid, Fights, this, Walker, new BotLogger<PlainBossTactic>()),
+        new PortalFirstBossTactic(reader, MonsterQueries, PlayerRead, PlayerGrid, Fights, Heart.Trail, Walker, TownPortal, HitAndRunAreas, new BotLogger<PortalFirstBossTactic>()),
+        new PlainBossTactic(reader, MonsterQueries, PlayerRead, PlayerGrid, Fights, Heart.Trail, Walker, new BotLogger<PlainBossTactic>()),
     ], Buffs, Summons);
-
-    // ---- ILegacyFight ----
-
-    bool ILegacyFight.CanCast(MainPlayer player, SkillId skill, bool fleeing) => CanCast(player, skill, fleeing);
-
-    Task<bool> ILegacyFight.MoveToAsync(Point point, CancellationToken cancellationToken) => Walking.MoveToAsync(point, cancellationToken);
-
-    void ILegacyFight.Proof(string moment, bool log) => Proof(moment, log);
-
-    void ILegacyFight.Screenshot(string reason) => Screenshot(reason);
-
-    Task ILegacyFight.DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken) => DrinkIfNeededAsync(player, cancellationToken);
-
-    void ILegacyFight.CheckMercenaryKind() => TownChores.CheckMercenaryKind(this);
-
-    SkillId? ILegacyFight.SelectedAttack => Combat.Selected;
-
 }

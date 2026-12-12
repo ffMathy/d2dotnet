@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -16,6 +15,8 @@ namespace D2Dotnet.Automation.Combat;
 // target selector ever takes (Monster.IsEnemy leaves them out). Departures, and why: synchronous (stage 28's departure),
 // so Maintain, not MaintainAsync, with the moment it is asked at; Wants beside it for the interjection's question.
 // (Stage 62: MaintainAsync, as section 5.3 has it, with the moment it is asked at: the casts awaited, a token passed down.)
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>Keeps the profile's summons up and tells them apart.</summary>
 public interface ISummonStrategy
@@ -36,7 +37,7 @@ public sealed class ProfileSummons : ISummonStrategy
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyFight _fight;
+    private readonly SkillMana _mana;
     private readonly SkillCast _cast;
     private readonly IActivityReporter? _reporter;
     private readonly ICharacterProfileProvider _profiles;
@@ -47,20 +48,20 @@ public sealed class ProfileSummons : ISummonStrategy
     /// <param name="reader">Her summons standing.</param>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
-    /// <param name="fight">Whether she has a skill's mana.</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
     /// <param name="cast">The casts at her side.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her summons (the built-in profiles when none is given).</param>
-    public ProfileSummons(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight fight, SkillCast cast,
+    public ProfileSummons(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, SkillMana mana, SkillCast cast,
         IActivityReporter? reporter = null, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(mana);
         ArgumentNullException.ThrowIfNull(cast);
-        (_reader, _monsters, _player, _fight, _cast, _reporter) = (reader, monsters, player, fight, cast, reporter);
+        (_reader, _monsters, _player, _mana, _cast, _reporter) = (reader, monsters, player, mana, cast, reporter);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -99,7 +100,7 @@ public sealed class ProfileSummons : ISummonStrategy
             .ToList();
     }
 
-    private bool CanCastNow(MainPlayer player, SkillId skill) => _fight.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
+    private bool CanCastNow(MainPlayer player, SkillId skill) => _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
 
     /// <inheritdoc/>
     public bool Wants(MainPlayer player, BuffMoment moment)
