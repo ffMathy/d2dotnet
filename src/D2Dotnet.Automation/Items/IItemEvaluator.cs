@@ -24,4 +24,18 @@ public interface IItemEvaluator
 
     /// <summary>True when the item can be worn and the worn set is clearly better with it.</summary>
     bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1);
+
+    /// <summary>
+    /// True when the item on the ground is worth picking up for her or her mercenary: supplies, gear to wear or sell, gold
+    /// below enough.
+    /// </summary>
+    /// <param name="item">The item on the ground.</param>
+    /// <param name="player">Her.</param>
+    /// <param name="equipped">What she wears.</param>
+    /// <param name="totalGold">Her gold, carried and stashed.</param>
+    /// <param name="mercenary">Her mercenary, when one is about.</param>
+    /// <param name="mercenaryWears">What the mercenary wears.</param>
+    /// <remarks>(Stage 69, step 13: the pick-up's question, was ILegacyInteraction.IsWorthPickingUp, the GearEvaluator's.)</remarks>
+    bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
+        IReadOnlyList<Item>? mercenaryWears = null);
 }

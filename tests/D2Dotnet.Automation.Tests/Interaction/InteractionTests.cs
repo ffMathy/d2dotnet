@@ -1,9 +1,9 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Tests.Navigation;
 using D2Dotnet.Automation.Tests.Session;
@@ -59,7 +59,7 @@ public sealed class InteractionTests
     public void Gold_is_taken_while_worth_it_and_needs_no_room()
     {
         var rules = new Rules();
-        var policy = new DefaultPickupPolicy(rules);
+        var policy = rules.Policy();
         var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1);
         Assert.Equal(PickupVerdict.Take, policy.Decide(gold, Context(Fill())).Verdict);
         rules.Worth = (_, _, _, _, _, _) => false;
@@ -82,7 +82,7 @@ public sealed class InteractionTests
         var mercenaryHelm = new Item { Id = new UnitId(51), Class = ItemId.Cap, Location = ItemLocation.Mercenary };
         var guard = new Monster { Id = new UnitId(9), Class = MonsterId.Guard };
         var inventory = new Inventory { Items = [helm, mercenaryHelm], Gold = 300, StashGold = [1000, 0, 0, 0] };
-        Assert.Equal(PickupVerdict.Leave, new DefaultPickupPolicy(rules).Decide(Ground(ItemId.Cap, "helm", 2, 2), new PickupContext(Her(), inventory, guard)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Ground(ItemId.Cap, "helm", 2, 2), new PickupContext(Her(), inventory, guard)).Verdict);
         Assert.Equal(1300, gold);
         Assert.Equal([helm], worn);
         Assert.Equal([mercenaryHelm], mercenaryWears);
@@ -92,14 +92,18 @@ public sealed class InteractionTests
     [Fact]
     public void A_loose_scroll_is_left()
     {
-        var rules = new Rules { Loose = true };
-        Assert.Equal(PickupVerdict.Leave, new DefaultPickupPolicy(rules).Decide(Ground(ItemId.ScrollOfTownPortal, "tsc", 1, 1), Context([])).Verdict);
+        // (Stage 69, step 13: KeepPolicy.IsLooseScroll with a full tome, as the bot asked it: its tome carried with its 20.)
+        var policy = new Rules().Policy();
+        var scroll = Ground(ItemId.ScrollOfTownPortal, "tsc", 1, 1);
+        var tome = Carried(ItemId.TomeOfTownPortal, "book", 0, 0) with { Stats = new StatList([new Stat(StatId.Quantity, 20)]) };
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(scroll, Context([tome])).Verdict);
+        Assert.Equal(PickupVerdict.Take, policy.Decide(scroll, Context([tome with { Stats = new StatList([new Stat(StatId.Quantity, 19)]) }])).Verdict);
     }
 
     [Fact]
     public void An_item_that_fits_keeping_the_block_is_taken_and_one_that_needs_the_block_only_when_valuable()
     {
-        var policy = new DefaultPickupPolicy(new Rules());
+        var policy = new Rules().Policy();
         Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2), Context([])).Verdict);
         var blockOnly = Fill(except: Block(8, 0, 2, 4));
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2), Context(blockOnly)).Verdict);
@@ -111,7 +115,7 @@ public sealed class InteractionTests
     [Fact]
     public void A_small_item_takes_any_cell_once_the_block_is_gone()
     {
-        var policy = new DefaultPickupPolicy(new Rules());
+        var policy = new Rules().Policy();
         var oneCell = Fill(except: Block(0, 0, 1, 1));
         Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.SmallCharm, "scha", 1, 1), Context(oneCell)).Verdict);
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.Cap, "helm", 1, 3), Context(Fill(except: Block(0, 0, 1, 3)))).Verdict);
@@ -120,7 +124,7 @@ public sealed class InteractionTests
     [Fact]
     public void A_valuable_item_with_no_room_needs_room_and_a_plain_one_is_left()
     {
-        var policy = new DefaultPickupPolicy(new Rules());
+        var policy = new Rules().Policy();
         Assert.Equal(PickupVerdict.NeedsRoom, policy.Decide(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare), Context(Fill())).Verdict);
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.Cap, "helm", 2, 2), Context(Fill())).Verdict);
     }
@@ -129,7 +133,7 @@ public sealed class InteractionTests
     public void Gold_farming_takes_plain_gear_to_sell_while_it_fits_keeping_the_block()
     {
         var rules = new Rules { NoPotions = true };
-        var policy = new DefaultPickupPolicy(rules);
+        var policy = rules.Policy();
         var axe = Ground(ItemId.HandAxe, "axe", 1, 3);
         Assert.Equal(PickupVerdict.Take, policy.Decide(axe, Context([])).Verdict);
         rules.Wearable = false;
@@ -140,7 +144,7 @@ public sealed class InteractionTests
     [Fact]
     public void A_potion_goes_into_a_belt_column_of_its_kind_or_up_to_the_reserve_in_the_inventory()
     {
-        var policy = new DefaultPickupPolicy(new Rules());
+        var policy = new Rules().Policy();
         var healing = Ground(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1, 1);
         // The belt has room and holds that potion: taken.
         var belt = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] };
@@ -157,7 +161,7 @@ public sealed class InteractionTests
     public void A_potion_that_would_take_a_column_beyond_its_kinds_in_the_layout_is_left()
     {
         var rules = new Rules { Layout = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Wearable = false };
-        var policy = new DefaultPickupPolicy(rules);
+        var policy = rules.Policy();
         // Three columns of healing, full (no belt worn: one row), the fourth empty.
         var belt = new Belt { Items = [.. Enumerable.Range(0, 3).Select(c => InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, c))] };
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
@@ -456,7 +460,7 @@ public sealed class InteractionTests
         // (Standing still beside her: each click is taken for a speech begun, so she clicks again from where she stands.)
         f.Movement.Mode = 1;
         Assert.False(await f.Npcs.OpenDialogAsync(MonsterId.Kashya));
-        Assert.Equal(4, f.Rules.Calls.Count(c => c == "proof Kashya-no-dialog"));
+        Assert.Equal(4, f.Navigation.Moments.Count(c => c == "Kashya-no-dialog"));
         Assert.Contains("failure: Could not open Kashya's dialog.", f.Navigation.Calls);
     }
 
@@ -648,10 +652,11 @@ public sealed class InteractionTests
                 new StuckChain([new GiveUpStuckHandler(Movement.Heart, errands)]), errands.Roles(Movement, () => made!, Clock));
             var traveler = new Traveler(Movement.Heart, Navigation, []);
             Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, Navigation, Navigation, Navigation.Proof, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
-            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
+            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, walker, traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
-            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules, reader, Portals, Clock, TripLines);
-            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Monsters, Movement, Navigation, Navigation, Navigation.Proof, Rules, walker, reader, Input, Clock, reporter, new DefaultPickupPolicy(Rules), Trips, LootLines);
+            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines);
+            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
+                walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines);
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines);
         }
 
@@ -718,8 +723,15 @@ public sealed class InteractionTests
         })!;
     }
 
-    /// <summary>What the interaction borrows from the bot's rules, set by the test and recorded.</summary>
-    private sealed class Rules : ILegacyInteraction
+    /// <summary>
+    /// What the interaction asks of the other roles, set by the test and recorded. Stage 69 (step 13): the ILegacyInteraction
+    /// seam is retired, and this fake of it became fakes of the roles they take instead: the gear rules (what is worth
+    /// picking up, what is worn: <see cref="IItemEvaluator"/>), the belt's layout (<see cref="IRestockPlan"/>), the room
+    /// made (<see cref="IRoomMaker"/>), the immunities (the monster reads' <see cref="IHurtCheck"/>), the selling visit
+    /// (<see cref="ITownVisits"/>), the repairs' gold (<see cref="IRepairBudget"/>) and the no-potion rule (a real
+    /// <see cref="FieldMode"/>). Each call noted in <see cref="Calls"/> as before.
+    /// </summary>
+    private sealed class Rules : IItemEvaluator, IRestockPlan, IRoomMaker, IHurtCheck, ITownVisits, IRepairBudget
     {
         public List<string> Calls { get; } = [];
 
@@ -727,11 +739,16 @@ public sealed class InteractionTests
 
         public bool Wearable { get; set; } = true;
 
-        public bool Loose { get; set; }
-
         public IReadOnlyList<PotionType> Layout { get; set; } = [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana];
 
-        public bool NoPotions { get; set; }
+        /// <summary>The field's mode the pick-up and the town trips read.</summary>
+        public FieldMode Field { get; } = new();
+
+        public bool NoPotions
+        {
+            get => Field.NoPotions;
+            set => Field.NoPotions = value;
+        }
 
         public bool Immune { get; set; }
 
@@ -739,40 +756,81 @@ public sealed class InteractionTests
 
         public Action? OnSellingVisit { get; set; }
 
-        public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary, IReadOnlyList<Item> mercenaryWears) =>
-            Worth(item, player, equipped, totalGold, mercenary, mercenaryWears);
+        /// <summary>The pick-up's policy over these rules, as the bot builds it.</summary>
+        public DefaultPickupPolicy Policy() => new(this, this, Field);
 
-        public bool IsWearable(Item item) => Wearable;
+        // ---- IItemEvaluator (the pick-up asks what is worth it and what is worn) ----
 
-        public bool IsLooseScroll(Item item, IEnumerable<Item> carried) => Loose;
+        public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
+            IReadOnlyList<Item>? mercenaryWears = null) =>
+            Worth(item, player, equipped, totalGold, mercenary, mercenaryWears ?? []);
 
-        public IReadOnlyList<PotionType> BeltLayout() => Layout;
+        public GearSlot SlotOf(Item item) => Wearable ? GearSlot.Torso : GearSlot.None;
 
-        public Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default)
+        public bool CanWear(MainPlayer player, Item item) => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public double? Score(Item item, CharacterClass characterClass) => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1) =>
+            throw new InvalidOperationException("Not asked by the pick-up.");
+
+        // ---- IRestockPlan (the pick-up asks the belt's layout) ----
+
+        public PotionType[] BeltLayout() => [.. Layout];
+
+        public int SpareHealing => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int SpareMana => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int MinimumSpareMana => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int MinKeys => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int Rejuvenations => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public bool UsesMana(CharacterClass characterClass) => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public (int Belt, int Spare) PotionsWanted() => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public bool ManaMissing() => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int Antidotes() => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int Thawings() => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public Item? Surplus(Belt belt, PotionType type) => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public int RejuvenationsCarried() => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        public bool WantsCubeRejuvenation(bool toBuy = true) => throw new InvalidOperationException("Not asked by the pick-up.");
+
+        // ---- IRoomMaker (the room made for a quest item) ----
+
+        public Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
         {
-            MakeRoomFor(width, height, dropKept);
+            Calls.Add($"make room {width}x{height}{(dropKept ? " (kept too)" : "")}");
             return Task.CompletedTask;
         }
 
-        public void MakeRoomFor(int width, int height, bool dropKept) => Calls.Add($"make room {width}x{height}{(dropKept ? " (kept too)" : "")}");
+        // ---- IHurtCheck (the monster reads' immunities) ----
 
-        public bool IsImmune(MainPlayer player, Monster monster) => Immune;
+        public bool CanHurt(MainPlayer player, Monster monster) => !Immune;
 
-        public Task SellingVisitAsync(CancellationToken cancellationToken = default)
+        // ---- ITownVisits (the selling visit) ----
+
+        public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
         {
-            SellingVisit();
-            return Task.CompletedTask;
-        }
-
-        public void SellingVisit()
-        {
+            Assert.Same(TownVisitProfile.Selling, profile);
             Calls.Add("selling visit");
             OnSellingVisit?.Invoke();
+            return Task.CompletedTask;
         }
 
-        public bool RepairsAffordable() => Affordable;
+        // ---- IRepairBudget ----
 
-        public void Proof(string moment) => Calls.Add($"proof {moment}");
+        public bool RepairsAffordable() => Affordable;
     }
 
     /// <summary>The keys and clicks sent; <see cref="OnKey"/> and <see cref="OnLeftClick"/> act as the game would.</summary>

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -24,6 +23,8 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the click on
 // an NPC the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's; the
 // waypoints close a dialog through INpcDialogOpener (Lazy), which this implements.
+// Stage 69 (step 13): the ILegacyInteraction seam is retired: the trail's screenshot is the ProofTrail's Proof (the bot's
+// Proof forwarded to it).
 
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
 public sealed class NpcInteractor : INpcDialogOpener
@@ -33,7 +34,6 @@ public sealed class NpcInteractor : INpcDialogOpener
     private readonly IActMap _act;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly ILegacyInteraction _legacy;
     private readonly Walker _walker;
     private readonly Traveler _traveler;
     private readonly GameReader _reader;
@@ -47,8 +47,7 @@ public sealed class NpcInteractor : INpcDialogOpener
     /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="act">The act's map (the level's NPC presets).</param>
     /// <param name="clicks">The click on an NPC, through the game's memory.</param>
-    /// <param name="proof">The failure, pictured.</param>
-    /// <param name="legacy">The trail's screenshot.</param>
+    /// <param name="proof">The failure, pictured, and the trail's screenshot.</param>
     /// <param name="walker">The walk up to an NPC.</param>
     /// <param name="traveler">The journey to an NPC's town.</param>
     /// <param name="reader">The NPCs in sight and the menus.</param>
@@ -56,7 +55,7 @@ public sealed class NpcInteractor : INpcDialogOpener
     /// <param name="clock">The waits.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, ILegacyInteraction legacy, Walker walker, Traveler traveler,
+    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, Walker walker, Traveler traveler,
         GameReader reader, IGameInput input, IGameClock clock, IActivityReporter reporter, ILogger<NpcInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -64,15 +63,14 @@ public sealed class NpcInteractor : INpcDialogOpener
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(traveler);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_player, _act, _clicks, _proof, _legacy, _walker, _traveler, _reader, _input, _clock, _reporter) =
-            (player, act, clicks, proof, legacy, walker, traveler, reader, input, clock, reporter);
+        (_player, _act, _clicks, _proof, _walker, _traveler, _reader, _input, _clock, _reporter) =
+            (player, act, clicks, proof, walker, traveler, reader, input, clock, reporter);
         _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -192,7 +190,7 @@ public sealed class NpcInteractor : INpcDialogOpener
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
                 Log($"{npc}: clicked, but no dialog in 4 s; menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
-                _legacy.Proof($"{npc}-no-dialog");
+                _proof.Proof($"{npc}-no-dialog");
             }
             else
                 Log($"{npc}: the click did not land on them (at {npcNow.Position}).");

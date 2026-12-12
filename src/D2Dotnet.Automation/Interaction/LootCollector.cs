@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
@@ -20,6 +20,8 @@ namespace D2Dotnet.Automation.Interaction;
 // (ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the click on an item the
 // IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and the failure the ProofTrail's.
+// Stage 69 (step 13): the ILegacyInteraction seam is retired: the immunities are the MonsterQueries' IsImmune and the room
+// made for a quest item the InventoryKeeper's (as IRoomMaker, through Lazy: it takes the pick-up), as the bot answered.
 
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
 public sealed class LootCollector : INearbyLoot
@@ -32,7 +34,7 @@ public sealed class LootCollector : INearbyLoot
     private readonly IWalkState _walk;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly ILegacyInteraction _legacy;
+    private readonly Lazy<IRoomMaker> _room;
     private readonly Walker _walker;
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -54,7 +56,7 @@ public sealed class LootCollector : INearbyLoot
     /// <param name="walk">The retreat (no pick-up with monsters near, unless retreating).</param>
     /// <param name="clicks">The click on an item, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
-    /// <param name="legacy">The immunities and the room made for a quest item.</param>
+    /// <param name="room">The room made for a quest item (the InventoryKeeper's).</param>
     /// <param name="walker">The walk up to an item.</param>
     /// <param name="reader">The items on the ground and carried, her mercenary.</param>
     /// <param name="input">The plain click on gold.</param>
@@ -63,7 +65,7 @@ public sealed class LootCollector : INearbyLoot
     /// <param name="policy">What is picked up.</param>
     /// <param name="trips">The selling trip for a valuable find with no room.</param>
     /// <param name="logger">The log lines.</param>
-    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, ILegacyInteraction legacy, Walker walker, GameReader reader,
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Lazy<IRoomMaker> room, Walker walker, GameReader reader,
         IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
         ILogger<LootCollector>? logger = null)
     {
@@ -75,7 +77,7 @@ public sealed class LootCollector : INearbyLoot
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
@@ -83,8 +85,8 @@ public sealed class LootCollector : INearbyLoot
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(trips);
-        (_player, _walk, _clicks, _proof, _legacy, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
-            (player, walk, clicks, proof, legacy, walker, reader, input, clock, reporter, policy, trips);
+        (_player, _walk, _clicks, _proof, _room, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (player, walk, clicks, proof, room, walker, reader, input, clock, reporter, policy, trips);
         (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -162,7 +164,7 @@ public sealed class LootCollector : INearbyLoot
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
             await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
-            if (!_walk.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
+            if (!_walk.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_monsters.IsImmune(player, m)))
                 return;
             var inventory = _reader.ReadInventory();
             // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
@@ -184,7 +186,7 @@ public sealed class LootCollector : INearbyLoot
                 await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             _reporter.Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
-                await _legacy.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // The item clicked through the game's memory (see ClickTargets).
             var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Item, item.Id, item.Position, "Item", null, (0, -5)), cancellationToken: cancellationToken).ConfigureAwait(false);

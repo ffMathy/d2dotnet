@@ -1,5 +1,7 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
@@ -8,6 +10,7 @@ using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
 using D2Dotnet.Game;
@@ -154,8 +157,9 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
-        legacy.Routes[(AreaId.BlackMarsh, AreaId.ColdPlains)] = 3;
-        legacy.Routes[(AreaId.RogueEncampment, AreaId.ColdPlains)] = 1;
+        // (The act's levels in a row: three from the Black Marsh to the Cold Plains, one from town.)
+        Assert.Equal(3, legacy.Act.FindRoute(AreaId.BlackMarsh, AreaId.ColdPlains)?.Count);
+        Assert.Equal(1, legacy.Act.FindRoute(AreaId.RogueEncampment, AreaId.ColdPlains)?.Count);
         service.Tracker.Remember(AreaId.BlackMarsh);
         Assert.False(await service.TakePortalBackAsync(AreaId.ColdPlains));
         Assert.Null(service.Tracker.Area);
@@ -167,7 +171,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
-        legacy.Waiting = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
+        game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
         Assert.False(await service.TakePortalBackAsync(AreaId.DurielsLair));
         Assert.Contains("proof: a pack at the portal", legacy.Calls);
@@ -211,8 +215,9 @@ public sealed class TownPortalTests
 
     // ---- Fixture ----
 
+    // (Alive, so the monster reads count it among the enemies: stage 69, step 13.)
     private static Monster Monster(int id, MonsterId kind, MonsterType type) =>
-        new() { Id = new UnitId((uint)(100 + id)), Class = kind, Type = type, Position = new Point(102, 100) };
+        new() { Id = new UnitId((uint)(100 + id)), Class = kind, Type = type, Position = new Point(102, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) };
 
     private static GameObject Portal(uint id, Point at, string owner) =>
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
@@ -230,8 +235,16 @@ public sealed class TownPortalTests
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
-        var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new NoCaster(), inventory, ui, new ActivityReporter(clock.Time), new PortalTracker(),
-            new ArrivalOptions(), retreat, new NoMovement(), legacy);
+        // (Stage 69, step 13: the ILegacyTownPortal seam is retired; the roles it forwarded to, faked by Legacy as the seam was,
+        // over the game's monsters, panels and a real ProofTrail whose pictures Legacy notes.)
+        var reporter = new ActivityReporter(clock.Time);
+        var heart = FakeGame.Heart(() => game.Player!);
+        var roles = new TownPortalRoles(heart, legacy, new Lazy<IObjectUse>(legacy), legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
+            new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
+            new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof);
+        var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new NoCaster(), inventory, ui, reporter, new PortalTracker(),
+            new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
     }
 
@@ -240,6 +253,9 @@ public sealed class TownPortalTests
         public MainPlayer? Player { get; set; }
 
         public List<GameObject> Objects { get; } = [];
+
+        // (The monsters at the portal, as the monster reads read them.)
+        public List<Monster> Monsters { get; set; } = [];
 
         public Inventory Inventory { get; set; } = new();
 
@@ -252,6 +268,7 @@ public sealed class TownPortalTests
         {
             "MainPlayer" => Player,
             "Objects" => (object)Objects.ToList(),
+            "Monsters" => Monsters.ToList(),
             "Inventory" => Inventory,
             "Menus" => default(OpenMenus),
             "IsInGame" or "PlayerInWorld" => Player is not null,
@@ -261,27 +278,56 @@ public sealed class TownPortalTests
         public void MoveTo(AreaId area) => Player = Player! with { Area = area };
     }
 
-    private sealed class Legacy(Game game) : ILegacyTownPortal
+    // (Stage 69, step 13: was the ILegacyTownPortal seam's fake; now fakes of the roles it forwarded to: the act's map, its
+    // town and routes (an act of Rogue Encampment, Cold Plains, Stony Field, Dark Wood and Black Marsh in a row), the object
+    // click, the click through memory, the survival check, the cursor, the fight, the grid, the aim and the pictures, each
+    // call noted as before.)
+    private sealed class Legacy : IActMap, IObjectUse, IUnitClicks, IFieldUpkeep, ICursorClearer, INearbyFight, IPlayerGrid, IScreenAim, IScreenshots
     {
+        private readonly Game _game;
+
+        public Legacy(Game game)
+        {
+            _game = game;
+            var events = new AutomationEventBus();
+            Proof = new ProofTrail(this, events, new AreaArrivalGuard(events));
+            events.Subscribe<KeyMoment>(e => Calls.Add($"proof: {e.Moment}"));
+        }
+
         public List<string> Calls { get; } = [];
 
-        public Dictionary<(AreaId, AreaId), int> Routes { get; } = [];
-
-        public List<Monster> Waiting { get; set; } = [];
+        /// <summary>The failures and moments pictured: noted as "failure: ..." and "proof: ...".</summary>
+        public ProofTrail Proof { get; }
 
         public AreaId Town => AreaId.RogueEncampment;
 
-        public MainPlayer Player() => game.Player!;
+        // ---- IActMap (the town and the routes) ----
 
-        public int? RouteLength(AreaId from, AreaId to) => Routes.TryGetValue((from, to), out var n) ? n : 3;
+        public GeneratedAct Act { get; } = new()
+        {
+            Act = ActId.Act1,
+            Levels = [.. Chain(AreaId.RogueEncampment, AreaId.ColdPlains, AreaId.StonyField, AreaId.DarkWood, AreaId.BlackMarsh)],
+        };
+
+        public GeneratedAct? KnownAct => Act;
+
+        private static IEnumerable<MapLevel> Chain(params AreaId[] areas) =>
+            areas.Select((area, i) => new MapLevel
+            {
+                Id = area,
+                Bounds = new Rect(i * 10, 0, 10, 10),
+                Exits = [.. new[] { i - 1, i + 1 }.Where(j => j >= 0 && j < areas.Length).Select(j => new LevelExit(areas[j], new Point(1, 1), ExitKind.Seam))],
+            });
+
+        // ---- IObjectUse ----
 
         // (The fixture's portal leads to whichever area the caller waits for: the Black Marsh or Duriel's lair.)
         public List<CancellationToken> Tokens { get; } = [];
 
-        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
+        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
         {
             Tokens.Add(cancellationToken);
-            return Task.FromResult(UseObject(objectClass, until));
+            return Task.FromResult(UseObject(objectClass, until!));
         }
 
         public bool UseObject(ObjectId objectClass, Func<bool> until)
@@ -289,83 +335,91 @@ public sealed class TownPortalTests
             Calls.Add($"use {objectClass}");
             foreach (var area in new[] { AreaId.BlackMarsh, AreaId.DurielsLair })
             {
-                game.MoveTo(area);
+                _game.MoveTo(area);
                 if (until())
                     return true;
             }
 
-            game.MoveTo(Town);
+            _game.MoveTo(Town);
             return false;
         }
 
-        public Task InteractAsync(UnitType type, UnitId id, Point position, CancellationToken cancellationToken = default)
+        // ---- IUnitClicks ----
+
+        public Task<bool> ClickAsync(UnitRef unit, bool onScreen = false, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("No click on a unit by the portals.");
+
+        public Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default)
         {
-            Interact(type, id, position);
+            Interact(unit.Type, unit.Id, unit.Position);
             return Task.CompletedTask;
         }
 
         public void Interact(UnitType type, UnitId id, Point position)
         {
             Calls.Add($"click {type} {id.Value}");
-            game.MoveTo(Town);
+            _game.MoveTo(Town);
         }
 
         public void WaitWhileLoading() => Calls.Add("loading");
 
-        public bool WaitForArea(AreaId area, int seconds) => game.Player!.Area == area;
+        public bool WaitForArea(AreaId area, int seconds) => _game.Player!.Area == area;
 
-        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
-        {
-            DrinkIfNeeded(player);
-            return Task.CompletedTask;
-        }
+        // ---- IFieldUpkeep ----
 
-        public void DrinkIfNeeded(MainPlayer player)
-        {
-        }
+        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        // ---- ICursorClearer ----
 
         public Task ClearCursorAsync(CancellationToken cancellationToken = default)
         {
-            ClearCursor();
+            Calls.Add("clear cursor");
             return Task.CompletedTask;
         }
 
-        public void ClearCursor() => Calls.Add("clear cursor");
+        // ---- INearbyFight ----
 
-        public void ClosePanels() => Calls.Add("close panels");
-
-        public IEnumerable<Monster> Enemies(Point from, int range) => Waiting;
-
-        public Task FightNearbyAsync(int range, CancellationToken cancellationToken = default)
+        public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
         {
-            FightNearby(range);
+            Calls.Add("fight");
             return Task.CompletedTask;
         }
 
-        public void FightNearby(int range) => Calls.Add("fight");
+        // ---- IPlayerGrid ----
 
         public MapGrid GridHere() => throw new InvalidOperationException("No grid in this fixture.");
 
-        public IReadOnlyList<Point> GroundFire() => [];
+        public string StallFlags(Point from, Point to) => throw new InvalidOperationException("No grid in this fixture.");
 
-        public bool InFire(Point point, IReadOnlyList<Point> fire) => false;
+        public MapGrid? KnownGrid => null;
 
-        public float MissileHalfWidth => 0.75f;
+        // ---- IScreenAim ----
 
-        public Task<bool> TeleportToAsync(Point point, bool quick, CancellationToken cancellationToken = default)
+        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => default;
+
+        public (int X, int Y) ToScreen(Point player, Point target, int aimHeight = 0) => default;
+
+        public int AimHeightFor(Monster monster) => 0;
+
+        // ---- IScreenshots (the ProofTrail's failures) ----
+
+        public string Folder => "";
+
+        public string? Screenshot(string reason)
         {
-            return Task.FromResult(TeleportTo(point, quick));
+            Calls.Add($"failure: {reason}");
+            return null;
         }
 
-        public bool TeleportTo(Point point, bool quick) => false;
+        public string? Save(string folder, string prefix, string reason, bool log) => null;
 
-        public void Aim(Point player, Point target, int aimHeight)
+        public void KeepWithinBudget()
         {
         }
 
-        public void Failure(string message) => Calls.Add($"failure: {message}");
-
-        public void Proof(string moment) => Calls.Add($"proof: {moment}");
+        public void Flush()
+        {
+        }
     }
 
     private sealed class NoMovement : IMovement

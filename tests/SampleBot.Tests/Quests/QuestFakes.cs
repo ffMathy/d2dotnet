@@ -315,6 +315,9 @@ internal sealed class Wearable : IItemEvaluator
     public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => 0;
 
     public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1) => false;
+
+    public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
+        IReadOnlyList<Item>? mercenaryWears = null) => throw new InvalidOperationException("No pick-up asked of the quests' gear rules.");
 }
 
 /// <summary>The quest steps' fake with what the moved act quests borrow besides (<see cref="ILegacyActQuests"/>).</summary>

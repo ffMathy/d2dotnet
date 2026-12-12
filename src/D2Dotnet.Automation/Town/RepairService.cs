@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Town;
 // requests' farming flag read on the field's mode (FieldMode.Farming, which the FundsRequests set).
 
 /// <summary>Repairs at the town's smith once something worn is below half its durability, or broken.</summary>
-public sealed partial class RepairService
+public sealed partial class RepairService : IRepairBudget
 {
     // The shop's (vendorpanellayouthd, a left panel) repair-all button (button_repair_all; button_repair at x 169 repairs one item at a time).
     private static readonly (int X, int Y) RepairButton = (877 + 40, 1277 + 40);

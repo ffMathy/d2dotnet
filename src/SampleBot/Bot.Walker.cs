@@ -16,6 +16,9 @@ using D2Dotnet.Automation.Navigation;
 // threat, the buffs, the pick-up, the chests and shrines, the belt. The walker stays hand-built: its DoorService takes
 // ILegacyNavigation until step 12. (Step 12: the seam is retired, but the walker stays hand-built: its pick-up, its chests
 // and its explorer's town trips take ILegacyInteraction until step 13, and its movement and fight the town portal.)
+// (Step 13: ILegacyInteraction and ILegacyTownPortal are retired; the walker stays hand-built all the same: its pick-up,
+// its chests and its town trips take it and the town portal, whose service takes the retreat, the movement and the caster,
+// still hand-built.)
 internal sealed partial class Bot
 {
     private Walker? _walker;

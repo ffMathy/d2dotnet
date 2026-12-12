@@ -27,7 +27,7 @@ internal sealed partial class Bot
     /// <summary>The potions drunk (belt or inventory), and when each kind was last.</summary>
     public PotionDrinker Drinker => _drinker ??= new PotionDrinker(reader, input, () => Keys, Clock, InventoryUi, Ui);
 
-    /// <summary>The survival check of <see cref="DrinkIfNeededAsync"/>: the policy's decision, acted on.</summary>
+    /// <summary>The survival check of the FieldUpkeep's DrinkIfNeededAsync (<see cref="Upkeep"/>): the policy's decision, acted on.</summary>
     public SurvivalCheck SurvivalCheck => _survivalCheck ??= new SurvivalCheck(_survivalPolicy, Drinker, Vitals, SurvivalReader, Player,
         MonsterQueries, Scenes, Heart.Trail, Clock, new BotLogger<SurvivalCheck>());
 

@@ -26,8 +26,7 @@ internal sealed partial class Bot
     // How far a bolt is cast from, in subtiles.
     private const int CastRange = RangedPositioning.CastRange;
 
-    // Half a missile's width, in subtiles.
-    private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
+    // (MissileHalfWidth went at stage 69, step 13, with the town portals' seam, its last reader: RangedPositioning's.)
 
     // (GivenUp and Hopeless are the TargetBlacklist's; the forwarders went at stage 69, step 11, with the walk's seam.)
 
@@ -36,14 +35,10 @@ internal sealed partial class Bot
     // Stage 34: the fire, the lightning and the rays are the library's Combat.HazardService, the clear shot its
     // RangedPositioning (Bot.Combat.cs), moved verbatim; these forward to them.
 
-    /// <summary>Where enemy fire lies on the ground within 20 of her; a sorceress's own is left out.</summary>
-    public IReadOnlyList<Point> GroundFire() => Hazards.GroundFire();
+    // (GroundFire and InFire went at stage 69, step 13, with the town portals' seam, their last caller: the HazardService's.)
 
     // How far a spot is from the ray that starts at a and goes through b (a beam cast from a at b).
     private static double FromRay(Point a, Point b, Point p) => HazardService.FromRay(a, b, p);
-
-    // True when a spot is within 3 of fire on the ground.
-    private static bool InFire(Point p, IReadOnlyList<Point> fire) => HazardService.InFire(p, fire);
 
     /// <summary>Out of fire on the ground when she stands within 2 of it. True when she moved.</summary>
     public Task<bool> StepOutOfFireAsync(MainPlayer player, CancellationToken cancellationToken = default) => Hazards.StepOutOfFireAsync(player, cancellationToken: cancellationToken);

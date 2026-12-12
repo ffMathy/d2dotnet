@@ -78,8 +78,7 @@ internal sealed partial class Bot
     /// <summary>The life (percent) below which she leaves with monsters about, by difficulty (stage 69: the FieldUpkeep's).</summary>
     public int LeaveBelow => Upkeep.LeaveBelow;
 
-    /// <summary>The repairs, the mercenary and the survival check, the check awaited (stage 69: the FieldUpkeep's).</summary>
-    public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default) => Upkeep.DrinkIfNeededAsync(player, cancellationToken);
+    // (DrinkIfNeededAsync went at stage 69, step 13, with the town portals' seam, its last caller: the FieldUpkeep's.)
 
     /// <summary>In town, talks to the healer when life or mana is below <paramref name="below"/> percent (stage 69: the TownHealer's).</summary>
     public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) => Healer.HealInTownAsync(below, cancellationToken);

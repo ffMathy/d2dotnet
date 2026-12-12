@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -17,6 +17,9 @@ namespace D2Dotnet.Automation.Town;
 // The selling visit and the gold a repair needs are still the SampleBot's (the seam ILegacyInteraction).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map (its town) is the IActMap (the ActMapCache),
 // the retreat the IWalkState's.
+// Stage 69 (step 13): the ILegacyInteraction seam is retired: the no-potion rule is the FieldMode's, the selling visit the
+// ITownVisits' (TownVisitProfile.Selling; the SampleBot's town tasks for now, through Lazy) and the gold for repairs the
+// RepairService's (as IRepairBudget, through Lazy), as the bot answered.
 
 /// <summary>
 /// The trips to town that something seen on the way starts: to sell when a valuable find has no room, for repairs when
@@ -28,7 +31,9 @@ public sealed partial class TownTripCheck
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
     private readonly IWalkState _walk;
-    private readonly ILegacyInteraction _legacy;
+    private readonly FieldMode _field;
+    private readonly Lazy<ITownVisits> _visits;
+    private readonly Lazy<IRepairBudget> _repairs;
     private readonly GameReader _reader;
     private readonly ITownPortalTrips _portals;
     private readonly IGameClock _clock;
@@ -43,22 +48,27 @@ public sealed partial class TownTripCheck
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map (its town).</param>
     /// <param name="walk">The retreat (no trip while retreating).</param>
-    /// <param name="legacy">The no-potion rule, the selling visit and the gold for repairs.</param>
+    /// <param name="field">The no-potion rule (gold farming sells whenever the room runs out).</param>
+    /// <param name="visits">The selling visit in town.</param>
+    /// <param name="repairs">Whether a repairs trip pays.</param>
     /// <param name="reader">What she carries and wears.</param>
     /// <param name="portals">The portal home and back.</param>
     /// <param name="clock">The times between trips.</param>
     /// <param name="logger">The log lines.</param>
-    public TownTripCheck(HeartbeatPlayer player, IActMap act, IWalkState walk, ILegacyInteraction legacy, GameReader reader,
+    public TownTripCheck(HeartbeatPlayer player, IActMap act, IWalkState walk, FieldMode field, Lazy<ITownVisits> visits, Lazy<IRepairBudget> repairs, GameReader reader,
         ITownPortalTrips portals, IGameClock clock, ILogger<TownTripCheck>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(walk);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(visits);
+        ArgumentNullException.ThrowIfNull(repairs);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _act, _walk, _legacy, _reader, _portals, _clock) = (player, act, walk, legacy, reader, portals, clock);
+        (_player, _act, _walk, _reader, _portals, _clock) = (player, act, walk, reader, portals, clock);
+        (_field, _visits, _repairs) = (field, visits, repairs);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -76,7 +86,7 @@ public sealed partial class TownTripCheck
         ArgumentNullException.ThrowIfNull(item);
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
-        if (!_walk.Retreating && (Now() > _nextSellingTrip || _legacy.NoPotions) && _portals.ScrollsCarried() > 0)
+        if (!_walk.Retreating && (Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0)
         {
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
@@ -102,7 +112,7 @@ public sealed partial class TownTripCheck
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
         if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
-        await _legacy.SellingVisitAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!await _portals.TakePortalBackAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
@@ -115,7 +125,7 @@ public sealed partial class TownTripCheck
         // (Moved from ExploreLevel, verbatim.)
         // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
         if (_reader.ReadInventory().LowestDurability() < 0.15 && !_walk.Retreating && Now() > _nextRepairTrip
-            && _reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && _legacy.RepairsAffordable())
+            && _reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && _repairs.Value.RepairsAffordable())
         {
             _nextRepairTrip = Now().AddMinutes(10);
             throw new NeedTownException($"Equipment is nearly broken ({_reader.ReadInventory().LowestDurability():P0} durability left): to town for repairs.");
@@ -134,7 +144,7 @@ public sealed partial class TownTripCheck
             return;
         _nextBrokenCheck = Now().AddSeconds(10);
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
-            || !_legacy.RepairsAffordable())
+            || !_repairs.Value.RepairsAffordable())
             return;
         // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
         // five times; the town visit wears another instead, or she goes on without it.)

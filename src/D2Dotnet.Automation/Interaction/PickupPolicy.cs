@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Interaction;
@@ -9,6 +10,9 @@ namespace D2Dotnet.Automation.Interaction;
 // selling trip it started there is the TownTripCheck's (LootCollector asks it at the same moment, Town.TownTripCheck).
 // What an item is worth, the loose scrolls, the belt's layout and the no-potion rule are still the SampleBot's (the seam
 // ILegacyInteraction).
+// Stage 69 (step 13): the seam is retired. What an item is worth and whether it is worn are the IItemEvaluator's (the
+// GearEvaluator's IsWorthPickingUp and SlotOf, as the bot answered), the loose scrolls KeepPolicy.IsLooseScroll with a full
+// tome, the belt's layout the IRestockPlan's and the no-potion rule the FieldMode's: the same questions in the same order.
 
 /// <summary>What the pick-up makes of an item on the ground.</summary>
 public enum PickupVerdict
@@ -63,13 +67,20 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     /// <summary>Potions carried in the inventory besides the belt, at most.</summary>
     public const int PotionReserve = 11;
 
-    private readonly ILegacyInteraction _legacy;
+    private readonly IItemEvaluator _items;
+    private readonly IRestockPlan _restock;
+    private readonly FieldMode _field;
 
-    /// <summary>A pick-up over the SampleBot's item rules (the seam).</summary>
-    public DefaultPickupPolicy(ILegacyInteraction legacy)
+    /// <summary>A pick-up over the gear rules, the belt's layout and the field's mode.</summary>
+    /// <param name="items">What an item is worth to her and her mercenary, and whether it is worn.</param>
+    /// <param name="restock">The belt's layout (what each of its columns is for).</param>
+    /// <param name="field">Gold farming's no-potion rule.</param>
+    public DefaultPickupPolicy(IItemEvaluator items, IRestockPlan restock, FieldMode field)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
-        _legacy = legacy;
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(restock);
+        ArgumentNullException.ThrowIfNull(field);
+        (_items, _restock, _field) = (items, restock, field);
     }
 
     /// <inheritdoc/>
@@ -80,18 +91,18 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         ArgumentNullException.ThrowIfNull(ground);
         ArgumentNullException.ThrowIfNull(context);
         var (item, player, inventory, mercenary) = (ground, context.Player, context.Inventory, context.Mercenary);
-        var noPotions = _legacy.NoPotions;
+        var noPotions = _field.NoPotions;
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        if (!_legacy.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
+        if (!_items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
             return PickupDecision.Leave;
         if (item.Class == ItemId.Gold)
             return PickupDecision.Take;
         // (Gold farming: plain weapons and armour too, they sell.)
-        if (noPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && _legacy.IsWearable(item)
+        if (noPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) != GearSlot.None
             && InventoryRoom.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
             return PickupDecision.Take;
-        if (_legacy.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory)))
+        if (KeepPolicy.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
             return PickupDecision.Leave;
         // Always a free 2 by 4 block left for a really big item; only such an item (2 by 3 or more) may take it (the
         // next town visit makes it again, see TownChores.KeepReserve).
@@ -121,7 +132,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
                 var ofKind = columns.Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], kind)).ToList();
                 var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
                 var emptyColumn = columns.Any(column => column.Count == 0);
-                if (!roomInKind && emptyColumn && ofKind.Count >= _legacy.BeltLayout().Count(t => t == kind))
+                if (!roomInKind && emptyColumn && ofKind.Count >= _restock.BeltLayout().Count(t => t == kind))
                     return PickupDecision.Leave;
             }
 

@@ -100,6 +100,11 @@ public static class AutomationServiceCollectionExtensions
         // Town portals (stage 27): the arrival's rules (today's ambush rule on the way back, and the step clear of the
         // portal).
         services.TryAddSingleton(new ArrivalOptions());
+        // The area of the town portal left standing in town (stage 69, step 13: was hand-built by Bot), forgotten with every
+        // new game (the session's lifecycle handlers take it): one a process, as the bot's was. The portals themselves take
+        // the retreat, the movement and the caster, still hand-built, and are registered with them; so are the pick-up, the
+        // chests and shrines and the town trips, which take the walker and the portals.
+        services.TryAddSingleton<PortalTracker>();
 
         // Movement (stage 28): how far one Teleport reaches, and how long a cast's animation lasts (550 ms, the
         // Sorceress's at 0% faster cast rate, until the profile's breakpoints).

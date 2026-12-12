@@ -29,8 +29,7 @@ internal sealed partial class Bot
     /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
     public static bool ShocksWhenHit(Monster monster) => MonsterQueries.ShocksWhenHit(monster);
 
-    /// <summary>True when the monster resists the attack the character would make now so much that fighting it is a waste.</summary>
-    public bool IsImmune(MainPlayer player, Monster monster) => MonsterQueries.IsImmune(player, monster);
+    // (IsImmune went at stage 69, step 13, with the interaction's seam, its last caller: the MonsterQueries'.)
 
     /// <summary>True for a unique, champion or super unique that is lightning enchanted.</summary>
     public bool IsDeadly(Monster monster) => MonsterQueries.IsDeadly(monster);

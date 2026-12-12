@@ -118,12 +118,7 @@ internal static class Shop
     // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
     internal static int Thawings(Bot bot) => bot.RestockPlan.Thawings();
 
-    /// <summary>
-    /// What each of the belt's four columns is for, by what lies ahead: healing in the first two, mana in the last one
-    /// or two (a caster lives on it: two, the others one); a boss ahead whose blows poison (Andariel, Radament) gets the
-    /// last column for antidotes, Duriel for thawing potions, so they are drunk with a key, not from the inventory.
-    /// </summary>
-    public static PotionType[] BeltLayout(Bot bot) => bot.RestockPlan.BeltLayout();
+    // (BeltLayout went at stage 69, step 13, with the interaction's seam, its last caller: the restock plan's.)
 
     /// <summary>
     /// The bottom potion of a column holding <paramref name="type"/> beyond what the layout plans for it (healing potions

@@ -1,26 +1,32 @@
 using D2Dotnet;
 using D2Dotnet.Automation.World;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
 
 // Stage 27 of docs/architecture.md: the town portals are the library's TownPortalService (TownPortalHome,
 // EnterTownPortal, OwnPortalHere, OpenPortalHere, ReturnThroughPortal, TakePortalBack, ClearOfPortalArrival and
 // CastTownPortal moved verbatim), the area of the portal left standing its PortalTracker (was _portalArea), the ambush
 // rule its ArrivalOptions. The members here forward (deleted at stage 69); what the service still borrows from the bot is
 // the seam ILegacyTownPortal, implemented below.
-internal sealed partial class Bot : ILegacyTownPortal
+// Stage 69 (step 13): ILegacyTownPortal is retired: the service takes the TownPortalRoles, the roles the seam forwarded to
+// (the object click, the survival check, the fight and the teleport through Lazy). The PortalTracker is AddD2Automation's;
+// the service stays hand-built here (it takes the retreat, the movement and the caster, still hand-built).
+internal sealed partial class Bot
 {
     private PortalTracker? _portals;
     private TownPortalService? _townPortals;
 
     /// <summary>The area of the town portal left standing in town (forgotten with every new game: a lifecycle handler).</summary>
-    public PortalTracker Portals => _portals ??= new PortalTracker();
+    public PortalTracker Portals => _portals ??= _services.GetRequiredService<PortalTracker>();
 
     /// <summary>Town portals: home by one, one left standing for a boss, back through the one she came home by.</summary>
     public TownPortalService TownPortal => _townPortals ??= new TownPortalService(reader, Clock, Transitions, Caster, InventoryUi, Ui,
-        BotDiagnostics.Reporter, Portals, arrivalOptions ?? new ArrivalOptions(), Retreater, Movement, this,
+        BotDiagnostics.Reporter, Portals, arrivalOptions ?? new ArrivalOptions(), Retreater, Movement,
+        new TownPortalRoles(PlayerRead, ActMap, ObjectUse, Clicks, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(() => Upkeep), InventoryKeeper,
+            PanelCloser, MonsterQueries, new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(() => Clearer), PlayerGrid, Hazards,
+            new Lazy<D2Dotnet.Automation.Movement.TeleportMobility>(() => Teleporting), ScreenAim, Heart.Trail),
         new BotLogger<TownPortalService>());
 
     /// <summary>Forgets the way back through the town portal (it leads somewhere too dangerous).</summary>
@@ -50,29 +56,8 @@ internal sealed partial class Bot : ILegacyTownPortal
     /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
     public Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default) => TownPortal.ReturnThroughPortalAsync(area, cancellationToken: cancellationToken);
 
-    // ---- ILegacyTownPortal ----
-
-    MainPlayer ILegacyTownPortal.Player() => Player();
-
-    int? ILegacyTownPortal.RouteLength(AreaId from, AreaId to) => ActMap.RouteLength(from, to);
-
-    // (Stage 63: the object click, the click through memory, the fight and the teleport awaited by the portals.)
-    Task<bool> ILegacyTownPortal.UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken) =>
-        Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
-
-    Task ILegacyTownPortal.InteractAsync(UnitType type, UnitId id, Point position, CancellationToken cancellationToken) =>
-        Clicks.InteractAsync(new UnitRef(type, id, position), cancellationToken: cancellationToken);
-
-    Task ILegacyTownPortal.FightNearbyAsync(int range, CancellationToken cancellationToken) => Clearer.FightNearbyAsync(range, cancellationToken: cancellationToken);
-
-    bool ILegacyTownPortal.InFire(Point point, IReadOnlyList<Point> fire) => InFire(point, fire);
-
-    float ILegacyTownPortal.MissileHalfWidth => MissileHalfWidth;
-
-    Task<bool> ILegacyTownPortal.TeleportToAsync(Point point, bool quick, CancellationToken cancellationToken) =>
-        Teleporting.TeleportToAsync(point, quick, cancellationToken: cancellationToken);
-
-    void ILegacyTownPortal.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
-
-    void ILegacyTownPortal.Proof(string moment) => Proof(moment);
+    // (Stage 69, step 13: the ILegacyTownPortal seam's implementation is deleted; its members were forwarders to the
+    // library's, which the TownPortalRoles above hand the service: PlayerRead, ActMap (the town, the route's length), Objects,
+    // Clicks, Upkeep, InventoryKeeper, PanelCloser, MonsterQueries, Clearer, PlayerGrid, Hazards (and HazardService.InFire),
+    // RangedPositioning.MissileHalfWidth, Teleporting, ScreenAim and Heart.Trail.)
 }

@@ -111,4 +111,14 @@ public sealed class FoundationServicesTests
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Navigation.AreaTransitionWaiter>(),
             provider.GetRequiredService<D2Dotnet.Automation.Navigation.AreaTransitionWaiter>());
     }
+
+    [Fact]
+    public void The_portal_left_standing_is_remembered_once_a_provider()
+    {
+        // (Stage 69, step 13: was Bot.Portals, one a bot; forgotten with every new game, as the session's handlers take it.)
+        using var provider = Provider(new StringWriter());
+        var tracker = provider.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>();
+        Assert.Same(tracker, provider.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>());
+        Assert.Null(tracker.Area);
+    }
 }

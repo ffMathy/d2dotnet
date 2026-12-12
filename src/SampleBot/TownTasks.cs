@@ -134,7 +134,9 @@ internal sealed class HuntBasesTask(TownTasks town) : ChoresTask(town, Names.Hun
 }
 
 /// <summary>The bot's town tasks and its <see cref="TownRoutine"/>; a visit is made through <see cref="VisitAsync"/>.</summary>
-internal sealed class TownTasks
+// (Stage 69, step 13: the town's ITownVisits, the visit the town trips ask, until the library's town visit (step 19); the
+// SampleBot registers it.)
+internal sealed class TownTasks : ITownVisits
 {
     private readonly Bot _bot;
     private TownVisit? _visit;
@@ -233,6 +235,11 @@ internal sealed class TownTasks
         using (Begin(ui))
             return await Routine.RunAsync(profile, cancellationToken: cancellationToken);
     }
+
+    // The visit as the town's roles ask it: through a new GameUi, as the bot's selling visit made it (ILegacyInteraction's
+    // SellingVisitAsync: VisitTownAsync(profile, NewUi()), stage 69's step 13).
+    async Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
+        await VisitAsync(profile, _bot.NewUi(), cancellationToken: cancellationToken);
 
     /// <summary>A visit under way (one TownChores for it) until the scope is disposed; the one before it after that.</summary>
     public IDisposable Begin(GameUi ui)

@@ -21,6 +21,8 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired. The act's map is the IActMap (the ActMapCache), the retreat
 // the IWalkState's, the click on a unit the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and
 // the failure the ProofTrail's; the doors, warps, waypoints and portals take it as IObjectUse, through Lazy.
+// Stage 69 (step 13): the ILegacyTownPortal seam is retired too: the town portals take it as IObjectUse, through Lazy
+// (TownPortalRoles.Objects), as the doors and warps do.
 
 internal static partial class InteractionLog
 {

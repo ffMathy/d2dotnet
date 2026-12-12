@@ -96,7 +96,12 @@ internal sealed class FakeNavigation : IActMap, IWalkState, IObjectUse, IUnitCli
     {
         var events = new AutomationEventBus();
         Proof = new ProofTrail(this, events, new AreaArrivalGuard(events));
+        // (Stage 69, step 13: the moments the trail is asked to picture, as the interaction's seam's fake noted its Proof.)
+        events.Subscribe<KeyMoment>(e => Moments.Add(e.Moment));
     }
+
+    /// <summary>The moments pictured for the trail (the ProofTrail's Proof), in order.</summary>
+    public List<string> Moments { get; } = [];
 
     public List<string> Calls { get; } = [];
 
