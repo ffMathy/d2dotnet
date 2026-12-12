@@ -1,0 +1,55 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.World;
+
+// Stage 34 of docs/architecture.md: the monsters the fight gave up on (Bot._givenUp, GivenUp) and the kinds given up on
+// unhurt in an area (Bot._unhurtGiveUps, Hopeless), moved verbatim with their comments, as the clear of an area and the
+// threats on the way ask them before the fight loop (stage 35) moves. The writes the fight made in place are
+// GiveUp, NoteUnhurt and NoteKilled. The times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
+
+/// <summary>The monsters given up on for a while, and the kinds left alone in an area after three unhurt give-ups.</summary>
+public sealed class TargetBlacklist
+{
+    private readonly TimeProvider _time;
+
+    // Monsters given up on, left alone until the time: picked again at once, they eat the same 30 seconds again.
+    private readonly Dictionary<UnitId, DateTime> _givenUp = [];
+
+    // Kinds of monster given up on unhurt three times in an area, none of them killed there since (Tal Rasha's black locusts, young rock worms: no shot at
+    // them, 5 to 14 s stood at each while the next one was picked): left alone there from then on.
+    private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
+
+    /// <summary>A blacklist timed by <paramref name="clock"/>.</summary>
+    public TargetBlacklist(IGameClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        _time = clock.Time;
+    }
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    /// <summary>True while the monster is given up on.</summary>
+    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until;
+
+    /// <summary>True for a plain monster whose kind was given up on unhurt three times in her area.</summary>
+    public bool Hopeless(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        return monster.Type is MonsterType.Normal or MonsterType.Minion
+               && _unhurtGiveUps.TryGetValue((player.Area, monster.Class), out var times) && times >= 3;
+    }
+
+    /// <summary>Gives up on the monster for <paramref name="time"/> (the fight's minute).</summary>
+    public void GiveUp(UnitId id, TimeSpan time) => _givenUp[id] = Now().Add(time);
+
+    /// <summary>Notes a give-up on one of the kind that left it unhurt; the times so far in the area.</summary>
+    public int NoteUnhurt(AreaId area, MonsterId kind)
+    {
+        var key = (area, kind);
+        return _unhurtGiveUps[key] = _unhurtGiveUps.GetValueOrDefault(key) + 1;
+    }
+
+    /// <summary>One of the kind killed in the area: it can be hit here after all.</summary>
+    public void NoteKilled(AreaId area, MonsterId kind) => _unhurtGiveUps.Remove((area, kind));
+}

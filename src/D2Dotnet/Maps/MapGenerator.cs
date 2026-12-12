@@ -4,6 +4,8 @@
 // roomDts / compositeLevelRaw / the seam pass (appendSeamAdjacents, buildSeamConn) and
 // appendOutdoorShrines.
 
+using System.Collections.Frozen;
+using System.Collections.Immutable;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
 using D2Dotnet.Maps.Engine;
@@ -40,7 +42,7 @@ public sealed class MapGenerator
     private readonly DrlgData _data;
 
     /// <summary>Waypoint objects (Objects.txt rows of the waypoint class, all acts).</summary>
-    private static readonly HashSet<int> WaypointObjectIds = [119, 145, 156, 157, 237, 238, 288, 323, 324, 398, 402, 429, 494, 496, 511, 539];
+    private static readonly FrozenSet<int> WaypointObjectIds = new HashSet<int>([119, 145, 156, 157, 237, 238, 288, 323, 324, 398, 402, 429, 494, 496, 511, 539]).ToFrozenSet();
 
     /// <summary>A generator over the tables and tile files of an install (see also <see cref="GameInstall.Maps"/>).</summary>
     /// <param name="game">The game.</param>
@@ -371,13 +373,13 @@ public sealed class MapGenerator
     /// <summary>Level-id ranges swept by DRLGACT_SetWarpConnectionsBetweenTwoAreas (0x6775c0).
     /// Acts I/II/IV stitch through the placement chain instead; Act III (0x6789b0) and Act V
     /// (0x678ad0) have no chain and get this pairwise sweep.</summary>
-    private static readonly (int Lo, int Hi)[] WARP_CONNECTION_SWEEPS =
-    {
+    private static readonly ImmutableArray<(int Lo, int Hi)> WARP_CONNECTION_SWEEPS =
+    [
         (75, 83), // Kurast Docktown .. Travincal
         (111, 112), // Frigid Highlands .. Arreat Plateau
         (110, 111), // Bloody Foothills .. Frigid Highlands
         (109, 110), // Harrogath .. Bloody Foothills
-    };
+    ];
 
     /// <summary>DRLGCOORDS_IsAdjacentOrOverlapping (0x66b880) at nMaxDist == -1: touching on one
     /// axis (gap == 0) and strictly overlapping on the other.</summary>
@@ -441,13 +443,13 @@ public sealed class MapGenerator
     /// rolled substgroup index -&gt; resolved objects.txt row. ShrineW carries two 3x3 groups: g0 =
     /// Well (class 130), g1 = Shrine (class 84). ShrineD/F/H each carry one 4x4 group with a single
     /// Shrine (class 2/81/83). Every DS1 object sits at +(7,7) subtiles from its group base.</summary>
-    private static readonly (uint groups, int box, int c0, int c1)[] SHRINE_VARIANTS =
-    {
+    private static readonly ImmutableArray<(uint groups, int box, int c0, int c1)> SHRINE_VARIANTS =
+    [
         (2, 3, 130, 84),
         (1, 4, 2, 2),
         (1, 4, 81, 81),
         (1, 4, 83, 83),
-    };
+    ];
 
     /// <summary>appendOutdoorShrines: faithful replay of InitGridCells (0067d2d0) -&gt;
     /// SubTypeWpShrine (006707a0) -&gt; DoNotCheckAll (00670170) for the rooms SpawnAct12Shrines
@@ -505,12 +507,12 @@ public sealed class MapGenerator
 
     /// <summary>The DT1s the engine ALWAYS appends to every room's tile library (verified in 1.14d
     /// Game.exe: Blank.dt1, InvisWal.dt1, Warp.dt1).</summary>
-    private static readonly string[] GLOBAL_DT1_PATHS =
-    {
+    private static readonly ImmutableArray<string> GLOBAL_DT1_PATHS =
+    [
         "act1/outdoors/blank.dt1",
         "act1/barracks/inviswal.dt1",
         "act1/barracks/warp.dt1",
-    };
+    ];
 
     /// <summary>loadLevelDts: a LevelType's DT1 set, recording per loaded entry its LvlTypes File
     /// COLUMN bit (`File N` -&gt; N-1); the always-appended globals get 0xff. Missing files are

@@ -1,0 +1,344 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using LibraryStashPanel = D2Dotnet.Automation.Steps.Panels.StashPanel;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 38 of docs/architecture.md: the SampleBot's StashPanel.cs, what goes in the stash and what comes out
+// (TakeUpgrades, Take, StoreTreasures, StoreStacked, Open, FreePlace, SwapOutWorse and the treasures to sell), moved
+// verbatim with its comments. The panel's geometry, tabs and slots are the library's Steps.Panels.StashPanel (stage 21);
+// what an item is worth and to whom is the stash policy (Items.IStashPolicy, stage 39: the seam ILegacyItems before, over
+// the SampleBot's ItemRules). The statics _summarized and ToSell are this service's state (one bot, one service: as long-lived).
+
+/// <summary>
+/// The stash: unique and set items of no use now kept in the personal tab (never sold or dropped), runes and gems on
+/// their stacking tabs, and what has become of use taken out again.
+/// </summary>
+public sealed partial class StashService
+{
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly LibraryStashPanel _panel;
+    private readonly InventoryPanel _inventory;
+    private readonly GameUi _ui;
+    private readonly TownServiceRoles _roles;
+    private readonly IStashPolicy _items;
+    private readonly ILogger _logger;
+    private bool _summarized;
+
+    /// <summary>The stash through <paramref name="panel"/>, clicked through <paramref name="ui"/>.</summary>
+    /// <param name="reader">The inventory, the stash and the menus.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="panel">The stash's panel: tabs, grid, slots.</param>
+    /// <param name="inventory">The inventory panel.</param>
+    /// <param name="ui">The panels' clicks (the bot's own).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="items">What an item is worth and to whom (the stash policy over the gear rules).</param>
+    /// <param name="logger">The log lines.</param>
+    public StashService(GameReader reader, IGameClock clock, LibraryStashPanel panel, InventoryPanel inventory, GameUi ui,
+        TownServiceRoles roles, IStashPolicy items, ILogger<StashService>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(panel);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(items);
+        (_reader, _clock, _panel, _inventory, _ui, _roles, _items) = (reader, clock, panel, inventory, ui, roles, items);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The stashed treasures taken out to be sold (a better one took their place): sold at the next sale.</summary>
+    public HashSet<UnitId> ToSell { get; } = [];
+
+    /// <summary>
+    /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for
+    /// each slot), taken into the inventory for the wearing of upgrades and the mercenary's gear.
+    /// </summary>
+    public async Task TakeUpgradesAsync(CancellationToken cancellationToken = default)
+    {
+        var inventory = _reader.ReadInventory();
+        var player = _roles.Player.Player();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var mercenary = Mercenary();
+        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var stashed = inventory.Items.Where(i => i.Location == ItemLocation.Stash && _items.IsTreasure(i)).ToList();
+        if (!_summarized)
+        {
+            _summarized = true;
+            var all = inventory.Items.Where(i => i.Location == ItemLocation.Stash).ToList();
+            Log(_logger, $"The stash holds {all.Count} items, {stashed.Count} unique or set"
+                         + (stashed.Count > 0 ? $": {string.Join(", ", stashed.Select(i => $"{i.Quality} {i.Class}"))}." : "."));
+        }
+        var forHer = stashed.Where(i => _items.IsUpgrade(i, player, equipped))
+            .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!);
+        var forMercenary = mercenary is null
+            ? []
+            : stashed.Where(i => _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
+                .GroupBy(i => _items.MercenarySlotOf(i, mercenary.Class)).Select(g => g.MaxBy(i => _items.MercenaryScore(i) ?? 0)!);
+        var wanted = forHer.Concat(forMercenary).DistinctBy(i => i.Id).ToList();
+        await TakeAsync(wanted, "of use now", cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
+    public async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+        if (wanted.Count == 0)
+            return true;
+        if (!await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+            return false;
+        var all = true;
+        int? shown = LibraryStashPanel.PersonalTab;
+        foreach (var item in wanted)
+        {
+            int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+            if (InventoryPanel.FreePlace(_reader.ReadInventory().Items, width, height) is not { } place)
+            {
+                Log(_logger, $"No room to take the {item.Quality} {item.Class} from the stash.");
+                all = false;
+                continue;
+            }
+
+            // A gem or rune of a stack: its tab shown, a click on its slot gives one (a new unit) onto the cursor.
+            var stacked = item.Location == ItemLocation.StackedStash;
+            var tab = stacked ? LibraryStashPanel.StackTab(item) ?? LibraryStashPanel.MaterialsTab : LibraryStashPanel.PersonalTab;
+            if (shown != tab)
+            {
+                await _panel.ShowTabAsync(tab, cancellationToken: cancellationToken).ConfigureAwait(false);
+                shown = tab;
+            }
+
+            var carriedBefore = _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && i.Class == item.Class);
+            if (stacked)
+            {
+                if (_panel.SlotCentre(item) is not { } slot)
+                {
+                    _roles.Proof.Failure($"No slot known for the stacked {item.Class}.");
+                    all = false;
+                    continue;
+                }
+
+                _ui.ClickLeftPanel(slot);
+            }
+            else
+                _ui.ClickLeftPanel(_panel.CentreOf(item));
+
+            if (!await WaitAsync(() => OnCursor() is { } held && (stacked ? held.Class == item.Class : held.Id == item.Id), 2, cancellationToken).ConfigureAwait(false))
+            {
+                _roles.Proof.Failure($"Could not pick up the stashed {item.Quality} {item.Class}.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                all = false;
+                continue;
+            }
+
+            _ui.ClickRightPanel(_inventory.CentreOfCells(place, width, height));
+            if (await WaitAsync(() => _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && i.Class == item.Class) > carriedBefore, 2, cancellationToken).ConfigureAwait(false))
+                Log(_logger, $"Took the {item.Quality} {item.Class} from the stash{(stacked ? "'s stacks" : "")}: {why}.");
+            else
+            {
+                _roles.Proof.Failure($"Could not put the stashed {item.Quality} {item.Class} in the inventory.");
+                all = false;
+            }
+        }
+
+        _roles.Proof.Proof("taken from the stash");
+        _roles.Panels.ClosePanels();
+        await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return all;
+    }
+
+    /// <summary>
+    /// The carried unique and set items of no use now (not worn by her or the mercenary, not a charm, which works
+    /// carried) put in the stash instead of being sold or dropped.
+    /// </summary>
+    public async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
+    {
+        var inventory = _reader.ReadInventory();
+        var player = _roles.Player.Player();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var mercenary = Mercenary();
+        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && _items.IsTreasure(i) && i.IsIdentified
+                && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped)
+                && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
+            .ToList();
+        // Runes but one Tir and one Ral (Leaf's): stashed, not carried (eleven runes filled the inventory, and the
+        // free block for a big find was made by dropping them).
+        var runes = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordCatalog.IsRune(i)).ToList();
+        var stack = runes.Where(r => r.Class is not (ItemId.TirRune or ItemId.RalRune)).ToList();
+        stack.AddRange(runes.Where(r => r.Class is ItemId.TirRune or ItemId.RalRune).GroupBy(r => r.Class).SelectMany(g => g.Skip(1)));
+        // Gems but two chipped or standard ones (the cube's rejuvenations take one): stashed too.
+        var gems = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && CubeRecipes.IsGem(i.Class)).ToList();
+        var forRejuvenations = gems.Where(g => g.IsChippedGem || g.IsStandardGem).Take(2).ToList();
+        stack.AddRange(gems.Where(g => !forRejuvenations.Contains(g)));
+        // Runes and gems left in the personal tab (stashed before the gems and runes tabs were used): moved to them.
+        var loose = _panel.Stash.Slots.Count > 0
+            ? inventory.Items.Where(i => i.Location == ItemLocation.Stash && LibraryStashPanel.StackTab(i) is not null && _panel.SlotCentre(i) is not null).ToList()
+            : [];
+        if (_panel.Stash.Slots.Count == 0)
+            idle.AddRange(stack);
+        if (idle.Count == 0 && (_panel.Stash.Slots.Count == 0 || stack.Count + loose.Count == 0))
+            return;
+        if (!await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+            return;
+        if (_panel.Stash.Slots.Count > 0)
+            await StoreStackedAsync(stack, loose, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (idle.Count > 0)
+            await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var item in idle)
+        {
+            int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+            var stashed = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
+            if (FreePlace(stashed, width, height) is not { } place)
+            {
+                // The stash full: a worse stashed treasure (worth less to her and to the mercenary) taken out to be sold,
+                // so the better one goes in its place.
+                if (!await SwapOutWorseAsync(item, stashed, width, height, player, cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    _roles.Proof.Failure($"The stash has no room for the {item.Quality} {item.Class}, and nothing stashed is worth less: carried on.");
+                    continue;
+                }
+
+                await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+                stashed = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
+                if (FreePlace(stashed, width, height) is not { } freed)
+                {
+                    _roles.Proof.Failure($"Swapped out, but still no room for the {item.Quality} {item.Class}: carried on.");
+                    continue;
+                }
+
+                place = freed;
+            }
+
+            var now = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
+            _ui.ClickRightPanel(_inventory.CentreOf(now));
+            if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
+            {
+                _roles.Proof.Failure($"Could not pick up the {item.Quality} {item.Class} to stash it.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            _ui.ClickLeftPanel(_panel.CentreOfCells(place, width, height));
+            if (await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Stash), 2, cancellationToken).ConfigureAwait(false))
+                Log(_logger, $"Stashed the {item.Quality} {item.Class}: of no use now, never sold.");
+            else
+            {
+                _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        _roles.Proof.Proof("stashed");
+        _roles.Panels.ClosePanels();
+        await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Puts carried runes and gems, and those lying loose in the personal tab, on the gems and runes tabs, where each
+    /// kind stacks in its slot (the stash open).
+    /// </summary>
+    private async Task StoreStackedAsync(IReadOnlyList<Item> carried, IReadOnlyList<Item> loose, CancellationToken cancellationToken = default)
+    {
+        var moved = 0;
+        foreach (var item in loose.Concat(carried))
+        {
+            var fromStash = item.Location == ItemLocation.Stash;
+            var before = _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class);
+            if (fromStash)
+            {
+                await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+                _ui.ClickLeftPanel(_panel.CentreOf(item));
+            }
+            else
+                _ui.ClickRightPanel(_inventory.CentreOf(_reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item));
+
+            if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
+            {
+                _roles.Proof.Failure($"Could not pick up the {item.Class} to put it on its stash tab.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            await _panel.ShowTabAsync(LibraryStashPanel.StackTab(item)!.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _ui.ClickLeftPanel(_panel.SlotCentre(item)!.Value);
+            if (await WaitAsync(() => _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.StackedStash && i.Class == item.Class) > before, 2, cancellationToken).ConfigureAwait(false))
+                moved++;
+            else
+            {
+                _roles.Proof.Failure($"The {item.Class} did not go on its stash tab; putting it back.");
+                if (fromStash)
+                    await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        if (moved > 0)
+        {
+            Log(_logger, $"Put {moved} runes and gems on the stash's gems and runes tabs ({loose.Count} of them from the personal tab).");
+            _roles.Proof.Proof("runes and gems stacked");
+        }
+    }
+
+    /// <summary>The stash opened on its personal tab, the inventory beside it; false when it did not open.</summary>
+    public async Task<bool> OpenAsync(CancellationToken cancellationToken = default)
+    {
+        _roles.Panels.ClosePanels();
+        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure("Could not open the stash.");
+            return false;
+        }
+
+        await _panel.ShowPersonalTabOnceOpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    private Monster? Mercenary() =>
+        _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+
+    private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
+
+    /// <summary>The top-left cell of the first free place in the personal tab for an item of the size, or null.</summary>
+    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> stashed, int width, int height) =>
+        new ItemGrid(HdLayout.Default.StashGrid.Columns, HdLayout.Default.StashGrid.Rows, stashed).FreePlace(width, height);
+
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "StashPanel.Wait", cancellationToken);
+
+    // What a treasure is worth: the more of what it is worth to her and to a mercenary.
+    private double Worth(Item item, MainPlayer player) =>
+        Math.Max(_items.Score(item, player.Class) ?? 0, _items.MercenaryScore(item) ?? 0);
+
+    /// <summary>
+    /// With the stash full: the stashed treasure worth least (less than the new one), whose place makes room for the
+    /// new one, taken into the inventory and marked to be sold. True when one was.
+    /// </summary>
+    private async Task<bool> SwapOutWorseAsync(Item better, IReadOnlyList<Item> stashed, int width, int height, MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        var worth = Worth(better, player);
+        var worse = stashed
+            .Where(i => _items.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(i, player) < worth
+                        && FreePlace(stashed.Where(s => s.Id != i.Id).ToList(), width, height) is not null)
+            .MinBy(i => Worth(i, player));
+        if (worse is null)
+            return false;
+        Log(_logger, $"The stash is full: the {worse.Quality} {worse.Class} (worth {Worth(worse, player):F0}) makes way for the {better.Quality} {better.Class} (worth {worth:F0}), and is sold.");
+        if (!await TakeAsync([worse], "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false))
+            return false;
+        ToSell.Add(worse.Id);
+        await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

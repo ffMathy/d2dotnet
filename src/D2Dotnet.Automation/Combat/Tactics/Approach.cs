@@ -1,0 +1,108 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md: the walk closer, of what stage 35 left as the SampleBot's LegacyFightTail
+// (Bot.Fight.cs), moved verbatim with its comments; the walk and the teleport are the seam's (Bot.MoveTo and TeleportTo),
+// the cast range RangedPositioning's, the teleport's hop the planner's options. Stage 41: the hop towards it is a blink of
+// the movement's (IMovement.Can(Blink), then Move with only a blink), no longer a Teleport asked of the seam by name.
+// Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
+// WalkMobility's, which the seam forwarded to), the same call.
+
+/// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move her.</summary>
+public sealed class Approach : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly HeartbeatPlayer _player;
+    private readonly IStraightWalk _walk;
+    private readonly IMovement _movement;
+    private readonly IActivityReporter _reporter;
+    private readonly int _teleportHop;
+    private readonly ILogger _logger;
+
+    /// <summary>Walks closer through <paramref name="walk"/>.</summary>
+    /// <param name="monsters">The enemies where the walk leads.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="walk">The walk.</param>
+    /// <param name="movement">The blink towards it (a teleport) when two walks did not move her.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="teleportHop">How far one teleport goes along a path, in steps (the planner's <c>TeleportOptions.Hop</c>).</param>
+    /// <param name="logger">The log lines.</param>
+    public Approach(MonsterQueries monsters, HeartbeatPlayer player, IStraightWalk walk, IMovement movement, IActivityReporter reporter, int teleportHop,
+        ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_monsters, _player, _walk, _movement, _reporter, _teleportHop) = (monsters, player, walk, movement, reporter, teleportHop);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 1200;
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    private const int CastRange = RangedPositioning.CastRange;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = context.Session;
+        var (player, monster, grid) = (context.Player, context.Target, context.Grid);
+        var (id, name) = (session.Id, session.Name);
+        // Too far for a bolt to reach (summoners are gone for from further than the fight range, and an aim off
+        // the screen is pulled in): walk closer first.
+        if (player.Position.DistanceTo(monster.Position) > CastRange
+            && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
+        {
+            // Only as far as casting range: the first point of the path within it, at most 6 steps on.
+            // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
+            var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
+            _reporter.Step = $"fighting {name} {id.Value} (closer, out of range)";
+            var before = player.Position;
+            var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
+            // Never closer into a crowd either: three or more others within 8 of where the walk leads, or a unique or
+            // champion within 10 of it, and the target is given up for the fight to come to her (a unique Guardian,
+            // fast and with an aura, was not walked to round a wall, but a plain one beside it was walked to: 68% to
+            // dead in three seconds, Claw Viper Temple, Nightmare).
+            var others = _monsters.Enemies(closer, 10).Where(m => m.Id != id).ToList();
+            if (others.Count(m => m.Position.DistanceTo(closer) <= 8) >= 3
+                || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
+            {
+                Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
+                return TacticResult.End("no shot");
+            }
+
+            await _walk.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
+            // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
+            if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
+            {
+                if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player()))
+                    && nearer.Take(Math.Min(_teleportHop, nearer.Count)).Where(grid.IsWalkable)
+                        .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default
+                    && (await _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
+                {
+                    Log($"Could not walk closer to {name}: teleported to {hopTo}.");
+                    return TacticResult.Handled;
+                }
+
+                Log($"Could not get closer to {name} ({_player.Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
+                return TacticResult.End("no shot");
+            }
+
+            return TacticResult.Handled;
+        }
+
+        return TacticResult.Pass;
+    }
+}

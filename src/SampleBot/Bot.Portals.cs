@@ -1,0 +1,63 @@
+using D2Dotnet;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
+
+// Stage 27 of docs/architecture.md: the town portals are the library's TownPortalService (TownPortalHome,
+// EnterTownPortal, OwnPortalHere, OpenPortalHere, ReturnThroughPortal, TakePortalBack, ClearOfPortalArrival and
+// CastTownPortal moved verbatim), the area of the portal left standing its PortalTracker (was _portalArea), the ambush
+// rule its ArrivalOptions. The members here forward (deleted at stage 69); what the service still borrows from the bot is
+// the seam ILegacyTownPortal, implemented below.
+// Stage 69 (step 13): ILegacyTownPortal is retired: the service takes the TownPortalRoles, the roles the seam forwarded to
+// (the object click, the survival check, the fight and the teleport through Lazy). The PortalTracker is AddD2Automation's;
+// the service stays hand-built here (it takes the retreat, the movement and the caster, still hand-built).
+internal sealed partial class Bot
+{
+    private PortalTracker? _portals;
+    private TownPortalService? _townPortals;
+
+    /// <summary>The area of the town portal left standing in town (forgotten with every new game: a lifecycle handler).</summary>
+    public PortalTracker Portals => _portals ??= _services.GetRequiredService<PortalTracker>();
+
+    /// <summary>Town portals: home by one, one left standing for a boss, back through the one she came home by.</summary>
+    public TownPortalService TownPortal => _townPortals ??= new TownPortalService(reader, Clock, Transitions, Caster, InventoryUi, Ui,
+        BotDiagnostics.Reporter, Portals, arrivalOptions ?? new ArrivalOptions(), Retreater, Movement,
+        new TownPortalRoles(PlayerRead, ActMap, ObjectUse, Clicks, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(() => Upkeep), InventoryKeeper,
+            PanelCloser, MonsterQueries, new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(() => Clearer), PlayerGrid, Hazards,
+            new Lazy<D2Dotnet.Automation.Movement.TeleportMobility>(() => Teleporting), ScreenAim, Heart.Trail),
+        new BotLogger<TownPortalService>());
+
+    /// <summary>Forgets the way back through the town portal (it leads somewhere too dangerous).</summary>
+    public void ForgetPortal() => Portals.Forget();
+
+    /// <summary>
+    /// From town, goes back through the town portal the character came home by, when its area is the destination or
+    /// on the way to it (fewer levels from there than from town). False when there is no such portal.
+    /// </summary>
+    private Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) => TownPortal.TakePortalBackAsync(destination, cancellationToken: cancellationToken);
+
+    // (Stage 69, step 4: KeysCarried and TownPortals are the library's InventoryKeeper's; the seam asks it.)
+
+    /// <summary>
+    /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
+    /// there is no scroll, or the portal did not take the player to town.
+    /// </summary>
+    // (Stage 63: the TownPortalService's trips are asynchronous; stage 64: the bot's own callers await them.)
+    public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default) => TownPortal.TownPortalHomeAsync(why, cancellationToken: cancellationToken);
+
+    // Her own town portal in this level within reach, if one stands.
+    private GameObject? OwnPortalHere(MainPlayer player, int reach) => TownPortal.OwnPortalHere(player, reach);
+
+    /// <summary>Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight.</summary>
+    public Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default) => TownPortal.OpenPortalHereAsync(cancellationToken: cancellationToken);
+
+    /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
+    public Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default) => TownPortal.ReturnThroughPortalAsync(area, cancellationToken: cancellationToken);
+
+    // (Stage 69, step 13: the ILegacyTownPortal seam's implementation is deleted; its members were forwarders to the
+    // library's, which the TownPortalRoles above hand the service: PlayerRead, ActMap (the town, the route's length), Objects,
+    // Clicks, Upkeep, InventoryKeeper, PanelCloser, MonsterQueries, Clearer, PlayerGrid, Hazards (and HazardService.InFire),
+    // RangedPositioning.MissileHalfWidth, Teleporting, ScreenAim and Heart.Trail.)
+}

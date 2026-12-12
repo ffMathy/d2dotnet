@@ -1,0 +1,266 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 39 of docs/architecture.md: the SampleBot's look over the shops and the hunt for runeword bases (TownChores.cs:
+// InspectShops, ShopBudget, ShopGain, InspectFromGold, HuntBases, GearVendors and Describe), moved verbatim with their
+// comments. The state stage 37 gave the tasks (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt: once TownChores'
+// statics) is this service's now; the tasks forward to it. The shops go through the ShopService, the plans through the
+// RunewordPlanner, what an item is worth through the GearEvaluator, the kinds the mercenary refused through the
+// MercenaryService; the travel, the acts reached and the game's seed were the bot's (ILegacyMercenary), the player, the
+// town, the dialog's close and Proof too (ILegacyTownServices), until stage 69 (step 14): now the Traveler, the
+// WaypointRegistry, the act's map and the TownServiceRoles, the same calls in the same order. The waits are the game's clock with their old names
+// and the times its TimeProvider (the system's in the bot, as DateTime.UtcNow was); the log lines go through
+// [LoggerMessage] in the same words.
+
+/// <summary>
+/// The town's shops looked over for gear clearly better for her or the mercenary and for runeword bases, and every
+/// reached town's shops hunted for the bases of the runewords her runes make.
+/// </summary>
+public sealed partial class BaseHunter
+{
+    /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
+    public const int InspectFromGold = 10_000;
+
+    /// <summary>What the worn set must gain from an item bought (about this much life's worth).</summary>
+    public const double ShopGain = 8;
+
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly GameDatabase _data;
+    private readonly ShopService _shops;
+    private readonly GearEvaluator _rules;
+    private readonly RunewordPlanner _runewords;
+    private readonly MercenaryService _mercenary;
+    private readonly TownServiceRoles _roles;
+    private readonly Lazy<ITraveler> _traveler;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly ILogger _logger;
+    private readonly ICharacterProfileProvider? _profiles;
+
+    /// <summary>The look over the shops and the hunt for bases.</summary>
+    /// <param name="reader">The inventory, the gold, the mercenary.</param>
+    /// <param name="clock">The waits and the time.</param>
+    /// <param name="data">The towns' acts.</param>
+    /// <param name="shops">The shops opened, their goods, the purchases.</param>
+    /// <param name="rules">What an item is worth to her and to the mercenary.</param>
+    /// <param name="runewords">The runeword plans and the bases' sockets.</param>
+    /// <param name="mercenary">The kinds the mercenary refused.</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="traveler">The travel between towns (made late: the travel's legs talk to NPCs and fight on the way).</param>
+    /// <param name="waypoints">The acts she has been in (their towns reached), in this difficulty.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her build's profile (stage 47: a curse wanted from a wand on the weapon swap); none: no such wand is bought.</param>
+    public BaseHunter(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, GearEvaluator rules, RunewordPlanner runewords,
+        MercenaryService mercenary, TownServiceRoles roles, Lazy<ITraveler> traveler, IWaypointRegistry waypoints,
+        ILogger<BaseHunter>? logger = null,
+        ICharacterProfileProvider? profiles = null)
+    {
+        _profiles = profiles;
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(runewords);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        (_reader, _clock, _data, _shops, _rules, _runewords, _mercenary, _roles, _traveler, _waypoints) =
+            (reader, clock, data, shops, rules, runewords, mercenary, roles, traveler, waypoints);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
+    public uint? LookedOverIn { get; set; }
+
+    /// <summary>No hunt before this.</summary>
+    public DateTime NextHunt { get; set; } = DateTime.MinValue;
+
+    private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
+
+    /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
+    public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
+
+    /// <summary>
+    /// With 10,000 gold or more (at most every ten minutes): the smith's and the potion seller's goods (staves, wands
+    /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
+    /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
+    /// </summary>
+    public async Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default)
+    {
+        var inventory = _reader.ReadInventory();
+        // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
+        // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
+        // takes a minute or more.
+        if ((!now && LookedOverIn == _roles.Act.Act.Seed) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+            return false;
+        LookedOverIn = _roles.Act.Act.Seed;
+        // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
+        // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
+        // mercenary took 106,496 of 157,000, and he died the same hour.)
+        var purseBefore = _shops.Purse();
+        var budget = ShopBudget(purseBefore);
+        bool BudgetLeft() => purseBefore - _shops.Purse() < budget;
+        Log(_logger, $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
+        var bought = false;
+        foreach (var vendor in GearVendors())
+        {
+            var open = vendor == ShopService.PotionVendor(_roles.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!open)
+                continue;
+            try
+            {
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops", cancellationToken: cancellationToken).ConfigureAwait(false);
+                var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var player = _roles.Player.Player();
+                var equipped = Equipped();
+                var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+                var wears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+                // What the worn set gains with it (resistances counted up to the cap over the whole set, skills only the
+                // build's), clearly: 8 or more, about 8 life's worth. The best for each slot.
+                var forHer = goods.Where(g => _rules.IsUpgrade(g, player, equipped, margin: ShopGain))
+                    .GroupBy(g => _rules.SlotOf(g)).Select(s => s.MaxBy(g => _rules.Gain(g, player, equipped) ?? 0)!)
+                    .OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).ToList();
+                // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
+                // at each visit, 11,500 gold in 40 minutes.)
+                double HisWorn(GearSlot slot) => wears.Where(w => mercenary is not null && _rules.MercenarySlotOf(w, mercenary.Class) == slot)
+                    .Select(w => _rules.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Min();
+                var forMercenary = mercenary is null
+                    ? []
+                    : goods.Where(g => _rules.IsMercenaryUpgrade(g, mercenary, wears)
+                                       && !_mercenary.IsRefusedKind(g.Class, mercenary.GetStat(StatId.Level) ?? 0)
+                                       && (_rules.MercenaryScore(g) ?? 0) >= HisWorn(_rules.MercenarySlotOf(g, mercenary.Class)) + 5)
+                        .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => _rules.MercenaryScore(g) ?? 0)!);
+                // A base for the best runeword her runes make, unless one as good is carried already.
+                var carriedPlan = _runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _runewords.Sockets(i) is > 0))
+                    .Max(p => (double?)p.Gain) ?? 0;
+                var basePlan = _runewords.BestFor(goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && _runewords.Sockets(g) is > 0))
+                    .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
+                if (basePlan is not null)
+                {
+                    _runewords.RememberSockets(basePlan.Base);
+                    if (BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
+                        && InventoryRoom.Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
+                        && await _shops.BuyThisAsync(ui, basePlan.Base, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    {
+                        bought = true;
+                        Log(_logger, $"From {vendor}'s shop: a base for {basePlan}.");
+                    }
+                }
+
+                bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);
+                foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
+                {
+                    if (!BudgetLeft() || _shops.Purse() < ShopService.RepairReserve * 2
+                        || !InventoryRoom.Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
+                        break;
+                    if (await _shops.BuyThisAsync(ui, item, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    {
+                        bought = true;
+                        Log(_logger, forHer.Contains(item)
+                            ? $"From {vendor}'s shop: {item.Quality} {item.Class} for her (the set {_rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)})."
+                            : $"From {vendor}'s shop: {item.Quality} {item.Class} for the mercenary (score {_rules.MercenaryScore(item):F0}: {Describe(item)}).");
+                    }
+                }
+            }
+            finally
+            {
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        if (bought)
+            _roles.Proof.Proof("bought from the shops");
+
+        return bought;
+    }
+
+    // (Stage 47 of docs/architecture.md: the Lower Resist wand rule.) A curse her build wants from a weapon on the swap (the
+    // Amazon's Lower Resist, from Nightmare and level 30) that she owns no charges of: the shop's weapon with the most
+    // charges of it bought (the research: a Wand of Lower Resistance from Akara or Drognan), the repair reserve kept, past
+    // the look's budget (it is what her immunity fallback casts). Put on the swap by the visit's next step.
+    private async Task<bool> BuySwapCurseAsync(GameUi ui, MonsterId vendor, IReadOnlyList<Item> goods, MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        if (_profiles is not { } profiles)
+            return false;
+        var bought = false;
+        foreach (var curse in SwapCurses.Wanted(profiles.For(player), player, _rules.Difficulty))
+        {
+            var owned = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Stash
+                or ItemLocation.SharedStash);
+            if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
+                || _shops.Purse() < ShopService.RepairReserve * 2
+                || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
+                || !await _shops.BuyThisAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
+                continue;
+            bought = true;
+            Log(_logger, $"From {vendor}'s shop: a {weapon.Info?.Name ?? weapon.Class.ToString()} with {WeaponSkills.ChargesOf(weapon, curse)?.Charges} charges of "
+                         + $"{Combat.SkillWords.Of(curse)}, for her weapon swap.");
+        }
+
+        return bought;
+    }
+
+    /// <summary>
+    /// The runeword bases worth having (see <see cref="RunewordPlanner.Wanted"/>: clearly better than what she or the
+    /// mercenary wears, and than the best base carried) looked for in the shops of every other town she has reached, by
+    /// waypoint, at most every 30 minutes; then back to this town. True when something was bought.
+    /// </summary>
+    public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        var inventory = _reader.ReadInventory();
+        if (UtcNow < NextHunt || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+            return false;
+        NextHunt = UtcNow.AddMinutes(30);
+        var weighing = System.Diagnostics.Stopwatch.StartNew();
+        var carriedBest = _runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _runewords.Sockets(i) is > 0))
+            .Max(p => (double?)p.Gain) ?? 0;
+        var worth = _runewords.Wanted().Where(p => p.Gain >= ShopGain && p.Gain > carriedBest + 1).ToList();
+        if (worth.Count == 0)
+            return false;
+        Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
+        var home = _roles.Town;
+        var bought = false;
+        AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
+        foreach (var town in towns.Where(t => t != home && _data.Levels.Find(t)?.Act is { } act && _waypoints.HasBeenInAct(act, _roles.Act.Act.Act)))
+        {
+            await _traveler.Value.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            bought |= await InspectShopsAsync(ui, now: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (_roles.Town != home)
+            await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return bought;
+    }
+
+    // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
+    // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
+    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(_roles.Town);
+
+    /// <summary>The town's vendors of weapons and armour (out of town, as the old switch's default: the smith and the potion seller).</summary>
+    public static IEnumerable<MonsterId> GearVendorsIn(AreaId town) =>
+        TownNpcs.Of(town)?.GearShops ?? new[] { ShopService.SmithIn(town), ShopService.PotionVendor(town) }.Distinct();
+
+    // An item's stats in a line, for the log.
+    private static string Describe(Item item) =>
+        string.Join(", ", item.Stats.Where(s => s.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity))
+            .Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
+
+    private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    private List<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

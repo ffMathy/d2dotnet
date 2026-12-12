@@ -1,0 +1,14 @@
+namespace D2Dotnet.Automation.Movement;
+
+// Stage 69 (step 10) of docs/architecture.md: the walk straight at a spot the fight's tactics (Approach, AvoidRetaliation,
+// ClearLine, NoDamageReposition) asked of the SampleBot's bot through ILegacyFight.MoveToAsync (Bot.Walking.MoveToAsync,
+// the WalkMobility's). A role, so their tests and the golden replay of the tactics note the walk rather than press keys.
+
+/// <summary>Runs straight at a spot (force move) for a moment.</summary>
+public interface IStraightWalk
+{
+    /// <summary>Runs straight at <paramref name="point"/>: true once there, or nearer; false when she did not move.</summary>
+    /// <param name="point">Where to.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken);
+}

@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The overlay over the game (docs/architecture.md, section 3.1; stage 68 of section 12.2): a layered, click-through
+    window owned by the game's (LayeredOverlayWindow), drawn by the OverlayRenderer from a scene the contributors fill
+    each frame (WorldMarkers, MovementTrace, ActQuests, EventFeed, CharacterPanel), fed by the automation's events and
+    the game's state. Moved from the SampleBot's Overlay.cs.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>D2Dotnet.Overlay</AssemblyName>
+    <RootNamespace>D2Dotnet.Overlay</RootNamespace>
+    <Description>An overlay over Diablo II: Resurrected for D2Dotnet.Automation: what the bot does and why, her path, the monsters near her, the act's quests and her character, drawn in a click-through window that never takes the focus.</Description>
+    <IsPackable>true</IsPackable>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview</VersionSuffix>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms' implicit usings clash with D2Dotnet's Point and Rect: the drawing code names them in full. -->
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- AddOverlay: the overlay's services on the game's container. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The game window and its projection (where a world position is on screen) are the Windows project's. -->
+    <ProjectReference Include="../D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+    <ProjectReference Include="../D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A test-only grant: the overlay's tests reach its internals. -->
+    <InternalsVisibleTo Include="SampleBot.Tests" />
+  </ItemGroup>
+</Project>

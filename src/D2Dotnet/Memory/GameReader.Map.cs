@@ -25,7 +25,7 @@ public sealed partial class GameReader
     /// the difficulty is not one the game has.
     /// </summary>
     public MapContext? ReadMapContext() =>
-        ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMapContext(unit) : null;
+        Source is { } source ? source.Read<MapContext?>("Map") : Observed("Map", ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMapContext(unit) : null);
 
     internal MapContext? ReadMapContext(PlayerUnit player)
     {
@@ -53,7 +53,9 @@ public sealed partial class GameReader
     }
 
     /// <summary>The main player's act misc bytes from <paramref name="from"/> (a probe for its fields); empty when unknown.</summary>
-    public byte[] ReadActMiscBytes(int from, int length)
+    public byte[] ReadActMiscBytes(int from, int length) => Source is { } source ? source.Read<byte[]>("ActMiscBytes") : Observed("ActMiscBytes", ReadActMiscBytesCore(from, length));
+
+    private byte[] ReadActMiscBytesCore(int from, int length)
     {
         if (ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer) is not { } unit)
             return [];

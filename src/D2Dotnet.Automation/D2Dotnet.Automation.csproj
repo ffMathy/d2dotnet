@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The automation layers (docs/architecture.md, sections 3 and 5): L1 World to L5 Goals, the role interfaces and their
+    defaults, the class profiles and the quests. OS-neutral: input goes only through IGameInput, IUnitTargeter and
+    IInputHook, so it builds and tests anywhere; the Win32 side is D2Dotnet.Automation.Windows. Created
+    empty at stage 7 of the migration (section 12.2); later stages move code in.
+  -->
+  <PropertyGroup>
+    <AssemblyName>D2Dotnet.Automation</AssemblyName>
+    <RootNamespace>D2Dotnet.Automation</RootNamespace>
+    <Description>Automation for Diablo II: Resurrected on top of D2Dotnet: world reads, input steps, movement, navigation, combat, survival, town, items, activities, quests and goals, each a strategy you may replace.</Description>
+    <IsPackable>true</IsPackable>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview</VersionSuffix>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../D2Dotnet/D2Dotnet.csproj" />
+  </ItemGroup>
+</Project>

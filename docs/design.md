@@ -6,10 +6,21 @@ document records where it draws its lines, and why. It does not follow the shape
 
 ## Decisions
 
-1. **One library.** All code is in a single assembly, `D2Dotnet`, with no third-party dependencies; programs
-   reference it. The repository ships no apps. Splitting it by origin (map generator, game files, d2go data, d2go
-   memory) would mirror where the code came from, not how it is used: every part needs the same IDs, the same excel
-   tables and the same file access.
+1. **One core library with no dependencies, plus opt-in automation packages. The repository ships one sample
+   program.** The facts (game files, data, maps, the snapshot of a running game) are one assembly, `D2Dotnet`, with
+   no third-party dependencies; splitting it by origin (map generator, game files, d2go data, d2go memory) would
+   mirror where the code came from, not how it is used: every part needs the same IDs, the same excel tables and the
+   same file access. Playing the game is opt-in, in packages beside it (`docs/architecture.md`, section 3):
+   - `D2Dotnet.Automation`: the five layers (world, steps, actions, activities, goals), their strategy interfaces
+     and defaults, the class profiles and the quests. OS-neutral; it depends on `D2Dotnet` and
+     `Microsoft.Extensions.Logging.Abstractions` only.
+   - `D2Dotnet.Automation.Windows`: the only Win32 input code (window messages and the in-game input hook; units
+     targeted through memory, never the real mouse or keyboard).
+   - `D2Dotnet.Extensions.DependencyInjection`: registration in `Microsoft.Extensions.DependencyInjection`. No
+     package references `Microsoft.Extensions.Hosting`; only the sample program does.
+
+   The one program is `src/SampleBot`, which composes them. A package's public surface is tracked in its
+   `PublicAPI.Shipped.txt`/`PublicAPI.Unshipped.txt`.
 
 2. **One vocabulary.** Each game concept has exactly one type, in the root namespace `D2Dotnet`:
    - `AreaId` (Levels.txt row id): replaces the map generator's `LevelIds` and d2go's `area.ID`.
@@ -67,16 +78,26 @@ document records where it draws its lines, and why. It does not follow the shape
 ## Layout
 
 ```
-src/D2Dotnet/                 the library (no third-party dependencies)
+src/D2Dotnet/                 the core library (no third-party dependencies)
     *.cs                      shared vocabulary: AreaId, Difficulty, ActId, Point, Rect, ID enums
     Files/                    IGameFileProvider, CASC, folder provider, GameFiles, GameInstall
     Data/                     excel reader, GameDatabase and typed tables, Localization
     Maps/                     MapGenerator and model (public); Maps/Engine/ (internal DRLG); Maps/Formats/ (DS1, DT1)
     Game/                     snapshot model of a running game
     Memory/                   IProcessMemory, WindowsProcessMemory, GameProcess, GameReader
+src/D2Dotnet.Automation/      the automation layers, roles, profiles and quests (opt-in package, OS-neutral)
+src/D2Dotnet.Automation.Windows/
+                              Win32 input: window messages, the input hook, memory targeting (opt-in package)
+src/D2Dotnet.Extensions.DependencyInjection/
+                              AddD2Dotnet, AddD2Automation and the other registrations (opt-in package)
+src/SampleBot/                the sample program: the composition root of the packages above
 tests/D2Dotnet.Tests/         library tests (files, data, maps, game, memory), oracles included
+tests/D2Dotnet.Automation.Tests/
+                              golden tests of the bot's decisions and the architecture tests
 tests/Fixtures.targets        downloads the pinned libd2 and d2go sources into .cache/ for the oracle tests
+analyzers/D2Dotnet.Analyzers/ bans real input (D2D0001) in every project
 docs/design.md                this file
+docs/architecture.md          the automation packages: layers, strategies, migration plan
 ```
 
 ## Tests that carry over

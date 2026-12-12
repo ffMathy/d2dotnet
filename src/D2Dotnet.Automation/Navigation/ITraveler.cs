@@ -1,0 +1,29 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 69 (step 7) of docs/architecture.md: what the retreat, the death and the corpse's pickup ask of the travel, which
+// they asked of the SampleBot's bot through ILegacyRetreat and ILegacyDeath (Bot.Town, Bot.TravelToAsync and the act
+// map's HasRouteToTown, all the Traveler's or over the act it reads). A role, so the survival roles take the travel late
+// (Lazy: the travel's legs portal home, start a new game and talk to NPCs, which come back to the retreat and the death)
+// and their tests a fake of it.
+
+/// <summary>The travel as the survival roles see it: the act's town, the way there on foot, and the journey.</summary>
+public interface ITraveler
+{
+    /// <summary>The act's town.</summary>
+    AreaId Town { get; }
+
+    /// <summary>True when the act's map has a way on foot from <paramref name="from"/> to the town.</summary>
+    bool HasRouteToTown(AreaId from);
+
+    /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>
+    Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Goes to <paramref name="target"/> in her level as a traveller (by teleport where she can, past the packs; fighting
+    /// only what hems her in), until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.
+    /// </summary>
+    // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, which the quests asked through ILegacyQuestSteps.)
+    Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
+}

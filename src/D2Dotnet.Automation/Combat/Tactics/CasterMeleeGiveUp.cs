@@ -1,0 +1,68 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md: the staff past Normal, of what stage 35 left as the SampleBot's LegacyFightTail
+// (Bot.Fight.cs), moved verbatim with its comments; the difficulty is the act's as last generated (the bot's _act), the
+// melee the IAttackStrategy's. Stage 43: only for a build whose melee is a fallback (CombatStyle.MeleeIsFallback, section
+// 6.3), so it can no longer gut a melee build; every built-in profile's is, so nothing changes for them.
+
+/// <summary>Past Normal, no skill of hers hurts the target and others are about: not with the staff among them.</summary>
+public sealed class CasterMeleeGiveUp : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly IAttackStrategy _attack;
+    private readonly IActMap _acts;
+    private readonly ILogger _logger;
+    private readonly ICharacterProfileProvider _profiles;
+
+    /// <summary>Leaves a target only the staff would hurt, past Normal, among others.</summary>
+    /// <param name="monsters">The others about.</param>
+    /// <param name="attack">Whether the attack would be the staff.</param>
+    /// <param name="acts">The act's generated map.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Whether her melee is a fallback (the built-in profiles when none is given).</param>
+    public CasterMeleeGiveUp(MonsterQueries monsters, IAttackStrategy attack, IActMap acts, ILogger? logger = null,
+        ICharacterProfileProvider? profiles = null)
+    {
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(attack);
+        ArgumentNullException.ThrowIfNull(acts);
+        (_monsters, _attack, _acts) = (monsters, attack, acts);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 1600;
+
+    /// <inheritdoc/>
+    /// <remarks>(Stage 62: it waits on nothing; the answer is ready when it returns.)</remarks>
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
+    private TacticResult Try(FightContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = context.Session;
+        var (player, monster) = (context.Player, context.Target);
+        var (id, name) = (session.Id, session.Name);
+        if (!_profiles.For(player).Style.MeleeIsFallback)
+            return TacticResult.Pass;
+        // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
+        // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
+        // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
+        if (_acts.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && _attack.Melees(player, monster)
+            && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
+        {
+            CombatLog.Line(_logger, $"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");
+            return TacticResult.End("gave up");
+        }
+
+        return TacticResult.Pass;
+    }
+}

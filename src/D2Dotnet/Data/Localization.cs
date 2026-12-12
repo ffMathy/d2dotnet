@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using D2Dotnet.Files;
 
@@ -37,7 +38,7 @@ public sealed class Localization
     };
 
     /// <summary>Classic (D2 1.x <c>data/local/lng/XXX</c>) language codes and their D2R field.</summary>
-    private static readonly Dictionary<string, string> ClassicLanguages = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, string> ClassicLanguages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["ENG"] = "enUS",
         ["DEU"] = "deDE",
@@ -51,7 +52,7 @@ public sealed class Localization
         ["RUS"] = "ruRU",
         ["CHI"] = "zhTW",
         ["SIN"] = "zhCN",
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private readonly (string File, Dictionary<string, string> Values)[] _files;
     private readonly GameDatabase? _database;
@@ -247,6 +248,35 @@ public sealed class Localization
         if (item == null)
             return null;
         return Translate(item.NameKey.Length > 0 ? item.NameKey : item.Name, "item-names.json");
+    }
+
+    /// <summary>
+    /// The name of one of a class's three skill trees (pages), as the game words it on items ("Fire", "Poison and Bone",
+    /// "Offensive Auras", "Martial Arts"), or null: charstats.txt's <c>StrSkillTab1</c> to <c>StrSkillTab3</c> name, by
+    /// skilldesc.txt's <c>SkillPage</c>, the string of the tab's "+N to ... Skills" line, which is translated and given
+    /// without its number, "to" and "Skills".
+    /// </summary>
+    /// <param name="characterClass">The class (charstats.txt's row of its name).</param>
+    /// <param name="page">The skill page, 1 to 3 (skilldesc.txt's <c>SkillPage</c>).</param>
+    /// <exception cref="InvalidOperationException">This instance is not attached to a <see cref="GameDatabase"/>.</exception>
+    public string? GetSkillTreeName(Game.CharacterClass characterClass, int page)
+    {
+        var column = $"StrSkillTab{page}";
+        if (page is < 1 or > 3 || Database.GetTable("charstats") is not { } table || !table.HasColumn(column))
+            return null;
+        var name = characterClass.ToString();
+        for (var row = 0; row < table.RowCount; row++)
+        {
+            if (!string.Equals(table.GetString(row, 0), name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (Translate(table.GetString(row, column)) is not { Length: > 0 } text)
+                return null;
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"[+]?%[+]?d", "").Trim();
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"^to\s+|\s+Skills$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+            return text.Length > 0 ? text : null;
+        }
+
+        return null;
     }
 
     private GameDatabase Database => _database ?? throw new InvalidOperationException(

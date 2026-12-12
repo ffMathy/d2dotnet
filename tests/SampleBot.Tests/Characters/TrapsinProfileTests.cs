@@ -1,0 +1,316 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Characters;
+
+/// <summary>
+/// Stage 49 of docs/architecture.md: <see cref="Profiles.Trapsin"/>, the Assassin's build. Its decisions: Fire Blast thrown
+/// from afar, then from her first point in Wake of Fire two of its traps laid by the target with Fire Blast thrown while they
+/// burn, then after the respec at 38 in Nightmare five Lightning Sentries and a wait by them; Burst of Speed kept up; the
+/// bind list; the belt, mana, mercenary and immunity (a Death Sentry by a corpse, Lower Resist from the swap, the
+/// mercenary); the points and stats level by level. The live run is the stage's deferred check.
+/// </summary>
+public sealed class TrapsinProfileTests
+{
+    private static CharacterProfile Assassin => Profiles.Trapsin;
+
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    private static MainPlayer Her(int level = 10, AreaId area = AreaId.BloodMoor, params (SkillId Skill, int Points)[] skills) => new()
+    {
+        Class = CharacterClass.Assassin,
+        IsMainPlayer = true,
+        Name = "Her",
+        Area = area,
+        Position = new Point(100, 100),
+        Stats = new StatList([new Stat(StatId.Level, level)]),
+        BaseStats = new StatList([new Stat(StatId.Level, level)]),
+        Skills = skills.ToFrozenDictionary(s => s.Skill, s => new SkillPoints((ushort)s.Points, 0, 0)),
+    };
+
+    // ---- The profile ----
+
+    [Fact]
+    public void The_assassin_plays_the_trap_assassin_marked_as_a_preview()
+    {
+        Assert.Same(Assassin, Profiles.Builtin[CharacterClass.Assassin]);
+        Assert.Same(Assassin, CharacterProfileProvider.Default.For(CharacterClass.Assassin));
+        Assert.Equal(("Trap Assassin", CharacterClass.Assassin), (Assassin.Build, Assassin.Class));
+        Assert.True(Assassin.Preview);
+        Assert.Empty(Assassin.Auras);
+        Assert.Empty(Assassin.Summons);
+        Assert.Empty(Assassin.FightBuffs);
+        Assert.Null(Assassin.CorpseFollowUp);
+        Assert.True(NewBuilds.Has(CharacterClass.Assassin));
+    }
+
+    [Fact]
+    public void She_throws_fire_blast_then_lays_two_wake_of_fire_traps_from_12_then_five_sentries_after_the_respec()
+    {
+        Assert.Equal(CombatKind.Ranged, Assassin.Style.Kind);
+        Assert.True(Assassin.Style.MeleeIsFallback);
+        Assert.Equal(15, Assassin.Style.CastRange);
+        Assert.Equal([SkillId.FireBlast], Assassin.Skills.Attacks);
+        // Before Wake of Fire: the base table.
+        Assert.Same(Assassin, Assassin.AsPlayed(Her(8, skills: [(SkillId.FireBlast, 5), (SkillId.BurstOfSpeed, 2)])));
+        // From its first point: a trapper laying two, Fire Blast beside them.
+        var wake = Assassin.AsPlayed(Her(12, skills: [(SkillId.FireBlast, 5), (SkillId.WakeOfFire, 1)]));
+        Assert.Equal([SkillId.WakeOfFire, SkillId.FireBlast], wake.Skills.Attacks);
+        Assert.Equal((CombatKind.Trapper, 2, 15), (wake.Style.Kind, wake.Style.Traps, wake.Style.CastRange));
+        // The provider gives the phase she plays.
+        Assert.Equal([SkillId.WakeOfFire, SkillId.FireBlast],
+            CharacterProfileProvider.Default.For(Her(12, skills: [(SkillId.WakeOfFire, 1)])).Skills.Attacks);
+        // After the respec: the sentries, five at a spot (the last phase she has points in).
+        var sentries = Assassin.AsPlayed(Her(38, skills: [(SkillId.LightningSentry, 15), (SkillId.ChargedBoltSentry, 9), (SkillId.FireBlast, 1)]));
+        Assert.Equal([SkillId.LightningSentry, SkillId.ChargedBoltSentry], sentries.Skills.Attacks);
+        Assert.Equal((CombatKind.Trapper, TrapPlacement.MaxTraps), (sentries.Style.Kind, sentries.Style.Traps));
+        // The ranged tactics are hers in every phase (a trapper's too).
+        var ranged = new ForCombatKinds(new NoTactic(), CharacterProfileProvider.Default, ForCombatKinds.RangedKinds);
+        Assert.True(ranged.AppliesTo(Assassin));
+        Assert.True(ranged.AppliesTo(wake));
+        Assert.True(ranged.AppliesTo(sentries));
+        // Every other build lays the game's five (the default).
+        foreach (var other in Profiles.Builtin.Values.Where(p => p != Assassin))
+            Assert.Equal(TrapPlacement.MaxTraps, other.Style.Traps);
+    }
+
+    [Fact]
+    public void Her_traps_go_two_or_five_at_a_spot_and_fire_blast_is_thrown_while_they_burn()
+    {
+        var spot = new Point(107, 100);
+        Monster Trap(uint id, MonsterId kind) => new()
+        {
+            Id = new UnitId(id),
+            Class = kind,
+            Position = spot,
+            Stats = new StatList([new Stat(StatId.Life, 100)]),
+        };
+        // Two Wake of Fire traps: both missing, then one, then none.
+        Assert.Equal(2, TrapPlacement.Missing(SkillId.WakeOfFire, spot, [], 2));
+        Assert.Equal(1, TrapPlacement.Missing(SkillId.WakeOfFire, spot, [Trap(1, MonsterId.WakeOfDestruction)], 2));
+        Assert.Equal(0, TrapPlacement.Missing(SkillId.WakeOfFire, spot, [Trap(1, MonsterId.WakeOfDestruction), Trap(2, MonsterId.WakeOfDestruction)], 2));
+        // Never past the game's cap; the old count is the cap.
+        Assert.Equal(TrapPlacement.MaxTraps, TrapPlacement.Missing(SkillId.LightningSentry, spot, [], 9));
+        Assert.Equal(TrapPlacement.Missing(SkillId.LightningSentry, spot, [Trap(1, MonsterId.LightningSentry)], TrapPlacement.MaxTraps),
+            TrapPlacement.Missing(SkillId.LightningSentry, spot, [Trap(1, MonsterId.LightningSentry)]));
+        // Fire Blast beside the traps: thrown while they burn, when she can; the sentries alone: she waits.
+        Assert.True(TrapPlacement.HasAttackBesides([SkillId.WakeOfFire, SkillId.FireBlast], _ => true));
+        Assert.False(TrapPlacement.HasAttackBesides([SkillId.WakeOfFire, SkillId.FireBlast], s => s != SkillId.FireBlast));
+        Assert.False(TrapPlacement.HasAttackBesides([SkillId.LightningSentry, SkillId.ChargedBoltSentry], _ => true));
+    }
+
+    [Fact]
+    public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_burst_of_speed_and_the_immunity_s()
+    {
+        Assert.Equal(
+            [SkillId.FireBlast, SkillId.WakeOfFire, SkillId.LightningSentry, SkillId.ChargedBoltSentry, SkillId.BurstOfSpeed,
+                SkillId.DeathSentry, SkillId.LowerResist, SkillId.TomeOfTownPortal],
+            SkillTableAttack.SkillsToBind(Assassin, []));
+    }
+
+    [Fact]
+    public void She_takes_the_act_2_might_mercenary_drinks_mana_and_breaks_an_immunity_by_a_corpse_the_wand_or_him()
+    {
+        Assert.True(Assassin.UsesMana);
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Assassin.Belt.Columns());
+        foreach (var difficulty in Enum.GetValues<Difficulty>())
+            Assert.Equal(MercenaryKind.Act2Offensive, Assassin.Mercenary.For(difficulty));
+        Assert.Equal(AreaId.LutGholein, Assassin.Mercenary.HireIn);
+        Assert.Equal((null, SkillId.DeathSentry, true), (Assassin.Immunity.Secondary, Assassin.Immunity.AtCorpse, Assassin.Immunity.Mercenary));
+        Assert.Equal([SkillId.DeathSentry, SkillId.LowerResist], Assassin.Immunity.Skills);
+        Assert.Empty(Assassin.MobilityManaReserve);
+        Assert.Empty(Assassin.OwnGroundFire);
+        // Today's gear numbers for an Assassin, kept.
+        var old = Profiles.Generic(CharacterClass.Assassin);
+        Assert.Equal((old.LifePerVitality, old.ManaPerEnergy), (Assassin.LifePerVitality, Assassin.ManaPerEnergy));
+    }
+
+    [Fact]
+    public void The_lower_resist_wand_is_wanted_on_her_swap_from_nightmare_and_30()
+    {
+        Assert.Empty(SwapCurses.Wanted(Assassin, Her(29), Difficulty.Nightmare));
+        Assert.Empty(SwapCurses.Wanted(Assassin, Her(40), Difficulty.Normal));
+        Assert.Equal([SkillId.LowerResist], SwapCurses.Wanted(Assassin, Her(30), Difficulty.Nightmare));
+    }
+
+    [GoldenFact]
+    public void Her_skills_are_fire_before_the_respec_and_lightning_after_it()
+    {
+        var traits = Data.SkillTraits;
+        Assert.Equal(StatId.FireResist, traits.Find(SkillId.FireBlast)!.Resistance);
+        Assert.Equal(StatId.FireResist, traits.Find(SkillId.WakeOfFire)!.Resistance);
+        Assert.Equal(StatId.LightningResist, traits.Find(SkillId.LightningSentry)!.Resistance);
+        Assert.Equal(StatId.LightningResist, traits.Find(SkillId.ChargedBoltSentry)!.Resistance);
+        // Fire Blast flies to where it is aimed and bursts there (over what is in its way).
+        Assert.True(traits.Find(SkillId.FireBlast)!.Area);
+        Assert.True(traits.Find(SkillId.FireBlast)!.Pierces);
+        // No fire of her own stays burning on the ground (nothing she would stand in and not step out of).
+        var hers = new[] { SkillId.FireBlast, SkillId.WakeOfFire };
+        Assert.DoesNotContain(Data.Missiles.Values, m => m.IsGroundFire && traits.OwnersOf(m.Name).Overlaps(hers));
+    }
+
+    // ---- Burst of Speed ----
+
+    [Fact]
+    public void Burst_of_speed_is_kept_up_from_her_first_point_out_of_town()
+    {
+        Assert.Empty(ProfileBuffs.Due(Assassin, Her(5, skills: [(SkillId.FireBlast, 4)]), _ => true));
+        var quick = Her(6, skills: [(SkillId.FireBlast, 4), (SkillId.BurstOfSpeed, 1)]);
+        Assert.Equal([SkillId.BurstOfSpeed], ProfileBuffs.Due(Assassin, quick, _ => true).Select(b => b.Skill));
+        Assert.Empty(ProfileBuffs.Due(Assassin, quick with { States = [StateId.Quickness] }, _ => true));
+        Assert.Empty(ProfileBuffs.Due(Assassin, quick with { Area = AreaId.RogueEncampment }, _ => true));
+        Assert.Empty(ProfileBuffs.Due(Assassin, quick, _ => false));
+    }
+
+    // ---- The respec ----
+
+    [Fact]
+    public void The_respec_is_asked_from_38_in_nightmare_only()
+    {
+        var respec = Assassin.Plan!.Respec!;
+        Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
+        Assert.False(respec.Holds(Her(37), Difficulty.Nightmare));
+        Assert.True(respec.Holds(Her(38), Difficulty.Nightmare));
+        Assert.False(respec.Holds(Her(40), Difficulty.Normal));
+        Assert.False(respec.Holds(Her(70), Difficulty.Hell));
+        var plan = Assassin.Plan!;
+        Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
+        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, d => d == Difficulty.Nightmare));
+        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Hell, _ => false));
+    }
+
+    // ---- The gear ----
+
+    [GoldenFact]
+    public void Her_gear_is_weighed_as_a_caster_s_and_no_weapon_is_wanted()
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        Assert.True(gear.NeedsOf(CharacterClass.Assassin).Caster);
+        Assert.Empty(gear.WeaponsWanted(Her(8, skills: [(SkillId.FireBlast, 5)])));
+        Assert.Empty(gear.WeaponsWanted(Her(38, skills: [(SkillId.LightningSentry, 15)])));
+    }
+
+    // ---- The points, spent level by level ----
+
+    /// <summary>
+    /// A new Assassin's skill points, one a level, the Den of Evil's at 3, Radament's at 15, Izual's two at 21 and
+    /// Nightmare's Den of Evil at 33, spent as the plan asks (a point the game refuses, a skill at the most her level allows,
+    /// waits, as the panel's click does), then the reset at 38 and the plan after it. Read with the game's skill table.
+    /// </summary>
+    [GoldenFact]
+    public void The_skill_points_go_as_the_guide_levels_her_with_fire_blast_and_wake_of_fire_then_the_sentries()
+    {
+        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var data = bot.Data;
+        var before = CharacterBuild.From(Assassin.Plan!);
+        var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
+        var her = Her(1);
+        var unspent = 0;
+        var atLevel = new Dictionary<int, IReadOnlyDictionary<SkillId, SkillPoints>>();
+        var left = new Dictionary<int, int>();
+        for (var level = 2; level <= 40; level++)
+        {
+            her = her with { Stats = new StatList([new Stat(StatId.Level, level)]) };
+            unspent += level switch { 3 or 15 or 33 => 2, 21 => 3, _ => 1 };
+            if (level == 38)
+            {
+                // Akara's reset in Nightmare: every point back (37 levels, the two Dens of Evil, Radament's and Izual's two).
+                her = her with { Skills = FrozenDictionary<SkillId, SkillPoints>.Empty };
+                unspent = 42;
+            }
+
+            var build = level >= 38 ? after : before;
+            while (unspent > 0 && TestBot.Call<SkillId?>(build, "NextSkill", bot, her) is { } skill)
+            {
+                var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+                if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
+                    break;
+                her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
+                unspent--;
+            }
+
+            atLevel[level] = her.Skills;
+            left[level] = unspent;
+        }
+
+        int At(int level, SkillId skill) => atLevel[level].ContainsKey(skill) ? atLevel[level][skill].Level : 0;
+
+        // Fire Blast from 2 to 4 (the Den of Evil's point with it), Claw Mastery at 5, Burst of Speed at 6 and 7, Fire
+        // Blast at 8, Burst of Speed from 9 to 11.
+        Assert.Equal(1, At(2, SkillId.FireBlast));
+        Assert.Equal(4, At(4, SkillId.FireBlast));
+        Assert.Equal(1, At(5, SkillId.ClawMastery));
+        Assert.Equal(0, left[5]);
+        Assert.Equal(2, At(7, SkillId.BurstOfSpeed));
+        Assert.Equal(5, At(8, SkillId.FireBlast));
+        Assert.Equal(5, At(11, SkillId.BurstOfSpeed));
+        // Wake of Fire a point a level from 12 (as many as her level allows), to 20 at 31; the quests' points it could not
+        // take then wait, and go to Fire Blast at 31.
+        Assert.Equal(1, At(12, SkillId.WakeOfFire));
+        Assert.Equal(9, At(20, SkillId.WakeOfFire));
+        Assert.Equal(1, left[20]);
+        Assert.Equal(3, left[30]);
+        Assert.Equal(20, At(31, SkillId.WakeOfFire));
+        Assert.Equal(8, At(31, SkillId.FireBlast));
+        Assert.Equal(0, left[31]);
+        // Then Fire Blast to 15 by 37: every point spent.
+        Assert.Equal(15, At(37, SkillId.FireBlast));
+        Assert.Equal((5, 1), (At(37, SkillId.BurstOfSpeed), At(37, SkillId.ClawMastery)));
+        Assert.Equal(0, left[37]);
+
+        // After the reset at 38: Lightning Sentry and Death Sentry at their most for 38 (15 and 9), Fire Blast, Shock Web,
+        // Claw Mastery and Psychic Hammer on the way, Burst of Speed 3, Cloak of Shadows and Mind Blast 1, and the rest into
+        // Charged Bolt Sentry: every point spent, none in Wake of Fire.
+        Assert.Equal((15, 9, 9), (At(38, SkillId.LightningSentry), At(38, SkillId.DeathSentry), At(38, SkillId.ChargedBoltSentry)));
+        Assert.Equal((3, 1, 1), (At(38, SkillId.BurstOfSpeed), At(38, SkillId.CloakOfShadows), At(38, SkillId.MindBlast)));
+        Assert.Equal((1, 1, 1, 1), (At(38, SkillId.FireBlast), At(38, SkillId.ShockWeb), At(38, SkillId.ClawMastery), At(38, SkillId.PsychicHammer)));
+        Assert.Equal(42, atLevel[38].Values.Sum(p => p.Level));
+        Assert.Equal(0, left[38]);
+        Assert.Equal(0, At(38, SkillId.WakeOfFire));
+        // Then Charged Bolt Sentry's tenth, and Lightning Sentry a point a level.
+        Assert.Equal(10, At(39, SkillId.ChargedBoltSentry));
+        Assert.Equal(16, At(40, SkillId.LightningSentry));
+        Assert.Equal(0, left[40]);
+    }
+
+    [GoldenFact]
+    public void Her_stats_go_to_energy_at_2_and_3_strength_at_11_22_and_26_the_rest_vitality_and_strength_again_after_the_respec()
+    {
+        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var before = CharacterBuild.From(Assassin.Plan!);
+        MainPlayer With(int level, int strength, int energy = 35) => Her(level) with
+        {
+            BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 20),
+                new Stat(StatId.Vitality, 20), new Stat(StatId.Energy, energy)]),
+            Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
+        };
+        // Strength past what any gear asks where only the plan's own targets are read.
+        Assert.Equal(StatId.Energy, TestBot.Call<StatId>(before, "NextStat", bot, With(2, 160, energy: 25)));
+        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(4, 160)));
+        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(11, 20)));
+        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(22, 30)));
+        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(26, 45)));
+        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(30, 160)));
+
+        var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
+        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(after, "NextStat", bot, With(38, 30, energy: 25)));
+        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(after, "NextStat", bot, With(38, 160, energy: 25)));
+    }
+
+    // ---- Fakes ----
+
+    private sealed class NoTactic : IFightTactic
+    {
+        public int Order => 0;
+
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) => ValueTask.FromResult(Try(context));
+
+        public TacticResult Try(FightContext context) => TacticResult.Pass;
+    }
+}

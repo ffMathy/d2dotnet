@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The repository's own Roslyn analyzers, run on every project of the solution (Directory.Build.props). Today one:
+    BannedNativeImportAnalyzer (D2D0001), which fails the build on a P/Invoke of an API that moves the real pointer,
+    sends real input or takes the focus (BannedNativeImports.txt). Banned framework members are BannedApiAnalyzers'
+    (BannedSymbols.txt). docs/architecture.md, principle 3 and stage 4.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- No release tracking files for a repository-internal analyzer. -->
+    <NoWarn>$(NoWarn);RS2008</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

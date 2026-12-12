@@ -1,0 +1,210 @@
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Session;
+
+/// <summary>
+/// Stage 26 of docs/architecture.md: the retreat (Bot.Retreat, IsAvoided, QuickReturn and the retreat under way, moved
+/// verbatim into <see cref="Retreat"/>): the portal else the walk, the avoidance of an area left twice within three
+/// minutes (never a town or a hit-and-run level), and out of the game when there is no way home.
+/// </summary>
+public sealed class RetreatTests
+{
+    // (Stage 69, step 7: was the ILegacyRetreat seam's fake; the retreat's collaborators, the portal home, the travel and
+    // the healer, recorded.)
+    private sealed class Legacy : ITownPortalTrips, ITraveler, ITownHealer
+    {
+        public AreaId Here { get; set; } = AreaId.BlackMarsh;
+
+        public bool PortalWorks { get; set; } = true;
+
+        public bool Route { get; set; } = true;
+
+        public List<string> Calls { get; } = [];
+
+        public List<CancellationToken> Tokens { get; } = [];
+
+        public Func<bool>? SeenRetreating { get; set; }
+
+        public List<bool> RetreatingSeen { get; } = [];
+
+        public AreaId Town => AreaId.RogueEncampment;
+
+        public MainPlayer Player() => FakeGame.Alive(Here);
+
+        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
+        {
+            Tokens.Add(cancellationToken);
+            return Task.FromResult(TownPortalHome(why));
+        }
+
+        public bool TownPortalHome(string why)
+        {
+            Calls.Add($"portal: {why}");
+            RetreatingSeen.Add(SeenRetreating?.Invoke() ?? false);
+            if (PortalWorks)
+                Here = Town;
+            return PortalWorks;
+        }
+
+        public bool HasRouteToTown(AreaId from) => Route;
+
+        public int ScrollsCarried() => throw new InvalidOperationException("No scrolls counted by the retreat.");
+
+        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("No portal back taken by the retreat.");
+
+        public void ForgetPortal() => throw new InvalidOperationException("No portal forgotten by the retreat.");
+
+        public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("No walk as a traveller is asked here.");
+
+        public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
+        {
+            Tokens.Add(cancellationToken);
+            TravelTo(area, fight);
+            return Task.CompletedTask;
+        }
+
+        public void TravelTo(AreaId area, bool fight)
+        {
+            Calls.Add($"travel to {area}, fight {fight}");
+            Here = area;
+        }
+
+        public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
+        {
+            Assert.Equal(90, below);
+            HealInTown();
+            return Task.CompletedTask;
+        }
+
+        public void HealInTown() => Calls.Add("heal");
+    }
+
+    private static (Retreat Retreat, Legacy Legacy, FakeClock Clock) Make()
+    {
+        var legacy = new Legacy();
+        var clock = new FakeClock();
+        var retreat = new Retreat(new RetreatOptions(), clock, legacy.Player, new Lazy<ITownPortalTrips>(legacy), new Lazy<ITraveler>(legacy),
+            new Lazy<ITownHealer>(legacy));
+        legacy.SeenRetreating = () => retreat.Retreating;
+        return (retreat, legacy, clock);
+    }
+
+    [Fact]
+    public async Task The_retreat_hands_its_token_to_the_portal_and_to_the_walk_home()
+    {
+        // (Stage 63: the portal home and the walk home awaited, the retreat's token passed down to both.)
+        var (retreat, legacy, _) = Make();
+        legacy.PortalWorks = false;
+        using var source = new CancellationTokenSource();
+        await retreat.ToTownAsync("Life is at 30%.", source.Token);
+        Assert.Equal(["portal: Life is at 30%", "travel to RogueEncampment, fight False", "heal"], legacy.Calls);
+        Assert.Equal([source.Token, source.Token], legacy.Tokens);
+    }
+
+    [Fact]
+    public async Task By_portal_home_then_healed_and_retreating_only_meanwhile()
+    {
+        var (retreat, legacy, _) = Make();
+        await retreat.ToTownAsync("Life is at 30%.");
+        Assert.Equal(["portal: Life is at 30%", "heal"], legacy.Calls);
+        Assert.Equal([true], legacy.RetreatingSeen);
+        Assert.False(retreat.Retreating);
+        Assert.False(retreat.QuickReturn);
+    }
+
+    [Fact]
+    public async Task Without_a_portal_she_walks_home_fighting_nothing()
+    {
+        var (retreat, legacy, _) = Make();
+        legacy.PortalWorks = false;
+        await retreat.ToTownAsync("Life is at 30%.");
+        Assert.Equal(["portal: Life is at 30%", "travel to RogueEncampment, fight False", "heal"], legacy.Calls);
+    }
+
+    [Fact]
+    public async Task Without_a_portal_or_a_way_on_foot_she_leaves_the_game()
+    {
+        var (retreat, legacy, _) = Make();
+        legacy.PortalWorks = false;
+        legacy.Route = false;
+        var low = await Assert.ThrowsAsync<LowLifeException>(() => retreat.ToTownAsync("Life is at 30%."));
+        Assert.Equal("Life is at 30%. No town portal, and no way to town on foot from BlackMarsh.", low.Message);
+        Assert.False(retreat.Retreating);
+        Assert.DoesNotContain("heal", legacy.Calls);
+    }
+
+    [Fact]
+    public async Task A_second_retreat_within_three_minutes_avoids_the_area_for_ten()
+    {
+        var (retreat, legacy, clock) = Make();
+        await retreat.ToTownAsync("Hurt.");
+        Assert.False(retreat.IsAvoided(AreaId.BlackMarsh));
+        legacy.Here = AreaId.BlackMarsh;
+        clock.Fake.Advance(TimeSpan.FromMinutes(2.9));
+        await retreat.ToTownAsync("Hurt.");
+        Assert.True(retreat.IsAvoided(AreaId.BlackMarsh));
+        clock.Fake.Advance(TimeSpan.FromMinutes(9.9));
+        Assert.True(retreat.IsAvoided(AreaId.BlackMarsh));
+        clock.Fake.Advance(TimeSpan.FromMinutes(0.2));
+        Assert.False(retreat.IsAvoided(AreaId.BlackMarsh));
+    }
+
+    [Fact]
+    public async Task Retreats_three_minutes_apart_or_from_other_areas_avoid_nothing()
+    {
+        var (retreat, legacy, clock) = Make();
+        await retreat.ToTownAsync("Hurt.");
+        legacy.Here = AreaId.BlackMarsh;
+        clock.Fake.Advance(TimeSpan.FromMinutes(3));
+        await retreat.ToTownAsync("Hurt.");
+        Assert.False(retreat.IsAvoided(AreaId.BlackMarsh));
+        legacy.Here = AreaId.TamoeHighland;
+        await retreat.ToTownAsync("Hurt.");
+        Assert.False(retreat.IsAvoided(AreaId.TamoeHighland));
+        Assert.False(retreat.IsAvoided(AreaId.BlackMarsh));
+    }
+
+    [Fact]
+    public async Task A_hit_and_run_level_is_never_avoided_and_its_town_visit_is_quick()
+    {
+        var (retreat, legacy, _) = Make();
+        legacy.Here = AreaId.DurielsLair;
+        await retreat.ToTownAsync("Hurt.");
+        Assert.True(retreat.QuickReturn);
+        legacy.Here = AreaId.DurielsLair;
+        await retreat.ToTownAsync("Hurt.");
+        Assert.False(retreat.IsAvoided(AreaId.DurielsLair));
+        legacy.Here = AreaId.BlackMarsh;
+        await retreat.ToTownAsync("Hurt.");
+        Assert.False(retreat.QuickReturn);
+    }
+
+    [Fact]
+    public async Task A_town_is_never_avoided()
+    {
+        var (retreat, legacy, _) = Make();
+        legacy.Here = AreaId.RogueEncampment;
+        await retreat.ToTownAsync("Hurt.");
+        legacy.Here = AreaId.RogueEncampment;
+        await retreat.ToTownAsync("Hurt.");
+        Assert.False(retreat.IsAvoided(AreaId.RogueEncampment));
+    }
+
+    [Fact]
+    public void The_default_hit_and_run_levels_are_the_bots()
+    {
+        // Bot.HitAndRun as it was (Bot.Tables.cs, deleted at stage 69's step 5, the bot's tables now these defaults):
+        // BossLairs and Travincal.
+        AreaId[] bossLairs = [AreaId.CatacombsLevel4, AreaId.DurielsLair, AreaId.DuranceOfHateLevel3, AreaId.ChaosSanctuary,
+            AreaId.ThroneOfDestruction, AreaId.WorldstoneChamber];
+        Assert.True(new RetreatOptions().HitAndRunAreas.SetEquals([.. bossLairs, AreaId.Travincal]));
+        Assert.Equal(TimeSpan.FromMinutes(3), new RetreatOptions().RepeatWithin);
+        Assert.Equal(TimeSpan.FromMinutes(10), new RetreatOptions().AvoidFor);
+    }
+}

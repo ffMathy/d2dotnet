@@ -129,6 +129,19 @@ public sealed class MapLevel
     /// <summary>The collision map, the size of <see cref="Bounds"/> in subtiles; null when the level built no room.</summary>
     public CollisionMap? Collision { get; init; }
 
+    /// <summary>Where the level places an object of the class (its first preset of that class), in world subtiles; null when it has none.</summary>
+    public Point? FindPreset(ObjectId objectClass) => FindPreset(PresetKind.Object, (int)objectClass);
+
+    /// <summary>Where the level places a monster or NPC of the class (a boss's preset, its first), in world subtiles; null when it has none.</summary>
+    public Point? FindPreset(MonsterId monster) => FindPreset(PresetKind.Npc, (int)monster);
+
+    // The first preset of the kind and class, in world subtiles (moved from the SampleBot's Bot.PresetPosition and
+    // Bot.PresetMonster, stage 11).
+    private Point? FindPreset(PresetKind kind, int classId) =>
+        Presets.FirstOrDefault(p => p.Kind == kind && p.ClassId == classId) is { } preset && preset != default
+            ? ToWorld(preset.Position)
+            : null;
+
     /// <inheritdoc/>
     public override string ToString() => $"{Id} {Bounds}";
 }

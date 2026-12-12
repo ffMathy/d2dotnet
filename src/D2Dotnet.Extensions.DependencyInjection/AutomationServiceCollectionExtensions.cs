@@ -1,0 +1,228 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+
+namespace D2Dotnet.Extensions.DependencyInjection;
+
+/// <summary>
+/// Registers D2Dotnet.Automation (docs/architecture.md, section 3.1). Everything is added with <c>TryAdd</c>, so what a
+/// bot registered first (its own store, its own reporter) is kept. So far: the process singletons of stage 14 (the
+/// time, the reporter, the input counts, the event bus), the game clock of stage 15 (and its options of stage 23), the game state's generation of
+/// stage 16 and the persistent stores of
+/// stage 13; the log, the logger provider, <see cref="Lazy{T}"/>, the act map, the grid, the key bindings and the panels' closer of
+/// stage 69; and, from its step 3, the heartbeat (the game state, its guards in order, the beat at waits), the proof trail,
+/// the quest log's picture and the naming of a spot; the layers join as they move into the library.
+/// </summary>
+public static class AutomationServiceCollectionExtensions
+{
+    /// <summary>Adds the automation's services not registered yet.</summary>
+    public static IServiceCollection AddD2Automation(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // Diagnostics: one each for the process.
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ActivityReporter>();
+        services.TryAddSingleton<IActivityReporter>(sp => sp.GetRequiredService<ActivityReporter>());
+        services.TryAddSingleton<InputStats>();
+        services.TryAddSingleton<AutomationEventBus>();
+        services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
+
+        // The log (stage 69): each line noted by the reporter, published on the events and written to the console as
+        // "[HH:mm:ss] message"; the library's ILogger lines go to it (Information and up), as the bot's own lines do.
+        services.TryAddSingleton(sp => new ActivityLog(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
+            Console.Out));
+        services.AddLogging();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, ActivityLoggerProvider>(sp =>
+            new ActivityLoggerProvider(sp.GetRequiredService<ActivityLog>())));
+
+        // A construction cycle between two roles is closed with Lazy<T> (stage 69): the service resolved on first use.
+        services.TryAddTransient(typeof(Lazy<>), typeof(LazyService<>));
+
+        // The game state's generation (stage 16): moved on by every input sent and every clock wait.
+        services.TryAddSingleton<GameStateGeneration>();
+
+        // The one wait (stage 15): on the registered TimeProvider, logging through ILogger<GameClock> when one is
+        // registered, each wait moving the generation on; a safe point of the heartbeat when the options say so (stage 23,
+        // off by default).
+        services.TryAddSingleton(new ClockOptions());
+        services.TryAddSingleton(sp => new GameClock(sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<GameClock>>(),
+            sp.GetRequiredService<GameStateGeneration>(), sp.GetRequiredService<ClockOptions>()));
+        services.TryAddSingleton<IGameClock>(sp => sp.GetRequiredService<GameClock>());
+
+        // Persistence: the files of what the bot learns, in %LOCALAPPDATA%\D2Dotnet (or D2DOTNET_DATA).
+        services.TryAddSingleton(_ => new DataFolder(DataFolder.DefaultPath()));
+        services.TryAddSingleton<IWaypointStore, WaypointFileStore>();
+        services.TryAddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>()));
+        services.TryAddSingleton<ISocketCountStore, SocketCountFileStore>();
+        services.TryAddSingleton<ICorpseStore, CorpseFileStore>();
+        services.TryAddSingleton<IChosenDifficultyStore, ChosenDifficultyFileStore>();
+        services.TryAddSingleton<IUiCalibrationStore, UiCalibrationFileStore>();
+        services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
+        services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();
+        services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
+
+        // Survival (stage 24): today's thresholds, and the decision tree that reads them (the monster table from the
+        // registered game data tells which bosses poison). In shadow in the SampleBot until stage 25.
+        services.TryAddSingleton(new SurvivalOptions());
+        services.TryAddSingleton<ISurvivalPolicy>(sp => new DefaultSurvivalPolicy(sp.GetRequiredService<SurvivalOptions>(),
+            sp.GetRequiredService<GameDatabase>()));
+
+        // Session and death (stage 26): the retreat's rules (today's hit-and-run levels and avoidance window), and the one
+        // new game a process may start for want of a route (once per process, as Bot._newGameForRoute was).
+        services.TryAddSingleton(new RetreatOptions());
+        services.TryAddSingleton<NewGameFallbackBudget>();
+
+        // The field's mode (stage 69, step 5: was Bot.NoPotions, and the funds requests' farming flag the repairs read): one
+        // a process, as the bot's were.
+        services.TryAddSingleton<FieldMode>();
+
+        // Her life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
+        services.TryAddSingleton<VitalsHistory>();
+
+        // Town portals (stage 27): the arrival's rules (today's ambush rule on the way back, and the step clear of the
+        // portal).
+        services.TryAddSingleton(new ArrivalOptions());
+        // The area of the town portal left standing in town (stage 69, step 13: was hand-built by Bot), forgotten with every
+        // new game (the session's lifecycle handlers take it): one a process, as the bot's was. The portals themselves take
+        // the retreat, the movement and the caster, still hand-built, and are registered with them; so are the pick-up, the
+        // chests and shrines and the town trips, which take the walker and the portals.
+        services.TryAddSingleton<PortalTracker>();
+
+        // Movement (stage 28): how far one Teleport reaches, and how long a cast's animation lasts (550 ms, the
+        // Sorceress's at 0% faster cast rate, until the profile's breakpoints).
+        services.TryAddSingleton(new TeleportOptions());
+        services.TryAddSingleton(new CastTiming());
+
+        // The world's maps (stage 69): the act's generated map, generated again on a new act, seed or difficulty, and the
+        // walkable grid of her level with the game's live collision laid over it. They need the game's reader, data and
+        // generator, which the host registers once the game is attached.
+        services.TryAddSingleton(sp => new ActMapCache(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
+            sp.GetRequiredService<MapGenerator>()));
+        services.TryAddSingleton(sp => new WorldGrid(sp.GetRequiredService<ActMapCache>(), sp.GetRequiredService<GameReader>(),
+            sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<WorldGrid>>()));
+        // The act's map as the monster reads and the fight ask it (stage 69, step 9: was ILegacyCombat.Act and KnownAct).
+        services.TryAddSingleton<IActMap>(sp => sp.GetRequiredService<ActMapCache>());
+
+        // The game's key bindings, read once and again after skills are bound (stage 69).
+        services.TryAddSingleton(sp => new KeyBindingsCache(sp.GetRequiredService<GameReader>()));
+
+        // The panels closed with Escape (stage 69, step 2: was Bot.ClosePanels), over the game's reader and input.
+        services.TryAddSingleton(sp => new PanelCloser(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<IGameClock>()));
+
+        // The heartbeat (stage 69, step 3: was the SampleBot's BotHeartbeat, one per bot, as these are one per provider):
+        // the game as read, cached for a generation; the guards in Bot.Player()'s order, End, the death, the arrival in an
+        // area, the stuck watchdog (five minutes in one spot: Bot.StuckLimit), as one ordered list; the beat at the clock's
+        // waits. The stop key (End) is the Windows input's (AddWindowsGameInput), the pictures too (IScreenshots).
+        services.TryAddSingleton(sp => new CachedGameState(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameStateGeneration>()));
+        services.TryAddSingleton<IGameState>(sp => sp.GetRequiredService<CachedGameState>());
+        services.TryAddSingleton(new StuckWatchdogOptions { Limit = TimeSpan.FromMinutes(5) });
+        services.TryAddSingleton(sp => new DeathGuard(sp.GetRequiredService<IAutomationEvents>()));
+        services.TryAddSingleton(sp => new AreaArrivalGuard(sp.GetRequiredService<IAutomationEvents>(), sp.GetService<ILogger<AreaArrivalGuard>>()));
+        services.TryAddSingleton(sp => new StuckWatchdog(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<IActivityReporter>(),
+            sp.GetRequiredService<StuckWatchdogOptions>()));
+        services.TryAddSingleton(sp => new StopKeyGuard(sp.GetRequiredService<IStopKey>()));
+        services.TryAddSingleton(NewHeartbeat);
+        services.TryAddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Heartbeat>());
+        services.TryAddSingleton(sp => new WaitHeartbeat(sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<CachedGameState>(),
+            sp.GetRequiredService<DeathGuard>(), sp.GetRequiredService<StopKeyGuard>()));
+        // Her read afresh at a safe point, as Bot.Player() read her (stage 69, step 8): the state invalidated, a beat, the
+        // beat's player.
+        services.TryAddSingleton(sp => new HeartbeatPlayer(sp.GetRequiredService<IGameState>(), sp.GetRequiredService<Heartbeat>()));
+        // The grid of the level she stands in (stage 69, step 8: was ILegacyMovement.GridHere and StallFlags, the bot's
+        // WorldGrid.GridHere(Player().Area)).
+        services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>()));
+
+        // The curses she cast lately and the monsters given up on (stage 69, step 9: were hand-built by Bot), over the
+        // clock. The rest of the combat's reads (the monster reads, the threats, the hazards, the clear shot, the clear)
+        // take roles still hand-built (the class's attack, the movement, the fight engine) and are registered with them.
+        services.TryAddSingleton(sp => new CurseMarks(sp.GetRequiredService<IGameClock>().Time));
+        services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()));
+
+        // When she last flinched, where the monsters were seen lately (the attack's and its Meteor's one tracker) and which
+        // skills the weapon she wears casts (stage 69, step 10: were hand-built by Bot), over the clock and the reader's
+        // equipped items. The rest of the fight (the casts, the attack, the buffs, the summons, the engine and its tactics,
+        // the boss fight) takes roles still hand-built (the movement and its walker, the key binder over it, the field upkeep,
+        // the town portal) and is registered with them.
+        services.TryAddSingleton(sp => new FlinchWatch(sp.GetRequiredService<IGameClock>().Time));
+        services.TryAddSingleton(sp => new MonsterMotionTracker(sp.GetRequiredService<IGameClock>().Time));
+        services.TryAddSingleton(sp =>
+        {
+            var reader = sp.GetRequiredService<GameReader>();
+            return new WeaponSkills(sp.GetRequiredService<GameDatabase>(),
+                () => reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList(), sp.GetRequiredService<IGameClock>().Time);
+        });
+
+        // The run's screenshot trail (--trail), its key moments and failures pictured (stage 69, step 3: was the SampleBot's
+        // ProofTrail and Bot.Proof and Failure), and the quest log pictured (Bot.ProofQuestLog), over the registered pictures.
+        services.TryAddSingleton(sp => new ProofTrail(sp.GetRequiredService<IScreenshots>(), sp.GetRequiredService<IAutomationEvents>(),
+            sp.GetRequiredService<AreaArrivalGuard>(), sp.GetService<ILogger<ProofTrail>>()));
+        services.TryAddSingleton(sp => new QuestLogProof(sp.GetRequiredService<PanelCloser>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<KeyBindingsCache>(), sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IScreenshots>(),
+            sp.GetRequiredService<ProofTrail>()));
+
+        // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
+        services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<ActMapCache>()));
+
+        // The navigation's memory and waits, the waypoints she has and the cinematics skipped (stage 69, step 12: were
+        // hand-built by Bot): the ways that failed her (one a process, as the bot's was), the waits between areas over the
+        // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
+        // the reader, the input and the clock. The travel, its legs, the warps, the seams, the waypoints taken, the doors,
+        // the explorer and the objects and NPCs take the walker (and the town trips, the town portal), still hand-built,
+        // and are registered with them.
+        services.TryAddSingleton<NavigationMemory>();
+        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>()));
+        services.TryAddSingleton(sp =>
+        {
+            var player = sp.GetRequiredService<HeartbeatPlayer>();
+            return new WaypointRegistry(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
+                sp.GetRequiredService<IWaypointStore>(), player.Player);
+        });
+        services.TryAddSingleton(sp => new Cinematics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<IGameClock>()));
+
+        // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
+        // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.
+        services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
+            sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>()));
+        return services;
+    }
+
+    // The heartbeat as BotHeartbeat made it: its guards in order (End, the death, the arrival, the stuck watchdog); then the
+    // trail, which takes its pictures on the guards' events, and the stuck watchdog's stop logged with a picture (in the
+    // trail when one runs) before it stops (Bot.cs's WatchForStuck). Without pictures registered (no Windows input), neither.
+    private static Heartbeat NewHeartbeat(IServiceProvider services)
+    {
+        var state = services.GetRequiredService<CachedGameState>();
+        var death = services.GetRequiredService<DeathGuard>();
+        var arrival = services.GetRequiredService<AreaArrivalGuard>();
+        var stuck = services.GetRequiredService<StuckWatchdog>();
+        var stop = services.GetRequiredService<StopKeyGuard>();
+        var heartbeat = new Heartbeat([stop, death, arrival, stuck], state);
+        if (services.GetService<IScreenshots>() is not null)
+        {
+            var trail = services.GetRequiredService<ProofTrail>();
+            services.GetRequiredService<IAutomationEvents>().Subscribe<CharacterStuck>(e => trail.Failure(e.Message));
+        }
+
+        return heartbeat;
+    }
+}

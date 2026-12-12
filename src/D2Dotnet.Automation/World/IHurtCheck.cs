@@ -1,0 +1,16 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.World;
+
+// Stage 69 of docs/architecture.md (step 9): the ILegacyCombat seam's CanHurt, which the SampleBot's Bot answered with
+// the class's attack (Combat.CanHurt: the SkillTableAttack). The monster reads are L1 and the attack L3, so the reads ask
+// it through this role, the only way MonsterQueries knows about the fight; the SkillTableAttack implements it.
+
+/// <summary>Whether one of her attacks can hurt a monster (its immunities against her skills and her weapon).</summary>
+public interface IHurtCheck
+{
+    /// <summary>True when one of her attacks can hurt <paramref name="monster"/>.</summary>
+    /// <param name="player">Her, with her skills and gear.</param>
+    /// <param name="monster">The monster, with its resistances.</param>
+    bool CanHurt(MainPlayer player, Monster monster);
+}

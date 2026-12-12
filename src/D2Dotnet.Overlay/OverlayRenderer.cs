@@ -1,0 +1,409 @@
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
+
+namespace D2Dotnet.Overlay;
+
+// Moved verbatim from the SampleBot's Overlay.OverlayForm (the fonts, Draw and every Draw*, Panel, Bar, Tree) at stage 68
+// of docs/architecture.md. What it drew from the lines it kept (the quest, the step and why joined by \u0001, the
+// status's pipe strings) it draws from the scene's typed parts; the drawing is unchanged.
+
+/// <summary>
+/// Draws an <see cref="OverlayScene"/>, in the game's own fonts when given: the text font (Formal436BT,
+/// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
+/// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
+/// status), a halo round her (life and mana arcs, what she does now above her head), the monsters near her marked, the
+/// last events at the bottom left, and the path as a trail of rings.
+/// </summary>
+public sealed class OverlayRenderer : IDisposable
+{
+    private readonly System.Drawing.Text.PrivateFontCollection _fonts = new();
+    private readonly List<nint> _fontMemory = [];
+    private readonly Font _title;
+    private readonly Font _font;
+    private readonly Font _small;
+
+    /// <summary>A renderer in the fonts of <paramref name="textFont"/> and <paramref name="titleFont"/> (Georgia without).</summary>
+    public OverlayRenderer(byte[]? textFont = null, byte[]? titleFont = null)
+    {
+        var text = LoadFont(textFont);
+        var title = LoadFont(titleFont) ?? text;
+        _title = title is null ? new Font("Georgia", 11f, FontStyle.Bold) : new Font(title, 12f, FontStyle.Regular);
+        _font = text is null ? new Font("Georgia", 10f) : new Font(text, 11f, FontStyle.Regular);
+        _small = text is null ? new Font("Georgia", 9f) : new Font(text, 9.5f, FontStyle.Regular);
+    }
+
+    // A font from the game's files (kept in memory for as long as the overlay lives); null when it does not load
+    // (an OpenType font with PostScript outlines does not: Exocet).
+    private FontFamily? LoadFont(byte[]? bytes)
+    {
+        if (bytes is not { Length: > 0 })
+            return null;
+        var before = _fonts.Families.Length;
+        var memory = Marshal.AllocCoTaskMem(bytes.Length);
+        _fontMemory.Add(memory);
+        Marshal.Copy(bytes, 0, memory, bytes.Length);
+        try
+        {
+            _fonts.AddMemoryFont(memory, bytes.Length);
+        }
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
+        {
+            return null;
+        }
+
+        return _fonts.Families.Length > before ? _fonts.Families[^1] : null;
+    }
+
+    /// <summary>Draws <paramref name="scene"/> on <paramref name="g"/>, a surface of <paramref name="size"/> (the client area's).</summary>
+    public void Draw(Graphics g, Size size, OverlayScene scene)
+    {
+        ArgumentNullException.ThrowIfNull(g);
+        ArgumentNullException.ThrowIfNull(scene);
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var gold = Color.FromArgb(224, 184, 90);
+        DrawRoute(g, scene);
+        DrawTeleports(g, scene);
+        DrawEnemies(g, scene);
+        DrawHalo(g, scene);
+        var top = DrawStrip(g, size, scene, gold);
+        DrawChip(g, scene, gold, top + 8);
+        DrawSkills(g, size, scene, gold, top + 8);
+        DrawEvents(g, size, scene);
+        g.SmoothingMode = SmoothingMode.Default;
+    }
+
+    // The act's quests as segments along the top: done green, the next one gold, the rest dim.
+    private int DrawStrip(Graphics g, Size size, OverlayScene scene, Color gold)
+    {
+        if (scene.ActQuests is not { } q || q.Done.Count == 0)
+            return 8;
+        var width = size.Width;
+        using var shade = new LinearGradientBrush(new Rectangle(0, 0, width, 30), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
+        g.FillRectangle(shade, 0, 0, width, 30);
+        using var title = new SolidBrush(gold);
+        g.DrawString(OverlayText.Pretty(q.Act), _font, title, 12, 6);
+        var left = 12 + (int)g.MeasureString(OverlayText.Pretty(q.Act), _font).Width + 10;
+        var right = width - 12;
+        var segment = (right - left - 6 * (q.Done.Count - 1)) / q.Done.Count;
+        var next = q.Done.ToList().IndexOf(false);
+        for (var i = 0; i < q.Done.Count; i++)
+        {
+            var color = q.Done[i] ? Color.FromArgb(200, 111, 174, 111) : i == next ? Color.FromArgb(220, gold) : Color.FromArgb(70, 255, 255, 255);
+            using var fill = new SolidBrush(color);
+            g.FillRectangle(fill, left + i * (segment + 6), 13, segment, 5);
+        }
+
+        return 30;
+    }
+
+    // The chip: the quest, the step in short, life and mana side by side, then the character's facts one to a line
+    // (level and area, gold, resistances as four coloured figures), each cut short rather than wrapped.
+    private int DrawChip(Graphics g, OverlayScene scene, Color gold, int top)
+    {
+        const int pad = 12, width = 360;
+        var quest = OverlayText.Pretty(scene.Quest.Length > 0 ? scene.Quest : "starting");
+        var step = OverlayText.Short(scene.Step);
+        var why = scene.Why;
+        var character = scene.Character;
+        IReadOnlyList<string> facts = character?.Facts ?? [];
+        var height = pad + 24 + 22 + WhyHeight + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (character is null ? 0 : 22)
+                     + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
+        // (Right of the mercenary's portrait, which the game draws in the top left corner.)
+        var box = new Rectangle(80, top, width, height);
+        Panel(g, box, gold);
+        using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        var y = top + pad - 2;
+        var inner = width - 2 * pad;
+        using (var brush = new SolidBrush(gold))
+            g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
+        y += 24;
+        g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, inner, 22), format);
+        y += 22;
+        {
+            // Why: what she does it for (the reason given for it, and the quest it serves), wrapped over up to three
+            // lines, whose room is always kept (the panel does not jump as the reason changes).
+            using var whyBrush = new SolidBrush(Color.FromArgb(210, 190, 170, 120));
+            using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
+            g.DrawString(why.Length > 0 ? "why: " + why : "", _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, WhyHeight), wrap);
+            y += WhyHeight;
+        }
+        if (scene.Vitals is { } v)
+        {
+            var half = (inner - 10) / 2;
+            Bar(g, box.X + pad, y + 4, half, 13, v.Life, Color.FromArgb(225, 176, 40, 40), "Life");
+            Bar(g, box.X + pad + half + 10, y + 4, half, 13, v.Mana, Color.FromArgb(225, 52, 82, 200), "Mana");
+            y += 24;
+        }
+
+        using var blue = new SolidBrush(Color.FromArgb(200, 205, 240));
+        foreach (var fact in facts)
+        {
+            g.DrawString(OverlayText.Pretty(fact), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
+            y += 19;
+        }
+
+        if (character is not null)
+        {
+            // Strength, dexterity, vitality, energy as the character screen has them (gear counted), what gear adds in
+            // green; then any points not spent yet.
+            string[] names = ["Str", "Dex", "Vit", "Ene"];
+            var x = box.X + pad + 0f;
+            using var label = new SolidBrush(Color.FromArgb(225, 215, 190));
+            using var added = new SolidBrush(Color.FromArgb(120, 220, 100));
+            var attributes = character.Attributes;
+            for (var i = 0; i < 4; i++)
+            {
+                var (all, basic) = (attributes[i].Total, attributes[i].Base);
+                var text = $"{names[i]} {all}";
+                g.DrawString(text, _small, label, x, y);
+                var w = g.MeasureString(text, _small).Width;
+                if (all > basic)
+                {
+                    var plus = $"+{all - basic}";
+                    g.DrawString(plus, _small, added, x + w - 4, y);
+                    w += g.MeasureString(plus, _small).Width - 4;
+                }
+
+                x += Math.Max(82, w + 6);
+            }
+
+            y += 22;
+            if (character.UnspentStats + character.UnspentSkills > 0)
+            {
+                using var gold2 = new SolidBrush(gold);
+                g.DrawString($"Unspent: {character.UnspentStats} stat, {character.UnspentSkills} skill points", _small, gold2, box.X + pad, y);
+                y += 19;
+            }
+
+            // Fire, cold, lightning, poison: each in its colour, red when below 0 (Nightmare and Hell take them down).
+            Color[] colours = [Color.FromArgb(240, 130, 70), Color.FromArgb(120, 190, 255), Color.FromArgb(250, 225, 90), Color.FromArgb(120, 220, 100)];
+            string[] resistNames = ["Fire", "Cold", "Light", "Poison"];
+            var r = character.Resists;
+            int[] resists = [r.Fire, r.Cold, r.Lightning, r.Poison];
+            using var resistLabel = new SolidBrush(Color.FromArgb(160, 150, 130));
+            g.DrawString("Resist", _small, resistLabel, box.X + pad, y);
+            x = box.X + pad + 62f;
+            for (var i = 0; i < 4; i++)
+            {
+                var value = resists[i];
+                using var ink = new SolidBrush(value < 0 ? Color.FromArgb(255, 90, 80) : colours[i]);
+                var text = $"{resistNames[i]} {value}";
+                g.DrawString(text, _small, ink, x, y);
+                x += Math.Max(68, g.MeasureString(text, _small).Width + 8);
+            }
+        }
+
+        return box.Bottom;
+    }
+
+    // The skill card in the top right corner: her class's skills with points, by tree (a heading each), every skill's level as
+    // a bar of 20 and its figure (past 20 with bonuses, the bar full and the figure gold).
+    private void DrawSkills(Graphics g, Size size, OverlayScene scene, Color gold, int top)
+    {
+        if (scene.Character is not { Skills.Count: > 0 } character)
+            return;
+        var skills = character.Skills.Select(s => (s.Page, Name: OverlayText.Pretty(s.Skill.ToString()), s.Level, s.Tree)).ToList();
+        const int pad = 12, width = 360, row = 18, heading = 22;
+        var trees = skills.GroupBy(s => (s.Page, s.Tree)).ToList();
+        var height = pad + 22 + trees.Count * heading + skills.Count * row + pad - 4;
+        var box = new Rectangle(size.Width - width - 12, top, width, height);
+        Panel(g, box, gold);
+        using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        var y = top + pad - 2f;
+        using (var brush = new SolidBrush(gold))
+            g.DrawString($"Skills · {skills.Sum(s => s.Level)} levels", _title, brush, box.X + pad, y);
+        y += 22;
+        using var nameInk = new SolidBrush(Color.FromArgb(235, 230, 215));
+        using var dim = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
+        foreach (var tree in trees)
+        {
+            var (treeName, colour) = Tree(character.Class.ToString(), tree.Key.Page, tree.Key.Tree);
+            using (var dot = new SolidBrush(colour))
+            {
+                g.FillEllipse(dot, box.X + pad, y + 7, 7, 7);
+                g.DrawString(treeName, _small, dot, box.X + pad + 12, y + 1);
+            }
+
+            using (var rule = new Pen(Color.FromArgb(60, colour), 1f))
+                g.DrawLine(rule, box.X + pad + 12 + g.MeasureString(treeName, _small).Width + 4, y + 11, box.Right - pad, y + 11);
+            y += heading;
+            foreach (var (_, name, level, _) in tree)
+            {
+                const int nameWidth = 150, figure = 30;
+                g.DrawString(name, _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
+                // Twenty segments, filled to the level.
+                var barX = box.X + pad + nameWidth;
+                var barWidth = width - 2 * pad - nameWidth - figure;
+                var segment = (barWidth - 19 * 2) / 20f;
+                using var fill = new SolidBrush(Color.FromArgb(level > 20 ? 240 : 210, colour));
+                for (var i = 0; i < 20; i++)
+                    g.FillRectangle(i < level ? fill : dim, barX + i * (segment + 2), y + 6, segment, 7);
+                using var ink = new SolidBrush(level >= 20 ? gold : Color.WhiteSmoke);
+                var text = level.ToString();
+                g.DrawString(text, _small, ink, box.Right - pad - g.MeasureString(text, _small).Width + 4, y);
+                y += row;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A tree's name and colour: the sorceress's by skilldesc SkillPage (1 fire, 2 lightning, 3 cold); other classes
+    /// by number, in gold. (Stage 42 of docs/architecture.md: the name the game's for every class, given with the line
+    /// (charstats' StrSkillTab: "Poison and Bone", "Offensive Auras"), the sorceress's colours kept; by number only
+    /// when the game's tables have none.)
+    /// </summary>
+    public static (string Name, Color Colour) Tree(string characterClass, int page, string name) => (characterClass, page) switch
+    {
+        ("Sorceress", 1) => (name is { Length: > 0 } ? name : "Fire", Color.FromArgb(240, 120, 60)),
+        ("Sorceress", 2) => (name is { Length: > 0 } ? name : "Lightning", Color.FromArgb(250, 220, 90)),
+        ("Sorceress", 3) => (name is { Length: > 0 } ? name : "Cold", Color.FromArgb(110, 185, 255)),
+        _ => (name is { Length: > 0 } ? name : $"Tree {page}", Color.FromArgb(224, 184, 90)),
+    };
+
+    // A dark panel with a thin gold edge and a brighter top line.
+    private static void Panel(Graphics g, Rectangle box, Color gold)
+    {
+        using var back = new LinearGradientBrush(box, Color.FromArgb(170, 16, 13, 10), Color.FromArgb(135, 8, 7, 6), 90f);
+        using var border = new Pen(Color.FromArgb(120, 150, 120, 70));
+        using var crest = new Pen(Color.FromArgb(200, gold), 2f);
+        g.FillRectangle(back, box);
+        g.DrawRectangle(border, box);
+        g.DrawLine(crest, box.X + 1, box.Y + 1, box.Right - 1, box.Y + 1);
+    }
+
+    // Three lines of the small font.
+    private int WhyHeight => (int)Math.Ceiling(_small.GetHeight() * 3) + 2;
+
+    // Round her: life (left) and mana (right) as arcs, and what she does now above her head.
+    private void DrawHalo(Graphics g, OverlayScene scene)
+    {
+        if (scene.Me is not { } me || scene.Vitals is not { } v)
+            return;
+        const int r = 46;
+        var rect = new Rectangle(me.X - r, me.Y - r - 30, 2 * r, 2 * r);
+        using var track = new Pen(Color.FromArgb(50, 255, 255, 255), 4f);
+        using var life = new Pen(Color.FromArgb(220, 196, 60, 60), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        using var mana = new Pen(Color.FromArgb(220, 74, 100, 216), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        // Two arcs of 140 degrees from the bottom up: life on her left, mana on her right.
+        g.DrawArc(track, rect, 110, 140);
+        g.DrawArc(track, rect, 290, 140);
+        if (v.Life > 0)
+            g.DrawArc(life, rect, 110, 140f * Math.Clamp(v.Life, 0, 100) / 100);
+        if (v.Mana > 0)
+            g.DrawArc(mana, rect, 70, -140f * Math.Clamp(v.Mana, 0, 100) / 100);
+        var intent = OverlayText.Short(scene.Step);
+        if (intent.Length == 0)
+            return;
+        var size = g.MeasureString(intent, _small);
+        var at = new PointF(me.X - size.Width / 2, rect.Top - size.Height - 4);
+        using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
+        g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
+        g.DrawString(intent, _small, Brushes.White, at);
+    }
+
+    // The monsters near her: a small red ring on each.
+    private static void DrawEnemies(Graphics g, OverlayScene scene)
+    {
+        using var mark = new Pen(Color.FromArgb(200, 230, 90, 60), 2f);
+        foreach (var (x, y) in scene.Enemies)
+            g.DrawEllipse(mark, x - 7, y - 4, 14, 8);
+    }
+
+    // The last few events, newest at the bottom, each with its kind's dot and how long ago.
+    private void DrawEvents(Graphics g, Size size, OverlayScene scene)
+    {
+        var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
+        if (events.Length == 0)
+            return;
+        const int width = 320, row = 18, pad = 8;
+        var height = events.Length * row + 2 * pad;
+        var top = (int)(size.Height * 0.78) - height;
+        using var back = new SolidBrush(Color.FromArgb(95, 12, 10, 8));
+        g.FillRectangle(back, 12, top, width, height);
+        using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        using var ago = new SolidBrush(Color.FromArgb(150, 145, 130));
+        for (var i = 0; i < events.Length; i++)
+        {
+            var (at, text, color) = events[i];
+            var y = top + pad + i * row;
+            using var dot = new SolidBrush(color);
+            g.FillEllipse(dot, 12 + pad, y + 5, 8, 8);
+            using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
+            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(12 + pad + 14, y, width - 70, row), format);
+            var seconds = (int)(scene.Now - at).TotalSeconds;
+            g.DrawString(seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m", _small, ago, 12 + width - 34, y);
+        }
+    }
+
+    // A bar filled to the percent, its label and percent on it.
+    private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill, string label)
+    {
+        using var empty = new SolidBrush(Color.FromArgb(150, 30, 26, 22));
+        using var full = new SolidBrush(fill);
+        using var edge = new Pen(Color.FromArgb(90, 200, 170, 110));
+        g.FillRectangle(empty, x, y, width, height);
+        g.FillRectangle(full, x, y, width * Math.Clamp(percent, 0, 100) / 100, height);
+        g.DrawRectangle(edge, x, y, width, height);
+        using var text = new SolidBrush(Color.FromArgb(240, 245, 238, 220));
+        using var font = new Font(_small.FontFamily, 8f);
+        g.DrawString(label, font, text, x + 4, y);
+        var percentText = $"{percent}%";
+        g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
+    }
+
+    // Where she is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
+    // X; the rings fade towards the end so the way reads as a trail.
+    private static void DrawRoute(Graphics g, OverlayScene scene)
+    {
+        var route = scene.Route;
+        if (route.Count < 2)
+            return;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        for (var i = 3; i < route.Count - 1; i += 3)
+        {
+            var alpha = 220 - 120 * i / route.Count;
+            using var ring = new Pen(Color.FromArgb(alpha, 225, 190, 90), 2f);
+            g.DrawEllipse(ring, route[i].X - 5, route[i].Y - 3, 10, 6);
+        }
+
+        var (ex, ey) = route[^1];
+        using var cross = new Pen(Color.FromArgb(235, 240, 200, 80), 3f);
+        g.DrawLine(cross, ex - 8, ey - 8, ex + 8, ey + 8);
+        g.DrawLine(cross, ex - 8, ey + 8, ex + 8, ey - 8);
+        g.SmoothingMode = SmoothingMode.Default;
+    }
+
+    // The teleport path: violet lines from her through each landing, a diamond at each, the last one larger.
+    private static void DrawTeleports(Graphics g, OverlayScene scene)
+    {
+        var teleports = scene.Teleports;
+        if (teleports.Count < 2)
+            return;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var line = new Pen(Color.FromArgb(200, 170, 120, 255), 2f) { DashStyle = DashStyle.Dash };
+        using var mark = new Pen(Color.FromArgb(235, 200, 160, 255), 2.5f);
+        for (var i = 1; i < teleports.Count; i++)
+        {
+            var (ax, ay) = teleports[i - 1];
+            var (bx, by) = teleports[i];
+            g.DrawLine(line, ax, ay, bx, by);
+            var r = i == teleports.Count - 1 ? 9 : 6;
+            g.DrawPolygon(mark, [new System.Drawing.Point(bx, by - r), new System.Drawing.Point(bx + r, by), new System.Drawing.Point(bx, by + r), new System.Drawing.Point(bx - r, by)]);
+        }
+
+        g.SmoothingMode = SmoothingMode.Default;
+    }
+
+    /// <summary>Lets the fonts go.</summary>
+    public void Dispose()
+    {
+        _title.Dispose();
+        _font.Dispose();
+        _small.Dispose();
+        _fonts.Dispose();
+        foreach (var memory in _fontMemory)
+            Marshal.FreeCoTaskMem(memory);
+    }
+}

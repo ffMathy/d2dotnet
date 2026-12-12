@@ -6,7 +6,9 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Windows: the SampleBot, the input stack, the overlay, the tools and SampleBot.Tests target net10.0-windows
+    # (WinForms), which build and run only there.
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -20,3 +22,18 @@ jobs:
       - name: Test
         run: dotnet test D2Dotnet.slnx --configuration Release --no-build --verbosity normal
 
+  linux:
+    # Linux (stage 69 of docs/architecture.md): the automation library's own tests are net10.0 and need no Windows.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build tests/D2Dotnet.Automation.Tests/D2Dotnet.Automation.Tests.csproj --configuration Release
+
+      - name: Test
+        run: dotnet test tests/D2Dotnet.Automation.Tests/D2Dotnet.Automation.Tests.csproj --configuration Release --no-build --verbosity normal

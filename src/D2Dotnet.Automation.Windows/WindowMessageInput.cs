@@ -1,0 +1,223 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Windows;
+
+// Moved from the SampleBot's GameInput.cs (BackgroundInput) at stage 17 of docs/architecture.md: renamed
+// WindowMessageInput, public, given what it reached through the bot's statics (the clock, Bot.Step's reporter, the
+// input counts, Bot.Log's logger), Native now Interop; otherwise unchanged. IGameInput and NoInput went to
+// D2Dotnet.Automation.Steps.
+
+/// <summary>
+/// Window messages sent to the game, which acts on them while another window is in front (or the game is not focused).
+/// The game aims at the cursor (<c>GetCursorPos</c>) and reads Shift from the keyboard's state (<c>GetKeyState</c>), not
+/// from a message: the <see cref="InputHook"/> tells it the aim and Shift for each action, so the real mouse pointer is
+/// never moved and the player keeps the mouse and keyboard. Each message waits until the game has handled it; a 50 ms
+/// rest lets the game see the unit under the aim before an attack (without it, clicks on monsters walked to them).
+/// </summary>
+public sealed partial class WindowMessageInput(
+    GameWindow window, IInputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
+    ILogger<WindowMessageInput>? logger = null) : IGameInput
+{
+    private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
+
+    private const uint MouseMove = 0x0200, LeftDown = 0x0201, LeftUp = 0x0202, RightDown = 0x0204, RightUp = 0x0205;
+    private const uint KeyDown = 0x0100, KeyUp = 0x0101;
+    private const nint LeftButton = 0x1, RightButton = 0x2, ShiftKey = 0x4; // MK_*
+
+    private (int X, int Y) _aim;
+
+    // The aim of the action under way: the position the messages carry (the real cursor is elsewhere with the hook).
+    private (int X, int Y) _acting;
+
+    // Where the messages say the cursor is: in the game's real pixels with the hook (as the hook tells the cursor),
+    // else where the real cursor is.
+    private nint Where() => window.InClientPhysical(_acting);
+
+    public void AimAt((int X, int Y) screen) => _aim = screen;
+
+    /// <summary>
+    /// Lets go of the buttons and Shift an earlier run may have left down in the game: a run stopped between a button's
+    /// down and its up (killed by a swap or the supervisor mid-click) leaves the game holding the button, and while the
+    /// left one is held the game keeps the hovered unit it had, so no click on a unit takes. (Run2600, started again in
+    /// the Tower Cellar after one stopped mid-fight: the cursor hovered no unit, 7 to 8 clicks into each town portal and
+    /// 15 on the warp up did nothing for two minutes; one left button up sent beside the bot and she was through the
+    /// portal at once.)
+    /// </summary>
+    /// <remarks>
+    /// The ups go at the middle of the game's client area, the cursor told there too: sent at the screen's corner (no
+    /// aim yet at the start, so far outside the client) the game ignored them, and the button stayed held. (Run2609,
+    /// started by a swap that stopped one walking to the Bank: she stood in the Rogue Encampment, mode 5, every move key
+    /// ignored and no unit hovered, though the game read the cursor all along; one left button up sent at 600,400 in the
+    /// client and she walked at once. Runs 2602, 2603 and 2607 stood the same way for 40 s, until a new game.)
+    /// </remarks>
+    public void LetGoOfHeld()
+    {
+        var (x, y, width, height) = window.ClientArea();
+        Borrowed((x + width / 2, y + height / 2), () =>
+        {
+            var at = Where();
+            Send(LeftUp, 0, at);
+            Send(RightUp, 0, at);
+            Key(Interop.VkShift, down: false);
+        });
+    }
+
+    public void LeftClick() => Borrowed(_aim, () => Click(LeftDown, LeftUp, LeftButton, 0));
+
+    public void RightClick() => Borrowed(_aim, () => Click(RightDown, RightUp, RightButton, 0));
+
+    // The game reads Shift from the keyboard's state, which a message does not change: Shift is held for real (like
+    // the borrowed cursor) for the click only.
+    public void ShiftLeftClick() => Borrowed(_aim, () =>
+    {
+        HoldShift(true);
+        try
+        {
+            Key(Interop.VkShift, down: true);
+            Click(LeftDown, LeftUp, LeftButton, ShiftKey);
+            Key(Interop.VkShift, down: false);
+        }
+        finally
+        {
+            HoldShift(false);
+        }
+    });
+
+    // Shift as the game reads it: the hook's (the real key is never pressed).
+    private void HoldShift(bool down) => hook.Shift(down);
+
+    public void RightClickStandingStill() => Borrowed(_aim, () =>
+    {
+        HoldShift(true);
+        try
+        {
+            Key(Interop.VkShift, down: true);
+            Click(RightDown, RightUp, RightButton, ShiftKey);
+            Key(Interop.VkShift, down: false);
+        }
+        finally
+        {
+            HoldShift(false);
+        }
+    });
+
+    public void ShiftPressKey(int virtualKey) => Borrowed(_aim, () =>
+    {
+        HoldShift(true);
+        try
+        {
+            Key(Interop.VkShift, down: true);
+            Key(virtualKey, down: true);
+            Key(virtualKey, down: false);
+            Key(Interop.VkShift, down: false);
+        }
+        finally
+        {
+            HoldShift(false);
+        }
+    });
+
+    public void PressKey(int virtualKey) => Borrowed(_aim, () =>
+    {
+        // The hover rest only when the cursor moved: a skill key in a fight needs none (the 50 ms delayed every switch
+        // before its cast), but binding a skill is a key on the icon hovered (without the rest no binding took).
+        var at = Where();
+        Send(MouseMove, 0, at);
+        Settle(at);
+        Key(virtualKey, down: true);
+        Key(virtualKey, down: false);
+    });
+
+    // WM_CHAR: a key message sent (not posted) is never translated into the character a text field reads.
+    public void TypeText(string text)
+    {
+        // Each character as a real key press brings it: the key down, the character (with the key's scan code), the key
+        // up. (The character alone, at once or 80 or 300 ms apart: only the first reached the field, "5000" withdrew 5.)
+        foreach (var c in text)
+        {
+            var key = char.ToUpperInvariant(c);
+            Key(key, down: true);
+            Send(0x0102, c, 1 | ((nint)Interop.ScanCode(key) << 16));
+            Key(key, down: false);
+            clock.Sleep(TimeSpan.FromMilliseconds(100), "BackgroundInput.TypeText");
+        }
+    }
+
+    public T Peek<T>((int X, int Y) screen, Func<T> read)
+    {
+        var result = default(T)!;
+        Borrowed(screen, () =>
+        {
+            Send(MouseMove, 0, Where());
+            clock.Sleep(TimeSpan.FromMilliseconds(60), "BackgroundInput.Peek"); // the game updates what is hovered on its next frames (a few at 60 a second)
+            result = read();
+        });
+        return result;
+    }
+
+    // The game sees the cursor at the aim for the action, through the hook; the real pointer stays where the player
+    // left it.
+    private void Borrowed((int X, int Y) aim, Action action)
+    {
+        var step = reporter.Step;
+        reporter.Step = $"{step} (input at {aim})";
+        inputs.Record();
+        _acting = aim;
+        // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
+        // reading the cursor again then. The hook gives the real cursor back when the bot stops.
+        hook.Aim(window.ToPhysical(aim));
+        try
+        {
+            action();
+        }
+        finally
+        {
+            reporter.Step = step;
+        }
+    }
+
+    private void Click(uint down, uint up, nint button, nint modifiers)
+    {
+        var at = Where();
+        Send(MouseMove, modifiers, at);
+        // The game updates what is hovered on its next frame; a click before that misses the unit.
+        Settle(at);
+        Send(down, button | modifiers, at);
+        Send(up, modifiers, at);
+    }
+
+    private nint _lastClickAt;
+    private DateTime _lastClickTime;
+
+    // Rests for the hover unless the cursor stayed where the last input was, a moment ago (a burst of casts at one
+    // spot, a skill key at her feet).
+    private void Settle(nint at)
+    {
+        if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
+            clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
+        (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
+    }
+
+    // How long the cursor rests on the aim before a click or key: about three frames at 60 frames a second.
+    private const int SettleMs = 50;
+
+    // lParam: repeat count 1, the scan code at bit 16, and for a release the previous-state and transition bits.
+    private void Key(int virtualKey, bool down)
+    {
+        var lParam = 1 | ((nint)Interop.ScanCode(virtualKey) << 16) | (down ? 0 : unchecked((nint)0xC000_0000));
+        Send(down ? KeyDown : KeyUp, virtualKey, lParam);
+    }
+
+    private void Send(uint message, nint wParam, nint lParam)
+    {
+        if (!Interop.Send(window.Handle, message, wParam, lParam))
+            LogNotTaken(_logger, message);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The game did not take message 0x{MessageId:X4} within a second.")]
+    private static partial void LogNotTaken(ILogger logger, uint messageId);
+}

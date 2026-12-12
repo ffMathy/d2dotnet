@@ -1,0 +1,135 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Moved verbatim at stage 69 (step 14) of docs/architecture.md from the SampleBot's TownChores (SellLootHereAsync, which
+// the repairs asked through ILegacyTownServices.SellLootToSmithAsync, and SellInOpenShopAsync, which the town chores'
+// SellAsync calls too). What they asked of the bot is given to it: the reader, her (Bot.Player, which beats the
+// heartbeat), the sell policy and the gear rules (what the mercenary would wear better), the purse, the inventory panel
+// (where an item is), the cursor put back and the failures pictured. The visit's panels' clicks are passed in (the GameUi
+// the town chores clicked through). The log lines go through ILogger in the same words; the waits are the town's
+// (TownChores.Wait's loop, on the game's clock, under the same name).
+
+/// <summary>Carried items sold in the open shop: the loot the rules sell, or a list of them.</summary>
+public sealed partial class LootSale
+{
+    // A shop's goods (vendorpanellayouthd, a left panel) are from (91, 233), in 98-pixel cells: an item is dropped on them.
+    private const int Cell = 98;
+    private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
+
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly HeartbeatPlayer _player;
+    private readonly SellPolicy _selling;
+    private readonly GearEvaluator _rules;
+    private readonly ShopService _shops;
+    private readonly InventoryPanel _inventory;
+    private readonly ICursorClearer _cursor;
+    private readonly ProofTrail _proof;
+    private readonly ILogger _logger;
+
+    /// <summary>Items sold through the open shop.</summary>
+    /// <param name="reader">The inventory, the gold and the mercenary read.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="player">Her, read afresh at a safe point (what she sells).</param>
+    /// <param name="selling">What is sold.</param>
+    /// <param name="rules">What the mercenary would wear better (kept from the sale).</param>
+    /// <param name="shops">The purse, before and after the sale.</param>
+    /// <param name="inventory">The inventory panel (where each item is clicked).</param>
+    /// <param name="cursor">An item that did not come up put back from the cursor.</param>
+    /// <param name="proof">The failures pictured.</param>
+    /// <param name="logger">The log lines.</param>
+    public LootSale(GameReader reader, IGameClock clock, HeartbeatPlayer player, SellPolicy selling, GearEvaluator rules, ShopService shops,
+        InventoryPanel inventory, ICursorClearer cursor, ProofTrail proof, ILogger<LootSale>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(selling);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(cursor);
+        ArgumentNullException.ThrowIfNull(proof);
+        (_reader, _clock, _player, _selling, _rules, _shops, _inventory, _cursor, _proof) = (reader, clock, player, selling, rules, shops, inventory, cursor, proof);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// Sells, in the open shop, the carried loot the rules sell, but nothing the mercenary would wear better (the visit's
+    /// sale comes after his gear is seen to); the gold it brought.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var player = _player.Player();
+        var equipped = Equipped();
+        var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+        var mercenaryWears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var loot = Carried().Where(i => _selling.IsToSell(i, player, equipped)
+                                        && (mercenary is null || !_rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))).ToList();
+        if (loot.Count == 0)
+            return 0;
+        var before = _shops.Purse();
+        Log(_logger, $"Short of gold for the repair: {loot.Count} items of loot sold to the smith, the repair tried again.");
+        await SellInOpenShopAsync(ui, loot, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return _shops.Purse() - before;
+    }
+
+    // Each item picked up and dropped on the open shop, checked through the gold.
+    /// <summary>Each of <paramref name="toSell"/> picked up and dropped on the open shop, checked through the gold.</summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="toSell">The carried items to sell.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task SellInOpenShopAsync(GameUi ui, IReadOnlyList<Item> toSell, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(toSell);
+        foreach (var item in toSell)
+        {
+            var gold = _reader.ReadInventory().Gold;
+            // Where the item is now (selling moves nothing, but the list read before may be stale).
+            var now = Carried().FirstOrDefault(i => i.Id == item.Id) ?? item;
+            ui.ClickRightPanel(_inventory.CentreOf(now));
+            if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
+            {
+                _proof.Failure($"Could not pick up {item.Quality} {item.Class} at {now.Position} to sell it (on the cursor: {OnCursor()?.Class.ToString() ?? "nothing"}).");
+                await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            ui.ClickLeftPanel(ShopDropPoint);
+            if (await WaitAsync(() => OnCursor() is null && _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
+            {
+                Log(_logger, $"Sold {item.Quality} {item.Class} for {_reader.ReadInventory().Gold - gold} gold.");
+            }
+            else
+            {
+                _proof.Failure($"Could not sell {item.Class}; putting it back.");
+                ui.ClickRightPanel(_inventory.CentreOf(item));
+                await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    private IReadOnlyList<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
+
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) =>
+        TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

@@ -1,0 +1,199 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 43 of docs/architecture.md, sections 5.3 and 6.5: the buffs kept up. New: nothing cast a buff before. ProfileBuffs
+// casts each of the profile's BuffSpecs on herself (SkillCast.AtSelf) when its state is missing, at her arrival in an
+// area, before a boss, and when one lapsed (the Buffs interjection asks at each step of a walk). Departures, and why:
+// synchronous like every step round it (stage 28's departure), so KeepUp, not KeepUpAsync; Wants beside it, for the
+// interjection's question at each step without a cast. A cast whose state does not show is not tried again for 10
+// seconds (a skill the game refuses where she stands is not clicked at every step).
+// (Stage 62: KeepUpAsync, as section 5.3 has it: the casts and the wait for the state awaited, a token passed down.)
+// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
+
+/// <summary>When the buffs are looked at.</summary>
+public enum BuffMoment
+{
+    /// <summary>She arrived in an area.</summary>
+    Arrival,
+
+    /// <summary>A boss is next.</summary>
+    BeforeBoss,
+
+    /// <summary>One wore off on the way.</summary>
+    Lapsed,
+}
+
+/// <summary>Keeps the profile's buffs up (Frozen Armor, Holy Shield, Bone Armor, Battle Orders...) by watching their states.</summary>
+public interface IBuffStrategy
+{
+    /// <summary>True when a buff is missing that she can cast now.</summary>
+    bool Wants(MainPlayer player);
+
+    /// <summary>Casts each buff that is missing and can be cast now.</summary>
+    Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The profile's buffs, each cast on herself when its state is missing.</summary>
+public sealed class ProfileBuffs : IBuffStrategy
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly SkillMana _mana;
+    private readonly SkillCast _cast;
+    private readonly IGameClock _clock;
+    private readonly TimeProvider _time;
+    private readonly IActivityReporter? _reporter;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly ILogger _logger;
+    private readonly Dictionary<SkillId, DateTimeOffset> _notBefore = [];
+
+    /// <summary>Casts the buffs of her profile through <paramref name="cast"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="mana">Whether she has a skill's mana.</param>
+    /// <param name="cast">The casts on herself.</param>
+    /// <param name="clock">The wait for the state to show.</param>
+    /// <param name="reporter">The step on the panel (none: not shown).</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her buffs (the built-in profiles when none is given).</param>
+    public ProfileBuffs(HeartbeatPlayer player, SkillMana mana, SkillCast cast, IGameClock clock, IActivityReporter? reporter = null,
+        ILogger? logger = null, ICharacterProfileProvider? profiles = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(cast);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_player, _mana, _cast, _clock, _time, _reporter) = (player, mana, cast, clock, clock.Time, reporter);
+        _logger = logger ?? NullLogger.Instance;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+    }
+
+    /// <summary>How long a cast's state is waited for.</summary>
+    public static readonly TimeSpan TakeHold = TimeSpan.FromMilliseconds(600);
+
+    /// <summary>How long a buff whose cast did not take is left before it is tried again.</summary>
+    public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// The buffs of <paramref name="profile"/> that are due on <paramref name="player"/>: from their level, a skill she has,
+    /// their state missing, out of town, and one she can cast now (<paramref name="canCast"/>: its mana and its key).
+    /// </summary>
+    public static IReadOnlyList<BuffSpec> Due(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canCast)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(canCast);
+        if (profile.Buffs.Count == 0 || player.Area.IsTown())
+            return [];
+        return profile.Buffs
+            .Where(b => player.Level >= b.From && player.Skills.TryGetValue(b.Skill, out var points) && points.Level > 0
+                        && !player.HasState(b.State) && canCast(b.Skill))
+            .ToList();
+    }
+
+    /// <summary>
+    /// The aura <paramref name="profile"/> holds that is not held on <paramref name="player"/>: the best she has points in
+    /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not her right skill now, and one she can select now
+    /// (<paramref name="canSelect"/>: its key). Null when there is none to hold. (Stage 44 of docs/architecture.md: a
+    /// Paladin's aura is up only while it is the right skill, so it is held again after an attack took the button.)
+    /// </summary>
+    public static SkillId? AuraDue(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canSelect)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(canSelect);
+        if (profile.Auras.Count == 0 || player.Area.IsTown())
+            return null;
+        return profile.AuraFor(player) is { } aura && player.RightSkill != aura && canSelect(aura) ? aura : null;
+    }
+
+    private bool CanSelectNow(MainPlayer player, SkillId skill) =>
+        (!_notBefore.TryGetValue(skill, out var at) || _time.GetUtcNow() >= at) && _cast.CanSelect(player, skill);
+
+    private bool CanCastNow(MainPlayer player, SkillId skill) =>
+        (!_notBefore.TryGetValue(skill, out var at) || _time.GetUtcNow() >= at)
+        && _mana.CanCast(player, skill, false) && _cast.CanSelect(player, skill);
+
+    /// <inheritdoc/>
+    public bool Wants(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var profile = _profiles.For(player);
+        return (profile.Buffs.Count > 0 && Due(profile, player, s => CanCastNow(player, s)).Count > 0)
+               || AuraDue(profile, player, s => CanSelectNow(player, s)) is not null;
+    }
+
+    /// <inheritdoc/>
+    public async Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default)
+    {
+        var player = _player.Player();
+        var profile = _profiles.For(player);
+        foreach (var buff in Due(profile, player, s => CanCastNow(player, s)))
+        {
+            var name = SkillWords.Of(buff.Skill);
+            if (_reporter is not null)
+                _reporter.Step = $"putting on {name}";
+            using var reason = _reporter?.Because(moment switch
+            {
+                BuffMoment.Arrival => $"{name} is not on her, here in a new area",
+                BuffMoment.BeforeBoss => $"{name} is not on her, and a boss is next",
+                _ => $"{name} wore off",
+            });
+            var me = _player.Player();
+            if (!await _cast.AtSelfAsync(me, buff.Skill, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false))
+                continue;
+            var deadline = _time.GetUtcNow() + TakeHold;
+            while (!(me = _player.Player()).HasState(buff.State) && _time.GetUtcNow() < deadline)
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false);
+            if (me.HasState(buff.State))
+            {
+                CombatLog.Line(_logger, $"{name} put on ({Words(moment)}).");
+            }
+            else
+            {
+                _notBefore[buff.Skill] = _time.GetUtcNow() + RetryAfter;
+                CombatLog.Line(_logger, $"{name} cast ({Words(moment)}) but it did not show on her within {TakeHold.TotalMilliseconds:0} ms: not tried again for {RetryAfter.TotalSeconds:0} s.");
+            }
+        }
+
+        // (Stage 44: the aura held last, after the buffs' casts took the right button.)
+        await HoldAuraAsync(profile, moment, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The aura last held, for one log line when it changes (not after every attack that took the button).
+    private SkillId? _auraHeld;
+
+    private async Task HoldAuraAsync(CharacterProfile profile, BuffMoment moment, CancellationToken cancellationToken)
+    {
+        var me = _player.Player();
+        if (AuraDue(profile, me, s => CanSelectNow(me, s)) is not { } aura)
+            return;
+        var name = SkillWords.Of(aura);
+        if (_reporter is not null)
+            _reporter.Step = $"holding {name}";
+        using var reason = _reporter?.Because($"{name} is her aura, up only while it is her right skill");
+        if (await _cast.HoldAsync(me, aura, cancellationToken).ConfigureAwait(false))
+        {
+            if (_auraHeld != aura)
+                CombatLog.Line(_logger, $"{name} held as her aura ({(moment == BuffMoment.Lapsed ? "it was off her right button" : Words(moment))}).");
+            _auraHeld = aura;
+        }
+        else
+        {
+            _notBefore[aura] = _time.GetUtcNow() + RetryAfter;
+            CombatLog.Line(_logger, $"{name} could not be made her right skill: not tried again for {RetryAfter.TotalSeconds:0} s.");
+        }
+    }
+
+    private static string Words(BuffMoment moment) => moment switch
+    {
+        BuffMoment.Arrival => "on arrival",
+        BuffMoment.BeforeBoss => "before the boss",
+        _ => "it had worn off",
+    };
+}

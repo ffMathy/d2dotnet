@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Game;
 using System.Collections.Concurrent;
 using D2Dotnet.Files;
@@ -291,6 +292,21 @@ public sealed class GameDatabase
         return missiles;
     }
 
+    /// <summary>What each skill does when it lands (element, missiles, pierce, area), from skills.txt and missiles.txt.</summary>
+    public SkillTraits SkillTraits => _skillTraits ??= new SkillTraits(this);
+
+    private SkillTraits? _skillTraits;
+
+    /// <summary>The runewords of runes.txt as bases and runes take them (see <see cref="Data.RunewordCatalog"/>).</summary>
+    public RunewordCatalog RunewordCatalog => _runewordCatalog ??= new RunewordCatalog(this);
+
+    private RunewordCatalog? _runewordCatalog;
+
+    /// <summary>The chances of treasureclassex.txt's drops (see <see cref="Data.TreasureClassOdds"/>).</summary>
+    public TreasureClassOdds TreasureClassOdds => _treasureClassOdds ??= new TreasureClassOdds(this);
+
+    private TreasureClassOdds? _treasureClassOdds;
+
     /// <summary>skilldesc.txt by <see cref="SkillDescriptionInfo.Name"/> (what <see cref="SkillInfo.Description"/> names).</summary>
     public GameTable<string, SkillDescriptionInfo> SkillDescriptions => _skillDescriptions.Value;
 
@@ -399,7 +415,7 @@ public sealed class GameDatabase
     }
 
     // Monster skills (skills.txt names) that make more monsters.
-    private static readonly HashSet<string> SummoningSkills = new(StringComparer.OrdinalIgnoreCase) { "Resurrect", "Resurrect2", "Nest", "MagottLay" };
+    private static readonly FrozenSet<string> SummoningSkills = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Resurrect", "Resurrect2", "Nest", "MagottLay" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     private GameTable<int, SuperUniqueInfo> LoadSuperUniques()
     {
@@ -456,7 +472,7 @@ public sealed class GameDatabase
             int levelReq = t.GetColumnIndex("levelreq"), strReq = t.GetColumnIndex("reqstr"), dexReq = t.GetColumnIndex("reqdex");
             int minDam = t.GetColumnIndex("mindam"), maxDam = t.GetColumnIndex("maxdam");
             int twoMinDam = t.GetColumnIndex("2handmindam"), twoMaxDam = t.GetColumnIndex("2handmaxdam"), twoHanded = t.GetColumnIndex("2handed");
-            int quest = t.GetColumnIndex("quest"), sockets = t.GetColumnIndex("gemsockets");
+            int quest = t.GetColumnIndex("quest"), sockets = t.GetColumnIndex("gemsockets"), maxStack = t.GetColumnIndex("maxstack");
             foreach (var r in GameRows(t))
             {
                 records.Add(new ItemInfo(
@@ -474,6 +490,7 @@ public sealed class GameDatabase
                     IsTwoHanded = Flag(t, r, twoHanded),
                     IsQuest = Optional(t, r, quest) > 0,
                     MaxSockets = Optional(t, r, sockets),
+                    MaxStack = Optional(t, r, maxStack),
                 });
             }
         }
@@ -488,9 +505,10 @@ public sealed class GameDatabase
         int throwable = t.GetRequiredColumnIndex("Throwable"), beltable = t.GetRequiredColumnIndex("Beltable");
         int equiv1 = t.GetColumnIndex("Equiv1"), equiv2 = t.GetColumnIndex("Equiv2");
         var classColumn = t.GetColumnIndex("Class");
+        var shoots = t.GetColumnIndex("Shoots");
         var records = GameRows(t, name).Select((r, i) => new ItemTypeInfo(
             i, t.GetString(r, name), t.GetString(r, code), t.GetString(r, equiv1), t.GetString(r, equiv2),
-            Flag(t, r, throwable), Flag(t, r, beltable)) { Class = t.GetString(r, classColumn) });
+            Flag(t, r, throwable), Flag(t, r, beltable)) { Class = t.GetString(r, classColumn), Shoots = shoots < 0 ? "" : t.GetString(r, shoots) });
         return new GameTable<string, ItemTypeInfo>(records, it => it.Code.Length > 0 ? it.Code : null, StringComparer.Ordinal);
     }
 
@@ -505,6 +523,8 @@ public sealed class GameDatabase
         int mana = t.GetColumnIndex("mana"), lvlMana = t.GetColumnIndex("lvlmana"), shift = t.GetColumnIndex("manashift"), minMana = t.GetColumnIndex("minmana");
         int reqLevel = t.GetColumnIndex("reqlevel");
         int[] reqSkill = [t.GetColumnIndex("reqskill1"), t.GetColumnIndex("reqskill2"), t.GetColumnIndex("reqskill3")];
+        int[] weapons = [t.GetColumnIndex("itypea1"), t.GetColumnIndex("itypea2"), t.GetColumnIndex("itypea3")];
+        int[] excluded = [t.GetColumnIndex("etypea1"), t.GetColumnIndex("etypea2")];
         var rows = GameRows(t, name).ToArray();
         // reqskill columns name the skill column: resolve them once every row's id is known.
         var idsByName = new Dictionary<string, SkillId>(StringComparer.OrdinalIgnoreCase);
@@ -520,6 +540,8 @@ public sealed class GameDatabase
             MinimumMana = Optional(t, r, minMana),
             RequiredLevel = Optional(t, r, reqLevel),
             RequiredSkills = RequiredSkillsOf(t, r, reqSkill, idsByName),
+            Weapons = CodesOf(t, r, weapons),
+            ExcludedWeapons = CodesOf(t, r, excluded),
         });
         return new GameTable<SkillId, SkillInfo>(records, s => s.Id);
     }
@@ -531,6 +553,14 @@ public sealed class GameDatabase
         var ids = columns.Where(c => c >= 0).Select(c => t.GetString(row, c).Trim())
             .Where(n => n.Length > 0 && idsByName.ContainsKey(n)).Select(n => idsByName[n]).ToArray();
         return ids.Length == 0 ? Array.Empty<SkillId>() : ids;
+    }
+
+    // The item type codes a row's columns name (stage 47: a skill's itypea and etypea); the shared empty array when there
+    // are none, so records without them stay equal to records built without the property.
+    private static IReadOnlyList<string> CodesOf(ExcelTable t, int row, int[] columns)
+    {
+        var codes = columns.Where(c => c >= 0).Select(c => t.GetString(row, c).Trim()).Where(c => c.Length > 0).ToArray();
+        return codes.Length == 0 ? Array.Empty<string>() : codes;
     }
 
     // The game keeps skill ids in 16 bits: a larger id is malformed for this column.

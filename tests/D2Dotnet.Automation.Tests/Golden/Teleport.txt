@@ -1,0 +1,316 @@
+CanTeleportBy, half width 640 (dy down, dx across, every 2 subtiles from -44 to 44):
+  ##################...........................
+  ###################..........................
+  ####################.........................
+  #####################........................
+  ######################.......................
+  #######################......................
+  ########################.....................
+  #########################....................
+  ##########################...................
+  ###########################..................
+  ############################.................
+  #############################................
+  ##############################...............
+  ###############################..............
+  ################################.............
+  #################################............
+  ##################################...........
+  ###################################..........
+  .###################################.........
+  ..###################################........
+  ...################################..#.......
+  ....##############################....#......
+  .....############################......#.....
+  ......##########################........#....
+  .......########################.........##...
+  ........######################.........####..
+  .........####################.........######.
+  ..........##################.........########
+  ...........################.........#########
+  ............##############.........##########
+  .............############.........###########
+  ..............##########.........############
+  ...............########.........#############
+  ................######.........##############
+  .................####.........###############
+  ..................##.........################
+  ...................#........#################
+  ....................#......##################
+  .....................#....###################
+  ......................#..####################
+  .......................######################
+  ........................#####################
+  .........................####################
+  ..........................###################
+  ...........................##################
+CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 44):
+  ##################...........................
+  ###################..........................
+  ####################.........................
+  #####################........................
+  ######################.......................
+  #######################......................
+  ########################.....................
+  #########################....................
+  ##########################...................
+  ###########################..................
+  ############################.................
+  #############################................
+  ##############################...............
+  ###############################..............
+  ################################.............
+  #################################............
+  ##################################...........
+  ###################################..........
+  .###################################.........
+  ..###################################........
+  ...###################################.......
+  ....###################################......
+  .....############################..#####.....
+  ......##########################....#####....
+  .......########################......#####...
+  ........######################........#####..
+  .........####################.........######.
+  ..........##################.........########
+  ...........################.........#########
+  ............##############.........##########
+  .............############.........###########
+  ..............##########.........############
+  ...............########.........#############
+  ................######.........##############
+  .................#####........###############
+  ..................#####......################
+  ...................#####....#################
+  ....................#####..##################
+  .....................########################
+  ......................#######################
+  .......................######################
+  ........................#####################
+  .........................####################
+  ..........................###################
+  ...........................##################
+#3 field in BlackMarsh (level 56) at 15578,5268 to 15531,5225: next 15555,5247, path 15555,5247 15531,5225
+#3 field in BlackMarsh (level 56) at 15578,5268 to 15638,5268: next 15603,5259, path 15603,5259 15638,5264
+#3 field in BlackMarsh (level 56) at 15578,5268 to 15578,5208: next 15579,5238, path 15579,5238 15578,5208
+#3 field in BlackMarsh (level 56) at 15578,5268 to 15533,5313: next 15564,5283, path 15564,5283 15549,5298 15533,5313
+#4 fight in TowerCellarLevel1 (level 56) at 12510,5053 to 10004,8003: next none, path none
+#4 fight in TowerCellarLevel1 (level 56) at 12510,5053 to 10002,8013: next none, path none
+#4 fight in TowerCellarLevel1 (level 56) at 12510,5053 to 12570,5053: next 12546,5058, path 12546,5058 12569,5053
+#4 fight in TowerCellarLevel1 (level 56) at 12510,5053 to 12510,4993: next none, path none
+#5 fight in TowerCellarLevel4 (level 56) at 12528,9551 to 12520,9506: next 12522,9516, path 12522,9516 12520,9506
+#5 fight in TowerCellarLevel4 (level 56) at 12528,9551 to 12586,8141: next none, path none
+#5 fight in TowerCellarLevel4 (level 56) at 12528,9551 to 12588,9551: next none, path none
+#5 fight in TowerCellarLevel4 (level 56) at 12528,9551 to 12528,9491: next 12528,9519, path 12528,9519 12528,9506
+#6 loot in TowerCellarLevel5 (level 56) at 12613,11066 to 12681,9596: next none, path none
+#6 loot in TowerCellarLevel5 (level 56) at 12613,11066 to 12635,11061: next 12635,11061, path 12635,11061
+#6 loot in TowerCellarLevel5 (level 56) at 12613,11066 to 12673,11066: next 12627,11067, path 12627,11067 12644,11066
+#6 loot in TowerCellarLevel5 (level 56) at 12613,11066 to 12613,11006: next 12612,11034, path 12612,11034 12613,11006
+#7 fight in TowerCellarLevel5 (level 56) at 12575,11069 to 12681,9596: next none, path none
+#7 fight in TowerCellarLevel5 (level 56) at 12575,11069 to 12635,11061: next 12591,11067, path 12591,11067 12612,11064 12635,11061
+#7 fight in TowerCellarLevel5 (level 56) at 12575,11069 to 12635,11069: next 12612,11073, path 12612,11073 12635,11069
+#7 fight in TowerCellarLevel5 (level 56) at 12575,11069 to 12575,11009: next 12576,11046, path 12576,11046 12575,11026
+#9 field in BlackMarsh (level 56) at 15578,5268 to 15531,5225: next 15555,5247, path 15555,5247 15531,5225
+#9 field in BlackMarsh (level 56) at 15578,5268 to 15638,5268: next 15603,5259, path 15603,5259 15638,5264
+#9 field in BlackMarsh (level 56) at 15578,5268 to 15578,5208: next 15579,5238, path 15579,5238 15578,5208
+#9 field in BlackMarsh (level 56) at 15578,5268 to 15533,5313: next 15564,5283, path 15564,5283 15549,5298 15533,5313
+#10 fight in TowerCellarLevel1 (level 56) at 12544,5052 to 12510,5051: next 12510,5051, path 12510,5051
+#10 fight in TowerCellarLevel1 (level 56) at 12544,5052 to 10004,8003: next none, path none
+#10 fight in TowerCellarLevel1 (level 56) at 12544,5052 to 10002,8013: next none, path none
+#10 fight in TowerCellarLevel1 (level 56) at 12544,5052 to 12604,5052: next 12579,5058, path 12579,5058 12604,5052
+#11 fight in TowerCellarLevel4 (level 56) at 12568,9595 to 12520,9506: next 12555,9588, path 12555,9588 12531,9558 12528,9543 12520,9506
+#11 fight in TowerCellarLevel4 (level 56) at 12568,9595 to 12586,8141: next none, path none
+#11 fight in TowerCellarLevel4 (level 56) at 12568,9595 to 12628,9595: next 12603,9600, path 12603,9600 12628,9595
+#11 fight in TowerCellarLevel4 (level 56) at 12568,9595 to 12568,9535: next none, path none
+#12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12681,9596: next none, path none
+#12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12635,11061: next 12618,11061, path 12618,11061 12635,11061
+#12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12669,11059: next 12624,11064, path 12624,11064 12644,11061
+#12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12609,10999: next 12609,11037, path 12609,11037 12609,11006
+#13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12681,9596: next none, path none
+#13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12635,11061: next 12618,11058, path 12618,11058 12635,11061
+#13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12670,11051: next 12644,11061, path 12644,11061
+#13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12610,10991: next 12609,11028, path 12609,11028 12610,11006
+#14 fight in TowerCellarLevel5 (level 56) at 12559,11034 to 12681,9596: next none, path none
+#14 fight in TowerCellarLevel5 (level 56) at 12559,11034 to 12635,11061: next 12573,11040, path 12573,11040 12603,11052 12635,11061
+#14 fight in TowerCellarLevel5 (level 56) at 12559,11034 to 12619,11034: next 12582,11031, path 12582,11031 12619,11034
+#14 fight in TowerCellarLevel5 (level 56) at 12559,11034 to 12559,10974: next none, path none
+#15 loot in TowerCellarLevel5 (level 56) at 12526,11074 to 12681,9596: next none, path none
+#15 loot in TowerCellarLevel5 (level 56) at 12526,11074 to 12635,11061: next 12546,11067, path 12546,11067 12585,11073 12609,11067 12635,11061
+#15 loot in TowerCellarLevel5 (level 56) at 12526,11074 to 12586,11074: next 12534,11073, path 12534,11073 12570,11076 12586,11074
+#15 loot in TowerCellarLevel5 (level 56) at 12526,11074 to 12526,11014: next 12531,11058, path 12531,11058 12531,11026
+#17 loot in TowerCellarLevel5 (level 56) at 12540,11065 to 12681,9596: next none, path none
+#17 loot in TowerCellarLevel5 (level 56) at 12540,11065 to 12635,11061: next 12573,11064, path 12573,11064 12609,11067 12635,11061
+#17 loot in TowerCellarLevel5 (level 56) at 12540,11065 to 12600,11065: next 12576,11070, path 12576,11070 12600,11065
+#17 loot in TowerCellarLevel5 (level 56) at 12540,11065 to 12540,11005: next 12540,11043, path 12540,11043 12540,11026
+#20 field in BlackMarsh (level 56) at 15578,5268 to 15531,5225: next 15555,5247, path 15555,5247 15531,5225
+#20 field in BlackMarsh (level 56) at 15578,5268 to 15638,5268: next 15603,5259, path 15603,5259 15638,5264
+#20 field in BlackMarsh (level 56) at 15578,5268 to 15578,5208: next 15579,5238, path 15579,5238 15578,5208
+#20 field in BlackMarsh (level 56) at 15578,5268 to 15533,5313: next 15564,5283, path 15564,5283 15549,5298 15533,5313
+#21 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 12510,5051: next 12510,5051, path 12510,5051
+#21 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 10004,8003: next none, path none
+#21 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 10002,8013: next none, path none
+#21 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 12601,5056: next 12576,5061, path 12576,5061 12601,5056
+#22 fight in TowerCellarLevel3 (level 56) at 12606,8125 to 12680,8046: next 12621,8106, path 12621,8106 12633,8094 12648,8079 12663,8061 12680,8046
+#22 fight in TowerCellarLevel3 (level 56) at 12606,8125 to 12586,6521: next none, path none
+#22 fight in TowerCellarLevel3 (level 56) at 12606,8125 to 12666,8125: next 12633,8118, path 12633,8118 12654,8109
+#22 fight in TowerCellarLevel3 (level 56) at 12606,8125 to 12606,8065: next 12606,8097, path 12606,8097 12606,8065
+#23 fight in TowerCellarLevel5 (level 56) at 12589,11059 to 12681,9596: next none, path none
+#23 fight in TowerCellarLevel5 (level 56) at 12589,11059 to 12635,11061: next 12624,11064, path 12624,11064 12635,11061
+#23 fight in TowerCellarLevel5 (level 56) at 12589,11059 to 12649,11059: next 12624,11064, path 12624,11064 12644,11061
+#23 fight in TowerCellarLevel5 (level 56) at 12589,11059 to 12589,10999: next 12588,11031, path 12588,11031 12596,11006
+#24 fight in TowerCellarLevel5 (level 56) at 12535,11065 to 12681,9596: next none, path none
+#24 fight in TowerCellarLevel5 (level 56) at 12535,11065 to 12635,11061: next 12570,11070, path 12570,11070 12591,11067 12612,11064 12635,11061
+#24 fight in TowerCellarLevel5 (level 56) at 12535,11065 to 12595,11065: next 12570,11070, path 12570,11070 12595,11065
+#24 fight in TowerCellarLevel5 (level 56) at 12535,11065 to 12535,11005: next 12534,11046, path 12534,11046 12535,11026
+#25 loot in TowerCellarLevel5 (level 56) at 12537,11064 to 12681,9596: next none, path none
+#25 loot in TowerCellarLevel5 (level 56) at 12537,11064 to 12635,11061: next 12573,11067, path 12573,11067 12594,11064 12612,11064 12635,11061
+#25 loot in TowerCellarLevel5 (level 56) at 12537,11064 to 12597,11064: next 12573,11070, path 12573,11070 12597,11064
+#25 loot in TowerCellarLevel5 (level 56) at 12537,11064 to 12537,11004: next 12537,11037, path 12537,11037 12537,11026
+#26 fight in TowerCellarLevel5 (level 56) at 12531,11075 to 12681,9596: next none, path none
+#26 fight in TowerCellarLevel5 (level 56) at 12531,11075 to 12635,11061: next 12546,11070, path 12546,11070 12585,11076 12609,11067 12635,11061
+#26 fight in TowerCellarLevel5 (level 56) at 12531,11075 to 12591,11075: next 12546,11073, path 12546,11073 12582,11076 12591,11075
+#26 fight in TowerCellarLevel5 (level 56) at 12531,11075 to 12531,11015: next 12531,11058, path 12531,11058 12531,11026
+#32 field in BlackMarsh (level 56) at 15564,5256 to 15531,5225: next 15558,5250, path 15558,5250 15531,5225
+#32 field in BlackMarsh (level 56) at 15564,5256 to 15624,5256: next 15600,5262, path 15600,5262 15624,5256
+#32 field in BlackMarsh (level 56) at 15564,5256 to 15564,5196: next 15564,5223, path 15564,5223 15564,5197
+#32 field in BlackMarsh (level 56) at 15564,5256 to 15519,5301: next 15549,5271, path 15549,5271 15534,5286 15519,5301
+#33 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 12510,5051: next 12510,5051, path 12510,5051
+#33 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 10004,8003: next none, path none
+#33 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 10002,8013: next none, path none
+#33 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 12601,5056: next 12576,5061, path 12576,5061 12601,5056
+#34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12680,8046: next 12666,8064, path 12666,8064 12680,8046
+#34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12586,6521: next none, path none
+#34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12723,8068: next 12678,8067, path 12678,8067 12694,8068
+#34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12663,8008: next 12648,8031, path 12648,8031 12649,8011
+#35 fight in TowerCellarLevel3 (level 56) at 12618,8100 to 12680,8046: next 12633,8088, path 12633,8088 12645,8076 12663,8061 12680,8046
+#35 fight in TowerCellarLevel3 (level 56) at 12618,8100 to 12586,6521: next none, path none
+#35 fight in TowerCellarLevel3 (level 56) at 12618,8100 to 12678,8100: next 12636,8100, path 12636,8100 12654,8100
+#35 fight in TowerCellarLevel3 (level 56) at 12618,8100 to 12618,8040: next 12612,8061, path 12612,8061 12609,8040
+#36 loot in TowerCellarLevel3 (level 56) at 12607,8088 to 12680,8046: next 12633,8082, path 12633,8082 12645,8073 12663,8058 12680,8046
+#36 loot in TowerCellarLevel3 (level 56) at 12607,8088 to 12586,6521: next none, path none
+#36 loot in TowerCellarLevel3 (level 56) at 12607,8088 to 12667,8088: next 12642,8094, path 12642,8094 12654,8091
+#36 loot in TowerCellarLevel3 (level 56) at 12607,8088 to 12607,8028: next 12606,8058, path 12606,8058 12607,8028
+#37 fight in TowerCellarLevel4 (level 56) at 12532,9561 to 12520,9506: next 12528,9543, path 12528,9543 12520,9506
+#37 fight in TowerCellarLevel4 (level 56) at 12532,9561 to 12586,8141: next none, path none
+#37 fight in TowerCellarLevel4 (level 56) at 12532,9561 to 12592,9561: next 12561,9588, path 12561,9588 12573,9594 12592,9586
+#37 fight in TowerCellarLevel4 (level 56) at 12532,9561 to 12532,9501: next 12531,9528, path 12531,9528 12529,9506
+#38 fight in TowerCellarLevel4 (level 56) at 12532,9571 to 12520,9506: next 12525,9537, path 12525,9537 12520,9506
+#38 fight in TowerCellarLevel4 (level 56) at 12532,9571 to 12586,8141: next none, path none
+#38 fight in TowerCellarLevel4 (level 56) at 12532,9571 to 12592,9571: next 12567,9588, path 12567,9588 12579,9594 12592,9586
+#38 fight in TowerCellarLevel4 (level 56) at 12532,9571 to 12532,9511: next 12528,9537, path 12528,9537 12529,9511
+#39 field in TowerCellarLevel4 (level 56) at 12565,9595 to 12520,9506: next 12555,9588, path 12555,9588 12531,9558 12528,9543 12520,9506
+#39 field in TowerCellarLevel4 (level 56) at 12565,9595 to 12586,8141: next none, path none
+#39 field in TowerCellarLevel4 (level 56) at 12565,9595 to 12625,9595: next 12600,9600, path 12600,9600 12625,9595
+#39 field in TowerCellarLevel4 (level 56) at 12565,9595 to 12565,9535: next none, path none
+#40 field in BlackMarsh (level 56) at 15578,5268 to 15531,5225: next 15555,5247, path 15555,5247 15531,5225
+#40 field in BlackMarsh (level 56) at 15578,5268 to 15638,5268: next 15603,5259, path 15603,5259 15638,5264
+#40 field in BlackMarsh (level 56) at 15578,5268 to 15578,5208: next 15579,5238, path 15579,5238 15578,5208
+#40 field in BlackMarsh (level 56) at 15578,5268 to 15533,5313: next 15564,5283, path 15564,5283 15549,5298 15533,5313
+#41 fight in TowerCellarLevel1 (level 56) at 12542,5059 to 12510,5051: next 12510,5051, path 12510,5051
+#41 fight in TowerCellarLevel1 (level 56) at 12542,5059 to 10004,8003: next none, path none
+#41 fight in TowerCellarLevel1 (level 56) at 12542,5059 to 10002,8013: next none, path none
+#41 fight in TowerCellarLevel1 (level 56) at 12542,5059 to 12602,5059: next 12564,5055, path 12564,5055 12602,5059
+#42 loot in TowerCellarLevel1 (level 56) at 12601,5014 to 12510,6551: next none, path none
+#42 loot in TowerCellarLevel1 (level 56) at 12601,5014 to 12661,5014: next none, path none
+#42 loot in TowerCellarLevel1 (level 56) at 12601,5014 to 12601,4954: next none, path none
+#42 loot in TowerCellarLevel1 (level 56) at 12601,5014 to 12556,5059: next 12594,5034, path 12594,5034 12579,5052 12556,5059
+#43 fight in TowerCellarLevel2 (level 56) at 12570,6553 to 12510,6551: next 12540,6552, path 12540,6552 12510,6551
+#43 fight in TowerCellarLevel2 (level 56) at 12570,6553 to 12586,5021: next none, path none
+#43 fight in TowerCellarLevel2 (level 56) at 12570,6553 to 12630,6553: next 12603,6552, path 12603,6552 12614,6553
+#43 fight in TowerCellarLevel2 (level 56) at 12570,6553 to 12570,6493: next 12594,6543, path 12594,6543 12586,6511
+#44 fight in TowerCellarLevel3 (level 56) at 12596,8145 to 12520,9506: next none, path none
+#44 fight in TowerCellarLevel3 (level 56) at 12596,8145 to 12656,8145: next 12612,8139, path 12612,8139 12636,8133 12649,8134
+#44 fight in TowerCellarLevel3 (level 56) at 12596,8145 to 12596,8085: next 12594,8115, path 12594,8115 12596,8085
+#44 fight in TowerCellarLevel3 (level 56) at 12596,8145 to 12551,8190: next none, path none
+#45 loot in TowerCellarLevel3 (level 56) at 12589,8145 to 12520,9506: next none, path none
+#45 loot in TowerCellarLevel3 (level 56) at 12589,8145 to 12649,8145: next 12612,8139, path 12612,8139 12636,8133 12649,8134
+#45 loot in TowerCellarLevel3 (level 56) at 12589,8145 to 12589,8085: next 12594,8118, path 12594,8118 12591,8085
+#45 loot in TowerCellarLevel3 (level 56) at 12589,8145 to 12544,8190: next none, path none
+#46 fight in TowerCellarLevel5 (level 56) at 12635,11067 to 12681,9596: next none, path none
+#46 fight in TowerCellarLevel5 (level 56) at 12635,11067 to 12695,11067: next none, path none
+#46 fight in TowerCellarLevel5 (level 56) at 12635,11067 to 12635,11007: next 12618,11031, path 12618,11031 12624,11007
+#46 fight in TowerCellarLevel5 (level 56) at 12635,11067 to 12590,11112: next 12618,11082, path 12618,11082 12603,11097 12589,11112
+#47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12681,9596: next none, path none
+#47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12635,11061: next 12609,11046, path 12609,11046 12635,11061
+#47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12639,11029: next 12609,11025, path 12609,11025 12624,11024
+#47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12579,10969: next none, path none
+#48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12681,9596: next none, path none
+#48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12635,11061: next 12567,11031, path 12567,11031 12603,11046 12635,11061
+#48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12620,11027: next 12567,11028, path 12567,11028 12603,11031 12619,11027
+#48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12560,10967: next none, path none
+#49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12681,9596: next none, path none
+#49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12635,11061: next 12579,11055, path 12579,11055 12618,11061 12635,11061
+#49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12600,11049: next 12573,11055, path 12573,11055 12601,11049
+#49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12540,10989: next none, path none
+#50 fight in TowerCellarLevel5 (level 56) at 12543,11048 to 12681,9596: next none, path none
+#50 fight in TowerCellarLevel5 (level 56) at 12543,11048 to 12635,11061: next 12579,11052, path 12579,11052 12618,11058 12635,11061
+#50 fight in TowerCellarLevel5 (level 56) at 12543,11048 to 12603,11048: next 12579,11052, path 12579,11052 12603,11048
+#50 fight in TowerCellarLevel5 (level 56) at 12543,11048 to 12543,10988: next none, path none
+#51 loot in TowerCellarLevel5 (level 56) at 12543,11048 to 12681,9596: next none, path none
+#51 loot in TowerCellarLevel5 (level 56) at 12543,11048 to 12635,11061: next 12579,11052, path 12579,11052 12618,11058 12635,11061
+#51 loot in TowerCellarLevel5 (level 56) at 12543,11048 to 12603,11048: next 12579,11052, path 12579,11052 12603,11048
+#51 loot in TowerCellarLevel5 (level 56) at 12543,11048 to 12543,10988: next none, path none
+#52 field in BlackMarsh (level 56) at 15564,5256 to 15531,5225: next 15558,5250, path 15558,5250 15531,5225
+#52 field in BlackMarsh (level 56) at 15564,5256 to 15624,5256: next 15600,5262, path 15600,5262 15624,5256
+#52 field in BlackMarsh (level 56) at 15564,5256 to 15564,5196: next 15564,5223, path 15564,5223 15564,5197
+#52 field in BlackMarsh (level 56) at 15564,5256 to 15519,5301: next 15549,5271, path 15549,5271 15534,5286 15519,5301
+#53 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 10004,8003: next none, path none
+#53 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 10002,8013: next none, path none
+#53 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 12570,5057: next 12546,5061, path 12546,5061 12569,5057
+#53 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 12510,4997: next none, path none
+#54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12680,8046: next 12666,8064, path 12666,8064 12680,8046
+#54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12586,6521: next none, path none
+#54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12723,8068: next 12678,8067, path 12678,8067 12694,8068
+#54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12663,8008: next 12648,8031, path 12648,8031 12649,8011
+#55 fight in TowerCellarLevel5 (level 56) at 12635,11062 to 12681,9596: next none, path none
+#55 fight in TowerCellarLevel5 (level 56) at 12635,11062 to 12695,11062: next none, path none
+#55 fight in TowerCellarLevel5 (level 56) at 12635,11062 to 12635,11002: next 12618,11028, path 12618,11028 12624,11006
+#55 fight in TowerCellarLevel5 (level 56) at 12635,11062 to 12590,11107: next 12618,11079, path 12618,11079 12603,11094 12589,11107
+#56 fight in TowerCellarLevel5 (level 56) at 12593,11069 to 12681,9596: next none, path none
+#56 fight in TowerCellarLevel5 (level 56) at 12593,11069 to 12635,11061: next 12618,11064, path 12618,11064 12635,11061
+#56 fight in TowerCellarLevel5 (level 56) at 12593,11069 to 12653,11069: next 12630,11073, path 12630,11073 12644,11069
+#56 fight in TowerCellarLevel5 (level 56) at 12593,11069 to 12593,11009: next 12588,11034, path 12588,11034 12596,11009
+#57 fight in TowerCellarLevel5 (level 56) at 12582,11087 to 12681,9596: next none, path none
+#57 fight in TowerCellarLevel5 (level 56) at 12582,11087 to 12635,11061: next 12603,11076, path 12603,11076 12615,11070 12635,11061
+#57 fight in TowerCellarLevel5 (level 56) at 12582,11087 to 12642,11087: next 12603,11085, path 12603,11085 12618,11085 12642,11079
+#57 fight in TowerCellarLevel5 (level 56) at 12582,11087 to 12582,11027: next 12582,11058, path 12582,11058 12582,11027
+#58 loot in TowerCellarLevel5 (level 56) at 12581,11089 to 12681,9596: next none, path none
+#58 loot in TowerCellarLevel5 (level 56) at 12581,11089 to 12635,11061: next 12603,11079, path 12603,11079 12624,11067 12635,11061
+#58 loot in TowerCellarLevel5 (level 56) at 12581,11089 to 12641,11089: next 12603,11085, path 12603,11085 12618,11082 12641,11079
+#58 loot in TowerCellarLevel5 (level 56) at 12581,11089 to 12581,11029: next 12582,11058, path 12582,11058 12581,11029
+#59 fight in TowerCellarLevel5 (level 56) at 12546,11059 to 12681,9596: next none, path none
+#59 fight in TowerCellarLevel5 (level 56) at 12546,11059 to 12635,11061: next 12579,11058, path 12579,11058 12615,11061 12635,11061
+#59 fight in TowerCellarLevel5 (level 56) at 12546,11059 to 12606,11059: next 12582,11064, path 12582,11064 12606,11059
+#59 fight in TowerCellarLevel5 (level 56) at 12546,11059 to 12546,10999: next 12546,11026, path 12546,11026
+#60 field in BlackMarsh (level 56) at 15564,5257 to 15531,5225: next 15555,5247, path 15555,5247 15531,5225
+#60 field in BlackMarsh (level 56) at 15564,5257 to 15624,5257: next 15588,5253, path 15588,5253 15624,5257
+#60 field in BlackMarsh (level 56) at 15564,5257 to 15564,5197: next 15564,5223, path 15564,5223 15564,5197
+#60 field in BlackMarsh (level 56) at 15564,5257 to 15519,5302: next 15549,5271, path 15549,5271 15534,5286 15519,5302
+#61 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 10004,8003: next none, path none
+#61 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 10002,8013: next none, path none
+#61 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 12570,5057: next 12546,5061, path 12546,5061 12569,5057
+#61 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 12510,4997: next none, path none
+#62 fight in TowerCellarLevel3 (level 56) at 12645,8083 to 12680,8046: next 12660,8067, path 12660,8067 12666,8061 12680,8046
+#62 fight in TowerCellarLevel3 (level 56) at 12645,8083 to 12586,6521: next none, path none
+#62 fight in TowerCellarLevel3 (level 56) at 12645,8083 to 12705,8083: next 12660,8064, path 12660,8064 12694,8069
+#62 fight in TowerCellarLevel3 (level 56) at 12645,8083 to 12645,8023: next 12645,8055, path 12645,8055 12645,8023
+#63 fight in TowerCellarLevel4 (level 56) at 12619,9592 to 12520,9506: next 12594,9588, path 12594,9588 12561,9588 12531,9564 12525,9531 12520,9506
+#63 fight in TowerCellarLevel4 (level 56) at 12619,9592 to 12586,8141: next none, path none
+#63 fight in TowerCellarLevel4 (level 56) at 12619,9592 to 12679,9592: next 12657,9597, path 12657,9597 12681,9592
+#63 fight in TowerCellarLevel4 (level 56) at 12619,9592 to 12619,9532: next none, path none
+#64 fight in TowerCellarLevel5 (level 56) at 12585,11076 to 12681,9596: next none, path none
+#64 fight in TowerCellarLevel5 (level 56) at 12585,11076 to 12635,11061: next 12609,11067, path 12609,11067 12635,11061
+#64 fight in TowerCellarLevel5 (level 56) at 12585,11076 to 12645,11076: next 12618,11082, path 12618,11082 12644,11076
+#64 fight in TowerCellarLevel5 (level 56) at 12585,11076 to 12585,11016: next 12585,11043, path 12585,11043 12585,11026
+#65 fight in TowerCellarLevel5 (level 56) at 12585,11083 to 12681,9596: next none, path none
+#65 fight in TowerCellarLevel5 (level 56) at 12585,11083 to 12635,11061: next 12594,11079, path 12594,11079 12615,11070 12635,11061
+#65 fight in TowerCellarLevel5 (level 56) at 12585,11083 to 12645,11083: next 12609,11073, path 12609,11073 12644,11079
+#65 fight in TowerCellarLevel5 (level 56) at 12585,11083 to 12585,11023: next 12585,11058, path 12585,11058 12585,11026
+#66 loot in TowerCellarLevel5 (level 56) at 12565,11062 to 12681,9596: next none, path none
+#66 loot in TowerCellarLevel5 (level 56) at 12565,11062 to 12635,11061: next 12576,11061, path 12576,11061 12612,11064 12635,11061
+#66 loot in TowerCellarLevel5 (level 56) at 12565,11062 to 12625,11062: next 12588,11058, path 12588,11058 12625,11062
+#66 loot in TowerCellarLevel5 (level 56) at 12565,11062 to 12565,11002: next 12564,11043, path 12564,11043 12565,11026
+#67 fight in TowerCellarLevel5 (level 56) at 12534,11077 to 12681,9596: next none, path none
+#67 fight in TowerCellarLevel5 (level 56) at 12534,11077 to 12635,11061: next 12567,11076, path 12567,11076 12591,11070 12609,11067 12635,11061
+#67 fight in TowerCellarLevel5 (level 56) at 12534,11077 to 12594,11077: next 12573,11085, path 12573,11085 12594,11077
+#67 fight in TowerCellarLevel5 (level 56) at 12534,11077 to 12534,11017: next 12534,11046, path 12534,11046 12534,11026

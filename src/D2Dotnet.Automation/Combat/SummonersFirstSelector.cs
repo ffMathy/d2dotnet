@@ -1,0 +1,46 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 34 of docs/architecture.md: FightNearby's choice of the next monster (Bot.Fight.cs), moved verbatim: summoners
+// first, then (for an attack that costs mana) those that drain it, then those with a clear line, then the nearest. The
+// interface takes her and the grid until stage 35's FightContext holds them (section 5.4's Next(FightContext, ...)).
+
+/// <summary>Which monster to fight next.</summary>
+public interface ITargetSelector
+{
+    /// <summary>The monster of <paramref name="candidates"/> to fight next, or null when there is none.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="grid">The grid here, for the lines.</param>
+    /// <param name="candidates">The monsters worth fighting.</param>
+    Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates);
+}
+
+/// <summary>Summoners first, then the mana drainers (for a spell), then a clear line, then the nearest.</summary>
+public sealed class SummonersFirstSelector : ITargetSelector
+{
+    private readonly MonsterQueries _monsters;
+
+    /// <summary>Asks <paramref name="monsters"/> which summon and which drain mana.</summary>
+    public SummonersFirstSelector(MonsterQueries monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        _monsters = monsters;
+    }
+
+    /// <inheritdoc/>
+    public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(candidates);
+        return candidates
+            .OrderBy(m => _monsters.IsSummoner(m) ? 0 : 1)
+            .ThenBy(m => MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1)
+            .ThenBy(m => grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
+            .ThenBy(m => player.Position.DistanceTo(m.Position))
+            .FirstOrDefault();
+    }
+}

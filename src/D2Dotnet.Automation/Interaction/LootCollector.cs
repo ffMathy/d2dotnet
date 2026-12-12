@@ -1,0 +1,231 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Interaction;
+
+// Stage 33 of docs/architecture.md: the SampleBot's pick-up (Bot.Loot.cs): PickUpNearby, RecoverQuestItems, IgnoreItem
+// and QuestItems, with the items left for good (_unreachableItems, Ignored here) and the tries at each (_pickTries),
+// moved verbatim with their comments. Bot.IsWanted is the IPickupPolicy (DefaultPickupPolicy, pure) and, when it says
+// NeedsRoom, the TownTripCheck's selling trip, asked at the same moment as the code did (IsWanted below). The walk is the
+// Walker's, the click through memory the seam's ClickUnit, the room made for a quest item and the immunities the seam's
+// (ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the click on an item the
+// IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and the failure the ProofTrail's.
+// Stage 69 (step 13): the ILegacyInteraction seam is retired: the immunities are the MonsterQueries' IsImmune and the room
+// made for a quest item the InventoryKeeper's (as IRoomMaker, through Lazy: it takes the pick-up), as the bot answered.
+
+/// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
+public sealed class LootCollector : INearbyLoot, IQuestLoot
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly IFieldUpkeep _upkeep;
+    private readonly IPlayerGrid _grid;
+    private readonly MonsterQueries _monsters;
+    private readonly IScreenAim _aim;
+    private readonly IWalkState _walk;
+    private readonly IUnitClicks _clicks;
+    private readonly ProofTrail _proof;
+    private readonly Lazy<IRoomMaker> _room;
+    private readonly Walker _walker;
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly IActivityReporter _reporter;
+    private readonly IPickupPolicy _policy;
+    private readonly TownTripCheck _trips;
+    private readonly ILogger _logger;
+
+    private readonly HashSet<UnitId> _unreachableItems = [];
+    private readonly Dictionary<UnitId, int> _pickTries = [];
+
+    /// <summary>A pick-up deciding with <paramref name="policy"/>, a valuable find with no room sent to <paramref name="trips"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="upkeep">The survival check between the steps.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="walk">The retreat (no pick-up with monsters near, unless retreating).</param>
+    /// <param name="clicks">The click on an item, through the game's memory.</param>
+    /// <param name="proof">The failure, pictured.</param>
+    /// <param name="room">The room made for a quest item (the InventoryKeeper's).</param>
+    /// <param name="walker">The walk up to an item.</param>
+    /// <param name="reader">The items on the ground and carried, her mercenary.</param>
+    /// <param name="input">The plain click on gold.</param>
+    /// <param name="clock">The wait for an item to leave the ground.</param>
+    /// <param name="reporter">The step, for the panel.</param>
+    /// <param name="policy">What is picked up.</param>
+    /// <param name="trips">The selling trip for a valuable find with no room.</param>
+    /// <param name="logger">The log lines.</param>
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Lazy<IRoomMaker> room, Walker walker, GameReader reader,
+        IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
+        ILogger<LootCollector>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(upkeep);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(proof);
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(trips);
+        (_player, _walk, _clicks, _proof, _room, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (player, walk, clicks, proof, room, walker, reader, input, clock, reporter, policy, trips);
+        (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
+    public int PickupReach { get; set; } = 15;
+
+    /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
+    public HashSet<ItemId> QuestItems { get; } = [];
+
+    /// <summary>Keeps <paramref name="item"/> as a quest item: picked up wherever it lies, never sold or dropped.</summary>
+    // (Stage 69, step 15: the ILegacyQuestSteps seam's KeepQuestItem, which the bot answered as QuestItems.Add(item).)
+    public void KeepQuestItem(ItemId item) => QuestItems.Add(item);
+
+    /// <summary>The items left for good in this game (dropped for want of room, or never picked up after three tries).</summary>
+    public IReadOnlyCollection<UnitId> Ignored => _unreachableItems;
+
+    private MainPlayer Player() => _player.Player();
+
+    private void Log(string line) => InteractionLog.Line(_logger, line);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    /// <summary>Leaves the item where it is: never picked up in this game (one dropped for want of room).</summary>
+    public void Ignore(UnitId id) => _unreachableItems.Add(id);
+
+    /// <summary>
+    /// True when <paramref name="item"/> on the ground is picked up: the policy's Take; its NeedsRoom (a valuable find
+    /// with no room) a selling trip when one is due, after which it is taken when it fits.
+    /// </summary>
+    public async Task<bool> IsWantedAsync(Item item, MainPlayer player, Inventory inventory, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(inventory);
+        var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var decision = _policy.Decide(item, new PickupContext(player, inventory, mercenary));
+        return decision.Verdict switch
+        {
+            PickupVerdict.Take => true,
+            // (The selling trip IsWanted made at this moment: the TownTripCheck's.)
+            PickupVerdict.NeedsRoom => await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false),
+            _ => false,
+        };
+    }
+
+    /// <summary>
+    /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
+    /// up: a quest item left lying is lost with the game.
+    /// </summary>
+    public async Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default)
+    {
+        var lying = _reader.ReadInventory().Items
+            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
+            .OrderBy(i => Player().Position.DistanceTo(i.Position))
+            .ToList();
+        foreach (var item in lying.Take(3))
+        {
+            Log($"The {item.Class} lies at {item.Position}: picking it up.");
+            QuestItems.Add(item.Class);
+            if (Player().Position.DistanceTo(item.Position) > 3)
+                await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await PickUpNearbyAsync(6, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // (Stage 69, step 11: the walk's loot errand's pick-up, within the default range, as ILegacyWalk.PickUpNearbyAsync
+    // forwarded it.)
+    Task INearbyLoot.PickUpNearbyAsync(CancellationToken cancellationToken) => PickUpNearbyAsync(cancellationToken: cancellationToken);
+
+    /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
+    public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
+    {
+        // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
+        range = Math.Max(range, PickupReach);
+        for (var picked = 0; picked < 12; picked++)
+        {
+            var player = Player();
+            // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
+            // the items after it.
+            await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            if (!_walk.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_monsters.IsImmune(player, m)))
+                return;
+            var inventory = _reader.ReadInventory();
+            // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
+            // ask can take a selling trip, awaited.)
+            var wanted = new List<Item>();
+            foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range))
+                if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
+                    wanted.Add(i);
+            var item = wanted
+                // Quest items first (loot picked up before Khalim's Flail took its room).
+                .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
+                .ThenBy(i => player.Position.DistanceTo(i.Position))
+                .FirstOrDefault();
+            if (item is null)
+                return;
+
+            var step = _reporter.Step;
+            if (player.Position.DistanceTo(item.Position) > 3)
+                await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _reporter.Step = $"{step} (picking up {item.Class})";
+            if (QuestItems.Contains(item.Class) || item.IsQuestItem)
+                await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            // The item clicked through the game's memory (see ClickTargets).
+            var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Item, item.Id, item.Position, "Item", null, (0, -5)), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
+            if (!clicked && item.Class == ItemId.Gold)
+            {
+                _aim.Aim(Player().Position, item.Position, 5);
+                _input.LeftClick();
+                clicked = true;
+            }
+
+            var deadline = Now().AddSeconds(2);
+            while (clicked && Now() < deadline && _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
+            _reporter.Step = step;
+            if (!clicked || _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
+            {
+                // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
+                _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
+                if (clicked && _pickTries[item.Id] < 3)
+                    continue;
+                // (A quest item is tried again on the next pick up, never given up on.)
+                if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
+                    _unreachableItems.Add(item.Id);
+                else
+                {
+                    _pickTries.Remove(item.Id);
+                    _proof.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
+                    return;
+                }
+                _proof.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
+            }
+            else
+                Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "")}{item.Class}.");
+        }
+    }
+}

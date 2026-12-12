@@ -1,0 +1,128 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 38 of docs/architecture.md: the SampleBot's TownChores.Identify (Deckard Cain, else the tome or a scroll) with the
+// town's Cain (CainOf, CainIn), moved verbatim with its comments. Cain's menu is the NpcDialog's (through the ShopService);
+// the clicks on the tome and the item go through the visit's GameUi.
+
+/// <summary>Identifying what she carries: at Deckard Cain for nothing, else with the Tome or a Scroll of Identify.</summary>
+public sealed partial class IdentifyService
+{
+    // Deckard Cain, one in each act's town once he is freed.
+    private static readonly FrozenSet<MonsterId> Cains = new HashSet<MonsterId>([.. TownNpcs.DeckardCains]).ToFrozenSet();
+
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly ShopService _shops;
+    private readonly InventoryPanel _inventory;
+    private readonly TownServiceRoles _roles;
+    private readonly ILogger _logger;
+
+    /// <summary>Identifying through Cain's menu, else the tome.</summary>
+    /// <param name="reader">The inventory, the monsters (Cain), the quests (Cain freed).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="shops">Cain's menu.</param>
+    /// <param name="inventory">The inventory panel.</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="logger">The log lines.</param>
+    public IdentifyService(GameReader reader, IGameClock clock, ShopService shops, InventoryPanel inventory, TownServiceRoles roles,
+        ILogger<IdentifyService>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _clock, _shops, _inventory, _roles) = (reader, clock, shops, inventory, roles);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The carried items to identify: magic, rare, set and unique ones not identified yet.</summary>
+    public static List<Item> Unknown(IEnumerable<Item> carried) =>
+        carried.Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
+
+    /// <summary>A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.</summary>
+    public static MonsterId? CainIn(AreaId town, bool cainFreed) =>
+        town == AreaId.RogueEncampment && !cainFreed ? null : TownNpcs.Of(town)?.Cain;
+
+    // The town's Cain: in every act's town, in the Rogue Encampment once he is freed from Tristram.
+    private MonsterId? CainOf() =>
+        CainIn(_roles.Town, _roles.Town == AreaId.RogueEncampment && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
+
+    /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
+    public async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var unknown = Unknown(Carried());
+        if (unknown.Count == 0)
+            return;
+
+        // Deckard Cain in town identifies everything at once, for nothing: his menu's second row (Talk, Identify Items).
+        // The tome only when he is not there (Act 1 before he is freed).
+        // (Out of sight too: the dialog walks to where the town's map places him, as for the vendors.)
+        if ((_reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class))?.Class ?? CainOf()) is { } cain)
+        {
+            bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
+            await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (AllKnown())
+            {
+                Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
+                return;
+            }
+
+            _roles.Proof.Failure("Deckard Cain did not identify the items: the tome instead.");
+            unknown = Unknown(Carried());
+        }
+
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var item in unknown)
+        {
+            // The tome, else a scroll.
+            // (An empty tome identifies nothing: a loose scroll then, else nothing.)
+            var tome = Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify && (i.GetStat(StatId.Quantity) ?? 0) > 0)
+                       ?? Carried().FirstOrDefault(i => i.Class == ItemId.ScrollOfIdentify);
+            if (tome is null)
+            {
+                Log(_logger, "Nothing to identify with (no Tome or Scroll of Identify).");
+                return;
+            }
+
+            ui.ClickRightPanel(_inventory.CentreOf(tome), right: true);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Identify", cancellationToken: cancellationToken).ConfigureAwait(false);
+            ui.ClickRightPanel(_inventory.CentreOf(item));
+            if (await WaitAsync(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2, cancellationToken).ConfigureAwait(false))
+            {
+                Log(_logger, $"Identified {item.Quality} {item.Class}.");
+                continue;
+            }
+
+            // The click picked the item up instead (identifying had not started): put it back.
+            _roles.Proof.Failure($"Could not identify {item.Class}.");
+            if (OnCursor()?.Id == item.Id)
+            {
+                ui.ClickRightPanel(_inventory.CentreOf(item));
+                await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
+            }
+
+            return;
+        }
+    }
+
+    private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
+
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

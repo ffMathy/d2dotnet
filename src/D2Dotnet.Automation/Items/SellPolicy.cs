@@ -1,0 +1,100 @@
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 39 of docs/architecture.md (section 5.4, ISellRule): the SampleBot's ItemRules.IsToSell, IsCharm and IsGoodCharm
+// and the SellingBelowGold mark, moved verbatim with their comments, over the GearEvaluator. The sale itself (what else is
+// sold: spare potions, loose scrolls, clutter, an unwearable runeword, a swapped treasure; the shop's clicks) stays the
+// SampleBot's TownChores.Sell until the town's sale moves. Departure from the plan's sketch (ISellRule per rule over a
+// TownContext): this is the gear's one rule, asked as before; the other rules come apart with the sale.
+
+/// <summary>What gear is sold: not worn, not kept, not a supply, not an upgrade, a good charm or a runeword's base.</summary>
+public sealed class SellPolicy : IGameLifecycleHandler
+{
+    /// <summary>Total gold (carried and stashed) below which the bot picks up and sells magic items.</summary>
+    public const int SellingBelowGold = 100_000;
+
+    private readonly GameDatabase _data;
+    private readonly GearEvaluator _gear;
+
+    // The carried gear whose reason for not being sold was logged (TownChores' static _whyLogged: never cleared, its unit
+    // ids outlived their game, and an item of a new game with an old id went unexplained). Game-scoped since the
+    // behaviour commit of stage 39.
+    private readonly HashSet<UnitId> _explained = [];
+
+    /// <summary>The sale's rule over <paramref name="gear"/>.</summary>
+    /// <param name="data">The item types (charms).</param>
+    /// <param name="gear">What an item is worth to her.</param>
+    public SellPolicy(GameDatabase data, GearEvaluator gear)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(gear);
+        (_data, _gear) = (data, gear);
+    }
+
+    /// <summary>
+    /// True when a carried item is to be sold: not worn, not kept, not a supply, and not an upgrade (unidentified magic
+    /// items wait for identifying).
+    /// </summary>
+    public bool IsToSell(Item item, MainPlayer player, IReadOnlyList<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Location == ItemLocation.Inventory && !KeepPolicy.IsKept(item) && !KeepPolicy.IsSupply(item) && item.Class != ItemId.Gold
+               // Keys open the locked chests (every stack was sold at each visit: a key is neither kept nor a supply, and in
+               // Act 3 none is sold at Ormus, so she went on without, the locked chests passed by). Extra stacks: clutter.
+               && item.Class != ItemId.Key
+               && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))
+               && !_gear.IsUpgrade(item, player, equipped)
+               && !IsGoodCharm(item, player)
+               && !_gear.IsBase(item)
+               // (Stage 47: what her build keeps carried, a spare quiver for her bow, a wand for her weapon swap.)
+               && Keeps?.Invoke(item) != true;
+    }
+
+    /// <summary>
+    /// What her build keeps carried besides the rules above (stage 47: a spare quiver for the bow, the Wand of Lower
+    /// Resistance waiting for the weapon swap), set by the bot; none: nothing more.
+    /// </summary>
+    public Func<Item, bool>? Keeps { get; set; }
+
+    /// <summary>True the first time this game <paramref name="item"/>'s reason for not being sold is asked to be logged.</summary>
+    public bool ExplainOnce(UnitId item) => _explained.Add(item);
+
+    /// <summary>The items explained forgotten (a new game: its unit ids are other items).</summary>
+    public void ForgetGame() => _explained.Clear();
+
+    // ---- The game scope (stage 39's behaviour commit) ----
+
+    /// <inheritdoc />
+    /// <remarks>First of all (0), with the portal: what belongs to the old game is forgotten before anything else.</remarks>
+    public int Order => 0;
+
+    /// <inheritdoc />
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
+
+    /// <inheritdoc />
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        ForgetGame();
+        return default;
+    }
+
+    /// <summary>True for a charm: its bonuses count while it is carried in the inventory.</summary>
+    public bool IsCharm(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.TypeCode is { } type && _data.IsItemType(type, "char");
+    }
+
+    /// <summary>
+    /// True for an identified charm worth carrying for the class (life, resistances, skills... scoring 5 or more), kept
+    /// instead of sold.
+    /// </summary>
+    public bool IsGoodCharm(Item item, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return IsCharm(item) && _gear.Score(item, player.Class) >= 5;
+    }
+}

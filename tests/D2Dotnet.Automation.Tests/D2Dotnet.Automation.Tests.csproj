@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The tests of the automation layers (docs/architecture.md, section 12) that need no Windows: net10.0, so they run on
+    Linux too (stage 69). The ones over the SampleBot, the input stack, the overlay and the diagnostic commands are in
+    SampleBot.Tests (net10.0-windows); the golden files of both stay here, in Golden.
+  -->
+  <ItemGroup>
+    <Using Include="D2Dotnet.Automation.Steps" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider: the game clock's waits tested on a time the test moves (stage 15). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/D2Dotnet/D2Dotnet.csproj" />
+    <ProjectReference Include="../../src/D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+    <ProjectReference Include="../../src/D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj" />
+  </ItemGroup>
+</Project>

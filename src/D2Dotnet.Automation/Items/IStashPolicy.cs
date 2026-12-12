@@ -1,0 +1,79 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 39 of docs/architecture.md (section 5.4, IStashPolicy): what the stash (Town.StashService, stage 38) asks of the
+// item rules to choose what it keeps, what it gives back and what a better treasure replaces: the questions of the seam
+// ILegacyItems, which goes. Departure from the plan's sketch (Decide(item, TownContext) -> StashDecision): the stash's
+// choices (StoreTreasures, TakeUpgrades, SwapOutWorse, Worth) moved verbatim at stage 38 and ask these questions; a
+// one-call decision would rewrite them, a behaviour change of its own. TownContext is L4, above the L3 stash.
+
+/// <summary>What the stash asks of the item rules: what is a treasure, and of use to her or the mercenary.</summary>
+public interface IStashPolicy
+{
+    /// <summary>A unique or set item (never sold or dropped).</summary>
+    bool IsTreasure(Item item);
+
+    /// <summary>A charm (it works carried).</summary>
+    bool IsCharm(Item item);
+
+    /// <summary>True when she would wear <paramref name="item"/> over what she wears.</summary>
+    bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped);
+
+    /// <summary>True when the mercenary would wear <paramref name="item"/> over what he wears.</summary>
+    bool IsMercenaryUpgrade(Item item, Monster mercenary, IReadOnlyList<Item> mercenaryWears);
+
+    /// <summary>The slot she wears <paramref name="item"/> in.</summary>
+    GearSlot SlotOf(Item item);
+
+    /// <summary>The slot the mercenary wears <paramref name="item"/> in.</summary>
+    GearSlot MercenarySlotOf(Item item, MonsterId mercenary);
+
+    /// <summary>What <paramref name="item"/> is worth to her class (null: nothing she wears).</summary>
+    double? Score(Item item, CharacterClass characterClass);
+
+    /// <summary>What <paramref name="item"/> is worth to a mercenary (null: nothing he wears).</summary>
+    double? MercenaryScore(Item item);
+}
+
+/// <summary>The stash's questions answered by the gear rules (<see cref="GearEvaluator"/>, <see cref="KeepPolicy"/>, <see cref="SellPolicy"/>).</summary>
+public sealed class GearStashPolicy : IStashPolicy
+{
+    private readonly GearEvaluator _gear;
+    private readonly SellPolicy _sell;
+
+    /// <summary>The stash's questions over <paramref name="gear"/> and <paramref name="sell"/>.</summary>
+    /// <param name="gear">What an item is worth to her and to the mercenary.</param>
+    /// <param name="sell">What a charm is.</param>
+    public GearStashPolicy(GearEvaluator gear, SellPolicy sell)
+    {
+        ArgumentNullException.ThrowIfNull(gear);
+        ArgumentNullException.ThrowIfNull(sell);
+        (_gear, _sell) = (gear, sell);
+    }
+
+    /// <inheritdoc />
+    public bool IsTreasure(Item item) => KeepPolicy.IsTreasure(item);
+
+    /// <inheritdoc />
+    public bool IsCharm(Item item) => _sell.IsCharm(item);
+
+    /// <inheritdoc />
+    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => _gear.IsUpgrade(item, player, equipped);
+
+    /// <inheritdoc />
+    public bool IsMercenaryUpgrade(Item item, Monster mercenary, IReadOnlyList<Item> mercenaryWears) =>
+        _gear.IsMercenaryUpgrade(item, mercenary, mercenaryWears);
+
+    /// <inheritdoc />
+    public GearSlot SlotOf(Item item) => _gear.SlotOf(item);
+
+    /// <inheritdoc />
+    public GearSlot MercenarySlotOf(Item item, MonsterId mercenary) => _gear.MercenarySlotOf(item, mercenary);
+
+    /// <inheritdoc />
+    public double? Score(Item item, CharacterClass characterClass) => _gear.Score(item, characterClass);
+
+    /// <inheritdoc />
+    public double? MercenaryScore(Item item) => _gear.MercenaryScore(item);
+}

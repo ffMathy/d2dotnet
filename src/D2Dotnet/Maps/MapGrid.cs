@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 namespace D2Dotnet.Maps;
 
 /// <summary>
@@ -12,7 +13,7 @@ namespace D2Dotnet.Maps;
 /// </remarks>
 public sealed class MapGrid
 {
-    private static readonly (int Dx, int Dy, float Cost)[] Steps =
+    private static readonly ImmutableArray<(int Dx, int Dy, float Cost)> Steps =
     [
         (1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1),
         (1, 1, 1.4142135f), (1, -1, 1.4142135f), (-1, 1, 1.4142135f), (-1, -1, 1.4142135f),
@@ -306,6 +307,77 @@ public sealed class MapGrid
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The walkable subtiles reached on foot from <paramref name="start"/> (steps as the path search takes them: the
+    /// eight neighbours, a diagonal step only with both subtiles beside it walkable), <paramref name="start"/> included,
+    /// staying within <paramref name="within"/> (the grid's <see cref="Bounds"/> when null). Empty when
+    /// <paramref name="start"/> is not walkable or outside.
+    /// </summary>
+    public HashSet<Point> ReachableFrom(Point start, Rect? within = null)
+    {
+        var bounds = within ?? Bounds;
+        if (!bounds.Contains(start) || !IsWalkable(start))
+            return [];
+        return Flood(start, bounds, [start]);
+    }
+
+    /// <summary>
+    /// The largest walkable part of <paramref name="within"/> (the grid's <see cref="Bounds"/> when null): its subtiles
+    /// reached from one another on foot (as <see cref="ReachableFrom"/>), so small pockets walled off from the rest are
+    /// left out. Of parts of the same size, the first met row by row from the top-left; empty when nothing is walkable.
+    /// </summary>
+    /// <remarks>Moved from the SampleBot's <c>Bot.MainRegion</c> (stage 11).</remarks>
+    public HashSet<Point> LargestRegion(Rect? within = null)
+    {
+        var bounds = within ?? Bounds;
+        var seen = new HashSet<Point>();
+        HashSet<Point> best = [];
+        int left = bounds.Left, top = bounds.Top, right = bounds.Right, bottom = bounds.Bottom;
+        for (var y = top; y < bottom; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                var start = new Point(x, y);
+                if (!IsWalkable(start) || !seen.Add(start))
+                    continue;
+                var part = Flood(start, bounds, seen);
+                if (part.Count > best.Count)
+                    best = part;
+            }
+        }
+
+        return best;
+    }
+
+    // The subtiles reached from start (already in seen) within the bounds, each added to seen as it is reached.
+    private HashSet<Point> Flood(Point start, Rect bounds, HashSet<Point> seen)
+    {
+        int left = bounds.Left, top = bounds.Top, right = bounds.Right, bottom = bounds.Bottom;
+        var part = new HashSet<Point> { start };
+        var queue = new Queue<Point>([start]);
+        while (queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    var n = new Point(c.X + dx, c.Y + dy);
+                    if ((dx, dy) == (0, 0) || n.X < left || n.Y < top || n.X >= right || n.Y >= bottom || !IsWalkable(n)
+                        || (dx != 0 && dy != 0 && (!IsWalkable(new Point(c.X + dx, c.Y)) || !IsWalkable(new Point(c.X, c.Y + dy)))))
+                        continue;
+                    if (seen.Add(n))
+                    {
+                        part.Add(n);
+                        queue.Enqueue(n);
+                    }
+                }
+            }
+        }
+
+        return part;
     }
 
     /// <summary>

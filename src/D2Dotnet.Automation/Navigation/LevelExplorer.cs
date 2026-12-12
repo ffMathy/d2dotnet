@@ -1,0 +1,174 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 31 of docs/architecture.md: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots she
+// stood on her way (_passed, noted by the walk at each step, through ILegacyWalk.NotePassing until stage 69), moved verbatim with their
+// comments. What changed: the times come from the clock's TimeProvider (the system's in the bot, so the same); the act's
+// map, the mercenary's kind and the repairs trip are the seam's (ILegacyNavigation), the fight's range and the fight
+// the walk's seam's (ILegacyWalk), until they move.
+// Stage 61: ExploreAsync, each room's walk awaited, a token passed down; nothing else changed.
+// Stage 69 (step 11): the ILegacyWalk seam is retired: the fight's range is ThreatTracker.FightRange, the fight the
+// INearbyFight's (the AreaClearer, through Lazy: it walks), and the walker notes the spots passed here itself.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the
+// mercenary's kind the IMercenaryKindCheck (the MercenaryService, through Lazy: his hire goes through the town's shops)
+// and the repairs trip the TownTripCheck's (through Lazy: its trips take the town portal, which walks).
+
+/// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
+public sealed class LevelExplorer : ILevelExplorer
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly MonsterQueries _monsters;
+    private readonly IActMap _act;
+    private readonly Lazy<IMercenaryKindCheck> _mercenary;
+    private readonly Lazy<TownTripCheck> _trips;
+    private readonly Lazy<INearbyFight> _fight;
+    private readonly Walker _walker;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    // Where she stood on her way while exploring a level (each step of a walk), for the rooms passed through; null otherwise.
+    private List<Point>? _passed;
+
+    // How near the middle of a room she has to come for it to count as looked at (its monsters read from the game).
+    private const int RoomSeenWithin = 35;
+
+    /// <summary>An explorer that walks with <paramref name="walker"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="act">The act's map (the level's rooms).</param>
+    /// <param name="mercenary">The mercenary's kind, checked in each room.</param>
+    /// <param name="trips">The repairs trip, after each room.</param>
+    /// <param name="fight">The fight in each room.</param>
+    /// <param name="walker">The walks from room to room.</param>
+    /// <param name="clock">The times.</param>
+    /// <param name="logger">The log lines.</param>
+    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, IActMap act, Lazy<IMercenaryKindCheck> mercenary, Lazy<TownTripCheck> trips, Lazy<INearbyFight> fight, Walker walker, IGameClock clock,
+        ILogger<LevelExplorer>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(trips);
+        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_player, _act, _mercenary, _trips, _fight, _walker, _clock) = (player, act, mercenary, trips, fight, walker, clock);
+        _monsters = monsters;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    private MainPlayer Player() => _player.Player();
+
+    private IEnumerable<Monster> Enemies(Point from, int range) => _monsters.Enemies(from, range);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <summary>True while a level is being explored (the walk's steps are noted).</summary>
+    public bool Exploring => _passed is not null;
+
+    /// <summary>Notes where she stands, for the rooms passed while exploring (nothing when she is not exploring).</summary>
+    // (Was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
+    public void NotePassing(Point at)
+    {
+        if (_passed is { Count: < 20000 })
+            _passed.Add(at);
+    }
+
+    /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
+    public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        var level = _act.Act[Player().Area];
+        var grid = new MapGrid(level);
+        if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
+            throw new AutomationStoppedException($"The player at {Player().Position} is not on the generated {level.Id}: the map does not match the game.");
+
+        var rooms = level.Rooms
+            .Select(r => grid.NearestWalkable(level.ToWorld(RoomCentre(level, r)), 25))
+            .OfType<Point>()
+            .Where(p => grid.FindPath(Player().Position, p) is not null)
+            .ToList();
+        var visited = new HashSet<int>();
+        _passed = [];
+        var quietRooms = 0;
+        DateTime? roomDone = null;
+        while (visited.Count < rooms.Count && until?.Invoke() != true)
+        {
+            // While levelling, 15 rooms in a row without a monster in sight: this game's monsters here are dead.
+            if (until is not null && quietRooms >= 15)
+            {
+                Log($"{level.Id}: no monster in the last {quietRooms} rooms; it looks cleared.");
+                break;
+            }
+
+            if (roomDone is { } done && (Now() - done).TotalMilliseconds > 100)
+                Log($"Slow: {(Now() - done).TotalMilliseconds:F0} ms between two rooms.");
+            var here = Player().Position;
+            // A room is not for walking into: it is a place monsters may be, and the game holds the monsters of the rooms
+            // round her (read up to 70 off). Every room she passed within 35 of the middle of (on the way to another, or
+            // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
+            // below). Walking to the middle of each one made a zigzag of the whole level.
+            _passed.Add(here);
+            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= RoomSeenWithin)).ToList();
+            visited.UnionWith(passedBy);
+            _passed.Clear();
+            if (visited.Count >= rooms.Count)
+                break;
+            // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
+            // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
+            // walk there fights them on the way.
+            var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
+            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > ThreatTracker.FightRange).MinBy(m => here.DistanceTo(m.Position));
+            var next = seen is not null
+                ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
+                : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
+            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : "")}.");
+            _mercenary.Value.CheckMercenaryKind();
+            try
+            {
+                await _walker.WalkToAsync(grid, rooms[next], arriveWithin: 8, fight: true, until: until, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (NavigationStuckException stuck)
+            {
+                Log($"{stuck.Message} Skipping the room.");
+            }
+
+            roomDone = Now();
+
+            // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
+            // (The seam's until stage 33: it throws the NeedTown.)
+            _trips.Value.RepairTripIfDue();
+            quietRooms = Enemies(Player().Position, 35).Any() ? 0 : quietRooms + 1;
+            here = Player().Position;
+            for (var i = 0; i < rooms.Count; i++)
+            {
+                if (here.DistanceTo(rooms[i]) <= RoomSeenWithin)
+                    visited.Add(i);
+            }
+
+            visited.Add(next);
+        }
+
+        _passed = null;
+        if (until?.Invoke() != true)
+            await _fight.Value.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The middle of <paramref name="room"/>, in subtiles from the level's corner.</summary>
+    public static Point RoomCentre(MapLevel level, MapRoom room)
+    {
+        ArgumentNullException.ThrowIfNull(level);
+        return new(
+            (room.Bounds.X - level.Bounds.X) * MapLevel.SubtilesPerTile + room.Bounds.Width * MapLevel.SubtilesPerTile / 2,
+            (room.Bounds.Y - level.Bounds.Y) * MapLevel.SubtilesPerTile + room.Bounds.Height * MapLevel.SubtilesPerTile / 2);
+    }
+}

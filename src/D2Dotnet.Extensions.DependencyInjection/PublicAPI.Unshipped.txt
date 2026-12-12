@@ -1,0 +1,12 @@
+#nullable enable
+D2Dotnet.Extensions.DependencyInjection.CurrentGame
+D2Dotnet.Extensions.DependencyInjection.CurrentGame.CurrentGame(D2Dotnet.Extensions.DependencyInjection.GameScopeFactory? scopes, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, System.Func<D2Dotnet.Game.MainPlayer!>! player, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Extensions.DependencyInjection.CurrentGame!>? logger = null) -> void
+D2Dotnet.Extensions.DependencyInjection.CurrentGame.GameScope.get -> D2Dotnet.Extensions.DependencyInjection.GameScope?
+D2Dotnet.Extensions.DependencyInjection.CurrentGame.OpenGameScope() -> void
+D2Dotnet.Extensions.DependencyInjection.CurrentGame.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Extensions.DependencyInjection.CurrentGame.ProfileOf(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry
+D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry.AfterEnteringAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry.BeforeLeavingAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry.GameScopeOnEntry(D2Dotnet.Extensions.DependencyInjection.CurrentGame! game) -> void
+D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry.Order.get -> int

@@ -1,0 +1,434 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Characters;
+
+// Stage 40 of docs/architecture.md (section 6.1): a build as data. The records hold today's tables as they are, not
+// yet the kolbot-shaped slots the section sketches: the attack table is today's list strongest first (SkillTableAttack),
+// the build plan today's stat targets and skill steps with the Strength that follows the gear (the SampleBot's
+// CharacterBuild), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
+// layout (ProfileRestockPlan.BeltLayout), the mana kept for the attack after a Teleport today's Fire Ball and Meteor
+// (Bot.CanCast), her own fire on the ground today's OwnFire (HazardService, stage 41), the life and mana a point of
+// Vitality and Energy gives today's GearEvaluator.NeedsOf numbers, the spares today's ProfileRestockPlan's (stage 42). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and
+// quest) come with the first profile that uses them (stages 43 to 50), so nothing here is a table nobody reads.
+
+/// <summary>How a build fights.</summary>
+public enum CombatKind
+{
+    /// <summary>Casts from afar, with a clear line to the target.</summary>
+    Ranged,
+
+    /// <summary>Walks up to the target and swings.</summary>
+    Melee,
+
+    /// <summary>Fights through summons.</summary>
+    Summoner,
+
+    /// <summary>Lays traps and waits by them.</summary>
+    Trapper,
+
+    /// <summary>Casts where she stands, the target brought into the skill's reach (Blessed Hammer).</summary>
+    Stationary,
+}
+
+/// <summary>How a build stands to fight.</summary>
+/// <param name="Kind">Ranged, melee, summoner, trapper or stationary.</param>
+/// <param name="CastRange">How far she casts from (subtiles).</param>
+/// <param name="MissileHalfWidth">Half the width of her missiles, for a clear line (subtiles).</param>
+/// <param name="MeleeIsFallback">True when a swing is only what she does without a castable skill (a caster's staff).</param>
+public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileHalfWidth, bool MeleeIsFallback = false)
+{
+    // (Stage 43 of docs/architecture.md: section 6.1's AttackRange, the reach of a swing, read by MeleePositioning and
+    // MeleeSwing. An init property beside the positional ones, so the profiles of before need no change.)
+
+    /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
+    public int AttackRange { get; init; } = 3;
+
+    // (Stage 49 of docs/architecture.md: the trap Assassin's two Wake of Fire traps before her sentries' five.)
+
+    /// <summary>
+    /// How many traps a trapper lays at one spot (5, the game's cap, by default; the trap Assassin's Wake of Fire phase lays
+    /// 2 and throws Fire Blast while they burn).
+    /// </summary>
+    public int Traps { get; init; } = 5;
+}
+
+/// <summary>The attack skills of a build.</summary>
+/// <param name="Attacks">The attack skills, strongest first (none: the right skill, else the left one).</param>
+public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
+{
+    /// <summary>No table: the right skill when it can be paid for, else the left skill.</summary>
+    public static SkillTable None { get; } = new([]);
+
+    /// <summary>Every skill of the table.</summary>
+    public IEnumerable<SkillId> All => Attacks;
+}
+
+/// <summary>A stat raised to a value before the rest of the stats.</summary>
+/// <param name="Stat">The stat.</param>
+/// <param name="UpTo">The value (hard points) it is raised to.</param>
+public sealed record StatTarget(StatId Stat, int UpTo)
+{
+    // (Stage 44 of docs/architecture.md: the Hammerdin's Energy at levels 12 and 13, for Zeal's and Charge's mana.)
+
+    /// <summary>The level from which the target is spent on (before it, the points go on to the next ones).</summary>
+    public int FromLevel { get; init; } = 1;
+}
+
+/// <summary>A step of the skill plan: the skill raised to a level (hard points).</summary>
+/// <param name="Skill">The skill.</param>
+/// <param name="Level">The level it is raised to.</param>
+public sealed record SkillStep(SkillId Skill, int Level)
+{
+    // (Stage 44 of docs/architecture.md: section 6.1's "save" entry, so two skills arrive together: the Hammerdin's
+    // points of levels 10 and 11 kept for Zeal and Charge at 12.)
+
+    /// <summary>
+    /// True when the points wait for this step while its skill cannot take one yet (her level is under the skill's), instead
+    /// of going on to the steps after it.
+    /// </summary>
+    public bool SavePoints { get; init; }
+}
+
+/// <summary>
+/// The Strength her gear asks for over one difficulty: from <paramref name="From"/> at level
+/// <paramref name="FromLevel"/> rising to <paramref name="To"/> at <paramref name="ToLevel"/>.
+/// </summary>
+/// <param name="Difficulty">The difficulty.</param>
+/// <param name="From">The Strength at the start.</param>
+/// <param name="To">The Strength at the end.</param>
+/// <param name="FromLevel">The level it starts rising from.</param>
+/// <param name="ToLevel">The level it is reached at.</param>
+public sealed record StrengthRamp(Difficulty Difficulty, int From, int To, int FromLevel, int ToLevel)
+{
+    /// <summary>The Strength wanted at <paramref name="level"/>.</summary>
+    public int At(int level)
+    {
+        var share = Math.Clamp((level - FromLevel) / (double)(ToLevel - FromLevel), 0, 1);
+        return (int)Math.Round(From + (To - From) * share);
+    }
+}
+
+/// <summary>
+/// The reset of points a build asks for: when more than <paramref name="Above"/> hard points are in
+/// <paramref name="Stat"/> (points the plan no longer spends there), the reward of <paramref name="Reward"/> is used.
+/// </summary>
+/// <param name="Reward">The quest whose reward resets the points (the Den of Evil's, Akara's).</param>
+/// <param name="Stat">The stat the plan no longer spends on (none: no stat rule, see <see cref="AtLevel"/>).</param>
+/// <param name="Above">The hard points in it from which the reset is worth it.</param>
+public sealed record RespecTrigger(QuestId Reward, StatId? Stat, int Above)
+{
+    // (Stage 44 of docs/architecture.md, section 6.1's RespecTrigger(Level, Difficulty): the Hammerdin's respec at 19 in
+    // Normal, from the leveling skills to the hammers. Init properties beside the Sorceress's stat rule, which is unchanged.)
+
+    /// <summary>The level from which the reset is asked for (none: any level).</summary>
+    public int? AtLevel { get; init; }
+
+    /// <summary>The only difficulty the reset is asked for on (none: each difficulty, once).</summary>
+    public Difficulty? OnlyOn { get; init; }
+
+    /// <summary>
+    /// True when the trigger's own rules hold for <paramref name="player"/> on <paramref name="difficulty"/>: the stat past
+    /// its mark, her level reached, the difficulty the one asked (each rule there is). The reward's quest is not asked here.
+    /// </summary>
+    public bool Holds(MainPlayer player, Difficulty difficulty)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return (Stat is not { } stat || (player.BaseStats.GetValue(stat) ?? 0) > Above)
+               && (AtLevel is not { } level || player.Level >= level)
+               && (OnlyOn is not { } only || only == difficulty);
+    }
+}
+
+/// <summary>
+/// Where a build spends its points: stats by targets, then the rest into one stat; skills by a plan of steps taken in
+/// order (a step whose skill needs others first spends on those).
+/// </summary>
+/// <param name="Stats">The stats raised first, in order.</param>
+/// <param name="RestOfTheStats">Where the other stat points go.</param>
+/// <param name="Skills">The skill steps, in order.</param>
+public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfTheStats, IReadOnlyList<SkillStep> Skills)
+{
+    /// <summary>
+    /// The Strength her gear asks at her stage of the game, by difficulty (the last for a difficulty not listed); none:
+    /// no Strength beyond <see cref="Stats"/> and what the worn gear needs.
+    /// </summary>
+    public IReadOnlyList<StrengthRamp> StrengthGoal { get; init; } = [];
+
+    /// <summary>The most Strength the gear is given (the most a guide asks of the build).</summary>
+    public int GearStrengthCap { get; init; } = 156;
+
+    /// <summary>The reset of points the build asks for, or none.</summary>
+    public RespecTrigger? Respec { get; init; }
+
+    /// <summary>
+    /// The plan her points are spent by once the reset of <see cref="Respec"/> was used (none: this plan all along). (Stage
+    /// 44 of docs/architecture.md: section 6.1's After, the Hammerdin's hammers after her leveling skills.)
+    /// </summary>
+    public BuildPlan? AfterRespec { get; init; }
+
+    /// <summary>
+    /// The plan in force on <paramref name="played"/>: <see cref="AfterRespec"/> once the reset was used (on its only
+    /// difficulty, or a later one; else on the one played), else this one.
+    /// </summary>
+    /// <param name="played">The difficulty played.</param>
+    /// <param name="respecUsed">Whether the reset was used on a difficulty.</param>
+    public BuildPlan Current(Difficulty played, Func<Difficulty, bool> respecUsed)
+    {
+        ArgumentNullException.ThrowIfNull(respecUsed);
+        if (AfterRespec is not { } after || Respec is not { } respec)
+            return this;
+        var used = respec.OnlyOn is { } only ? played > only || respecUsed(only) : respecUsed(played);
+        return used ? after : this;
+    }
+
+    /// <summary>The Strength <see cref="StrengthGoal"/> asks on <paramref name="difficulty"/> at <paramref name="level"/>, or null without one.</summary>
+    public int? StrengthGoalAt(Difficulty difficulty, int level) =>
+        StrengthGoal.Count == 0 ? null : (StrengthGoal.FirstOrDefault(r => r.Difficulty == difficulty) ?? StrengthGoal[^1]).At(level);
+}
+
+/// <summary>The mercenary a build takes on each difficulty, and the town he is hired in.</summary>
+/// <param name="Normal">In Normal.</param>
+/// <param name="Nightmare">In Nightmare.</param>
+/// <param name="Hell">In Hell.</param>
+/// <param name="HireIn">The town of his hirer.</param>
+public sealed record MercenaryPlan(MercenaryKind Normal, MercenaryKind Nightmare, MercenaryKind Hell, AreaId HireIn)
+{
+    /// <summary>The kind on <paramref name="difficulty"/>.</summary>
+    public MercenaryKind For(Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Hell => Hell,
+        Difficulty.Nightmare => Nightmare,
+        _ => Normal,
+    };
+}
+
+/// <summary>What the belt's four columns hold when nothing special lies ahead, and the potions carried beside it.</summary>
+/// <param name="HealingColumns">Columns of healing potions (the first ones).</param>
+/// <param name="ManaColumns">Columns of mana potions.</param>
+/// <param name="RejuvenationColumns">Columns of rejuvenation potions.</param>
+public sealed record BeltLayout(int HealingColumns, int ManaColumns, int RejuvenationColumns)
+{
+    // (Stage 42 of docs/architecture.md: the spares of ProfileRestockPlan's SpareHealing and SpareMana, the same numbers
+    // for every class, as before.)
+
+    /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
+    public int SpareHealing { get; init; } = 6;
+
+    /// <summary>
+    /// How many mana potions to carry in the inventory besides the belt (bought for a build that lives on mana, kept by
+    /// every build when selling). (5 were drunk before the last of the three Ancients, who are whole again once she
+    /// leaves for more.)
+    /// </summary>
+    public int SpareMana { get; init; } = 14;
+
+    /// <summary>The columns' potions, left to right.</summary>
+    public IReadOnlyList<PotionType> Columns() =>
+    [
+        .. Enumerable.Repeat(PotionType.Healing, HealingColumns),
+        .. Enumerable.Repeat(PotionType.Mana, ManaColumns),
+        .. Enumerable.Repeat(PotionType.Rejuvenation, RejuvenationColumns),
+    ];
+}
+
+/// <summary>A buff kept up: cast on herself when its state is missing, from a level on.</summary>
+/// <param name="Skill">The skill cast.</param>
+/// <param name="State">The state it puts on her.</param>
+/// <param name="From">The level from which it is cast.</param>
+public sealed record BuffSpec(SkillId Skill, StateId State, int From = 1);
+
+/// <summary>A summon kept up: cast again while fewer than <paramref name="Count"/> stand, from a level on.</summary>
+/// <param name="Skill">The skill cast.</param>
+/// <param name="Count">How many are kept.</param>
+/// <param name="From">The level from which it is cast.</param>
+public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
+{
+    /// <summary>
+    /// The monsters the skill brings (monstats.txt's classes, as skills.txt's <c>summon</c> column names them: Clay Golem's
+    /// <see cref="MonsterId.ClayGolem"/>), by which hers are told and counted. (Stage 43.)
+    /// </summary>
+    public IReadOnlyList<MonsterId> Units { get; init; } = [];
+
+    // (Stage 50 of docs/architecture.md: the Warlock's demons. Summon Goatman, Summon Tainted and Summon Defiler share
+    // skills.txt's pettype "demon", whose petmax is 1 until Demonic Mastery's fifth point: a second demon sends the first
+    // away, so the three are one summon kept up with the best she has, not three.)
+
+    /// <summary>
+    /// Skills cast instead of <see cref="Skill"/>, in order, when she has no points in it (the Warlock's Summon Tainted, then
+    /// Summon Goatman, for Summon Defiler): summons the game keeps a shared count of. <see cref="Units"/> holds what each
+    /// brings, all counted together. None: the skill alone.
+    /// </summary>
+    public IReadOnlyList<SkillId> OrElse { get; init; } = [];
+
+    /// <summary>The skill and the ones cast instead of it, in order.</summary>
+    public IEnumerable<SkillId> AllSkills => OrElse.Prepend(Skill);
+}
+
+/// <summary>
+/// What a build does with a monster none of its attacks hurts (section 5.3's order: a secondary skill, a curse that breaks
+/// the immunity, the mercenary, skip).
+/// </summary>
+/// <param name="Secondary">A skill of another element cast at it instead, or none.</param>
+/// <param name="Curses">Curses that bring its resistance under 100 (Lower Resist, Amplify Damage), cast on it once a fight.</param>
+/// <param name="Mercenary">True when it is left to the mercenary (she goes on, he kills it); else, with nothing of the above to cast, it is left alone (what every build did before stage 43).</param>
+public sealed record ImmunityFallback(SkillId? Secondary = null, IReadOnlyList<SkillId>? Curses = null, bool Mercenary = false)
+{
+    // (Stage 45 of docs/architecture.md: section 5.9's "Corpse Explosion (magic immunes)" for the Bone Necromancer, whose
+    // Teeth and Bone Spear are magic. An init property beside the positional ones, so the profiles of before need no change.)
+
+    /// <summary>
+    /// A skill cast at a corpse beside it, not at it (the Necromancer's Corpse Explosion: the blast, half physical and half
+    /// fire, hurts what her attacks do not), tried after <see cref="Secondary"/> and before the curses; none: no such skill.
+    /// </summary>
+    public SkillId? AtCorpse { get; init; }
+
+    /// <summary>Every skill this fallback casts (to bind to keys): the secondary skill, the one cast at a corpse, the curses.</summary>
+    public IEnumerable<SkillId> Skills =>
+        new[] { Secondary, AtCorpse }.OfType<SkillId>().Concat(Curses ?? []);
+
+    /// <summary>Left alone: the fight ends ("immune to every attack"), as before.</summary>
+    public static ImmunityFallback Default { get; } = new();
+}
+
+/// <summary>
+/// A later stage of a build's fighting: from the time she has points in <paramref name="When"/>, she stands and attacks
+/// as given (the Hammerdin's hammers after her respec, standing where they spiral, instead of Zeal's swings).
+/// </summary>
+/// <param name="When">The skill whose points start the stage.</param>
+/// <param name="Style">How she stands to fight in it.</param>
+/// <param name="Skills">Her attack skills in it.</param>
+public sealed record CombatPhase(SkillId When, CombatStyle Style, SkillTable Skills);
+
+/// <summary>A build as data (docs/architecture.md, section 6.1). The default roles read it; only unusual mechanics need code.</summary>
+public sealed record CharacterProfile
+{
+    /// <summary>The class played.</summary>
+    public required CharacterClass Class { get; init; }
+
+    /// <summary>The build's name, as a player says it ("Fire Sorceress").</summary>
+    public required string Build { get; init; }
+
+    /// <summary>How she stands to fight.</summary>
+    public required CombatStyle Style { get; init; }
+
+    /// <summary>Her attack skills.</summary>
+    public required SkillTable Skills { get; init; }
+
+    /// <summary>Where her points go; null: they are left unspent (a class nobody wrote a build for).</summary>
+    public BuildPlan? Plan { get; init; }
+
+    /// <summary>The buffs she keeps up.</summary>
+    public IReadOnlyList<BuffSpec> Buffs { get; init; } = [];
+
+    /// <summary>The summons she keeps up.</summary>
+    public IReadOnlyList<SummonSpec> Summons { get; init; } = [];
+
+    /// <summary>Her mercenary.</summary>
+    public required MercenaryPlan Mercenary { get; init; }
+
+    /// <summary>Her belt.</summary>
+    public required BeltLayout Belt { get; init; }
+
+    /// <summary>
+    /// True for a build that lives on mana (the one caster flag): her gear weighs cast rate and mana, the belt keeps two
+    /// mana columns and spares of it are bought, mana is drunk before healing while life holds, and out of it she waits
+    /// or leaves.
+    /// </summary>
+    public bool UsesMana { get; init; }
+
+    /// <summary>Life a point of Vitality gives her, as her gear is weighed.</summary>
+    public double LifePerVitality { get; init; } = 2;
+
+    /// <summary>Mana a point of Energy gives her, as her gear is weighed.</summary>
+    public double ManaPerEnergy { get; init; } = 2;
+
+    /// <summary>The skills whose mana a Teleport leaves for the fight after it (unless fleeing).</summary>
+    public IReadOnlyList<SkillId> MobilityManaReserve { get; init; } = [];
+
+    /// <summary>
+    /// The missiles (missiles.txt names) her own skills leave burning on the ground, which do not hurt her: left out of
+    /// the fire she steps out of.
+    /// </summary>
+    public IReadOnlyList<string> OwnGroundFire { get; init; } = [];
+
+    /// <summary>What she does with a monster none of her attacks hurts (left alone by default, as before).</summary>
+    public ImmunityFallback Immunity { get; init; } = ImmunityFallback.Default;
+
+    // (Stage 44 of docs/architecture.md: the phases, the auras and the preview mark, for the Hammerdin.)
+
+    /// <summary>
+    /// The later stages of her fighting, in order (none: <see cref="Style"/> and <see cref="Skills"/> all along). The last
+    /// whose skill she has points in is the one she plays (<see cref="AsPlayed"/>).
+    /// </summary>
+    public IReadOnlyList<CombatPhase> Phases { get; init; } = [];
+
+    /// <summary>
+    /// The auras she holds on the right button when it is not casting something else, best first: the first she has
+    /// points in (a Paladin's Might, then Holy Fire, then Concentration).
+    /// </summary>
+    public IReadOnlyList<SkillId> Auras { get; init; } = [];
+
+    // (Stage 45 of docs/architecture.md: section 5.9's CorpseExplosionFollowUp, for the Bone Necromancer.)
+
+    /// <summary>
+    /// A skill cast at a corpse among living monsters before an attack (the Necromancer's Corpse Explosion: a kill's corpse
+    /// blown up in the pack round it), or none.
+    /// </summary>
+    public SkillId? CorpseFollowUp { get; init; }
+
+    // (Stage 48 of docs/architecture.md: the Wind Druid's Hurricane.)
+
+    /// <summary>
+    /// Buffs cast on herself as a fight begins (before an attack) when their state is missing, not on the way: a storm
+    /// round her that lasts seconds and costs much mana (the Druid's Hurricane) is worth its mana only where there is
+    /// something to hurt. None for the builds before.
+    /// </summary>
+    public IReadOnlyList<BuffSpec> FightBuffs { get; init; } = [];
+
+    /// <summary>
+    /// True for a build not yet proven by a live run (section 6.2's [Preview]): it plays, and the log says it is new.
+    /// </summary>
+    public bool Preview { get; init; }
+
+    /// <summary>
+    /// The profile as <paramref name="player"/> plays it now: the style and attack skills of the last of
+    /// <see cref="Phases"/> whose skill she has points in, else this profile.
+    /// </summary>
+    public CharacterProfile AsPlayed(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        for (var i = Phases.Count - 1; i >= 0; i--)
+        {
+            if (HasPoints(player, Phases[i].When))
+                return this with { Style = Phases[i].Style, Skills = Phases[i].Skills };
+        }
+
+        return this;
+    }
+
+    /// <summary>The aura she holds now: the first of <see cref="Auras"/> she has points in, or none.</summary>
+    public SkillId? AuraFor(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        foreach (var aura in Auras)
+        {
+            if (HasPoints(player, aura))
+                return aura;
+        }
+
+        return null;
+    }
+
+    private static bool HasPoints(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var points) && points.Level > 0;
+
+    // (Stage 69: each phase's profile is made at each ask, no longer cached in a static table: a copy of a record is
+    // cheap, and equal to the cached one, as its lists are the same.)
+
+    /// <summary>
+    /// Every skill the build casts, to bind to keys: its attacks (of every phase), buffs, fight buffs (stage 48), summons and
+    /// auras, then the one cast at corpses and those its immunity fallback casts (stage 45: none for the builds before it).
+    /// </summary>
+    public IEnumerable<SkillId> SkillsToBind() =>
+        Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
+            .Concat(Summons.SelectMany(s => s.AllSkills))
+            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills).Distinct();
+}

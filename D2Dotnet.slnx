@@ -1,9 +1,19 @@
 <Solution>
+  <Folder Name="/analyzers/">
+    <Project Path="analyzers/D2Dotnet.Analyzers/D2Dotnet.Analyzers.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/D2Dotnet/D2Dotnet.csproj" />
+    <Project Path="src/D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+    <Project Path="src/D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj" />
+    <Project Path="src/D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj" />
+    <Project Path="src/D2Dotnet.Overlay/D2Dotnet.Overlay.csproj" />
+    <Project Path="src/D2Dotnet.Tools/D2Dotnet.Tools.csproj" />
     <Project Path="src/SampleBot/SampleBot.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/D2Dotnet.Automation.Tests/D2Dotnet.Automation.Tests.csproj" />
     <Project Path="tests/D2Dotnet.Tests/D2Dotnet.Tests.csproj" />
+    <Project Path="tests/SampleBot.Tests/SampleBot.Tests.csproj" />
   </Folder>
 </Solution>

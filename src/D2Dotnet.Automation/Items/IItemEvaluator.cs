@@ -1,0 +1,41 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 39 of docs/architecture.md (section 5.4): how good an item is for her, the questions the town, the loot and the
+// runewords ask of the gear rules. The default is GearEvaluator (the SampleBot's ItemRules, moved). Departure from the
+// plan's sketch (Score(item, EquipTarget)): the old questions, with the player and what she wears passed in, as every
+// caller asks them today; an EquipTarget form waits for the profile (stage 40), whose needs replace NeedsOf.
+
+/// <summary>How good an item is for her: its slot, whether she can wear it, its worth and what it adds to her set.</summary>
+public interface IItemEvaluator
+{
+    /// <summary>The slot an item is worn in; <see cref="GearSlot.None"/> for potions, scrolls, gems, charms...</summary>
+    GearSlot SlotOf(Item item);
+
+    /// <summary>True when the character meets the item's level, strength and dexterity.</summary>
+    bool CanWear(MainPlayer player, Item item);
+
+    /// <summary>How good the item is for the class on its own (null while it is not identified).</summary>
+    double? Score(Item item, CharacterClass characterClass);
+
+    /// <summary>What wearing the item adds to what is worn (negative: worse); null while it is not identified.</summary>
+    double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped);
+
+    /// <summary>True when the item can be worn and the worn set is clearly better with it.</summary>
+    bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1);
+
+    /// <summary>
+    /// True when the item on the ground is worth picking up for her or her mercenary: supplies, gear to wear or sell, gold
+    /// below enough.
+    /// </summary>
+    /// <param name="item">The item on the ground.</param>
+    /// <param name="player">Her.</param>
+    /// <param name="equipped">What she wears.</param>
+    /// <param name="totalGold">Her gold, carried and stashed.</param>
+    /// <param name="mercenary">Her mercenary, when one is about.</param>
+    /// <param name="mercenaryWears">What the mercenary wears.</param>
+    /// <remarks>(Stage 69, step 13: the pick-up's question, was ILegacyInteraction.IsWorthPickingUp, the GearEvaluator's.)</remarks>
+    bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
+        IReadOnlyList<Item>? mercenaryWears = null);
+}

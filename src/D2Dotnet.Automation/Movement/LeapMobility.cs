@@ -1,0 +1,195 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Movement;
+
+// Stage 46 of docs/architecture.md (sections 5.9 and 6.4): the Barbarian's Leap as a way of moving. New: nothing leapt
+// before. A leap is a jump to a spot within its reach, over the monsters in between (it knocks those round the landing
+// back), but not through a wall: so it is a Dash (MobilityKind), not a Blink, and none of the rules that ask for a blink
+// (the moat, the curse's hops, the hops past packs on the way, Diablo's beam) take it, and it crosses no hidden wall. It
+// is the way out of a danger (an escape, fleeing: preferred to the run), and the next try when a walk did not get her
+// there (walked first otherwise: a leap is no faster than running at one point, and costs mana). The cast is
+// Teleport's: Leap made the right skill by its key, the cursor on the landing, a right click, her moving waited for.
+// (Stage 61: the leap is asynchronous, LeapToAsync and MoveToAsync, the waits awaited on the clock as they were.)
+
+/// <summary>
+/// Leap (a Barbarian's): a jump to a spot within its reach along a clear line, cast with the right button. The way out of
+/// a danger, and the next try when the walk did not get her there.
+/// </summary>
+public sealed partial class LeapMobility : IMobility
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly SkillMana _mana;
+    private readonly SkillKeyBinder _skillKeys;
+    private readonly IScreenAim _aim;
+    private readonly AreaArrivalGuard _arrival;
+    private readonly IPlayerGrid _grid;
+    private readonly ISkillCaster _caster;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    /// <summary>Leap cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="mana">The mana rule of the casts.</param>
+    /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="arrival">The first move after an arrival, logged once an area.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="caster">Selects Leap as the right skill by its key.</param>
+    /// <param name="input">The right click.</param>
+    /// <param name="clock">The waits and the times.</param>
+    /// <param name="logger">The log lines.</param>
+    // (Stage 69, step 8: what the ILegacyMovement seam gave, its player, CanCast, SkillKeyFailed, Aim, NoteFirstMove and
+    // GridHere, are the library's HeartbeatPlayer, SkillMana, SkillKeyBinder, IScreenAim, AreaArrivalGuard and IPlayerGrid.)
+    public LeapMobility(HeartbeatPlayer player, SkillMana mana, SkillKeyBinder skillKeys, IScreenAim aim, AreaArrivalGuard arrival,
+        IPlayerGrid grid, ISkillCaster caster, IGameInput input, IGameClock clock, ILogger<LeapMobility>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(skillKeys);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(arrival);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_player, _mana, _skillKeys, _aim, _arrival, _grid) = (player, mana, skillKeys, aim, arrival, grid);
+        (_caster, _input, _clock) = (caster, input, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The shortest leap worth a cast, in subtiles (shorter: a step).</summary>
+    public const int ShortestLeap = 3;
+
+    /// <inheritdoc/>
+    public MobilityKind Kind => MobilityKind.Dash;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SkillId> RequiredSkills { get; } = [SkillId.Leap];
+
+    /// <summary>False: a leap goes over monsters and low obstacles, not through a wall.</summary>
+    public bool CanCrossHiddenWalls => false;
+
+    /// <summary>
+    /// How far a leap reaches with <paramref name="points"/> in Leap, in subtiles: the skill's description's yards (4.6 at
+    /// a point, rising with diminishing returns towards 20: 7 at two points, 9 at three, 11.3 at five), at two thirds of
+    /// a yard a subtile, less one so the landing is not at the very edge. 0 without a point.
+    /// </summary>
+    /// <remarks>
+    /// (The game's diminishing returns, <c>110 * n / (n + 6)</c> percent of the way from the first point's reach to the
+    /// last, over the points past the first. The yards read from the skill's description in the guides; unproven live:
+    /// stage 46's deferred check measures a leap.)
+    /// </remarks>
+    public static int Reach(int points)
+    {
+        if (points <= 0)
+            return 0;
+        var past = points - 1;
+        var yards = 4.6 + (20 - 4.6) * Math.Min(1, 110.0 * past / (past + 6) / 100);
+        return (int)Math.Floor(yards * 1.5) - 1;
+    }
+
+    /// <summary>
+    /// Where a leap from <paramref name="from"/> towards <paramref name="to"/> lands: <paramref name="to"/> when within
+    /// <paramref name="reach"/>, else the spot that far along the line; brought back along it until the spot is walkable
+    /// and the line to it clear. Null when no such spot is at least <see cref="ShortestLeap"/> away.
+    /// </summary>
+    public static Point? Landing(MapGrid grid, Point from, Point to, int reach)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var distance = from.DistanceTo(to);
+        if (distance < ShortestLeap || reach < ShortestLeap)
+            return null;
+        var far = Math.Min(distance, reach);
+        for (var along = far; along >= ShortestLeap; along -= 1)
+        {
+            var share = along / distance;
+            var spot = new Point((int)Math.Round(from.X + (to.X - from.X) * share), (int)Math.Round(from.Y + (to.Y - from.Y) * share));
+            // (Nothing that stops her on foot or stops a missile on the line: she flies over the monsters, not walls, water
+            // or the void.)
+            if (grid.IsWalkable(spot) && grid.IsLineClear(from, spot, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier))
+                return spot;
+        }
+
+        return null;
+    }
+
+    /// <summary>Out of town with a point in Leap and the mana for a cast (no skill works in a town).</summary>
+    public bool CanUse(MoveContext context) => !context.Player.Area.IsTown() && Has(context.Player, context.Fleeing);
+
+    /// <summary>A point in Leap and the mana for a cast (in a town too: asked ahead of a trip).</summary>
+    public bool Has(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Has(player, fleeing: false);
+    }
+
+    private bool Has(MainPlayer player, bool fleeing) =>
+        Points(player) > 0 && _mana.CanCast(player, SkillId.Leap, fleeing);
+
+    /// <summary>
+    /// Above a run when fleeing (it clears the monsters off the landing, and is over in a moment); else below the walk,
+    /// tried only once the walk did not get her there.
+    /// </summary>
+    public double Score(MoveContext context, Point to) => context.Fleeing ? 1.5 : 0.5;
+
+    /// <summary>A leap towards <paramref name="to"/> (as far as it reaches); true once she has moved.</summary>
+    public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) =>
+        LeapToAsync(to, cancellationToken);
+
+    /// <summary>
+    /// Leaps towards <paramref name="to"/>: Leap selected as the right skill, the cursor on the landing (as far along the
+    /// line as it reaches, walkable and in sight), a right click. True once she has moved; false when there is no landing,
+    /// she cannot cast it, or did not move within a second.
+    /// </summary>
+    public async Task<bool> LeapToAsync(Point to, CancellationToken cancellationToken = default)
+    {
+        var player = _player.Player();
+        if (player.Area.IsTown())
+            return false;
+        var reach = Reach(Points(player));
+        if (Landing(_grid.GridHere(), player.Position, to, reach) is not { } landing)
+            return false;
+        if (_caster.KeyFor(SkillId.Leap) is null)
+        {
+            Log(_logger, "No Leap: it has no key.");
+            return false;
+        }
+
+        if (await _caster.SelectRightAsync(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
+        {
+            Log(_logger, $"No Leap: its key did not make it the right skill (it is {_player.Player().RightSkill}).");
+            await _skillKeys.KeyFailedAsync(SkillId.Leap, cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
+        _arrival.NoteFirstMove(player.Area, "leaping");
+        var start = player.Position;
+        _aim.Aim(start, landing, aimHeight: 0);
+        _input.RightClick();
+        // (A leap's flight is over in well under a second; slowed, longer.)
+        var deadline = Now().AddMilliseconds(1000);
+        while (Now() < deadline)
+        {
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "LeapTo", cancellationToken).ConfigureAwait(false);
+            if (_player.Player().Position.DistanceTo(start) >= 2)
+                return true;
+        }
+
+        Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {_player.Player().Position}).");
+        return false;
+    }
+
+    private static int Points(MainPlayer player) => player.Skills.TryGetValue(SkillId.Leap, out var points) ? points.Level : 0;
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

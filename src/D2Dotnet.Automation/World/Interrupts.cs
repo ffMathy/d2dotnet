@@ -1,0 +1,97 @@
+namespace D2Dotnet.Automation.World;
+
+/// <summary>
+/// Something happened in the game that ends what the automation was doing (docs/architecture.md, principle 11 and
+/// section 7.2): thrown where it is noticed (a heartbeat guard, the survival check, a walk giving up), carrying the
+/// reason in plain words, and caught only where it is handled. A <c>catch (Exception</c> in automation code carries
+/// <c>when (e is not AutomationInterruptedException)</c>.
+/// </summary>
+public class AutomationInterruptedException : Exception
+{
+    /// <summary>An interrupt for <paramref name="reason"/>.</summary>
+    public AutomationInterruptedException(string reason)
+        : base(reason)
+    {
+    }
+
+    /// <summary>An interrupt for <paramref name="reason"/>, caused by <paramref name="inner"/>.</summary>
+    public AutomationInterruptedException(string reason, Exception inner)
+        : base(reason, inner)
+    {
+    }
+}
+
+/// <summary>
+/// The automation stops on purpose, with the reason: End was pressed, the game is gone, she is stuck. (The SampleBot's
+/// <c>BotStopped</c>, by that name there until the forwarders go.)
+/// </summary>
+public class AutomationStoppedException : AutomationInterruptedException
+{
+    /// <summary>A stop for <paramref name="reason"/>.</summary>
+    public AutomationStoppedException(string reason)
+        : base(reason)
+    {
+    }
+
+    /// <summary>A stop for <paramref name="reason"/>, caused by <paramref name="inner"/>.</summary>
+    public AutomationStoppedException(string reason, Exception inner)
+        : base(reason, inner)
+    {
+    }
+}
+
+/// <summary>The character died, here (thrown by <see cref="DeathGuard"/>; the SampleBot's <c>Died</c>).</summary>
+public sealed class CharacterDiedException : AutomationInterruptedException
+{
+    /// <summary>She died in <paramref name="area"/> at <paramref name="position"/>.</summary>
+    public CharacterDiedException(AreaId area, Point position)
+        : base($"Died in {area} at {position}.")
+    {
+        (Area, Position) = (area, position);
+    }
+
+    /// <summary>Where she died.</summary>
+    public AreaId Area { get; }
+
+    /// <summary>Where in <see cref="Area"/>, in subtiles.</summary>
+    public Point Position { get; }
+}
+
+/// <summary>
+/// Life is low and nothing is left to drink: out of the game at once (thrown by the survival check, stage 25; the
+/// SampleBot's <c>LowLife</c>, by that name there until the forwarders go).
+/// </summary>
+public sealed class LowLifeException : AutomationInterruptedException
+{
+    /// <summary>Out of the game for <paramref name="reason"/>.</summary>
+    public LowLifeException(string reason)
+        : base(reason)
+    {
+    }
+}
+
+/// <summary>
+/// An errand in town (healing, selling, repairs): she goes by town portal and comes back (thrown by the survival check
+/// and the SampleBot's errands, stage 25; the SampleBot's <c>NeedTown</c>).
+/// </summary>
+public sealed class NeedTownException : AutomationInterruptedException
+{
+    /// <summary>To town for <paramref name="reason"/>.</summary>
+    public NeedTownException(string reason)
+        : base(reason)
+    {
+    }
+}
+
+/// <summary>
+/// She could not get past something on the way: no path, or blocked for good (thrown by the walk, stage 30; the
+/// SampleBot's <c>Stuck</c>, by that name there until the forwarders go).
+/// </summary>
+public sealed class NavigationStuckException : AutomationStoppedException
+{
+    /// <summary>Stuck, for <paramref name="reason"/>.</summary>
+    public NavigationStuckException(string reason)
+        : base(reason)
+    {
+    }
+}

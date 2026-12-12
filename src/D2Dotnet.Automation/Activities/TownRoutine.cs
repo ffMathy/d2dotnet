@@ -1,0 +1,97 @@
+using D2Dotnet.Automation.Town;
+
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 37 of docs/architecture.md, section 5.4: the SampleBot's TownChores.Run and SellingVisit as a pipeline. The
+// profile's steps run in order, each within its reason (Bot.Because, the reporter's); a step whose task changed something
+// runs its follow-ups; the visit ends, whatever happened, with the seam's EndVisit (the old finally: the dialog, the
+// panels and the cursor). What happens only in town (the full and quick visits; the selling one wherever she is) and the
+// full visit in place of the quick one with her corpse in town are TownChores.Run's first two checks, as they were.
+// Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited.
+
+/// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
+public sealed class TownRoutine
+{
+    private readonly Dictionary<string, ITownTask> _tasks;
+    private readonly ILegacyTown _town;
+    private readonly IActivityReporter _reporter;
+
+    /// <summary>A routine that runs <paramref name="tasks"/> (by name; a later one of the same name replaces an earlier one).</summary>
+    /// <param name="tasks">The tasks the profiles' steps name.</param>
+    /// <param name="town">Where she is, and the close of a visit.</param>
+    /// <param name="reporter">Shows each step's reason while it runs.</param>
+    /// <param name="state">What the visits keep between them; a new one when null.</param>
+    public TownRoutine(IEnumerable<ITownTask> tasks, ILegacyTown town, IActivityReporter reporter, TownVisitState? state = null)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(town);
+        ArgumentNullException.ThrowIfNull(reporter);
+        _tasks = new Dictionary<string, ITownTask>(StringComparer.Ordinal);
+        foreach (var task in tasks)
+            _tasks[task.Name] = task;
+        (_town, _reporter, State) = (town, reporter, state ?? new TownVisitState());
+    }
+
+    /// <summary>What the visits keep between them (the mercenary's kind, whether he is dead).</summary>
+    public TownVisitState State { get; }
+
+    /// <summary>The tasks, by name.</summary>
+    public IReadOnlyDictionary<string, ITownTask> Tasks => _tasks;
+
+    /// <summary>
+    /// Makes a visit of <paramref name="profile"/> (or of its <see cref="TownVisitProfile.WithCorpseInTown"/> with her
+    /// corpse in town); nothing when the profile is <see cref="TownVisitProfile.InTownOnly"/> and she is not in town.
+    /// </summary>
+    /// <returns>The visit, with the steps as they went.</returns>
+    /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
+    public async Task<TownContext> RunAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.InTownOnly && !_town.InTown)
+            return new TownContext(profile, State);
+        // Back from a hit-and-run fight: the quick visit, unless her corpse lies in town.
+        if (profile.WithCorpseInTown is { } instead && _town.CorpseInTown)
+            profile = instead;
+        var missing = Missing(profile.Steps).FirstOrDefault();
+        if (missing is not null)
+            throw new InvalidOperationException($"The {profile.Name} town visit has a step \"{missing}\", and no town task of that name.");
+        var context = new TownContext(profile, State);
+        try
+        {
+            await RunStepsAsync(profile.Steps, context, 0, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await _town.EndVisitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return context;
+    }
+
+    private IEnumerable<string> Missing(IEnumerable<TownStep> steps) =>
+        steps.SelectMany(s => Missing(s.IfChanged).Prepend(s.Task)).Where(t => !_tasks.ContainsKey(t));
+
+    private async Task RunStepsAsync(IReadOnlyList<TownStep> steps, TownContext context, int depth, CancellationToken cancellationToken)
+    {
+        foreach (var step in steps)
+        {
+            var task = _tasks[step.Task];
+            using (step.Because is { } because ? _reporter.Because(because) : null)
+            {
+                if (!task.ShouldRun(context, out var reason))
+                {
+                    context.Record(new TownStepRun(step.Task, TownTaskResult.Skipped, reason, depth));
+                    continue;
+                }
+
+                var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
+                context.Record(new TownStepRun(step.Task, result, reason, depth));
+                if (result == TownTaskResult.Changed)
+                    await RunStepsAsync(step.IfChanged, context, depth + 1, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+}

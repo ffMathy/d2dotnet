@@ -9,6 +9,12 @@
     .cache/libd2 or .cache/d2go is reused.
   -->
   <PropertyGroup>
+    <!--
+      On Windows, the system's bsdtar: a GNU tar earlier on the PATH (Git's usr/bin, under Git Bash or a CI runner)
+      reads the "C:" of an absolute path as a remote host and extracts nothing.
+    -->
+    <FixturesTar>tar</FixturesTar>
+    <FixturesTar Condition="'$(OS)' == 'Windows_NT' And Exists('$(WINDIR)\System32\tar.exe')">&quot;$(WINDIR)\System32\tar.exe&quot;</FixturesTar>
     <LibD2Commit>00004e6383890d895507ab4d12dfbb1a857c3bdf</LibD2Commit>
     <LibD2Url>https://codeload.github.com/jaenster/libd2/tar.gz/$(LibD2Commit)</LibD2Url>
     <D2RepoRoot>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), D2Dotnet.slnx))</D2RepoRoot>
@@ -40,7 +46,7 @@
     <Copy Condition="'$(_LibD2CurlExit)' == '0'" SourceFiles="$(LibD2Tarball).$(MSBuildProjectName).part" DestinationFiles="$(LibD2Tarball)" />
     <Delete Files="$(LibD2Tarball).$(MSBuildProjectName).part" />
     <Exec Condition="Exists('$(LibD2Tarball)')"
-          Command="tar -xzf &quot;$(LibD2Tarball)&quot; -C &quot;$(LibD2CacheDir)&quot;"
+          Command="$(FixturesTar) -xzf &quot;$(LibD2Tarball)&quot; -C &quot;$(LibD2CacheDir)&quot;"
           IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardErrorImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="_LibD2TarExit" />
     </Exec>
@@ -80,7 +86,7 @@
     <Copy Condition="'$(_D2GoCurlExit)' == '0'" SourceFiles="$(D2GoTarball).$(MSBuildProjectName).part" DestinationFiles="$(D2GoTarball)" />
     <Delete Files="$(D2GoTarball).$(MSBuildProjectName).part" />
     <Exec Condition="Exists('$(D2GoTarball)')"
-          Command="tar -xzf &quot;$(D2GoTarball)&quot; -C &quot;$(D2GoCacheDir)&quot;"
+          Command="$(FixturesTar) -xzf &quot;$(D2GoTarball)&quot; -C &quot;$(D2GoCacheDir)&quot;"
           IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardErrorImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="_D2GoTarExit" />
     </Exec>

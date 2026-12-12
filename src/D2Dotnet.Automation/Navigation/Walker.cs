@@ -1,0 +1,452 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 30 of docs/architecture.md: the SampleBot's Bot.WalkTo and WalkToCore (Bot.Walk.cs), with the danger cost of a
+// retreat (Danger), the way round monsters on the way (MonstersOnWay), the path kept while she is still on it and the
+// teleport path's next landing (Bot.NextTeleport, with its write of _walkPath), moved verbatim with their comments. What
+// changed: the walk's state is a WalkSession made by the call (was the bot's _walkTarget, _walkPath and _walkingToName,
+// and the loop's locals the chores read), so a walk inside a walk no longer overwrites the outer one's path; the chores
+// at each step (the fight on the way, the pick-up, the chests and shrines, the belt) are the interjections, run by the
+// InterjectionRunner at the same point and in the same order, with the same step lines and Slow lines; the hit noted on
+// the way is the walker's (was Bot._hitWhileWalking). Departures: the times come from the
+// clock's TimeProvider (the system's in the bot, so the same); the log lines go through [LoggerMessage] in the same
+// words; the stall's Stuck is the library's NavigationStuckException (the SampleBot's Stuck, by that name there).
+// Stage 31: the doors are the DoorService's (were the bot's, through the seam), and the way out of a stall (a door, a
+// hidden wall, the mercenary, a side step, giving up), the else-ifs after a failed step, is the StuckChain's handlers,
+// moved verbatim; the spots teleported over a hidden wall from are the session's OverWalls (was a local here).
+// Stage 61: the walk is asynchronous (WalkToAsync): the interjections, the hops, the steps on foot and the stuck chain
+// awaited, a token passed down; the trip's time in casts is a StrongBox the hops add to (an async method takes no ref).
+// What it still calls synchronously is not this stage's (the fight on the way and the doors' object click, seams).
+// Stage 69 (step 11): the ILegacyWalk seam is retired. The spot's name is the ISpotDescriber's (the SpotDescriber), the
+// cursor the ICursorClearer's (the InventoryKeeper), the spots passed the LevelExplorer's (through Lazy: it walks with
+// this), the teleport's rule for travelling TeleportTravel below (was Bot.TeleportTravel: not retreating, and the
+// movement's Can(Blink), through Lazy), the travel flag the IWalkState's, the monster reads the MonsterQueries', the
+// given-up and hopeless the TargetBlacklist's, the fight's target the ThreatTracker's, the fight on the way the
+// INearbyFight's (the AreaClearer, through Lazy: it fights by walking) and the Meteor where a hop lands the IPackOpener's
+// (through Lazy): the same calls in the same order.
+
+/// <summary>
+/// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
+/// the interjections at each step when fighting, and getting round what blocks her.
+/// </summary>
+public sealed class Walker : IWalker
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly MonsterQueries _monsters;
+    private readonly PanelCloser _panels;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly IActivityReporter _reporter;
+    private readonly TeleportPlanner _planner;
+    private readonly CastBlinkMobility _teleport;
+    // (Stage 50 of docs/architecture.md: the blinks the walk hops with, the first she can use: Teleport, else the
+    // Warlock's Blade Warp. Teleport alone when none is given, as before.)
+    private readonly IReadOnlyList<CastBlinkMobility> _blinks;
+    private readonly WalkMobility _walk;
+    private readonly InterjectionRunner _interjections;
+    private readonly DoorService _doors;
+    private readonly StuckChain _stuck;
+    private readonly ILogger _logger;
+    private readonly ISpotDescriber _spots;
+    private readonly ICursorClearer _cursor;
+    private readonly Lazy<LevelExplorer> _explorer;
+    private readonly IWalkState _walkState;
+    private readonly Lazy<IMovement> _movement;
+    private readonly TargetBlacklist _blacklist;
+    private readonly ThreatTracker _threats;
+    private readonly Lazy<INearbyFight> _fight;
+    private readonly Lazy<IPackOpener> _packs;
+
+    /// <summary>A walker that moves through <paramref name="walk"/> and <paramref name="teleport"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="panels">The panels closed with Escape.</param>
+    /// <param name="reader">The panels, the objects and the monsters.</param>
+    /// <param name="clock">The waits and the times.</param>
+    /// <param name="reporter">The step, for the panel.</param>
+    /// <param name="planner">The teleport path.</param>
+    /// <param name="teleport">The hops (Teleport).</param>
+    /// <param name="walk">The steps on foot.</param>
+    /// <param name="interjections">The chores at each step.</param>
+    /// <param name="doors">The doors on the way.</param>
+    /// <param name="stuck">The ways out of a stall.</param>
+    /// <param name="roles">What the walk asks of the other roles on the way (the spot's name, the cursor, the fight).</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="blinks">
+    /// The blinks the walk hops with, the first she can use (stage 50: Teleport, then Blade Warp); none: <paramref name="teleport"/> alone.
+    /// </param>
+    public Walker(HeartbeatPlayer player, MonsterQueries monsters, PanelCloser panels, GameReader reader, IGameClock clock, IActivityReporter reporter,
+        TeleportPlanner planner, CastBlinkMobility teleport, WalkMobility walk, InterjectionRunner interjections, DoorService doors,
+        StuckChain stuck, WalkerRoles roles, ILogger<Walker>? logger = null, IReadOnlyList<CastBlinkMobility>? blinks = null)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        (_spots, _cursor, _explorer, _walkState, _movement, _blacklist, _threats, _fight, _packs) =
+            (roles.Spots, roles.Cursor, roles.Explorer, roles.WalkState, roles.Movement, roles.Blacklist, roles.Threats, roles.Fight, roles.Packs);
+        ArgumentNullException.ThrowIfNull(doors);
+        ArgumentNullException.ThrowIfNull(stuck);
+        (_doors, _stuck) = (doors, stuck);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(panels);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(planner);
+        ArgumentNullException.ThrowIfNull(teleport);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(interjections);
+        (_player, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
+            (player, reader, clock, reporter, planner, teleport, walk, interjections);
+        (_monsters, _panels) = (monsters, panels);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+        _blinks = blinks is { Count: > 0 } ? blinks : [teleport];
+    }
+
+    // Teleporting along the way: a caster with Teleport and the mana for a cast, not fleeing, not in a town (where
+    // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
+    // exploring and levelling alike. (Levelling teleported only with no monster within 20, and walked most of each
+    // trip; what is within reach of a fight is fought before every hop all the same, and what a landing shows is
+    // gone after next.)
+    // (Stage 41 of docs/architecture.md: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
+    // (Stage 69, step 11: was Bot.TeleportTravel, Bot.Teleport.cs, which the walk asked through ILegacyWalk; the retreat
+    // is the walk state's, the movement the bot's DefaultMovement.)
+    /// <summary>True when she travels by teleport now: Teleport and the mana for it, not retreating, not in a town.</summary>
+    /// <param name="me">Her, as just read.</param>
+    public bool TeleportTravel(MainPlayer me) =>
+        // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
+        // drunk for teleporting.)
+        !_walkState.Retreating && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me));
+
+    // (Stage 50: the blink to hop with now: the first she can use, else the first.)
+    private CastBlinkMobility Hopper() =>
+        _blinks.Count == 1 ? _blinks[0] : _blinks.FirstOrDefault(b => b.CanUse(new MoveContext(Player()))) ?? _blinks[0];
+
+    /// <summary>The walk in progress (the innermost, when one is made inside another); null when she is not walking.</summary>
+    public WalkSession? Current { get; private set; }
+
+    /// <summary>Where <see cref="WalkToAsync"/> is taking her now; null when she is not on her way anywhere.</summary>
+    public Point? WalkingTo => Current?.Target;
+
+    /// <summary>
+    /// True when she was hit on the way (life down, an enemy close): the walk fights back at its next step. Cleared then,
+    /// and at the start of a walk that is not made inside another.
+    /// </summary>
+    public bool HitWhileWalking { get; set; }
+
+    /// <summary>Notes that she was hit on the way: the walk fights back after this step.</summary>
+    public void NoteHitWhileWalking() => HitWhileWalking = true;
+
+    /// <summary>Walks along a path to <paramref name="target"/>, a few subtiles at a time, fighting on the way when asked.</summary>
+    /// <param name="grid">The level's walkable grid.</param>
+    /// <param name="target">Where to.</param>
+    /// <param name="arriveWithin">How near counts as there.</param>
+    /// <param name="fight">Whether to fight on the way (and run the chores); false on a retreat.</param>
+    /// <param name="until">Ends the walk early when it holds.</param>
+    /// <param name="what">What is there, by name, for the panel (else what stands at the spot).</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        // (The overlay draws the way while she is on it: teleporting, she never walked a path, and the gold markers
+        // were never set; the violet hops went out 3 s after the last, at each fight or pick-up on the way.)
+        var outer = Current;
+        // A hit noted on an earlier walk is not this one's to answer: set while teleporting (that walk never fights) or
+        // on the last step before a walk ended, it stayed, and the next game's first walk in town "fought back" at full
+        // life (run2254: hit in the Pit at 02:41:19, left the game, "Hit while walking (life 100%)" in the Rogue
+        // Encampment at 02:42:38). A walk inside a walk (a pick-up on the way) keeps the outer walk's.
+        if (outer is null)
+            HitWhileWalking = false;
+        var session = new WalkSession(target, what ?? _spots.Describe(target), outer);
+        Current = session;
+        try
+        {
+            await WalkToCoreAsync(grid, session, arriveWithin, fight, until, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Current = outer;
+        }
+    }
+
+    private MainPlayer Player() => _player.Player();
+
+    private IEnumerable<Monster> Enemies(Point from, int range) => _monsters.Enemies(from, range);
+
+    private string Step
+    {
+        set => _reporter.Step = value;
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    private SlowTimer Timed(string what) => new(_clock.Time, _logger, what);
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    // How far along the path a travelling teleport goes (TeleportOptions.Hop).
+    private int TeleportHop => _planner.Options.Hop;
+
+    /// <summary>
+    /// The next landing on the teleport path to the session's target (worked out again when she is not at one of
+    /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
+    /// </summary>
+    // (Was Bot.NextTeleport, Bot.Teleport.cs; its write of _walkPath is the session's.)
+    private Point? NextTeleport(MapGrid grid, WalkSession session)
+    {
+        var next = _planner.NextTeleport(grid, session.Target, session.Path?.Count ?? 0, out var ahead);
+        // What lies ahead is the teleport path now (monsters coming at her along it).
+        if (ahead is not null)
+            session.Path = ahead;
+        return next;
+    }
+
+    private async Task WalkToCoreAsync(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
+        CancellationToken cancellationToken)
+    {
+        var target = session.Target;
+        Step = session.Words;
+        await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _panels.ClosePanels();
+        var near = 0;
+        var fightThrough = 0;
+        // Fights from here at a pack where the next hop lands that thinned it out not at all (monsters out of reach of
+        // her bolts): three, then the hop is taken all the same.
+        var packsAhead = 0;
+        var lastPack = (Landing: default(Point), Count: int.MaxValue);
+        // (The spots she teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
+        // session's OverWalls, stage 31.)
+        var hops = 0;
+        var teleportMs = new StrongBox<double>(0.0);
+        DateTime? hopsSince = null;
+        // (Stage 50: the blink that hopped on this trip, whose line sums it up.)
+        var hopper = _teleport;
+        try
+        {
+            while (Player().Position.DistanceTo(target) > arriveWithin && until?.Invoke() != true)
+            {
+                // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
+                if (_explorer.Value.Exploring)
+                    _explorer.Value.NotePassing(Player().Position);
+                Step = $"{session.Words} (looking round)";
+                // A click near an NPC can open their dialog, which then takes the clicks: close it.
+                if (_reader.ReadMenus().IsAnyPanelOpen)
+                    _panels.ClosePanels();
+
+                // MoveTo counts 3 subtiles as there: closer than that, a few tries are enough (else this loops for ever).
+                if (Player().Position.DistanceTo(target) <= 3 && ++near > 3)
+                    return;
+
+                // (With the mana to teleport, nothing on the way is fought: she hops past it; only a pack where a hop
+                // lands is, below.)
+                // (Stage 30: the fight on the way, the pick-up, the chests and shrines and the belt are the interjections,
+                // run here in that order: OncomingThreat, Loot, ShrineAndChest, BeltRefill.)
+                if (fight && !TeleportTravel(Player()))
+                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
+
+                // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
+                if (grid.LevelAt(Player().Position) is null)
+                    return;
+                Step = $"{session.Words} (finding the path)";
+
+                // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
+                foreach (var door in _reader.ReadObjects().Where(o => o.IsDoor))
+                {
+                    // A door that would not open (the game never takes a click on it: one in Andariel's level) is a wall.
+                    if (_doors.IsStuck(Player().Area, door.Position) && door.Mode != 2)
+                        grid.Block(door.Position, radius: 2);
+                    else
+                        grid.Open(door.Position, radius: 2);
+                }
+
+                // Not fighting (a retreat): keep away from the monsters where the map leaves room.
+                var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
+                IReadOnlyList<Point>? found = null;
+                // The last path while she is still on it (within 2 of one of its next 15 points), for 1.5 s: each step
+                // searched it again (0.1 to 0.2 s, standing).
+                var at = Player().Position;
+                if (dangers.Count == 0 && session.LastPath is { } lastPath && Now() - session.LastPathAt < TimeSpan.FromSeconds(1.5)
+                    && lastPath.Take(15).Select((p, i) => (p, i)).Where(t => t.p.DistanceTo(at) <= 2).Select(t => t.i).DefaultIfEmpty(-1).Max() is var on and >= 0)
+                    found = lastPath.Skip(on).ToList();
+                if (found is null)
+                {
+                    using (Timed($"finding the path to {target}"))
+                        found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.FindPath(at, target);
+                    (session.LastPath, session.LastPathAt) = (found, Now());
+                }
+                session.Path = found;
+                var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
+                _walk.ShowRoute(path);
+                // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
+                // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
+                if (path[^1].DistanceTo(Player().Position) <= 3)
+                    return;
+                // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
+                // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
+                (int Count, IReadOnlyList<Point>? Around)? walled;
+                using (Timed("monsters on the way"))
+                    walled = fight && !TeleportTravel(Player()) && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
+                if (walled is { } blocked)
+                {
+                    if (blocked.Around is { } around)
+                    {
+                        path = around;
+                    }
+                    else
+                    {
+                        fightThrough++;
+                        Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
+                        await _fight.Value.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        continue;
+                    }
+                }
+
+                // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
+                // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
+                Step = $"{session.Words} (teleporting)";
+                // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
+                // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
+                // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking
+                // path's, which can lie elsewhere; she hopped into twenty Flayers the walking path did not pass. And on
+                // every hop, not the first three of a trip only: after three packs fought, the 31-hop trip through
+                // the Flayer Jungle checked none, and she landed in a pack (51% to 26% in two seconds).
+                // (Stage 50: a blink that crosses no wall (Blade Warp) hops along the walking path, not the teleport path.)
+                if (fight && TeleportTravel(Player()) && path.Count > 8
+                    && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
+                    && Enemies(Player().Position, TeleportHop + 12).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
+                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= 8)) is var waiting && waiting >= 4
+                    && (packsAhead < 3 || reach[^1] != lastPack.Landing))
+                {
+                    // (The same landing, no fewer there after a fight: one that does nothing; three, and on.)
+                    packsAhead = reach[^1] == lastPack.Landing && waiting >= lastPack.Count ? packsAhead + 1 : 0;
+                    lastPack = (reach[^1], waiting);
+                    // A Meteor into them first, at the pack's middle where the hop lands (they burn before she is there).
+                    var hopEnd = reach[^1];
+                    var there = Enemies(hopEnd, 8).Where(m => !_monsters.IsImmune(Player(), m)).ToList();
+                    var middle = there.Count > 0
+                        ? new Point((int)Math.Round(there.Average(m => m.Position.X)), (int)Math.Round(there.Average(m => m.Position.Y)))
+                        : hopEnd;
+                    var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
+                    Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
+                    await _fight.Value.FightNearbyAsync(TeleportHop + 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that
+                // fails leaves that landing out, and the hop along the walking path is tried.
+                // (Stage 50: with the blink she can use now; one that crosses no wall (Blade Warp) skips the teleport path.)
+                CastBlinkMobility? blink = null;
+                if (TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
+                {
+                    hopper = blink;
+                    if (await blink.TimedHopAsync(landing, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
+                    {
+                        session.Failures = 0;
+                        hops++;
+                        hopsSince ??= Now();
+                        continue;
+                    }
+
+                    _planner.RejectLanding(Player().Area, landing);
+                    Log($"The teleport to {landing} did not move her: that landing is left out of the teleport path.");
+                }
+
+                if (TeleportTravel(Player()) && path.Count > 12
+                    && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
+                    && (hopper = blink ??= Hopper()) is not null
+                    && (await hopper.TimedHopAsync(hop, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
+                    && nearer != default && await hopper.TimedHopAsync(nearer, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false))))
+                {
+                    session.Failures = 0;
+                    hops++;
+                    hopsSince ??= Now();
+                    continue;
+                }
+
+                var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
+                using (Timed("a door on the way"))
+                    await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
+                Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
+                {
+                    session.Failures = 0;
+                }
+                else
+                {
+                    // (Stage 31: a closed door, a hidden wall, the mercenary, a side step, and at the tenth failed step
+                    // giving up: the StuckChain's handlers, as the else-ifs here were.)
+                    ++session.Failures;
+                    await _stuck.ResolveAsync(new StuckContext(grid, session, path), cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+        finally
+        {
+            if (hops > 0 && hopsSince is not null)
+            {
+                // (Stage 28: the line and the telemetry are the TeleportMobility's; stage 50: the blink's that hopped.)
+                hopper.EndTrip(target, hops, teleportMs.Value);
+            }
+        }
+    }
+
+    // How much a subtile near monsters costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.
+    // The monsters on the next 25 steps of the path (within 2 of it), and a way round them (each subtile within 2 of one
+    // made very dear) when one exists that is at most 40 steps longer and keeps off them; null when none is on the way.
+    private (int Count, IReadOnlyList<Point>? Around)? MonstersOnWay(MapGrid grid, IReadOnlyList<Point> path, Point target)
+    {
+        var me = Player().Position;
+        var monsters = Enemies(me, 30).Select(m => m.Position).ToList();
+        return MonstersOnWay(grid, me, monsters, path, target);
+    }
+
+    /// <summary>
+    /// The monsters (at <paramref name="monsters"/>) standing on the next 25 steps of <paramref name="path"/> (within 2
+    /// of it), and a way round them from <paramref name="me"/> when one exists that is at most 40 steps longer and keeps
+    /// off them; null when none is on the way.
+    /// </summary>
+    public static (int Count, IReadOnlyList<Point>? Around)? MonstersOnWay(MapGrid grid, Point me, IReadOnlyList<Point> monsters,
+        IReadOnlyList<Point> path, Point target)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(path);
+        if (monsters.Count == 0)
+            return null;
+        static bool On(Point p, IReadOnlyList<Point> at) => at.Any(m => p.DistanceTo(m) < 2);
+        var ahead = path.Take(25).ToList();
+        var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
+        if (blocking.Count == 0)
+            return null;
+        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f);
+        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
+        return (blocking.Count, clear ? around : null);
+    }
+
+    /// <summary>How much a subtile near <paramref name="monsters"/> costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.</summary>
+    public static float Danger(Point p, IReadOnlyList<Point> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        var cost = 0f;
+        foreach (var m in monsters)
+        {
+            var d = (float)p.DistanceTo(m);
+            if (d < 15)
+                cost += (15 - d) * 4;
+        }
+
+        return cost;
+    }
+}

@@ -1,0 +1,250 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 32 of docs/architecture.md: the SampleBot's Bot.Waypoints.cs (ActivateWaypointHere, ActivateWaypoint,
+// ActivateWaypointHereOnce, TakeWaypointTowards, UseWaypoint and PresetWaypoint; Bot.cs:491-680 before the split), moved
+// verbatim with their comments. What the character has is the IWaypointRegistry's (World), the waypoints and warps that
+// failed her the NavigationMemory's, the panel's clicks the IWaypointMenu's (Steps.Panels.WaypointPanel). Departures:
+// the plan put UseWaypoint on WaypointPanel, but it walks up to the waypoint and clicks it (L3 work: the Walker and the
+// object click), which an L2 panel may not do; it is here, over the panel's Choose and CloseIfOpen, as the warps are the
+// WarpTraveler's. TakeWaypointTowards's choice is WaypointTowards (no game action), so it can be asked and tested on its
+// own; the lines go through [LoggerMessage] in the same words.
+// Stage 61: the members that walk, click and wait are asynchronous (ActivateWaypointHereAsync, ActivateWaypointAsync,
+// TakeWaypointTowardsAsync, UseWaypointAsync), the menu's members awaited, not bridged; the choice (WaypointTowards) and
+// the map's spot (PresetWaypoint) stay synchronous; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the retreat
+// the IWalkState's, the click on a waypoint the ObjectInteractor's (IObjectUse, through Lazy: it walks, and the walk
+// travels), the dialog closed after a waypoint that did not take her the INpcDialogOpener's (the NpcInteractor, through
+// Lazy: it travels), the failure the ProofTrail's.
+
+/// <summary>The waypoint a journey takes: where to, how many levels it leaves to walk, and how many the walk was.</summary>
+/// <param name="Area">The waypoint's area.</param>
+/// <param name="Left">The levels left to walk from it.</param>
+/// <param name="Walking">The levels to walk from where she is.</param>
+public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking);
+
+/// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
+public sealed class WaypointTraveler : IWaypointActivation
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly PanelCloser _panels;
+    private readonly IActMap _act;
+    private readonly IWalkState _walk;
+    private readonly Lazy<IObjectUse> _objects;
+    private readonly Lazy<INpcDialogOpener> _dialogs;
+    private readonly ProofTrail _proof;
+    private readonly Walker _walker;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly IWaypointMenu _menu;
+    private readonly IAreaTransitionWaiter _transitions;
+    private readonly IWaypointRegistry _registry;
+    private readonly NavigationMemory _memory;
+    private readonly ILogger _logger;
+
+    /// <summary>The waypoints, walked to and clicked, the menu clicked through <paramref name="menu"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="panels">The panels closed with Escape.</param>
+    /// <param name="act">The act's map.</param>
+    /// <param name="walk">The retreat (no waypoint taken while retreating).</param>
+    /// <param name="objects">The click on a waypoint (the ObjectInteractor), taken late.</param>
+    /// <param name="dialogs">The dialog closed after a waypoint that did not take her (the NpcInteractor), taken late.</param>
+    /// <param name="proof">The failure, pictured.</param>
+    /// <param name="walker">The walk up to a waypoint.</param>
+    /// <param name="reader">The waypoint object and the menus.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="menu">The waypoint menu's clicks.</param>
+    /// <param name="transitions">The wait for the destination.</param>
+    /// <param name="registry">The waypoints she has.</param>
+    /// <param name="memory">The waypoints and warps that failed her.</param>
+    /// <param name="logger">The log lines.</param>
+    public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, IActMap act, IWalkState walk, Lazy<IObjectUse> objects,
+        Lazy<INpcDialogOpener> dialogs, ProofTrail proof, Walker walker, GameReader reader, IGameClock clock,
+        IWaypointMenu menu, IAreaTransitionWaiter transitions, IWaypointRegistry registry, NavigationMemory memory,
+        ILogger<WaypointTraveler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(panels);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(proof);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(menu);
+        ArgumentNullException.ThrowIfNull(transitions);
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(memory);
+        (_player, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
+            (player, walker, reader, clock, menu, transitions, registry, memory);
+        (_act, _walk, _objects, _dialogs, _proof) = (act, walk, objects, dialogs, proof);
+        (_grid, _panels) = (grid, panels);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The waypoints she has.</summary>
+    public IWaypointRegistry Registry => _registry;
+
+    private MainPlayer Player() => _player.Player();
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <summary>
+    /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
+    /// a click on it opens the waypoint menu, which is closed again.
+    /// </summary>
+    public async Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default)
+    {
+        // A level with a waypoint the character lacks: that first, before going on (it saves the walk next time).
+        await ActivateWaypointAsync(force: false, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
+    /// record yet. True when it is on record afterwards.
+    /// </summary>
+    public async Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default)
+    {
+        var player = Player();
+        if (force && !player.Area.IsTown() && WaypointPanel.HasWaypoint(player.Area) && PresetWaypoint() is { } at)
+        {
+            Log($"Activating the {player.Area} waypoint.");
+            await _walker.WalkToAsync(_grid.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _objects.Value.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                _registry.Remember(player.Area);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
+                _panels.ClosePanels();
+                return true;
+            }
+
+            _proof.Failure($"Could not activate the {player.Area} waypoint.");
+            return false;
+        }
+
+        await ActivateWaypointHereOnceAsync(player, cancellationToken).ConfigureAwait(false);
+        return _registry.Has(Player(), player.Area);
+    }
+
+    private async Task ActivateWaypointHereOnceAsync(MainPlayer player, CancellationToken cancellationToken)
+    {
+        if (_walk.Retreating || player.Area.IsTown() || _registry.Has(player, player.Area)
+            || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
+            return;
+        Log($"Activating the {player.Area} waypoint.");
+        await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
+            && await _objects.Value.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _registry.Remember(player.Area);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
+            _panels.ClosePanels();
+        }
+        else
+        {
+            _proof.Failure($"Could not activate the {player.Area} waypoint.");
+        }
+    }
+
+    /// <summary>
+    /// The waypoint to take towards <paramref name="area"/>: the player's level has one, the player has the waypoint
+    /// that leaves the fewest levels to walk, and it saves at least two of them, close enough for what it saves. Null
+    /// when there is none; nothing is done.
+    /// </summary>
+    public WaypointChoice? WaypointTowards(AreaId area)
+    {
+        var player = Player();
+        var act = _act.Act;
+        if (_walk.Retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
+            return null;
+        if (PresetWaypoint() is not { } waypoint)
+            return null;
+        var toWaypoint = player.Position.DistanceTo(waypoint);
+        // The activated waypoints are not in memory's list (Reign of the Warlock): the bot's own record of them counts.
+        var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
+        var best = player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct()
+            .Where(w => w != player.Area && act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w)
+                && !(act.FindRoute(w, area) is { Count: > 0 } way && _memory.StuckWarps.Contains((act.Seed, w, way[0].To.Id))))
+            .Select(w => (Area: w, Left: act.FindRoute(w, area)?.Count ?? int.MaxValue))
+            .Where(w => w.Left != int.MaxValue)
+            .OrderBy(w => w.Left)
+            .FirstOrDefault();
+        if (best.Area == default || best.Left > walking - 2)
+            return null;
+        // Only a waypoint close enough for what it saves: 60 subtiles, and 60 more for each level saved past two (a
+        // walk across a level to one, through its monsters, is no shortcut for one level). In town, any.
+        if (!player.Area.IsTown() && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
+            return null;
+        return new WaypointChoice(best.Area, best.Left, walking);
+    }
+
+    /// <summary>
+    /// Takes a waypoint towards <paramref name="area"/> when the player's level has one, the player has the waypoint
+    /// that leaves the fewest levels to walk, and it saves at least two of them. True when it took one.
+    /// </summary>
+    public async Task<bool> TakeWaypointTowardsAsync(AreaId area, CancellationToken cancellationToken = default)
+    {
+        if (WaypointTowards(area) is not { } best)
+            return false;
+        Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {best.Walking} on foot).");
+        return await UseWaypointAsync(best.Area, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
+    public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default)
+    {
+        if (!WaypointPanel.HasWaypoint(destination))
+            return false;
+
+        var waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
+        if (waypoint is null)
+        {
+            if (PresetWaypoint() is { } spot)
+                await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
+        }
+
+        if (waypoint is null || !await _objects.Value.UseObjectAsync(waypoint.Value, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _proof.Failure("Could not open the waypoint.");
+            return false;
+        }
+
+        await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
+        if (await _transitions.WaitForAreaAsync(destination, seconds: 10, cancellationToken).ConfigureAwait(false))
+        {
+            _registry.Remember(destination);
+            return true;
+        }
+
+        Log($"The waypoint did not take the player to {destination}.");
+        _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
+        if (_registry.Forget(destination))
+            Log($"Forgetting the {destination} waypoint.");
+        await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
+
+        return false;
+    }
+
+    /// <summary>Where the player's level places its waypoint, in world subtiles; null when it has none.</summary>
+    public Point? PresetWaypoint()
+    {
+        var level = _act.Act[Player().Area];
+        return level.Waypoints.Count > 0 ? level.ToWorld(level.Waypoints[0].Position) : null;
+    }
+}

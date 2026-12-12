@@ -1,0 +1,5 @@
+T:System.Windows.Forms.SendKeys;injects real keyboard input (send window messages to the game instead)
+P:System.Windows.Forms.Cursor.Position;moves the real pointer (aim through the input hook instead; the bot never reads the real pointer either)
+P:System.Windows.Forms.Cursor.Clip;traps the real pointer
+M:System.Windows.Forms.Control.Focus;takes the keyboard focus from the user (the bot plays unfocused)
+M:System.Windows.Forms.Form.Activate;takes the focus from the user (the bot plays unfocused)

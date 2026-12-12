@@ -1,0 +1,111 @@
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 43 of docs/architecture.md, section 6.3: a melee build's swing. Today's melee is a bare left click and 250 ms
+// (SkillTableAttack.Attack's staff, a caster's fallback), kept as it is for the builds whose melee is a fallback; a melee
+// build swings through this instead: the target held as the game's hovered unit for the swing (CLAUDE.md: never aimed by
+// screen position), the click not standing still so the game walks her into reach of it, the skill on the right button
+// when the table chose one (Zeal, Bash), else the left one. Proven live on the Paladin first (stage 44).
+// (Stage 62: the swings are asynchronous, SwingAsync, the select and the click's wait awaited, a token passed down.)
+// (Stage 69, step 6: the ILegacyAttack seam retired: the aim and the height are the IScreenAim's, the hover the
+// IUnitTargeter's Hold, the key that selected nothing the SkillKeyBinder's, as the bot forwarded them.)
+
+/// <summary>A melee build's swings at one target: walks into reach and swings, the target held as the hovered unit.</summary>
+public sealed class MeleeSwing
+{
+    private readonly GameReader _reader;
+    private readonly HeartbeatPlayer _player;
+    private readonly IScreenAim _aim;
+    private readonly IUnitTargeter _targeter;
+    private readonly SkillKeyBinder _keys;
+    private readonly ISkillCaster _caster;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly TimeProvider _time;
+
+    /// <summary>Swings through <paramref name="input"/>, the target held by <paramref name="targeter"/>.</summary>
+    /// <param name="reader">The target's life between swings.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="aim">The aim, and the height above a monster's feet.</param>
+    /// <param name="targeter">Holds the target as the game's hovered unit for the round.</param>
+    /// <param name="keys">Binds the keys again when one did not select its skill.</param>
+    /// <param name="caster">The skill on the right button by its key.</param>
+    /// <param name="input">The clicks.</param>
+    /// <param name="clock">The waits.</param>
+    public MeleeSwing(GameReader reader, HeartbeatPlayer player, IScreenAim aim, IUnitTargeter targeter, SkillKeyBinder keys,
+        ISkillCaster caster, IGameInput input, IGameClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(targeter);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_reader, _player, _aim, _targeter, _keys, _caster, _input, _clock, _time) =
+            (reader, player, aim, targeter, keys, caster, input, clock, clock.Time);
+    }
+
+    /// <summary>How long a round of swings lasts at most (the attack's burst's 0.9 s): the fight's checks between rounds.</summary>
+    public static readonly TimeSpan Round = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>How often a swing is clicked again while she stands (a click during a swing is ignored).</summary>
+    public static readonly TimeSpan ClickEvery = TimeSpan.FromMilliseconds(120);
+
+    /// <summary>The swings made in the last round.</summary>
+    public int Swings { get; private set; }
+
+    /// <summary>
+    /// Swings at <paramref name="target"/> for a round: with <paramref name="skill"/> on the right button (made so by its
+    /// key) or, without one, the left button; each click walks her into reach first. Ends when it dies or leaves, or the
+    /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while she
+    /// swings (stage 44: a Paladin's Might or Holy Fire).
+    /// </summary>
+    public async Task SwingAsync(MainPlayer player, Monster target, SkillId? skill, SkillId? aura = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        var right = skill is { } chosen && await SelectAsync(player, chosen, cancellationToken).ConfigureAwait(false);
+        if (!right && aura is { } auraSkill && player.RightSkill != auraSkill)
+            await SelectAsync(player, auraSkill, cancellationToken).ConfigureAwait(false);
+        var height = _aim.AimHeightFor(target);
+        var deadline = _time.GetUtcNow().AddTicks(Round.Ticks);
+        Swings = 0;
+        // The target held as the game's hovered unit for the round: each click goes at it by its id, wherever it stands.
+        using var held = SkillTableAttack.Hold(_targeter, target);
+        var aim = target;
+        var me = player;
+        while (true)
+        {
+            _aim.Aim(me.Position, aim.Position, height);
+            if (right)
+                _input.RightClick();
+            else
+                _input.LeftClick();
+            Swings++;
+            await _clock.DelayAsync(ClickEvery, "MeleeSwing.Swing", cancellationToken).ConfigureAwait(false);
+            if (_time.GetUtcNow() >= deadline)
+                return;
+            if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
+                return;
+            aim = now;
+            me = _player.Player();
+        }
+    }
+
+    private async Task<bool> SelectAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken)
+    {
+        if (player.RightSkill != skill && _caster.KeyFor(skill) is null)
+            return false;
+        var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "MeleeSwing.Select", cancellationToken).ConfigureAwait(false);
+        if (selected is RightSkillSelection.NotSelected)
+            await _keys.KeyFailedAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return selected is RightSkillSelection.Selected;
+    }
+}

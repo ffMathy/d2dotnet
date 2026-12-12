@@ -1,0 +1,73 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Data;
+
+/// <summary>Which of gems.txt's three columns a gem or rune in an item's socket gives (by where the item is worn).</summary>
+public enum GemSlot
+{
+    /// <summary>A weapon: <see cref="GemInfo.Weapon"/>.</summary>
+    Weapon,
+
+    /// <summary>A shield: <see cref="GemInfo.Shield"/>.</summary>
+    Shield,
+
+    /// <summary>A helm, a body armour or anything else: <see cref="GemInfo.Helm"/>.</summary>
+    Helm,
+}
+
+/// <summary>
+/// The runewords of runes.txt as runes and bases take them: which runes are owned, which runewords they make, which
+/// item can take a runeword, and the item a runeword makes in a base (moved from the SampleBot's <c>Runewords</c>).
+/// </summary>
+public sealed class RunewordCatalog(GameDatabase data)
+{
+    /// <summary>True for a rune (El to Zod).</summary>
+    public static bool IsRune(Item item) => item.Class is >= ItemId.ElRune and <= ItemId.ZodRune;
+
+    /// <summary>The runes she owns and can use: carried, stashed or in the cube (not those in sockets), by kind.</summary>
+    public static Dictionary<ItemId, int> OwnedRunes(IEnumerable<Item> items) =>
+        items
+        .Where(i => IsRune(i) && i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash or ItemLocation.Cube)
+        .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
+
+    /// <summary>The enabled runewords whose runes she owns, every one as many times as the runes allow at least once.</summary>
+    public IReadOnlyList<RunewordInfo> Makeable(IReadOnlyDictionary<ItemId, int> owned) =>
+        data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0
+                                  && r.Runes.GroupBy(x => x).All(g => owned.GetValueOrDefault(g.Key) >= g.Count())).ToList();
+
+    /// <summary>
+    /// True when the item can take the runeword: a normal or superior item (not a runeword, not magic) of its types, with
+    /// as many sockets as it has runes. <paramref name="sockets"/> tells the item's socket count (null when it does not
+    /// read); it is asked only once the item's quality and type allow a runeword.
+    /// </summary>
+    public bool Fits(RunewordInfo runeword, Item item, Func<Item, int?> sockets) =>
+        item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && item.TypeCode is { } type
+        && sockets(item) == runeword.Runes.Count
+        && runeword.Types.Any(t => data.IsItemType(type, t))
+        && !runeword.ExcludedTypes.Any(t => data.IsItemType(type, t));
+
+    /// <summary>
+    /// True when the item can take the runeword, its socket count read from its stats (see
+    /// <see cref="Fits(RunewordInfo, Item, Func{Item, int?})"/>).
+    /// </summary>
+    public bool Fits(RunewordInfo runeword, Item item) => Fits(runeword, item, i => i.GetStat(StatId.NumSockets));
+
+    /// <summary>
+    /// The item the runeword makes in the base: the base's own stats (defense, damage), the runeword's properties and
+    /// the runes' bonuses for its kind (<paramref name="slot"/>: weapon, shield, else helm and armour), each at the middle
+    /// of its range.
+    /// </summary>
+    public Item Simulate(RunewordInfo runeword, Item @base, GemSlot slot)
+    {
+        var bonuses = runeword.Runes.SelectMany(r => data.Gems.TryGetValue(r, out var gem)
+            ? slot == GemSlot.Weapon ? gem.Weapon : slot == GemSlot.Shield ? gem.Shield : gem.Helm
+            : []);
+        var added = data.StatsOf(runeword.Properties.Concat(bonuses));
+        var stats = @base.Stats.Where(s => s.Id != StatId.NumSockets).Concat(added)
+            .GroupBy(s => (s.Id, s.Layer)).Select(g => new Stat(g.Key.Id, g.Sum(s => s.Value), g.Key.Layer)).ToList();
+        // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
+        if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FirstOrDefault(s => s.Id == StatId.Defense) is { } defense)
+            stats[stats.IndexOf(defense)] = defense with { Value = defense.Value * (100 + more.Value) / 100 };
+        return @base with { IsRuneword = true, IsIdentified = true, Stats = new StatList(stats) };
+    }
+}

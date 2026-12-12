@@ -1,6 +1,7 @@
 // Patterns and offset decoding from d2go pkg/memory/offset.go and addresses.go (github.com/hectorgimenez/d2go, MIT,
 // (c) 2023 Héctor Giménez).
 
+using System.Collections.Immutable;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
@@ -55,7 +56,7 @@ public readonly record struct GameOffsets(
     internal const nuint TerrorZonesOffline = 0x22D6D44;
     internal const nuint TerrorZonesOnline = 0x29BD4D8;
 
-    private static readonly string[] Names = ["GameData", "UnitTable", "UI", "Hover", "Expansion", "Roster", "PanelManager"];
+    private static readonly ImmutableArray<string> Names = ["GameData", "UnitTable", "UI", "Hover", "Expansion", "Roster", "PanelManager"];
 
     /// <summary>
     /// The offsets as text, to keep a build's offsets between runs (see <see cref="Parse"/>): one <c>Name=0x...</c>
@@ -87,7 +88,7 @@ public readonly record struct GameOffsets(
                 throw new FormatException($"'{line}' is not Name=value.");
             var name = line[..equals].Trim();
             var value = line[(equals + 1)..].Trim();
-            if (Array.IndexOf(Names, name) < 0)
+            if (!Names.Contains(name))
                 throw new FormatException($"'{name}' is not an offset.");
             if (!values.TryAdd(name, value.Length == 0 ? null : Hex(name, value)))
                 throw new FormatException($"'{name}' is given twice.");
@@ -105,6 +106,28 @@ public readonly record struct GameOffsets(
             && ulong.TryParse(value.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var v)
                 ? (nuint)v
                 : throw new FormatException($"{name} has '{value}', which is not a 0x hexadecimal number.");
+    }
+
+    /// <summary>
+    /// The offsets of the running build kept in <paramref name="store"/>, or a fresh scan of <paramref name="process"/>
+    /// (kept for next time) when there are none. A build that cannot be told (its timestamp reads 0) is scanned each
+    /// time and not kept.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The scan misses a required pattern (see <see cref="Find"/>).</exception>
+    public static GameOffsets LoadOrScan(GameProcess process, IGameOffsetsStore store)
+    {
+        // (The SampleBot's OffsetCache.LoadOrScan, moved at stage 13 of docs/architecture.md: the store keeps the file.)
+        ArgumentNullException.ThrowIfNull(process);
+        ArgumentNullException.ThrowIfNull(store);
+        var build = process.ReadBuildTimestamp();
+        if (build != 0 && store.Load(build) is { } kept)
+            return kept;
+
+        var offsets = Find(process.ReadModule());
+        if (build != 0)
+            store.Save(build, offsets);
+
+        return offsets;
     }
 
     /// <summary>

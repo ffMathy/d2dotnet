@@ -1,0 +1,254 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Session;
+
+/// <summary>
+/// Stage 26 of docs/architecture.md: the corpse (CorpseGuard moved into <see cref="CorpseRecovery"/>), its pickup around
+/// a new game (<see cref="CorpsePickupHandler"/>, out of GameSession.NewGame), the way back to life and the corpse at the
+/// start of a run (<see cref="DeathRecovery"/>), and the order of the new game's handlers.
+/// </summary>
+public sealed class CorpseAndDeathTests
+{
+    private static (FakeGame Game, MemoryCorpseStore Store, RecordedDeath Legacy, FakeClock Clock, CorpseRecovery Corpses) Make()
+    {
+        var game = new FakeGame();
+        var store = new MemoryCorpseStore();
+        var legacy = new RecordedDeath(game);
+        var clock = new FakeClock();
+        return (game, store, legacy, clock, new CorpseRecovery(store, game.Reader, clock, new Lazy<ICorpsePickup>(legacy), legacy.Proof));
+    }
+
+    [Fact]
+    public void A_death_marks_the_corpse_once_with_the_gear_she_wore()
+    {
+        var (game, store, _, _, corpses) = Make();
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword), FakeGame.Worn(ItemQuality.Magic, ItemId.Cap)] };
+        corpses.RememberGear();
+        corpses.Died(AreaId.BlackMarsh);
+        Assert.True(corpses.Pending);
+        var lines = store.PendingLines();
+        Assert.EndsWith(" in BlackMarsh", lines[0]);
+        Assert.Equal(["Magic Cap", "Normal ShortSword"], lines.Skip(1));
+        var marker = store.Marker;
+        corpses.Died(AreaId.TamoeHighland);
+        Assert.Equal(marker, store.Marker);
+    }
+
+    [Fact]
+    public void Naked_or_dead_is_no_gear_to_remember()
+    {
+        var (game, store, _, _, corpses) = Make();
+        store.Gear = "Normal ShortSword";
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        corpses.RememberGear();
+        Assert.Equal("Normal ShortSword", store.Gear);
+        game.Player = FakeGame.Dead(AreaId.RogueEncampment);
+        game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.Cap)] };
+        corpses.RememberGear();
+        Assert.Equal("Normal ShortSword", store.Gear);
+    }
+
+    [Fact]
+    public async Task A_pickup_with_all_the_gear_back_clears_the_marker()
+    {
+        var (game, store, legacy, _, corpses) = Make();
+        store.Marker = "2026-12-11 12:00:00 in BlackMarsh\nNormal ShortSword";
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword)] };
+        await corpses.PickedUpAsync();
+        Assert.False(corpses.Pending);
+        Assert.Empty(legacy.Calls);
+        Assert.Equal("Normal ShortSword", store.Gear);
+    }
+
+    [Fact]
+    public async Task A_pickup_missing_gear_is_a_failure()
+    {
+        var (game, store, legacy, _, corpses) = Make();
+        store.Marker = "2026-12-11 12:00:00 in BlackMarsh\nMagic Cap\nNormal ShortSword";
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword)] };
+        await corpses.PickedUpAsync();
+        // (A failure is the trail's: logged, and pictured with no trail running.)
+        Assert.Equal(["screenshot: The corpse is picked up, but she does not wear Magic Cap again (worn now: Normal ShortSword)."], legacy.Calls);
+        Assert.False(corpses.Pending);
+    }
+
+    [Fact]
+    public async Task A_new_game_picks_up_her_corpse_before_leaving_and_after_entering()
+    {
+        var (game, store, legacy, _, corpses) = Make();
+        var handler = new CorpsePickupHandler(corpses, game.Reader, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy));
+        var newGame = new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal);
+
+        // Before leaving: only alive, in town, with the corpse there.
+        game.Player = FakeGame.Alive(AreaId.BlackMarsh);
+        game.Players.Add(FakeGame.Corpse());
+        await handler.BeforeLeavingAsync(newGame);
+        Assert.Empty(legacy.Calls);
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        await handler.BeforeLeavingAsync(newGame);
+        Assert.Equal(["pick up"], legacy.Calls);
+
+        // After entering: a corpse here, or one marked.
+        legacy.Calls.Clear();
+        game.Players.Clear();
+        await handler.AfterEnteringAsync(newGame);
+        Assert.Empty(legacy.Calls);
+        store.Marker = "2026-12-11 12:00:00 in BlackMarsh\n";
+        await handler.AfterEnteringAsync(newGame);
+        Assert.Equal(["pick up"], legacy.Calls);
+    }
+
+    [Fact]
+    public async Task A_start_from_the_character_selection_does_not_look_for_the_corpse()
+    {
+        var (game, store, legacy, _, corpses) = Make();
+        var handler = new CorpsePickupHandler(corpses, game.Reader, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy));
+        var fromSelection = new GameLifecycleContext(GameEntryKind.FromCharacterSelection, Difficulty.Nightmare);
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        game.Players.Add(FakeGame.Corpse());
+        store.Marker = "2026-12-11 12:00:00 in BlackMarsh\n";
+        await handler.BeforeLeavingAsync(fromSelection);
+        await handler.AfterEnteringAsync(fromSelection);
+        Assert.Empty(legacy.Calls);
+    }
+
+    private static DeathRecovery Death(FakeGame game, KeptInput input, FakeClock clock, DeathGuard guard, CorpseRecovery corpses, RecordedDeath legacy) =>
+        new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."),
+            legacy.Player, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy), new Lazy<D2Dotnet.Automation.Town.ITownHealer>(legacy), game.Scenes(), legacy,
+            legacy.Proof);
+
+    [Fact]
+    public async Task Back_to_life_by_Esc_with_the_death_guard_suspended_meanwhile()
+    {
+        var (game, store, legacy, clock, corpses) = Make();
+        var guard = new DeathGuard(new AutomationEventBus());
+        var input = new KeptInput();
+        var suspendedAtEsc = new List<bool>();
+        var presses = 0;
+        input.OnKey = key =>
+        {
+            suspendedAtEsc.Add(guard.Suspended);
+            if (key == VirtualKeys.Escape && ++presses == 2)
+                game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        };
+        game.Player = FakeGame.Dead(AreaId.BlackMarsh);
+        Assert.True((await Death(game, input, clock, guard, corpses, legacy).ComeBackAsync()));
+        Assert.Equal([VirtualKeys.Escape, VirtualKeys.Escape], input.Keys);
+        Assert.Equal([true, true], suspendedAtEsc);
+        Assert.False(guard.Suspended);
+        Assert.True(store.Pending);
+        Assert.EndsWith(" in BlackMarsh", store.PendingLines()[0]);
+    }
+
+    [Fact]
+    public async Task A_cancelled_come_back_ends_at_its_first_wait_with_the_death_guard_on_again()
+    {
+        // (Stage 62: the Esc's waits awaited with a token; the guard's suspension given back in the finally, as before.)
+        var (game, _, legacy, clock, corpses) = Make();
+        var guard = new DeathGuard(new AutomationEventBus());
+        var input = new KeptInput();
+        game.Player = FakeGame.Dead(AreaId.BlackMarsh);
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Death(game, input, clock, guard, corpses, legacy).ComeBackAsync(source.Token));
+        Assert.Equal([VirtualKeys.Escape], input.Keys);
+        Assert.Equal(["ComeBackFromDeath"], clock.Waits);
+        Assert.False(guard.Suspended);
+    }
+
+    [Fact]
+    public async Task Esc_is_pressed_for_thirty_seconds_at_most()
+    {
+        var (game, _, legacy, clock, corpses) = Make();
+        var input = new KeptInput();
+        game.Player = FakeGame.Dead(AreaId.BlackMarsh);
+        Assert.False((await Death(game, input, clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).ComeBackAsync()));
+        Assert.Equal(20, input.Keys.Count);
+    }
+
+    [Fact]
+    public async Task Nothing_to_recover_at_the_start_starts_no_new_game()
+    {
+        var (game, _, legacy, clock, corpses) = Make();
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        await Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStartAsync();
+        Assert.Empty(legacy.Calls);
+    }
+
+    [Fact]
+    public async Task A_corpse_in_town_at_the_start_is_picked_up_there()
+    {
+        var (game, _, legacy, clock, corpses) = Make();
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        game.Players.Add(FakeGame.Corpse());
+        legacy.OnPickUp = () => game.Players.Clear();
+        await Death(game, new KeptInput(), clock, new DeathGuard(new AutomationEventBus()), corpses, legacy).RecoverAtStartAsync();
+        Assert.Equal(["pick up"], legacy.Calls);
+    }
+
+    private sealed class Handler(int order, List<string> calls, string name) : IGameLifecycleHandler
+    {
+        public int Order => order;
+
+        public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+        {
+            BeforeLeaving(context);
+            return default;
+        }
+
+        public void BeforeLeaving(GameLifecycleContext context) => calls.Add($"{name} before");
+
+        public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+        {
+            AfterEntering(context);
+            return default;
+        }
+
+        public void AfterEntering(GameLifecycleContext context) => calls.Add($"{name} after");
+    }
+
+    [Fact]
+    public void The_new_games_handlers_run_by_their_order_registered_order_breaking_ties()
+    {
+        var (game, _, legacy, clock, corpses) = Make();
+        var calls = new List<string>();
+        var input = new KeptInput();
+        var death = Death(game, input, clock, new DeathGuard(new AutomationEventBus()), corpses, legacy);
+        var entry = new GameEntry(game.Reader, input, new Area(), clock, new Difficulties());
+        Handler corpse = new(200, calls, "corpse"), keys = new(100, calls, "keys"), late = new(200, calls, "late"), portal = new(0, calls, "portal");
+        var session = new GameSessionManager(entry, game.Reader, input, clock, new FakeTransitions(), death, new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(new NoDialogs()), [corpse, keys, late, portal],
+            new D2Dotnet.Automation.Steps.Panels.PanelCloser(game.Reader, input, clock),
+            new Lazy<D2Dotnet.Automation.Town.TownHealer>(() => throw new InvalidOperationException("No healing here.")), _ => { });
+        Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
+    }
+
+    private sealed class Area : IClientArea
+    {
+        public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 3840, 2160);
+    }
+
+    private sealed class Difficulties : D2Dotnet.Automation.Persistence.IChosenDifficultyStore
+    {
+        public Difficulty Load() => Difficulty.Normal;
+
+        public void Save(Difficulty difficulty)
+        {
+        }
+    }
+
+    // (Stage 69, step 6: was NoSession, the ILegacySession seam's fake; the new-game path closes a dialog through the opener.)
+    private sealed class NoDialogs : D2Dotnet.Automation.Steps.Panels.INpcDialogOpener
+    {
+        public Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+}

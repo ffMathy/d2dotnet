@@ -1,0 +1,627 @@
+#0 town in RogueEncampment (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#0 town in RogueEncampment (level 56), every second item gone: 12 carried, 20 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 3,1 3,2 4,2 5,0 6,0 7,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 3,1 9,0 9,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 9,0 9,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 9,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 2,1 3,2 5,0 6,0 7,0 8,0
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel 5,0, spot 0,1, fits True, keeping the reserve True, places 0,1 5,0 6,0
+#0 town in RogueEncampment (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,2 1,3 2,0 2,1 2,2 3,0 3,1 3,2 3,3 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,2 2,0 2,1 3,0 3,1 3,2 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 2,0 3,0 3,1 5,1 6,0 6,1 7,0 7,1 8,0
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 3,0 6,0 7,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,2 0,3 1,0 1,2 2,0 2,1 2,2 3,1 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 8,2
+  2x2: panel 2,0, spot 0,2, fits True, keeping the reserve True, places 0,2 2,0 2,1 5,1 5,2 6,0 6,1 6,2 7,0 7,1
+  2x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 5,1 6,0 6,1 7,0
+  2x4: panel 6,0, spot 6,0, fits True, keeping the reserve False, places 6,0
+  3x2: panel 6,0, spot 5,1, fits True, keeping the reserve False, places 5,1 5,2 6,0 6,1
+  4x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,2 2,1 3,1 4,1 5,1 5,2 6,2
+#1 town in LutGholein (level 56), as recorded: 19 carried, 11 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3 2,3 3,2 4,1 4,2 4,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 4,1 4,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 4,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,3 3,2
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#1 town in LutGholein (level 56), every second item gone: 10 carried, 24 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,1 2,2 2,3 3,2 3,3 4,0 4,1 4,2 4,3 6,0 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,1 1,2 2,1 2,2 3,2 4,0 4,1 4,2 7,1 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,1 2,1 4,0 4,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 4,0
+  2x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 0,3 1,1 1,2 1,3 2,2 2,3 3,2 3,3 7,1 7,2 8,1
+  2x2: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 1,1 1,2 2,2 3,2 7,1
+  2x3: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 1,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 1,2 2,2
+  4x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3
+#1 town in LutGholein (level 56), only every third item: 7 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,0 2,2 2,3 3,0 3,2 4,0 4,1 4,2 4,3 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,1 1,2 2,2 4,0 4,1 4,2 5,0 5,1 5,2 6,0 6,1 6,2 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,1 4,0 4,1 5,0 5,1 6,0 6,1 7,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 4,0 5,0 6,0 8,0
+  2x1: panel 2,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 0,3 1,2 1,3 2,0 2,2 3,0 3,2 4,0 4,1 4,2 4,3 5,0 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 7,3
+  2x2: panel 4,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 1,2 4,0 4,1 4,2 5,0 5,1 5,2 6,1 6,2 7,1 7,2
+  2x3: panel 4,0, spot 0,1, fits True, keeping the reserve True, places 0,1 4,0 4,1 5,0 5,1 6,1 7,1
+  2x4: panel 4,0, spot 4,0, fits True, keeping the reserve False, places 4,0 5,0
+  3x2: panel 4,0, spot 0,2, fits True, keeping the reserve True, places 0,2 4,0 4,1 4,2 5,1 5,2 6,1 6,2
+  4x1: panel 2,0, spot 0,2, fits True, keeping the reserve True, places 0,2 1,2 2,0 2,2 3,0 3,2 4,1 4,2 4,3 5,1 5,2 5,3
+#3 field in BlackMarsh (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#3 field in BlackMarsh (level 56), every second item gone: 12 carried, 21 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,2 1,3 2,0 2,2 2,3 3,2 3,3 4,2 4,3 6,0 7,1 7,2 7,3 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 2,2 3,2 4,2 7,1 7,2 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 7,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,2 0,3 1,0 1,2 1,3 2,2 2,3 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 7,1, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 2,2 3,2 7,1 7,2
+  2x3: panel 7,1, spot 7,1, fits True, keeping the reserve False, places 7,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 2,2
+  4x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3
+#3 field in BlackMarsh (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 2,2 2,3 3,1 3,3 4,0 4,2 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,1 7,2 8,0 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,2 5,0 5,1 5,2 6,0 6,1 6,2 7,1 8,0 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 2,1 5,0 5,1 6,0 6,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0 6,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,1 2,3 4,0 4,2 5,0 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,0 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,1 1,2 5,0 5,1 5,2 6,1 7,1 8,0
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,1 5,0 5,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 5,0
+  3x2: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 0,3 4,2 5,1 5,2 6,1
+#9 field in BlackMarsh (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#9 field in BlackMarsh (level 56), every second item gone: 12 carried, 21 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,2 1,3 2,0 2,2 2,3 3,2 3,3 4,2 4,3 6,0 7,1 7,2 7,3 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 2,2 3,2 4,2 7,1 7,2 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 7,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,2 0,3 1,0 1,2 1,3 2,2 2,3 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 7,1, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 2,2 3,2 7,1 7,2
+  2x3: panel 7,1, spot 7,1, fits True, keeping the reserve False, places 7,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 2,2
+  4x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3
+#9 field in BlackMarsh (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 2,2 2,3 3,1 3,3 4,0 4,2 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,1 7,2 8,0 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,2 5,0 5,1 5,2 6,0 6,1 6,2 7,1 8,0 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 2,1 5,0 5,1 6,0 6,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0 6,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,1 2,3 4,0 4,2 5,0 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,0 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,1 1,2 5,0 5,1 5,2 6,1 7,1 8,0
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,1 5,0 5,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 5,0
+  3x2: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 0,3 4,2 5,1 5,2 6,1
+#16 town in RogueEncampment (level 56), as recorded: 25 carried, 2 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  1x3: panel none, spot none, fits False, keeping the reserve False, places none
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel none, spot none, fits False, keeping the reserve False, places none
+  2x2: panel none, spot none, fits False, keeping the reserve False, places none
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#16 town in RogueEncampment (level 56), every second item gone: 13 carried, 19 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3 2,0 2,1 3,1 3,2 4,2 5,0 6,0 7,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 2,0 3,1 9,0 9,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 9,0 9,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 9,0
+  2x1: panel 5,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 2,1 3,2 5,0 6,0 7,0 8,0
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel 5,0, spot 5,0, fits True, keeping the reserve False, places 5,0 6,0
+#16 town in RogueEncampment (level 56), only every third item: 9 carried, 27 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,1 2,0 2,1 2,2 3,0 3,1 3,2 3,3 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 2,0 2,1 3,0 3,1 3,2 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 3,0 3,1 5,1 6,0 6,1 7,0 7,1 8,0
+  1x4: panel 3,0, spot 3,0, fits True, keeping the reserve True, places 3,0 6,0 7,0
+  2x1: panel 2,0, spot 0,1, fits True, keeping the reserve True, places 0,1 1,1 2,0 2,1 2,2 3,1 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 8,2
+  2x2: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 2,1 5,1 5,2 6,0 6,1 6,2 7,0 7,1
+  2x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 5,1 6,0 6,1 7,0
+  2x4: panel 6,0, spot 6,0, fits True, keeping the reserve False, places 6,0
+  3x2: panel 6,0, spot 5,1, fits True, keeping the reserve False, places 5,1 5,2 6,0 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 1,1 2,1 3,1 4,1 5,1 5,2 6,2
+#17 loot in TowerCellarLevel5 (level 56), as recorded: 22 carried, 7 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3 2,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#17 loot in TowerCellarLevel5 (level 56), every second item gone: 11 carried, 28 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,2 1,3 2,0 2,3 3,0 3,1 3,2 4,2 4,3 5,0 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 3,0 3,1 4,2 5,0 5,1 5,2 6,1 6,2 7,1 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 3,0 5,0 5,1 6,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 5,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,2 0,3 1,0 1,3 2,0 3,2 4,2 4,3 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,1
+  2x2: panel 5,1, spot 0,2, fits True, keeping the reserve False, places 0,2 4,2 5,1 5,2 6,1 7,1
+  2x3: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 5,1, spot 4,2, fits True, keeping the reserve False, places 4,2 5,1 6,1
+  4x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 3,2 4,2 5,1 5,2 6,1
+#17 loot in TowerCellarLevel5 (level 56), only every third item: 8 carried, 25 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,0 2,2 2,3 3,0 3,2 3,3 4,0 4,2 4,3 5,0 6,0 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,1 1,2 2,2 3,2 4,2 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,1 7,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 8,0
+  2x1: panel 2,0, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 0,3 1,2 1,3 2,0 2,2 2,3 3,0 3,2 3,3 4,0 5,0 7,1 7,2 7,3
+  2x2: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 1,2 2,2 3,2 7,1 7,2
+  2x3: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 7,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 2,2
+  4x1: panel 2,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3 2,0 3,0
+#18 town in RogueEncampment (level 56), as recorded: 23 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#18 town in RogueEncampment (level 56), every second item gone: 12 carried, 24 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3 2,0 2,2 2,3 3,0 4,0 4,1 5,1 5,2 5,3 6,1 6,2 6,3 7,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 2,2 4,0 5,1 5,2 6,1 6,2 9,0 9,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 5,1 6,1 9,0 9,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 9,0
+  2x1: panel 2,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3 2,0 3,0 4,1 5,1 5,2 5,3 7,0 8,0
+  2x2: panel 5,1, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 5,1 5,2
+  2x3: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#18 town in RogueEncampment (level 56), only every third item: 8 carried, 25 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,3 3,0 3,1 3,3 4,0 4,1 5,0 6,0 7,0 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 3,0 4,0 7,0 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 7,0 7,1 8,0
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 7,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,3 2,3 3,0 3,1 4,0 5,0 6,0 7,0 7,1 7,2 8,2
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 3,0 7,0 7,1
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 7,0
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel 3,0, spot 0,3, fits True, keeping the reserve True, places 0,3 3,0 4,0 5,0
+#19 town in RogueEncampment (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#19 town in RogueEncampment (level 56), every second item gone: 12 carried, 20 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 3,1 3,2 4,2 5,0 6,0 7,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 3,1 9,0 9,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 9,0 9,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 9,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 2,1 3,2 5,0 6,0 7,0 8,0
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel 5,0, spot 0,1, fits True, keeping the reserve True, places 0,1 5,0 6,0
+#19 town in RogueEncampment (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,2 1,3 2,0 2,1 2,2 3,0 3,1 3,2 3,3 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,2 2,0 2,1 3,0 3,1 3,2 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 2,0 3,0 3,1 5,1 6,0 6,1 7,0 7,1 8,0
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 3,0 6,0 7,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,2 0,3 1,0 1,2 2,0 2,1 2,2 3,1 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 8,2
+  2x2: panel 2,0, spot 0,2, fits True, keeping the reserve True, places 0,2 2,0 2,1 5,1 5,2 6,0 6,1 6,2 7,0 7,1
+  2x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 5,1 6,0 6,1 7,0
+  2x4: panel 6,0, spot 6,0, fits True, keeping the reserve False, places 6,0
+  3x2: panel 6,0, spot 5,1, fits True, keeping the reserve False, places 5,1 5,2 6,0 6,1
+  4x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,2 2,1 3,1 4,1 5,1 5,2 6,2
+#24 fight in TowerCellarLevel5 (level 56), as recorded: 25 carried, 5 cells free, the reserve taken
+  1x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 0,3 1,2 1,3
+  1x2: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 1,2
+  1x3: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#24 fight in TowerCellarLevel5 (level 56), every second item gone: 13 carried, 26 cells free, the reserve taken
+  1x1: panel 1,0, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 0,3 1,0 1,2 1,3 2,0 2,3 3,0 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 3,0, spot 0,1, fits True, keeping the reserve False, places 0,1 0,2 1,2 3,0 5,1 5,2 6,1 6,2 7,1 8,1 8,2 9,0
+  1x3: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 5,1 6,1 8,1
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel 1,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,0 1,3 2,0 2,3 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,1
+  2x2: panel 5,1, spot 0,2, fits True, keeping the reserve False, places 0,2 5,1 5,2 6,1 7,1
+  2x3: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1 6,1
+  4x1: panel 3,1, spot 0,3, fits True, keeping the reserve False, places 0,3 1,3 2,3 3,1 3,3 4,1 5,1 5,2 6,1
+#24 fight in TowerCellarLevel5 (level 56), only every third item: 9 carried, 24 cells free, the reserve free
+  1x1: panel 1,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 3,0 3,1 3,2 3,3 4,0 4,1 4,2 4,3 6,0 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 1,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 1,0 1,1 1,2 3,0 3,1 3,2 4,0 4,1 4,2 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 1,0, spot 0,1, fits True, keeping the reserve True, places 0,1 1,0 1,1 3,0 3,1 4,0 4,1 7,1 8,0 8,1
+  1x4: panel 1,0, spot 1,0, fits True, keeping the reserve True, places 1,0 3,0 4,0 8,0
+  2x1: panel 3,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 0,3 1,1 2,1 3,0 3,1 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 3,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 3,0 3,1 3,2 7,1 7,2
+  2x3: panel 3,0, spot 0,1, fits True, keeping the reserve True, places 0,1 3,0 3,1 7,1
+  2x4: panel 3,0, spot 3,0, fits True, keeping the reserve False, places 3,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 1,1
+#27 town in RogueEncampment (level 56), as recorded: 27 carried, 0 cells free, the reserve taken
+  1x1: panel none, spot none, fits False, keeping the reserve False, places none
+  1x2: panel none, spot none, fits False, keeping the reserve False, places none
+  1x3: panel none, spot none, fits False, keeping the reserve False, places none
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel none, spot none, fits False, keeping the reserve False, places none
+  2x2: panel none, spot none, fits False, keeping the reserve False, places none
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#27 town in RogueEncampment (level 56), every second item gone: 14 carried, 18 cells free, the reserve taken
+  1x1: panel 1,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,0 1,2 1,3 2,0 2,1 3,1 3,2 4,2 5,0 6,0 7,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 2,0, spot 0,2, fits True, keeping the reserve False, places 0,2 1,2 2,0 3,1 9,0 9,1 9,2
+  1x3: panel 9,0, spot 9,0, fits True, keeping the reserve False, places 9,0 9,1
+  1x4: panel 9,0, spot 9,0, fits True, keeping the reserve False, places 9,0
+  2x1: panel 1,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,0 2,1 3,2 5,0 6,0 7,0 8,0
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel 5,0, spot 5,0, fits True, keeping the reserve False, places 5,0 6,0
+#27 town in RogueEncampment (level 56), only every third item: 9 carried, 27 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 1,1 2,0 2,1 2,2 3,0 3,1 3,2 3,3 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 1,0, spot 1,0, fits True, keeping the reserve True, places 1,0 2,0 2,1 3,0 3,1 3,2 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 3,0 3,1 5,1 6,0 6,1 7,0 7,1 8,0
+  1x4: panel 3,0, spot 3,0, fits True, keeping the reserve True, places 3,0 6,0 7,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 1,1 2,0 2,1 2,2 3,1 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 8,2
+  2x2: panel 1,0, spot 1,0, fits True, keeping the reserve True, places 1,0 2,0 2,1 5,1 5,2 6,0 6,1 6,2 7,0 7,1
+  2x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 5,1 6,0 6,1 7,0
+  2x4: panel 6,0, spot 6,0, fits True, keeping the reserve False, places 6,0
+  3x2: panel 1,0, spot 1,0, fits True, keeping the reserve True, places 1,0 5,1 5,2 6,0 6,1
+  4x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,1 2,1 3,1 4,1 5,1 5,2 6,2
+#28 town in RogueEncampment (level 56), as recorded: 24 carried, 3 cells free, the reserve taken
+  1x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 4,2 4,3
+  1x2: panel 4,2, spot 4,2, fits True, keeping the reserve False, places 4,2
+  1x3: panel none, spot none, fits False, keeping the reserve False, places none
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel none, spot none, fits False, keeping the reserve False, places none
+  2x2: panel none, spot none, fits False, keeping the reserve False, places none
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#28 town in RogueEncampment (level 56), every second item gone: 12 carried, 20 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,2 1,3 2,0 2,1 3,1 3,2 3,3 4,2 4,3 5,0 6,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,2 2,0 3,1 3,2 4,2 9,0 9,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 3,1 9,0 9,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 9,0
+  2x1: panel 5,0, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 2,1 3,2 3,3 5,0 8,0
+  2x2: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 3,2
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#28 town in RogueEncampment (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 2,2 2,3 3,2 3,3 4,0 4,2 4,3 5,0 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,2 3,2 4,2 5,0 5,1 5,2 6,1 6,2 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 2,1 5,0 5,1 6,1 7,1 8,0
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,2 2,3 3,2 3,3 4,0 4,2 4,3 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 8,2
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,1 1,2 2,2 3,2 4,2 5,1 5,2 6,1 6,2 7,1
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,1 5,1 6,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 1,2 2,2 3,2 4,2 5,1 5,2 6,1
+  4x1: panel 5,1, spot 0,2, fits True, keeping the reserve True, places 0,2 0,3 1,2 1,3 2,2 2,3 3,2 3,3 4,2 4,3 5,1 5,2 6,2
+#29 town in RogueEncampment (level 56), as recorded: 22 carried, 8 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 1,1 1,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,0 1,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 1,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#29 town in RogueEncampment (level 56), every second item gone: 11 carried, 21 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,0 2,1 3,1 3,2 4,2 5,0 6,0 7,0 8,0 9,0 9,1 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,0 3,1 9,0 9,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 9,0 9,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 9,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 2,1 3,2 5,0 6,0 7,0 8,0
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  4x1: panel 5,0, spot 0,1, fits True, keeping the reserve True, places 0,1 5,0 6,0
+#29 town in RogueEncampment (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 2,2 3,0 3,1 3,2 3,3 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3 8,0 8,1 8,2 9,2 9,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 3,0 3,1 3,2 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2 8,0 8,1 9,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 3,0 3,1 5,1 6,0 6,1 7,0 7,1 8,0
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 3,0 6,0 7,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 1,2 2,1 2,2 3,1 4,1 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 8,2
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,1 2,1 5,1 5,2 6,0 6,1 6,2 7,0 7,1
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 5,1 6,0 6,1 7,0
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 6,0
+  3x2: panel 6,0, spot 0,1, fits True, keeping the reserve True, places 0,1 1,1 5,1 5,2 6,0 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 1,1 2,1 3,1 4,1 5,1 5,2 6,2
+#30 town in KurastDocks (level 56), as recorded: 19 carried, 11 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1 1,3 2,3 3,2 4,1 7,0
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,3 1,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#30 town in KurastDocks (level 56), every second item gone: 10 carried, 24 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,3 3,0 3,1 3,2 4,1 4,2 5,0 6,0 7,0 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 3,0 3,1 4,1 7,0 7,1 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 3,0 7,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 1,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,3 3,1 3,2 5,0 6,0 7,1 7,2 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 3,1 7,1
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#30 town in KurastDocks (level 56), only every third item: 7 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,1 2,2 2,3 3,1 3,2 3,3 4,1 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,2 3,1 3,2 5,0 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 2,1 3,1 5,0 5,1 6,0 6,1 7,0 7,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0 6,0 7,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,1 1,2 1,3 2,1 2,2 2,3 3,1 4,1 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,0 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,1 1,2 2,1 2,2 5,0 5,1 5,2 6,0 6,1 6,2 7,0 7,1 7,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,1 2,1 5,0 5,1 6,0 6,1 7,0 7,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 5,0 6,0 7,0
+  3x2: panel 5,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 1,1 1,2 5,0 5,1 5,2 6,0 6,1 6,2
+  4x1: panel 5,0, spot 0,1, fits True, keeping the reserve True, places 0,1 0,2 0,3 1,1 2,1 3,1 4,1 5,0 5,1 5,2 5,3
+#32 field in BlackMarsh (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#32 field in BlackMarsh (level 56), every second item gone: 12 carried, 21 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,2 2,3 3,2 3,3 4,2 4,3 6,0 7,1 7,2 7,3 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,2 3,2 4,2 7,1 7,2 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 7,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 1,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,2 1,3 2,2 2,3 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,2 2,2 3,2 7,1 7,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 7,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve True, places 0,2 1,2 2,2
+  4x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3
+#32 field in BlackMarsh (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 2,0 2,1 2,2 2,3 3,1 3,3 4,0 4,2 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,1 7,2 8,0 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 2,0 2,1 2,2 5,0 5,1 5,2 6,0 6,1 6,2 7,1 8,0 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 2,0 2,1 5,0 5,1 6,0 6,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 2,0 5,0 6,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,3 4,0 4,2 5,0 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,0 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 5,0 5,1 5,2 6,1 7,1 8,0
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0 5,1
+  2x4: panel 5,0, spot 5,0, fits True, keeping the reserve False, places 5,0
+  3x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 4,2 5,1 5,2 6,1
+#39 field in TowerCellarLevel4 (level 56), as recorded: 25 carried, 5 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 1,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#39 field in TowerCellarLevel4 (level 56), every second item gone: 13 carried, 26 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1 1,3 2,1 2,3 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 5,1 5,2 6,1 6,2 7,1 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 5,1 6,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,3 1,1 1,3 2,1 2,3 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 5,1 5,2 6,1 7,1
+  2x3: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,3 1,1 1,3 2,1 2,3 3,1 3,3 4,1 5,1 5,2 6,1
+#39 field in TowerCellarLevel4 (level 56), only every third item: 9 carried, 24 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 3,0 3,1 3,2 3,3 4,0 4,1 4,2 4,3 6,0 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 3,0 3,1 3,2 4,0 4,1 4,2 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 3,0 3,1 4,0 4,1 7,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 3,0 4,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 3,0 3,1 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 3,0 3,1 3,2 7,1 7,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 3,0 3,1 7,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 3,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#46 fight in TowerCellarLevel5 (level 56), as recorded: 21 carried, 9 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 1,1 2,3 3,1 3,2 4,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,0 3,1
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 3,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#46 fight in TowerCellarLevel5 (level 56), every second item gone: 11 carried, 28 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1 1,3 2,1 2,3 3,1 3,2 3,3 4,0 4,1 4,3 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 3,1 3,2 4,0 5,1 5,2 6,1 6,2 7,1 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 3,1 5,1 6,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,3 1,1 1,3 2,1 2,3 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 5,1 5,2 6,1 7,1
+  2x3: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,3 1,1 1,3 2,1 2,3 3,1 3,3 4,1 5,1 5,2 6,1
+#46 fight in TowerCellarLevel5 (level 56), only every third item: 7 carried, 26 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 2,0 2,1 2,2 2,3 3,0 3,1 3,2 3,3 4,0 4,1 4,2 4,3 6,0 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 2,0 2,1 2,2 3,0 3,1 3,2 4,0 4,1 4,2 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 2,0 2,1 3,0 3,1 4,0 4,1 7,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 2,0 3,0 4,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 2,0 2,1 2,2 2,3 3,0 3,1 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 2,0 2,1 2,2 3,0 3,1 3,2 7,1 7,2
+  2x3: panel 2,0, spot 2,0, fits True, keeping the reserve True, places 2,0 2,1 3,0 3,1 7,1
+  2x4: panel 2,0, spot 2,0, fits True, keeping the reserve False, places 2,0 3,0
+  3x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 2,0 2,1 2,2
+  4x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,0 1,1
+#52 field in BlackMarsh (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#52 field in BlackMarsh (level 56), every second item gone: 12 carried, 21 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,2 2,3 3,2 3,3 4,2 4,3 6,0 7,1 7,2 7,3 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,2 3,2 4,2 7,1 7,2 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 7,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 1,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,2 1,3 2,2 2,3 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,2 2,2 3,2 7,1 7,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 7,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve True, places 0,2 1,2 2,2
+  4x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3
+#52 field in BlackMarsh (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 2,0 2,1 2,2 2,3 3,1 3,3 4,0 4,2 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,1 7,2 8,0 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 2,0 2,1 2,2 5,0 5,1 5,2 6,0 6,1 6,2 7,1 8,0 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 2,0 2,1 5,0 5,1 6,0 6,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 2,0 5,0 6,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,3 4,0 4,2 5,0 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,0 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 5,0 5,1 5,2 6,1 7,1 8,0
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0 5,1
+  2x4: panel 5,0, spot 5,0, fits True, keeping the reserve False, places 5,0
+  3x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 4,2 5,1 5,2 6,1
+#59 fight in TowerCellarLevel5 (level 56), as recorded: 25 carried, 5 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 1,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 1,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  1x4: panel none, spot none, fits False, keeping the reserve False, places none
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#59 fight in TowerCellarLevel5 (level 56), every second item gone: 13 carried, 26 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1 1,3 2,1 2,3 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 6,3 7,1 7,2 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0 5,1 5,2 6,1 6,2 7,1 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 5,1 6,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,3 1,1 1,3 2,1 2,3 3,1 3,3 4,1 4,3 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 5,1 5,2 6,1 7,1
+  2x3: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel 5,1, spot 5,1, fits True, keeping the reserve False, places 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve False, places 0,1 0,3 1,1 1,3 2,1 2,3 3,1 3,3 4,1 5,1 5,2 6,1
+#59 fight in TowerCellarLevel5 (level 56), only every third item: 9 carried, 24 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 3,0 3,1 3,2 3,3 4,0 4,1 4,2 4,3 6,0 7,1 7,2 7,3 8,0 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 3,0 3,1 3,2 4,0 4,1 4,2 7,1 7,2 8,0 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 3,0 3,1 4,0 4,1 7,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 3,0 4,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 3,0 3,1 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 3,0 3,1 3,2 7,1 7,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 3,0 3,1 7,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 3,0
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#60 field in BlackMarsh (level 56), as recorded: 24 carried, 6 cells free, the reserve taken
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 0,3 1,0 1,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1 0,2 1,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 0,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  2x3: panel none, spot none, fits False, keeping the reserve False, places none
+  2x4: panel none, spot none, fits False, keeping the reserve False, places none
+  3x2: panel none, spot none, fits False, keeping the reserve False, places none
+  4x1: panel none, spot none, fits False, keeping the reserve False, places none
+#60 field in BlackMarsh (level 56), every second item gone: 12 carried, 21 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 1,3 2,2 2,3 3,2 3,3 4,2 4,3 6,0 7,1 7,2 7,3 8,1 8,2 8,3
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,2 3,2 4,2 7,1 7,2 8,1 8,2
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 7,1 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0 1,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,2 1,3 2,2 2,3 3,2 3,3 7,1 7,2 7,3
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,2 2,2 3,2 7,1 7,2
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 7,1
+  2x4: panel 0,0, spot 0,0, fits True, keeping the reserve False, places 0,0
+  3x2: panel 0,2, spot 0,2, fits True, keeping the reserve True, places 0,2 1,2 2,2
+  4x1: panel 0,2, spot 0,2, fits True, keeping the reserve False, places 0,2 0,3 1,2 1,3
+#60 field in BlackMarsh (level 56), only every third item: 8 carried, 31 cells free, the reserve free
+  1x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 0,3 1,0 1,1 1,2 2,0 2,1 2,2 2,3 3,1 3,3 4,0 4,2 5,0 5,1 5,2 5,3 6,0 6,1 6,2 6,3 7,1 7,2 8,0 8,1 8,2 8,3 9,0 9,1
+  1x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 2,0 2,1 2,2 5,0 5,1 5,2 6,0 6,1 6,2 7,1 8,0 8,1 8,2 9,0
+  1x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 2,0 2,1 5,0 5,1 6,0 6,1 8,0 8,1
+  1x4: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 2,0 5,0 6,0 8,0
+  2x1: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,3 4,0 4,2 5,0 5,1 5,2 5,3 6,1 6,2 7,1 7,2 8,0 8,1
+  2x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 1,0 1,1 5,0 5,1 5,2 6,1 7,1 8,0
+  2x3: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 1,0 5,0 5,1
+  2x4: panel 5,0, spot 5,0, fits True, keeping the reserve False, places 5,0
+  3x2: panel 0,0, spot 0,0, fits True, keeping the reserve True, places 0,0 0,1 5,1 6,1
+  4x1: panel 0,1, spot 0,1, fits True, keeping the reserve True, places 0,1 4,2 5,1 5,2 6,1

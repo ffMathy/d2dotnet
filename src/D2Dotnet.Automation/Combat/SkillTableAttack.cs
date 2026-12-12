@@ -1,0 +1,470 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md: the SampleBot's ClassCombat (Combat.cs), moved verbatim with its comments, the
+// Sorceress table unchanged. The Bot parameter is constructor dependencies: the monster reads (MonsterQueries), her read
+// (ILegacyCombat), the casts' mana and the survival check in a burst (ILegacyFight), the aim, the hover held and the
+// skill key's failure (the new seam ILegacyAttack); the select is the SkillCaster's as before, the clicks the IGameInput's.
+// The Meteor's rules (MeteorFits, at her own feet, at the mercenary's pack, at a spot: ICombat.MeteorAt) are the
+// SorceressMeteorTactics, a hook of the choice and of the attack (IAttackTactics), sharing this attack's motion tracker.
+// The bot's Bot.Log is the logger; the times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
+// Stage 40: the table per class is the profile's (Profiles.FireSorceress.Skills, the same list), asked of the
+// ICharacterProfileProvider by her class; a class with no table (an empty one now) attacks as before.
+// Stage 62: AttackAsync, the select, the hook before the aim, the swing, the burst's clicks and the survival check in a
+// burst awaited, a token passed down; nothing else changed.
+// Stage 69 (step 6): the ILegacyAttack seam retired; what it forwarded to is given instead: the aim and the height above a
+// monster's feet (IScreenAim: Bot.Aim and the GameWindowAim's AimHeightFor), the hover held for a burst (IUnitTargeter's
+// Hold: the MemoryUnitTargeter's override, nothing held without the hook), the mana costs (SkillMana) and the skill key
+// that selected nothing (SkillKeyBinder.KeyFailedAsync); the same calls in the same order.
+// Stage 69 (step 9): the ILegacyCombat seam retired: her read is the HeartbeatPlayer's; the attack is the monster reads'
+// IHurtCheck (its CanHurt, which the seam's CanHurt forwarded to).
+// Stage 69 (step 10): the ILegacyFight seam retired: the casts' mana is the SkillMana's CanCast (Bot.CanCast forwarded to
+// it) and the survival check in a burst the IFieldUpkeep's (Bot.Upkeep's, taken late: its trips to town fight their way
+// there, and the fight attacks through this); the same calls in the same order.
+
+/// <summary>
+/// Attacks with the best skill the character has and can pay for, from a table per class (strongest first): the skill
+/// must be the selected right skill already, or be bound to a skill key, which selects it. Without one it uses the
+/// right skill when it can pay for it, else the left skill (walking up to melee).
+/// </summary>
+/// <remarks>
+/// Pressing a skill key in D2R puts the skill on the right mouse button. Skills are cast standing still (shift), so a
+/// miss does not walk the character into the pack.
+/// </remarks>
+public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
+{
+    // The attack skills of each class, strongest first: the profile's (stage 40; the other classes' tables come when
+    // they are played).
+    private readonly ICharacterProfileProvider _profiles;
+
+    private readonly GameReader _reader;
+    private readonly MonsterQueries _monsters;
+    private readonly HeartbeatPlayer _player;
+    private readonly Lazy<IFieldUpkeep> _upkeep;
+    private readonly IScreenAim _aim;
+    private readonly IUnitTargeter _targeter;
+    private readonly SkillMana _mana;
+    private readonly SkillKeyBinder _keys;
+    private readonly ISkillCaster _caster;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly TimeProvider _time;
+    private readonly FlinchWatch _flinches;
+    private readonly ILogger _logger;
+
+    private SkillId? _selected;
+
+    // (Stage 43 of docs/architecture.md: a melee build's swing, MeleeSwing, for a profile whose style is Melee; null for
+    // the bot of before.)
+    private readonly MeleeSwing? _melee;
+
+    // (Stage 47 of docs/architecture.md: the Amazon's bows and javelins. A skill her weapon cannot cast, an arrow with
+    // javelins in her hands, is not usable; null for the bot of before.)
+    private readonly WeaponSkills? _weapons;
+
+    private bool WeaponCasts(SkillId skill) => _weapons?.CanCast(skill) ?? true;
+
+    // The time of each part of the last choice (see Choose).
+    private string _chooseLaps = "";
+
+    /// <summary>An attack from the class's skill table.</summary>
+    /// <param name="reader">The target's life in a burst.</param>
+    /// <param name="monsters">The monsters near her, their resistances and experience.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="upkeep">The survival check in a burst (taken late).</param>
+    /// <param name="aim">The aim, and the height above a monster's feet.</param>
+    /// <param name="targeter">Holds the target as the game's hovered unit for a burst.</param>
+    /// <param name="mana">The skills' mana costs.</param>
+    /// <param name="keys">Binds the keys again when one did not select its skill.</param>
+    /// <param name="caster">The skill selected by its key.</param>
+    /// <param name="input">The clicks.</param>
+    /// <param name="clock">The waits between clicks, and the burst's times.</param>
+    /// <param name="flinches">Her flinches, noted in a burst.</param>
+    /// <param name="motion">Where the monsters were seen lately (shared with <paramref name="tactics"/>).</param>
+    /// <param name="tactics">The class's own rules round the table (the Sorceress's Meteor), or none.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">The attack table of her class (the built-in profiles when null).</param>
+    /// <param name="melee">The swing of a melee build (stage 43; none: every build swings as a caster's staff does).</param>
+    /// <param name="weapons">
+    /// Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
+    /// table, as before.
+    /// </param>
+    public SkillTableAttack(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, Lazy<IFieldUpkeep> upkeep, IScreenAim aim,
+        IUnitTargeter targeter, SkillMana mana, SkillKeyBinder keys, ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
+        ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
+    {
+        _melee = melee;
+        _weapons = weapons;
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(upkeep);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(targeter);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(flinches);
+        ArgumentNullException.ThrowIfNull(motion);
+        (_reader, _monsters, _player, _upkeep, _aim, _targeter, _mana, _keys, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
+            (reader, monsters, player, upkeep, aim, targeter, mana, keys, caster, input, clock, clock.Time, flinches, motion, tactics);
+        _logger = logger ?? NullLogger.Instance;
+        _profiles = profiles ?? CharacterProfileProvider.Default;
+    }
+
+    /// <summary>
+    /// Where each monster was seen lately (the last two seconds), for telling which stand still. (Stage 34 of
+    /// docs/architecture.md: ClassCombat's _seen, Observe and StandsStill are the library's MonsterMotionTracker.)
+    /// </summary>
+    public MonsterMotionTracker Motion { get; }
+
+    /// <summary>The class's own rules round the table, or null.</summary>
+    public IAttackTactics? Tactics { get; }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<SkillId> RequiredSkills => [];
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    private void Observe(IEnumerable<Monster> monsters) => Motion.Observe(monsters);
+
+    /// <summary>
+    /// The attack skills of the class's built-in profile, strongest first (none for a class without a table yet). (Stage
+    /// 40: the static callers, the bind list and the gear's weights given no provider, read the built-in profiles.)
+    /// </summary>
+    public static IReadOnlyList<SkillId> AttackSkillsOf(CharacterClass characterClass) =>
+        CharacterProfileProvider.Default.For(characterClass).Skills.Attacks;
+
+    // Her class's table, from the profile (empty: no table).
+    private IReadOnlyList<SkillId> TableOf(MainPlayer player) => _profiles.For(player).Skills.Attacks;
+
+    // Skills that land where they are aimed, go through monsters or jump between them.
+    private static readonly FrozenSet<SkillId> PassOver =
+    new HashSet<SkillId>([
+        SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.Lightning,
+        // (Stage 44: the Hammerdin's hammers spiral through everything round her.)
+        SkillId.BlessedHammer,
+        // (Stage 45: the Bone Necromancer's Bone Spear goes through every monster on its line.)
+        SkillId.BoneSpear,
+        // (Stage 48: the Wind Druid's Firestorm and Molten Boulder roll on through what they hit, Fissure erupts where it is
+        // cast, Tornado goes on through monsters: missiles.txt's, which SkillTraitsTests hold.)
+        SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado,
+        // (Stage 49: the trap Assassin's Fire Blast flies to where it is aimed and bursts there: missiles.txt's, which
+        // SkillTraitsTests hold.)
+        SkillId.FireBlast,
+        // (Stage 50: the Abyss Warlock's Miasma Chains leap from monster to monster, Abyss pulls in and bursts where it is
+        // cast: missiles.txt's, which SkillTraitsTests hold. Miasma Bolt stops at the first it hits.)
+        SkillId.MiasmaChains, SkillId.Abyss,
+    ]).ToFrozenSet();
+
+    // The element of each attack skill, by the resistance that stops it.
+    private static readonly FrozenDictionary<SkillId, StatId> Elements = new Dictionary<SkillId, StatId>()
+    {
+        [SkillId.FireBolt] = StatId.FireResist, [SkillId.FireBall] = StatId.FireResist, [SkillId.Meteor] = StatId.FireResist,
+        [SkillId.IceBolt] = StatId.ColdResist, [SkillId.IceBlast] = StatId.ColdResist, [SkillId.GlacialSpike] = StatId.ColdResist,
+        [SkillId.Blizzard] = StatId.ColdResist, [SkillId.FrozenOrb] = StatId.ColdResist,
+        [SkillId.ChargedBolt] = StatId.LightningResist, [SkillId.Lightning] = StatId.LightningResist, [SkillId.ChainLightning] = StatId.LightningResist,
+        // (Stage 44: the Hammerdin's hammers are magic damage, which magic immunes stop.)
+        [SkillId.BlessedHammer] = StatId.MagicResist,
+        // (Stage 45: the Bone Necromancer's Teeth and Bone Spear are magic damage too.)
+        [SkillId.Teeth] = StatId.MagicResist, [SkillId.BoneSpear] = StatId.MagicResist,
+        // (Stage 47: the Javazon's arrows and javelins, as skills.txt's EType has them.)
+        [SkillId.FireArrow] = StatId.FireResist, [SkillId.ExplodingArrow] = StatId.FireResist,
+        [SkillId.PoisonJavelin] = StatId.PoisonResist, [SkillId.LightningFury] = StatId.LightningResist,
+        // (Stage 48: the Wind Druid's leveling skills are fire, as skills.txt's EType has them; Molten Boulder's physical
+        // part is not counted.)
+        [SkillId.Firestorm] = StatId.FireResist, [SkillId.MoltenBoulder] = StatId.FireResist, [SkillId.Fissure] = StatId.FireResist,
+        // (Stage 49: the trap Assassin's Fire Blast and Wake of Fire are fire, her sentries lightning, as skills.txt's EType
+        // has them; the traps are judged by CanHurt and the immunity, never chosen by Choose.)
+        [SkillId.FireBlast] = StatId.FireResist, [SkillId.WakeOfFire] = StatId.FireResist,
+        [SkillId.LightningSentry] = StatId.LightningResist, [SkillId.ChargedBoltSentry] = StatId.LightningResist,
+        // (Stage 50: the Abyss Warlock's Miasma Bolt, Miasma Chains and Abyss are magic, as skills.txt's EType has them.)
+        [SkillId.MiasmaBolt] = StatId.MagicResist, [SkillId.MiasmaChains] = StatId.MagicResist, [SkillId.Abyss] = StatId.MagicResist,
+    }.ToFrozenDictionary();
+
+    // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
+    // stop (their damage resistance). Apart from Elements, which holds what skills.txt's EType says (SkillTraitsTests):
+    // a physical skill has none there.
+    // (Stage 48: the Wind Druid's Tornado, whose damage is physical.)
+    private static readonly FrozenSet<SkillId> Physical = new HashSet<SkillId>([SkillId.Bash, SkillId.WarCry, SkillId.Tornado]).ToFrozenSet();
+
+    // The resistance that stops the skill: its element's, the damage resistance for a physical one; none for the others.
+    private static bool TryResistance(SkillId skill, out StatId resistance)
+    {
+        if (Elements.TryGetValue(skill, out resistance))
+            return true;
+        resistance = StatId.DamageReduced;
+        return Physical.Contains(skill);
+    }
+
+    // Skills that hit everything round where they land.
+    private static readonly FrozenSet<SkillId> AreaSkills =
+    new HashSet<SkillId>([
+        SkillId.FireBall, SkillId.Meteor, SkillId.Blizzard, SkillId.FrozenOrb, SkillId.ChainLightning,
+        // (Stage 47: the Javazon's Exploding Arrow bursts where it hits, Lightning Fury splits into bolts at every monster
+        // it hits, Poison Javelin trails a cloud: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
+        SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.PoisonJavelin,
+        // (Stage 48: the Wind Druid's Firestorm leaves flames along its way, Molten Boulder a trail of fire, Fissure
+        // erupts all round where it is cast: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
+        SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure,
+        // (Stage 49: the trap Assassin's Fire Blast bursts where it hits: missiles.txt's explosion, which SkillTraitsTests hold.)
+        SkillId.FireBlast,
+        // (Stage 50: the Abyss Warlock's Miasma Bolt leaves a cloud where it hits, Miasma Chains a cloud at each monster,
+        // Abyss bursts round where it is cast: missiles.txt's sub-missiles, which SkillTraitsTests hold.)
+        SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss,
+    ]).ToFrozenSet();
+
+    // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) Skills the game will not cast again for a while after a
+    // cast (skills.txt's localdelay, in frames of 40 ms): cast once, not in a burst (the clicks after the first do nothing
+    // until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast. No build
+    // before had one in its table.
+    private static readonly FrozenDictionary<SkillId, TimeSpan> Cooldowns = new Dictionary<SkillId, TimeSpan>()
+    {
+        [SkillId.Abyss] = TimeSpan.FromMilliseconds(30 * 40),
+    }.ToFrozenDictionary();
+
+    // When each skill with a cooldown was last cast.
+    private readonly Dictionary<SkillId, DateTime> _castAt = [];
+
+    /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
+    public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
+
+    // True while the skill's cooldown since its last cast is not over.
+    private bool Cooling(SkillId skill) =>
+        Cooldowns.TryGetValue(skill, out var cooldown) && _castAt.TryGetValue(skill, out var at) && Now() < at + cooldown;
+
+    // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
+    // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
+    private static readonly FrozenSet<SkillId> AroundHer = new HashSet<SkillId>([SkillId.WarCry]).ToFrozenSet();
+
+    /// <inheritdoc/>
+    public StatId? ResistanceAgainst(MainPlayer player) =>
+        Choose(player) is { } skill && TryResistance(skill, out var element) ? element : null;
+
+    /// <inheritdoc/>
+    public bool StopsAtFirstHit(MainPlayer player) => Choose(player) is not { } skill || !PassOver.Contains(skill);
+
+    /// <inheritdoc/>
+    public async Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        // (Where a slow start's time goes: the choice, the aim, and the collector's pauses meanwhile.)
+        var pausedBefore = GC.GetTotalPauseDuration();
+        var skill = Choose(player, target);
+        var choosing = watch.ElapsedMilliseconds;
+        // At the height that puts this kind of monster under the cursor, so the cast goes at it; with the input hook in,
+        // the cast goes at the target held as the hovered unit (below) wherever the cursor is, and the height is not
+        // looked for on the screen (four hover probes for each new kind of monster: a second standing before the
+        // first cast at a Devilkin, a Dark Stalker, a Ghost).
+        // (Stage 36: which of the two is the seam's AimHeightFor; stage 69: the IScreenAim's.)
+        var height = _aim.AimHeightFor(target);
+        if (watch.ElapsedMilliseconds > 150)
+            Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
+                + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
+        // (Stage 36: the Meteor at her own feet, else at the mercenary's pack, is the SorceressMeteorTactics'.)
+        if (Tactics is { } before)
+            await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
+        // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
+        // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
+        if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
+        {
+            _selected = skill;
+            await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        _aim.Aim(player.Position, target.Position, height);
+        if (skill is { } chosen)
+        {
+            await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
+            _selected = chosen;
+            // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
+            // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes
+            // about half a second), each aimed where the target is now, until it dies or for at most 0.9 s; the fight's
+            // checks (other monsters, the line, potions) between bursts.
+            var deadline = Now().AddMilliseconds(900);
+            var aim = target;
+            // The target held as the game's hovered unit for the burst: each cast goes at it by its id, wherever its
+            // selection box is (the pixel aimed at missed tall Oblivion Knights). The aim stays on it too, for a game
+            // that drops the hover.
+            using var held = Hold(_targeter, target);
+            // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
+            // for the fight to step back from it.
+            var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
+            while (true)
+            {
+                _input.RightClickStandingStill();
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
+                // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
+                // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
+                if (Cooldowns.ContainsKey(chosen))
+                {
+                    _castAt[chosen] = Now();
+                    return;
+                }
+
+                var me = _player.Player();
+                _flinches.Note(me);
+                // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
+                // at most 600 ms later. (Ended on the deadline with her already standing, the checks before the next
+                // burst left her idle about 250 ms, some 2,000 times a night.)
+                if (Now() >= deadline && (!me.IsIdle || Now() >= deadline.AddMilliseconds(600)))
+                    return;
+                await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
+                if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
+                    return;
+                if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
+                    return;
+                aim = now;
+                Observe([now]);
+                _aim.Aim(me.Position, aim.Position, height);
+            }
+        }
+
+        _input.LeftClick();
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
+    }
+
+    // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms). (Stage 20
+    // of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.InFight.)
+    internal static async Task SelectAsync(ISkillCaster caster, SkillKeyBinder keys, MainPlayer player, SkillId chosen, CancellationToken cancellationToken)
+    {
+        // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
+        if (await caster.SelectRightAsync(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select", cancellationToken).ConfigureAwait(false) is RightSkillSelection.NotSelected)
+            await keys.KeyFailedAsync(chosen, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // The target held as the game's hovered unit until disposed (stage 69: was the seam's HoldHover, the bot's
+    // HoveredUnitOverride.Holding(Monster, id); the targeter's Hold is that with the hook, and holds nothing without it).
+    internal static IDisposable Hold(IUnitTargeter targeter, Monster target) =>
+        targeter.Hold(new UnitRef(UnitType.Monster, target.Id, target.Position));
+
+    // How often a burst clicks to cast.
+    private const int CastClickMs = 40;
+
+    /// <summary>
+    /// The attack skill to use now: of the class's skills that can be cast and selected (the right skill already, or
+    /// on a key), those the target does not resist almost fully; the strongest (the table's order) with at least 4
+    /// points (or as many as the best has). Null for the left skill.
+    /// </summary>
+    public SkillId? Choose(MainPlayer player, Monster? target = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        // (The time of each part, for a slow attack start's line: none showed in run2254's 105 kills, so which part it is
+        // when one comes is read here, not guessed.)
+        var laps = System.Diagnostics.Stopwatch.StartNew();
+        _chooseLaps = "";
+        void Lap(string part) => _chooseLaps += $"{part} {laps.ElapsedMilliseconds} ms, ";
+        if (TableOf(player) is { Count: > 0 } table)
+        {
+            var usable = table
+                .Select((skill, order) => (Skill: skill, Order: order))
+                .Where(s => _mana.CanCast(player, s.Skill, false) && (player.RightSkill == s.Skill || _caster.KeyFor(s.Skill) is not null))
+                // (Stage 47: cast with the weapon in her hands: no arrow from a javelin, none from a bow without a quiver.)
+                .Where(s => WeaponCasts(s.Skill))
+                // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
+                // after another past the game's cap. No build before had a trap in its table.)
+                .Where(s => !TrapPlacement.IsTrap(s.Skill))
+                // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
+                .Where(s => !Cooling(s.Skill))
+                .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
+                .ToList();
+            Lap("usable");
+            // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
+            if (Tactics is { } tactics)
+                usable.RemoveAll(s => !tactics.Allows(s.Skill, target));
+            Lap("Meteor");
+            // The strongest skill (the table's order) once it has a few points: 4, or as many as the best has.
+            int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;
+            // A pack round the target (three or more within 5): a skill that hits them all (Fire Ball's blast), with any
+            // points in it; one at a time is too slow against a crowd.
+            // (Also four or more within 10 of her: a crowd closing in from several sides was fought with Fire Bolt, one at
+            // a time, because they were weak.)
+            if (target is not null && (_monsters.Enemies(target.Position, 6).Count() >= 3 || _monsters.Enemies(player.Position, 10).Count() >= 4)
+                && usable.Where(s => (AreaSkills.Contains(s.Skill) || AroundHer.Contains(s.Skill)) && Points(s.Skill) > 0).OrderBy(s => s.Order).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } area)
+                return area;
+            Lap("pack");
+            // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
+            // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
+            if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
+                && usable.Where(s => Points(s.Skill) > 0).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
+                return cheap;
+            var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
+            var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
+            if (ready.Count > 0)
+                return ready[0].Skill;
+            if (target is not null && table.Any(s => player.Skills.ContainsKey(s) && WeaponCasts(s)))
+                return null; // every attack skill the character has is resisted: the left skill
+        }
+
+        // No table for the class, or nothing of it usable: the right skill when it is an attack that can be paid for.
+        return player.RightSkill is not (SkillId.AttackSkill or SkillId.None) && _mana.CanCast(player, player.RightSkill, false)
+            ? player.RightSkill
+            : null;
+    }
+
+    /// <inheritdoc/>
+    public bool Melees(MainPlayer player, Monster target) => Choose(player, target) is null;
+
+    /// <summary>True when one of the class's attack skills can hurt the monster (it does not resist it almost fully).</summary>
+    public bool CanHurt(MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        if (TableOf(player) is not { Count: > 0 } table)
+            return true;
+        // (Stage 47: the skills her weapon casts. None of them at all, at level 1 before her first point or with a weapon
+        // for none: she swings or throws with the left skill, which this table does not judge; before, every monster was
+        // "immune to every attack" to a new build at level 1.)
+        var hers = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
+        return hers.Count == 0 || hers.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(target, element) < 95);
+    }
+
+    /// <summary>
+    /// The one list of skills the bot binds to hotkeys (stage 20 of docs/architecture.md, replacing the three of
+    /// Bot.BindSkillKeys, the quests' town visit and D2_BIND): the class's attack skills, Teleport (the one way of moving
+    /// that needs a skill today) and the Tome of Town Portal. A skill she does not have is skipped when bound.
+    /// </summary>
+    /// <remarks>Teleport here is the default movement's (Teleport and the walk); the bot asks with its own mobilities' skills.</remarks>
+    public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass) =>
+        SkillsToBind(characterClass, [SkillId.Teleport]);
+
+    /// <summary>
+    /// The one list of skills to bind (stage 41 of docs/architecture.md): the class's attack skills, the skills her ways
+    /// of moving cast (<paramref name="mobilitySkills"/>, the movement's RequiredSkills: Teleport only when a mobility
+    /// needs it, none when she only walks) and the Tome of Town Portal.
+    /// </summary>
+    public static IReadOnlyList<SkillId> SkillsToBind(CharacterClass characterClass, IEnumerable<SkillId> mobilitySkills) =>
+        SkillsToBind(CharacterProfileProvider.Default.For(characterClass), mobilitySkills);
+
+    /// <summary>
+    /// The one list of skills to bind for <paramref name="profile"/> (stage 43 of docs/architecture.md): what the build
+    /// casts (<see cref="CharacterProfile.SkillsToBind"/>: the attack skills, then the buffs and the summons), the skills
+    /// her ways of moving cast and the Tome of Town Portal. For a build without buffs or summons, the attack skills as
+    /// before.
+    /// </summary>
+    public static IReadOnlyList<SkillId> SkillsToBind(CharacterProfile profile, IEnumerable<SkillId> mobilitySkills)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return SkillHotkeys.BindList(profile.SkillsToBind(), mobilitySkills);
+    }
+
+    /// <inheritdoc/>
+    public SkillId? Selected => _selected;
+}

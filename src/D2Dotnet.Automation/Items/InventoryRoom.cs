@@ -1,0 +1,40 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 33 of docs/architecture.md: the room in her inventory and belt, as the pick-up asks it, moved verbatim from the
+// SampleBot (TownChores.FreeCellsOf, ReserveWidth/ReserveHeight, HasReserve, FitsKeepingReserve and Fits; Shop.LootRoom
+// and FitsColumn), so the library's DefaultPickupPolicy can ask it. The SampleBot's members forward here until stage 69.
+
+/// <summary>The room in her inventory (the 10 by 4 grid, with a block kept free for a big find) and her belt's columns.</summary>
+public static class InventoryRoom
+{
+    /// <summary>The block kept free in the inventory for a really big item (a two-handed weapon or a body armour is 2 by 4 or 2 by 3).</summary>
+    public const int ReserveWidth = 2, ReserveHeight = 4;
+
+    /// <summary>The cells kept free for loot (to sell, to wear, to give the mercenary) when spare potions are bought.</summary>
+    public const int LootRoom = 12;
+
+    /// <summary>The free cells of the 10 by 4 inventory with these items carried.</summary>
+    public static int FreeCellsOf(IReadOnlyList<Item> carried) => ItemGrid.Inventory(carried).FreeCells;
+
+    /// <summary>True when the inventory has the free <see cref="ReserveWidth"/> by <see cref="ReserveHeight"/> block.</summary>
+    public static bool HasReserve(IReadOnlyList<Item> carried) => Fits(carried, ReserveWidth, ReserveHeight);
+
+    /// <summary>
+    /// True when an item of the size fits somewhere among the carried items and leaves the free block for a really big
+    /// item (<see cref="ReserveWidth"/> by <see cref="ReserveHeight"/>).
+    /// </summary>
+    public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height) =>
+        ItemGrid.Inventory(carried).FitsKeeping(width, height, ReserveWidth, ReserveHeight);
+
+    /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
+    public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
+
+    /// <summary>True when the potion goes in a column of <paramref name="type"/> (rejuvenations count as healing).</summary>
+    public static bool FitsColumn(Item potion, PotionType type)
+    {
+        ArgumentNullException.ThrowIfNull(potion);
+        return potion.IsPotionOf(type) || (type == PotionType.Healing && potion.IsRejuvenationPotion);
+    }
+}

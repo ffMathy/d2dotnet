@@ -1,0 +1,328 @@
+#5 fight in TowerCellarLevel4 (level 56): 6 cells free
+  Normal ShortSpear Ground 12531,9556: left
+  Normal ScrollOfIdentify Ground 12531,9564: left
+#6 loot in TowerCellarLevel5 (level 56): 6 cells free
+  Normal CompositeBow [3] Ground 12608,11065: left
+  Normal Gold Ground 12611,11041: left
+  Normal Gold Ground 12609,11040: left
+#12 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal SuperHealingPotion Ground 12612,11055: left
+  Normal DimensionalBlade [4] Ground 12603,11060: left
+  Normal GreaterManaPotion Ground 12610,11053: picked up
+  Magic Pike (eth) Ground 12612,11053: left
+  Normal SuperManaPotion Ground 12614,11053: left
+  Normal SuperHealingPotion Ground 12610,11051: left
+  Normal Arrows Ground 12597,11059: left
+  Normal Gold Ground 12607,11039: left
+  Normal Gold Ground 12609,11038: left
+  Normal Gold Ground 12610,11036: left
+  Normal Gold Ground 12608,11036: left
+  Normal Gold Ground 12608,11034: left
+  Normal Gold Ground 12610,11033: left
+  Normal Gold Ground 12612,11033: left
+  Normal Gold Ground 12614,11032: left
+  Normal Gold Ground 12618,11033: left
+  Normal Gold Ground 12616,11032: left
+  Normal Gold Ground 12611,11031: left
+  Normal Gold Ground 12618,11031: left
+  Normal Gold Ground 12614,11030: left
+  Normal Gold Ground 12616,11030: left
+#13 loot in TowerCellarLevel5 (level 56): 6 cells free
+  Normal SuperHealingPotion Ground 12610,11051: left
+  Normal GreaterManaPotion Ground 12610,11053: picked up
+  Magic Pike (eth) Ground 12612,11053: left
+  Normal SuperManaPotion Ground 12614,11053: left
+  Normal SuperHealingPotion Ground 12612,11055: left
+  Normal SuperManaPotion Ground 12612,11047: left
+  Normal DimensionalBlade [4] Ground 12603,11060: left
+  Normal Gold Ground 12607,11039: left
+  Normal Gold Ground 12609,11038: left
+  Normal Gold Ground 12610,11036: left
+  Normal Gold Ground 12608,11036: left
+  Normal Arrows Ground 12597,11059: left
+  Normal Gold Ground 12608,11034: left
+  Normal Gold Ground 12610,11033: left
+  Normal Gold Ground 12612,11033: left
+  Normal Gold Ground 12614,11032: left
+  Normal Gold Ground 12618,11033: left
+  Normal Gold Ground 12616,11032: left
+  Normal Gold Ground 12611,11031: left
+  Normal Gold Ground 12614,11030: left
+  Normal Gold Ground 12618,11031: left
+  Normal Gold Ground 12616,11030: left
+  Normal Gold Ground 12610,11029: left
+  Normal Gold Ground 12612,11029: left
+  Normal Gold Ground 12614,11028: left
+  Normal Gold Ground 12618,11029: left
+  Normal Gold Ground 12616,11028: left
+  Normal Gold Ground 12612,11027: left
+  Normal Gold Ground 12610,11026: left
+  Normal Gold Ground 12608,11026: left
+  Normal Gold Ground 12618,11027: left
+  Normal Gold Ground 12606,11026: left
+  Normal Gold Ground 12616,11026: left
+  Normal Gold Ground 12604,11026: left
+  Normal Gold Ground 12613,11025: left
+  Normal Gold Ground 12608,11024: left
+  Normal Gold Ground 12618,11025: left
+  Normal Gold Ground 12606,11024: left
+  Normal Gold Ground 12616,11024: left
+  Normal Gold Ground 12610,11023: left
+  Normal Gold Ground 12608,11022: left
+  Normal Gold Ground 12613,11022: left
+  Normal Gold Ground 12606,11022: left
+  Normal Gold Ground 12615,11022: left
+  Normal Gold Ground 12617,11022: left
+  Normal Gold Ground 12610,11021: left
+#14 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal StaminaPotion Ground 12558,11036: left
+  Normal GreaterHealingPotion Ground 12552,11037: picked up
+#15 loot in TowerCellarLevel5 (level 56): 6 cells free
+  Magic Defender Ground 12536,11067: picked up
+  Normal OrtRune Ground 12538,11069: picked up
+  Magic GreatSword Ground 12538,11067: left
+  Magic SharkskinBelt Ground 12538,11065: picked up
+  Normal Arrows Ground 12540,11067: left
+  Normal RalRune Ground 12540,11065: picked up
+  Normal SuperManaPotion Ground 12542,11053: left
+  Normal Gold Ground 12544,11053: left
+#17 loot in TowerCellarLevel5 (level 56): 7 cells free
+  Magic GreatSword Ground 12538,11067: left
+  Normal Arrows Ground 12540,11067: left
+  Normal RalRune Ground 12540,11065: picked up
+  Normal SuperManaPotion Ground 12542,11053: left
+  Normal Gold Ground 12544,11053: left
+  Normal Blade Ground 12546,11050: left
+  Normal GreaterHealingPotion Ground 12548,11048: left
+#23 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal Gold Ground 12607,11041: left
+  Normal Gold Ground 12609,11041: left
+  Normal Gold Ground 12607,11039: left
+  Normal Gold Ground 12609,11039: left
+  Normal Gold Ground 12605,11036: left
+  Normal Gold Ground 12609,11037: left
+  Normal Gold Ground 12607,11036: left
+  Normal Gold Ground 12581,11041: left
+  Normal Gold Ground 12605,11034: left
+  Normal Gold Ground 12581,11039: left
+  Normal Gold Ground 12579,11039: left
+#25 loot in TowerCellarLevel5 (level 56): 5 cells free
+  Normal DolRune Ground 12532,11082: picked up
+  Normal ShaelRune Ground 12530,11079: picked up
+  Normal GreaterManaPotion Ground 12532,11080: picked up
+  Normal SuperManaPotion Ground 12534,11082: left
+  Normal GreaterHealingPotion Ground 12534,11080: picked up
+  Normal ThrowingSpear Ground 12532,11077: left
+  Normal GreaterHealingPotion Ground 12536,11081: picked up
+  Magic DemonHeadShield Ground 12536,11079: left
+  Rare SmallShield Ground 12534,11076: picked up
+  Normal SuperManaPotion Ground 12536,11077: left
+  Normal TalRune Ground 12538,11080: picked up
+  Rare Quhab Ground 12538,11078: left
+  Normal SuperManaPotion Ground 12529,11071: left
+  Normal Gold Ground 12531,11071: left
+  Normal GreaterManaPotion Ground 12533,11071: picked up
+  Normal SuperHealingPotion Ground 12528,11069: left
+  Magic Amulet Ground 12530,11069: picked up
+  Normal SuperManaPotion Ground 12532,11069: left
+#26 fight in TowerCellarLevel5 (level 56): 5 cells free
+  Normal ThrowingSpear Ground 12532,11077: left
+  Normal ShaelRune Ground 12530,11079: picked up
+  Normal GreaterManaPotion Ground 12532,11080: picked up
+  Rare SmallShield Ground 12534,11076: picked up
+  Normal GreaterHealingPotion Ground 12534,11080: picked up
+  Normal DolRune Ground 12532,11082: picked up
+  Normal SuperManaPotion Ground 12536,11077: left
+  Normal Gold Ground 12531,11071: left
+  Normal SuperManaPotion Ground 12529,11071: left
+  Magic DemonHeadShield Ground 12536,11079: left
+  Normal SuperManaPotion Ground 12534,11082: left
+  Normal GreaterManaPotion Ground 12533,11071: picked up
+  Normal GreaterHealingPotion Ground 12536,11081: picked up
+  Magic Amulet Ground 12530,11069: picked up
+  Rare Quhab Ground 12538,11078: left
+  Normal SuperHealingPotion Ground 12528,11069: left
+  Normal SuperManaPotion Ground 12532,11069: left
+  Normal TalRune Ground 12538,11080: picked up
+#35 fight in TowerCellarLevel3 (level 56): 6 cells free
+  Normal BreastPlate Ground 12615,8105: left
+  Normal SuperHealingPotion Ground 12612,8103: left
+  Normal SuperHealingPotion Ground 12613,8105: left
+  Normal Gold Ground 12614,8107: left
+  Magic MaidenJavelin Ground 12611,8105: left
+  Normal Gold Ground 12626,8104: left
+  Normal RejuvenationPotion Ground 12612,8107: left
+  Normal GreaterHealingPotion Ground 12609,8105: picked up
+  Normal WarScythe [3] Ground 12610,8107: left
+#36 loot in TowerCellarLevel3 (level 56): 6 cells free
+  Normal AntidotePotion Ground 12601,8076: left
+  Normal SuperHealingPotion Ground 12612,8103: left
+  Normal HealingPotion Ground 12614,8103: left
+  Normal GreaterHealingPotion Ground 12609,8105: picked up
+  Magic MaidenJavelin Ground 12611,8105: left
+  Normal Gold Ground 12616,8103: left
+  Normal SuperHealingPotion Ground 12613,8105: left
+  Normal BreastPlate Ground 12615,8105: left
+  Normal WarScythe [3] Ground 12610,8107: left
+  Normal RejuvenationPotion Ground 12612,8107: left
+  Normal Gold Ground 12614,8107: left
+  Normal Gold Ground 12626,8104: left
+#38 fight in TowerCellarLevel4 (level 56): 6 cells free
+  Normal GreaterHealingPotion Ground 12530,9573: picked up
+  Normal GreaterHealingPotion Ground 12528,9572: picked up
+  Magic ScissorsKatar Ground 12528,9574: left
+  Magic GothicPlate Ground 12528,9576: left
+  Normal SuperHealingPotion Ground 12526,9573: left
+  Normal SuperManaPotion Ground 12528,9578: left
+  Normal Gold Ground 12524,9572: left
+  Normal GreaterHealingPotion Ground 12522,9572: picked up
+  Normal SuperManaPotion Ground 12524,9578: left
+#42 loot in TowerCellarLevel1 (level 56): 5 cells free
+  Normal Mask Ground 12602,5025: left
+#44 fight in TowerCellarLevel3 (level 56): 5 cells free
+  Normal SuperHealingPotion Ground 12599,8140: left
+  Magic Crossbow Ground 12599,8138: left
+  Normal GreaterHealingPotion Ground 12597,8138: left
+  Normal GreaterHealingPotion Ground 12601,8138: left
+  Normal ScrollOfTownPortal Ground 12599,8136: picked up
+  Normal SuperHealingPotion Ground 12597,8136: left
+#45 loot in TowerCellarLevel3 (level 56): 5 cells free
+  Normal GreaterHealingPotion Ground 12597,8138: left
+  Normal SuperHealingPotion Ground 12599,8140: left
+  Normal SuperHealingPotion Ground 12597,8136: left
+  Magic Crossbow Ground 12599,8138: left
+  Normal ScrollOfTownPortal Ground 12599,8136: picked up
+  Normal Gold Ground 12597,8134: left
+  Normal GreaterHealingPotion Ground 12601,8138: left
+#47 loot in TowerCellarLevel5 (level 56): 9 cells free
+  Normal Gold Ground 12607,11023: left
+  Normal Gold Ground 12607,11025: left
+  Normal Gold Ground 12605,11025: left
+  Normal Gold Ground 12607,11021: left
+  Normal Gold Ground 12605,11021: left
+  Normal Gold Ground 12606,11027: left
+  Normal Gold Ground 12607,11019: left
+  Normal Gold Ground 12607,11032: left
+  Normal Gold Ground 12607,11034: left
+  Normal Gold Ground 12605,11035: left
+  Normal Gold Ground 12607,11036: left
+  Normal Gold Ground 12581,11039: left
+  Normal Gold Ground 12581,11041: left
+#48 field in TowerCellarLevel5 (level 56): 9 cells free
+  Normal Gold Ground 12581,11039: left
+  Normal Gold Ground 12581,11041: left
+#50 fight in TowerCellarLevel5 (level 56): 9 cells free
+  Normal BoneHelm Ground 12543,11059: left
+  Normal WarSword [3] Ground 12541,11059: left
+  Normal AntidotePotion Ground 12544,11063: left
+#51 loot in TowerCellarLevel5 (level 56): 9 cells free
+  Normal BoneHelm Ground 12543,11059: left
+  Normal WarSword [3] Ground 12541,11059: left
+  Normal ScrollOfIdentify Ground 12542,11061: left
+  Normal IthRune Ground 12544,11061: picked up
+  Normal EthRune Ground 12540,11061: picked up
+  Normal AntidotePotion Ground 12544,11063: left
+  Normal Gold Ground 12542,11063: left
+  Magic Antlers Ground 12540,11063: left
+  Rare LongBow Ground 12542,11065: left
+#56 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal Gold Ground 12589,11072: left
+  Normal GreaterHealingPotion Ground 12599,11063: picked up
+  Normal SuperHealingPotion Ground 12599,11058: left
+  Magic Fuscina Ground 12603,11060: left
+  Normal GreaterHealingPotion Ground 12601,11058: picked up
+  Normal Mask (eth) Ground 12605,11061: left
+  Normal GreaterManaPotion Ground 12605,11059: picked up
+  Normal Bolts Ground 12602,11056: left
+  Normal Gold Ground 12604,11057: left
+  Normal Gold Ground 12604,11055: left
+  Normal Gold Ground 12606,11043: left
+#57 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal PlateMail [1] Ground 12580,11083: left
+  Normal RejuvenationPotion Ground 12574,11085: left
+  Normal Gold Ground 12572,11078: left
+  Normal Gold Ground 12589,11072: left
+  Normal GreaterHealingPotion Ground 12599,11063: picked up
+#58 loot in TowerCellarLevel5 (level 56): 6 cells free
+  Normal PlateMail [1] Ground 12580,11083: left
+  Normal MorningStar Ground 12584,11096: left
+  Normal RejuvenationPotion Ground 12574,11085: left
+  Normal Gold Ground 12572,11078: left
+  Normal Gold Ground 12589,11072: left
+#59 fight in TowerCellarLevel5 (level 56): 5 cells free
+  Normal Gold Ground 12545,11067: left
+  Normal Gold Ground 12543,11067: left
+#63 fight in TowerCellarLevel4 (level 56): 6 cells free
+  Normal Gold Ground 12618,9597: left
+  Normal ThrowingSpear Ground 12622,9599: left
+#64 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal GreaterHealingPotion Ground 12591,11075: left
+  Normal Gold Ground 12592,11073: left
+  Normal AntidotePotion Ground 12593,11077: left
+  Normal Gold Ground 12593,11075: left
+  Normal GreaterHealingPotion Ground 12594,11073: left
+  Normal Arrows Ground 12595,11075: left
+  Normal Gold Ground 12595,11078: left
+#65 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal GreaterHealingPotion Ground 12589,11076: left
+  Normal SuperManaPotion Ground 12591,11077: left
+  Normal Gold Ground 12589,11074: left
+  Normal AntidotePotion Ground 12593,11077: left
+  Normal GreaterHealingPotion Ground 12591,11075: left
+  Normal Gold Ground 12595,11078: left
+  Normal Gold Ground 12593,11075: left
+  Normal GreaterHealingPotion Ground 12590,11072: left
+  Normal Gold Ground 12592,11073: left
+  Normal Arrows Ground 12595,11075: left
+  Normal Gold Ground 12586,11070: left
+  Normal SuperHealingPotion Ground 12597,11077: left
+  Normal GreaterHealingPotion Ground 12594,11073: left
+  Normal Gold Ground 12597,11075: left
+  Normal GreaterHealingPotion Ground 12595,11071: left
+  Normal GreaterHealingPotion Ground 12579,11068: left
+  Normal Gold Ground 12597,11072: left
+  Magic WarHat Ground 12577,11068: picked up
+  Normal GreaterManaPotion Ground 12575,11068: picked up
+  Normal Gold Ground 12599,11071: left
+#66 loot in TowerCellarLevel5 (level 56): 6 cells free
+  Normal GreaterHealingPotion Ground 12589,11076: left
+  Normal Gold Ground 12589,11074: left
+  Normal GreaterHealingPotion Ground 12591,11075: left
+  Normal GreaterHealingPotion Ground 12590,11072: left
+  Normal Gold Ground 12592,11073: left
+  Normal Gold Ground 12586,11070: left
+  Normal GreaterHealingPotion Ground 12579,11068: left
+  Magic WarHat Ground 12577,11068: picked up
+  Normal GreaterManaPotion Ground 12575,11068: picked up
+#67 fight in TowerCellarLevel5 (level 56): 6 cells free
+  Normal Gold Ground 12549,11100: left
+  Normal Gold Ground 12551,11100: left
+  Normal Gold Ground 12549,11102: left
+#3 field in BlackMarsh (level 56): 15 potions carried, 12 in the belt of 3 rows
+  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+#7 fight in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
+  a RejuvenationPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+#12 fight in TowerCellarLevel5 (level 56): 15 potions carried, 10 in the belt of 3 rows
+  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+#13 loot in TowerCellarLevel5 (level 56): 15 potions carried, 10 in the belt of 3 rows
+  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+#14 fight in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
+  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+#15 loot in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
+  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left

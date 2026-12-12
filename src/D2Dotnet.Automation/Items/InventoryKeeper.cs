@@ -1,0 +1,236 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Items;
+
+// Moved verbatim at stage 69 (step 4) of docs/architecture.md from the SampleBot's Bot.Loot (ClearCursorAsync, SwapPlace,
+// MakeRoomForAsync with its cost table, LowestDurability and HasItem) and Bot.Portals (KeysCarried, TownPortals). What
+// they asked of the bot is given to it: the reader, the input, the clock, the inventory panel and the panels' clicks, her
+// (the bot's Player, which beats the heartbeat), the aim at her feet, the pick-up (to leave a dropped item lying) and the
+// sell policy (what may be dropped). The bot's log lines go through ILogger in the same words; the deadline reads the
+// clock's time (the system's in the bot, as DateTime.UtcNow was). The bot keeps forwarders while the seams call them.
+
+/// <summary>
+/// What she carries and the room for more: an item held on the cursor put back (or swapped in, or dropped), room made
+/// for an item by dropping what costs least to give up, and the counts and checks over her inventory.
+/// </summary>
+public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarriedItems
+{
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly InventoryPanel _panel;
+    private readonly GameUi _ui;
+    private readonly Func<MainPlayer> _player;
+    private readonly IScreenAim _aim;
+    private readonly Lazy<LootCollector> _loot;
+    private readonly SellPolicy _selling;
+    private readonly ILogger _logger;
+
+    /// <summary>An inventory keeper clicking through <paramref name="ui"/> in <paramref name="panel"/>.</summary>
+    /// <param name="reader">Reads the inventory.</param>
+    /// <param name="data">The game's tables (the throws left in her javelins).</param>
+    /// <param name="input">The click that drops an item.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="panel">The inventory panel, opened and closed, and where its cells are.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="player">Her, read anew (where an item is dropped, whose charms are good).</param>
+    /// <param name="aim">The aim at her feet before a drop.</param>
+    /// <param name="loot">The pick-up: an item dropped is left lying (made late: the pick-up makes room through this keeper).</param>
+    /// <param name="selling">What is sold, and what a good charm is (what may be dropped first, or never).</param>
+    /// <param name="logger">Where its lines go.</param>
+    public InventoryKeeper(GameReader reader, GameDatabase data, IGameInput input, IGameClock clock, InventoryPanel panel, GameUi ui,
+        Func<MainPlayer> player, IScreenAim aim, Lazy<LootCollector> loot, SellPolicy selling, ILogger<InventoryKeeper>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(panel);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(loot);
+        ArgumentNullException.ThrowIfNull(selling);
+        (_reader, _data, _input, _clock, _panel, _ui, _player, _aim, _loot, _selling) = (reader, data, input, clock, panel, ui, player, aim, loot, selling);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// Puts an item held on the cursor back in the inventory (the first free place it fits), or drops it when none:
+    /// with an item held, every click to walk tries to put it down instead.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the waits.</param>
+    public async Task ClearCursorAsync(CancellationToken cancellationToken = default)
+    {
+        if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held)
+            return;
+        Log(_logger, $"Holding {held.Class}: putting it back.");
+        await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (InventoryPanel.FreePlace(_reader.ReadInventory().Items, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1) is { } place)
+        {
+            _ui.ClickRightPanel(_panel.CentreOfCells(place, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
+        }
+
+        // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
+        // goes to the ground in its stead (a transmuted Horadric Staff was dropped in town).
+        if (_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && (held.IsQuestItem || KeepPolicy.IsTreasure(held))
+            && SwapPlace(held) is { } swap)
+        {
+            _ui.ClickRightPanel(_panel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ClearCursor", cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"No room for {held.Class}: swapped it in for {swap.Out.Class}.");
+            if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
+            {
+                held = now;
+                _loot.Value.Ignore(now.Id);
+            }
+        }
+
+        await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor))
+        {
+            // No room: drop it at the player's feet.
+            _aim.Aim(_player().Position, _player().Position, aimHeight: 0);
+            _input.LeftClick();
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"No room for {held.Class}: dropped it.");
+        }
+    }
+
+    /// <summary>Where the held item can go in for exactly one droppable item (the game swaps them): the cell, and that item.</summary>
+    /// <param name="held">The item held on the cursor.</param>
+    /// <returns>The top-left cell and the item it goes in for; null when no place covers exactly one droppable item.</returns>
+    public ((int X, int Y) Cell, Item Out)? SwapPlace(Item held)
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        int width = held.Info?.InventoryWidth ?? 1, height = held.Info?.InventoryHeight ?? 1;
+        var inventory = _reader.ReadInventory();
+        var player = _player();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var grid = ItemGrid.Inventory(inventory.Items);
+        bool Droppable(Item i) => !KeepPolicy.IsKept(i) && !(KeepPolicy.IsSupply(i) && !i.IsPotion) && !_selling.IsGoodCharm(i, player);
+        ((int X, int Y) Cell, Item Out)? best = null;
+        foreach (var (x, y) in grid.Positions(width, height))
+        {
+            var under = grid.Covering(x, y, width, height);
+            if (under is [var only] && Droppable(only)
+                && (best is null || (_selling.IsToSell(only, player, equipped) && !_selling.IsToSell(best.Value.Out, player, equipped))))
+                best = ((x, y), only);
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Drops carried items at the player's feet until an item of <paramref name="width"/> by <paramref name="height"/>
+    /// fits: those to sell first, then other unkept items, then spare potions (never tomes, scrolls, quest items or
+    /// good charms). A quest item is never left lying for want of room (a full inventory left the Staff of Kings):
+    /// with <paramref name="dropKept"/> kept items (runes, gems, keys) go too, dearly; without it (the free block kept
+    /// for a big find) never (Tir, Ral, the Leaf staff itself and five Tal runes were dropped for that block).
+    /// </summary>
+    /// <param name="width">The item's width, in cells.</param>
+    /// <param name="height">The item's height, in cells.</param>
+    /// <param name="dropKept">Kept items may go too (for a quest item).</param>
+    /// <param name="keepPotions">No potion goes.</param>
+    /// <param name="cancellationToken">Stops the waits.</param>
+    public async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
+    {
+        for (var dropped = 0; dropped < 8; dropped++)
+        {
+            var inventory = _reader.ReadInventory();
+            if (InventoryRoom.Fits(inventory.Items, width, height))
+                return;
+            var player = _player();
+            var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+            var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            // What giving an item up costs: one to sell least, then other unkept items, then potions, a rejuvenation
+            // (none is sold: made in the cube) most; tomes, scrolls, quest items and good charms never go.
+            // (Gems, keys, loose scrolls and good charms too, dearly, before a quest item is left lying: Khalim's Flail,
+            // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
+            // items never.)
+            double? Cost(Item i) =>
+                i.IsQuestItem || KeepPolicy.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+                : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
+                : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
+                : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
+                : _selling.IsGoodCharm(i, player) ? 25
+                : KeepPolicy.IsKept(i) ? 30
+                : _selling.IsToSell(i, player, equipped) ? 1
+                : keepPotions && i.IsPotion ? null
+                : i.IsRejuvenationPotion ? 20
+                : i.IsPotion ? 3 : 2;
+            // The place whose items cost least to give up (dropping single cells here and there never made a 2x2 hole:
+            // eight potions went, three rejuvenations among them, and the tome still did not fit): its items go, the
+            // cheapest first, until the place is free.
+            var grid = ItemGrid.Inventory(carried);
+            IReadOnlyList<Item>? cheapest = null;
+            var cheapestCost = double.MaxValue;
+            foreach (var (x, y) in grid.Positions(width, height))
+            {
+                var under = grid.Covering(x, y, width, height);
+                var costs = under.Select(Cost).ToList();
+                if (costs.Any(c => c is null) || costs.Sum(c => c!.Value) is var total && total >= cheapestCost)
+                    continue;
+                cheapest = under;
+                cheapestCost = total;
+            }
+
+            var drop = cheapest?.OrderBy(Cost).FirstOrDefault();
+            if (drop is null)
+                return;
+            await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            _ui.ClickRightPanel(_panel.CentreOf(drop));
+            var deadline = Now().AddSeconds(2);
+            while (Now() < deadline && !_reader.ReadInventory().Items.Any(i => i.Id == drop.Id && i.Location == ItemLocation.Cursor))
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MakeRoomFor", cancellationToken).ConfigureAwait(false);
+            await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            _aim.Aim(_player().Position, _player().Position, aimHeight: 0);
+            _input.LeftClick();
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "MakeRoomFor", cancellationToken).ConfigureAwait(false);
+            _loot.Value.Ignore(drop.Id);
+            Log(_logger, $"Dropped {drop.Class} to make room for a {width}x{height} item.");
+        }
+    }
+
+    /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
+    /// <returns>The lowest share, from 0 to 1.</returns>
+    // (Measured by D2Dotnet.Game.InventoryExtensions.LowestDurability over one read of the inventory, stage 11; it was
+    // read twice, once for a broken item and once for the rest.)
+    // (Stage 47: or the share of throws left in the javelins in her hands, which the smith's repair fills again.)
+    public double LowestDurability()
+    {
+        var inventory = _reader.ReadInventory();
+        return Math.Min(inventory.LowestDurability(), WeaponSkills.ThrowsLeft(_data, inventory.Items));
+    }
+
+    /// <summary>True when the player carries an item of the class (inventory, belt or cursor).</summary>
+    /// <param name="item">The item's class.</param>
+    /// <returns>Whether one is carried.</returns>
+    public bool HasItem(ItemId item) =>
+        _reader.ReadInventory().Items.Any(i => i.Class == item && i.Location is ItemLocation.Inventory or ItemLocation.Cursor or ItemLocation.Equipped);
+
+    /// <summary>The keys carried (the stacks' quantities).</summary>
+    /// <returns>How many keys.</returns>
+    // (Counted by D2Dotnet.Game.InventoryExtensions.KeyCount, stage 11.)
+    public int KeysCarried() => _reader.ReadInventory().KeyCount();
+
+    /// <summary>The town portal scrolls carried: the Tome of Town Portal's charges and loose scrolls.</summary>
+    /// <returns>How many town portals.</returns>
+    // (Counted by D2Dotnet.Game.InventoryExtensions.TownPortalCharges, stage 11.)
+    public int TownPortals() => _reader.ReadInventory().TownPortalCharges();
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

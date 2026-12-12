@@ -1,0 +1,80 @@
+using D2Dotnet.Automation.Diagnostics;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 51 of docs/architecture.md, section 5.6: the unit of work the goal runner chooses. Departures from the plan's
+// shape, and why: RunAsync (asynchronous since stage 64, like every step round it: the walks, the fights, the town
+// tasks) returns no outcome (the runner asks IsDone after it, as QuestRunner.Run asked the quest, so a check that throws does
+// so where it did); a LogName beside the Title (the log's lines name a quest by its id: "Trying Act1DenOfEvil again.").
+// The context carries the reporter only for now: the difficulty, the act and the catalogue come with the activities
+// that read them (stages 52 to 58).
+
+/// <summary>Whether an activity can run now.</summary>
+public enum ReadinessKind
+{
+    /// <summary>It can run.</summary>
+    Ready,
+
+    /// <summary>Not yet (a level to reach, gold to find): another one runs first.</summary>
+    NotYet,
+
+    /// <summary>It cannot run in this game (a way that is shut): it is passed over, never counted as done.</summary>
+    Blocked,
+}
+
+/// <summary>Whether an activity can run now, and why not, in plain words.</summary>
+/// <param name="Kind">Ready, not yet, or blocked.</param>
+/// <param name="Reason">Why not, as a player would say it (empty when ready).</param>
+public readonly record struct Readiness(ReadinessKind Kind, string Reason)
+{
+    /// <summary>It can run.</summary>
+    public static Readiness Ready { get; } = new(ReadinessKind.Ready, "");
+
+    /// <summary>Not yet, for <paramref name="reason"/>.</summary>
+    public static Readiness NotYet(string reason) => new(ReadinessKind.NotYet, reason);
+
+    /// <summary>Blocked in this game, for <paramref name="reason"/>.</summary>
+    public static Readiness Blocked(string reason) => new(ReadinessKind.Blocked, reason);
+
+    /// <summary>True when it can run.</summary>
+    public bool IsReady => Kind == ReadinessKind.Ready;
+}
+
+/// <summary>What every activity of a run shares: for now, the reporter the reasons go to.</summary>
+public sealed class ActivityContext
+{
+    /// <summary>A context whose reasons go to <paramref name="reporter"/>.</summary>
+    public ActivityContext(IActivityReporter reporter)
+    {
+        ArgumentNullException.ThrowIfNull(reporter);
+        Reporter = reporter;
+    }
+
+    /// <summary>What she is doing and why, for the panel and the log.</summary>
+    public IActivityReporter Reporter { get; }
+}
+
+/// <summary>A unit of work the goal runner can choose: a quest, a town routine, levelling, a farm run.</summary>
+public interface IActivity
+{
+    /// <summary>What it is, as a player says it ("Sisters' Burial Grounds"), for the panel and the log.</summary>
+    string Title { get; }
+
+    /// <summary>Its name in the log's lines (a quest's id: "Act1DenOfEvil").</summary>
+    string LogName { get; }
+
+    /// <summary>True when nothing is left to do: the quest is done, or its goal is (only the reward is left).</summary>
+    bool IsDone(ActivityContext context);
+
+    /// <summary>Whether it can run now.</summary>
+    Readiness Readiness(ActivityContext context);
+
+    /// <summary>The character level wanted before it is tried; below it, she levels first.</summary>
+    int MinimumLevel(ActivityContext context);
+
+    /// <summary>Who gives the reward once its goal is met (talked to while the quest log says it is pending).</summary>
+    IReadOnlyList<MonsterId> RewardGivers { get; }
+
+    /// <summary>Runs it. May throw an <see cref="World.AutomationInterruptedException"/>, which the goal runner handles.</summary>
+    Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default);
+}

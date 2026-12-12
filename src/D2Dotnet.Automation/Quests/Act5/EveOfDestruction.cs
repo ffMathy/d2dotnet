@@ -1,0 +1,47 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Quests.Act5;
+
+// Stage 58 of docs/architecture.md: the SampleBot's EveOfDestructionQuest (QuestsAct5.cs) moved verbatim onto
+// QuestActivity, its waves and Baal the BaalWavesTactic beside it; IsDone (Act3.GoalMet) QuestActivity's default.
+
+/// <summary>
+/// Eve of Destruction: the Throne of Destruction cleared of Baal's five waves of minions, then Baal followed through his
+/// portal into the Worldstone Chamber and killed (<see cref="BaalWavesTactic"/>).
+/// </summary>
+public sealed class EveOfDestruction : QuestActivity
+{
+    private readonly BaalWavesTactic _waves;
+
+    /// <summary>The quest through <paramref name="services"/>, the waves and Baal by <paramref name="waves"/>.</summary>
+    public EveOfDestruction(QuestServices services, BaalWavesTactic waves)
+        : base(services)
+    {
+        ArgumentNullException.ThrowIfNull(waves);
+        _waves = waves;
+    }
+
+    /// <inheritdoc/>
+    public override QuestId Quest => QuestId.Act5EveOfDestruction;
+
+    /// <summary>Baal, as the waves' tactic tells him.</summary>
+    public static BossContext Baal(MainPlayer player) =>
+        new(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", player);
+
+    /// <inheritdoc/>
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(q);
+        var bot = Services;
+        if (bot.Player().Area != AreaId.WorldstoneChamber)
+        {
+            q.Log("Eve of Destruction: to Baal's throne.");
+            await bot.TravelToAsync(AreaId.ThroneOfDestruction, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "EveOfDestructionQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
+    }
+}

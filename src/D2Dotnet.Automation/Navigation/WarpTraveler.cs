@@ -1,0 +1,552 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Navigation;
+
+// Stage 31 of docs/architecture.md: the SampleBot's Bot.EnterWarp and TakeWarp (Bot.Travel.cs; Bot.cs:933-1097 before
+// the split), with the ways in that would not take her (_failedWarps), moved verbatim with their comments. What is in
+// the way of a warp's click is the IWarpObstacleHandlers, tried in their order at the same point of each attempt: a
+// lever that opens it (Lever), a trap door or stairs over it (Cover), her standing on it (StandingOnWarp) and a town
+// portal over it (PortalOverWarp). Departures: the steps stay synchronous (Clear, not ClearAsync: stage 28's reason),
+// and a handler says what became of the attempt (WarpObstacleOutcome: on to the click, the attempt over, or through
+// the warp) where the code went on, continued or returned; "Entering X (the warp at ...)" and the warps about after a
+// failed click are said after every handler, so a town portal over the warp is said just before it, not just after.
+// Stage 61: TakeAsync, EnterWarpAsync and the handlers' ClearAsync (section 5.5's), the walks and the waits awaited, a
+// token passed down; Applies and the click (the seam's) stay synchronous; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the potion and the fight before each attempt are the
+// AroundClearer's (Bot.ClearAroundAsync moved verbatim), the click on a warp or on what covers it the IUnitClicks' (its
+// ClickAsync and InteractAsync, with the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's, the
+// lever's and the cover's object click the ObjectInteractor's (IObjectUse, through Lazy: it walks, and the walk travels).
+
+/// <summary>What became of an attempt at a warp after an obstacle handler.</summary>
+public enum WarpObstacleOutcome
+{
+    /// <summary>Out of the way (or done what could be done): on to the warp's click.</summary>
+    Cleared,
+
+    /// <summary>This attempt is over without her through (the next attempt starts).</summary>
+    AttemptOver,
+
+    /// <summary>She is through the warp (into another level): the warp is done.</summary>
+    Entered,
+}
+
+/// <summary>One attempt at a warp: where it is, where it leads, and where the click aims.</summary>
+public sealed class WarpContext
+{
+    /// <summary>An attempt at <paramref name="warp"/> from <paramref name="start"/> to <paramref name="destination"/>.</summary>
+    public WarpContext(AreaId start, AreaId destination, LevelWarp warp, int attempt)
+    {
+        (Start, Destination, Warp, Attempt) = (start, destination, warp, attempt);
+        AimAt = warp.Position;
+    }
+
+    /// <summary>The level she is in.</summary>
+    public AreaId Start { get; }
+
+    /// <summary>Where the warp is meant to take her.</summary>
+    public AreaId Destination { get; }
+
+    /// <summary>The warp, as the game has it.</summary>
+    public LevelWarp Warp { get; }
+
+    /// <summary>The attempt, from 0 (a later one follows a click that took her nowhere).</summary>
+    public int Attempt { get; }
+
+    /// <summary>Where the click aims: the warp's spot, unless something stands on it.</summary>
+    public Point AimAt { get; set; }
+}
+
+/// <summary>Something in the way of taking a warp: Lever, Cover, StandingOnWarp, PortalOverWarp.</summary>
+public interface IWarpObstacleHandler
+{
+    /// <summary>When it is tried in an attempt: lower first.</summary>
+    int Order { get; }
+
+    /// <summary>True when this obstacle is there.</summary>
+    bool Applies(WarpContext context);
+
+    /// <summary>Clears it (or goes through it); what became of the attempt.</summary>
+    Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Takes the level warps (stairs, ladders, cave mouths): walked up to and clicked, past what is in the way.</summary>
+public sealed class WarpTraveler
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly AroundClearer _around;
+    private readonly IUnitClicks _clicks;
+    private readonly ProofTrail _proof;
+    private readonly Walker _walker;
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IAreaTransitionWaiter _transitions;
+    private readonly IActivityReporter _reporter;
+    private readonly IReadOnlyList<IWarpObstacleHandler> _obstacles;
+    private readonly ILogger _logger;
+
+    // Ways into a level that would not take her (by level and map spot), for the rest of the run.
+    private readonly HashSet<(AreaId, Point)> _failedWarps = [];
+
+    /// <summary>A traveller over the warps, with <paramref name="obstacles"/> cleared at each attempt.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="around">The potion and the fight round her before each attempt.</param>
+    /// <param name="clicks">The click on a warp, through the game's memory.</param>
+    /// <param name="proof">The failure, pictured.</param>
+    /// <param name="walker">The walk up to a warp.</param>
+    /// <param name="reader">The warps and objects in sight.</param>
+    /// <param name="data">The warps' selection boxes.</param>
+    /// <param name="transitions">The waits after a click.</param>
+    /// <param name="reporter">The step, for the panel.</param>
+    /// <param name="obstacles">What can be in the way of a warp.</param>
+    /// <param name="logger">The log lines.</param>
+    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, AroundClearer around, IUnitClicks clicks, ProofTrail proof, Walker walker, GameReader reader, GameDatabase data,
+        IAreaTransitionWaiter transitions, IActivityReporter reporter, IEnumerable<IWarpObstacleHandler> obstacles,
+        ILogger<WarpTraveler>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(around);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(proof);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(transitions);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(obstacles);
+        (_player, _around, _clicks, _proof, _walker, _reader, _data, _transitions, _reporter) = (player, around, clicks, proof, walker, reader, data, transitions, reporter);
+        _grid = grid;
+        _obstacles = obstacles.OrderBy(o => o.Order).ToList();
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The obstacle handlers in the order they are tried.</summary>
+    public IReadOnlyList<IWarpObstacleHandler> Obstacles => _obstacles;
+
+    private MainPlayer Player() => _player.Player();
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <summary>Takes the step's warp into the next level (the nearest way in that has not failed before).</summary>
+    /// <param name="step">The route's step: from, to and the map's exits.</param>
+    /// <param name="fight">Whether to fight on the way.</param>
+    /// <param name="entry">Where she came into the level (of two warps, the one away from it is taken).</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default)
+    {
+        var grid = new MapGrid(step.From);
+        // The nearest way in, but not one that would not take her before (Lut Gholein's trap door by a guard: the other
+        // way into the sewers works), while there is another.
+        var exits = step.Exits.Where(e => !_failedWarps.Contains((step.From.Id, step.From.ToWorld(e.Position)))).ToList();
+        var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Player().Position.DistanceTo(step.From.ToWorld(e.Position)));
+        var warp = step.From.ToWorld(exit.Position);
+        // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
+        if (!_reader.ReadWarps().Any(w => w.Position.DistanceTo(warp) <= 40))
+        {
+            try
+            {
+                await _walker.WalkToAsync(grid, warp, arriveWithin: 6, fight, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (NavigationStuckException) when (_reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
+                                    .MinBy(w => w.Position.DistanceTo(Player().Position)) is { } beside)
+            {
+                // No way to the map's spot, a warp beside her (she has just come through it): the stairs from the
+                // Durance of Hate's first level back to Travincal are where she arrives, but the map placed them 180 away
+                // behind walls, and three new games in a row went on it.
+                Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside her at {beside.Position}.");
+                await EnterWarpAsync(beside.Position, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
+                // (One that led elsewhere is not taken again: the Durance's stairs down, five times in a row.)
+                if (Player().Area != step.To.Id)
+                    _failedWarps.Add((step.From.Id, beside.Position));
+                return;
+            }
+        }
+
+        try
+        {
+            await EnterWarpAsync(warp, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
+        }
+        catch (NavigationStuckException) when (step.Exits.Count > 1)
+        {
+            _failedWarps.Add((step.From.Id, warp));
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Enters a level warp: the warp as the game has it (a tile unit read from memory, where it really is: the map
+    /// places some at their room's centre), the loaded one nearest the map's spot <paramref name="around"/> (of two, the
+    /// one away from where the player came in, <paramref name="entry"/>: the Forgotten Tower's ladder and stairs),
+    /// walked up to and clicked at its selection box (lvlwarp.txt).
+    /// </summary>
+    public async Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default)
+    {
+        var start = Player().Area;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await _around.ClearAroundAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            var grid = _grid.GridHere();
+            var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
+            if (warps.Count == 0)
+            {
+                // Not loaded yet: up to the map's spot, where it is.
+                if (grid.FindPathTo(Player().Position, p => p.DistanceTo(around) <= 4, maxLength: 400) is { Count: > 1 } toSpot)
+                    await _walker.WalkToAsync(grid, toSpot[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            var warp = entry is { } e && warps.Count > 1
+                ? warps.OrderByDescending(w => w.Position.DistanceTo(e)).First()
+                : warps.MinBy(w => w.Position.DistanceTo(around));
+            // To 5 to 7 of it, not onto it: a click within 3 of a warp took her nowhere (42 first clicks of 139 in a day,
+            // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took her in).
+            if (Player().Position.DistanceTo(warp.Position) > 7
+                && (grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) is >= 5 and <= 7, maxLength: 300)
+                    ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
+            {
+                _reporter.Step = $"walking to the way into {destination}";
+                await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {destination}", cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (Player().Area != start)
+                {
+                    if (Player().Area != destination)
+                        LogOther(destination);
+                    return;
+                }
+            }
+
+            // (Stage 31: a lever that opens the way, a trap door or stairs over it, her standing on it and a town portal
+            // on it are the obstacle handlers, tried here in that order.)
+            var context = new WarpContext(start, destination, warp, attempt);
+            var outcome = WarpObstacleOutcome.Cleared;
+            foreach (var obstacle in _obstacles)
+            {
+                if (!obstacle.Applies(context))
+                    continue;
+                outcome = await obstacle.ClearAsync(context, cancellationToken).ConfigureAwait(false);
+                if (outcome != WarpObstacleOutcome.Cleared)
+                    break;
+            }
+
+            if (outcome == WarpObstacleOutcome.Entered)
+                return;
+            if (outcome == WarpObstacleOutcome.AttemptOver)
+                continue;
+
+            Log($"Entering {destination} (the warp at {warp.Position}).");
+            if (attempt > 0)
+                Log($"Warps about: {string.Join(", ", warps.Select(w => $"{w.Class} {w.Id} at {w.Position}"))}; objects by it: "
+                    + string.Join(", ", _reader.ReadObjects().Where(o => o.Position.DistanceTo(warp.Position) <= 12)
+                        .Select(o => $"{o.Class} at {o.Position}{(o.IsSelectable ? "" : " (not selectable)")}")) + ".");
+            var box = _data.Warps.Find(warp.Class)?.Selection;
+            var aimAt = context.AimAt;
+
+            // (After a click that took her nowhere: the warp found on the screen, see ClickTargets.Click.)
+            // After a click that took her nowhere: the hooked click again, aimed elsewhere on the warp (the search on the
+            // screen never once found a warp under the cursor in 150 runs, and the sewers' stairs down in Nightmare took
+            // two minutes of it each time).
+            var aims = new (int X, int Y)[] { (0, -20), (0, 15), (0, -70), (-45, -30), (45, -30), (0, -120) };
+            var clicked = true;
+            if (attempt == 0)
+                clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt, $"Warp:{warp.Class}", aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40)), cancellationToken: cancellationToken).ConfigureAwait(false);
+            else
+            {
+                foreach (var aim in aims.Skip(1 + (attempt - 1) * 3).Take(3))
+                {
+                    var before = Player().Position;
+                    Log($"The warp to {destination}: the hooked click aimed {aim} from its spot.");
+                    await _clicks.InteractAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt), aim: aim, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _transitions.WaitWhileInAsync(start, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    // (What the click did, for the warps never entered: the Flayer Dungeon's stairs up, the Ancient
+                    // Tunnels' trapdoor, the Worldstone Keep's ways down.)
+                    if (Player().Area == start)
+                        Log($"  No way in: she stood at {before} ({before.DistanceTo(warp.Position):F0} from the warp), now at {Player().Position} "
+                            + $"({Player().Position.DistanceTo(warp.Position):F0}), mode {Player().Mode}; the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
+                    if (Player().Area != start)
+                        break;
+                }
+            }
+
+            if (clicked)
+            {
+                await _transitions.WaitWhileInAsync(start, seconds: 8, stillFor: 1.2, cancellationToken).ConfigureAwait(false);
+                await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
+                if (Player().Area != start)
+                {
+                    if (Player().Area != destination)
+                        LogOther(destination);
+                    return;
+                }
+            }
+            else
+            {
+                Log($"The warp to {destination} at {warp.Position} was never under the cursor.");
+            }
+        }
+
+        _proof.Failure($"Could not find the entrance to {destination} near {around}.");
+        throw new NavigationStuckException($"Could not find the entrance to {destination} near {around}.");
+    }
+
+    private void LogOther(AreaId destination) => LogOther(_logger, Player().Area, destination);
+
+    // "That warp led to X, not Y.": a warp (or what was over it) that took her elsewhere.
+    internal static void LogOther(ILogger logger, AreaId now, AreaId destination) =>
+        NavigationLog.Line(logger, $"That warp led to {now}, not {destination}.");
+}
+
+/// <summary>
+/// A lever that opens the way (the Kurast Sewers' first level: its stairs down stay shut until it is pulled): pulled
+/// first, wherever in sight it is.
+/// </summary>
+public sealed class LeverWarpObstacle : IWarpObstacleHandler
+{
+    private readonly Lazy<IObjectUse> _objects;
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that pulls the lever with <paramref name="objects"/>' object click (the ObjectInteractor, taken late).</summary>
+    public LeverWarpObstacle(Lazy<IObjectUse> objects, GameReader reader, IGameClock clock, ILogger<LeverWarpObstacle>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_objects, _reader, _clock) = (objects, reader, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 100;
+
+    private GameObject? Lever() => _reader.ReadObjects().FirstOrDefault(o => o.IsWarpLever && o.IsSelectable);
+
+    /// <inheritdoc />
+    public bool Applies(WarpContext context) => Lever() is not null;
+
+    /// <inheritdoc />
+    public async Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (Lever() is not { } lever)
+            return WarpObstacleOutcome.Cleared;
+        var destination = context.Destination;
+        NavigationLog.Line(_logger, $"Pulling the lever at {lever.Position} that opens the way to {destination}.");
+        if (!await _objects.Value.UseObjectAsync(lever.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+            NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "EnterWarp", cancellationToken).ConfigureAwait(false); // the stairs open
+        return WarpObstacleOutcome.Cleared;
+    }
+}
+
+/// <summary>
+/// A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which takes her
+/// down (the warp tile under it takes no click). After a click on the warp that took her nowhere: a door on it.
+/// </summary>
+public sealed class CoverWarpObstacle : IWarpObstacleHandler
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly Lazy<IObjectUse> _objects;
+    private readonly IUnitClicks _clicks;
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IAreaTransitionWaiter _transitions;
+    private readonly IGameClock _clock;
+    private readonly ILogger _logger;
+
+    /// <summary>
+    /// A handler that opens what covers the warp with <paramref name="objects"/>' object click (the ObjectInteractor,
+    /// taken late) and clicks it with <paramref name="clicks"/>.
+    /// </summary>
+    public CoverWarpObstacle(HeartbeatPlayer player, Lazy<IObjectUse> objects, IUnitClicks clicks, GameReader reader, GameDatabase data,
+        IAreaTransitionWaiter transitions, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(transitions);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_player, _objects, _clicks, _reader, _data, _transitions, _clock) = (player, objects, clicks, reader, data, transitions, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 200;
+
+    private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <summary>Of <paramref name="objects"/>, what covers <paramref name="warp"/>, if anything.</summary>
+    /// <param name="objects">The objects in sight.</param>
+    /// <param name="warp">Where the warp is.</param>
+    /// <param name="attempt">The attempt (after the first, a door on the warp counts too).</param>
+    // A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which
+    // takes her down (the warp tile under it takes no click: measured at the Lost City's trap door).
+    // (After a click on the warp that took her nowhere: a door on it clicked instead, the Worldstone Keep's,
+    // opened, standing on its entrance.)
+    public static GameObject? Cover(IEnumerable<GameObject> objects, Point warp, int attempt)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        return objects.Where(o => (o.OpensWarp || attempt > 0 && o.IsDoor && o.Position.DistanceTo(warp) <= 3)
+                                  && o.Position.DistanceTo(warp) <= 6)
+            .MinBy(o => o.Position.DistanceTo(warp));
+    }
+
+    /// <inheritdoc />
+    public bool Applies(WarpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return Cover(_reader.ReadObjects(), context.Warp.Position, context.Attempt) is not null;
+    }
+
+    /// <inheritdoc />
+    public async Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (Cover(_reader.ReadObjects(), context.Warp.Position, context.Attempt) is not { } cover)
+            return WarpObstacleOutcome.Cleared;
+        var (destination, start) = (context.Destination, context.Start);
+        if (cover.IsSelectable)
+        {
+            Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
+            if (!await _objects.Value.UseObjectAsync(cover.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+                Log($"The {cover.Class} at {cover.Position} did not open.");
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
+        }
+
+        Log($"Entering {destination} through the {cover.Class} at {cover.Position}.");
+        var coverBox = _data.Objects.Find(cover.Class)?.Selection;
+        if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, cover.Id, cover.Position, $"Object:{(int)cover.Class}", coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            await _transitions.WaitWhileInAsync(start, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
+            var now = _player.Player().Area;
+            if (now != start)
+            {
+                if (now != destination)
+                    WarpTraveler.LogOther(_logger, now, destination);
+                return WarpObstacleOutcome.Entered;
+            }
+        }
+
+        return WarpObstacleOutcome.AttemptOver;
+    }
+}
+
+/// <summary>
+/// After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so her own
+/// figure does not cover it.
+/// </summary>
+public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly Walker _walker;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that steps off the warp with <paramref name="walker"/>.</summary>
+    public StandingOnWarpObstacle(HeartbeatPlayer player, IPlayerGrid grid, Walker walker, ILogger<StandingOnWarpObstacle>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(walker);
+        (_player, _walker) = (player, walker);
+        _grid = grid;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 300;
+
+    // After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so
+    // her own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
+    // nothing under the cursor anywhere).
+    private (MapGrid Grid, IReadOnlyList<Point> Off)? Off(WarpContext context)
+    {
+        var warp = context.Warp;
+        var me = _player.Player().Position;
+        if (me.DistanceTo(warp.Position) < 5
+            && _grid.GridHere() is var offGrid
+            && offGrid.FindPathTo(me, p => p.DistanceTo(warp.Position) is >= 6 and <= 9
+                && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
+            return (offGrid, off);
+        return null;
+    }
+
+    /// <inheritdoc />
+    public bool Applies(WarpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return _player.Player().Position.DistanceTo(context.Warp.Position) < 5;
+    }
+
+    /// <inheritdoc />
+    public async Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (Off(context) is not { } found)
+            return WarpObstacleOutcome.Cleared;
+        var (offGrid, off) = found;
+        NavigationLog.Line(_logger, $"Standing on the warp to {context.Destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
+        await _walker.WalkToAsync(offGrid, off[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return WarpObstacleOutcome.Cleared;
+    }
+}
+
+/// <summary>
+/// A town portal standing on the warp (hers, cast there when she was driven out): the warp aimed at on its far side.
+/// </summary>
+public sealed class PortalOverWarpObstacle : IWarpObstacleHandler
+{
+    private readonly GameReader _reader;
+    private readonly ILogger _logger;
+
+    /// <summary>A handler that aims past the portal.</summary>
+    public PortalOverWarpObstacle(GameReader reader, ILogger<PortalOverWarpObstacle>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        _reader = reader;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc />
+    public int Order => 400;
+
+    private GameObject? Portal(Point warp) => _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Position.DistanceTo(warp) <= 3)
+        .MinBy(o => o.Position.DistanceTo(warp));
+
+    /// <summary>Where the click aims at a warp at <paramref name="warp"/> with a town portal at <paramref name="portal"/>: 2 past it, away from the portal.</summary>
+    public static Point AimPast(Point warp, Point portal) =>
+        new(warp.X + 2 * Math.Sign(warp.X - portal.X), warp.Y + 2 * Math.Sign(warp.Y - portal.Y));
+
+    /// <inheritdoc />
+    public bool Applies(WarpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return Portal(context.Warp.Position) is not null;
+    }
+
+    /// <inheritdoc />
+    public Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        // A town portal standing on the warp (hers, cast there when she was driven out: the Worldstone Keep's way down
+        // was never under the cursor for a minute, the portal drawn over it): the warp aimed at on its far side.
+        if (Portal(context.Warp.Position) is not { } portal)
+            return Task.FromResult(WarpObstacleOutcome.Cleared);
+        context.AimAt = AimPast(context.Warp.Position, portal.Position);
+        NavigationLog.Line(_logger, $"A town portal at {portal.Position} stands on the warp to {context.Destination}: aiming at {context.AimAt}, past it.");
+        return Task.FromResult(WarpObstacleOutcome.Cleared);
+    }
+}

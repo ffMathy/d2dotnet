@@ -1,0 +1,38 @@
+#nullable enable
+D2Dotnet.Automation.Windows.GameWindowAim
+D2Dotnet.Automation.Windows.GameWindowAim.Aim(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight) -> (int X, int Y)
+D2Dotnet.Automation.Windows.GameWindowAim.AimHeightFor(D2Dotnet.Game.Monster! monster) -> int
+D2Dotnet.Automation.Windows.GameWindowAim.Calibrate() -> void
+D2Dotnet.Automation.Windows.GameWindowAim.GameWindowAim(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Memory.GameReader! reader, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Steps.IUnitTargeter! targeter, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameWindowAim!>? logger = null) -> void
+D2Dotnet.Automation.Windows.GameWindowAim.ToScreen(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight = 0) -> (int X, int Y)
+D2Dotnet.Automation.Windows.UnitClicks
+D2Dotnet.Automation.Windows.UnitClicks.ClickAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool onScreen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Windows.UnitClicks.InteractAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool right = false, (int X, int Y)? aim = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Windows.UnitClicks.UnitClicks(D2Dotnet.Automation.Steps.IUnitTargeter! targeter, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.HoveredUnit?>! readHover, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Persistence.ILearnedClickStore! learned, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.ScreenSearchTargeter!>? searchLogger = null) -> void
+D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions
+static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddWindowsGameInput(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+*REMOVED*D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions
+*REMOVED*static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+D2Dotnet.Automation.Windows.EndKey
+D2Dotnet.Automation.Windows.EndKey.EndKey() -> void
+D2Dotnet.Automation.Windows.EndKey.IsPressed.get -> bool
+D2Dotnet.Automation.Windows.GameScreenshots
+D2Dotnet.Automation.Windows.GameScreenshots.Budget.get -> long
+D2Dotnet.Automation.Windows.GameScreenshots.Budget.init -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Flush() -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Folder.get -> string!
+D2Dotnet.Automation.Windows.GameScreenshots.GameScreenshots(System.Func<D2Dotnet.Screen.Screenshot!>! capture, string! folder, D2Dotnet.Automation.Diagnostics.IScreenshotLayer? layer = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameScreenshots!>? logger = null) -> void
+D2Dotnet.Automation.Windows.GameScreenshots.KeepWithinBudget() -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Save(string! folder, string! prefix, string! reason, bool log) -> string?
+D2Dotnet.Automation.Windows.GameScreenshots.Screenshot(string! reason) -> string?
+D2Dotnet.Automation.Windows.StallDiagnostics
+D2Dotnet.Automation.Windows.StallDiagnostics.StallDiagnostics(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Windows.GameWindowAim! aim, D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Windows.InputHook? hook, D2Dotnet.Automation.Steps.KeyBindingsCache! keys) -> void
+D2Dotnet.Automation.Windows.StallDiagnostics.Watch() -> System.Func<D2Dotnet.Game.MainPlayer!, string!>!
+const D2Dotnet.Automation.Windows.GameScreenshots.DefaultBudget = 1073741824 -> long
+static D2Dotnet.Automation.Windows.GameScreenshots.FolderIn(string! dataFolder) -> string!
+static D2Dotnet.Automation.Windows.GameScreenshots.Of(D2Dotnet.Automation.Windows.GameWindow! window, string! folder, D2Dotnet.Automation.Diagnostics.IScreenshotLayer? layer, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameScreenshots!>? logger) -> D2Dotnet.Automation.Windows.GameScreenshots!
+D2Dotnet.Automation.Windows.SkillSelection
+D2Dotnet.Automation.Windows.SkillSelection.MakeLeftAttack() -> bool
+D2Dotnet.Automation.Windows.SkillSelection.OpenRight() -> bool
+D2Dotnet.Automation.Windows.SkillSelection.SkillSelection(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.SkillSelection!>? logger = null) -> void
+static D2Dotnet.Automation.Windows.SkillSelection.FindIcons(D2Dotnet.Screen.Screenshot! before, D2Dotnet.Screen.Screenshot! after, (int X, int Y, int Width, int Height) client, bool leftHalf = false) -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!

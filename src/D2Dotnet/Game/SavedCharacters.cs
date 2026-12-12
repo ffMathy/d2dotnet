@@ -9,24 +9,31 @@ namespace D2Dotnet.Game;
 public static class SavedCharacters
 {
     /// <summary>The game's save folder (<c>%USERPROFILE%\Saved Games\Diablo II Resurrected</c>).</summary>
-    public static string Folder { get; set; } = Path.Combine(
+    // (Stage 69 of docs/architecture.md: read only, no mutable static; another folder is given to the overloads that take one.)
+    public static string Folder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games", "Diablo II Resurrected");
 
     /// <summary>True when <paramref name="name"/> is an offline character of this computer (its .d2s is saved here).</summary>
-    public static bool IsOffline(string? name) =>
+    public static bool IsOffline(string? name) => IsOffline(name, Folder);
+
+    /// <summary>True when <paramref name="name"/> is an offline character saved in <paramref name="folder"/>.</summary>
+    public static bool IsOffline(string? name, string folder) =>
         !string.IsNullOrWhiteSpace(name)
         && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-        && File.Exists(Path.Combine(Folder, name + ".d2s"));
+        && File.Exists(Path.Combine(folder, name + ".d2s"));
 
     /// <summary>
     /// The offline character played last: the one whose .d2s the game wrote most recently (it saves while a game runs).
     /// Null when there is none.
     /// </summary>
-    public static string? LastPlayed()
+    public static string? LastPlayed() => LastPlayed(Folder);
+
+    /// <summary>The offline character saved in <paramref name="folder"/> played last, or null.</summary>
+    public static string? LastPlayed(string folder)
     {
-        if (!Directory.Exists(Folder))
+        if (!Directory.Exists(folder))
             return null;
-        return new DirectoryInfo(Folder).EnumerateFiles("*.d2s")
+        return new DirectoryInfo(folder).EnumerateFiles("*.d2s")
             .OrderByDescending(f => f.LastWriteTimeUtc)
             .Select(f => Path.GetFileNameWithoutExtension(f.Name))
             .FirstOrDefault();
