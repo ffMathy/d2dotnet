@@ -4736,7 +4736,7 @@ flowchart TB
     (`Bot.ExitAndRetryAsync`: the line, the picture, the panels closed, the new game, healed in town through
     `Lazy<TownHealer>`). D2Dotnet.Automation.Windows: `SkillSelection` (`SkillBinder`'s `Open` as `OpenRight`, `FindIcons`,
     which diffs two pictures of the window, and `MakeLeftAttack`), registered by `AddWindowsGameInput` as
-    `ISkillSelection`, her read through the heartbeat as `Bot.Player()` reads her. The DI extensions register `FieldMode`.
+    `ISkillSelection`, her read through the heartbeat as `Bot.Player()` reads her (the beat's player, the one its guards checked; review fix: it first returned the state's, read again after the beat). The DI extensions register `FieldMode`.
     The tables: `Bot.Tables.cs` is deleted. `NpcTowns` and `Healers` were forwarders to `TownNpcs` (the `NpcInteractor`
     reads `TownNpcs.NpcTown` since stage 9, the `TownHealer` `TownNpcs.Of`); `BossLairs` and `HitAndRun` are
     `RetreatOptions`' default `HitAndRunAreas` and `ActBosses` `ArrivalOptions`' default `AmbushBosses`, checked equal as

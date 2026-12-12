@@ -107,13 +107,16 @@ public static class WindowsGameInputServiceCollectionExtensions
         return services;
     }
 
-    // Her, read as Bot.Player() reads her: the game state invalidated, a heartbeat, the state's player.
+    // Her, read as Bot.Player() reads her: the game state invalidated, a heartbeat, the beat's player.
+    // (The player returned is the beat's, the one its guards checked, as Bot.Player() returns it: another thread's wait may
+    // move the generation on between the beat and a read of the state's player.)
     private static Func<MainPlayer> HeartbeatPlayer(IServiceProvider services) => () =>
     {
-        var state = services.GetRequiredService<IGameState>();
-        state.Invalidate();
-        services.GetRequiredService<IHeartbeat>().Beat();
-        return state.Player;
+        var heartbeat = services.GetRequiredService<Heartbeat>();
+        services.GetRequiredService<IGameState>().Invalidate();
+        var beat = heartbeat.NewContext();
+        heartbeat.Beat(beat);
+        return beat.Player;
     };
 
     private static Func<Point> HeartbeatPosition(IServiceProvider services) => () =>
