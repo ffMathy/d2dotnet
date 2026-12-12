@@ -181,15 +181,28 @@ internal sealed partial class GoalHost
                 var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
                 var prefix = $"{DateTime.Now:yyyyMMdd-HHmmss}";
                 var path = Path.Combine(Bot.ScreenshotFolder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+                // (The lines as Bot.Save wrote them: "Screenshot: path" once the picture is captured, "No screenshot saved
+                // at path" when the file could not be written, "No screenshot" when the capture failed.)
+                D2Dotnet.Screen.Screenshot shot;
                 try
                 {
                     Directory.CreateDirectory(Bot.ScreenshotFolder);
-                    D2Dotnet.Screen.GameScreen.Capture(startWindow.Handle).SaveJpeg(path, quality: 80);
-                    Bot.Log($"Screenshot: {path}");
+                    shot = D2Dotnet.Screen.GameScreen.Capture(startWindow.Handle);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
                 {
                     Bot.Log($"No screenshot: {e.Message}");
+                    return;
+                }
+
+                Bot.Log($"Screenshot: {path}");
+                try
+                {
+                    shot.SaveJpeg(path, quality: 80);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    Bot.Log($"No screenshot saved at {path}: {e.Message}");
                 }
             }
 
