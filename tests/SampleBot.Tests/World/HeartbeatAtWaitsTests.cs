@@ -292,12 +292,21 @@ public sealed partial class HeartbeatTests
         var death = new DeathGuard(events);
         var heartbeat = new Heartbeat([stop, death, new AreaArrivalGuard(events)], state);
         using var scope = clock.BeatOn(new WaitHeartbeat(heartbeat, state, death, stop));
-        using var press = new Timer(_ => key.IsPressed = true, null, 150, Timeout.Infinite);
+        // (Pressed from a thread of its own, not a timer: a timer's callback waits for the thread pool, which a loaded
+        // test host can hold up for seconds.)
+        using var soon = new ManualResetEventSlim();
+        var press = new Thread(() =>
+        {
+            soon.Wait(TimeSpan.FromMilliseconds(150));
+            key.IsPressed = true;
+        }) { IsBackground = true };
 
         var took = Stopwatch.StartNew();
+        press.Start();
         var stopped = Assert.Throws<AutomationStoppedException>(() => clock.Sleep(TimeSpan.FromSeconds(10), "TownChores"));
         Assert.Equal("End pressed.", stopped.Message);
         Assert.InRange(took.ElapsedMilliseconds, 140, 3000);
+        press.Join();
     }
 
     [Fact]

@@ -13,6 +13,12 @@ namespace D2Dotnet.Automation.Tests;
 /// The SampleBot's <c>--record</c> (stage 2 of docs/architecture.md): what it writes replays into a
 /// <see cref="FakeGameState"/> equal to what was read, inputs included.
 /// </summary>
+// (On their own, never beside another test: one of them holds every thread of the pool, and a test beside it whose timer
+// or continuation needs the pool would wait seconds for it.)
+[CollectionDefinition(nameof(SnapshotRecorderTests), DisableParallelization = true)]
+public sealed class SnapshotRecorderCollection;
+
+[Collection(nameof(SnapshotRecorderTests))]
 public sealed class SnapshotRecorderTests(ITestOutputHelper output) : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"recording-{Guid.NewGuid():N}.jsonl");
