@@ -4690,6 +4690,37 @@ flowchart TB
     X" once an area) and a stuck stretch (logged with its picture) are seen as before; a stalled walk's line names the
     hook's counts and the window as before; the panel names where she walks as before ("walking to Akara", "a spot near
     the Waypoint", "on through the Black Marsh"); "Round her at her death" and "Big blow" lines as before.
+    *Step 4, done.* D2Dotnet.Automation: `Items.InventoryKeeper` (`Bot.Loot`'s `ClearCursorAsync`, `SwapPlace`,
+    `MakeRoomForAsync` with its cost table, `LowestDurability` and `HasItem`, and `Bot.Portals`' `KeysCarried` and
+    `TownPortals`, verbatim: the same clicks, the 300 and 400 ms waits, the 2 s deadline, the same lines through `ILogger`)
+    over the reader, the data, the input, the clock, the library's `InventoryPanel`, the panels' clicks, her (`Func`), the
+    aim (`IScreenAim`), the pick-up (`Lazy<LootCollector>`, for `Ignore`: the pick-up makes room through the keeper) and
+    the `SellPolicy`; `Survival.BeltRefiller` (the SampleBot's `InventoryPanel.RefillBeltAsync`, which still takes the
+    panels' clicks to use, the town chores passing their own, and `Bot.Survival`'s `RefillBeltWhenQuietAsync` with
+    `_lastRefill`: every 8 s at most, a row's room or no healing potion in the belt, no monster within 12 or 25) over the
+    restock plan (`BeltLayout`, `Surplus`: what `Shop.BeltLayout` and `Shop.Surplus` forwarded to), `MonsterQueries` and
+    the failure picture. SampleBot: the static `InventoryPanel` (TownChores.cs) is deleted, its callers (TownChores.cs,
+    TownTasks.cs, Quests.cs, QuestEquipment.cs, `Bot.Quests`) on `Bot.InventoryUi`, the library's static `FreePlace` and
+    `Bot.BeltRefiller`; `Bot.InventoryKeeper` and `Bot.BeltRefiller` are hand-built (convention (b): the pick-up, the sell
+    policy, the restock plan and the monster queries are still the bot's); `ClearCursorAsync`, `MakeRoomForAsync`,
+    `HasItem` and `LowestDurability` stay as forwarders (the seams and the town files call them), `SwapPlace`,
+    `RefillBeltWhenQuietAsync`, `KeysCarried` and `TownPortals` went (the seams' bodies ask the keeper and the refiller).
+    Departures, and why: (1) neither role is registered in `AddD2Automation`: each takes a role `Bot` still builds by hand
+    (`LootCollector`, `SellPolicy`, `ProfileRestockPlan`, `MonsterQueries` take seams), so they are registered with those.
+    (2) The deadlines and `_lastRefill` read the clock's time (the system's in the bot, as `DateTime.UtcNow` was). (3)
+    `BeltRefiller` takes the failure picture as an `Action<string>` (`Bot.Failure`, as `GameUi` takes it), since the
+    `ProofTrail` is made only when pictures are registered. (4) `RefillBeltWhenQuietAsync`'s summary said "every 20 s at
+    most"; it says 8 s now, as the code does. Tests: `MakeRoomFor_decisions` asks `Bot.InventoryKeeper`,
+    `SwapPlace_decisions` the keeper's public `SwapPlace` (no reflection), `Inventory_grid` the library's
+    `InventoryPanel.FreePlace`, `Shop_belt_layout` the bot's `RestockPlan`; the four golden files unchanged. The
+    PanelsTests line comparing the static forwarders with the library went with them.
+    Deferred live check (step 4): a full inventory makes room as before ("Dropped X to make room for a WxH item.", the
+    cheapest place first; quest items, treasures, tomes and the cube never dropped; kept items only for a quest item); a
+    held item is put back ("Holding X: putting it back."), swapped in for one droppable item ("No room for X: swapped it in
+    for Y.") or dropped; the belt refills on the way when quiet (no monster within 25, or 12 with no healing potion in the
+    belt; at most every 8 s; "Moved N potions from the inventory to the belt.") and in town (the RefillBelt task and the
+    potions' top-up), a column of a kind beyond the layout drunk as before; repairs, keys and town portal scrolls bought as
+    before (the durability, the keys and the scrolls counted by the keeper).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
