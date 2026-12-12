@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Migration;
@@ -240,7 +241,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         await CollectRewardsAsync(cancellationToken: cancellationToken);
         await ReadBooksAsync(cancellationToken: cancellationToken);
         if (bot.Player().Area == bot.Town && !choresDone)
-            await bot.VisitTownAsync(bot.QuickReturn ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
+            await bot.VisitTownAsync(bot.QuickReturn ? D2Dotnet.Automation.Town.TownVisitProfile.Quick : D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
         bot.QuickReturn = false;
     }
 

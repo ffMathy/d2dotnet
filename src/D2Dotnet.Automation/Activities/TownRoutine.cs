@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Town;
+
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 

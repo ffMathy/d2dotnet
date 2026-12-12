@@ -377,7 +377,7 @@ internal sealed partial class GoalHost
                 if (bot.Player().Area != bot.Town)
                     await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
                 await bot.HealInTownAsync(cancellationToken: cancellationToken);
-                await bot.VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
+                await bot.VisitTownAsync(D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
             }
             else if (newGame)
             {

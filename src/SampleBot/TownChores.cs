@@ -41,7 +41,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     /// <summary>Everything, in order: identify, wear upgrades, sell, buy potions, potions from the inventory to the belt, the gold left to the stash.</summary>
     public async Task RunAsync(bool quick = false, CancellationToken cancellationToken = default) =>
-        await bot.TownTasks.VisitAsync(quick ? D2Dotnet.Automation.Activities.TownVisitProfile.Quick : D2Dotnet.Automation.Activities.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
+        await bot.TownTasks.VisitAsync(quick ? D2Dotnet.Automation.Town.TownVisitProfile.Quick : D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
 
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>
     public void AnnounceQuickVisit() =>
@@ -177,7 +177,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// through the portal to the loot.
     /// </summary>
     // (Stage 37: TownVisitProfile.Selling run by the TownRoutine; a forwarder until stage 69.)
-    public async Task SellingVisitAsync(CancellationToken cancellationToken = default) => await bot.TownTasks.VisitAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Selling, ui, cancellationToken: cancellationToken);
+    public async Task SellingVisitAsync(CancellationToken cancellationToken = default) => await bot.TownTasks.VisitAsync(D2Dotnet.Automation.Town.TownVisitProfile.Selling, ui, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Key stacks put together (three stacks of a few keys took three cells): the smallest stack dropped on another,

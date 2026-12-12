@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Migration;
 
 // Stage 59 of docs/architecture.md: what the library's GameAgent borrows beyond the quests' seams: the town visit as the

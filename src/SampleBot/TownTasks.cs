@@ -1,7 +1,8 @@
 using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Migration;
-using Names = D2Dotnet.Automation.Activities.TownTaskNames;
+using Names = D2Dotnet.Automation.Town.TownTaskNames;
 using static ChoresTask;
 
 // Stage 37 of docs/architecture.md: the town visit is the library's Activities.TownRoutine, and its tasks are these, each

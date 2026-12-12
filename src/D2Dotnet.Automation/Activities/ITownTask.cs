@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Town;
+
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 37 of docs/architecture.md, section 5.4: one step of a town visit, which TownRoutine runs in the order of a

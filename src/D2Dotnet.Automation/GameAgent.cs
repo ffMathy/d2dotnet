@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;

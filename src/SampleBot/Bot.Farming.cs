@@ -46,7 +46,7 @@ internal sealed partial class Bot : ILegacyFarming
 
     Task<bool> ILegacyFarming.FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken) => Bosses.FightAsync(isBoss, name, cancellationToken: cancellationToken);
 
-    async Task ILegacyFarming.VisitTownAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, NewUi(), cancellationToken: cancellationToken);
+    async Task ILegacyFarming.VisitTownAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Town.TownVisitProfile.Full, NewUi(), cancellationToken: cancellationToken);
 
     Task ILegacyFarming.NewGameAsync(CancellationToken cancellationToken) => Session.NewGameAsync(cancellationToken: cancellationToken);
 

@@ -1,9 +1,11 @@
-namespace D2Dotnet.Automation.Activities;
+namespace D2Dotnet.Automation.Town;
 
 // Stage 37 of docs/architecture.md: the three town visits of the SampleBot's TownChores, step by step in exactly the
 // order of TownChores.Run (the full visit and the quick one, TownChores.cs:35-188) and TownChores.SellingVisit, with the
 // reasons the panel shows (Bot.Because) as they were. A step whose task changed something (an item bought or made, a
 // set worn) runs its follow-ups (the upgrades worn, the mercenary geared), within the step's reason, as the old ifs did.
+// Stage 69 (step 13): moved from Activities (L4) into Town (L3), verbatim, so the town's role ITownVisits can name the
+// profile a visit runs (the town trips, L3, ask the selling visit through it; the town routine, L4, implements it).
 
 /// <summary>The names of the town tasks the default profiles run, in the words of TownChores' methods.</summary>
 public static class TownTaskNames
@@ -128,7 +130,7 @@ public static class TownTaskNames
 /// <param name="Because">The reason shown while it runs, or null for none.</param>
 public sealed record TownStep(string Task, string? Because = null)
 {
-    /// <summary>The steps run (within this step's reason) when its task returns <see cref="TownTaskResult.Changed"/>.</summary>
+    /// <summary>The steps run (within this step's reason) when its task returns <c>TownTaskResult.Changed</c> (the routine's, Activities).</summary>
     public IReadOnlyList<TownStep> IfChanged { get; init; } = [];
 }
 

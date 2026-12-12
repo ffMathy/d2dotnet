@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Migration;
 
 // Stage 37 of docs/architecture.md: the town visit is the library's TownRoutine over the bot's town tasks (TownTasks.cs);

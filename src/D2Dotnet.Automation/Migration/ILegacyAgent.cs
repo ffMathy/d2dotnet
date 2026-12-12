@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Migration;
 

@@ -6,6 +6,7 @@
 // game (the SampleBot, D2_RUN set by `d2dotnet run`), in its GameSession.
 using D2Dotnet.Automation;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Data;

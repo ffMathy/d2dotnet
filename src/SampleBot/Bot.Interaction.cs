@@ -59,7 +59,7 @@ internal sealed partial class Bot : ILegacyInteraction
 
     bool ILegacyInteraction.IsImmune(MainPlayer player, Monster monster) => IsImmune(player, monster);
 
-    async Task ILegacyInteraction.SellingVisitAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Selling, NewUi(), cancellationToken: cancellationToken);
+    async Task ILegacyInteraction.SellingVisitAsync(CancellationToken cancellationToken) => await VisitTownAsync(D2Dotnet.Automation.Town.TownVisitProfile.Selling, NewUi(), cancellationToken: cancellationToken);
 
     bool ILegacyInteraction.RepairsAffordable() => Repairs.RepairsAffordable();
 
