@@ -12,34 +12,44 @@ namespace D2Dotnet.Automation.Combat;
 // screen position), the click not standing still so the game walks her into reach of it, the skill on the right button
 // when the table chose one (Zeal, Bash), else the left one. Proven live on the Paladin first (stage 44).
 // (Stage 62: the swings are asynchronous, SwingAsync, the select and the click's wait awaited, a token passed down.)
+// (Stage 69, step 6: the ILegacyAttack seam retired: the aim and the height are the IScreenAim's, the hover the
+// IUnitTargeter's Hold, the key that selected nothing the SkillKeyBinder's, as the bot forwarded them.)
 
 /// <summary>A melee build's swings at one target: walks into reach and swings, the target held as the hovered unit.</summary>
 public sealed class MeleeSwing
 {
     private readonly GameReader _reader;
     private readonly ILegacyCombat _combat;
-    private readonly ILegacyAttack _legacy;
+    private readonly IScreenAim _aim;
+    private readonly IUnitTargeter _targeter;
+    private readonly SkillKeyBinder _keys;
     private readonly ISkillCaster _caster;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
     private readonly TimeProvider _time;
 
-    /// <summary>Swings through <paramref name="input"/>, the target held by <paramref name="legacy"/>.</summary>
+    /// <summary>Swings through <paramref name="input"/>, the target held by <paramref name="targeter"/>.</summary>
     /// <param name="reader">The target's life between swings.</param>
     /// <param name="combat">Her read between swings.</param>
-    /// <param name="legacy">The aim and the hover held.</param>
+    /// <param name="aim">The aim, and the height above a monster's feet.</param>
+    /// <param name="targeter">Holds the target as the game's hovered unit for the round.</param>
+    /// <param name="keys">Binds the keys again when one did not select its skill.</param>
     /// <param name="caster">The skill on the right button by its key.</param>
     /// <param name="input">The clicks.</param>
     /// <param name="clock">The waits.</param>
-    public MeleeSwing(GameReader reader, ILegacyCombat combat, ILegacyAttack legacy, ISkillCaster caster, IGameInput input, IGameClock clock)
+    public MeleeSwing(GameReader reader, ILegacyCombat combat, IScreenAim aim, IUnitTargeter targeter, SkillKeyBinder keys,
+        ISkillCaster caster, IGameInput input, IGameClock clock)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(combat);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(targeter);
+        ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
-        (_reader, _combat, _legacy, _caster, _input, _clock, _time) = (reader, combat, legacy, caster, input, clock, clock.Time);
+        (_reader, _combat, _aim, _targeter, _keys, _caster, _input, _clock, _time) =
+            (reader, combat, aim, targeter, keys, caster, input, clock, clock.Time);
     }
 
     /// <summary>How long a round of swings lasts at most (the attack's burst's 0.9 s): the fight's checks between rounds.</summary>
@@ -64,16 +74,16 @@ public sealed class MeleeSwing
         var right = skill is { } chosen && await SelectAsync(player, chosen, cancellationToken).ConfigureAwait(false);
         if (!right && aura is { } auraSkill && player.RightSkill != auraSkill)
             await SelectAsync(player, auraSkill, cancellationToken).ConfigureAwait(false);
-        var height = _legacy.AimHeightFor(target);
+        var height = _aim.AimHeightFor(target);
         var deadline = _time.GetUtcNow().AddTicks(Round.Ticks);
         Swings = 0;
         // The target held as the game's hovered unit for the round: each click goes at it by its id, wherever it stands.
-        using var held = _legacy.HoldHover(target.Id);
+        using var held = SkillTableAttack.Hold(_targeter, target);
         var aim = target;
         var me = player;
         while (true)
         {
-            _legacy.Aim(me.Position, aim.Position, height);
+            _aim.Aim(me.Position, aim.Position, height);
             if (right)
                 _input.RightClick();
             else
@@ -95,7 +105,7 @@ public sealed class MeleeSwing
             return false;
         var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "MeleeSwing.Select", cancellationToken).ConfigureAwait(false);
         if (selected is RightSkillSelection.NotSelected)
-            await _legacy.SkillKeyFailedAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _keys.KeyFailedAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false);
         return selected is RightSkillSelection.Selected;
     }
 }

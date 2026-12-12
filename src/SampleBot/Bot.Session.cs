@@ -9,7 +9,7 @@ using D2Dotnet.Game;
 // the corpse and the retreat are the library's DeathRecovery, CorpseRecovery and Retreat. What they still borrow from
 // the bot (the dialogs, the loading screen, the corpse's pickup, the portal, the travel, the healer, the diagnostics) is
 // their seams, implemented here.
-internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
+internal sealed partial class Bot : ILegacyDeath, ILegacyRetreat
 {
     private GameEntry? _entry;
     private GameSessionManager? _session;
@@ -25,8 +25,10 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     /// The one new-game path: Save and Exit, Play, and around it the old game's portal forgotten, the skill keys bound
     /// again and her corpse picked up.
     /// </summary>
-    // (Stage 69, step 5: with Bot.ExitAndRetryAsync, which takes the panels, the healer through Lazy and the trail.)
-    public GameSessionManager Session => _session ??= new GameSessionManager(Entry, reader, input, Clock, Transitions, Death, this,
+    // (Stage 69, step 5: with Bot.ExitAndRetryAsync, which takes the panels, the healer through Lazy and the trail. Step
+    // 6: the dialog's close is the NpcInteractor's, through Lazy: the travel it takes ends in this new game.)
+    public GameSessionManager Session => _session ??= new GameSessionManager(Entry, reader, input, Clock, Transitions, Death,
+        new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(() => Npcs),
         LifecycleHandlers(), PanelCloser, new Lazy<D2Dotnet.Automation.Town.TownHealer>(() => Healer), moment => Proof(moment),
         new BotLogger<GameSessionManager>());
 
@@ -71,14 +73,6 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
         SkillKeys,
         new CorpsePickupHandler(Corpses, reader, this, new BotLogger<CorpsePickupHandler>()),
     ];
-
-    // ---- ILegacySession ----
-
-
-    // (Stage 63: the dialog's close awaited by Save and Exit.)
-    Task ILegacySession.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);
-
-    void ILegacySession.Screenshot(string reason) => Screenshot(reason);
 
     // ---- ILegacyDeath ----
 

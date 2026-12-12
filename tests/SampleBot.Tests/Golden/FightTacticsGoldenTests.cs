@@ -183,7 +183,7 @@ public sealed class FightTacticsGoldenTests
                 new ForCombatKinds(new ClearLine(monsters, positioning, this, this, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new NoDamageReposition(monsters, this, Reporter, Clock),
                 new CasterMeleeGiveUp(monsters, this, of),
-                new LayTraps(reader, this, new SkillCast(new NoKeys(), new NoAim(), new RecordingGameInput(), Clock), Clock, Reporter),
+                new LayTraps(reader, this, new SkillCast(new NoKeys(), bot.ScreenAim, bot.Targeter, bot.SkillKeys, new RecordingGameInput(), Clock), Clock, Reporter),
                 new AttackTarget(this, Reporter, Clock),
             ]);
         }
@@ -291,27 +291,5 @@ public sealed class FightTacticsGoldenTests
 
         public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
             CancellationToken cancellationToken = default) => Task.FromResult(false);
-    }
-
-    /// <summary>No aim (nothing is cast through it here).</summary>
-    private sealed class NoAim : ILegacyAttack
-    {
-        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => (0, 0);
-
-        public int AimHeightFor(Monster target) => 0;
-
-        public IDisposable? HoldHover(UnitId target) => null;
-
-        public double ManaCostOf(MainPlayer player, SkillId skill) => 0;
-
-        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-        {
-            SkillKeyFailed(skill);
-            return Task.CompletedTask;
-        }
-
-        public void SkillKeyFailed(SkillId skill)
-        {
-        }
     }
 }

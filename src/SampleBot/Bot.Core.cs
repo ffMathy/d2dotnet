@@ -25,7 +25,6 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     D2Dotnet.Automation.Movement.TeleportOptions? teleportOptions = null, D2Dotnet.Automation.Movement.CastTiming? castTiming = null,
     D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Extensions.DependencyInjection.GameScopeFactory? gameScopes = null,
     IServiceProvider? services = null)
-    : D2Dotnet.Automation.Migration.ILegacyNpcDialog
 {
     // The game's provider (stage 69 of docs/architecture.md): the roles registered in AddD2Automation are resolved from
     // it, and Bot's members that moved into them forward there (the provider's singletons, one per process as Bot was).
@@ -185,12 +184,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
         _runewords ??= new D2Dotnet.Automation.Items.RunewordPlanner(reader, data, Items, BotStores.Sockets, this, Clock.Time,
             new BotLogger<D2Dotnet.Automation.Items.RunewordPlanner>());
 
-    /// <summary>
-    /// The game's hovered unit held by the bot (null without the hooks): casts and clicks go at a unit by its id, not by
-    /// a pixel inside its selection box.
-    /// </summary>
-    /// <remarks>The memory targeter's (stage 18), so one override serves the clicks and the casts.</remarks>
-    public HoveredUnitOverride? Hover => (Targeter as MemoryUnitTargeter)?.Override;
+    // (Stage 69, step 6: Hover, the memory targeter's override, went with the ILegacyAttack seam, its last caller: the
+    // attack holds the hover through the targeter's Hold, the same override with the hook, nothing held without it.)
 
     private IUnitTargeter? _targeter = targeter;
 
@@ -246,7 +241,10 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     private CubePanel? _cubeUi;
 
     /// <summary>An NPC's dialog menu (stage 22: Shop.ChooseOption and ChooseOptionByKeys forward to it).</summary>
-    public NpcDialog DialogUi => _dialogUi ??= new NpcDialog(reader, input, Player, Clock, BotStores.Clicks, this, new BotLogger<NpcDialog>());
+    // (Stage 69, step 6: the dialog opened and closed by the NpcInteractor, through Lazy as it travels; the aim the
+    // GameWindowAim's, which Bot.Aim forwarded to.)
+    public NpcDialog DialogUi => _dialogUi ??= new NpcDialog(reader, input, Player, Clock, BotStores.Clicks,
+        new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(() => Npcs), ScreenAim, new BotLogger<NpcDialog>());
 
     /// <summary>The shop, clicked through <see cref="Ui"/> (stage 22).</summary>
     public VendorPanel VendorUi => _vendorUi ??= VendorOn(Ui);
@@ -266,13 +264,6 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
 
     /// <summary>The Horadric Cube's panel (stage 22).</summary>
     public CubePanel CubeUi => _cubeUi ??= new CubePanel(Ui, reader, Clock, HdLayout.Default);
-
-    // The NPC menu's seam (stage 22): the dialog opened and closed, and the aim, until NpcInteractor moves (stage 33).
-    // (Stage 63: asynchronous, the NpcInteractor's awaited.)
-    Task<bool> D2Dotnet.Automation.Migration.ILegacyNpcDialog.OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken) =>
-        Npcs.OpenDialogAsync(npc, cancellationToken: cancellationToken);
-
-    Task D2Dotnet.Automation.Migration.ILegacyNpcDialog.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);
 
     /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
     // (Stage 69: the PanelCloser's; a forwarder while the seams and the SampleBot's files call it.)

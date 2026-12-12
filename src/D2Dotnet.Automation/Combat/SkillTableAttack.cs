@@ -22,6 +22,10 @@ namespace D2Dotnet.Automation.Combat;
 // ICharacterProfileProvider by her class; a class with no table (an empty one now) attacks as before.
 // Stage 62: AttackAsync, the select, the hook before the aim, the swing, the burst's clicks and the survival check in a
 // burst awaited, a token passed down; nothing else changed.
+// Stage 69 (step 6): the ILegacyAttack seam retired; what it forwarded to is given instead: the aim and the height above a
+// monster's feet (IScreenAim: Bot.Aim and the GameWindowAim's AimHeightFor), the hover held for a burst (IUnitTargeter's
+// Hold: the MemoryUnitTargeter's override, nothing held without the hook), the mana costs (SkillMana) and the skill key
+// that selected nothing (SkillKeyBinder.KeyFailedAsync); the same calls in the same order.
 
 /// <summary>
 /// Attacks with the best skill the character has and can pay for, from a table per class (strongest first): the skill
@@ -42,7 +46,10 @@ public sealed class SkillTableAttack : IAttackStrategy
     private readonly MonsterQueries _monsters;
     private readonly ILegacyCombat _combat;
     private readonly ILegacyFight _fight;
-    private readonly ILegacyAttack _legacy;
+    private readonly IScreenAim _aim;
+    private readonly IUnitTargeter _targeter;
+    private readonly SkillMana _mana;
+    private readonly SkillKeyBinder _keys;
     private readonly ISkillCaster _caster;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
@@ -70,7 +77,10 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// <param name="monsters">The monsters near her, their resistances and experience.</param>
     /// <param name="combat">Her read.</param>
     /// <param name="fight">The casts' mana and the survival check in a burst.</param>
-    /// <param name="legacy">The aim, the hover held, the mana costs and the skill key's failure.</param>
+    /// <param name="aim">The aim, and the height above a monster's feet.</param>
+    /// <param name="targeter">Holds the target as the game's hovered unit for a burst.</param>
+    /// <param name="mana">The skills' mana costs.</param>
+    /// <param name="keys">Binds the keys again when one did not select its skill.</param>
     /// <param name="caster">The skill selected by its key.</param>
     /// <param name="input">The clicks.</param>
     /// <param name="clock">The waits between clicks, and the burst's times.</param>
@@ -84,8 +94,8 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
     /// table, as before.
     /// </param>
-    public SkillTableAttack(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, ILegacyAttack legacy,
-        ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
+    public SkillTableAttack(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, IScreenAim aim,
+        IUnitTargeter targeter, SkillMana mana, SkillKeyBinder keys, ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
         _melee = melee;
@@ -94,14 +104,17 @@ public sealed class SkillTableAttack : IAttackStrategy
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(fight);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(targeter);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(flinches);
         ArgumentNullException.ThrowIfNull(motion);
-        (_reader, _monsters, _combat, _fight, _legacy, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
-            (reader, monsters, combat, fight, legacy, caster, input, clock, clock.Time, flinches, motion, tactics);
+        (_reader, _monsters, _combat, _fight, _aim, _targeter, _mana, _keys, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
+            (reader, monsters, combat, fight, aim, targeter, mana, keys, caster, input, clock, clock.Time, flinches, motion, tactics);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -254,8 +267,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         // the cast goes at the target held as the hovered unit (below) wherever the cursor is, and the height is not
         // looked for on the screen (four hover probes for each new kind of monster: a second standing before the
         // first cast at a Devilkin, a Dark Stalker, a Ghost).
-        // (Stage 36: which of the two is the seam's AimHeightFor.)
-        var height = _legacy.AimHeightFor(target);
+        // (Stage 36: which of the two is the seam's AimHeightFor; stage 69: the IScreenAim's.)
+        var height = _aim.AimHeightFor(target);
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
@@ -271,10 +284,10 @@ public sealed class SkillTableAttack : IAttackStrategy
             return;
         }
 
-        _legacy.Aim(player.Position, target.Position, height);
+        _aim.Aim(player.Position, target.Position, height);
         if (skill is { } chosen)
         {
-            await SelectAsync(_caster, _legacy, player, chosen, cancellationToken).ConfigureAwait(false);
+            await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
             _selected = chosen;
             // A burst of casts, a click every 90 ms (40 ms plus the click's 50 ms settle; a click during a cast is ignored,
             // so the next cast starts at most 90 ms after the last one ends, not 190 as at 140 ms: a cast takes
@@ -285,7 +298,7 @@ public sealed class SkillTableAttack : IAttackStrategy
             // The target held as the game's hovered unit for the burst: each cast goes at it by its id, wherever its
             // selection box is (the pixel aimed at missed tall Oblivion Knights). The aim stays on it too, for a game
             // that drops the hover.
-            using var held = _legacy.HoldHover(target.Id);
+            using var held = Hold(_targeter, target);
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
@@ -315,7 +328,7 @@ public sealed class SkillTableAttack : IAttackStrategy
                     return;
                 aim = now;
                 Observe([now]);
-                _legacy.Aim(me.Position, aim.Position, height);
+                _aim.Aim(me.Position, aim.Position, height);
             }
         }
 
@@ -325,12 +338,17 @@ public sealed class SkillTableAttack : IAttackStrategy
 
     // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms). (Stage 20
     // of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.InFight.)
-    internal static async Task SelectAsync(ISkillCaster caster, ILegacyAttack legacy, MainPlayer player, SkillId chosen, CancellationToken cancellationToken)
+    internal static async Task SelectAsync(ISkillCaster caster, SkillKeyBinder keys, MainPlayer player, SkillId chosen, CancellationToken cancellationToken)
     {
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
         if (await caster.SelectRightAsync(player, chosen, SkillSelectTiming.InFight, "ClassCombat.Select", cancellationToken).ConfigureAwait(false) is RightSkillSelection.NotSelected)
-            await legacy.SkillKeyFailedAsync(chosen, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await keys.KeyFailedAsync(chosen, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    // The target held as the game's hovered unit until disposed (stage 69: was the seam's HoldHover, the bot's
+    // HoveredUnitOverride.Holding(Monster, id); the targeter's Hold is that with the hook, and holds nothing without it).
+    internal static IDisposable Hold(IUnitTargeter targeter, Monster target) =>
+        targeter.Hold(new UnitRef(UnitType.Monster, target.Id, target.Position));
 
     // How often a burst clicks to cast.
     private const int CastClickMs = 40;
@@ -380,7 +398,7 @@ public sealed class SkillTableAttack : IAttackStrategy
             // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
             // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
-                && usable.Where(s => Points(s.Skill) > 0).OrderBy(s => _legacy.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
+                && usable.Where(s => Points(s.Skill) > 0).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
                 return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
             var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();

@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -12,23 +11,35 @@ namespace D2Dotnet.Automation.Combat;
 // through memory), the aim, a right click standing still, then the click's settle. Departure: a class here, not a member
 // of ISkillCaster, as the aim and the hover are still the bot's (the ILegacyAttack seam).
 // (Stage 62: the casts are asynchronous, the select and the click's settle awaited, a token passed down.)
+// (Stage 69, step 6: the ILegacyAttack seam retired: the aim and the height are the IScreenAim's, the hover the
+// IUnitTargeter's Hold, the key that selected nothing the SkillKeyBinder's, as the bot forwarded them.)
 
 /// <summary>One cast of a skill at herself, a unit or a spot.</summary>
 public sealed class SkillCast
 {
     private readonly ISkillCaster _caster;
-    private readonly ILegacyAttack _legacy;
+    private readonly IScreenAim _aim;
+    private readonly IUnitTargeter _targeter;
+    private readonly SkillKeyBinder _keys;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
 
-    /// <summary>Casts through <paramref name="caster"/>'s keys, <paramref name="legacy"/>'s aim and hover, and <paramref name="input"/>'s clicks.</summary>
-    public SkillCast(ISkillCaster caster, ILegacyAttack legacy, IGameInput input, IGameClock clock)
+    /// <summary>Casts through <paramref name="caster"/>'s keys, <paramref name="aim"/>'s aim, <paramref name="targeter"/>'s hover and <paramref name="input"/>'s clicks.</summary>
+    /// <param name="caster">The skill made the right skill by its key.</param>
+    /// <param name="aim">The aim, and the height above a monster's feet.</param>
+    /// <param name="targeter">Holds the target as the game's hovered unit while the click goes.</param>
+    /// <param name="keys">Binds the keys again when one did not select its skill.</param>
+    /// <param name="input">The clicks.</param>
+    /// <param name="clock">The click's settle.</param>
+    public SkillCast(ISkillCaster caster, IScreenAim aim, IUnitTargeter targeter, SkillKeyBinder keys, IGameInput input, IGameClock clock)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(targeter);
+        ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
-        (_caster, _legacy, _input, _clock) = (caster, legacy, input, clock);
+        (_caster, _aim, _targeter, _keys, _input, _clock) = (caster, aim, targeter, keys, input, clock);
     }
 
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
@@ -51,7 +62,7 @@ public sealed class SkillCast
         ArgumentNullException.ThrowIfNull(player);
         if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
-        _legacy.Aim(player.Position, spot, 0);
+        _aim.Aim(player.Position, spot, 0);
         _input.RightClickStandingStill();
         await _clock.DelayAsync(ClickSettle, why, cancellationToken).ConfigureAwait(false);
         return true;
@@ -67,10 +78,10 @@ public sealed class SkillCast
         ArgumentNullException.ThrowIfNull(target);
         if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
-        var height = _legacy.AimHeightFor(target);
-        using (_legacy.HoldHover(target.Id))
+        var height = _aim.AimHeightFor(target);
+        using (SkillTableAttack.Hold(_targeter, target))
         {
-            _legacy.Aim(player.Position, target.Position, height);
+            _aim.Aim(player.Position, target.Position, height);
             _input.RightClickStandingStill();
             await _clock.DelayAsync(ClickSettle, why, cancellationToken).ConfigureAwait(false);
         }
@@ -95,7 +106,7 @@ public sealed class SkillCast
         // (SkillTableAttack.Select's: a key that selected something else rebinds the keys.)
         var selected = await _caster.SelectRightAsync(player, skill, SkillSelectTiming.InFight, "SkillCast.Select", cancellationToken).ConfigureAwait(false);
         if (selected is RightSkillSelection.NotSelected)
-            await _legacy.SkillKeyFailedAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _keys.KeyFailedAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false);
         return selected is RightSkillSelection.Selected;
     }
 }

@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -18,6 +17,9 @@ namespace D2Dotnet.Automation.Session;
 // corpse picked up before leaving and after entering, the skill keys bound again, the portal forgotten).
 // Stage 69 (step 5): the SampleBot's Bot.ExitAndRetryAsync (Bot.Retreat.cs) moved here verbatim, with its comment: the
 // panels closed, the new game, and healed in town (the TownHealer, through Lazy: it walks through roles made after this).
+// Stage 69 (step 6): the ILegacySession seam retired. Its dialog's close is the Steps.Panels.INpcDialogOpener's (the
+// NpcInteractor, through Lazy: it travels, and the travel's last leg is this new game); its Screenshot was no longer
+// called here (the trail's picture is the proof given), so nothing takes its place.
 
 /// <summary>
 /// Leaving the game and starting a new one with the same character (a new game brings the monsters back; a single-player
@@ -37,7 +39,7 @@ public sealed partial class GameSessionManager
     private readonly IGameClock _clock;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly DeathRecovery _death;
-    private readonly ILegacySession _legacy;
+    private readonly Lazy<INpcDialogOpener> _dialogs;
     private readonly IReadOnlyList<IGameLifecycleHandler> _handlers;
     private readonly PanelCloser _panels;
     private readonly Lazy<TownHealer> _healer;
@@ -51,14 +53,14 @@ public sealed partial class GameSessionManager
     /// <param name="clock">The waits.</param>
     /// <param name="transitions">The waits for the loading screen and for an area.</param>
     /// <param name="death">Brings her back to life when she dies as she leaves.</param>
-    /// <param name="legacy">What is still done through the SampleBot's bot.</param>
+    /// <param name="dialogs">Closes an NPC's dialog before leaving (the NpcInteractor; through Lazy, as it is made after this).</param>
     /// <param name="handlers">What is done before leaving and after entering, by their order.</param>
     /// <param name="panels">Closes the panels before leaving to try again.</param>
     /// <param name="healer">Heals her in town after leaving to try again.</param>
     /// <param name="proof">Pictures a key moment in the trail (leaving the game).</param>
     /// <param name="logger">The log lines.</param>
     public GameSessionManager(GameEntry entry, GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions,
-        DeathRecovery death, ILegacySession legacy, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, Lazy<TownHealer> healer,
+        DeathRecovery death, Lazy<INpcDialogOpener> dialogs, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, Lazy<TownHealer> healer,
         Action<string> proof, ILogger<GameSessionManager>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(panels);
@@ -72,9 +74,9 @@ public sealed partial class GameSessionManager
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(death);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(handlers);
-        (_entry, _reader, _input, _clock, _death, _legacy) = (entry, reader, input, clock, death, legacy);
+        (_entry, _reader, _input, _clock, _death, _dialogs) = (entry, reader, input, clock, death, dialogs);
         // (A stable sort: handlers of the same order run as registered.)
         _handlers = [.. handlers.OrderBy(h => h.Order)];
         _logger = logger ?? (ILogger)NullLogger.Instance;
@@ -179,7 +181,7 @@ public sealed partial class GameSessionManager
         var until = Now().AddSeconds(45);
         while (Now() < until)
         {
-            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
             {
                 // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)

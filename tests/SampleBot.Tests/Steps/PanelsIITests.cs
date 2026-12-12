@@ -172,6 +172,9 @@ public sealed partial class PanelsTests
                      (typeof(global::Bot), "WaypointTabX"), (typeof(global::Bot), "WaypointRowX"),
                  })
             Assert.Null(type.GetField(field, all));
-        Assert.True(typeof(D2Dotnet.Automation.Migration.ILegacyNpcDialog).IsAssignableFrom(typeof(global::Bot)));
+        // (Stage 69, step 6: the NPC menu opens and closes the dialog through the NpcInteractor, its INpcDialogOpener; the
+        // bot no longer stands between them.)
+        Assert.True(typeof(INpcDialogOpener).IsAssignableFrom(typeof(D2Dotnet.Automation.Interaction.NpcInteractor)));
+        Assert.False(typeof(INpcDialogOpener).IsAssignableFrom(typeof(global::Bot)));
     }
 }

@@ -31,6 +31,7 @@
     <Compile Include="../D2Dotnet.Automation.Tests/Golden/GoldenFile.cs" Link="Shared/GoldenFile.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Characters/NewBuilds.cs" Link="Shared/NewBuilds.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Session/SessionFakes.cs" Link="Shared/SessionFakes.cs" />
+    <Compile Include="../D2Dotnet.Automation.Tests/Combat/AttackFakes.cs" Link="Shared/AttackFakes.cs" />
   </ItemGroup>
 
   <ItemGroup>

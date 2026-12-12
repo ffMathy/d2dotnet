@@ -19,7 +19,8 @@ using D2Dotnet.Maps;
 // Stage 36: the rest of the loop is split into the tactics PressingAttacker, DoorOnLine, LineOfSight, Approach, Kite,
 // ArmsLengthAttacker, ClearLine, NoDamageReposition, CasterMeleeGiveUp and AttackTarget, in the old order; the class's
 // attack (ClassCombat) is the library's SkillTableAttack with the Sorceress's SorceressMeteorTactics (also the walk's
-// IPackOpener), what it borrows the seam ILegacyAttack, implemented below; Boss.Fight is the BossFighter with its
+// IPackOpener), what it borrows the seam ILegacyAttack (stage 69, step 6: retired; the attack takes the GameWindowAim,
+// the targeter, the SkillMana and the SkillKeyBinder the seam forwarded to); Boss.Fight is the BossFighter with its
 // PlainBossTactic and PortalFirstBossTactic.
 //
 // Stage 43: the new roles. The attack swings through MeleeSwing for a melee build; the immune target asks the profile's
@@ -28,7 +29,7 @@ using D2Dotnet.Maps;
 // and for a trapper; CasterMeleeGiveUp only where melee is a fallback; the buffs (ProfileBuffs) and summons
 // (ProfileSummons) before a boss and in the walk's Buffs interjection. For the Fire Sorceress, a ranged build with no
 // buffs or summons, each passes or does nothing until Frozen Armor is turned on.
-internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
+internal sealed partial class Bot : ILegacyCombat, ILegacyFight
 {
     private MonsterQueries? _monsterQueries;
     private TargetBlacklist? _blacklist;
@@ -90,12 +91,12 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     private SkillTableAttack NewAttack()
     {
         var motion = new MonsterMotionTracker(Clock.Time);
-        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, this, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
+        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, ScreenAim, SkillKeys, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
         // (Stage 45: the Necromancer's Corpse Explosion beside the Meteor; each does nothing for a build without its skill.)
         // (Stage 48: the Druid's Hurricane cast round her first, as the fight begins.)
-        return new SkillTableAttack(reader, MonsterQueries, this, this, this, Caster, input, Clock, Flinches, motion,
+        return new SkillTableAttack(reader, MonsterQueries, this, this, ScreenAim, Targeter, Mana, SkillKeys, Caster, input, Clock, Flinches, motion,
             new AttackTacticsChain(FightBuffs, _meteors, CorpseExplosions),
-            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, this, Caster, input, Clock), WeaponSkills);
+            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, ScreenAim, Targeter, SkillKeys, Caster, input, Clock), WeaponSkills);
     }
 
     private SkillCast? _skillCast;
@@ -103,7 +104,7 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
     private ProfileSummons? _summons;
 
     /// <summary>One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43).</summary>
-    public SkillCast SkillCast => _skillCast ??= new SkillCast(Caster, this, input, Clock);
+    public SkillCast SkillCast => _skillCast ??= new SkillCast(Caster, ScreenAim, Targeter, SkillKeys, input, Clock);
 
     /// <summary>Her profile's buffs, kept up (stage 43).</summary>
     public IBuffStrategy Buffs => _buffs ??= new ProfileBuffs(this, this, SkillCast, Clock, BotDiagnostics.Reporter,
@@ -210,17 +211,4 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 
     SkillId? ILegacyFight.SelectedAttack => Combat.Selected;
 
-    // ---- ILegacyAttack ----
-
-    (int X, int Y) ILegacyAttack.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
-
-    // (ClassCombat.Attack's height: found on the screen without the hook, the window's own with it. Stage 69: the rule is
-    // the GameWindowAim's.)
-    int ILegacyAttack.AimHeightFor(Monster target) => ScreenAim.AimHeightFor(target);
-
-    IDisposable? ILegacyAttack.HoldHover(UnitId target) => Hover?.Holding(UnitType.Monster, target);
-
-    double ILegacyAttack.ManaCostOf(MainPlayer player, SkillId skill) => ManaCostOf(player, skill);
-
-    Task ILegacyAttack.SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken) => SkillKeyFailedAsync(skill, cancellationToken);
 }

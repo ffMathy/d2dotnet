@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -17,6 +16,9 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
 // passed to them); nothing else changed. At stage 63 the dialog's opening and closing (the seam's walk, click and Esc)
 // are asynchronous too: OpenAsync, CloseAsync, and awaited in the options' picks.
+// Stage 69 (step 6): the seam retired. The dialog is opened and closed through INpcDialogOpener (the NpcInteractor's, L3,
+// handed down through Lazy: it travels, and the travel's new game closes a dialog), the aim is the IScreenAim's (the
+// bot's Aim forwarded to it); the same calls in the same order.
 
 /// <summary>
 /// An NPC's dialog menu (npcdialogpanelhd.json): Talk, Trade, Go East, Hire... An option is picked with the keys, as on a
@@ -29,7 +31,8 @@ public sealed partial class NpcDialog
     private readonly Func<MainPlayer> _player;
     private readonly IGameClock _clock;
     private readonly ILearnedClickStore _heights;
-    private readonly ILegacyNpcDialog _legacy;
+    private readonly Lazy<INpcDialogOpener> _opener;
+    private readonly IScreenAim _aim;
     private readonly ILogger _logger;
 
     /// <summary>The NPC menu, picked through <paramref name="input"/>.</summary>
@@ -38,27 +41,29 @@ public sealed partial class NpcDialog
     /// <param name="player">Reads the player afresh (where she stands).</param>
     /// <param name="clock">The waits.</param>
     /// <param name="heights">The height of each NPC's option learned in earlier runs (trade-heights.txt).</param>
-    /// <param name="legacy">Opens and closes the dialog, and aims (the SampleBot's bot, until they move).</param>
+    /// <param name="opener">Opens and closes the dialog (the NpcInteractor; through Lazy, as it is made after this).</param>
+    /// <param name="aim">Aims the clicks and keys.</param>
     /// <param name="logger">Where a menu the keys could not pick is logged.</param>
     public NpcDialog(GameReader reader, IGameInput input, Func<MainPlayer> player, IGameClock clock, ILearnedClickStore heights,
-        ILegacyNpcDialog legacy, ILogger<NpcDialog>? logger = null)
+        Lazy<INpcDialogOpener> opener, IScreenAim aim, ILogger<NpcDialog>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(heights);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _input, _player, _clock, _heights, _legacy) = (reader, input, player, clock, heights, legacy);
+        ArgumentNullException.ThrowIfNull(opener);
+        ArgumentNullException.ThrowIfNull(aim);
+        (_reader, _input, _player, _clock, _heights, _opener, _aim) = (reader, input, player, clock, heights, opener, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    // (Stage 63: asynchronous, as the seam's walk and click are.)
-    public Task<bool> OpenAsync(MonsterId npc, CancellationToken cancellationToken = default) => _legacy.OpenDialogAsync(npc, cancellationToken);
+    // (Stage 63: asynchronous, as the seam's walk and click are; stage 69: the opener's.)
+    public Task<bool> OpenAsync(MonsterId npc, CancellationToken cancellationToken = default) => _opener.Value.OpenDialogAsync(npc, cancellationToken);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    public Task CloseAsync(CancellationToken cancellationToken = default) => _legacy.CloseDialogAsync(cancellationToken);
+    public Task CloseAsync(CancellationToken cancellationToken = default) => _opener.Value.CloseDialogAsync(cancellationToken);
 
     /// <summary>
     /// Picks an option of the NPC's dialog menu (the trade, Warriv's "Go East"): the menu floats above the NPC, so its
@@ -106,12 +111,12 @@ public sealed partial class NpcDialog
             : scan;
         foreach (var height in heights)
         {
-            if (!await _legacy.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
+            if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
                 return false;
-            _legacy.Aim(_player().Position, who.Position, height);
+            _aim.Aim(_player().Position, who.Position, height);
             _input.LeftClick();
             var deadline = Now().AddSeconds(settle);
             while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
@@ -124,7 +129,7 @@ public sealed partial class NpcDialog
                 return true;
             }
 
-            await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+            await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
         }
 
@@ -161,21 +166,21 @@ public sealed partial class NpcDialog
         ArgumentNullException.ThrowIfNull(done);
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            if (!await _legacy.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
+            if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
             var deadline = Now().AddSeconds(2);
             while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (!_reader.ReadMenus().NpcInteract)
             {
-                await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+                await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
             var me = _player();
-            _legacy.Aim(me.Position, me.Position, 0);
+            _aim.Aim(me.Position, me.Position, 0);
             _input.PressKey(VirtualKeys.Home);
             for (var i = 0; i < option; i++)
             {
@@ -190,7 +195,7 @@ public sealed partial class NpcDialog
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (await done(cancellationToken).ConfigureAwait(false))
                 return true;
-            await _legacy.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+            await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
         }
 

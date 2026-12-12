@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Tests.Combat;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Data;
@@ -156,7 +157,7 @@ public sealed class WindDruidProfileTests
         var keys = new Keys { Bound = [SkillId.Hurricane] };
         var clicks = new Clicks();
         var clock = new FakeClock();
-        var buffs = new FightBuffs(new Mana(), new SkillCast(keys, new Aims(), clicks, clock), clock.Time);
+        var buffs = new FightBuffs(new Mana(), new SkillCast(keys, new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time);
         var windy = Her(38, skills: [(SkillId.Hurricane, 9), (SkillId.Tornado, 15)]);
         Assert.True(buffs.Allows(SkillId.Tornado, null));
         Assert.True((await buffs.BeforeAttackAsync(windy)));
@@ -171,7 +172,7 @@ public sealed class WindDruidProfileTests
         Assert.True((await buffs.BeforeAttackAsync(windy)));
         Assert.Equal(2, clicks.StandingStill);
         // Not for a Druid before the respec, nor without its key.
-        Assert.False((await new FightBuffs(new Mana(), new SkillCast(new Keys(), new Aims(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
+        Assert.False((await new FightBuffs(new Mana(), new SkillCast(new Keys(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), clicks, clock), clock.Time).BeforeAttackAsync(windy)));
         Assert.False((await buffs.BeforeAttackAsync(Her(20, skills: [(SkillId.Fissure, 9)]))));
         Assert.Equal(2, clicks.StandingStill);
     }
@@ -378,27 +379,6 @@ public sealed class WindDruidProfileTests
 
         public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
             CancellationToken cancellationToken = default) => Task.FromResult(false);
-    }
-
-    private sealed class Aims : ILegacyAttack
-    {
-        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => (target.X, target.Y);
-
-        public int AimHeightFor(Monster target) => 55;
-
-        public IDisposable? HoldHover(UnitId target) => null;
-
-        public double ManaCostOf(MainPlayer player, SkillId skill) => 0;
-
-        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-        {
-            SkillKeyFailed(skill);
-            return Task.CompletedTask;
-        }
-
-        public void SkillKeyFailed(SkillId skill)
-        {
-        }
     }
 
     private sealed class Clicks : IGameInput

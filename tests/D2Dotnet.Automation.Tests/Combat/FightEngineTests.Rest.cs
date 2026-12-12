@@ -498,11 +498,15 @@ public sealed partial class FightEngineTests
     private static (SkillTableAttack Attack, Clicks Input) AttackOf(Fixture f)
     {
         var input = new Clicks();
-        var seam = new AttackSeam();
+        // (Stage 69, step 6: the ILegacyAttack seam's fake became fakes of the aim and the hover, and the real key binder
+        // and mana rules over no game.)
+        var aim = new FakeAim();
+        var keys = AttackRoles.Keys();
         var caster = new AnyKey();
         var motion = new MonsterMotionTracker(f.Clock.Time);
-        var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Legacy, f.Fight, seam, caster, input, f.Clock, motion);
-        return (new SkillTableAttack(f.Reader, f.Monsters, f.Legacy, f.Fight, seam, caster, input, f.Clock, new FlinchWatch(f.Clock.Time), motion, meteors), input);
+        var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Legacy, f.Fight, aim, keys, caster, input, f.Clock, motion);
+        return (new SkillTableAttack(f.Reader, f.Monsters, f.Legacy, f.Fight, aim, new FakeTargeter(), AttackRoles.Mana(f.Data), keys, caster, input, f.Clock,
+            new FlinchWatch(f.Clock.Time), motion, meteors), input);
     }
 
     private static DoorService Doors(Fixture f, FakeNavigation? navigation = null) =>
@@ -562,28 +566,6 @@ public sealed partial class FightEngineTests
         {
             asked.Add(name);
             return true;
-        }
-    }
-
-    /// <summary>What the attack borrows from the bot: the aim (counted), the hover, the costs.</summary>
-    private sealed class AttackSeam : ILegacyAttack
-    {
-        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => (target.X, target.Y);
-
-        public int AimHeightFor(Monster target) => 55;
-
-        public IDisposable? HoldHover(UnitId target) => null;
-
-        public double ManaCostOf(MainPlayer player, SkillId skill) => skill == SkillId.FireBolt ? 2 : 10;
-
-        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-        {
-            SkillKeyFailed(skill);
-            return Task.CompletedTask;
-        }
-
-        public void SkillKeyFailed(SkillId skill)
-        {
         }
     }
 

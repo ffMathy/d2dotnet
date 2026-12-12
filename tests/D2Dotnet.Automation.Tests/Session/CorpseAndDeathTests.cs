@@ -221,7 +221,7 @@ public sealed class CorpseAndDeathTests
         var death = Death(game, input, clock, new DeathGuard(new AutomationEventBus()), corpses, legacy);
         var entry = new GameEntry(game.Reader, input, new Area(), clock, new Difficulties());
         Handler corpse = new(200, calls, "corpse"), keys = new(100, calls, "keys"), late = new(200, calls, "late"), portal = new(0, calls, "portal");
-        var session = new GameSessionManager(entry, game.Reader, input, clock, new FakeTransitions(), death, new NoSession(), [corpse, keys, late, portal],
+        var session = new GameSessionManager(entry, game.Reader, input, clock, new FakeTransitions(), death, new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(new NoDialogs()), [corpse, keys, late, portal],
             new D2Dotnet.Automation.Steps.Panels.PanelCloser(game.Reader, input, clock),
             new Lazy<D2Dotnet.Automation.Town.TownHealer>(() => throw new InvalidOperationException("No healing here.")), _ => { });
         Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
@@ -241,24 +241,11 @@ public sealed class CorpseAndDeathTests
         }
     }
 
-    private sealed class NoSession : D2Dotnet.Automation.Migration.ILegacySession
+    // (Stage 69, step 6: was NoSession, the ILegacySession seam's fake; the new-game path closes a dialog through the opener.)
+    private sealed class NoDialogs : D2Dotnet.Automation.Steps.Panels.INpcDialogOpener
     {
-        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
-        {
-            CloseDialog();
-            return Task.CompletedTask;
-        }
+        public Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default) => Task.FromResult(false);
 
-        public void CloseDialog()
-        {
-        }
-
-        public void WaitWhileLoading()
-        {
-        }
-
-        public void Screenshot(string reason)
-        {
-        }
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }

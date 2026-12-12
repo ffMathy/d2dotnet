@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -15,13 +16,14 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 33 of docs/architecture.md: the SampleBot's Bot.TalkTo, OpenDialog and CloseDialog (Bot.Objects.cs), with the
 // town of each town NPC (Bot.Tables.cs's NpcTowns, the facts' TownNpcs.NpcTown since stage 9), moved verbatim with their comments. The
 // walk is the Walker's, the journey to another act's town the Traveler's, the click through memory the seam's ClickUnit,
-// the trail's screenshot the seam's Proof. The NPC menu (Steps.Panels.NpcDialog, L2) still opens and closes a dialog
-// through its seam ILegacyNpcDialog (a panel may not call up into L3), which the bot forwards here; so do the waypoints'
-// CloseDialog (ILegacyNavigation: this travels, the travel takes waypoints, a waypoint that did not take her closes the
-// dialog), until the composition root builds them.
+// the trail's screenshot the seam's Proof. The NPC menu (Steps.Panels.NpcDialog, L2) opens and closes a dialog through
+// Steps.Panels.INpcDialogOpener, which this implements (stage 69, step 6: was the ILegacyNpcDialog seam the bot forwarded
+// here; a panel may not call up into L3), and so does the new-game path (Session.GameSessionManager, was ILegacySession);
+// the waypoints' CloseDialog still comes through ILegacyNavigation (this travels, the travel takes waypoints, a waypoint
+// that did not take her closes the dialog), until the composition root builds them.
 
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
-public sealed class NpcInteractor
+public sealed class NpcInteractor : INpcDialogOpener
 {
     private readonly ILegacyMovement _movement;
     private readonly ILegacyNavigation _navigation;
@@ -186,6 +188,10 @@ public sealed class NpcInteractor
         _navigation.Failure($"Could not open {npc}'s dialog.");
         return false;
     }
+
+    // (The opener's: the NPC menu's and the new-game path's open, without the speech's leave.)
+    Task<bool> INpcDialogOpener.OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken) =>
+        OpenDialogAsync(npc, cancellationToken: cancellationToken);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
     public async Task CloseDialogAsync(CancellationToken cancellationToken = default)

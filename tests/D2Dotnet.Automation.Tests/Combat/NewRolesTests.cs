@@ -1,7 +1,6 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Game;
@@ -269,21 +268,24 @@ public sealed class NewRolesTests
     {
         var input = new Clicks();
         var keys = new Keys { Bound = [SkillId.FrozenArmor, SkillId.LowerResist] };
-        var aim = new Aims();
+        var aim = new FakeAim();
+        var held = new FakeTargeter();
+        var failures = new KeyFailures();
         var clock = new FakeClock();
-        var cast = new SkillCast(keys, aim, input, clock);
+        var cast = new SkillCast(keys, aim, held, AttackRoles.Keys(failures), input, clock);
         var her = Player(CharacterClass.Sorceress, Her, level: 10);
         Assert.True((await cast.AtSelfAsync(her, SkillId.FrozenArmor, "test")));
         Assert.Equal((1, SkillId.FrozenArmor), (input.StandingStill, keys.Selected[^1]));
         Assert.Equal([(Her, Her)], aim.Aimed);
         Assert.True((await cast.AtUnitAsync(her, Foe(9, new Point(104, 100)), SkillId.LowerResist, "test")));
-        Assert.Equal([new UnitId(9)], aim.Held);
+        Assert.Equal([new UnitId(9)], held.Held);
         Assert.False((await cast.AtSelfAsync(her, SkillId.BoneArmor, "test")));
         Assert.Equal(2, input.StandingStill);
         // A key that selected something else: the keys bound again, nothing cast.
         keys.Answer = RightSkillSelection.NotSelected;
         Assert.False((await cast.AtSelfAsync(her, SkillId.FrozenArmor, "test")));
-        Assert.Equal([SkillId.FrozenArmor], aim.Failed);
+        Assert.Equal(1, failures.Binds);
+        Assert.StartsWith("FrozenArmor's key did not select it", Assert.Single(failures.Lines), StringComparison.Ordinal);
     }
 
     // ---- The bind list, the words ----
@@ -398,39 +400,6 @@ public sealed class NewRolesTests
 
         public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
             CancellationToken cancellationToken = default) => Task.FromResult(false);
-    }
-
-    private sealed class Aims : ILegacyAttack
-    {
-        public List<(Point Player, Point Target)> Aimed { get; } = [];
-
-        public List<UnitId> Held { get; } = [];
-
-        public List<SkillId> Failed { get; } = [];
-
-        public (int X, int Y) Aim(Point player, Point target, int aimHeight)
-        {
-            Aimed.Add((player, target));
-            return (target.X, target.Y);
-        }
-
-        public int AimHeightFor(Monster target) => 55;
-
-        public IDisposable? HoldHover(UnitId target)
-        {
-            Held.Add(target);
-            return null;
-        }
-
-        public double ManaCostOf(MainPlayer player, SkillId skill) => 0;
-
-        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-        {
-            SkillKeyFailed(skill);
-            return Task.CompletedTask;
-        }
-
-        public void SkillKeyFailed(SkillId skill) => Failed.Add(skill);
     }
 
     private sealed class Clicks : IGameInput
