@@ -8,17 +8,20 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Windows;
 
 /// <summary>
-/// Registers how units are clicked (stage 18 of docs/architecture.md, principle 5): with the hook in the game,
-/// <see cref="MemoryUnitTargeter"/> (and nothing that searches the screen); without one, <see cref="ScreenSearchTargeter"/>.
+/// Registers the Windows side of the game's input (stage 69 of docs/architecture.md, step 2; was AddUnitTargeting of
+/// stage 18, principle 5): how units are clicked, with the hook in the game <see cref="MemoryUnitTargeter"/> (and
+/// nothing that searches the screen), without one <see cref="ScreenSearchTargeter"/>; the clicks on units
+/// (<see cref="UnitClicks"/>) and the aim at the window (<see cref="GameWindowAim"/>).
 /// </summary>
-public static class UnitTargetingServiceCollectionExtensions
+public static class WindowsGameInputServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IUnitTargeter"/> for <paramref name="hook"/>: <see cref="MemoryUnitTargeter"/> when it is
     /// installed (with the hook as <see cref="IInputHook"/> and <paramref name="memory"/> as
-    /// <see cref="IProcessMemoryWriter"/>), else <see cref="ScreenSearchTargeter"/>, which is then the only one registered. Each needs the
-    /// <see cref="IGameInput"/>, the <see cref="GameReader"/> and the <see cref="GameWindow"/>; the memory one the
-    /// <see cref="IGameClock"/>, the screen one the <see cref="ILearnedClickStore"/> (and an
+    /// <see cref="IProcessMemoryWriter"/>), else <see cref="ScreenSearchTargeter"/>, which is then the only one registered;
+    /// and <see cref="UnitClicks"/> (<see cref="IUnitClicks"/>) and <see cref="GameWindowAim"/> (<see cref="IScreenAim"/>)
+    /// over it. Each needs the <see cref="IGameInput"/>, the <see cref="GameReader"/> and the <see cref="GameWindow"/>; the
+    /// memory targeter the <see cref="IGameClock"/>, the screen search the <see cref="ILearnedClickStore"/> (and an
     /// <see cref="ILogger{TCategoryName}"/> when registered).
     /// </summary>
     /// <param name="services">The services.</param>
@@ -31,7 +34,7 @@ public static class UnitTargetingServiceCollectionExtensions
     /// Where she stands, read afresh at each call. By default the game state's player after a heartbeat (as
     /// <c>Bot.Player()</c> reads her): <see cref="IGameState"/> invalidated, <see cref="IHeartbeat.Beat"/>, the player.
     /// </param>
-    public static IServiceCollection AddUnitTargeting(this IServiceCollection services, IInputHook? hook,
+    public static IServiceCollection AddWindowsGameInput(this IServiceCollection services, IInputHook? hook,
         IProcessMemoryWriter? memory, Func<IServiceProvider, Func<Point>>? playerPosition = null)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -59,6 +62,17 @@ public static class UnitTargetingServiceCollectionExtensions
             services.AddSingleton<IUnitTargeter>(sp => sp.GetRequiredService<ScreenSearchTargeter>());
         }
 
+        // The clicks on units (was the SampleBot's ClickTargets): its own search on the screen made only when a click asks
+        // for one beside the hook, never registered.
+        services.AddSingleton(sp => new UnitClicks(sp.GetRequiredService<IUnitTargeter>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<GameReader>().ReadHover, sp.GetRequiredService<GameWindow>(), position(sp), sp.GetRequiredService<ILearnedClickStore>(),
+            sp.GetService<ILogger<ScreenSearchTargeter>>()));
+        services.AddSingleton<IUnitClicks>(sp => sp.GetRequiredService<UnitClicks>());
+
+        // The aim at the window (was the SampleBot's Bot.Aim, AimHeightFor and Calibrate).
+        services.AddSingleton(sp => new GameWindowAim(sp.GetRequiredService<IGameInput>(), sp.GetRequiredService<GameWindow>(),
+            sp.GetRequiredService<GameReader>(), position(sp), sp.GetRequiredService<IUnitTargeter>(), sp.GetService<ILogger<GameWindowAim>>()));
+        services.AddSingleton<IScreenAim>(sp => sp.GetRequiredService<GameWindowAim>());
         return services;
     }
 

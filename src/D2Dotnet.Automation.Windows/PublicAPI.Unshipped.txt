@@ -1,1 +1,15 @@
 #nullable enable
+D2Dotnet.Automation.Windows.GameWindowAim
+D2Dotnet.Automation.Windows.GameWindowAim.Aim(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight) -> (int X, int Y)
+D2Dotnet.Automation.Windows.GameWindowAim.AimHeightFor(D2Dotnet.Game.Monster! monster) -> int
+D2Dotnet.Automation.Windows.GameWindowAim.Calibrate() -> void
+D2Dotnet.Automation.Windows.GameWindowAim.GameWindowAim(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Memory.GameReader! reader, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Steps.IUnitTargeter! targeter, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameWindowAim!>? logger = null) -> void
+D2Dotnet.Automation.Windows.GameWindowAim.ToScreen(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight = 0) -> (int X, int Y)
+D2Dotnet.Automation.Windows.UnitClicks
+D2Dotnet.Automation.Windows.UnitClicks.ClickAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool onScreen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Windows.UnitClicks.InteractAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool right = false, (int X, int Y)? aim = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Windows.UnitClicks.UnitClicks(D2Dotnet.Automation.Steps.IUnitTargeter! targeter, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.HoveredUnit?>! readHover, D2Dotnet.Automation.Windows.GameWindow! window, System.Func<D2Dotnet.Point>! playerPosition, D2Dotnet.Automation.Persistence.ILearnedClickStore! learned, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.ScreenSearchTargeter!>? searchLogger = null) -> void
+D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions
+static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddWindowsGameInput(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+*REMOVED*D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions
+*REMOVED*static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

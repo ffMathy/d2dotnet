@@ -214,8 +214,9 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight, ILegacyAttack
 
     (int X, int Y) ILegacyAttack.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
 
-    // (ClassCombat.Attack's height: found on the screen without the hook, the window's own with it.)
-    int ILegacyAttack.AimHeightFor(Monster target) => Hover is null ? AimHeightFor(target) : Window.AimHeight;
+    // (ClassCombat.Attack's height: found on the screen without the hook, the window's own with it. Stage 69: the rule is
+    // the GameWindowAim's.)
+    int ILegacyAttack.AimHeightFor(Monster target) => ScreenAim.AimHeightFor(target);
 
     IDisposable? ILegacyAttack.HoldHover(UnitId target) => Hover?.Holding(UnitType.Monster, target);
 

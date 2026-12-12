@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 /// The bot's input, written down as it is sent (<c>--record</c>): each member forwards to the input that sends it, and
 /// hands the recorder what was sent, where it aimed, the key and the text.
 /// </summary>
-internal sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recorder) : IGameInput
+internal sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recorder) : IGameInput, ITargetObserver
 {
     private (int X, int Y) _aim;
 
@@ -34,7 +34,10 @@ internal sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recor
         return input.Peek(screen, read);
     }
 
-    /// <summary>The unit made the game's hovered unit for a click (<c>ClickTargets.Interact</c>), before the click.</summary>
+    /// <summary>
+    /// The unit made the game's hovered unit for a click (<c>UnitClicks.InteractAsync</c>, was <c>ClickTargets.Interact</c>),
+    /// before the click.
+    /// </summary>
     public void Targeted(UnitType type, UnitId id) => recorder.Sent(new RecordedInput("Target", Unit: new HoveredUnit(type, id)));
 
     // Written down as it starts: the reads the game's answer brings come after it.

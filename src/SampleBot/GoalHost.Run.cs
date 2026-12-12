@@ -267,8 +267,8 @@ internal sealed partial class GoalHost
                 return recorder is null ? sent : new RecordedGameInput(sent, recorder);
             })
             // How units are clicked (stage 18): through memory with the hook in, else (no hook) searched for on the screen; the
-            // player read as the bot reads her.
-            .AddUnitTargeting(hook, hook?.Memory, sp => () => sp.GetRequiredService<Bot>().Player().Position)
+            // player read as the bot reads her. (Stage 69: AddWindowsGameInput, with the clicks on units and the aim.)
+            .AddWindowsGameInput(hook, hook?.Memory, sp => () => sp.GetRequiredService<Bot>().Player().Position)
             .AddSingleton<Microsoft.Extensions.Logging.ILogger<ScreenSearchTargeter>>(new BotLogger<ScreenSearchTargeter>())
             .AddSingleton(sp => NewBot(sp, new Bot(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<D2Dotnet.Data.GameDatabase>(),
                 sp.GetRequiredService<GameWindow>(), sp.GetRequiredService<IGameInput>(),

@@ -467,3 +467,26 @@ D2Dotnet.Automation.World.WorldGrid.KnownGrid.get -> D2Dotnet.Maps.MapGrid?
 D2Dotnet.Automation.World.WorldGrid.NearestWalkable(D2Dotnet.AreaId here, D2Dotnet.Point target, int within) -> D2Dotnet.Point?
 D2Dotnet.Automation.World.WorldGrid.StallFlags(D2Dotnet.AreaId here, D2Dotnet.Point from, D2Dotnet.Point to) -> string!
 D2Dotnet.Automation.World.WorldGrid.WorldGrid(D2Dotnet.Automation.World.ActMapCache! maps, D2Dotnet.Memory.GameReader! reader, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.WorldGrid!>? logger = null) -> void
+D2Dotnet.Automation.Combat.SkillKeyBinder
+D2Dotnet.Automation.Combat.SkillKeyBinder.AfterEnteringAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Automation.Combat.SkillKeyBinder.BeforeLeavingAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Automation.Combat.SkillKeyBinder.BindAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Combat.SkillKeyBinder.KeyFailedAsync(D2Dotnet.SkillId skill, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Combat.SkillKeyBinder.Order.get -> int
+D2Dotnet.Automation.Combat.SkillKeyBinder.SkillKeyBinder(D2Dotnet.Automation.Steps.ISkillHotkeys! hotkeys, D2Dotnet.Automation.Steps.KeyBindingsCache! keys, System.Func<D2Dotnet.Automation.Characters.CharacterProfile!>! profile, System.Func<D2Dotnet.Automation.Movement.IMovement!>! movement, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.SkillKeyBinder!>? logger = null) -> void
+D2Dotnet.Automation.Combat.SkillMana
+D2Dotnet.Automation.Combat.SkillMana.CanCast(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, bool fleeing = false) -> bool
+D2Dotnet.Automation.Combat.SkillMana.ManaCostOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> double
+D2Dotnet.Automation.Combat.SkillMana.SkillMana(D2Dotnet.Data.GameDatabase! data, System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>!>! mobilities, System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Automation.Characters.CharacterProfile!>! profileOf) -> void
+D2Dotnet.Automation.Steps.IScreenAim
+D2Dotnet.Automation.Steps.IScreenAim.Aim(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight) -> (int X, int Y)
+D2Dotnet.Automation.Steps.IScreenAim.AimHeightFor(D2Dotnet.Game.Monster! monster) -> int
+D2Dotnet.Automation.Steps.IScreenAim.ToScreen(D2Dotnet.Point player, D2Dotnet.Point target, int aimHeight = 0) -> (int X, int Y)
+D2Dotnet.Automation.Steps.ITargetObserver
+D2Dotnet.Automation.Steps.ITargetObserver.Targeted(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.Steps.IUnitClicks
+D2Dotnet.Automation.Steps.IUnitClicks.ClickAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool onScreen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.IUnitClicks.InteractAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool right = false, (int X, int Y)? aim = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Steps.Panels.PanelCloser
+D2Dotnet.Automation.Steps.Panels.PanelCloser.ClosePanels() -> void
+D2Dotnet.Automation.Steps.Panels.PanelCloser.PanelCloser(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock) -> void

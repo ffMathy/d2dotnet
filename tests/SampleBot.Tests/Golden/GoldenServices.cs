@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Files;
 using D2Dotnet.Memory;
@@ -10,12 +11,17 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// The game's provider of a golden test's bot (stage 69 of docs/architecture.md: Bot takes the provider and forwards to
 /// the roles resolved from it): <c>AddD2Automation</c> over the replayed reader, the recording input, the hidden window
 /// and the installed game's data and maps, the log and its reporter and events the bot's own (BotDiagnostics), as the
-/// GoalHost registers them.
+/// GoalHost registers them. Since stage 69's step 2 also the bot's clock and the learned click points (as the GoalHost
+/// registers them) and the Windows input's roles without a hook (<c>AddWindowsGameInput</c>: the screen search, the clicks
+/// on units and the aim), with her position read through the bot.
 /// </summary>
 internal static class GoldenServices
 {
-    /// <summary>A provider over <paramref name="reader"/>, <paramref name="input"/>, <paramref name="window"/> and <paramref name="game"/>.</summary>
-    public static ServiceProvider For(GameReader reader, IGameInput input, GameWindow window, GameInstall game) =>
+    /// <summary>
+    /// A provider over <paramref name="reader"/>, <paramref name="input"/>, <paramref name="window"/> and
+    /// <paramref name="game"/>, where she stands read by <paramref name="position"/>.
+    /// </summary>
+    public static ServiceProvider For(GameReader reader, IGameInput input, GameWindow window, GameInstall game, Func<Point> position) =>
         new ServiceCollection()
             .AddSingleton(game.Data)
             .AddSingleton(game.Maps)
@@ -27,6 +33,11 @@ internal static class GoldenServices
             .AddSingleton(BotDiagnostics.Events)
             .AddSingleton<IAutomationEvents>(BotDiagnostics.Events)
             .AddSingleton(BotDiagnostics.Log)
+            .AddSingleton(BotClock.Generation)
+            .AddSingleton(BotClock.Clock)
+            .AddSingleton<IGameClock>(BotClock.Clock)
+            .AddSingleton(BotStores.Clicks)
             .AddD2Automation()
+            .AddWindowsGameInput(hook: null, memory: null, _ => position)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 }

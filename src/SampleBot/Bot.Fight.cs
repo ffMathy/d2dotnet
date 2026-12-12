@@ -74,32 +74,20 @@ internal sealed partial class Bot
 
     // (Stage 35: the target's animation modes seen during a fight are the FightSession's ModesSeen.)
 
+    /// <summary>
+    /// Whether she has the mana for a skill, and what it costs (stage 69 of docs/architecture.md: the library's SkillMana,
+    /// moved verbatim; hand-built, it reads the bot's mobilities and the game's profile).
+    /// </summary>
+    public D2Dotnet.Automation.Combat.SkillMana Mana => field ??= new D2Dotnet.Automation.Combat.SkillMana(data, () => Mobilities, Game.ProfileOf);
+
     /// <summary>The skill's mana cost at her level of it (0 when unknown).</summary>
-    public double ManaCostOf(MainPlayer player, SkillId skill) =>
-        player.Skills.TryGetValue(skill, out var points) && data.Skills.Find(skill) is { } info ? info.ManaCost(Math.Max(1, (int)points.Level)) : 0;
+    public double ManaCostOf(MainPlayer player, SkillId skill) => Mana.ManaCostOf(player, skill);
 
     /// <summary>
-    /// True when the player has the skill and the mana for it at its current level (mana is in whole points). A skill
-    /// the player has at level 0 counts as level 1: a new Sorceress's Fire Bolt reads 0 and is cast. Teleport also
-    /// leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met Diablo at 2%.
-    /// Not when <paramref name="fleeing"/>: the hop out of a danger (fire, lightning, a curse, a boss beside her) comes
-    /// before the casts the reserve keeps the mana for (run2254: "No Teleport: not the mana for it (42)" three times
-    /// beside a Council member, she walked away from it instead, and died).
-    /// (Stage 41 of docs/architecture.md: the skills whose mana is kept are her profile's MobilityManaReserve, Fire Ball
-    /// and Meteor for the Fire Sorceress, and they are kept for a skill one of her ways of moving casts, Teleport.)
+    /// True when the player has the skill and the mana for it at its current level; Teleport also leaves the mana of her
+    /// profile's reserve unless <paramref name="fleeing"/> (see <see cref="D2Dotnet.Automation.Combat.SkillMana.CanCast"/>).
     /// </summary>
-    public bool CanCast(MainPlayer player, SkillId skill, bool fleeing = false)
-    {
-        if (skill is SkillId.AttackSkill or SkillId.None)
-            return true;
-        if (!player.Skills.TryGetValue(skill, out var points))
-            return false;
-        var mana = player.GetStat(StatId.Mana) ?? 0;
-        var reserve = !fleeing && Mobilities.Any(m => m.RequiredSkills.Contains(skill))
-            ? (_gameScope?.Profile ?? ProfileProvider.For(player)).MobilityManaReserve.Sum(s => ManaCostOf(player, s))
-            : 0;
-        return data.Skills.Find(skill) is not { } info || mana >= info.ManaCost(Math.Max(1, (int)points.Level)) + reserve;
-    }
+    public bool CanCast(MainPlayer player, SkillId skill, bool fleeing = false) => Mana.CanCast(player, skill, fleeing);
 
     // A monster she would fight now in range with a clear line (what ends a walk step early); or one coming at her
     // along the way ahead, from further. (Stage 34: the library's World.ThreatTracker.)

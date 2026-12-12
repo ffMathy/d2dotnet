@@ -68,7 +68,7 @@ internal sealed partial class Bot
             Log($"Corpse: try {attempt + 1}, {Player().Position.DistanceTo(corpse.Position):F1} away{(attempt == 4 ? ", searched for on the screen" : "")}.; skills: left {Player().LeftSkill}, right {Player().RightSkill}.");
             if (attempt == 0)
                 Log($"Corpse: players {string.Join("; ", reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
-            if (await Clicks.ClickAsync("Corpse", UnitType.Player, corpse.Id, corpse.Position, null, (0, -15), onScreen: attempt == 4, cancellationToken: cancellationToken))
+            if (await Clicks.ClickAsync(new UnitRef(UnitType.Player, corpse.Id, corpse.Position, "Corpse", null, (0, -15)), onScreen: attempt == 4, cancellationToken: cancellationToken))
                 await Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "PickUpCorpse", cancellationToken);
         }
 

@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using D2Dotnet;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -59,73 +58,15 @@ internal sealed partial class Bot
 
     // ---- Calibration ----
 
-    // How far above the feet each monster class is hovered (found once per class): a cast with the cursor on the monster
-    // goes at it; one on the ground beside it goes where the cursor is.
-    private readonly Dictionary<MonsterId, int> _aimHeights = [];
-    private readonly Dictionary<MonsterId, int> _aimMisses = [];
-    private static readonly ImmutableArray<int> AimHeights = [55, 35, 75, 20];
+    // (Stage 69 of docs/architecture.md: _aimHeights, _aimMisses, AimHeights, AimHeightFor and Calibrate are the library's
+    // GameWindowAim, moved verbatim; these forward to it while the quests call them.)
 
     /// <summary>
-    /// The height above its feet to aim at the monster: the one that puts it under the cursor (read back from the game,
-    /// once per class); else low (15), so a missile at least flies along the ground at it. The one height for every
-    /// class missed Act 4's Doom Knights and Gropers: the point above them was the ground behind, and Fire Balls flew
-    /// past.
+    /// The height above its feet to aim at the monster: the window's own with the hover held by the bot, else the one
+    /// found to put it under the cursor (see <see cref="GameWindowAim.AimHeightFor"/>).
     /// </summary>
-    public int AimHeightFor(Monster monster)
-    {
-        if (_aimHeights.TryGetValue(monster.Class, out var known))
-            return known;
-        var player = Player();
-        foreach (var height in AimHeights)
-        {
-            var aim = Aim(player.Position, monster.Position, height);
-            if (input.Peek(aim, reader.ReadHover) is { } hover && hover.Id == monster.Id)
-            {
-                _aimHeights[monster.Class] = height;
-                if (height != window.AimHeight)
-                    Log($"{monster.Class} is hovered {height} pixels above its feet.");
-                return height;
-            }
-        }
+    public int AimHeightFor(Monster monster) => ScreenAim.AimHeightFor(monster);
 
-        // Not found this time (it moved, it was dark): low for now, and looked for again (three times, then kept low).
-        if ((_aimMisses[monster.Class] = _aimMisses.GetValueOrDefault(monster.Class) + 1) >= 3)
-            _aimHeights[monster.Class] = 15;
-        return 15;
-    }
-
-    /// <summary>
-    /// Checks the screen mapping by putting the cursor on a nearby unit and reading back what is hovered, and finds how
-    /// far above a unit's feet to aim (about 20 to 100 pixels at a height of 720 hover a unit).
-    /// </summary>
-    public void Calibrate()
-    {
-        var units = reader.ReadMonsters()
-            .Where(m => Player().Position.DistanceTo(m.Position) is > 2 and < 16)
-            .OrderBy(m => Player().Position.DistanceTo(m.Position))
-            .Take(5)
-            .ToList();
-        foreach (var unit in units)
-        {
-            foreach (var height in new[] { 55, 40, 75, 25, 90 })
-            {
-                var player = Player();
-                if (reader.ReadMonsters().FirstOrDefault(m => m.Id == unit.Id) is not { } now)
-                    break;
-                var aim = Aim(player.Position, now.Position, height);
-                if (input.Peek(aim, reader.ReadHover) is { } hover && hover.Id == unit.Id)
-                {
-                    window.AimHeight = height;
-                    Log($"Screen mapping checked on {unit.Class}: aiming {height} pixels above the feet.");
-                    return;
-                }
-            }
-        }
-
-        // Moving or unlit monsters are often not hovered in time; the mapping was checked on town NPCs, so go on.
-        window.AimHeight = 55;
-        Log(units.Count == 0
-            ? "No unit nearby to check the screen mapping with; aiming 55 pixels above the feet."
-            : $"Warning: the cursor hovered none of {string.Join(", ", units.Select(u => u.Class))}; aiming 55 pixels above the feet.");
-    }
+    /// <summary>Checks the screen mapping on a nearby unit, and finds how far above a unit's feet to aim.</summary>
+    public void Calibrate() => ScreenAim.Calibrate();
 }

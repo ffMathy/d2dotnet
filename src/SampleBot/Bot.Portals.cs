@@ -67,7 +67,7 @@ internal sealed partial class Bot : ILegacyTownPortal
         Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
     Task ILegacyTownPortal.InteractAsync(UnitType type, UnitId id, Point position, CancellationToken cancellationToken) =>
-        Clicks.InteractAsync(type, id, position, cancellationToken: cancellationToken);
+        Clicks.InteractAsync(new UnitRef(type, id, position), cancellationToken: cancellationToken);
 
     Task ILegacyTownPortal.FightNearbyAsync(int range, CancellationToken cancellationToken) => Clearer.FightNearbyAsync(range, cancellationToken: cancellationToken);
 

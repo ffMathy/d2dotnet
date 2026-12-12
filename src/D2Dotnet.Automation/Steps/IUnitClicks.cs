@@ -1,0 +1,44 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Steps;
+
+// Stage 69 of docs/architecture.md (step 2): the SampleBot's ClickTargets behind one role. The Windows implementation is
+// D2Dotnet.Automation.Windows.UnitClicks: with the hook in the game every unit is clicked through its memory (written in
+// as the game's hovered unit while the click goes), and the screen is searched only without the hook, or when a click
+// asks for it (her corpse's last try).
+
+/// <summary>Clicks units: a monster, a warp, a door, a chest, an NPC, an item, her corpse.</summary>
+public interface IUnitClicks
+{
+    /// <summary>
+    /// Clicks <paramref name="unit"/>: through the game's memory with the hook in (always true), else once the game says
+    /// it is under the cursor at its kind's point, the point learned first (one search) when the known one is not on it.
+    /// False when it could not be found under the cursor at all.
+    /// </summary>
+    /// <param name="unit">The unit, with its kind, data point and where a search starts.</param>
+    /// <param name="onScreen">
+    /// Found on the screen even with the hooks (the hovered unit written over took no effect on the Worldstone Keep's
+    /// entrance: three clicks, still on Arreat Summit).
+    /// </param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<bool> ClickAsync(UnitRef unit, bool onScreen = false, CancellationToken cancellationToken = default);
+
+    /// <summary>Clicks <paramref name="unit"/> through the game's memory; refused without the hook in the game.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <param name="right">The right button, else the left.</param>
+    /// <param name="aim">Where the click aims, in original pixels from the unit's spot (else the targeter's own).</param>
+    /// <param name="cancellationToken">Ends the click's waits early.</param>
+    Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Told of each unit made the game's hovered unit for a click, before the click (an input that writes down what it sends,
+/// the SampleBot's <c>--record</c>).
+/// </summary>
+public interface ITargetObserver
+{
+    /// <summary>The unit <paramref name="id"/> of <paramref name="type"/> is about to be clicked through memory.</summary>
+    /// <param name="type">The unit's type.</param>
+    /// <param name="id">The unit.</param>
+    void Targeted(UnitType type, UnitId id);
+}

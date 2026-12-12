@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -20,7 +21,7 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 /// bot registered first (its own store, its own reporter) is kept. So far: the process singletons of stage 14 (the
 /// time, the reporter, the input counts, the event bus), the game clock of stage 15 (and its options of stage 23), the game state's generation of
 /// stage 16 and the persistent stores of
-/// stage 13; the log, the logger provider, <see cref="Lazy{T}"/>, the act map, the grid and the key bindings of
+/// stage 13; the log, the logger provider, <see cref="Lazy{T}"/>, the act map, the grid, the key bindings and the panels' closer of
 /// stage 69; the layers join as they move into the library.
 /// </summary>
 public static class AutomationServiceCollectionExtensions
@@ -102,6 +103,10 @@ public static class AutomationServiceCollectionExtensions
 
         // The game's key bindings, read once and again after skills are bound (stage 69).
         services.TryAddSingleton(sp => new KeyBindingsCache(sp.GetRequiredService<GameReader>()));
+
+        // The panels closed with Escape (stage 69, step 2: was Bot.ClosePanels), over the game's reader and input.
+        services.TryAddSingleton(sp => new PanelCloser(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<IGameClock>()));
         return services;
     }
 }

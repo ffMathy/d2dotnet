@@ -148,8 +148,10 @@ internal sealed class TestBot
         var reader = new GameReader(new GameProcess(new NoMemory()), game.Data, default(GameOffsets)) { Source = source };
         var input = new RecordingGameInput();
         // (Stage 69: the bot over a provider of its own, as the GoalHost's; the act generated anew is handled as there.)
-        var services = GoldenServices.For(reader, input, _window.Value, game);
-        var bot = new Bot(reader, game.Data, _window.Value, input, services: services);
+        // (Stage 69, step 2: where she stands, for the screen search and the aim the provider registers, read through the bot.)
+        Bot? made = null;
+        var services = GoldenServices.For(reader, input, _window.Value, game, () => made!.Player().Position);
+        var bot = made = new Bot(reader, game.Data, _window.Value, input, services: services);
         services.GetRequiredService<ActMapCache>().Generated += bot.ActGenerated;
         if (moment.Snapshot.Map is { } map && game.Data.Levels.Find(map.Area)?.Act is { } act)
         {

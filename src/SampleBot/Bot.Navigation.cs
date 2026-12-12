@@ -90,10 +90,10 @@ internal sealed partial class Bot : ILegacyNavigation
         Objects.UseObjectAsync(objectClass, until, only, cancellationToken);
 
     async Task<bool> ILegacyNavigation.ClickUnitAsync(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback, CancellationToken cancellationToken) =>
-        await Clicks.ClickAsync(key, type, id, position, dataPoint, fallback, cancellationToken: cancellationToken);
+        await Clicks.ClickAsync(new UnitRef(type, id, position, key, dataPoint, fallback), cancellationToken: cancellationToken);
 
     Task ILegacyNavigation.InteractAsync(UnitType type, UnitId id, Point position, (int X, int Y) aim, CancellationToken cancellationToken) =>
-        Clicks.InteractAsync(type, id, position, aim: aim, cancellationToken: cancellationToken);
+        Clicks.InteractAsync(new UnitRef(type, id, position), aim: aim, cancellationToken: cancellationToken);
 
     async Task ILegacyNavigation.ClearAroundAsync(CancellationToken cancellationToken) => await ClearAroundAsync(cancellationToken: cancellationToken);
 

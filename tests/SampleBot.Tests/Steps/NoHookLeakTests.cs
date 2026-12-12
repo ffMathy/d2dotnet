@@ -70,10 +70,27 @@ public sealed class NoHookLeakTests
         Assert.Empty(leaks);
     }
 
+    // Stage 69 (step 2): the aim (GameWindowAim) and the clicks on units (UnitClicks) moved out of the bot into the
+    // Windows project; they see the hook only through the targeter and the input, never the hook or its writer.
+    [Fact]
+    public void The_aim_and_the_clicks_on_units_reach_no_hook()
+    {
+        foreach (var type in new[] { typeof(GameWindowAim), typeof(UnitClicks) })
+        {
+            foreach (var constructor in type.GetConstructors())
+            {
+                Assert.DoesNotContain(constructor.GetParameters(), p => typeof(IInputHook).IsAssignableFrom(p.ParameterType)
+                                                                        || typeof(IProcessMemoryWriter).IsAssignableFrom(p.ParameterType));
+            }
+
+            Assert.Null(type.GetProperty("Hook"));
+        }
+    }
+
     [Fact]
     public void A_hook_without_its_writer_is_refused()
     {
-        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddUnitTargeting(new FakeHook(), memory: null));
+        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddWindowsGameInput(new FakeHook(), memory: null));
     }
 
     [Fact]

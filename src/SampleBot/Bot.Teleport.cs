@@ -102,7 +102,7 @@ internal sealed partial class Bot : ILegacyMovement
 
     (int X, int Y) ILegacyMovement.Aim(Point player, Point target, int aimHeight) => Aim(player, target, aimHeight);
 
-    (int X, int Y) ILegacyMovement.ToScreen(Point player, Point target) => window.ToScreen(player, target);
+    (int X, int Y) ILegacyMovement.ToScreen(Point player, Point target) => ScreenAim.ToScreen(player, target);
 
     void ILegacyMovement.NoteFirstMove(AreaId area, string how) => NoteFirstMove(area, how);
 

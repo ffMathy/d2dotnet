@@ -10,7 +10,8 @@ namespace D2Dotnet.Automation.Tests.Steps;
 /// <summary>
 /// Stage 18 of docs/architecture.md: units are clicked through an <see cref="IUnitTargeter"/>. With the hook in the
 /// game that is <see cref="MemoryUnitTargeter"/> (was ClickTargets.Interact), and nothing that searches the screen can
-/// be resolved (principle 5); without one, <see cref="ScreenSearchTargeter"/> (was ClickTargets.Click's search).
+/// be resolved (principle 5); without one, <see cref="ScreenSearchTargeter"/> (was ClickTargets.Click's search). Since
+/// stage 69 (step 2) ClickTargets is <see cref="UnitClicks"/>, registered with them by <c>AddWindowsGameInput</c>.
 /// </summary>
 public sealed class UnitTargetingTests
 {
@@ -20,7 +21,7 @@ public sealed class UnitTargetingTests
     public void With_a_hook_ScreenSearchTargeter_cannot_be_resolved()
     {
         var hook = new FakeHook();
-        var services = new ServiceCollection().AddUnitTargeting(hook, hook);
+        var services = new ServiceCollection().AddWindowsGameInput(hook, hook);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ScreenSearchTargeter));
         Assert.DoesNotContain(services, d => d.ImplementationType == typeof(ScreenSearchTargeter));
         Assert.Contains(services, d => d.ServiceType == typeof(MemoryUnitTargeter));
@@ -33,7 +34,7 @@ public sealed class UnitTargetingTests
     [Fact]
     public void Without_a_hook_only_the_screen_search_is_registered()
     {
-        var services = new ServiceCollection().AddUnitTargeting(hook: null, memory: null);
+        var services = new ServiceCollection().AddWindowsGameInput(hook: null, memory: null);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(MemoryUnitTargeter));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IInputHook));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IProcessMemoryWriter));
@@ -54,7 +55,7 @@ public sealed class UnitTargetingTests
                 .AddSingleton(Window.Value)
                 .AddSingleton<IGameClock>(new GameClock())
                 .AddSingleton<ILearnedClickStore>(new MemoryClickStore())
-                .AddUnitTargeting(hook, hook, _ => () => new Point(100, 100));
+                .AddWindowsGameInput(hook, hook, _ => () => new Point(100, 100));
             using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
             var targeter = provider.GetRequiredService<IUnitTargeter>();
             if (hooked)
@@ -139,12 +140,66 @@ public sealed class UnitTargetingTests
         Assert.Equal(16 * 9, ScreenSearchTargeter.Candidates((0, 0)).Count());
     }
 
+    // Stage 69 (step 2): ClickTargets is the Windows project's UnitClicks. With the hook in, a unit is clicked through the
+    // game's memory (no search on the screen, the recording input told of the unit first); the screen is searched only
+    // without the hook, or when a click asks for it (her corpse's fifth try).
     [Fact]
-    public void ClickTargets_keeps_only_forwarders()
+    public async Task UnitClicks_clicks_through_memory_with_the_hook_and_searches_nothing()
     {
-        var methods = typeof(ClickTargets).GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
-            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly);
-        Assert.DoesNotContain(methods, m => m.Name is "Candidates" or "Press");
+        var hook = new FakeHook();
+        var input = new FakeInput();
+        using var targeter = new MemoryUnitTargeter(input, hook, 0x1234, Window.Value, () => new Point(100, 100), new GameClock());
+        var clicks = new UnitClicks(targeter, input, () => throw new InvalidOperationException("No hover read with the hook in."),
+            Window.Value, () => new Point(100, 100), new MemoryClickStore());
+        var unit = new UnitRef(UnitType.Object, new UnitId(77), new Point(104, 100), "Object:77", (0, -30), (0, -30));
+
+        Assert.True(await clicks.ClickAsync(unit));
+        Assert.NotEmpty(hook.Writes);
+        Assert.DoesNotContain(input.Sent, s => s.StartsWith("Peek", StringComparison.Ordinal));
+        Assert.Equal(["Object 77"], input.Targeted);
+        Assert.Equal("LeftClick", input.Sent[^1]);
+
+        input.Sent.Clear();
+        await clicks.InteractAsync(unit, right: true, aim: (0, -10));
+        Assert.Equal([$"Aim {Window.Value.ToScreen(new Point(100, 100), new Point(104, 100), (0, -10))}", "RightClick"], input.Sent);
+        Assert.Equal(["Object 77", "Object 77"], input.Targeted);
+    }
+
+    [Fact]
+    public async Task UnitClicks_searches_the_screen_with_the_hook_only_when_asked()
+    {
+        var hook = new FakeHook();
+        var input = new FakeInput();
+        var me = new Point(200, 200);
+        var corpse = new UnitRef(UnitType.Player, new UnitId(5), new Point(202, 201), "Corpse", null, (0, -15));
+        var under = Window.Value.ToScreen(me, corpse.Position, (0, -15));
+        using var targeter = new MemoryUnitTargeter(input, hook, 0x1234, Window.Value, () => me, new GameClock());
+        var clicks = new UnitClicks(targeter, input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Player, new UnitId(5)) : null,
+            Window.Value, () => me, new MemoryClickStore());
+
+        Assert.True(await clicks.ClickAsync(corpse, onScreen: true));
+        Assert.Empty(hook.Writes);
+        Assert.Empty(input.Targeted);
+        Assert.Contains($"Peek {under}", input.Sent);
+        Assert.Equal([$"Aim {under}", "LeftClick"], input.Sent.Where(s => !s.StartsWith("Peek", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task UnitClicks_without_the_hook_searches_the_screen_and_refuses_a_click_through_memory()
+    {
+        var input = new FakeInput();
+        var me = new Point(200, 200);
+        var item = new UnitRef(UnitType.Item, new UnitId(9), new Point(202, 201), "Item", null, (0, -5));
+        var under = Window.Value.ToScreen(me, item.Position, (0, -5));
+        var targeter = new ScreenSearchTargeter(input, () => input.LastPeek == under ? new HoveredUnit(UnitType.Item, new UnitId(9)) : null,
+            Window.Value, () => me, new MemoryClickStore());
+        var clicks = new UnitClicks(targeter, input, () => null, Window.Value, () => me, new MemoryClickStore());
+
+        Assert.True(await clicks.ClickAsync(item));
+        Assert.Contains($"Peek {under}", input.Sent);
+        Assert.Equal("LeftClick", input.Sent[^1]);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => clicks.InteractAsync(item));
+        Assert.Empty(input.Targeted);
     }
 
     // ClickTargets.Candidates as it was before stage 18, verbatim.
@@ -202,9 +257,13 @@ public sealed class UnitTargetingTests
         public BlockedCalls Blocked => default;
     }
 
-    private sealed class FakeInput : IGameInput
+    private sealed class FakeInput : IGameInput, ITargetObserver
     {
         public List<string> Sent { get; } = [];
+
+        public List<string> Targeted { get; } = [];
+
+        void ITargetObserver.Targeted(UnitType type, UnitId id) => Targeted.Add($"{type} {id.Value}");
 
         public (int X, int Y)? LastPeek { get; private set; }
 

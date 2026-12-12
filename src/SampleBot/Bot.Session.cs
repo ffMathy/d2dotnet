@@ -48,15 +48,16 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     // What is done around a new game, by their order: the portal of the old game forgotten (0: the PortalTracker, stage 27;
     // was the ForgetPortalOnNewGame handler of stage 26), the skill keys bound again (100), her corpse picked up (200).
     // Stage 39: the items refused by unit id (the mercenary's, the runeword bases') and the carried gear explained, forgotten
-    // with the old game (0). Stage 40: the new game's scope opened first (-100).
+    // with the old game (0). Stage 40: the new game's scope opened first (-100). Stage 69: the scope's handler is the DI
+    // extensions' GameScopeOnEntry over the CurrentGame, and the keys' the SkillKeyBinder (was SkillKeysOnEntry).
     private List<IGameLifecycleHandler> LifecycleHandlers() =>
     [
-        new GameScopeOnEntry(this),
+        new D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry(Game),
         Portals,
         Mercenaries,
         Runewords,
         Selling,
-        new SkillKeysOnEntry(this),
+        SkillKeys,
         new CorpsePickupHandler(Corpses, reader, this, new BotLogger<CorpsePickupHandler>()),
     ];
 
@@ -88,19 +89,4 @@ internal sealed partial class Bot : ILegacySession, ILegacyDeath, ILegacyRetreat
     Task<bool> ILegacyRetreat.TownPortalHomeAsync(string why, CancellationToken cancellationToken) => TownPortal.TownPortalHomeAsync(why, cancellationToken);
 
     Task ILegacyRetreat.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => Traveler.TravelToAsync(area, fight, cancellationToken);
-}
-
-/// <summary>
-/// The game loads the character's saved hotkeys with a new game: the bot's own bound again, after every entry (a new
-/// game, and a start from the character selection), as GameSession did.
-/// </summary>
-internal sealed class SkillKeysOnEntry(Bot bot) : IGameLifecycleHandler
-{
-    public int Order => 100;
-
-    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
-
-    // (Stage 64: the keys bound through the library's async hotkeys, awaited.)
-    public async ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) =>
-        await bot.BindSkillKeysAsync(cancellationToken: cancellationToken);
 }

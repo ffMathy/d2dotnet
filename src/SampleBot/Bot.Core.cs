@@ -109,30 +109,19 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     public ISkillCaster Caster => _caster ??= new SkillCaster(input, () => Keys, Player, Clock);
 
     /// <summary>
-    /// Reads the game's skill hotkeys again and binds the skills the bot casts (the class's attack skills, Teleport and
-    /// the town portal tome) where one has lost its key: a new game loads the character's saved hotkeys (IceBolt on F1,
-    /// FireBolt on F2), undoing the bot's bindings, and a key read before then pressed something else (Teleport's F5
-    /// selected nothing for a day and a half: 13,000 "teleports" that never moved her). Returns how many were bound.
+    /// Binds the skills she casts to the hotkeys, again after each game entered and when a key did not select its skill
+    /// (stage 69 of docs/architecture.md: the library's; was BindSkillKeysAsync, SkillKeyFailedAsync and _keysCheckedAt
+    /// here, and the SkillKeysOnEntry handler). Hand-built: it takes the bot's hotkeys and movement.
     /// </summary>
-    public async Task<int> BindSkillKeysAsync(CancellationToken cancellationToken = default)
-    {
-        RefreshKeys();
-        var bound = await Hotkeys.EnsureBoundAsync(D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(Profile, Movement.RequiredSkills), cancellationToken: cancellationToken);
-        RefreshKeys();
-        return bound;
-    }
+    public D2Dotnet.Automation.Combat.SkillKeyBinder SkillKeys => field ??= new D2Dotnet.Automation.Combat.SkillKeyBinder(Hotkeys, KeyCache,
+        () => Profile, () => Movement, TimeProvider.System, new BotLogger<D2Dotnet.Automation.Combat.SkillKeyBinder>());
 
-    private DateTime _keysCheckedAt = DateTime.MinValue;
+    /// <summary>Binds the skills she casts where one has lost its key; how many were bound (stage 69: the SkillKeyBinder's).</summary>
+    public Task<int> BindSkillKeysAsync(CancellationToken cancellationToken = default) => SkillKeys.BindAsync(cancellationToken);
 
-    // A skill key that did not select its skill: the bindings are read again and bound anew, at most every 10 s.
-    internal async Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-    {
-        if (DateTime.UtcNow - _keysCheckedAt < TimeSpan.FromSeconds(10))
-            return;
-        _keysCheckedAt = DateTime.UtcNow;
-        var bound = await BindSkillKeysAsync(cancellationToken: cancellationToken);
-        Log($"{skill}'s key did not select it: the game's hotkeys read again, {bound} skills bound anew.");
-    }
+    // A skill key that did not select its skill: the bindings are read again and bound anew, at most every 10 s (stage 69:
+    // the SkillKeyBinder's).
+    internal Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default) => SkillKeys.KeyFailedAsync(skill, cancellationToken);
 
     /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
     public GeneratedAct Act => ActMap.Act;
@@ -180,8 +169,11 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
 
     private GameUi? _ui;
 
-    /// <summary>Where units are clicked (see <see cref="ClickTargets"/>).</summary>
-    public ClickTargets Clicks => _clicks ??= new ClickTargets(this);
+    /// <summary>
+    /// Where units are clicked (stage 69 of docs/architecture.md: the library's UnitClicks, registered by
+    /// AddWindowsGameInput; was the SampleBot's ClickTargets).
+    /// </summary>
+    public IUnitClicks Clicks => field ??= _services.GetRequiredService<IUnitClicks>();
 
     private D2Dotnet.Automation.Items.RunewordPlanner? _runewords;
 
@@ -201,17 +193,19 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
 
     /// <summary>
     /// How units are clicked (stage 18): through the game's memory with the hook in, else searched for on the screen.
-    /// The provider's (AddUnitTargeting) for the bot it makes; the bots made outside it make their own the same way.
+    /// The provider's (AddWindowsGameInput; stage 69: also for the bots the golden tests make, whose providers register
+    /// it the same way).
     /// </summary>
-    public IUnitTargeter Targeter => _targeter ??= hook is { } installed
-        ? new MemoryUnitTargeter(input, installed.Memory, MemoryUnitTargeter.HoverAddress(reader), window, () => Player().Position, Clock)
-        : NewScreenSearch();
+    public IUnitTargeter Targeter => _targeter ??= _services.GetRequiredService<IUnitTargeter>();
 
-    /// <summary>A search on the screen for units, over this bot's input, window, player and learned points.</summary>
-    internal ScreenSearchTargeter NewScreenSearch() =>
-        new(input, reader.ReadHover, window, () => Player().Position, BotStores.Clicks, new BotLogger<ScreenSearchTargeter>());
+    /// <summary>
+    /// The aim at the game's window (stage 69: the library's GameWindowAim, registered by AddWindowsGameInput; was Aim,
+    /// AimHeightFor and Calibrate here).
+    /// </summary>
+    public GameWindowAim ScreenAim => field ??= _services.GetRequiredService<GameWindowAim>();
 
-    private ClickTargets? _clicks;
+    /// <summary>Closes the open panels with Escape (stage 69: the library's PanelCloser).</summary>
+    public PanelCloser PanelCloser => field ??= _services.GetRequiredService<PanelCloser>();
 
     /// <summary>The game's panels, for the bot's own use (waypoints, the inventory).</summary>
     public GameUi Ui => _ui ??= NewUi();
@@ -278,14 +272,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     Task D2Dotnet.Automation.Migration.ILegacyNpcDialog.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);
 
     /// <summary>Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to walk would land on it.</summary>
-    public void ClosePanels()
-    {
-        for (var i = 0; i < 3 && reader.ReadMenus().IsAnyPanelOpen; i++)
-        {
-            input.PressKey(Interop.VkEscape);
-            Clock.Sleep(TimeSpan.FromMilliseconds(250), "ClosePanels");
-        }
-    }
+    // (Stage 69: the PanelCloser's; a forwarder while the seams and the SampleBot's files call it.)
+    public void ClosePanels() => PanelCloser.ClosePanels();
 
     /// <summary>
     /// Gold farming: no potion bought or drunk (they cost what the farming earns). Low life or mana sends her to town by
@@ -326,20 +314,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     // ---- Input ----
 
     /// <summary>Aims the next click or key at <paramref name="target"/>, and returns where that is on screen.</summary>
-    public (int X, int Y) Aim(Point player, Point target, int aimHeight)
-    {
-        var screen = window.ToScreen(player, target, aimHeight);
-        if (!window.IsClickable(screen))
-        {
-            // Off screen or over the bottom panel: aim at the same direction, closer.
-            var halfway = new Point((player.X + target.X) / 2, (player.Y + target.Y) / 2);
-            if (halfway != target && halfway != player)
-                return Aim(player, halfway, aimHeight);
-        }
-
-        input.AimAt(screen);
-        return screen;
-    }
+    // (Stage 69: the GameWindowAim's; a forwarder while the seams and the SampleBot's files call it.)
+    public (int X, int Y) Aim(Point player, Point target, int aimHeight) => ScreenAim.Aim(player, target, aimHeight);
 
     // (Stage 20 of docs/architecture.md: Press and KeyOf are the library's VirtualKeys extensions; forwarders until stage 69.)
     public void Press(KeyBinding binding) => input.Press(binding);

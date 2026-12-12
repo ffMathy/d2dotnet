@@ -8,9 +8,9 @@ namespace D2Dotnet.Automation.Windows;
 
 // Moved from the SampleBot's ClickTargets.Click (its search on the screen) at stage 18 of docs/architecture.md: the
 // bot's input, hover read, window, player, learned points and log given to it, the lines in the same words through
-// [LoggerMessage]. Otherwise unchanged. It is registered only when no hook is installed (AddUnitTargeting); with the
+// [LoggerMessage]. Otherwise unchanged. It is registered only when no hook is installed (AddWindowsGameInput, was AddUnitTargeting); with the
 // hook in, nothing searches the screen for a unit (principle 5), but for the SampleBot's last try at a corpse, which
-// still makes one of its own (see ClickTargets).
+// UnitClicks makes one of its own for (stage 69; was ClickTargets).
 
 /// <summary>
 /// Where a unit is clicked without the hook: its spot (read from the game's memory) projected on screen, plus the
