@@ -4598,6 +4598,50 @@ flowchart TB
     `[HH:mm:ss] message` lines unchanged, the Idle and Slow tooling reading them); a new act or game generates its map
     once (no repeated generation stalls in the Idle and Slow lines); the "The game's collision differs from the map"
     lines as before, once a room; the character selection entered from a stopped run (the starter's `GameEntry`).
+    *Step 2, done.* D2Dotnet.Automation: `Steps.IScreenAim` (`Aim`, `ToScreen`, `AimHeightFor`), `Steps.IUnitClicks`
+    (`ClickAsync(UnitRef, onScreen)`, `InteractAsync(UnitRef, right, aim)`) and `Steps.ITargetObserver` (`Targeted`, what
+    `RecordedGameInput` did for `--record`, which now implements it); `Steps.Panels.PanelCloser` (`Bot.ClosePanels`
+    verbatim: up to three Escapes while a panel is open, 250 ms after each, the wait still named "ClosePanels"), registered
+    in `AddD2Automation`; `Combat.SkillMana` (`CanCast` with the mobility mana reserve, `ManaCostOf`) and
+    `Combat.SkillKeyBinder` (`BindAsync`, `KeyFailedAsync` with its 10 s throttle, and the `SkillKeysOnEntry` handler: it
+    is itself the `IGameLifecycleHandler` of order 100). D2Dotnet.Automation.Windows: `GameWindowAim` (`Bot.Aim`'s
+    halfway retry, `AimHeightFor` with `_aimHeights`, `_aimMisses` and `AimHeights`, `Calibrate`, and the seam's rule: the
+    window's `AimHeight` when the targeter is the memory one, else the probe) and `UnitClicks` (`ClickTargets` verbatim,
+    `Bot.NewScreenSearch` its own search, made only for a click asked for on the screen beside the hook);
+    `AddWindowsGameInput` replaces `AddUnitTargeting` (its registrations, plus `UnitClicks` and `GameWindowAim`), and
+    `GoalHost.Run.cs` calls it. The DI extensions: `CurrentGame` (`_gameScope`, `OpenGameScope` with its "Playing X as a
+    Y" line, `GameScope`, `Profile` with the provider fallback, and `ProfileOf(player)` for the callers that pass her as
+    they read her) and `GameScopeOnEntry` (order -100). `src/SampleBot/ClickTargets.cs` is deleted; `Bot.Clicks`,
+    `Targeter` and `ScreenAim` resolve the registered `IUnitClicks`, `IUnitTargeter` and `GameWindowAim`, `PanelCloser`
+    the registered one, and `Aim`, `AimHeightFor`, `Calibrate`, `ClosePanels`, `CanCast`, `ManaCostOf`,
+    `BindSkillKeysAsync`, `SkillKeyFailedAsync`, `Profile`, `GameScope` and `OpenGameScope` forward. The log lines go
+    through `ILogger` in the same words ("X is hovered N pixels above its feet.", "Screen mapping checked on ...", "Warning:
+    the cursor hovered none of ...", "X's key did not select it: ... bound anew.", "Playing ... as a ..."; SYSLIB1012 is
+    suppressed on the "Warning:" one to keep its words). Departures, and why: (1) `CurrentGame`, `SkillMana` and
+    `SkillKeyBinder` are hand-built by `Bot`, not registered: they read her through the bot's heartbeat (`Player`), its
+    mobilities and movement and its hotkeys, all still the bot's (convention (b)); their late-built inputs are `Func`s
+    (convention (c)). (2) `SkillMana` takes whose profile to read as a `Func<MainPlayer, CharacterProfile>`
+    (`CurrentGame.ProfileOf`), not `ICharacterProfileProvider`: `Bot.CanCast` read the game scope's profile first, which can
+    differ from the provider's (a phase variant asked anew at each level), so the reads stay as they were; the roles
+    already in the library still ask the provider. (3) `UnitClicks` takes the hover read as a `Func<HoveredUnit?>` (as
+    `ScreenSearchTargeter` does), not the reader, so it is tested without a game. (4) The aim's rule checks the targeter's
+    type rather than reading `Hover`, so the hover's writer is no longer made by an aim-height ask, only by the first hold
+    or click (it writes nothing until then either way). (5) `SkillKeyBinder`'s throttle reads the `TimeProvider` (the
+    system's in the bot, as `DateTime.UtcNow` was). (6) `AddUnitTargeting` (shipped in 0.1.0-preview) is marked removed in
+    PublicAPI.Unshipped.txt. Tests: `GoldenServices` registers the bot's clock and generation, `BotStores.Clicks` and
+    `AddWindowsGameInput` without a hook (her position read through the test's bot), as the GoalHost does;
+    `AimHeightTests` asks `GameWindowAim`; `NoHookLeakTests` uses `AddWindowsGameInput` and checks that `GameWindowAim` and
+    `UnitClicks` take no hook or writer; `UnitTargetingTests` checks that `UnitClicks` clicks through memory with the hook
+    (no peek, the recording input told of the unit), searches the screen beside the hook only when asked (the corpse's
+    fifth try) and without the hook always, refusing a click through memory there; `SkillKeyBinderTests` (the 10 s
+    throttle and its line, the skills bound on entry, order 100). Seen once: `DecisionGoldenTests.Teleport_decisions`
+    failed in one batch run and passed on three reruns, alone and in batches (not looked into further here).
+    Deferred live check (step 2): NPCs, warps, doors, chests and her corpse are clicked through memory as before (no
+    screen search with the hook in, except the corpse's fifth try: "Corpse: try 5, ..., searched for on the screen");
+    `--record` still writes a "Target" entry before each click through memory; Calibrate's "Screen mapping checked on ..."
+    line at the start; a new game rebinds her skill keys once ("bound anew" lines only on a key that selected nothing, at
+    most every 10 s, as before); the "Playing ... as a ..." line at each game; the panels closed with Escape before a walk
+    as before; no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
