@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -12,7 +11,8 @@ namespace D2Dotnet.Automation.Town;
 // Stage 38 of docs/architecture.md: the SampleBot's TownChores gold (StashGold with CarryFloat, WithdrawGold and
 // WithdrawForPotions), moved verbatim with their comments. The gold dialog is the library's GoldDialog (stage 21); what
 // the potions want is the IRestockPlan's; the close of the panels is the town chores' (the cursor's item stowed first,
-// through the visit's GameUi), still the bot's.
+// through the visit's GameUi), the bot's until stage 69 (step 14): now the CursorStower's, with the object click, the
+// durability and the rest of what the seam ILegacyTownServices lent in the TownServiceRoles.
 
 /// <summary>Gold at the stash: what she carries over a float into it, what she lacks taken out, gold for a purchase.</summary>
 public sealed partial class GoldService
@@ -29,7 +29,7 @@ public sealed partial class GoldService
     private readonly LibraryStashPanel _stash;
     private readonly InventoryPanel _inventory;
     private readonly IRestockPlan _plan;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
     /// <summary>The gold moved through <paramref name="gold"/> at the stash.</summary>
@@ -39,10 +39,10 @@ public sealed partial class GoldService
     /// <param name="stash">The stash's panel (its personal tab, where the gold is).</param>
     /// <param name="inventory">The inventory panel (its gold button).</param>
     /// <param name="plan">What the potions want, for the gold taken out for them.</param>
-    /// <param name="legacy">What is still the SampleBot's (the object click, the panels' close, the durability).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public GoldService(GameReader reader, IGameClock clock, GoldDialog gold, LibraryStashPanel stash, InventoryPanel inventory,
-        IRestockPlan plan, ILegacyTownServices legacy, ILogger<GoldService>? logger = null)
+        IRestockPlan plan, TownServiceRoles roles, ILogger<GoldService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -50,8 +50,8 @@ public sealed partial class GoldService
         ArgumentNullException.ThrowIfNull(stash);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(plan);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _clock, _gold, _stash, _inventory, _plan, _legacy) = (reader, clock, gold, stash, inventory, plan, legacy);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _clock, _gold, _stash, _inventory, _plan, _roles) = (reader, clock, gold, stash, inventory, plan, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -82,9 +82,9 @@ public sealed partial class GoldService
         if (movement == 0)
             return;
         var deposit = movement;
-        if (!await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _legacy.Failure("Could not open the stash.");
+            _roles.Proof.Failure("Could not open the stash.");
             return;
         }
 
@@ -100,8 +100,8 @@ public sealed partial class GoldService
         if (await WaitAsync(() => _reader.ReadInventory().Gold < gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Stashed {gold - _reader.ReadInventory().Gold} gold (stash: {_reader.ReadInventory().StashGold.Sum()}).");
         else
-            _legacy.Failure("Could not stash the gold.");
-        await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _roles.Proof.Failure("Could not stash the gold.");
+        await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -110,7 +110,7 @@ public sealed partial class GoldService
     /// </summary>
     public async Task WithdrawGoldAsync(GameUi ui, int? amount = null, CancellationToken cancellationToken = default)
     {
-        if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
@@ -123,7 +123,7 @@ public sealed partial class GoldService
         _gold.Confirm();
         if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
-        await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -148,17 +148,17 @@ public sealed partial class GoldService
     /// </summary>
     public async Task WithdrawForPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
-        if (_legacy.NoPotions)
+        if (_roles.Field.NoPotions)
             return;
         var inventory = _reader.ReadInventory();
         var (room, spare) = _plan.PotionsWanted();
-        var tomes = !_legacy.HasItem(ItemId.TomeOfIdentify) || !_legacy.HasItem(ItemId.TomeOfTownPortal);
-        var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _legacy.LowestDurability(), _plan.SpareMana);
+        var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
+        var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _roles.Carried.LowestDurability(), _plan.SpareMana);
         if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
             return;
-        if (!await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _legacy.Failure("Could not open the stash to take gold out.");
+            _roles.Proof.Failure("Could not open the stash to take gold out.");
             return;
         }
 
@@ -171,8 +171,8 @@ public sealed partial class GoldService
         if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
         else
-            _legacy.Failure("Could not take gold out of the stash.");
-        await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _roles.Proof.Failure("Could not take gold out of the stash.");
+        await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);

@@ -1,4 +1,8 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Maps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Data;
@@ -305,10 +309,16 @@ public sealed class TownServicesTests
     // ---- The seams ----
 
     [Fact]
-    public void The_bot_lends_the_services_what_has_not_moved_yet()
+    public void The_seams_the_services_borrowed_through_are_gone()
     {
-        Assert.True(typeof(ILegacyTownServices).IsAssignableFrom(typeof(Bot)));
-        Assert.True(typeof(ILegacyMercenary).IsAssignableFrom(typeof(Bot))); // (stage 39: ILegacyItems went: the stash asks the IStashPolicy)
+        // (Stage 39: ILegacyItems went, the stash asks the IStashPolicy; stage 69, step 14: ILegacyTownServices and
+        // ILegacyMercenary went, the services take the TownServiceRoles, the Traveler, the WaypointRegistry, the act's map
+        // and the IGoldRequests.)
+        var library = typeof(ShopService).Assembly;
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyTownServices"));
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyMercenary"));
+        Assert.True(typeof(IGoldRequests).IsAssignableFrom(typeof(D2Dotnet.Automation.Farming.FundsRequests)));
+        Assert.True(typeof(ICarriedItems).IsAssignableFrom(typeof(InventoryKeeper)));
     }
 
     // ---- Fixture ----
@@ -316,8 +326,8 @@ public sealed class TownServicesTests
     private static (ProfileRestockPlan Plan, TownGame Game, TownLegacy Legacy) Plan(CharacterClass characterClass, AreaId town)
     {
         var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Her" } };
-        var legacy = new TownLegacy(game) { Town = town };
-        return (new ProfileRestockPlan(game.Reader, legacy), game, legacy);
+        var legacy = new TownLegacy { Town = town };
+        return (new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy), game, legacy);
     }
 
     private static ItemInfo Info(ItemId id, string type, int width, int height) => new(id, ItemKind.Misc, id.ToString(), "", "", "", "", "", type, width, height, 0, 0);
@@ -380,18 +390,28 @@ public sealed class TownServicesTests
         }
     }
 
-    /// <summary>The town services' seam over the fake game: the player and town, what she carries, the calls kept.</summary>
-    private sealed class TownLegacy(TownGame game) : ILegacyTownServices
+    /// <summary>
+    /// What the restock plan asks besides the game (stage 69, step 14: was the ILegacyTownServices seam over the fake game):
+    /// the act's town, the field's mode and what she carries.
+    /// </summary>
+    private sealed class TownLegacy : IActMap, ICarriedItems
     {
-        public List<string> Calls { get; } = [];
-
         public HashSet<ItemId> Carried { get; } = [];
 
         public AreaId Town { get; set; } = AreaId.RogueEncampment;
 
-        public bool NoPotions { get; set; }
+        public FieldMode Field { get; } = new();
 
-        public MainPlayer Player() => game.Player!;
+        public bool NoPotions
+        {
+            get => Field.NoPotions;
+            set => Field.NoPotions = value;
+        }
+
+        // The act as the plan reads it: its first town level is the town.
+        public GeneratedAct Act => new() { Levels = [new MapLevel { Id = Town }] };
+
+        public GeneratedAct? KnownAct => Act;
 
         public bool HasItem(ItemId item) => Carried.Contains(item);
 
@@ -399,71 +419,6 @@ public sealed class TownServicesTests
 
         public int TownPortals() => 0;
 
-        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
-        {
-            CloseDialog();
-            return Task.CompletedTask;
-        }
-
-        public void CloseDialog() => Calls.Add("close dialog");
-
-        public void ClosePanels() => Calls.Add("close panels");
-
-        public Task StowCursorAndClosePanelsAsync(GameUi ui, CancellationToken cancellationToken = default)
-        {
-            StowCursorAndClosePanels(ui);
-            return Task.CompletedTask;
-        }
-
-        public void StowCursorAndClosePanels(GameUi ui) => Calls.Add("stow and close");
-
-        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
-        {
-            ClearCursor();
-            return Task.CompletedTask;
-        }
-
-        public void ClearCursor() => Calls.Add("clear cursor");
-
-        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(UseObject(objectClass, until));
-        }
-
-        public bool UseObject(ObjectId objectClass, Func<bool> until)
-        {
-            Calls.Add($"use {objectClass}");
-            return false;
-        }
-
-        public Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default)
-        {
-            MakeRoomFor(width, height, dropKept);
-            return Task.CompletedTask;
-        }
-
-        public void MakeRoomFor(int width, int height, bool dropKept) => Calls.Add($"room {width}x{height}");
-
-        public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default)
-        {
-            PickUpNearby(range);
-            return Task.CompletedTask;
-        }
-
-        public void PickUpNearby(int range) => Calls.Add($"pick up {range}");
-
-        public void IgnoreItem(UnitId id) => Calls.Add($"ignore {id}");
-
         public double LowestDurability() => 1;
-
-        public bool MercenaryDead() => false;
-
-        public Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default) => Task.FromResult(SellLootToSmith(ui));
-
-        public int SellLootToSmith(GameUi ui) => 0;
-
-        public void Failure(string message) => Calls.Add($"failure: {message}");
-
-        public void Proof(string moment) => Calls.Add($"proof: {moment}");
     }
 }

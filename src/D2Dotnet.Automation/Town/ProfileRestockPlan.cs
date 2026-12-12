@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 
@@ -39,23 +40,36 @@ public sealed class ProfileRestockPlan : IRestockPlan
     public const int LootRoom = InventoryRoom.LootRoom;
 
     private readonly GameReader _reader;
-    private readonly ILegacyTownServices _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly IActMap _act;
+    private readonly FieldMode _field;
+    private readonly ICarriedItems _carried;
     private readonly ICharacterProfileProvider _profiles;
 
     /// <summary>The plan over what <paramref name="reader"/> reads of her and her quests.</summary>
     /// <param name="reader">The inventory, the belt and the quests.</param>
-    /// <param name="legacy">What is still the SampleBot's (the player, the town, gold farming's switch, what she carries).</param>
+    /// <param name="player">Her, read afresh at a safe point (was the ILegacyTownServices seam's Player until stage 69, step 14).</param>
+    /// <param name="act">The act's map, for its town (was the seam's Town).</param>
+    /// <param name="field">The field's mode: gold farming buys no mana potion (was the seam's NoPotions).</param>
+    /// <param name="carried">What she carries: the Horadric Cube (was the seam's HasItem).</param>
     /// <param name="profiles">Her class's profile: the belt, the spares, the caster flag (the built-in ones when null).</param>
-    public ProfileRestockPlan(GameReader reader, ILegacyTownServices legacy, ICharacterProfileProvider? profiles = null)
+    public ProfileRestockPlan(GameReader reader, HeartbeatPlayer player, IActMap act, FieldMode field, ICarriedItems carried,
+        ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _legacy) = (reader, legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(carried);
+        (_reader, _player, _act, _field, _carried) = (reader, player, act, field, carried);
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
+    // The town of the act she is in: the act's first town level (the Traveler's rule, which Bot.Town forwarded to).
+    private AreaId Town => _act.Act.Levels.First(l => l.Id.IsTown()).Id;
+
     // Her profile (the class's, read from her each time: a new character may be of another class).
-    private CharacterProfile Profile() => _profiles.For(_legacy.Player());
+    private CharacterProfile Profile() => _profiles.For(_player.Player());
 
     int IRestockPlan.SpareHealing => Profile().Belt.SpareHealing;
 
@@ -89,7 +103,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
 
     /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
     public bool ManaMissing() =>
-        UsesMana(_legacy.Player().Class) && !_legacy.NoPotions
+        UsesMana(_player.Player().Class) && !_field.NoPotions
         // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
         // five times in 18 minutes of Baal's waves.)
         && Purse() >= 500
@@ -97,13 +111,13 @@ public sealed class ProfileRestockPlan : IRestockPlan
 
     /// <summary>Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.</summary>
     public int Antidotes() =>
-        BossAhead(QuestId.Act1SistersToTheSlaughter, _legacy.Town == AreaId.RogueEncampment)
-        || BossAhead(QuestId.Act2RadamentsLair, _legacy.Town == AreaId.LutGholein) ? 4 : 2;
+        BossAhead(QuestId.Act1SistersToTheSlaughter, Town == AreaId.RogueEncampment)
+        || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein) ? 4 : 2;
 
     /// <summary>Thawing potions carried: 4 while Duriel is next (Act 2), else none.</summary>
     // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt
     // column and four cells, room was left for two mana potions, and the Summoner's tries ended at 0% mana three times.
-    public int Thawings() => BossAhead(QuestId.Act2TheSevenTombs, _legacy.Town == AreaId.LutGholein)
+    public int Thawings() => BossAhead(QuestId.Act2TheSevenTombs, Town == AreaId.LutGholein)
         && _reader.ReadQuests().GetValueOrDefault(QuestId.Act2TheSummoner) is var summoner
         && summoner.IsGoalMet() ? 4 : 0;
 
@@ -163,7 +177,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
     /// (Room is wanted only to buy the potions for it: the cube itself takes its seven inputs out of the inventory.)
     /// </summary>
     public bool WantsCubeRejuvenation(bool toBuy = true) =>
-        _legacy.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < Rejuvenations
+        _carried.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < Rejuvenations
         && Carried().Any(i => i.IsChippedGem || i.IsStandardGem) && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
 
     private bool BossAhead(QuestId quest, bool inItsAct) =>

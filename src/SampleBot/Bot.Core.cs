@@ -174,7 +174,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
 
     /// <summary>The runewords her runes make, and the bases for them (stage 39: the library's RunewordPlanner).</summary>
     public D2Dotnet.Automation.Items.RunewordPlanner Runewords =>
-        _runewords ??= new D2Dotnet.Automation.Items.RunewordPlanner(reader, data, Items, BotStores.Sockets, this, Clock.Time,
+        _runewords ??= new D2Dotnet.Automation.Items.RunewordPlanner(reader, data, Items, BotStores.Sockets, Player, Clock.Time,
             new BotLogger<D2Dotnet.Automation.Items.RunewordPlanner>());
 
     // (Stage 69, step 6: Hover, the memory targeter's override, went with the ILegacyAttack seam, its last caller: the

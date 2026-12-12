@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -12,8 +11,8 @@ namespace D2Dotnet.Automation.Items;
 // Stage 39 of docs/architecture.md: the SampleBot's Runewords.MakeAll and Make, moved verbatim with their comments. The
 // runes come out of the stash through the Town's StashService (StashPanel.Take forwarded there since stage 38), the clicks
 // go through the inventory panel and the bot's own GameUi (bot.Ui), the waits are the game's clock with their old names;
-// a base the rune did not go into is the planner's (Refuse). The panels' close, the cursor, Failure and Proof are still
-// the bot's (ILegacyTownServices). The log lines go through [LoggerMessage] in the same words.
+// a base the rune did not go into is the planner's (Refuse). The panels' close, the cursor, Failure and Proof were
+// the bot's (ILegacyTownServices), the TownServiceRoles' since stage 69 (step 14). The log lines go through [LoggerMessage] in the same words.
 
 /// <summary>In town: the runewords her runes make in the bases she carries, made (the runes put in, in order).</summary>
 public sealed partial class RunewordCrafter
@@ -24,7 +23,7 @@ public sealed partial class RunewordCrafter
     private readonly StashService _stash;
     private readonly InventoryPanel _inventory;
     private readonly GameUi _ui;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
     /// <summary>The crafter over the planner's plans.</summary>
@@ -34,10 +33,10 @@ public sealed partial class RunewordCrafter
     /// <param name="stash">The runes taken from the stash.</param>
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="ui">The panels' clicks (the bot's own).</param>
-    /// <param name="legacy">The panels' close, the cursor, the diagnostics (the bot's).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
     public RunewordCrafter(GameReader reader, IGameClock clock, RunewordPlanner planner, StashService stash, InventoryPanel inventory, GameUi ui,
-        ILegacyTownServices legacy, ILogger<RunewordCrafter>? logger = null)
+        TownServiceRoles roles, ILogger<RunewordCrafter>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -45,8 +44,8 @@ public sealed partial class RunewordCrafter
         ArgumentNullException.ThrowIfNull(stash);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(ui);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _clock, _planner, _stash, _inventory, _ui, _legacy) = (reader, clock, planner, stash, inventory, ui, legacy);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _clock, _planner, _stash, _inventory, _ui, _roles) = (reader, clock, planner, stash, inventory, ui, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -92,7 +91,7 @@ public sealed partial class RunewordCrafter
 
         if (fromStash.Count > 0 && !await _stash.TakeAsync(fromStash, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
         {
-            _legacy.Failure($"Runeword: could not take the runes for {plan.Runeword.Name} from the stash.");
+            _roles.Proof.Failure($"Runeword: could not take the runes for {plan.Runeword.Name} from the stash.");
             return false;
         }
 
@@ -102,35 +101,35 @@ public sealed partial class RunewordCrafter
             if (inventory.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == rune) is not { } stone
                 || inventory.FirstOrDefault(i => i.Id == plan.Base.Id && i.Location == ItemLocation.Inventory) is not { } @base)
             {
-                _legacy.Failure($"Runeword: no {rune} or base to socket for {plan.Runeword.Name}.");
+                _roles.Proof.Failure($"Runeword: no {rune} or base to socket for {plan.Runeword.Name}.");
                 return false;
             }
 
-            _legacy.ClosePanels();
+            _roles.Panels.ClosePanels();
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(stone));
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(@base));
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadInventory().Items.Any(i => i.Id == stone.Id && i.Location == ItemLocation.Socket))
                 Log(_logger, $"Runeword: {rune} is in the {@base.Class}.");
             else
             {
-                _legacy.Failure($"Runeword: {rune} did not go into the {@base.Class}: that base is left alone from now on.");
+                _roles.Proof.Failure($"Runeword: {rune} did not go into the {@base.Class}: that base is left alone from now on.");
                 _planner.Refuse(plan.Base.Id);
-                _legacy.ClosePanels();
+                _roles.Panels.ClosePanels();
                 return false;
             }
         }
 
-        _legacy.ClosePanels();
+        _roles.Panels.ClosePanels();
         var done = _reader.ReadInventory().Items.Any(i => i.Id == plan.Base.Id && i.IsRuneword);
         if (done)
             Log(_logger, $"Runeword: {plan.Runeword.Name} is made.");
         else
-            _legacy.Failure($"Runeword: the {plan.Base.Class} is no runeword after the runes of {plan.Runeword.Name}.");
-        _legacy.Proof(done ? $"{plan.Runeword.Name} made" : $"{plan.Runeword.Name} not made");
+            _roles.Proof.Failure($"Runeword: the {plan.Base.Class} is no runeword after the runes of {plan.Runeword.Name}.");
+        _roles.Proof.Proof(done ? $"{plan.Runeword.Name} made" : $"{plan.Runeword.Name} not made");
         return done;
     }
 

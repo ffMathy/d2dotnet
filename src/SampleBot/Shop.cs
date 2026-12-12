@@ -22,7 +22,8 @@ internal static class Shop
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
     public static Task<bool> OpenTradeAsync(Bot bot, MonsterId npc, CancellationToken cancellationToken = default) => bot.Shops.OpenTradeAsync(npc, cancellationToken: cancellationToken);
 
-    // (Whether her mercenary is dead, for a hireling's menu: since stage 38 the bot's ILegacyTownServices.MercenaryDead.)
+    // (Whether her mercenary is dead, for a hireling's menu: since stage 38 the bot's ILegacyTownServices.MercenaryDead, since
+    // stage 69 step 14 the library's ShopService's, over the reader and the town visit's MercenaryState.)
 
     /// <summary>The row of Trade in the NPC's menu (see <see cref="VendorPanel.TradeOption"/>).</summary>
     public static int TradeOption(MonsterId npc, bool mercenaryDead) => VendorPanel.TradeOption(npc, mercenaryDead);

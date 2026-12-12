@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps.Panels;
@@ -335,10 +334,13 @@ public sealed class ItemsTests
     // ---- The seams ----
 
     [Fact]
-    public void The_bot_lends_the_mercenary_and_the_base_hunt_what_has_not_moved_yet()
+    public void The_seams_the_mercenary_and_the_base_hunt_borrowed_through_are_gone()
     {
-        Assert.True(typeof(ILegacyMercenary).IsAssignableFrom(typeof(Bot)));
-        Assert.Null(typeof(ILegacyTownServices).Assembly.GetType("D2Dotnet.Automation.Migration.ILegacyItems"));
+        // (Stage 39: ILegacyItems; stage 69, step 14: ILegacyMercenary and ILegacyTownServices.)
+        var library = typeof(RunewordPlanner).Assembly;
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyItems"));
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyMercenary"));
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyTownServices"));
     }
 
     // ---- Fixture ----
@@ -379,7 +381,7 @@ public sealed class ItemsTests
         var game = new ItemsGame { Player = Her(CharacterClass.Sorceress, level: 30, strength: 100), Inventory = new Inventory { Items = owned } };
         var store = new MemorySockets();
         var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
-        return (new RunewordPlanner(game.Reader, Data, gear, store, new ItemsLegacy(game), TimeProvider.System), store, game);
+        return (new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, TimeProvider.System), store, game);
     }
 
     /// <summary>Socket counts kept in memory.</summary>
@@ -426,93 +428,6 @@ public sealed class ItemsTests
             public void Dispose()
             {
             }
-        }
-    }
-
-    /// <summary>The town services' seam over the fake game: the player; nothing else is asked by the planner.</summary>
-    private sealed class ItemsLegacy(ItemsGame game) : ILegacyTownServices
-    {
-        public AreaId Town => AreaId.RogueEncampment;
-
-        public bool NoPotions => false;
-
-        public MainPlayer Player() => game.Player!;
-
-        public bool HasItem(ItemId item) => false;
-
-        public int KeysCarried() => 0;
-
-        public int TownPortals() => 0;
-
-        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
-        {
-            CloseDialog();
-            return Task.CompletedTask;
-        }
-
-        public void CloseDialog() => throw new InvalidOperationException("No dialog in this test.");
-
-        public void ClosePanels() => throw new InvalidOperationException("No panels in this test.");
-
-        public Task StowCursorAndClosePanelsAsync(GameUi ui, CancellationToken cancellationToken = default)
-        {
-            StowCursorAndClosePanels(ui);
-            return Task.CompletedTask;
-        }
-
-        public void StowCursorAndClosePanels(GameUi ui) => throw new InvalidOperationException("No panels in this test.");
-
-        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
-        {
-            ClearCursor();
-            return Task.CompletedTask;
-        }
-
-        public void ClearCursor() => throw new InvalidOperationException("No cursor in this test.");
-
-        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(UseObject(objectClass, until));
-        }
-
-        public bool UseObject(ObjectId objectClass, Func<bool> until) => false;
-
-        public Task MakeRoomForAsync(int width, int height, bool dropKept, CancellationToken cancellationToken = default)
-        {
-            MakeRoomFor(width, height, dropKept);
-            return Task.CompletedTask;
-        }
-
-        public void MakeRoomFor(int width, int height, bool dropKept)
-        {
-        }
-
-        public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default)
-        {
-            PickUpNearby(range);
-            return Task.CompletedTask;
-        }
-
-        public void PickUpNearby(int range)
-        {
-        }
-
-        public void IgnoreItem(UnitId id)
-        {
-        }
-
-        public double LowestDurability() => 1;
-
-        public bool MercenaryDead() => false;
-
-        public Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default) => Task.FromResult(SellLootToSmith(ui));
-
-        public int SellLootToSmith(GameUi ui) => 0;
-
-        public void Failure(string message) => throw new InvalidOperationException(message);
-
-        public void Proof(string moment)
-        {
         }
     }
 }

@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -34,22 +33,22 @@ public sealed partial class CubeUpgrades
     private readonly GameReader _reader;
     private readonly HoradricCube _cube;
     private readonly StashService _stash;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
     /// <summary>The upgrades made in <paramref name="cube"/>, their inputs taken through <paramref name="stash"/>.</summary>
     /// <param name="reader">The runes and gems carried and stashed.</param>
     /// <param name="cube">The Horadric Cube.</param>
     /// <param name="stash">The stash, to take the inputs out.</param>
-    /// <param name="legacy">What is still the SampleBot's (what she carries, the panels, the diagnostics).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public CubeUpgrades(GameReader reader, HoradricCube cube, StashService stash, ILegacyTownServices legacy, ILogger<CubeUpgrades>? logger = null)
+    public CubeUpgrades(GameReader reader, HoradricCube cube, StashService stash, TownServiceRoles roles, ILogger<CubeUpgrades>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(cube);
         ArgumentNullException.ThrowIfNull(stash);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _cube, _stash, _legacy) = (reader, cube, stash, legacy);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _cube, _stash, _roles) = (reader, cube, stash, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -77,7 +76,7 @@ public sealed partial class CubeUpgrades
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
-        if (!_legacy.HasItem(ItemId.HoradricCube))
+        if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return;
         var free = StashFreeCells(_reader.ReadInventory().Items);
         if (free >= FullBelow)
@@ -107,7 +106,7 @@ public sealed partial class CubeUpgrades
             if (missing.Count > 0)
             {
                 await _stash.TakeAsync(missing, "for the cube", cancellationToken).ConfigureAwait(false);
-                _legacy.ClosePanels();
+                _roles.Panels.ClosePanels();
                 var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 if (recipe.Inputs.GroupBy(i => i).Any(k => now.Count(i => i.Class == k.Key) < k.Count()))
                 {
@@ -123,7 +122,7 @@ public sealed partial class CubeUpgrades
             }
             catch (NavigationStuckException stuck)
             {
-                _legacy.Failure($"Combining {recipe.Main}s in the cube failed: {stuck.Message}");
+                _roles.Proof.Failure($"Combining {recipe.Main}s in the cube failed: {stuck.Message}");
                 return;
             }
 
@@ -133,7 +132,7 @@ public sealed partial class CubeUpgrades
 
         if (made > 0)
         {
-            _legacy.Proof("runes and gems combined");
+            _roles.Proof.Proof("runes and gems combined");
             Log(_logger, $"Combined runes and gems in the cube {made} times: the stash now has {StashFreeCells(_reader.ReadInventory().Items)} cells free.");
         }
     }

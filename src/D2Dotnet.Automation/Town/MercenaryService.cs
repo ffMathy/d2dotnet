@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -24,8 +24,10 @@ namespace D2Dotnet.Automation.Town;
 // (TownChores, one a visit): HireMercenary and HireWithSaleGold return it. The menu goes through the ShopService, the gold
 // out of the stash through the GoldService, the keys through IGameInput (VirtualKeys.Down and Return; Up here), the waits
 // are the game's clock with their old names and the times its TimeProvider (the system's in the bot, as DateTime.UtcNow
-// was). What is still the bot's is ILegacyTownServices (the player, the town, the dialog's and panels' close, Failure,
-// Proof) and ILegacyMercenary (travel, the acts reached, the difficulty, gold farming, the cursor's stow). The log lines
+// was). What was still the bot's, ILegacyTownServices (the player, the town, the dialog's and panels' close, Failure,
+// Proof) and ILegacyMercenary (travel, the acts reached, the difficulty, gold farming, the cursor's stow), is since stage 69
+// (step 14) the TownServiceRoles, the Traveler, the WaypointRegistry, the act's map and the IGoldRequests (Farming's
+// FundsRequests), the same calls in the same order. The log lines
 // go through [LoggerMessage] in the same words. Stage 42: the kind is her class's profile's MercenaryPlan on the difficulty
 // played (KindFor's table is Profiles.Generic's, the Fire Sorceress's plan the same Act 2 Defensive guard throughout).
 // Stage 46: the hire is at the plan's town (MercenaryPlan.HireIn: Lut Gholein's Greiz for every build before, so the same
@@ -84,8 +86,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private readonly GoldService _gold;
     private readonly InventoryPanel _inventory;
     private readonly GearEvaluator _rules;
-    private readonly ILegacyTownServices _legacy;
-    private readonly ILegacyMercenary _bot;
+    private readonly TownServiceRoles _roles;
+    private readonly Lazy<ITraveler> _traveler;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly IGoldRequests _funds;
     private readonly ILogger _logger;
     private readonly ICharacterProfileProvider _profiles;
 
@@ -106,12 +110,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="rules">What an item is worth to him.</param>
     /// <param name="state">What the visits and the field keep of him (the routine's TownVisitState).</param>
-    /// <param name="legacy">What the town services still borrow of the bot.</param>
-    /// <param name="bot">What the mercenary still borrows of the bot.</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="traveler">The travel to the hireling's town and back (made late: the travel's legs talk to NPCs and fight on the way).</param>
+    /// <param name="waypoints">The acts she has been in (their towns reached), in this difficulty.</param>
+    /// <param name="funds">Gold farming asked for, when the hire or the resurrection cannot be paid.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her class's profile, whose mercenary plan names his kind (the built-in ones when null).</param>
     public MercenaryService(GameReader reader, IGameClock clock, IGameInput input, Func<KeyBindings> keys, ShopService shops, GoldService gold,
-        InventoryPanel inventory, GearEvaluator rules, MercenaryState state, ILegacyTownServices legacy, ILegacyMercenary bot,
+        InventoryPanel inventory, GearEvaluator rules, MercenaryState state, TownServiceRoles roles, Lazy<ITraveler> traveler,
+        IWaypointRegistry waypoints, IGoldRequests funds,
         ILogger<MercenaryService>? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -123,10 +130,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(legacy);
-        ArgumentNullException.ThrowIfNull(bot);
-        (_reader, _clock, _input, _keys, _shops, _gold, _inventory, _rules, State, _legacy, _bot) =
-            (reader, clock, input, keys, shops, gold, inventory, rules, state, legacy, bot);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        ArgumentNullException.ThrowIfNull(funds);
+        (_reader, _clock, _input, _keys, _shops, _gold, _inventory, _rules, State, _roles) =
+            (reader, clock, input, keys, shops, gold, inventory, rules, state, roles);
+        (_traveler, _waypoints, _funds) = (traveler, waypoints, funds);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -237,7 +247,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             State.MercenaryBesideSince = UtcNow;
         if (UtcNow - State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
             return;
-        var kind = KindFor(player.Class, _bot.Difficulty);
+        var kind = KindFor(player.Class, _roles.Act.Act.Difficulty);
         // (Stage 46: a Rogue by his arrows, once he shoots; not judged before.)
         if (IsRogue(kind))
         {
@@ -252,10 +262,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
         // No Act 2 aura on her at all (stunned, or his aura not reached her yet: "states Stunned, Warmth, FireMastery,
         // Alignment" judged one wrong and he was swapped, his gear lost): not judged now.
-        if (_bot.Difficulty != Difficulty.Nightmare
+        if (_roles.Act.Act.Difficulty != Difficulty.Nightmare
             && !player.HasState(StateId.Defiance) && !player.HasState(StateId.Prayer) && !player.HasState(StateId.BlessedAim))
             return;
-        State.RightMercenaryKind = IsKind(player, kind, _bot.Difficulty);
+        State.RightMercenaryKind = IsKind(player, kind, _roles.Act.Act.Difficulty);
         Log(_logger, State.RightMercenaryKind.Value
             ? $"The mercenary is {kind} (states {string.Join(", ", player.States)})."
             : $"The mercenary is not {kind} (states {string.Join(", ", player.States)}): swapped at the next town visit only if he wears nothing.");
@@ -293,7 +303,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        var kind = KindFor(_legacy.Player().Class, _bot.Difficulty);
+        var kind = KindFor(_roles.Player.Player().Class, _roles.Act.Act.Difficulty);
         var total = inventory.Gold + inventory.StashGold.Sum();
         // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
         // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
@@ -305,15 +315,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (a 106,496 Gothic Plate among them; 284,603 gold on mercenary gear in one day). His aura matters far less.
         var geared = inventory.Items.Any(i => i.Location == ItemLocation.Mercenary);
         // (Stage 46: the hirer of her plan's town: Greiz in Lut Gholein for every build before, Kashya for an Act 1 Rogue.)
-        var hireIn = _profiles.For(_legacy.Player().Class).Mercenary.HireIn;
+        var hireIn = _profiles.For(_roles.Player.Player().Class).Mercenary.HireIn;
         var hirer = Hireling(hireIn) ?? MonsterId.Greiz;
         var hirerAct = hireIn.GetAct();
-        var swap = hired && State.RightMercenaryKind == false && !geared && State.NextHireEntry < 4 && total >= 10_000 && _bot.HasBeenInAct(hirerAct);
+        var swap = hired && State.RightMercenaryKind == false && !geared && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         if (!hired && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
             mercenaryWantsGold = true;
-            _bot.RequestGold("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
+            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "a mercenary");
             return mercenaryWantsGold;
         }
         if ((hired && !swap) || UtcNow < NoHireUntil)
@@ -324,8 +334,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
         await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        var home = _legacy.Town;
-        if (Hireling(home) is null && !_bot.HasBeenInAct(hirerAct))
+        var home = _roles.Town;
+        if (Hireling(home) is null && !_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
             return mercenaryWantsGold;
         try
         {
@@ -335,12 +345,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             if (Hireling(home) is null || (swap && home != hireIn))
             {
                 Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring him back or hire one.");
-                await _bot.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _traveler.Value.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
             // Hire (which opens the list: none dead).
-            if (!swap && Hireling(_legacy.Town) is { } here)
+            if (!swap && Hireling(_roles.Town) is { } here)
             {
                 var before = _reader.ReadInventory().Gold;
                 await _shops.ChooseOptionByKeysAsync(here, () => Hired() || ListOpen(), settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -353,21 +363,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
                     State.MercenaryDead = false;
                     Log(_logger, $"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
-                    _legacy.Proof("resurrected the mercenary");
+                    _roles.Proof.Proof("resurrected the mercenary");
                     return mercenaryWantsGold;
                 }
 
                 var noneDead = ListOpen();
-                await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (noneDead)
                     State.MercenaryDead = false;
                 if (!noneDead)
                 {
                     var purse = _reader.ReadInventory();
                     (State.MercenaryDead, mercenaryWantsGold) = (true, true);
-                    _legacy.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
+                    _roles.Proof.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
                     // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
-                    _bot.RequestGold("the mercenary's resurrection", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
+                    _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "the mercenary's resurrection");
                     NoHireUntil = UtcNow.AddMinutes(10);
                     return mercenaryWantsGold;
                 }
@@ -375,15 +385,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
             // A new one: before Act 2, the first of the town's list (Kashya's rogues); else of the class's kind, from Greiz.
             // (Stage 46: before the plan's act, the first of the town's list; else from the plan's hirer.)
-            if (_legacy.Town != hireIn)
+            if (_roles.Town != hireIn)
             {
-                if (!_bot.HasBeenInAct(hirerAct))
+                if (!_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
                 {
-                    await HireFirstAsync(Hireling(_legacy.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await HireFirstAsync(Hireling(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
                     return mercenaryWantsGold;
                 }
 
-                await _bot.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _traveler.Value.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
@@ -399,27 +409,27 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 await ConfirmAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (Hired())
             {
                 State.NextHireEntry = entry + 1;
                 State.MercenaryDead = false;
                 (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
                 Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
-                _legacy.Proof("hired a mercenary");
+                _roles.Proof.Proof("hired a mercenary");
             }
             else
             {
-                _legacy.Failure($"Could not hire a mercenary at {hirer} (gold {_reader.ReadInventory().Gold}).");
+                _roles.Proof.Failure($"Could not hire a mercenary at {hirer} (gold {_reader.ReadInventory().Gold}).");
                 NoHireUntil = UtcNow.AddMinutes(20);
-                _bot.RequestGold("a mercenary", Math.Max(12_000, ResurrectionCostAtMost() + 1_000));
+                _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "a mercenary");
             }
         }
         finally
         {
-            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (_legacy.Town != home)
-                await _bot.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (_roles.Town != home)
+                await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         return mercenaryWantsGold;
@@ -447,7 +457,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // The last price paid, the measure before, was learnt only once one was paid, and from the carried gold, which the
     // game spares by drawing on the stash ("for 0 gold"): the farm stopped at 12,000 and the visit failed on "You do not
     // have enough gold for that" with 10,254 against 22,680 (run2107 and run2254, Kashya).
-    public int ResurrectionCostAtMost() => ResurrectionCostAtMost(_legacy.Player().Level);
+    public int ResurrectionCostAtMost() => ResurrectionCostAtMost(_roles.Player.Player().Level);
 
     /// <summary>The most resurrecting the mercenary can cost with her at <paramref name="level"/>.</summary>
     public static int ResurrectionCostAtMost(int level) => Math.Min(level * level / 2 * 15, 50_000);
@@ -491,21 +501,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     {
         if (npc is not { } at || !await _shops.ChooseOptionByKeysAsync(at, ListOpen, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
 
         await ConfirmAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Hired())
         {
             State.MercenaryDead = false;
             Log(_logger, $"Hired a mercenary at {at} (Greiz not reached yet).");
-            _legacy.Proof("hired a mercenary");
+            _roles.Proof.Proof("hired a mercenary");
         }
         else
         {
-            _legacy.Failure($"Could not hire a mercenary at {at}.");
+            _roles.Proof.Failure($"Could not hire a mercenary at {at}.");
             NoHireUntil = UtcNow.AddMinutes(20);
         }
     }
@@ -526,7 +536,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 return;
             var inventory = _reader.ReadInventory();
             var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-            var player = _legacy.Player();
+            var player = _roles.Player.Player();
             var equipped = Equipped();
             var upgrade = Carried()
                 .Where(i => _rules.IsMercenaryUpgrade(i, mercenary, wears) && !_rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id))
@@ -536,14 +546,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
             var slot = _rules.MercenarySlotOf(upgrade, mercenary.Class);
             var rect = MercenarySlotRects[slot];
-            _legacy.ClosePanels();
+            _roles.Panels.ClosePanels();
             _input.Press(_keys().MercenaryScreen);
             await WaitAsync(() => _reader.IsWidgetShown("HirelingInventoryPanel"), 2, cancellationToken).ConfigureAwait(false);
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             ui.ClickRightPanel(_inventory.CentreOf(upgrade));
             if (!await WaitAsync(() => OnCursor()?.Id == upgrade.Id, 2, cancellationToken).ConfigureAwait(false))
             {
-                _legacy.Failure($"Could not pick up {upgrade.Class} for the mercenary.");
+                _roles.Proof.Failure($"Could not pick up {upgrade.Class} for the mercenary.");
                 return;
             }
 
@@ -552,11 +562,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             {
                 // (A magic item's affixes raise its level requirement past the base item's, which is all that is read:
                 // not offered to him again.)
-                _legacy.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
+                _roles.Proof.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
                 _refusedByMercenary.Add(upgrade.Id);
                 _refusedKinds.Add((upgrade.Class, mercenary.GetStat(StatId.Level) ?? 0));
-                await _bot.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -572,8 +582,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 Log(_logger, $"The mercenary wears {upgrade.Quality} {upgrade.Class}.");
             }
 
-            _legacy.Proof($"the mercenary wears {upgrade.Class}");
-            await _legacy.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _roles.Proof.Proof($"the mercenary wears {upgrade.Class}");
+            await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 

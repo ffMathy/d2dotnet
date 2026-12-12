@@ -6,7 +6,8 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// Golden tests of the SampleBot's inventory and stash grids before they merge into <c>D2Dotnet.Game.ItemGrid</c>
 /// (stage 10 of docs/architecture.md): over every recorded inventory and stash, and over thinned copies of them (the
 /// recordings are mostly full inventories and roomy stashes), where each grid function puts an item of each size, tie
-/// breaking included: <c>InventoryPanel.FreePlace</c> (by row), <c>TownChores.FreeSpot</c>, the places
+/// breaking included: <c>InventoryPanel.FreePlace</c> (by row), <c>TownChores.FreeSpot</c> (the library's
+/// <c>CursorStower.FreeSpot</c> since stage 69, step 14, where StowCursorItemAsync moved), the places
 /// <c>PackInventory</c> weighs (<c>FitsAt</c>), <c>Fits</c>, <c>FitsKeepingReserve</c>, <c>FreeCellsOf</c>,
 /// <c>StashPanel.FreePlace</c> (by column) and <c>Bot.SwapPlace</c>. (<c>MakeRoomFor</c> has its own golden test.)
 /// </summary>
@@ -59,7 +60,7 @@ public sealed class ItemGridGoldenTests
                     }
 
                     lines.Add($"  {width}x{height}: panel {Place(D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(items, width, height))}, "
-                              + $"spot {Place(TestBot.Call<(int X, int Y)?>(typeof(TownChores), "FreeSpot", kept, width, height))}, "
+                              + $"spot {Place(TestBot.Call<(int X, int Y)?>(typeof(D2Dotnet.Automation.Items.CursorStower), "FreeSpot", kept, width, height))}, "
                               + $"fits {TownChores.Fits(items, width, height)}, keeping the reserve {TownChores.FitsKeepingReserve(items, width, height)}, "
                               + $"places {(places.Count == 0 ? "none" : string.Join(" ", places))}");
                 }

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -28,7 +27,7 @@ public sealed partial class StashService
     private readonly LibraryStashPanel _panel;
     private readonly InventoryPanel _inventory;
     private readonly GameUi _ui;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
     private readonly IStashPolicy _items;
     private readonly ILogger _logger;
     private bool _summarized;
@@ -39,20 +38,20 @@ public sealed partial class StashService
     /// <param name="panel">The stash's panel: tabs, grid, slots.</param>
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="ui">The panels' clicks (the bot's own).</param>
-    /// <param name="legacy">What is still the SampleBot's (the player, the object click, the panels, the cursor, the diagnostics).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="items">What an item is worth and to whom (the stash policy over the gear rules).</param>
     /// <param name="logger">The log lines.</param>
     public StashService(GameReader reader, IGameClock clock, LibraryStashPanel panel, InventoryPanel inventory, GameUi ui,
-        ILegacyTownServices legacy, IStashPolicy items, ILogger<StashService>? logger = null)
+        TownServiceRoles roles, IStashPolicy items, ILogger<StashService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(panel);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(ui);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(roles);
         ArgumentNullException.ThrowIfNull(items);
-        (_reader, _clock, _panel, _inventory, _ui, _legacy, _items) = (reader, clock, panel, inventory, ui, legacy, items);
+        (_reader, _clock, _panel, _inventory, _ui, _roles, _items) = (reader, clock, panel, inventory, ui, roles, items);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -66,7 +65,7 @@ public sealed partial class StashService
     public async Task TakeUpgradesAsync(CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        var player = _legacy.Player();
+        var player = _roles.Player.Player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
@@ -122,7 +121,7 @@ public sealed partial class StashService
             {
                 if (_panel.SlotCentre(item) is not { } slot)
                 {
-                    _legacy.Failure($"No slot known for the stacked {item.Class}.");
+                    _roles.Proof.Failure($"No slot known for the stacked {item.Class}.");
                     all = false;
                     continue;
                 }
@@ -134,8 +133,8 @@ public sealed partial class StashService
 
             if (!await WaitAsync(() => OnCursor() is { } held && (stacked ? held.Class == item.Class : held.Id == item.Id), 2, cancellationToken).ConfigureAwait(false))
             {
-                _legacy.Failure($"Could not pick up the stashed {item.Quality} {item.Class}.");
-                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Proof.Failure($"Could not pick up the stashed {item.Quality} {item.Class}.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 all = false;
                 continue;
             }
@@ -145,14 +144,14 @@ public sealed partial class StashService
                 Log(_logger, $"Took the {item.Quality} {item.Class} from the stash{(stacked ? "'s stacks" : "")}: {why}.");
             else
             {
-                _legacy.Failure($"Could not put the stashed {item.Quality} {item.Class} in the inventory.");
+                _roles.Proof.Failure($"Could not put the stashed {item.Quality} {item.Class} in the inventory.");
                 all = false;
             }
         }
 
-        _legacy.Proof("taken from the stash");
-        _legacy.ClosePanels();
-        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _roles.Proof.Proof("taken from the stash");
+        _roles.Panels.ClosePanels();
+        await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return all;
     }
 
@@ -163,7 +162,7 @@ public sealed partial class StashService
     public async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        var player = _legacy.Player();
+        var player = _roles.Player.Player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
@@ -204,7 +203,7 @@ public sealed partial class StashService
                 // so the better one goes in its place.
                 if (!await SwapOutWorseAsync(item, stashed, width, height, player, cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
-                    _legacy.Failure($"The stash has no room for the {item.Quality} {item.Class}, and nothing stashed is worth less: carried on.");
+                    _roles.Proof.Failure($"The stash has no room for the {item.Quality} {item.Class}, and nothing stashed is worth less: carried on.");
                     continue;
                 }
 
@@ -212,7 +211,7 @@ public sealed partial class StashService
                 stashed = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
                 if (FreePlace(stashed, width, height) is not { } freed)
                 {
-                    _legacy.Failure($"Swapped out, but still no room for the {item.Quality} {item.Class}: carried on.");
+                    _roles.Proof.Failure($"Swapped out, but still no room for the {item.Quality} {item.Class}: carried on.");
                     continue;
                 }
 
@@ -223,8 +222,8 @@ public sealed partial class StashService
             _ui.ClickRightPanel(_inventory.CentreOf(now));
             if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
             {
-                _legacy.Failure($"Could not pick up the {item.Quality} {item.Class} to stash it.");
-                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Proof.Failure($"Could not pick up the {item.Quality} {item.Class} to stash it.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -233,14 +232,14 @@ public sealed partial class StashService
                 Log(_logger, $"Stashed the {item.Quality} {item.Class}: of no use now, never sold.");
             else
             {
-                _legacy.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
-                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
-        _legacy.Proof("stashed");
-        _legacy.ClosePanels();
-        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _roles.Proof.Proof("stashed");
+        _roles.Panels.ClosePanels();
+        await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -264,8 +263,8 @@ public sealed partial class StashService
 
             if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
             {
-                _legacy.Failure($"Could not pick up the {item.Class} to put it on its stash tab.");
-                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Proof.Failure($"Could not pick up the {item.Class} to put it on its stash tab.");
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -275,27 +274,27 @@ public sealed partial class StashService
                 moved++;
             else
             {
-                _legacy.Failure($"The {item.Class} did not go on its stash tab; putting it back.");
+                _roles.Proof.Failure($"The {item.Class} did not go on its stash tab; putting it back.");
                 if (fromStash)
                     await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (moved > 0)
         {
             Log(_logger, $"Put {moved} runes and gems on the stash's gems and runes tabs ({loose.Count} of them from the personal tab).");
-            _legacy.Proof("runes and gems stacked");
+            _roles.Proof.Proof("runes and gems stacked");
         }
     }
 
     /// <summary>The stash opened on its personal tab, the inventory beside it; false when it did not open.</summary>
     public async Task<bool> OpenAsync(CancellationToken cancellationToken = default)
     {
-        _legacy.ClosePanels();
-        if (!await _legacy.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        _roles.Panels.ClosePanels();
+        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _legacy.Failure("Could not open the stash.");
+            _roles.Proof.Failure("Could not open the stash.");
             return false;
         }
 

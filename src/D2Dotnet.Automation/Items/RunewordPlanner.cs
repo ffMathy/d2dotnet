@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Data;
@@ -56,7 +55,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler
     private readonly GameDatabase _data;
     private readonly GearEvaluator _gear;
     private readonly ISocketCountStore _knownSockets;
-    private readonly ILegacyTownServices _legacy;
+    private readonly Func<MainPlayer> _player;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
@@ -78,19 +77,22 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler
     /// Socket counts read at purchase or on the ground (a carried item's socket count does not always read), by the
     /// item's fingerprint (its unit id changes with every game), kept in a file so a restart keeps its bases.
     /// </param>
-    /// <param name="legacy">The player read (the bot's).</param>
+    /// <param name="player">
+    /// Her, read anew (the bot's Player, which beats the heartbeat; a read-only probe's plain read). Was the
+    /// ILegacyTownServices seam's Player until stage 69 (step 14).
+    /// </param>
     /// <param name="time">The time (how long ago the runewords were weighed and logged).</param>
     /// <param name="logger">The log lines.</param>
     public RunewordPlanner(GameReader reader, GameDatabase data, GearEvaluator gear, ISocketCountStore knownSockets,
-        ILegacyTownServices legacy, TimeProvider time, ILogger<RunewordPlanner>? logger = null)
+        Func<MainPlayer> player, TimeProvider time, ILogger<RunewordPlanner>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(gear);
         ArgumentNullException.ThrowIfNull(knownSockets);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(time);
-        (_reader, _data, _gear, _knownSockets, _legacy, _time) = (reader, data, gear, knownSockets, legacy, time);
+        (_reader, _data, _gear, _knownSockets, _player, _time) = (reader, data, gear, knownSockets, player, time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -223,7 +225,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler
     private Worn ReadWorn()
     {
         var inventory = _reader.ReadInventory();
-        return new Worn(_legacy.Player(), inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList(),
+        return new Worn(_player(), inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList(),
             _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0),
             inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
     }
@@ -258,7 +260,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler
     // The base kinds looked at: those she or the mercenary is level enough for (BestFor then weighs each for both; an
     // Act 2 mercenary outlevels her polearms' needs or falls short of them on his own).
     private int KindsLevel() =>
-        Math.Max(_legacy.Player().Level,
+        Math.Max(_player().Level,
             _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.GetStat(StatId.Level) ?? 0);
 
     /// <summary>

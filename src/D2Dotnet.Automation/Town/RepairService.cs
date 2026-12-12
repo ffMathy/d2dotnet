@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -12,7 +11,8 @@ namespace D2Dotnet.Automation.Town;
 // Stage 38 of docs/architecture.md: the SampleBot's TownChores.Repair, with its button and the state stage 37 gave the
 // Repair task (NoRepairUntil, FailedWithGold: once TownChores' statics), moved verbatim with its comments; the RepairTask
 // forwards its state here. The gate is Wanted, the old first if as a method. The sale of loot to the smith when short of
-// gold is still the bot's (ILegacyTownServices.SellLootToSmith: the sale, stage 39). Departure: the times are the clock's
+// gold was the bot's (ILegacyTownServices.SellLootToSmith: the sale, stage 39), the LootSale's since stage 69 (step 14),
+// where TownChores' SellLootHere moved. Departure: the times are the clock's
 // (the system's in the bot, so the same). Stage 69 (step 5): Bot.RepairsAffordable moved here verbatim, the funds
 // requests' farming flag read on the field's mode (FieldMode.Farming, which the FundsRequests set).
 
@@ -26,7 +26,8 @@ public sealed partial class RepairService : IRepairBudget
     private readonly IGameClock _clock;
     private readonly ShopService _shops;
     private readonly GoldService _gold;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
+    private readonly LootSale _sale;
     private readonly FieldMode _fieldMode;
     private readonly ILogger _logger;
 
@@ -35,11 +36,12 @@ public sealed partial class RepairService : IRepairBudget
     /// <param name="clock">The waits and the time.</param>
     /// <param name="shops">The smith's shop.</param>
     /// <param name="gold">Gold taken out of the stash for the repair.</param>
-    /// <param name="legacy">What is still the SampleBot's (the town, the durability, the sale to the smith, the diagnostics).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="sale">The loot sold to the smith when the gold falls short of the repair.</param>
     /// <param name="fieldMode">Whether gold is being farmed (no repairs trip after a failed one until the round ends).</param>
     /// <param name="logger">The log lines.</param>
-    public RepairService(GameReader reader, IGameClock clock, ShopService shops, GoldService gold, ILegacyTownServices legacy,
-        FieldMode fieldMode, ILogger<RepairService>? logger = null)
+    public RepairService(GameReader reader, IGameClock clock, ShopService shops, GoldService gold, TownServiceRoles roles,
+        LootSale sale, FieldMode fieldMode, ILogger<RepairService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(fieldMode);
         _fieldMode = fieldMode;
@@ -47,8 +49,9 @@ public sealed partial class RepairService : IRepairBudget
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(shops);
         ArgumentNullException.ThrowIfNull(gold);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _clock, _shops, _gold, _legacy) = (reader, clock, shops, gold, legacy);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(sale);
+        (_reader, _clock, _shops, _gold, _roles, _sale) = (reader, clock, shops, gold, roles, sale);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -92,7 +95,7 @@ public sealed partial class RepairService : IRepairBudget
     public async Task RepairAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        var lowest = _legacy.LowestDurability();
+        var lowest = _roles.Carried.LowestDurability();
         var broken = Equipped().Any(i => i.IsBroken);
         var gold = _reader.ReadInventory().Gold + _reader.ReadInventory().StashGold.Sum();
         if (!Wanted(lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold))
@@ -100,10 +103,10 @@ public sealed partial class RepairService : IRepairBudget
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         if (_reader.ReadInventory().Gold < ShopService.RepairReserve)
             await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-        var smith = ShopService.SmithIn(_legacy.Town);
+        var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _legacy.Failure($"Could not open {smith}'s shop to repair.");
+            _roles.Proof.Failure($"Could not open {smith}'s shop to repair.");
             return;
         }
 
@@ -112,8 +115,8 @@ public sealed partial class RepairService : IRepairBudget
             + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
         ui.ClickLeftPanel(RepairButton);
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
-        _legacy.Proof("after the repair click");
-        var repaired = await WaitAsync(() => _legacy.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
+        _roles.Proof.Proof("after the repair click");
+        var repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
         // again in the same shop. The repairs come before the visit's sale, which is where her gold comes from (run2611:
         // "Could not repair at Charsi (gold 1,809)", the game's "You do not have enough gold for that", then 15,115 gold
@@ -121,11 +124,11 @@ public sealed partial class RepairService : IRepairBudget
         // came back at every later visit that sold anything, with a walk to the smith and the half hour's lock cleared
         // (run2612: three failures in five minutes, the third after 88 gold from a key); the cost is not known, so no
         // gold measures a later try.
-        if (!repaired && await _legacy.SellLootToSmithAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)
+        if (!repaired && await _sale.SellLootToSmithAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)
         {
             ui.ClickLeftPanel(RepairButton);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
-            repaired = await WaitAsync(() => _legacy.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
+            repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         }
 
         if (repaired)
@@ -137,11 +140,11 @@ public sealed partial class RepairService : IRepairBudget
         {
             var inventory = _reader.ReadInventory();
             FailedWithGold = inventory.Gold + inventory.StashGold.Sum();
-            _legacy.Failure($"Could not repair at {smith} (gold {FailedWithGold:N0}).");
+            _roles.Proof.Failure($"Could not repair at {smith} (gold {FailedWithGold:N0}).");
             // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
             NoRepairUntil = Now().AddMinutes(30);
         }
-        await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

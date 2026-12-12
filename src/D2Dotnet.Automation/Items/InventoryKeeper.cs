@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Items;
 /// What she carries and the room for more: an item held on the cursor put back (or swapped in, or dropped), room made
 /// for an item by dropping what costs least to give up, and the counts and checks over her inventory.
 /// </summary>
-public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker
+public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarriedItems
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;

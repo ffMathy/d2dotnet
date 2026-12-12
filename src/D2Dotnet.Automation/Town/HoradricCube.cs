@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -12,7 +11,7 @@ namespace D2Dotnet.Automation.Town;
 // Stage 38 of docs/architecture.md: the SampleBot's HoradricCube (QuestsAct3.cs: Transmute and EmptyCube, used by
 // Khalim's Will, the rune upgrades, the rejuvenations and Program's tools), moved verbatim with its comments. The cube's
 // clicks are the CubePanel's (stage 22), the inventory's the InventoryPanel's; the room made for the output, the pickups
-// and the cursor are still the bot's (ILegacyTownServices). A failure throws NavigationStuckException (the bot's Stuck),
+// and the cursor were the bot's (ILegacyTownServices), the TownServiceRoles' since stage 69 (step 14). A failure throws NavigationStuckException (the bot's Stuck),
 // as before.
 
 /// <summary>The Horadric Cube: a recipe transmuted, and the cube emptied of what was left in it.</summary>
@@ -22,7 +21,7 @@ public sealed partial class HoradricCube
     private readonly GameDatabase _data;
     private readonly CubePanel _panel;
     private readonly InventoryPanel _inventory;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
     /// <summary>The cube clicked through <paramref name="panel"/>.</summary>
@@ -30,17 +29,17 @@ public sealed partial class HoradricCube
     /// <param name="data">The items' sizes.</param>
     /// <param name="panel">The cube's panel.</param>
     /// <param name="inventory">The inventory panel, opened for the cube.</param>
-    /// <param name="legacy">What is still the SampleBot's (the panels, the cursor, the room made, the pickups).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public HoradricCube(GameReader reader, GameDatabase data, CubePanel panel, InventoryPanel inventory, ILegacyTownServices legacy,
+    public HoradricCube(GameReader reader, GameDatabase data, CubePanel panel, InventoryPanel inventory, TownServiceRoles roles,
         ILogger<HoradricCube>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(panel);
         ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _data, _panel, _inventory, _legacy) = (reader, data, panel, inventory, legacy);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _data, _panel, _inventory, _roles) = (reader, data, panel, inventory, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -50,12 +49,12 @@ public sealed partial class HoradricCube
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var panel = _panel;
-        _legacy.ClosePanels();
+        _roles.Panels.ClosePanels();
         var outputInfo = _data.Items.Find(output);
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
         // (Not for one rune out of three: the inputs leave the room it takes.)
         if (makeRoom)
-            await _legacy.MakeRoomForAsync(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Room.MakeRoomForAsync(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
         if (!await panel.OpenAsync(cube, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -82,8 +81,8 @@ public sealed partial class HoradricCube
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is not { } held || held.Id != item.Id)
             {
-                _legacy.ClosePanels();
-                await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Panels.ClosePanels();
+                await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 throw new NavigationStuckException($"The {input} for the cube was not picked up.");
             }
 
@@ -98,7 +97,7 @@ public sealed partial class HoradricCube
         if (made is null)
         {
             var left = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class);
-            _legacy.ClosePanels();
+            _roles.Panels.ClosePanels();
             throw new NavigationStuckException($"No {output} in the cube after the transmute (in it: {string.Join(", ", left)}).");
         }
 
@@ -107,10 +106,10 @@ public sealed partial class HoradricCube
         if (InventoryPanel.FreePlace(Carried(), outWidth, outHeight) is { } place)
             await panel.PutInInventoryAsync(place, outWidth, outHeight, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        _legacy.ClosePanels();
-        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _legacy.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!_legacy.HasItem(output))
+        _roles.Panels.ClosePanels();
+        await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Loot.Value.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!_roles.Carried.HasItem(output))
             throw new NavigationStuckException($"No {output} after the transmute.");
     }
 
@@ -145,16 +144,16 @@ public sealed partial class HoradricCube
                 break;
             }
 
-            _legacy.ClosePanels();
-            await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            _roles.Panels.ClosePanels();
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             // Dropped for want of room: left there (picking it up again would only want a trip to town to sell).
             if (_reader.ReadInventory().Items.Any(i => i.Id == stray.Id && i.Location == ItemLocation.Ground))
-                _legacy.IgnoreItem(stray.Id);
+                _roles.Loot.Value.Ignore(stray.Id);
             emptied = true;
         }
 
         if (emptied)
-            _legacy.ClosePanels();
+            _roles.Panels.ClosePanels();
         return emptied;
     }
 

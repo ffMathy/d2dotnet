@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Characters;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -16,8 +16,9 @@ namespace D2Dotnet.Automation.Items;
 // comments. The state stage 37 gave the tasks (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt: once TownChores'
 // statics) is this service's now; the tasks forward to it. The shops go through the ShopService, the plans through the
 // RunewordPlanner, what an item is worth through the GearEvaluator, the kinds the mercenary refused through the
-// MercenaryService; the travel, the acts reached and the game's seed are still the bot's (ILegacyMercenary), the player,
-// the town, the dialog's close and Proof too (ILegacyTownServices). The waits are the game's clock with their old names
+// MercenaryService; the travel, the acts reached and the game's seed were the bot's (ILegacyMercenary), the player, the
+// town, the dialog's close and Proof too (ILegacyTownServices), until stage 69 (step 14): now the Traveler, the
+// WaypointRegistry, the act's map and the TownServiceRoles, the same calls in the same order. The waits are the game's clock with their old names
 // and the times its TimeProvider (the system's in the bot, as DateTime.UtcNow was); the log lines go through
 // [LoggerMessage] in the same words.
 
@@ -40,8 +41,9 @@ public sealed partial class BaseHunter
     private readonly GearEvaluator _rules;
     private readonly RunewordPlanner _runewords;
     private readonly MercenaryService _mercenary;
-    private readonly ILegacyTownServices _legacy;
-    private readonly ILegacyMercenary _bot;
+    private readonly TownServiceRoles _roles;
+    private readonly Lazy<ITraveler> _traveler;
+    private readonly IWaypointRegistry _waypoints;
     private readonly ILogger _logger;
     private readonly ICharacterProfileProvider? _profiles;
 
@@ -53,12 +55,14 @@ public sealed partial class BaseHunter
     /// <param name="rules">What an item is worth to her and to the mercenary.</param>
     /// <param name="runewords">The runeword plans and the bases' sockets.</param>
     /// <param name="mercenary">The kinds the mercenary refused.</param>
-    /// <param name="legacy">What the town services still borrow of the bot.</param>
-    /// <param name="bot">The travel, the acts reached, the game's seed.</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="traveler">The travel between towns (made late: the travel's legs talk to NPCs and fight on the way).</param>
+    /// <param name="waypoints">The acts she has been in (their towns reached), in this difficulty.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her build's profile (stage 47: a curse wanted from a wand on the weapon swap); none: no such wand is bought.</param>
     public BaseHunter(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, GearEvaluator rules, RunewordPlanner runewords,
-        MercenaryService mercenary, ILegacyTownServices legacy, ILegacyMercenary bot, ILogger<BaseHunter>? logger = null,
+        MercenaryService mercenary, TownServiceRoles roles, Lazy<ITraveler> traveler, IWaypointRegistry waypoints,
+        ILogger<BaseHunter>? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
         _profiles = profiles;
@@ -69,10 +73,11 @@ public sealed partial class BaseHunter
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(runewords);
         ArgumentNullException.ThrowIfNull(mercenary);
-        ArgumentNullException.ThrowIfNull(legacy);
-        ArgumentNullException.ThrowIfNull(bot);
-        (_reader, _clock, _data, _shops, _rules, _runewords, _mercenary, _legacy, _bot) =
-            (reader, clock, data, shops, rules, runewords, mercenary, legacy, bot);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        (_reader, _clock, _data, _shops, _rules, _runewords, _mercenary, _roles, _traveler, _waypoints) =
+            (reader, clock, data, shops, rules, runewords, mercenary, roles, traveler, waypoints);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -98,9 +103,9 @@ public sealed partial class BaseHunter
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
         // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
         // takes a minute or more.
-        if ((!now && LookedOverIn == _bot.GameSeed) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+        if ((!now && LookedOverIn == _roles.Act.Act.Seed) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
             return false;
-        LookedOverIn = _bot.GameSeed;
+        LookedOverIn = _roles.Act.Act.Seed;
         // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
         // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
         // mercenary took 106,496 of 157,000, and he died the same hour.)
@@ -111,14 +116,14 @@ public sealed partial class BaseHunter
         var bought = false;
         foreach (var vendor in GearVendors())
         {
-            var open = vendor == ShopService.PotionVendor(_legacy.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var open = vendor == ShopService.PotionVendor(_roles.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!open)
                 continue;
             try
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops", cancellationToken: cancellationToken).ConfigureAwait(false);
                 var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-                var player = _legacy.Player();
+                var player = _roles.Player.Player();
                 var equipped = Equipped();
                 var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
                 var wears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
@@ -171,12 +176,12 @@ public sealed partial class BaseHunter
             }
             finally
             {
-                await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (bought)
-            _legacy.Proof("bought from the shops");
+            _roles.Proof.Proof("bought from the shops");
 
         return bought;
     }
@@ -225,23 +230,23 @@ public sealed partial class BaseHunter
         if (worth.Count == 0)
             return false;
         Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
-        var home = _legacy.Town;
+        var home = _roles.Town;
         var bought = false;
         AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
-        foreach (var town in towns.Where(t => t != home && _data.Levels.Find(t)?.Act is { } act && _bot.HasBeenInAct(act)))
+        foreach (var town in towns.Where(t => t != home && _data.Levels.Find(t)?.Act is { } act && _waypoints.HasBeenInAct(act, _roles.Act.Act.Act)))
         {
-            await _bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _traveler.Value.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
             bought |= await InspectShopsAsync(ui, now: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        if (_legacy.Town != home)
-            await _bot.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (_roles.Town != home)
+            await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
         return bought;
     }
 
     // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
     // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
-    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(_legacy.Town);
+    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(_roles.Town);
 
     /// <summary>The town's vendors of weapons and armour (out of town, as the old switch's default: the smith and the potion seller).</summary>
     public static IEnumerable<MonsterId> GearVendorsIn(AreaId town) =>

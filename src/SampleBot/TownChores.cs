@@ -19,11 +19,11 @@ using D2Dotnet.Automation.World;
 /// </remarks>
 internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.GearEvaluator rules)
 {
-    private const int GridX = 93, GridY = 897, Cell = 98, Columns = 10, Rows = 4;
+    // (Stage 69, step 14: the grid's GridX, GridY and Cell, and the shop's ShopDropPoint, went with StowCursorItemAsync and
+    // SellInOpenShopAsync to the library's CursorStower and LootSale, their only users; Columns and Rows were used by none.)
 
     // Potions kept in the inventory besides the belt; more are sold.
     private const int PotionReserve = 11;
-    private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
 
     internal static readonly FrozenDictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new Dictionary<Slot, (int X, int Y, int Width, int Height)>()
     {
@@ -288,47 +288,16 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     private async Task OpenInventoryAsync(CancellationToken cancellationToken) => await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
 
-    // Never closed with an item on the cursor (a Crown the mercenary would not wear stayed on it when its cell had
-    // been taken): it goes into the inventory first.
-    private async Task ClosePanelsAsync(CancellationToken cancellationToken)
-    {
-        await StowCursorItemAsync(cancellationToken: cancellationToken);
-        bot.ClosePanels();
-    }
-
-    /// <summary>The panels closed, the cursor's item stowed first (the town services' close, stage 38).</summary>
-    public Task CloseStowingCursorAsync(CancellationToken cancellationToken = default) => ClosePanelsAsync(cancellationToken);
+    // Stage 69 (step 14) of docs/architecture.md: ClosePanelsAsync (the cursor's item stowed first, then the panels
+    // closed) and StowCursorItemAsync moved verbatim to the library's Items.CursorStower (Bot.CursorStower), which the town
+    // services and the mercenary take; these forward to it, clicking through this visit's panels.
+    private Task ClosePanelsAsync(CancellationToken cancellationToken) => bot.CursorStower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Puts the item on the cursor (if any) into the inventory: into the first free place it fits, with the inventory
     /// open; where none is free, dropped on the ground rather than left on the cursor. True when the cursor is empty.
     /// </summary>
-    public async Task<bool> StowCursorItemAsync(CancellationToken cancellationToken = default)
-    {
-        if (OnCursor() is not { } held)
-            return true;
-        await OpenInventoryAsync(cancellationToken: cancellationToken);
-        int width = held.Info?.InventoryWidth ?? 1, height = held.Info?.InventoryHeight ?? 1;
-        if (FreeSpot(Carried(), width, height) is { } spot)
-        {
-            ui.ClickRightPanel((GridX + Cell * spot.X + Cell * width / 2, GridY + Cell * spot.Y + Cell * height / 2));
-            if (Wait(() => OnCursor() is null, 2))
-            {
-                Bot.Log($"Put {held.Quality} {held.Class} from the cursor into the inventory.");
-                return true;
-            }
-        }
-
-        // No room: on the ground beside her, not on the cursor.
-        bot.Failure($"No room for {held.Quality} {held.Class} on the cursor: dropping it.");
-        var me = bot.Player().Position;
-        bot.Aim(me, new Point(me.X + 2, me.Y), aimHeight: 0);
-        bot.Input.LeftClick();
-        return Wait(() => OnCursor() is null, 2);
-    }
-
-    // The top-left cell of the first free place of the size in the inventory, or null.
-    private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).FreePlace(width, height);
+    public Task<bool> StowCursorItemAsync(CancellationToken cancellationToken = default) => bot.CursorStower.StowCursorItemAsync(ui, cancellationToken: cancellationToken);
 
     private Item? OnCursor() => bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
@@ -667,25 +636,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     // (A forwarder until stage 69.)
     public Task RepairAsync(CancellationToken cancellationToken = default) => bot.Repairs.RepairAsync(ui, cancellationToken: cancellationToken);
 
-    /// <summary>
-    /// Sells, in the open shop, the carried loot the rules sell, but nothing the mercenary would wear better (the visit's
-    /// sale comes after his gear is seen to); the gold it brought.
-    /// </summary>
-    internal async Task<int> SellLootHereAsync(CancellationToken cancellationToken = default)
-    {
-        var player = bot.Player();
-        var equipped = Equipped();
-        var mercenary = bot.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-        var mercenaryWears = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var loot = Carried().Where(i => bot.Selling.IsToSell(i, player, equipped)
-                                        && (mercenary is null || !rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))).ToList();
-        if (loot.Count == 0)
-            return 0;
-        var before = Shop.Purse(bot);
-        Bot.Log($"Short of gold for the repair: {loot.Count} items of loot sold to the smith, the repair tried again.");
-        await SellInOpenShopAsync(loot, cancellationToken: cancellationToken);
-        return Shop.Purse(bot) - before;
-    }
+    // (Stage 69, step 14: SellLootHereAsync, the repair's sale of loot to the smith when short of gold, moved verbatim to
+    // the library's Town.LootSale, Bot.LootSale, which the RepairService takes.)
 
     // ---- The mercenary ----
 
@@ -791,35 +743,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         await SellInOpenShopAsync(toSell, cancellationToken: cancellationToken);
     }
 
-    // Each item picked up and dropped on the open shop, checked through the gold.
-    private async Task SellInOpenShopAsync(IReadOnlyList<Item> toSell, CancellationToken cancellationToken)
-    {
-        foreach (var item in toSell)
-        {
-            var gold = bot.Reader.ReadInventory().Gold;
-            // Where the item is now (selling moves nothing, but the list read before may be stale).
-            var now = Carried().FirstOrDefault(i => i.Id == item.Id) ?? item;
-            ui.ClickRightPanel(CentreOf(now));
-            if (!Wait(() => OnCursor()?.Id == item.Id, 2))
-            {
-                bot.Failure($"Could not pick up {item.Quality} {item.Class} at {now.Position} to sell it (on the cursor: {OnCursor()?.Class.ToString() ?? "nothing"}).");
-                await bot.ClearCursorAsync(cancellationToken: cancellationToken);
-                continue;
-            }
-
-            ui.ClickLeftPanel(ShopDropPoint);
-            if (Wait(() => OnCursor() is null && bot.Reader.ReadInventory().Gold > gold, 2))
-            {
-                Bot.Log($"Sold {item.Quality} {item.Class} for {bot.Reader.ReadInventory().Gold - gold} gold.");
-            }
-            else
-            {
-                bot.Failure($"Could not sell {item.Class}; putting it back.");
-                ui.ClickRightPanel(CentreOf(item));
-                Wait(() => OnCursor() is null, 2);
-            }
-        }
-    }
+    // Each item picked up and dropped on the open shop, checked through the gold. (Stage 69, step 14: moved verbatim to the
+    // library's Town.LootSale, Bot.LootSale; this forwards to it, clicking through this visit's panels.)
+    private Task SellInOpenShopAsync(IReadOnlyList<Item> toSell, CancellationToken cancellationToken) =>
+        bot.LootSale.SellInOpenShopAsync(ui, toSell, cancellationToken: cancellationToken);
 
     private static bool Wait(Func<bool> condition, double seconds)
     {

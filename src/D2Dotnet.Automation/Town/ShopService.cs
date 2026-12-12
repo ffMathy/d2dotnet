@@ -1,15 +1,16 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Town;
 
 // Stage 38 of docs/architecture.md: the SampleBot's Shop.cs, what was left of it as a shop (the purse, the trade opened,
 // the buys with the repair reserve kept, the town's sellers of potions, scrolls and keys), moved verbatim with its comments.
 // The shop's clicks are the VendorPanel's (stage 22): the bot's own, or one over the GameUi a town visit clicks through
-// (Bot.VendorOn, as before). Whether the mercenary is dead, for a hireling's menu, is still the bot's (ILegacyTownServices).
+// (Bot.VendorOn, as before). Whether the mercenary is dead, for a hireling's menu, was the bot's (ILegacyTownServices'
+// MercenaryDead) until stage 69 (step 14): the rule is here now, over the reader and the town visit's MercenaryState.
 // Stage 63: the members that wait are asynchronous (...Async, a token passed down to the panels' awaited members, no longer
 // bridged); nothing else changed.
 
@@ -22,20 +23,23 @@ public sealed class ShopService
     private readonly NpcDialog _dialog;
     private readonly VendorPanel _vendor;
     private readonly Func<GameUi, VendorPanel> _vendorOn;
-    private readonly ILegacyTownServices _legacy;
+    private readonly GameReader _reader;
+    private readonly MercenaryState _mercenary;
 
     /// <summary>The shops through <paramref name="vendor"/>, and through <paramref name="vendorOn"/> for a visit's own clicks.</summary>
     /// <param name="dialog">The NPC's menu.</param>
     /// <param name="vendor">The shop over the bot's own panels' clicks.</param>
     /// <param name="vendorOn">The shop over a given GameUi (a town visit's).</param>
-    /// <param name="legacy">What is still the SampleBot's (whether the mercenary is dead).</param>
-    public ShopService(NpcDialog dialog, VendorPanel vendor, Func<GameUi, VendorPanel> vendorOn, ILegacyTownServices legacy)
+    /// <param name="reader">The monsters and the mercenary's gear read (whether he is dead, for a hireling's menu).</param>
+    /// <param name="mercenary">What the town visits last knew of the mercenary (his death seen, a resurrection failed or done).</param>
+    public ShopService(NpcDialog dialog, VendorPanel vendor, Func<GameUi, VendorPanel> vendorOn, GameReader reader, MercenaryState mercenary)
     {
         ArgumentNullException.ThrowIfNull(dialog);
         ArgumentNullException.ThrowIfNull(vendor);
         ArgumentNullException.ThrowIfNull(vendorOn);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_dialog, _vendor, _vendorOn, _legacy) = (dialog, vendor, vendorOn, legacy);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        (_dialog, _vendor, _vendorOn, _reader, _mercenary) = (dialog, vendor, vendorOn, reader, mercenary);
     }
 
     /// <summary>The shop clicked through <paramref name="ui"/>.</summary>
@@ -48,7 +52,7 @@ public sealed class ShopService
     public int Purse() => _vendor.Purse();
 
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
-    public Task<bool> OpenTradeAsync(MonsterId npc, CancellationToken cancellationToken = default) => _vendor.OpenTradeAsync(npc, _legacy.MercenaryDead, cancellationToken: cancellationToken);
+    public Task<bool> OpenTradeAsync(MonsterId npc, CancellationToken cancellationToken = default) => _vendor.OpenTradeAsync(npc, MercenaryDead, cancellationToken: cancellationToken);
 
     /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
     public Task<bool> ChooseOptionAsync(MonsterId npc, Func<bool> done, double settle, int option = 1, CancellationToken cancellationToken = default) => _dialog.ChooseOptionAsync(npc, done, settle, option, cancellationToken: cancellationToken);
@@ -76,7 +80,7 @@ public sealed class ShopService
     public Task<List<Item>> AllGoodsAsync(GameUi ui, CancellationToken cancellationToken = default) => _vendorOn(ui).AllGoodsAsync(cancellationToken: cancellationToken);
 
     /// <summary>The shop of a potion seller opened for trade, not gamble (see <see cref="VendorPanel.OpenPotionShopAsync"/>).</summary>
-    public Task<bool> OpenPotionShopAsync(GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default) => _vendorOn(ui).OpenPotionShopAsync(vendor, _legacy.MercenaryDead, cancellationToken: cancellationToken);
+    public Task<bool> OpenPotionShopAsync(GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default) => _vendorOn(ui).OpenPotionShopAsync(vendor, MercenaryDead, cancellationToken: cancellationToken);
 
     /// <summary>The town's potion seller: Akara, Lysander, Ormus, Jamella, Malah.</summary>
     public static MonsterId PotionVendor(AreaId town) => TownNpcs.Of(town)?.Potions ?? MonsterId.Akara;
@@ -92,6 +96,15 @@ public sealed class ShopService
 
     /// <summary>The town's smith (Charsi, Fara, Hratli, Halbu, Larzuk; Larzuk out of town, the old switch's default).</summary>
     public static MonsterId SmithIn(AreaId town) => TownNpcs.Of(town)?.Smith ?? MonsterId.Larzuk;
+
+    // Whether her mercenary is dead, for a hireling's menu: alive when one is read now, else what the bot last knew of
+    // him (his death seen, a resurrection failed or done, one seen alive: the town visit's HireMercenary looks for him for
+    // up to 5 s before any shop). Not known at all (a new process that has seen none yet): dead when he wears gear (a
+    // mercenary there is), else none hired. (Shop.MercenaryDead, moved to the bot's ILegacyTownServices.MercenaryDead at
+    // stage 38, and here, verbatim, at stage 69 step 14.)
+    private bool MercenaryDead() =>
+        !_reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)
+        && (_mercenary.MercenaryDead ?? _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary));
 
     private static bool IsScroll(ItemId item) => item is ItemId.ScrollOfTownPortal or ItemId.ScrollOfIdentify;
 }

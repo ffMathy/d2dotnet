@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -42,8 +43,10 @@ public interface IFundsRequests
     void Satisfied();
 }
 
+// (Stage 69, step 14: also the town's IGoldRequests, which the mercenary's hire asks for gold farming through; the same
+// Request.)
 /// <summary>The default <see cref="IFundsRequests"/>.</summary>
-public sealed partial class FundsRequests : IFundsRequests
+public sealed partial class FundsRequests : IFundsRequests, IGoldRequests
 {
     private readonly int _floor;
     private readonly ILogger _logger;

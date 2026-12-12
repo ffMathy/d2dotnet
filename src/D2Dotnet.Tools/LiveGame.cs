@@ -141,8 +141,10 @@ public sealed class LiveGame : IDisposable
     /// The runewords her runes make and the bases for them (the SampleBot's <c>Bot.Runewords</c>), the sockets
     /// remembered in the bot's own file.
     /// </summary>
+    // (Stage 69, step 14: the planner asks only for her, read anew; the probe gives it its plain read, as the read-only
+    // ReadOnlyTownServices answered the ILegacyTownServices seam's Player before both went.)
     public RunewordPlanner Runewords => _runewords ??=
-        new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), new ReadOnlyTownServices(this), TimeProvider.System);
+        new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), Player, TimeProvider.System);
 
     /// <summary>
     /// A picture of the game's window saved for <paramref name="moment"/> in the bot's screenshots folder (where the

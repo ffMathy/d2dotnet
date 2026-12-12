@@ -1,0 +1,15 @@
+namespace D2Dotnet.Automation.Town;
+
+// Stage 69 (step 14) of docs/architecture.md: gold farming asked for by the mercenary's hire (a resurrection or a hire she
+// cannot pay), which it asked of the SampleBot's bot through ILegacyMercenary.RequestGold (Bot.Funds.Request). The
+// funds requests are Farming's (L4), which the town (L3) may not use: this role of the town's is what it asks, and
+// Farming's FundsRequests implements it.
+
+/// <summary>Gold farming asked for, before a purchase.</summary>
+public interface IGoldRequests
+{
+    /// <summary>Asks for gold farming until <paramref name="gold"/> (at least the floor), for <paramref name="forWhat"/>.</summary>
+    /// <param name="gold">The gold to farm to.</param>
+    /// <param name="forWhat">What it is for, as a player says it ("a mercenary").</param>
+    void Request(int gold, string forWhat);
+}

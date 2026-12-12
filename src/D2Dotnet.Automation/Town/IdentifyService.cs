@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -24,7 +23,7 @@ public sealed partial class IdentifyService
     private readonly IGameClock _clock;
     private readonly ShopService _shops;
     private readonly InventoryPanel _inventory;
-    private readonly ILegacyTownServices _legacy;
+    private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
     /// <summary>Identifying through Cain's menu, else the tome.</summary>
@@ -32,17 +31,17 @@ public sealed partial class IdentifyService
     /// <param name="clock">The waits.</param>
     /// <param name="shops">Cain's menu.</param>
     /// <param name="inventory">The inventory panel.</param>
-    /// <param name="legacy">What is still the SampleBot's (the town, the dialog's close, the diagnostics).</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public IdentifyService(GameReader reader, IGameClock clock, ShopService shops, InventoryPanel inventory, ILegacyTownServices legacy,
+    public IdentifyService(GameReader reader, IGameClock clock, ShopService shops, InventoryPanel inventory, TownServiceRoles roles,
         ILogger<IdentifyService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(shops);
         ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _clock, _shops, _inventory, _legacy) = (reader, clock, shops, inventory, legacy);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _clock, _shops, _inventory, _roles) = (reader, clock, shops, inventory, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -56,7 +55,7 @@ public sealed partial class IdentifyService
 
     // The town's Cain: in every act's town, in the Rogue Encampment once he is freed from Tristram.
     private MonsterId? CainOf() =>
-        CainIn(_legacy.Town, _legacy.Town == AreaId.RogueEncampment && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
+        CainIn(_roles.Town, _roles.Town == AreaId.RogueEncampment && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
 
     /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
     public async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
@@ -73,14 +72,14 @@ public sealed partial class IdentifyService
         {
             bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
             await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (AllKnown())
             {
                 Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
                 return;
             }
 
-            _legacy.Failure("Deckard Cain did not identify the items: the tome instead.");
+            _roles.Proof.Failure("Deckard Cain did not identify the items: the tome instead.");
             unknown = Unknown(Carried());
         }
 
@@ -107,7 +106,7 @@ public sealed partial class IdentifyService
             }
 
             // The click picked the item up instead (identifying had not started): put it back.
-            _legacy.Failure($"Could not identify {item.Class}.");
+            _roles.Proof.Failure($"Could not identify {item.Class}.");
             if (OnCursor()?.Id == item.Id)
             {
                 ui.ClickRightPanel(_inventory.CentreOf(item));
