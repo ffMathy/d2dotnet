@@ -5000,6 +5000,61 @@ flowchart TB
     door, teleports over a hidden wall, waits out the mercenary, sidesteps or gives up with its "stuck" screenshot as
     before; the panel names the walk's target as before ("walking to Akara", "the way into the Tower Cellar"); no new Idle
     or Slow stretch.
+    *Step 12, done.* `ILegacyNavigation` is retired: the file, its PublicAPI.Unshipped entries and `Bot`'s implementation
+    (Bot.Navigation.cs) are deleted, with `Bot.ClearAroundAsync` (Bot.Travel.cs), whose one caller it was. Its consumers
+    (`LootCollector`, `NpcInteractor`, `ObjectInteractor`, `ShrineUser`, `DoorService`, `LevelExplorer`, `SeamCrosser`,
+    `Traveler`, the legs `CrossActLeg`, `ArcaneSanctuaryLeg`, `TownPortalHomeLeg`, `RouteLeg` and `RedPortalLeg`,
+    `WarpTraveler` with `LeverWarpObstacle` and `CoverWarpObstacle`, `WaypointTraveler` and `TownTripCheck`) take what it
+    forwarded to, the same calls in the same order: the act's map `World.IActMap` (the `ActMapCache`), the retreat
+    `World.IWalkState` (the `WalkState`), the object click the `ObjectInteractor` through `Lazy`, the click on a unit and the
+    hooked click `Steps.IUnitClicks` (`ClickAsync` and `InteractAsync`, with the `UnitRef` the bot made of the seam's
+    arguments), the potion and fight before each attempt at a warp `Navigation.AroundClearer` (Bot.Travel.cs's
+    `ClearAroundAsync` moved verbatim with its comment: nothing on a retreat, the drink, a fight within 10 when a monster
+    is within 8), the dialog closed after a waypoint that did not take her `INpcDialogOpener` (the `NpcInteractor`) through
+    `Lazy`, the failure the `ProofTrail`'s `Failure`, the mercenary's kind `Town.IMercenaryKindCheck` (the
+    `MercenaryService`) through `Lazy` and the repairs trip the `TownTripCheck` through `Lazy`. `AddD2Automation`
+    registers `NavigationMemory` (one a process), `AreaTransitionWaiter`, `WaypointRegistry` (over the registered
+    `IWaypointStore`, which the GoalHost registers as `BotStores.Waypoints`, and her as the `HeartbeatPlayer` reads her)
+    and `Cinematics`, and `Bot` resolves them. Departures, and why: (1) the act's map is asked through `IActMap`, not the
+    `ActMapCache` itself, as at step 9: the navigation's and interaction's tests set an act by hand, without the game's
+    map context and levels table the `ActMapCache` generates from. (2) The object click is a small role,
+    `Interaction.IObjectUse` (`UseObjectAsync`; the `ObjectInteractor` implements it), taken as `Lazy<IObjectUse>`, rather
+    than `Lazy<ObjectInteractor>` (convention (d)), as `INearbyLoot` at step 11: the doors', levers', covers', waypoints'
+    and portals' tests note the click and answer it ("use X"), as the seam's fake did, rather than walk up to the object.
+    (3) `ClearAroundAsync` is a Navigation helper of its own, `AroundClearer`, which the `WarpTraveler` takes, not a
+    member of the `Traveler`: the `Traveler`'s `RouteLeg` takes the `WarpTraveler`, so the warps asking the traveller would
+    be a cycle; its upkeep and fight are taken through `Lazy`, as the walk takes them. (4) Only the four roles above are
+    registered, against the plan's list (convention (b)): the `WaypointTraveler`, the `Traveler` and its legs, the
+    `WarpTraveler` and its obstacles, the `SeamCrosser`, the `LevelExplorer`, the `DoorService` and the `ObjectInteractor`
+    take the `Walker`, which stays hand-built (its pick-up, its chests and shrines and its explorer's town trips take
+    `ILegacyInteraction` until step 13, its movement and fight the `TownPortalService` over `ILegacyTownPortal`); the
+    `NpcInteractor` takes `ILegacyInteraction`, and the `TownHealer` the `NpcInteractor`. They stay hand-built in
+    Bot.Navigation.cs and Bot.Interaction.cs, the eleven legs and the four obstacles as explicit lists in their order (the
+    leg list as before: the other act, the Arcane Sanctuary, the waypoint passed, a portal home, the portal back, a waypoint
+    on the way, the route, the red portal, a portal home with no route, the waypoint home, the new game, whose
+    `NewGameLeg` takes the process's `NewGameFallbackBudget`, the GoalHost's registered singleton; the obstacles: the
+    lever, the cover, standing on the warp, a portal over it), and are registered with step 13 or 14. Tests:
+    `NavigationFakes`' `FakeNavigation` fakes the new roles (`IActMap`, `IWalkState`, `IObjectUse`, `IUnitClicks`,
+    `INpcDialogOpener`, `IMercenaryKindCheck`) and is the pictures of a real `ProofTrail` (`Proof`), so a failure is noted
+    "failure: ..." as before; `Objects` and `Dialogs` hand it out late; `TravelerTests`' and `StuckDoorsWarpsTests`'
+    fixtures build the legs, the warps (over an `AroundClearer` of the movement's upkeep and the errands' fight), the
+    obstacles, the doors and the explorer on the new collaborators; `WalkErrands.Explorer` builds the walk's explorer over
+    throwing fakes of the act, the mercenary and the repairs trip (as the seam's proxy did); `InteractionTests`,
+    `FightEngineTests` and `WalkerTests` likewise; `FoundationServicesTests` checks `NavigationMemory` and
+    `AreaTransitionWaiter` are one a provider. The solution compiles; the D2Dotnet.Automation.Tests (all) and the
+    SampleBot.Tests (all, built inside the repository, the architecture and golden tests and `NoRealInputTests` among them)
+    pass, but for `DecisionGoldenTests.Teleport_decisions`, which failed in the full run and once with its class and passes
+    alone and with its class on a second run, as seen since step 1 (it asks the `TeleportPlanner` and the grid, which this
+    step does not touch).
+    Deferred live check (step 12): under `supervise.sh` with `--trail`, travel across acts by waypoint (another act's town
+    through the town's waypoint, a waypoint on the way taken and one passed activated, "Could not activate the X waypoint."
+    never for one in sight), through warps (stairs, ladders, cave mouths: "Entering X (the warp at ...)", a potion and the
+    fight round her before each attempt, the hooked clicks aimed elsewhere after one that took her nowhere) and seams, into
+    the Arcane Sanctuary by its portal and back through the red portals (Tristram, the Cow Level's way back); home by a town
+    portal from more than a level away and by the waypoint; doors opened on the way and the Kurast Sewers' lever and the
+    trap doors over warps (the Ancient Tunnels', the Lost City's) used; the mercenary's kind checked and the repairs trip
+    while exploring a level; NPC dialogs opened and closed (a waypoint that did not take her closes the dialog); a failure
+    pictured in the trail; no new Idle or Slow stretch on warp, object or NPC clicks.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
