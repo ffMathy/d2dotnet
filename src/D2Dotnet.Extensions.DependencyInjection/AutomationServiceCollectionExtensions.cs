@@ -1,7 +1,9 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -174,6 +176,23 @@ public static class AutomationServiceCollectionExtensions
 
         // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
         services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<ActMapCache>()));
+
+        // The navigation's memory and waits, the waypoints she has and the cinematics skipped (stage 69, step 12: were
+        // hand-built by Bot): the ways that failed her (one a process, as the bot's was), the waits between areas over the
+        // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
+        // the reader, the input and the clock. The travel, its legs, the warps, the seams, the waypoints taken, the doors,
+        // the explorer and the objects and NPCs take the walker (and the town trips, the town portal), still hand-built,
+        // and are registered with them.
+        services.TryAddSingleton<NavigationMemory>();
+        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>()));
+        services.TryAddSingleton(sp =>
+        {
+            var player = sp.GetRequiredService<HeartbeatPlayer>();
+            return new WaypointRegistry(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
+                sp.GetRequiredService<IWaypointStore>(), player.Player);
+        });
+        services.TryAddSingleton(sp => new Cinematics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<IGameClock>()));
 
         // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
         // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.

@@ -581,7 +581,8 @@ public sealed class MovementTests
         var (walk, legacy, input, clock, _) = Walk();
         // (Stage 69, step 8: the hit is noted on the walker the walk walks through, as the seam's NoteHitWhileWalking did.)
         var reader = Reads.Reader(legacy);
-        var navigation = System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyNavigation, FakeGame.NoCombat>();
+        // (Stage 69, step 12: the navigation's seam is retired; the doors' object click, never asked here.)
+        var navigation = new Lazy<D2Dotnet.Automation.Interaction.IObjectUse>(() => throw new InvalidOperationException("No door here."));
         // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, nothing of them looked at here.)
         var errands = new D2Dotnet.Automation.Tests.Navigation.WalkErrands();
         legacy.Walker = new D2Dotnet.Automation.Navigation.Walker(legacy.Heart, legacy.Monsters, legacy.Panels, reader, clock,

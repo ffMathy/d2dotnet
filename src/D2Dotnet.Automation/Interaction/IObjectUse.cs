@@ -1,0 +1,22 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Interaction;
+
+// Stage 69 (step 12) of docs/architecture.md: the object click the doors, the levers and trap doors over warps, the
+// waypoints, the Arcane Sanctuary's portal and the red portals asked of the SampleBot's bot through
+// ILegacyNavigation.UseObjectAsync (the ObjectInteractor's). A role, so they take it late (Lazy: the walk opens doors with
+// it, and it walks) and their tests note the click rather than walk up to the object.
+
+/// <summary>Uses an object: walked up to, clicked, and what the click should do waited for.</summary>
+public interface IObjectUse
+{
+    /// <summary>
+    /// Uses the nearest object of <paramref name="objectClass"/> (<paramref name="only"/> that one, when given): walks up
+    /// to it and clicks it, then waits for <paramref name="until"/>. False when it could not.
+    /// </summary>
+    /// <param name="objectClass">The object's kind.</param>
+    /// <param name="until">What the click should do, waited for; none when null.</param>
+    /// <param name="only">That one object, when given.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default);
+}

@@ -21,13 +21,18 @@ namespace D2Dotnet.Automation.Interaction;
 // here; a panel may not call up into L3), and so does the new-game path (Session.GameSessionManager, was ILegacySession);
 // the waypoints' CloseDialog still comes through ILegacyNavigation (this travels, the travel takes waypoints, a waypoint
 // that did not take her closes the dialog), until the composition root builds them.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the click on
+// an NPC the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's; the
+// waypoints close a dialog through INpcDialogOpener (Lazy), which this implements.
 
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
 public sealed class NpcInteractor : INpcDialogOpener
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly ILegacyNavigation _navigation;
+    private readonly IActMap _act;
+    private readonly IUnitClicks _clicks;
+    private readonly ProofTrail _proof;
     private readonly ILegacyInteraction _legacy;
     private readonly Walker _walker;
     private readonly Traveler _traveler;
@@ -37,10 +42,12 @@ public sealed class NpcInteractor : INpcDialogOpener
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
-    /// <summary>NPCs talked to through <paramref name="navigation"/>'s click.</summary>
+    /// <summary>NPCs talked to through <paramref name="clicks"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="navigation">The act's map, the click on a unit and the failure.</param>
+    /// <param name="act">The act's map (the level's NPC presets).</param>
+    /// <param name="clicks">The click on an NPC, through the game's memory.</param>
+    /// <param name="proof">The failure, pictured.</param>
     /// <param name="legacy">The trail's screenshot.</param>
     /// <param name="walker">The walk up to an NPC.</param>
     /// <param name="traveler">The journey to an NPC's town.</param>
@@ -49,12 +56,14 @@ public sealed class NpcInteractor : INpcDialogOpener
     /// <param name="clock">The waits.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, Traveler traveler,
+    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, ILegacyInteraction legacy, Walker walker, Traveler traveler,
         GameReader reader, IGameInput input, IGameClock clock, IActivityReporter reporter, ILogger<NpcInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(traveler);
@@ -62,8 +71,8 @@ public sealed class NpcInteractor : INpcDialogOpener
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_player, _navigation, _legacy, _walker, _traveler, _reader, _input, _clock, _reporter) =
-            (player, navigation, legacy, walker, traveler, reader, input, clock, reporter);
+        (_player, _act, _clicks, _proof, _legacy, _walker, _traveler, _reader, _input, _clock, _reporter) =
+            (player, act, clicks, proof, legacy, walker, traveler, reader, input, clock, reporter);
         _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -104,7 +113,7 @@ public sealed class NpcInteractor : INpcDialogOpener
             await _traveler.TravelToAsync(npcTown, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        var level = _navigation.Act[Player().Area];
+        var level = _act.Act[Player().Area];
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
         var spoke = false;
@@ -154,7 +163,7 @@ public sealed class NpcInteractor : INpcDialogOpener
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
             // is under the cursor (a click on the ground beside them walks instead).
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
-            if (await _navigation.ClickUnitAsync($"Npc:{(int)npc}", UnitType.Monster, who.Id, npcNow.Position, null, (0, -50), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (await _clicks.ClickAsync(new UnitRef(UnitType.Monster, who.Id, npcNow.Position, $"Npc:{(int)npc}", null, (0, -50)), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 var clickedAt = Now();
                 var deadline = clickedAt.AddSeconds(4);
@@ -189,7 +198,7 @@ public sealed class NpcInteractor : INpcDialogOpener
                 Log($"{npc}: the click did not land on them (at {npcNow.Position}).");
         }
 
-        _navigation.Failure($"Could not open {npc}'s dialog.");
+        _proof.Failure($"Could not open {npc}'s dialog.");
         return false;
     }
 

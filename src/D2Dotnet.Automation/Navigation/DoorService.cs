@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -17,13 +17,15 @@ namespace D2Dotnet.Automation.Navigation;
 // clock as it was); OpenInWay and OpenBlocking stay synchronous pass-throughs to the seam's object click (it turns
 // asynchronous with Interaction at stage 63). Stage 63: the seam's object click is asynchronous (UseObjectAsync), and so
 // are OpenInWayAsync and OpenBlockingAsync, which await it; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the click on a door is the ObjectInteractor's, as IObjectUse
+// through Lazy (it walks, and the walk opens doors with this).
 
 /// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
 public sealed class DoorService
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly ILegacyNavigation _legacy;
+    private readonly Lazy<IObjectUse> _objects;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
@@ -31,21 +33,21 @@ public sealed class DoorService
     // Doors that would not open, by level (the same game's layout; a new game keeps the same map).
     private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
 
-    /// <summary>Doors opened through <paramref name="legacy"/>'s object click.</summary>
+    /// <summary>Doors opened through <paramref name="objects"/>' object click.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="legacy">The object click.</param>
+    /// <param name="objects">The object click (the ObjectInteractor), taken late.</param>
     /// <param name="reader">The doors in sight.</param>
     /// <param name="clock">The wait after a door between her and a monster.</param>
     /// <param name="logger">The log lines.</param>
-    public DoorService(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation legacy, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
+    public DoorService(HeartbeatPlayer player, IPlayerGrid grid, Lazy<IObjectUse> objects, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _legacy, _reader, _clock) = (player, legacy, reader, clock);
+        (_player, _objects, _reader, _clock) = (player, objects, reader, clock);
         _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -83,7 +85,7 @@ public sealed class DoorService
         Opening = true;
         try
         {
-            if (!await _legacy.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (!await _objects.Value.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 // Not opened: a wall from now on in this level, and the way goes round it.
                 Log($"The {door.Class} at {door.Position} does not open: going round it.");
@@ -106,7 +108,7 @@ public sealed class DoorService
         Opening = true;
         try
         {
-            await _legacy.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _objects.Value.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -138,7 +140,7 @@ public sealed class DoorService
         Opening = true;
         try
         {
-            var opened = await _legacy.UseObjectAsync(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var opened = await _objects.Value.UseObjectAsync(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Fight", cancellationToken).ConfigureAwait(false);
             var after = _reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
             Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");

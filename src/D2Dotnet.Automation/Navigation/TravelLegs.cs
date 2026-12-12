@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -16,30 +16,33 @@ namespace D2Dotnet.Automation.Navigation;
 // ("continue") returns true; one that fell through to the next branch returns false; the throws are the same.
 // Stage 61: TryTravelAsync, the walks, waypoints, warps, seams and waits awaited, a token passed down; a leg that waits
 // on nothing of its own is complete when it returns (the town portal trips and the new game turn asynchronous later).
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the retreat
+// the IWalkState's, the click on the Arcane Sanctuary's portal and on a red portal the ObjectInteractor's (IObjectUse,
+// through Lazy: it walks, and the walk's way out of a stall travels).
 
 /// <summary>In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).</summary>
 public sealed class CrossActLeg : ITravelLeg
 {
     private readonly GameDatabase _data;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
     private readonly WaypointTraveler _waypoints;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
 
     /// <summary>The leg to another act's town by its waypoint.</summary>
     /// <param name="data">The levels' acts.</param>
-    /// <param name="legacy">The act she is in.</param>
+    /// <param name="act">The act she is in.</param>
     /// <param name="waypoints">The waypoint taken.</param>
     /// <param name="transitions">The loading screen after it.</param>
     /// <param name="logger">The log lines.</param>
-    public CrossActLeg(GameDatabase data, ILegacyNavigation legacy, WaypointTraveler waypoints, IAreaTransitionWaiter transitions,
+    public CrossActLeg(GameDatabase data, IActMap act, WaypointTraveler waypoints, IAreaTransitionWaiter transitions,
         ILogger<CrossActLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(data);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(waypoints);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_data, _legacy, _waypoints, _transitions) = (data, legacy, waypoints, transitions);
+        (_data, _act, _waypoints, _transitions) = (data, act, waypoints, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -52,7 +55,7 @@ public sealed class CrossActLeg : ITravelLeg
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
         // In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).
-        if (_data.Levels.Find(area)?.Act is { } targetAct && targetAct != _legacy.Act.Act)
+        if (_data.Levels.Find(area)?.Act is { } targetAct && targetAct != _act.Act.Act)
         {
             if (here != state.Town)
             {
@@ -77,24 +80,27 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
+    private readonly Lazy<IObjectUse> _objects;
     private readonly Walker _walker;
     private readonly IAreaTransitionWaiter _transitions;
 
     /// <summary>The leg into the Arcane Sanctuary by its portal.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="legacy">The act's map and the portal's click.</param>
+    /// <param name="act">The act's map.</param>
+    /// <param name="objects">The portal's click (the ObjectInteractor), taken late.</param>
     /// <param name="walker">The walk up to the portal.</param>
     /// <param name="transitions">The wait for the Sanctuary.</param>
-    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation legacy, Walker walker, IAreaTransitionWaiter transitions)
+    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, Lazy<IObjectUse> objects, Walker walker, IAreaTransitionWaiter transitions)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_player, _legacy, _walker, _transitions) = (player, legacy, walker, transitions);
+        (_player, _act, _objects, _walker, _transitions) = (player, act, objects, walker, transitions);
         _grid = grid;
     }
 
@@ -107,7 +113,7 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
         // The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.
-        if (area == AreaId.ArcaneSanctuary && here != AreaId.PalaceCellarLevel3 && _legacy.Act.FindRoute(here, area) is null)
+        if (area == AreaId.ArcaneSanctuary && here != AreaId.PalaceCellarLevel3 && _act.Act.FindRoute(here, area) is null)
         {
             await state.TravelFirstToAsync(AreaId.PalaceCellarLevel3, cancellationToken).ConfigureAwait(false);
             return true;
@@ -116,9 +122,9 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
         if (area == AreaId.ArcaneSanctuary && here == AreaId.PalaceCellarLevel3)
         {
             // (Bot.PresetPosition: where the level places the object.)
-            if (_legacy.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
+            if (_act.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
                 await _walker.WalkToAsync(_grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!await _legacy.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _player.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (!await _objects.Value.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _player.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
                 throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
             await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
             return true;
@@ -155,19 +161,22 @@ public sealed class ActivatePassingWaypointLeg : ITravelLeg
 /// <summary>To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).</summary>
 public sealed class TownPortalHomeLeg : ITravelLeg
 {
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
+    private readonly IWalkState _walk;
     private readonly ITownPortalTrips _portals;
     private readonly ILogger _logger;
 
     /// <summary>The leg home by town portal.</summary>
-    /// <param name="legacy">The act's map and the retreat.</param>
+    /// <param name="act">The act's map.</param>
+    /// <param name="walk">The retreat.</param>
     /// <param name="portals">The scrolls and the portal home.</param>
     /// <param name="logger">The log lines.</param>
-    public TownPortalHomeLeg(ILegacyNavigation legacy, ITownPortalTrips portals, ILogger<TownPortalHomeLeg>? logger = null)
+    public TownPortalHomeLeg(IActMap act, IWalkState walk, ITownPortalTrips portals, ILogger<TownPortalHomeLeg>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(portals);
-        (_legacy, _portals) = (legacy, portals);
+        (_act, _walk, _portals) = (act, walk, portals);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -184,7 +193,7 @@ public sealed class TownPortalHomeLeg : ITravelLeg
         ArgumentNullException.ThrowIfNull(state);
         var (area, here) = (state.Area, state.Here);
         // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).
-        if (area == state.Town && !_legacy.Retreating && (_legacy.Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && _portals.ScrollsCarried() >= KeptForFlight)
+        if (area == state.Town && !_walk.Retreating && (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && _portals.ScrollsCarried() >= KeptForFlight)
         {
             NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
             if (await _portals.TownPortalHomeAsync($"to town from {here}: a portal is quicker than the walk", cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -250,7 +259,7 @@ public sealed class WaypointShortcutLeg : ITravelLeg
 /// </summary>
 public sealed class RouteLeg : ITravelLeg
 {
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
     private readonly SeamCrosser _seams;
     private readonly WarpTraveler _warps;
     private readonly NavigationMemory _memory;
@@ -261,21 +270,21 @@ public sealed class RouteLeg : ITravelLeg
     private bool _portalAfterStuck;
 
     /// <summary>The leg along the route.</summary>
-    /// <param name="legacy">The act's map.</param>
+    /// <param name="act">The act's map.</param>
     /// <param name="seams">The seams walked over.</param>
     /// <param name="warps">The warps taken.</param>
     /// <param name="memory">The crossings that failed her.</param>
     /// <param name="portals">The portal home after a stuck walk.</param>
     /// <param name="logger">The log lines.</param>
-    public RouteLeg(ILegacyNavigation legacy, SeamCrosser seams, WarpTraveler warps, NavigationMemory memory, ITownPortalTrips portals,
+    public RouteLeg(IActMap act, SeamCrosser seams, WarpTraveler warps, NavigationMemory memory, ITownPortalTrips portals,
         ILogger<RouteLeg>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(seams);
         ArgumentNullException.ThrowIfNull(warps);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(portals);
-        (_legacy, _seams, _warps, _memory, _portals) = (legacy, seams, warps, memory, portals);
+        (_act, _seams, _warps, _memory, _portals) = (act, seams, warps, memory, portals);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -290,7 +299,7 @@ public sealed class RouteLeg : ITravelLeg
     /// </summary>
     public IReadOnlyList<RouteStep>? Route(AreaId here, AreaId area)
     {
-        var act = _legacy.Act;
+        var act = _act.Act;
         // Only over seams a walk crosses: the map joins the Spider Forest and the Flayer Jungle, but no walkable way
         // leads from one into the other, and each run began with that walk, a portal home and the way round.
         var route = act.FindRoute(here, area, _memory.FailedSeamsOf(act.Seed));
@@ -331,12 +340,12 @@ public sealed class RouteLeg : ITravelLeg
             // Not by a waypoint that leads to the same warp again (Catacombs 2's stairs up, never under the cursor:
             // the waypoint back to them and the same failure, twenty minutes round).
             if (step.Exits[0].Kind == ExitKind.Warp)
-                _memory.StuckWarps.Add((_legacy.Act.Seed, here, step.To.Id));
+                _memory.StuckWarps.Add((_act.Act.Seed, here, step.To.Id));
             // A seam that found no way through (the Spider Forest into the Flayer Jungle: the map joins them, but no
             // path led there, and the portal home and the walk back failed the same, 40 times, until the bot stopped):
             // another way round next time (by the Great Marsh).
             else
-                _memory.FailedSeams.Add((_legacy.Act.Seed, here, step.To.Id));
+                _memory.FailedSeams.Add((_act.Act.Seed, here, step.To.Id));
             _portalAfterStuck = true;
             try
             {
@@ -360,25 +369,25 @@ public sealed class RouteLeg : ITravelLeg
 public sealed class RedPortalLeg : ITravelLeg
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyNavigation _legacy;
+    private readonly Lazy<IObjectUse> _objects;
     private readonly GameReader _reader;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
 
     /// <summary>The leg back through a red portal.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="legacy">The portal's click.</param>
+    /// <param name="objects">The portal's click (the ObjectInteractor), taken late.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="transitions">The wait for the next area.</param>
     /// <param name="logger">The log lines.</param>
-    public RedPortalLeg(HeartbeatPlayer player, ILegacyNavigation legacy, GameReader reader, IAreaTransitionWaiter transitions,
+    public RedPortalLeg(HeartbeatPlayer player, Lazy<IObjectUse> objects, GameReader reader, IAreaTransitionWaiter transitions,
         ILogger<RedPortalLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_player, _legacy, _reader, _transitions) = (player, legacy, reader, transitions);
+        (_player, _objects, _reader, _transitions) = (player, objects, reader, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -394,7 +403,7 @@ public sealed class RedPortalLeg : ITravelLeg
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is { } portal)
         {
             NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
-            await _legacy.UseObjectAsync(portal.Class, until: () => _player.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _objects.Value.UseObjectAsync(portal.Class, until: () => _player.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _transitions.WaitForAreaAsync(_player.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
             return true;
         }

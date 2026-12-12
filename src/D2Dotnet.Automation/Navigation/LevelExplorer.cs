@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -16,13 +16,18 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 61: ExploreAsync, each room's walk awaited, a token passed down; nothing else changed.
 // Stage 69 (step 11): the ILegacyWalk seam is retired: the fight's range is ThreatTracker.FightRange, the fight the
 // INearbyFight's (the AreaClearer, through Lazy: it walks), and the walker notes the spots passed here itself.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the
+// mercenary's kind the IMercenaryKindCheck (the MercenaryService, through Lazy: his hire goes through the town's shops)
+// and the repairs trip the TownTripCheck's (through Lazy: its trips take the town portal, which walks).
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
 public sealed class LevelExplorer
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
+    private readonly Lazy<IMercenaryKindCheck> _mercenary;
+    private readonly Lazy<TownTripCheck> _trips;
     private readonly Lazy<INearbyFight> _fight;
     private readonly Walker _walker;
     private readonly IGameClock _clock;
@@ -37,21 +42,25 @@ public sealed class LevelExplorer
     /// <summary>An explorer that walks with <paramref name="walker"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="monsters">The enemies near her.</param>
-    /// <param name="legacy">The act's map, the mercenary's kind and the repairs trip.</param>
+    /// <param name="act">The act's map (the level's rooms).</param>
+    /// <param name="mercenary">The mercenary's kind, checked in each room.</param>
+    /// <param name="trips">The repairs trip, after each room.</param>
     /// <param name="fight">The fight in each room.</param>
     /// <param name="walker">The walks from room to room.</param>
     /// <param name="clock">The times.</param>
     /// <param name="logger">The log lines.</param>
-    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, ILegacyNavigation legacy, Lazy<INearbyFight> fight, Walker walker, IGameClock clock,
+    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, IActMap act, Lazy<IMercenaryKindCheck> mercenary, Lazy<TownTripCheck> trips, Lazy<INearbyFight> fight, Walker walker, IGameClock clock,
         ILogger<LevelExplorer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(trips);
         ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _legacy, _fight, _walker, _clock) = (player, legacy, fight, walker, clock);
+        (_player, _act, _mercenary, _trips, _fight, _walker, _clock) = (player, act, mercenary, trips, fight, walker, clock);
         _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -78,7 +87,7 @@ public sealed class LevelExplorer
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
     public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
-        var level = _legacy.Act[Player().Area];
+        var level = _act.Act[Player().Area];
         var grid = new MapGrid(level);
         if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
             throw new AutomationStoppedException($"The player at {Player().Position} is not on the generated {level.Id}: the map does not match the game.");
@@ -123,7 +132,7 @@ public sealed class LevelExplorer
                 ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
                 : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
             Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : "")}.");
-            _legacy.CheckMercenaryKind();
+            _mercenary.Value.CheckMercenaryKind();
             try
             {
                 await _walker.WalkToAsync(grid, rooms[next], arriveWithin: 8, fight: true, until: until, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -137,7 +146,7 @@ public sealed class LevelExplorer
 
             // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
             // (The seam's until stage 33: it throws the NeedTown.)
-            _legacy.RepairTripIfDue();
+            _trips.Value.RepairTripIfDue();
             quietRooms = Enemies(Player().Position, 35).Any() ? 0 : quietRooms + 1;
             here = Player().Position;
             for (var i = 0; i < rooms.Count; i++)

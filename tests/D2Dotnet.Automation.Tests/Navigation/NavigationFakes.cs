@@ -1,4 +1,9 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
@@ -77,17 +82,51 @@ internal sealed class NavWorld : IGameReadSource
     }
 }
 
-/// <summary>What the doors, warps, seams and exploring borrow from the bot, recorded.</summary>
-internal sealed class FakeNavigation : ILegacyNavigation
+/// <summary>
+/// What the doors, warps, seams and exploring ask of the other roles, recorded. Stage 69 of docs/architecture.md (step 12):
+/// the ILegacyNavigation seam is retired, and this fake of it became fakes of the roles they take instead: the act's map
+/// (<see cref="IActMap"/>), the retreat (<see cref="IWalkState"/>), the object click (<see cref="IObjectUse"/>), the click
+/// on a unit (<see cref="IUnitClicks"/>), the dialog closed (<see cref="INpcDialogOpener"/>), the mercenary's kind
+/// (<see cref="IMercenaryKindCheck"/>) and the failure (a real <see cref="ProofTrail"/> over this as its pictures, so a
+/// failure is noted as "failure: ..." as the seam's fake had it). Each call is noted in <see cref="Calls"/> as before.
+/// </summary>
+internal sealed class FakeNavigation : IActMap, IWalkState, IObjectUse, IUnitClicks, INpcDialogOpener, IMercenaryKindCheck, IScreenshots
 {
+    public FakeNavigation()
+    {
+        var events = new AutomationEventBus();
+        Proof = new ProofTrail(this, events, new AreaArrivalGuard(events));
+    }
+
     public List<string> Calls { get; } = [];
+
+    /// <summary>The failures, pictured: each noted as "failure: ...".</summary>
+    public ProofTrail Proof { get; }
+
+    /// <summary>This, taken late as the roles take the object click.</summary>
+    public Lazy<IObjectUse> Objects => new(this);
+
+    /// <summary>This, taken late as the waypoints take the dialog's close.</summary>
+    public Lazy<INpcDialogOpener> Dialogs => new(this);
 
     /// <summary>What a click on an object does; true (clicked, and what was waited for came) by default.</summary>
     public Func<ObjectId, UnitId?, bool> OnUseObject { get; set; } = (_, _) => true;
 
+    // ---- IActMap ----
+
     public GeneratedAct Act { get; set; } = new();
 
+    public GeneratedAct? KnownAct => Act;
+
+    // ---- IWalkState ----
+
     public bool Retreating { get; set; }
+
+    public bool Travelling => false;
+
+    public (Point Target, IReadOnlyList<Point>? Path)? CurrentWalk => null;
+
+    // ---- IObjectUse ----
 
     public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
     {
@@ -100,10 +139,13 @@ internal sealed class FakeNavigation : ILegacyNavigation
         return OnUseObject(objectClass, only);
     }
 
+    // ---- IUnitClicks ----
+
     /// <summary>What a click on a unit does; true (it was under the cursor) by default (stage 33's interaction tests).</summary>
     public Func<UnitId, bool> OnClick { get; set; } = _ => true;
 
-    public Task<bool> ClickUnitAsync(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback, CancellationToken cancellationToken = default) => Task.FromResult(ClickUnit(key, type, id, position, dataPoint, fallback));
+    public Task<bool> ClickAsync(UnitRef unit, bool onScreen = false, CancellationToken cancellationToken = default) =>
+        Task.FromResult(ClickUnit(unit.Kind, unit.Type, unit.Id, unit.Position, unit.ClickPoint, unit.SearchFrom));
 
     public bool ClickUnit(string key, UnitType type, UnitId id, Point position, (int X, int Y)? dataPoint, (int X, int Y) fallback)
     {
@@ -111,21 +153,21 @@ internal sealed class FakeNavigation : ILegacyNavigation
         return OnClick(id);
     }
 
-    public Task InteractAsync(UnitType type, UnitId id, Point position, (int X, int Y) aim, CancellationToken cancellationToken = default)
+    public Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default)
     {
-        Interact(type, id, position, aim);
+        Interact(unit.Type, unit.Id, unit.Position, aim ?? default);
         return Task.CompletedTask;
     }
 
     public void Interact(UnitType type, UnitId id, Point position, (int X, int Y) aim) => Calls.Add($"interact {id.Value} aim {aim.X},{aim.Y}");
 
-    public Task ClearAroundAsync(CancellationToken cancellationToken = default)
-    {
-        ClearAround();
-        return Task.CompletedTask;
-    }
+    // ---- INpcDialogOpener ----
 
-    public void ClearAround() => Calls.Add("clear around");
+    public Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"open dialog {npc}");
+        return Task.FromResult(true);
+    }
 
     public Task CloseDialogAsync(CancellationToken cancellationToken = default)
     {
@@ -135,9 +177,27 @@ internal sealed class FakeNavigation : ILegacyNavigation
 
     public void CloseDialog() => Calls.Add("close dialog");
 
-    public void Failure(string message) => Calls.Add($"failure: {message}");
+    // ---- IMercenaryKindCheck ----
 
     public void CheckMercenaryKind() => Calls.Add("mercenary kind");
 
-    public void RepairTripIfDue() => Calls.Add("repairs?");
+    // ---- IScreenshots (the ProofTrail's failures) ----
+
+    public string Folder => "";
+
+    public string? Screenshot(string reason)
+    {
+        Calls.Add($"failure: {reason}");
+        return null;
+    }
+
+    public string? Save(string folder, string prefix, string reason, bool log) => null;
+
+    public void KeepWithinBudget()
+    {
+    }
+
+    public void Flush()
+    {
+    }
 }

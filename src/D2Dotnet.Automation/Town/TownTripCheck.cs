@@ -15,6 +15,8 @@ namespace D2Dotnet.Automation.Town;
 // _nextRepairTrip) and the trip for something broken (Bot.Retreat.cs's GoRepairWhenBroken, with _nextBrokenCheck and
 // _brokenSentToTown). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
 // The selling visit and the gold a repair needs are still the SampleBot's (the seam ILegacyInteraction).
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map (its town) is the IActMap (the ActMapCache),
+// the retreat the IWalkState's.
 
 /// <summary>
 /// The trips to town that something seen on the way starts: to sell when a valuable find has no room, for repairs when
@@ -24,7 +26,8 @@ namespace D2Dotnet.Automation.Town;
 public sealed partial class TownTripCheck
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyNavigation _navigation;
+    private readonly IActMap _act;
+    private readonly IWalkState _walk;
     private readonly ILegacyInteraction _legacy;
     private readonly GameReader _reader;
     private readonly ITownPortalTrips _portals;
@@ -38,28 +41,30 @@ public sealed partial class TownTripCheck
 
     /// <summary>The town trips, by town portal through <paramref name="portals"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
-    /// <param name="navigation">The act's map (its town) and the retreat.</param>
+    /// <param name="act">The act's map (its town).</param>
+    /// <param name="walk">The retreat (no trip while retreating).</param>
     /// <param name="legacy">The no-potion rule, the selling visit and the gold for repairs.</param>
     /// <param name="reader">What she carries and wears.</param>
     /// <param name="portals">The portal home and back.</param>
     /// <param name="clock">The times between trips.</param>
     /// <param name="logger">The log lines.</param>
-    public TownTripCheck(HeartbeatPlayer player, ILegacyNavigation navigation, ILegacyInteraction legacy, GameReader reader,
+    public TownTripCheck(HeartbeatPlayer player, IActMap act, IWalkState walk, ILegacyInteraction legacy, GameReader reader,
         ITownPortalTrips portals, IGameClock clock, ILogger<TownTripCheck>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _navigation, _legacy, _reader, _portals, _clock) = (player, navigation, legacy, reader, portals, clock);
+        (_player, _act, _walk, _legacy, _reader, _portals, _clock) = (player, act, walk, legacy, reader, portals, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
-    private AreaId Town => _navigation.Act.Levels.First(l => l.Id.IsTown()).Id;
+    private AreaId Town => _act.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <summary>
     /// A valuable item with no room for it (the pick-up's NeedsRoom): to town to sell by town portal and back, once in
@@ -71,7 +76,7 @@ public sealed partial class TownTripCheck
         ArgumentNullException.ThrowIfNull(item);
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
-        if (!_navigation.Retreating && (Now() > _nextSellingTrip || _legacy.NoPotions) && _portals.ScrollsCarried() > 0)
+        if (!_walk.Retreating && (Now() > _nextSellingTrip || _legacy.NoPotions) && _portals.ScrollsCarried() > 0)
         {
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
@@ -109,7 +114,7 @@ public sealed partial class TownTripCheck
     {
         // (Moved from ExploreLevel, verbatim.)
         // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
-        if (_reader.ReadInventory().LowestDurability() < 0.15 && !_navigation.Retreating && Now() > _nextRepairTrip
+        if (_reader.ReadInventory().LowestDurability() < 0.15 && !_walk.Retreating && Now() > _nextRepairTrip
             && _reader.ReadInventory() is var purse && purse.Gold + purse.StashGold.Sum() >= 200 && _legacy.RepairsAffordable())
         {
             _nextRepairTrip = Now().AddMinutes(10);
@@ -125,7 +130,7 @@ public sealed partial class TownTripCheck
     public void RepairWhenBroken(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (Now() < _nextBrokenCheck || _navigation.Retreating || player.Area.IsTown() || _portals.ScrollsCarried() == 0)
+        if (Now() < _nextBrokenCheck || _walk.Retreating || player.Area.IsTown() || _portals.ScrollsCarried() == 0)
             return;
         _nextBrokenCheck = Now().AddSeconds(10);
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken

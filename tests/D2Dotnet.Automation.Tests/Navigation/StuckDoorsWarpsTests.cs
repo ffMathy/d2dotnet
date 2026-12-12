@@ -292,7 +292,9 @@ public sealed class StuckDoorsWarpsTests
     public void The_spots_passed_are_noted_only_while_exploring()
     {
         var f = new Fixture();
-        var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(f.Walk), f.Walker, f.Clock);
+        var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(f.Navigation),
+            new Lazy<D2Dotnet.Automation.Town.TownTripCheck>(() => throw new InvalidOperationException("No repairs trip here.")),
+            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(f.Walk), f.Walker, f.Clock);
         explorer.NotePassing(new Point(1, 1));
         Assert.False(explorer.Exploring);
     }
@@ -414,7 +416,7 @@ public sealed class StuckDoorsWarpsTests
             var reporter = new ActivityReporter(Clock.Time);
             Teleport = Movement.Teleport(new Caster(), input, reader, Clock);
             Walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
-            Doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock, DoorLines);
+            Doors = new DoorService(Movement.Heart, Movement, Navigation.Objects, reader, Clock, DoorLines);
             Chain = new StuckChain([
                 new GiveUpStuckHandler(Movement.Heart, Walk),
                 new SidestepStuckHandler(Movement.Heart, Walking, new Random(1), SideLines),
@@ -469,8 +471,8 @@ public sealed class StuckDoorsWarpsTests
             [
                 new PortalOverWarpObstacle(reader),
                 new StandingOnWarpObstacle(Movement.Heart, Movement, Walker),
-                new CoverWarpObstacle(Movement.Heart, Navigation, reader, data, Transitions, Clock),
-                new LeverWarpObstacle(Navigation, reader, Clock),
+                new CoverWarpObstacle(Movement.Heart, Navigation.Objects, Navigation, reader, data, Transitions, Clock),
+                new LeverWarpObstacle(Navigation.Objects, reader, Clock),
             ];
         }
     }

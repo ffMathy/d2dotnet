@@ -311,7 +311,7 @@ public sealed class WalkerTests
         var teleport = movement.Teleport(new Caster(), input, reader, clock);
         var walk = movement.Walk(input, () => keys, reader, clock, reporter);
         // (Stage 31: the doors and the way out of a stall are the DoorService's and the StuckChain's, as in the bot.)
-        var doors = new DoorService(movement.Heart, movement, new FakeNavigation(), reader, clock);
+        var doors = new DoorService(movement.Heart, movement, new FakeNavigation().Objects, reader, clock);
         var stuck = new StuckChain([
             new DoorStuckHandler(doors, movement.Heart, reader),
             new HiddenWallStuckHandler(movement.Heart, legacy, [teleport]),

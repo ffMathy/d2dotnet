@@ -42,12 +42,21 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
     {
         var blacklist = new TargetBlacklist(clock);
         return new WalkerRoles(this, this,
-            new Lazy<LevelExplorer>(() => new LevelExplorer(movement.Heart, movement.Monsters,
-                System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyNavigation, FakeGame.NoCombat>(), new Lazy<INearbyFight>(this),
-                walker(), clock)),
+            new Lazy<LevelExplorer>(() => Explorer(movement, walker(), clock)),
             this, new Lazy<IMovement>(() => movement.Movement(moves ?? [])), blacklist, Threats(movement, blacklist, clock),
             new Lazy<INearbyFight>(this), new Lazy<IPackOpener>(this));
     }
+
+    /// <summary>
+    /// The explorer over <paramref name="movement"/>, walking with <paramref name="walker"/>: only the spots passed are
+    /// asked of it here; the act's map, the mercenary's kind and the repairs trip throw when asked (stage 69, step 12: as
+    /// the retired ILegacyNavigation seam's proxy did), the fight is this one's.
+    /// </summary>
+    public LevelExplorer Explorer(MoveWorld movement, Walker walker, IGameClock clock) =>
+        new(movement.Heart, movement.Monsters, System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
+            new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Town.IMercenaryKindCheck, FakeGame.NoCombat>()),
+            new Lazy<D2Dotnet.Automation.Town.TownTripCheck>(() => throw new InvalidOperationException("The repairs trip was asked of an explorer that holds none.")),
+            new Lazy<INearbyFight>(this), walker, clock);
 
     /// <summary>
     /// The threats on the way over <paramref name="movement"/>'s monsters, every one immune as the threats read them: what

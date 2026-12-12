@@ -18,6 +18,8 @@ namespace D2Dotnet.Automation.Interaction;
 // NeedsRoom, the TownTripCheck's selling trip, asked at the same moment as the code did (IsWanted below). The walk is the
 // Walker's, the click through memory the seam's ClickUnit, the room made for a quest item and the immunities the seam's
 // (ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the click on an item the
+// IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and the failure the ProofTrail's.
 
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
 public sealed class LootCollector : INearbyLoot
@@ -27,7 +29,9 @@ public sealed class LootCollector : INearbyLoot
     private readonly IPlayerGrid _grid;
     private readonly MonsterQueries _monsters;
     private readonly IScreenAim _aim;
-    private readonly ILegacyNavigation _navigation;
+    private readonly IWalkState _walk;
+    private readonly IUnitClicks _clicks;
+    private readonly ProofTrail _proof;
     private readonly ILegacyInteraction _legacy;
     private readonly Walker _walker;
     private readonly GameReader _reader;
@@ -47,7 +51,9 @@ public sealed class LootCollector : INearbyLoot
     /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="aim">The aim at the window.</param>
-    /// <param name="navigation">The retreat, the click on a unit and the failure.</param>
+    /// <param name="walk">The retreat (no pick-up with monsters near, unless retreating).</param>
+    /// <param name="clicks">The click on an item, through the game's memory.</param>
+    /// <param name="proof">The failure, pictured.</param>
     /// <param name="legacy">The immunities and the room made for a quest item.</param>
     /// <param name="walker">The walk up to an item.</param>
     /// <param name="reader">The items on the ground and carried, her mercenary.</param>
@@ -57,7 +63,7 @@ public sealed class LootCollector : INearbyLoot
     /// <param name="policy">What is picked up.</param>
     /// <param name="trips">The selling trip for a valuable find with no room.</param>
     /// <param name="logger">The log lines.</param>
-    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, GameReader reader,
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, ILegacyInteraction legacy, Walker walker, GameReader reader,
         IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
         ILogger<LootCollector>? logger = null)
     {
@@ -66,7 +72,9 @@ public sealed class LootCollector : INearbyLoot
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(aim);
-        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
@@ -75,8 +83,8 @@ public sealed class LootCollector : INearbyLoot
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(trips);
-        (_player, _navigation, _legacy, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
-            (player, navigation, legacy, walker, reader, input, clock, reporter, policy, trips);
+        (_player, _walk, _clicks, _proof, _legacy, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (player, walk, clicks, proof, legacy, walker, reader, input, clock, reporter, policy, trips);
         (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -154,7 +162,7 @@ public sealed class LootCollector : INearbyLoot
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
             await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
-            if (!_navigation.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
+            if (!_walk.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
                 return;
             var inventory = _reader.ReadInventory();
             // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
@@ -179,7 +187,7 @@ public sealed class LootCollector : INearbyLoot
                 await _legacy.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // The item clicked through the game's memory (see ClickTargets).
-            var clicked = await _navigation.ClickUnitAsync("Item", UnitType.Item, item.Id, item.Position, null, (0, -5), cancellationToken: cancellationToken).ConfigureAwait(false);
+            var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Item, item.Id, item.Position, "Item", null, (0, -5)), cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
             if (!clicked && item.Class == ItemId.Gold)
@@ -205,10 +213,10 @@ public sealed class LootCollector : INearbyLoot
                 else
                 {
                     _pickTries.Remove(item.Id);
-                    _navigation.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
+                    _proof.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
                     return;
                 }
-                _navigation.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
+                _proof.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
             }
             else
                 Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "")}{item.Class}.");

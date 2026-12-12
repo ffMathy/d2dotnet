@@ -3,11 +3,15 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
+using Microsoft.Extensions.DependencyInjection;
 
 // Stage 33 of docs/architecture.md: the objects, the NPCs, the cinematics, the pick-up, the chests and shrines and the
 // town trips they start are the library's (Interaction.ObjectInteractor, NpcInteractor, Cinematics, LootCollector with
 // its DefaultPickupPolicy, ShrineUser; Town.TownTripCheck), moved verbatim. The bot's members forward to them (deleted at
 // stage 69); what they still borrow from the bot is the seam ILegacyInteraction, implemented below.
+// Stage 69 (step 12): what they borrowed through ILegacyNavigation (retired) is the library's: the act's map (ActMap), the
+// retreat (WalkState), the click on a unit (Clicks), the failure (the heartbeat's ProofTrail); the Cinematics is
+// AddD2Automation's.
 internal sealed partial class Bot : ILegacyInteraction
 {
     private ObjectInteractor? _objects;
@@ -18,24 +22,25 @@ internal sealed partial class Bot : ILegacyInteraction
     private ShrineUser? _shrines;
 
     /// <summary>The objects she uses: walked up to and clicked through the game's memory.</summary>
-    public ObjectInteractor Objects => _objects ??= new ObjectInteractor(PlayerRead, Upkeep, PlayerGrid, this, Walker, reader, data, Clock, new BotLogger<ObjectInteractor>());
+    public ObjectInteractor Objects => _objects ??= new ObjectInteractor(PlayerRead, Upkeep, PlayerGrid, ActMap, WalkState, Clicks, Heart.Trail, Walker, reader, data, Clock,
+        new BotLogger<ObjectInteractor>());
 
     /// <summary>The town NPCs: their dialogs opened and closed.</summary>
-    public NpcInteractor Npcs => _npcs ??= new NpcInteractor(PlayerRead, PlayerGrid, this, this, Walker, Traveler, reader, input, Clock, BotDiagnostics.Reporter,
+    public NpcInteractor Npcs => _npcs ??= new NpcInteractor(PlayerRead, PlayerGrid, ActMap, Clicks, Heart.Trail, this, Walker, Traveler, reader, input, Clock, BotDiagnostics.Reporter,
         new BotLogger<NpcInteractor>());
 
-    /// <summary>The cinematics skipped.</summary>
-    public Cinematics Cinematics => _cinematics ??= new Cinematics(reader, input, Clock);
+    /// <summary>The cinematics skipped (stage 69, step 12: the library's).</summary>
+    public Cinematics Cinematics => _cinematics ??= _services.GetRequiredService<Cinematics>();
 
     /// <summary>The trips to town a find or her gear starts (to sell, for repairs).</summary>
-    public TownTripCheck TownTrips => _townTrips ??= new TownTripCheck(PlayerRead, this, this, reader, TownPortal, Clock, new BotLogger<TownTripCheck>());
+    public TownTripCheck TownTrips => _townTrips ??= new TownTripCheck(PlayerRead, ActMap, WalkState, this, reader, TownPortal, Clock, new BotLogger<TownTripCheck>());
 
     /// <summary>The pick-up.</summary>
-    public LootCollector Loot => _loot ??= new LootCollector(PlayerRead, Upkeep, PlayerGrid, MonsterQueries, ScreenAim, this, this, Walker, reader, input, Clock, BotDiagnostics.Reporter,
+    public LootCollector Loot => _loot ??= new LootCollector(PlayerRead, Upkeep, PlayerGrid, MonsterQueries, ScreenAim, WalkState, Clicks, Heart.Trail, this, Walker, reader, input, Clock, BotDiagnostics.Reporter,
         new DefaultPickupPolicy(this), TownTrips, new BotLogger<LootCollector>());
 
     /// <summary>The chests and shrines near her.</summary>
-    public ShrineUser Shrines => _shrines ??= new ShrineUser(PlayerRead, MonsterQueries, this, Objects, Loot, reader, Clock, new BotLogger<ShrineUser>());
+    public ShrineUser Shrines => _shrines ??= new ShrineUser(PlayerRead, MonsterQueries, WalkState, ActMap, Objects, Loot, reader, Clock, new BotLogger<ShrineUser>());
 
     // ---- ILegacyInteraction ----
 

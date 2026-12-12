@@ -1,5 +1,6 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -17,6 +18,9 @@ namespace D2Dotnet.Automation.Interaction;
 // warps, waypoints and town portals still reach it through their seams' UseObject (ILegacyNavigation, ILegacyTownPortal),
 // which the bot forwards here: the walk opens doors with it and this walks, so one of the two must be reached late, and
 // the seam is that until the composition root builds them (section 12.2, stage 33's departures).
+// Stage 69 (step 12): the ILegacyNavigation seam is retired. The act's map is the IActMap (the ActMapCache), the retreat
+// the IWalkState's, the click on a unit the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and
+// the failure the ProofTrail's; the doors, warps, waypoints and portals take it as IObjectUse, through Lazy.
 
 internal static partial class InteractionLog
 {
@@ -25,40 +29,49 @@ internal static partial class InteractionLog
 }
 
 /// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
-public sealed class ObjectInteractor
+public sealed class ObjectInteractor : IObjectUse
 {
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
     private readonly IPlayerGrid _grid;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
+    private readonly IWalkState _walk;
+    private readonly IUnitClicks _clicks;
+    private readonly ProofTrail _proof;
     private readonly Walker _walker;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
-    /// <summary>Objects used through <paramref name="legacy"/>'s click.</summary>
+    /// <summary>Objects used through <paramref name="clicks"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="upkeep">The survival check between the steps.</param>
     /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="legacy">The act's map, the retreat, the click on a unit and the failure.</param>
+    /// <param name="act">The act's map (where the level places an object).</param>
+    /// <param name="walk">The retreat (nothing fought on the way).</param>
+    /// <param name="clicks">The click on the object, through the game's memory.</param>
+    /// <param name="proof">The failure, pictured.</param>
     /// <param name="walker">The walk up to an object.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="data">The objects' selection boxes.</param>
     /// <param name="clock">The wait for what the click should do.</param>
     /// <param name="logger">The log lines.</param>
-    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
-        IGameClock clock, ILogger<ObjectInteractor>? logger = null)
+    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, IActMap act, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Walker walker,
+        GameReader reader, GameDatabase data, IGameClock clock, ILogger<ObjectInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(upkeep);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _legacy, _walker, _reader, _data, _clock) = (player, legacy, walker, reader, data, clock);
+        (_player, _act, _walk, _clicks, _proof, _walker, _reader, _data, _clock) = (player, act, walk, clicks, proof, walker, reader, data, clock);
         (_upkeep, _grid) = (upkeep, grid);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -71,7 +84,7 @@ public sealed class ObjectInteractor
 
     /// <summary>Where the player's level places an object (its first preset of that class), in world subtiles; null when it has none.</summary>
     // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
-    public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => _legacy.Act[area ?? Player().Area].FindPreset(objectClass);
+    public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => _act.Act[area ?? Player().Area].FindPreset(objectClass);
 
     /// <summary>
     /// Walks up to the nearest object of the class (it must be in sight), and clicks it once the game says it is under
@@ -90,12 +103,12 @@ public sealed class ObjectInteractor
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
+                    await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_walk.Retreating,
                         until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
-                _legacy.Failure($"No {objectClass} in sight.");
+                _proof.Failure($"No {objectClass} in sight.");
                 return false;
             }
             if (attempt > 0)
@@ -105,21 +118,21 @@ public sealed class ObjectInteractor
                 var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
                 var side = sides[(attempt - 1) % sides.Length];
                 var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
-                await _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else if (player.Position.DistanceTo(target.Position) > 5)
             {
                 // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
                 var grid = _grid.GridHere();
                 if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-                    await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
                 else if (player.Position.DistanceTo(target.Position) > 10)
-                    await _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
             var box = _data.Objects.Find(target.Class)?.Selection;
-            if (await _legacy.ClickUnitAsync($"Object:{(int)target.Class}", UnitType.Object, target.Id, target.Position, box is { IsEmpty: false } b ? b.Centre : null, (0, -30), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, target.Id, target.Position, $"Object:{(int)target.Class}", box is { IsEmpty: false } b ? b.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 var deadline = Now().AddSeconds(4);
                 while (until is not null && !until() && Now() < deadline)

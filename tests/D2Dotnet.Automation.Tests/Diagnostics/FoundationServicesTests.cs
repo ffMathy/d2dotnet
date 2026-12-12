@@ -99,4 +99,16 @@ public sealed class FoundationServicesTests
             provider.GetRequiredService<D2Dotnet.Automation.Combat.MonsterMotionTracker>());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Items.WeaponSkills>(), provider.GetRequiredService<D2Dotnet.Automation.Items.WeaponSkills>());
     }
+
+    [Fact]
+    public void The_navigation_s_memory_and_the_waits_between_areas_are_one_a_provider()
+    {
+        // (Stage 69, step 12: were Bot.NavigationMemory and Bot.Transitions, one a bot; the waits over the game's reader.)
+        var game = new D2Dotnet.Automation.Tests.Session.FakeGame();
+        using var provider = Provider(new StringWriter(), s => s.AddSingleton(game.Reader).AddSingleton(game.Reader.Database));
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Navigation.NavigationMemory>(),
+            provider.GetRequiredService<D2Dotnet.Automation.Navigation.NavigationMemory>());
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Navigation.AreaTransitionWaiter>(),
+            provider.GetRequiredService<D2Dotnet.Automation.Navigation.AreaTransitionWaiter>());
+    }
 }

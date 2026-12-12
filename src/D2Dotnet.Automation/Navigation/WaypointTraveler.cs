@@ -1,4 +1,5 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -20,6 +21,10 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 61: the members that walk, click and wait are asynchronous (ActivateWaypointHereAsync, ActivateWaypointAsync,
 // TakeWaypointTowardsAsync, UseWaypointAsync), the menu's members awaited, not bridged; the choice (WaypointTowards) and
 // the map's spot (PresetWaypoint) stay synchronous; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the retreat
+// the IWalkState's, the click on a waypoint the ObjectInteractor's (IObjectUse, through Lazy: it walks, and the walk
+// travels), the dialog closed after a waypoint that did not take her the INpcDialogOpener's (the NpcInteractor, through
+// Lazy: it travels), the failure the ProofTrail's.
 
 /// <summary>The waypoint a journey takes: where to, how many levels it leaves to walk, and how many the walk was.</summary>
 /// <param name="Area">The waypoint's area.</param>
@@ -33,7 +38,11 @@ public sealed class WaypointTraveler
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly PanelCloser _panels;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
+    private readonly IWalkState _walk;
+    private readonly Lazy<IObjectUse> _objects;
+    private readonly Lazy<INpcDialogOpener> _dialogs;
+    private readonly ProofTrail _proof;
     private readonly Walker _walker;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -47,7 +56,11 @@ public sealed class WaypointTraveler
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="panels">The panels closed with Escape.</param>
-    /// <param name="legacy">The act's map, the retreat, the object click, the dialog closed, the failure.</param>
+    /// <param name="act">The act's map.</param>
+    /// <param name="walk">The retreat (no waypoint taken while retreating).</param>
+    /// <param name="objects">The click on a waypoint (the ObjectInteractor), taken late.</param>
+    /// <param name="dialogs">The dialog closed after a waypoint that did not take her (the NpcInteractor), taken late.</param>
+    /// <param name="proof">The failure, pictured.</param>
     /// <param name="walker">The walk up to a waypoint.</param>
     /// <param name="reader">The waypoint object and the menus.</param>
     /// <param name="clock">The waits.</param>
@@ -56,14 +69,19 @@ public sealed class WaypointTraveler
     /// <param name="registry">The waypoints she has.</param>
     /// <param name="memory">The waypoints and warps that failed her.</param>
     /// <param name="logger">The log lines.</param>
-    public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, ILegacyNavigation legacy, Walker walker, GameReader reader, IGameClock clock,
+    public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, IActMap act, IWalkState walk, Lazy<IObjectUse> objects,
+        Lazy<INpcDialogOpener> dialogs, ProofTrail proof, Walker walker, GameReader reader, IGameClock clock,
         IWaypointMenu menu, IAreaTransitionWaiter transitions, IWaypointRegistry registry, NavigationMemory memory,
         ILogger<WaypointTraveler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(panels);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -71,8 +89,9 @@ public sealed class WaypointTraveler
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(memory);
-        (_player, _legacy, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
-            (player, legacy, walker, reader, clock, menu, transitions, registry, memory);
+        (_player, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
+            (player, walker, reader, clock, menu, transitions, registry, memory);
+        (_act, _walk, _objects, _dialogs, _proof) = (act, walk, objects, dialogs, proof);
         (_grid, _panels) = (grid, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -105,7 +124,7 @@ public sealed class WaypointTraveler
         {
             Log($"Activating the {player.Area} waypoint.");
             await _walker.WalkToAsync(_grid.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _legacy.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _objects.Value.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _registry.Remember(player.Area);
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
@@ -113,7 +132,7 @@ public sealed class WaypointTraveler
                 return true;
             }
 
-            _legacy.Failure($"Could not activate the {player.Area} waypoint.");
+            _proof.Failure($"Could not activate the {player.Area} waypoint.");
             return false;
         }
 
@@ -123,13 +142,13 @@ public sealed class WaypointTraveler
 
     private async Task ActivateWaypointHereOnceAsync(MainPlayer player, CancellationToken cancellationToken)
     {
-        if (_legacy.Retreating || player.Area.IsTown() || _registry.Has(player, player.Area)
+        if (_walk.Retreating || player.Area.IsTown() || _registry.Has(player, player.Area)
             || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
             return;
         Log($"Activating the {player.Area} waypoint.");
         await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
-            && await _legacy.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+            && await _objects.Value.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _registry.Remember(player.Area);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
@@ -137,7 +156,7 @@ public sealed class WaypointTraveler
         }
         else
         {
-            _legacy.Failure($"Could not activate the {player.Area} waypoint.");
+            _proof.Failure($"Could not activate the {player.Area} waypoint.");
         }
     }
 
@@ -149,8 +168,8 @@ public sealed class WaypointTraveler
     public WaypointChoice? WaypointTowards(AreaId area)
     {
         var player = Player();
-        var act = _legacy.Act;
-        if (_legacy.Retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
+        var act = _act.Act;
+        if (_walk.Retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
             return null;
         if (PresetWaypoint() is not { } waypoint)
             return null;
@@ -199,9 +218,9 @@ public sealed class WaypointTraveler
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 
-        if (waypoint is null || !await _legacy.UseObjectAsync(waypoint.Value, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (waypoint is null || !await _objects.Value.UseObjectAsync(waypoint.Value, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _legacy.Failure("Could not open the waypoint.");
+            _proof.Failure("Could not open the waypoint.");
             return false;
         }
 
@@ -216,7 +235,7 @@ public sealed class WaypointTraveler
         _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
-        await _legacy.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
 
         return false;
@@ -225,7 +244,7 @@ public sealed class WaypointTraveler
     /// <summary>Where the player's level places its waypoint, in world subtiles; null when it has none.</summary>
     public Point? PresetWaypoint()
     {
-        var level = _legacy.Act[Player().Area];
+        var level = _act.Act[Player().Area];
         return level.Waypoints.Count > 0 ? level.ToWorld(level.Waypoints[0].Position) : null;
     }
 }

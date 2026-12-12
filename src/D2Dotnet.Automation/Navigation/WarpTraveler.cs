@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -20,6 +21,10 @@ namespace D2Dotnet.Automation.Navigation;
 // failed click are said after every handler, so a town portal over the warp is said just before it, not just after.
 // Stage 61: TakeAsync, EnterWarpAsync and the handlers' ClearAsync (section 5.5's), the walks and the waits awaited, a
 // token passed down; Applies and the click (the seam's) stay synchronous; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the potion and the fight before each attempt are the
+// AroundClearer's (Bot.ClearAroundAsync moved verbatim), the click on a warp or on what covers it the IUnitClicks' (its
+// ClickAsync and InteractAsync, with the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's, the
+// lever's and the cover's object click the ObjectInteractor's (IObjectUse, through Lazy: it walks, and the walk travels).
 
 /// <summary>What became of an attempt at a warp after an obstacle handler.</summary>
 public enum WarpObstacleOutcome
@@ -78,7 +83,9 @@ public sealed class WarpTraveler
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly ILegacyNavigation _legacy;
+    private readonly AroundClearer _around;
+    private readonly IUnitClicks _clicks;
+    private readonly ProofTrail _proof;
     private readonly Walker _walker;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -93,7 +100,9 @@ public sealed class WarpTraveler
     /// <summary>A traveller over the warps, with <paramref name="obstacles"/> cleared at each attempt.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="legacy">The click, the fight round her, the failure.</param>
+    /// <param name="around">The potion and the fight round her before each attempt.</param>
+    /// <param name="clicks">The click on a warp, through the game's memory.</param>
+    /// <param name="proof">The failure, pictured.</param>
     /// <param name="walker">The walk up to a warp.</param>
     /// <param name="reader">The warps and objects in sight.</param>
     /// <param name="data">The warps' selection boxes.</param>
@@ -101,20 +110,22 @@ public sealed class WarpTraveler
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="obstacles">What can be in the way of a warp.</param>
     /// <param name="logger">The log lines.</param>
-    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
+    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, AroundClearer around, IUnitClicks clicks, ProofTrail proof, Walker walker, GameReader reader, GameDatabase data,
         IAreaTransitionWaiter transitions, IActivityReporter reporter, IEnumerable<IWarpObstacleHandler> obstacles,
         ILogger<WarpTraveler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(around);
+        ArgumentNullException.ThrowIfNull(clicks);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(obstacles);
-        (_player, _legacy, _walker, _reader, _data, _transitions, _reporter) = (player, legacy, walker, reader, data, transitions, reporter);
+        (_player, _around, _clicks, _proof, _walker, _reader, _data, _transitions, _reporter) = (player, around, clicks, proof, walker, reader, data, transitions, reporter);
         _grid = grid;
         _obstacles = obstacles.OrderBy(o => o.Order).ToList();
         _logger = logger ?? (ILogger)NullLogger.Instance;
@@ -184,7 +195,7 @@ public sealed class WarpTraveler
         var start = Player().Area;
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            await _legacy.ClearAroundAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _around.ClearAroundAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             var grid = _grid.GridHere();
             var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
@@ -247,14 +258,14 @@ public sealed class WarpTraveler
             var aims = new (int X, int Y)[] { (0, -20), (0, 15), (0, -70), (-45, -30), (45, -30), (0, -120) };
             var clicked = true;
             if (attempt == 0)
-                clicked = await _legacy.ClickUnitAsync($"Warp:{warp.Class}", UnitType.Tile, warp.Id, aimAt, aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40), cancellationToken: cancellationToken).ConfigureAwait(false);
+                clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt, $"Warp:{warp.Class}", aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40)), cancellationToken: cancellationToken).ConfigureAwait(false);
             else
             {
                 foreach (var aim in aims.Skip(1 + (attempt - 1) * 3).Take(3))
                 {
                     var before = Player().Position;
                     Log($"The warp to {destination}: the hooked click aimed {aim} from its spot.");
-                    await _legacy.InteractAsync(UnitType.Tile, warp.Id, aimAt, aim, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _clicks.InteractAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt), aim: aim, cancellationToken: cancellationToken).ConfigureAwait(false);
                     await _transitions.WaitWhileInAsync(start, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
                     // (What the click did, for the warps never entered: the Flayer Dungeon's stairs up, the Ancient
                     // Tunnels' trapdoor, the Worldstone Keep's ways down.)
@@ -283,7 +294,7 @@ public sealed class WarpTraveler
             }
         }
 
-        _legacy.Failure($"Could not find the entrance to {destination} near {around}.");
+        _proof.Failure($"Could not find the entrance to {destination} near {around}.");
         throw new NavigationStuckException($"Could not find the entrance to {destination} near {around}.");
     }
 
@@ -300,18 +311,18 @@ public sealed class WarpTraveler
 /// </summary>
 public sealed class LeverWarpObstacle : IWarpObstacleHandler
 {
-    private readonly ILegacyNavigation _legacy;
+    private readonly Lazy<IObjectUse> _objects;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
-    /// <summary>A handler that pulls the lever with <paramref name="legacy"/>'s object click.</summary>
-    public LeverWarpObstacle(ILegacyNavigation legacy, GameReader reader, IGameClock clock, ILogger<LeverWarpObstacle>? logger = null)
+    /// <summary>A handler that pulls the lever with <paramref name="objects"/>' object click (the ObjectInteractor, taken late).</summary>
+    public LeverWarpObstacle(Lazy<IObjectUse> objects, GameReader reader, IGameClock clock, ILogger<LeverWarpObstacle>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_legacy, _reader, _clock) = (legacy, reader, clock);
+        (_objects, _reader, _clock) = (objects, reader, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -331,7 +342,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
             return WarpObstacleOutcome.Cleared;
         var destination = context.Destination;
         NavigationLog.Line(_logger, $"Pulling the lever at {lever.Position} that opens the way to {destination}.");
-        if (!await _legacy.UseObjectAsync(lever.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _objects.Value.UseObjectAsync(lever.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "EnterWarp", cancellationToken).ConfigureAwait(false); // the stairs open
         return WarpObstacleOutcome.Cleared;
@@ -345,24 +356,29 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
 public sealed class CoverWarpObstacle : IWarpObstacleHandler
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyNavigation _legacy;
+    private readonly Lazy<IObjectUse> _objects;
+    private readonly IUnitClicks _clicks;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
-    /// <summary>A handler that opens and clicks what covers the warp.</summary>
-    public CoverWarpObstacle(HeartbeatPlayer player, ILegacyNavigation legacy, GameReader reader, GameDatabase data,
+    /// <summary>
+    /// A handler that opens what covers the warp with <paramref name="objects"/>' object click (the ObjectInteractor,
+    /// taken late) and clicks it with <paramref name="clicks"/>.
+    /// </summary>
+    public CoverWarpObstacle(HeartbeatPlayer player, Lazy<IObjectUse> objects, IUnitClicks clicks, GameReader reader, GameDatabase data,
         IAreaTransitionWaiter transitions, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _legacy, _reader, _data, _transitions, _clock) = (player, legacy, reader, data, transitions, clock);
+        (_player, _objects, _clicks, _reader, _data, _transitions, _clock) = (player, objects, clicks, reader, data, transitions, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -404,14 +420,14 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         if (cover.IsSelectable)
         {
             Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
-            if (!await _legacy.UseObjectAsync(cover.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (!await _objects.Value.UseObjectAsync(cover.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
                 Log($"The {cover.Class} at {cover.Position} did not open.");
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         }
 
         Log($"Entering {destination} through the {cover.Class} at {cover.Position}.");
         var coverBox = _data.Objects.Find(cover.Class)?.Selection;
-        if (await _legacy.ClickUnitAsync($"Object:{(int)cover.Class}", UnitType.Object, cover.Id, cover.Position, coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30), cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, cover.Id, cover.Position, $"Object:{(int)cover.Class}", coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _transitions.WaitWhileInAsync(start, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);

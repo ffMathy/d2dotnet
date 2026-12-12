@@ -639,7 +639,7 @@ public sealed class InteractionTests
             var moves = new MovementTests.Input();
             var teleport = Movement.Teleport(new Caster(), moves, reader, Clock);
             var walking = Movement.Walk(moves, () => keys, reader, Clock, reporter);
-            var doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock);
+            var doors = new DoorService(Movement.Heart, Movement, Navigation.Objects, reader, Clock);
             // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, nothing of them looked at here.)
             var errands = new WalkErrands("a spot");
             Walker? made = null;
@@ -647,12 +647,12 @@ public sealed class InteractionTests
                 Movement.Planner(new Window(), Clock), teleport, walking, new InterjectionRunner([]), doors,
                 new StuckChain([new GiveUpStuckHandler(Movement.Heart, errands)]), errands.Roles(Movement, () => made!, Clock));
             var traveler = new Traveler(Movement.Heart, Navigation, []);
-            Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
-            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
+            Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, Navigation, Navigation, Navigation.Proof, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
+            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
-            Trips = new TownTripCheck(Movement.Heart, Navigation, Rules, reader, Portals, Clock, TripLines);
-            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Monsters, Movement, Navigation, Rules, walker, reader, Input, Clock, reporter, new DefaultPickupPolicy(Rules), Trips, LootLines);
-            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Objects, Loot, reader, Clock, ShrineLines);
+            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules, reader, Portals, Clock, TripLines);
+            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Monsters, Movement, Navigation, Navigation, Navigation.Proof, Rules, walker, reader, Input, Clock, reporter, new DefaultPickupPolicy(Rules), Trips, LootLines);
+            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines);
         }
 
         public MoveWorld Movement { get; } = new() { Mode = 2 };

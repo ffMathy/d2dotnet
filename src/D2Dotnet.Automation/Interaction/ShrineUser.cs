@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -15,13 +14,16 @@ namespace D2Dotnet.Automation.Interaction;
 // ShrineAndChestInterjection runs it (stage 69, step 11: through INearbyObjects, which this implements; was the seam
 // ILegacyWalk.UseNearbyObjects, which the bot forwarded here).
 // The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the act's map the IActMap
+// (the ActMapCache).
 
 /// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
 public sealed class ShrineUser : INearbyObjects
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyNavigation _navigation;
+    private readonly IWalkState _walk;
+    private readonly IActMap _act;
     private readonly ObjectInteractor _objects;
     private readonly LootCollector _loot;
     private readonly GameReader _reader;
@@ -33,23 +35,25 @@ public sealed class ShrineUser : INearbyObjects
     /// <summary>Chests and shrines used through <paramref name="objects"/>, a chest's drop picked up by <paramref name="loot"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="monsters">The enemies near her.</param>
-    /// <param name="navigation">The retreat and the act's map.</param>
+    /// <param name="walk">The retreat (nothing used while retreating).</param>
+    /// <param name="act">The act's map (the level's chests and shrines).</param>
     /// <param name="objects">The click on a chest or shrine.</param>
     /// <param name="loot">The pick-up after a chest.</param>
     /// <param name="reader">The objects in sight and what lies on the ground.</param>
     /// <param name="clock">The wait for a chest's drop.</param>
     /// <param name="logger">The log lines.</param>
-    public ShrineUser(HeartbeatPlayer player, MonsterQueries monsters, ILegacyNavigation navigation, ObjectInteractor objects, LootCollector loot, GameReader reader,
+    public ShrineUser(HeartbeatPlayer player, MonsterQueries monsters, IWalkState walk, IActMap act, ObjectInteractor objects, LootCollector loot, GameReader reader,
         IGameClock clock, ILogger<ShrineUser>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(loot);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _navigation, _objects, _loot, _reader, _clock) = (player, navigation, objects, loot, reader, clock);
+        (_player, _walk, _act, _objects, _loot, _reader, _clock) = (player, walk, act, objects, loot, reader, clock);
         _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -105,7 +109,7 @@ public sealed class ShrineUser : INearbyObjects
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying. Stage 30: the walk's InterjectionRunner never starts the
         // ShrineAndChest interjection while it runs, which was the _usingObject flag here.)
-        if (_navigation.Retreating || player.Area.IsTown() || _monsters.Enemies(player.Position, 8).Any())
+        if (_walk.Retreating || player.Area.IsTown() || _monsters.Enemies(player.Position, 8).Any())
             return;
         var chests = !shrinesOnly && !_monsters.Enemies(player.Position, 15).Any();
         // (The shrines that help: Helps, above.)
@@ -116,7 +120,7 @@ public sealed class ShrineUser : INearbyObjects
         // over it (the Black Marsh's, a step into the Tamoe Highland) drew her back across, after which the way on to
         // the next warp was looked for in the level she had left ("Could not find the entrance to PitLevel1", a town
         // portal and the waypoint, three times over in one run).
-        var level = _navigation.Act[player.Area];
+        var level = _act.Act[player.Area];
         bool InLevel(Point p) => level.ToLocal(p) is var local && level.Collision?.IsCovered(local.X, local.Y) != false;
         var target = _reader.ReadObjects()
             .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)

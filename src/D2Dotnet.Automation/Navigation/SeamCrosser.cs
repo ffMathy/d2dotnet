@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -12,12 +11,13 @@ namespace D2Dotnet.Automation.Navigation;
 // found no way through on foot (_failedSeams) are the NavigationMemory's since stage 32, kept by the Traveler's RouteLeg.
 // What changed: the act's map is the seam's (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
 // Stage 61: CrossAsync, the walk and the wait awaited, a token passed down; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache).
 
 /// <summary>Walks over the border between two levels that touch (no warp between them).</summary>
 public sealed class SeamCrosser
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
     private readonly Walker _walker;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
@@ -30,18 +30,18 @@ public sealed class SeamCrosser
 
     /// <summary>A crosser that walks with <paramref name="walker"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
-    /// <param name="legacy">The act's map.</param>
+    /// <param name="act">The act's map.</param>
     /// <param name="walker">The walk over the border.</param>
     /// <param name="transitions">The wait for the game to say she is in.</param>
     /// <param name="logger">The log lines.</param>
-    public SeamCrosser(HeartbeatPlayer player, ILegacyNavigation legacy, Walker walker, IAreaTransitionWaiter transitions,
+    public SeamCrosser(HeartbeatPlayer player, IActMap act, Walker walker, IAreaTransitionWaiter transitions,
         ILogger<SeamCrosser>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_player, _legacy, _walker, _transitions) = (player, legacy, walker, transitions);
+        (_player, _act, _walker, _transitions) = (player, act, walker, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -50,7 +50,7 @@ public sealed class SeamCrosser
     /// <summary>True when a walk leads from the main part of the step's level into the main part of the next.</summary>
     public bool IsWalkable(RouteStep step)
     {
-        var act = _legacy.Act;
+        var act = _act.Act;
         var key = (act.Seed, step.From.Id, step.To.Id);
         if (_walkableSeams.TryGetValue(key, out var known))
             return known;
@@ -68,7 +68,7 @@ public sealed class SeamCrosser
     public IReadOnlySet<Point> MainRegion(MapLevel level)
     {
         ArgumentNullException.ThrowIfNull(level);
-        var act = _legacy.Act;
+        var act = _act.Act;
         var key = (act.Seed, act.Difficulty, level.Id);
         if (_mainRegions.TryGetValue(key, out var known))
             return known;

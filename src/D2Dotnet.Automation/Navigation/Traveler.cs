@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -18,6 +17,8 @@ namespace D2Dotnet.Automation.Navigation;
 // back, the Canyon of the Magi is reached by waypoint or a portal home).
 // Stage 61: the journey is asynchronous (TravelToAsync, each leg's TryTravelAsync awaited in turn, a token passed down);
 // the travel flag and its scope stay synchronous; nothing else changed.
+// Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map (its town, the way home) is the IActMap (the
+// ActMapCache), and so are its legs'.
 
 /// <summary>One hop of a journey: where to, where she stands, and where she came into the level.</summary>
 public sealed class TravelState
@@ -81,19 +82,19 @@ public sealed class Traveler : ITraveler
     public const int MaxHops = 40;
 
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyNavigation _legacy;
+    private readonly IActMap _act;
     private readonly IReadOnlyList<ITravelLeg> _legs;
 
     /// <summary>A traveller trying <paramref name="legs"/> by their order at each hop.</summary>
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
-    /// <param name="legacy">The act's map (its town).</param>
+    /// <param name="act">The act's map (its town).</param>
     /// <param name="legs">The kinds of leg.</param>
-    public Traveler(HeartbeatPlayer player, ILegacyNavigation legacy, IEnumerable<ITravelLeg> legs)
+    public Traveler(HeartbeatPlayer player, IActMap act, IEnumerable<ITravelLeg> legs)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(legs);
-        (_player, _legacy) = (player, legacy);
+        (_player, _act) = (player, act);
         // (A stable sort: legs of the same order are tried as registered.)
         _legs = [.. legs.OrderBy(l => l.Order)];
     }
@@ -106,12 +107,12 @@ public sealed class Traveler : ITraveler
     public bool Travelling { get; private set; }
 
     /// <summary>The act's town.</summary>
-    public AreaId Town => _legacy.Act.Levels.First(l => l.Id.IsTown()).Id;
+    public AreaId Town => _act.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <summary>True when the act's map has a way on foot from <paramref name="from"/> to the town.</summary>
     // (Stage 69, step 7: ILegacyRetreat.HasRouteToTown's body, ActMapCache.HasRouteToTown(from, Town), over the act the
     // traveller reads: the bot's act map's.)
-    public bool HasRouteToTown(AreaId from) => _legacy.Act.FindRoute(from, Town) is not null;
+    public bool HasRouteToTown(AreaId from) => _act.Act.FindRoute(from, Town) is not null;
 
     /// <summary>Marks her a traveller until the scope is disposed (then as she was before).</summary>
     public IDisposable AsTraveller()

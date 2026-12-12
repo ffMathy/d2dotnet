@@ -24,17 +24,8 @@ internal sealed partial class Bot
     // (Stage 31: EnterWarp is the library's Navigation.WarpTraveler, the lever, the trap door over it, standing on it and a
     // town portal over it its IWarpObstacleHandlers; its forwarder went at stage 69.)
 
-    // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it
-    // is too much), and the monsters close by fought.
-    private async Task ClearAroundAsync(CancellationToken cancellationToken)
-    {
-        if (Retreating)
-            return;
-        var me = Player();
-        await DrinkIfNeededAsync(me, cancellationToken: cancellationToken);
-        if (Enemies(me.Position, 8).Any())
-            await FightNearbyAsync(10, cancellationToken: cancellationToken);
-    }
+    // (Stage 69, step 12: ClearAroundAsync moved verbatim to the library's Navigation.AroundClearer, the WarpTraveler's;
+    // its one caller, the ILegacyNavigation seam, is retired.)
 
     // (Stage 31: WaitWhileIn, WaitForArea and WaitWhileLoading moved verbatim to the library's
     // Navigation.AreaTransitionWaiter; WaitForArea's forwarder went at stage 69.)

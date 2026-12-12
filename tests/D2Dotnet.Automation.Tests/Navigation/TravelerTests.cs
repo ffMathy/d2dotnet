@@ -193,7 +193,7 @@ public sealed class TravelerTests
         f.Movement.Area = here;
         f.Navigation.Retreating = retreating;
         f.Portals.Scrolls = scrolls;
-        var leg = new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines);
+        var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, f.PortalLines);
         Assert.Equal(taken, await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(taken ? new[] { $"home: to town from {here}: a portal is quicker than the walk" } : [], f.Portals.Calls);
         Assert.Equal(taken ? new[] { $"{here} -> RogueEncampment by town portal." } : [], f.PortalLines.Lines);
@@ -205,7 +205,7 @@ public sealed class TravelerTests
         var f = new Fixture();
         f.Movement.Area = AreaId.StonyField;
         f.Portals.Home = false;
-        Assert.False(await new TownPortalHomeLeg(f.Navigation, f.Portals, f.PortalLines).TryTravelAsync(f.State(AreaId.RogueEncampment)));
+        Assert.False(await new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, f.PortalLines).TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(["StonyField -> RogueEncampment by town portal."], f.PortalLines.Lines);
     }
 
@@ -256,7 +256,7 @@ public sealed class TravelerTests
         var f = new Fixture();
         var lines = new ListLogger<RedPortalLeg>();
         f.Movement.Area = AreaId.Tristram;
-        var leg = new RedPortalLeg(f.Movement.Heart, f.Navigation, f.World.Reader, f.Transitions, lines);
+        var leg = new RedPortalLeg(f.Movement.Heart, f.Navigation.Objects, f.World.Reader, f.Transitions, lines);
         Assert.False(await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
 
         f.World.Objects.Add(new GameObject { Id = new UnitId(9), Class = ObjectId.PermanentTownPortal, Position = new Point(110, 100) });
@@ -572,7 +572,7 @@ public sealed class TravelerTests
             var reporter = new ActivityReporter(Clock.Time);
             var teleport = Movement.Teleport(new Caster(), input, reader, Clock);
             var walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
-            var doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock);
+            var doors = new DoorService(Movement.Heart, Movement, Navigation.Objects, reader, Clock);
             // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, recorded, the spot named "the waypoint".)
             var errands = new WalkErrands("the waypoint");
             Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
@@ -580,7 +580,12 @@ public sealed class TravelerTests
                 errands.Roles(Movement, () => Walker!, Clock));
             Movement.Walker = Walker;
             Seams = new SeamCrosser(Movement.Heart, Navigation, Walker, Transitions);
-            Warps = new WarpTraveler(Movement.Heart, Movement, Navigation, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
+            // (Stage 69, step 12: the potion and fight before each attempt at a warp are the AroundClearer's, over the movement's
+            // upkeep and the errands' fight; the click and the failure the navigation fake's.)
+            Warps = new WarpTraveler(Movement.Heart, Movement,
+                new AroundClearer(Navigation, Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(Movement), Movement.Monsters,
+                    new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(errands)),
+                Navigation, Navigation.Proof, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
             Waypoints = MakeWaypoints();
         }
 
@@ -613,7 +618,7 @@ public sealed class TravelerTests
         public ListLogger<TownPortalHomeLeg> PortalLines { get; } = new();
 
         public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null) =>
-            new(Movement.Heart, Movement, Movement.Panels, Navigation, Walker, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
+            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, Navigation.Objects, Navigation.Dialogs, Navigation.Proof, Walker, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
 
         // A hop towards <paramref name="area"/> from where she stands.
         public TravelState State(AreaId area) =>
