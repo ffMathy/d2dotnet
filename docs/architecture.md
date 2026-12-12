@@ -4721,6 +4721,57 @@ flowchart TB
     belt; at most every 8 s; "Moved N potions from the inventory to the belt.") and in town (the RefillBelt task and the
     potions' top-up), a column of a kind beyond the layout drunk as before; repairs, keys and town portal scrolls bought as
     before (the durability, the keys and the scrolls counted by the keeper).
+    *Step 5, done.* D2Dotnet.Automation: `Survival.FieldUpkeep` (`Bot.Survival`'s `DrinkIfNeededAsync` with its `Where`
+    labels, the repair, the mercenary and her potions; `TopUpManaAsync`; `LeaveBelowLife` and `LeaveBelow`) over the
+    reporter, the repairs trip (`TownTripCheck`), `Survival.MercenaryTender` (`TendMercenary` and its five fields, the
+    feeding pause of two minutes when his life reads stuck after a potion), the monster queries, the survival check, the
+    potion drinker, the fight near her (`Func<AreaClearer>`: it reaches back through the fight) and the act's map;
+    `Town.TownHealer` (`HealInTownAsync`, the healer `TownNpcs.Of(town).Healer`, talked to through the `NpcInteractor`);
+    `Survival.CorpsePickup` (`PickUpCorpseAsync`: seven tries, the walk a few steps off, the plain step off, the click
+    through memory and the screen search on the fifth try) over `Steps.ISkillSelection`; `Survival.SurvivalContextReader`
+    (`ILegacySurvival.ReadSurvival`'s body; the seam forwards to it until step 7); `Survival.FieldMode` (`NoPotions`, set
+    where `Bot.NoPotions` and `ILegacyFarming.FarmingMode` set it, and `Farming`, which the `FundsRequests` set as their own
+    `Farming` changes, through their new `FieldMode` property); `RepairService.RepairsAffordable` (`Bot.RepairsAffordable`,
+    the farming read on the `FieldMode`, its rule the static `Affordable`); `GameSessionManager.ExitAndRetryAsync`
+    (`Bot.ExitAndRetryAsync`: the line, the picture, the panels closed, the new game, healed in town through
+    `Lazy<TownHealer>`). D2Dotnet.Automation.Windows: `SkillSelection` (`SkillBinder`'s `Open` as `OpenRight`, `FindIcons`,
+    which diffs two pictures of the window, and `MakeLeftAttack`), registered by `AddWindowsGameInput` as
+    `ISkillSelection`, her read through the heartbeat as `Bot.Player()` reads her. The DI extensions register `FieldMode`.
+    The tables: `Bot.Tables.cs` is deleted. `NpcTowns` and `Healers` were forwarders to `TownNpcs` (the `NpcInteractor`
+    reads `TownNpcs.NpcTown` since stage 9, the `TownHealer` `TownNpcs.Of`); `BossLairs` and `HitAndRun` are
+    `RetreatOptions`' default `HitAndRunAreas` and `ActBosses` `ArrivalOptions`' default `AmbushBosses`, checked equal as
+    sets before the switch (the old tables kept verbatim in `RetreatTests` and `TownPortalTests`), so the switch is no
+    behaviour change; `Bot` passes the defaults only when no options are injected (the `GoalHost` injects the registered
+    defaults), and the boss tactic takes a frozen copy of the retreat's hit-and-run levels; `DangerousCurses` was unused.
+    `src/SampleBot/SkillBinder.cs` is deleted. `Bot` keeps forwarders for `DrinkIfNeededAsync`, `LeaveBelow`,
+    `HealInTownAsync`, `PickUpCorpseAsync` and `NoPotions` (seams and the town and quest files call them); `TopUpManaAsync`,
+    `ExitAndRetryAsync` and `RepairsAffordable` went, their seams' bodies on the library's members. Departures, and why: (1)
+    `TendMercenary` with its fields is `FieldUpkeep`'s own part, `MercenaryTender`, so the mercenary's potions are tested
+    without the survival check's and the repairs' dependencies; its times read the clock's time (the system's in the bot,
+    as `DateTime.UtcNow` was), so the test moves time on; `TopUpManaAsync` keeps `DateTime.UtcNow`, as it compares with the
+    drinker's times the survival check stamps with it. (2) `SkillSelection`'s 2 s deadlines read the clock's time too;
+    `FindIcons` returns a read-only list. (3) None of the new Automation roles is registered but `FieldMode` and the
+    Windows `SkillSelection`: each takes a role `Bot` still builds by hand (the `Walker` and `WalkMobility`, the
+    `TownTripCheck`, the `NpcInteractor`, the `Retreat`, the `TownPortalService`, `MonsterQueries`, the restock plan), so they
+    are registered with those (convention (b)); `TownHealer` stays hand-built until step 12, as planned. (4) The
+    `GameSessionManager` takes the trail's picture as an `Action<string>` (`Bot.Proof`), since the `ProofTrail` is made only
+    when pictures are registered. (5) `FundsRequests` takes the `FieldMode` as an init property, not a constructor
+    parameter: its constructor shipped in 0.1.0-preview. Tests: `SurvivalSwitchGoldenTests` runs the check through
+    `bot.Upkeep` (the `Survival.txt` golden unchanged); `MercenaryTenderTests` (a potion that does not raise his life pauses
+    his potions for two minutes, and they come again after; one that does is followed by the next after 2.5 s; a reading
+    never seen at half or more gets none); `TownServicesTests` (the repairs' affordability rule, and the `FieldMode`'s
+    farming following the funds requests); `CorpseAndDeathTests` builds the `GameSessionManager` with its new parts;
+    `TownNpcsTests` and `DistanceAndTownTests` compare with `TownNpcs`, the bot's forwarding tables gone.
+    Deferred live check (step 5): potions drunk as before (the survival check's lines, "Mana N%: a mana potion ... for what
+    comes" before Mephisto's moat and Diablo's seals); the mercenary fed below half his life ("The mercenary's life is N%:
+    gave him a ..."), not her last two healing potions above a quarter, and the two-minute pause when his life reads stuck
+    ("... still reads N% after a potion: no more potions for him for two minutes."); his death logged with its picture; the
+    healer visited below 90% ("Talked to Akara: life N%, mana N%."); her corpse picked up after a death ("Corpse: try 1,
+    ..."; Attack made the left skill first when it is not: "The left skill is X: N icons in its selection ..."; the fifth
+    try "searched for on the screen"); a leave-and-retry ("... Leaving the game to try again.") heals in town in the new
+    game; gold farming drinks and buys no potion, and after a failed repair no repairs trip until the round ends in town;
+    the hit-and-run levels (portal first at Duriel, the Council, Mephisto, Diablo, Baal) and the ambush on the way back as
+    before; no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
