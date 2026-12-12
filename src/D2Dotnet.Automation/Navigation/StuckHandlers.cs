@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -21,6 +21,8 @@ namespace D2Dotnet.Automation.Navigation;
 // lines it said.
 // Stage 61: TryAsync and ResolveAsync, as section 5.5 has them: the moves and the mercenary's 800 ms awaited, a token
 // passed down; a handler that waits on nothing is complete when it returns (its throw the caller's, as before).
+// Stage 69 (step 11): the ILegacyWalk seam is retired; the screenshot of a stall (HiddenWallStuckHandler,
+// GiveUpStuckHandler) is the IScreenshots' (was Bot.Screenshot, which forwarded there), the same call.
 
 /// <summary>What a stuck handler made of a stall.</summary>
 public enum StuckResolution
@@ -148,7 +150,7 @@ public sealed class DoorStuckHandler : IStuckHandler
 public sealed class HiddenWallStuckHandler : IStuckHandler
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyWalk _walk;
+    private readonly IScreenshots _screenshots;
     private readonly IReadOnlyList<IMobility> _mobilities;
     private readonly ILogger _logger;
 
@@ -157,12 +159,12 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
     /// used (stage 41 of docs/architecture.md: was Teleport by name; none, as for a class without Teleport, and the wall
     /// is left to the handlers after it).
     /// </summary>
-    public HiddenWallStuckHandler(HeartbeatPlayer player, ILegacyWalk walk, IEnumerable<IMobility> mobilities, ILogger<HiddenWallStuckHandler>? logger = null)
+    public HiddenWallStuckHandler(HeartbeatPlayer player, IScreenshots screenshots, IEnumerable<IMobility> mobilities, ILogger<HiddenWallStuckHandler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(screenshots);
         ArgumentNullException.ThrowIfNull(mobilities);
-        (_player, _walk, _mobilities) = (player, walk, mobilities.Where(m => m.CanCrossHiddenWalls).ToList());
+        (_player, _screenshots, _mobilities) = (player, screenshots, mobilities.Where(m => m.CanCrossHiddenWalls).ToList());
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -192,7 +194,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         Log($"Blocked: teleported over it to {beyond}.");
         if (before >= 2)
         {
-            _walk.Screenshot("stuck");
+            _screenshots.Screenshot("stuck");
             throw new NavigationStuckException($"Blocked at {from} on the way to {context.Target} for the third time, though she teleported over it each time.");
         }
         if (before == 1)
@@ -336,14 +338,14 @@ public sealed class SidestepStuckHandler : IStuckHandler
 public sealed class GiveUpStuckHandler : IStuckHandler
 {
     private readonly HeartbeatPlayer _player;
-    private readonly ILegacyWalk _walk;
+    private readonly IScreenshots _screenshots;
 
-    /// <summary>A handler that gives up, with <paramref name="walk"/>'s screenshot.</summary>
-    public GiveUpStuckHandler(HeartbeatPlayer player, ILegacyWalk walk)
+    /// <summary>A handler that gives up, with a screenshot through <paramref name="screenshots"/>.</summary>
+    public GiveUpStuckHandler(HeartbeatPlayer player, IScreenshots screenshots)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(walk);
-        (_player, _walk) = (player, walk);
+        ArgumentNullException.ThrowIfNull(screenshots);
+        (_player, _screenshots) = (player, screenshots);
     }
 
     /// <summary>The failed steps in a row that end the walk.</summary>
@@ -358,7 +360,7 @@ public sealed class GiveUpStuckHandler : IStuckHandler
         ArgumentNullException.ThrowIfNull(context);
         if (context.Failures < MaxFailures)
             return Task.FromResult(StuckResolution.NotMine);
-        _walk.Screenshot("stuck");
+        _screenshots.Screenshot("stuck");
         throw new NavigationStuckException($"Stuck at {_player.Player().Position} on the way to {context.Target}.");
     }
 }

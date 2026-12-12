@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// Names a spot as a player would: what is there (an NPC, an object, an item on the ground, a monster), else what the
 /// map has near it (a way to another level, an NPC's or object's place), else the level she is going through.
 /// </summary>
-public sealed class SpotDescriber
+public sealed class SpotDescriber : ISpotDescriber
 {
     private readonly GameReader _reader;
     private readonly ActMapCache _act;

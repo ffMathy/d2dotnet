@@ -582,11 +582,13 @@ public sealed class MovementTests
         // (Stage 69, step 8: the hit is noted on the walker the walk walks through, as the seam's NoteHitWhileWalking did.)
         var reader = Reads.Reader(legacy);
         var navigation = System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyNavigation, FakeGame.NoCombat>();
-        legacy.Walker = new D2Dotnet.Automation.Navigation.Walker(legacy.Heart, legacy.Monsters, legacy.Panels,
-            System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyWalk, FakeGame.NoCombat>(), reader, clock,
+        // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, nothing of them looked at here.)
+        var errands = new D2Dotnet.Automation.Tests.Navigation.WalkErrands();
+        legacy.Walker = new D2Dotnet.Automation.Navigation.Walker(legacy.Heart, legacy.Monsters, legacy.Panels, reader, clock,
             new ActivityReporter(clock.Time), legacy.Planner(new Window(), clock), legacy.Teleport(new Caster(), input, reader, clock), walk,
             new D2Dotnet.Automation.Navigation.InterjectionRunner([]),
-            new D2Dotnet.Automation.Navigation.DoorService(legacy.Heart, legacy, navigation, reader, clock), new D2Dotnet.Automation.Navigation.StuckChain([]));
+            new D2Dotnet.Automation.Navigation.DoorService(legacy.Heart, legacy, navigation, reader, clock), new D2Dotnet.Automation.Navigation.StuckChain([]),
+            errands.Roles(legacy, () => legacy.Walker!, clock));
         legacy.Enemy = true;
         input.OnKey = key =>
         {

@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Interaction;
 // (ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
 
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
-public sealed class LootCollector
+public sealed class LootCollector : INearbyLoot
 {
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
@@ -138,6 +138,10 @@ public sealed class LootCollector
             await PickUpNearbyAsync(6, cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // (Stage 69, step 11: the walk's loot errand's pick-up, within the default range, as ILegacyWalk.PickUpNearbyAsync
+    // forwarded it.)
+    Task INearbyLoot.PickUpNearbyAsync(CancellationToken cancellationToken) => PickUpNearbyAsync(cancellationToken: cancellationToken);
 
     /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
     public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)

@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,22 +9,24 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 30 of docs/architecture.md: the third of WalkToCore's chores, the chests and shrines on the way (their use is
 // the bot's until the ShrineUser of stage 33). Never started again while it runs (the InterjectionRunner), which was
 // UseNearbyObjects's _usingObject flag.
+// Stage 69 (step 11): the ILegacyWalk seam is retired; the chests and shrines are the INearbyObjects' (the ShrineUser,
+// through Lazy: it walks to them), the same calls.
 
 /// <summary>Opens the chests and uses the shrines near the way; travelling by teleport, the shrines alone.</summary>
 public sealed class ShrineAndChestInterjection : IInterjection
 {
-    private readonly ILegacyWalk _legacy;
+    private readonly Lazy<INearbyObjects> _objects;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
-    /// <summary>Uses the objects through the seam.</summary>
-    public ShrineAndChestInterjection(ILegacyWalk legacy, IActivityReporter reporter, IGameClock clock, ILogger<ShrineAndChestInterjection>? logger = null)
+    /// <summary>Uses the objects through <paramref name="objects"/> (through Lazy: the use walks).</summary>
+    public ShrineAndChestInterjection(Lazy<INearbyObjects> objects, IActivityReporter reporter, IGameClock clock, ILogger<ShrineAndChestInterjection>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_legacy, _reporter, _time) = (legacy, reporter, clock.Time);
+        (_objects, _reporter, _time) = (objects, reporter, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -45,13 +47,13 @@ public sealed class ShrineAndChestInterjection : IInterjection
         {
             _reporter.Step = $"{context.Session.Words} (shrines)";
             using (new SlowTimer(_time, _logger, "shrines on the way"))
-                await _legacy.UseNearbyObjectsAsync(shrinesOnly: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _objects.Value.UseNearbyObjectsAsync(shrinesOnly: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
             _reporter.Step = $"{context.Session.Words} (chests and shrines)";
             using (new SlowTimer(_time, _logger, "chests and shrines on the way"))
-                await _legacy.UseNearbyObjectsAsync(shrinesOnly: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _objects.Value.UseNearbyObjectsAsync(shrinesOnly: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 }

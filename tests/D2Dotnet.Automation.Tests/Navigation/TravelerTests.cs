@@ -573,8 +573,11 @@ public sealed class TravelerTests
             var teleport = Movement.Teleport(new Caster(), input, reader, Clock);
             var walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
             var doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock);
-            Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, new WalkSeam(), reader, Clock, reporter, Movement.Planner(new Window(), Clock),
-                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement.Heart, new WalkSeam())]));
+            // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, recorded, the spot named "the waypoint".)
+            var errands = new WalkErrands("the waypoint");
+            Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
+                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement.Heart, errands)]),
+                errands.Roles(Movement, () => Walker!, Clock));
             Movement.Walker = Walker;
             Seams = new SeamCrosser(Movement.Heart, Navigation, Walker, Transitions);
             Warps = new WarpTraveler(Movement.Heart, Movement, Navigation, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
@@ -747,94 +750,6 @@ public sealed class TravelerTests
 
         public void Save(string character, Difficulty difficulty, IEnumerable<AreaId> areas) =>
             Calls.Add($"save {character} {difficulty} {string.Join(",", areas)}");
-    }
-
-    // The walk's seam: nothing asked of it here.
-    private sealed class WalkSeam : ILegacyWalk
-    {
-        public string Describe(Point at) => "the waypoint";
-
-        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
-        {
-            ClearCursor();
-            return Task.CompletedTask;
-        }
-
-        public void ClearCursor()
-        {
-        }
-
-        public void NotePassing()
-        {
-        }
-
-        public bool TeleportTravel(MainPlayer me) => false;
-
-        public bool Travelling => false;
-
-        public int OncomingRange => 25;
-
-        public int FightRange => 18;
-
-        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => [];
-
-        public bool IsImmune(MainPlayer player, Monster monster) => false;
-
-        public bool GivenUp(UnitId id) => false;
-
-        public bool Hopeless(MainPlayer player, Monster monster) => false;
-
-        public bool GivesExperience(MainPlayer player, Monster monster) => true;
-
-        public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
-        {
-            FightNearby(range, worth);
-            return Task.CompletedTask;
-        }
-
-        public void FightNearby(int range, Func<Monster, bool>? worth = null)
-        {
-        }
-
-        public bool MonsterToFight() => false;
-
-        public Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(MeteorAt(player, at));
-
-        public bool MeteorAt(MainPlayer player, Point at) => false;
-
-        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
-        {
-            PickUpNearby();
-            return Task.CompletedTask;
-        }
-
-        public void PickUpNearby()
-        {
-        }
-
-        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
-        {
-            UseNearbyObjects(shrinesOnly);
-            return Task.CompletedTask;
-        }
-
-        public void UseNearbyObjects(bool shrinesOnly)
-        {
-        }
-
-        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
-        {
-            RefillBeltWhenQuiet();
-            return Task.CompletedTask;
-        }
-
-        public void RefillBeltWhenQuiet()
-        {
-        }
-
-        public void Screenshot(string why)
-        {
-        }
     }
 
     private sealed class Caster : ISkillCaster

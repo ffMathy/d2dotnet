@@ -58,10 +58,10 @@ internal sealed partial class Bot : ILegacyNavigation
     /// <summary>The ways out of a stall of a walk, in their order.</summary>
     private StuckChain StuckHandlers() => new([
         new DoorStuckHandler(Doors, PlayerRead, reader, new BotLogger<DoorStuckHandler>()),
-        new HiddenWallStuckHandler(PlayerRead, this, Mobilities, new BotLogger<HiddenWallStuckHandler>()),
+        new HiddenWallStuckHandler(PlayerRead, Screenshots, Mobilities, new BotLogger<HiddenWallStuckHandler>()),
         new MercenaryInWayStuckHandler(PlayerRead, reader, Walking, Clock, new BotLogger<MercenaryInWayStuckHandler>()),
         new SidestepStuckHandler(PlayerRead, Walking, logger: new BotLogger<SidestepStuckHandler>()),
-        new GiveUpStuckHandler(PlayerRead, this),
+        new GiveUpStuckHandler(PlayerRead, Screenshots),
     ]);
 
     /// <summary>The level warps (stairs, ladders, cave mouths), past what is in the way of them.</summary>
@@ -76,7 +76,7 @@ internal sealed partial class Bot : ILegacyNavigation
     public SeamCrosser Seams => _seams ??= new SeamCrosser(PlayerRead, this, Walker, Transitions, new BotLogger<SeamCrosser>());
 
     /// <summary>The exploring of a level, room by room.</summary>
-    public LevelExplorer Explorer => _explorer ??= new LevelExplorer(PlayerRead, MonsterQueries, this, this, Walker, Clock, new BotLogger<LevelExplorer>());
+    public LevelExplorer Explorer => _explorer ??= new LevelExplorer(PlayerRead, MonsterQueries, this, new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(() => Clearer), Walker, Clock, new BotLogger<LevelExplorer>());
 
     // ---- ILegacyNavigation ----
 

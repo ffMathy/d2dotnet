@@ -1,5 +1,6 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -28,6 +29,13 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 61: the walk is asynchronous (WalkToAsync): the interjections, the hops, the steps on foot and the stuck chain
 // awaited, a token passed down; the trip's time in casts is a StrongBox the hops add to (an async method takes no ref).
 // What it still calls synchronously is not this stage's (the fight on the way and the doors' object click, seams).
+// Stage 69 (step 11): the ILegacyWalk seam is retired. The spot's name is the ISpotDescriber's (the SpotDescriber), the
+// cursor the ICursorClearer's (the InventoryKeeper), the spots passed the LevelExplorer's (through Lazy: it walks with
+// this), the teleport's rule for travelling TeleportTravel below (was Bot.TeleportTravel: not retreating, and the
+// movement's Can(Blink), through Lazy), the travel flag the IWalkState's, the monster reads the MonsterQueries', the
+// given-up and hopeless the TargetBlacklist's, the fight's target the ThreatTracker's, the fight on the way the
+// INearbyFight's (the AreaClearer, through Lazy: it fights by walking) and the Meteor where a hop lands the IPackOpener's
+// (through Lazy): the same calls in the same order.
 
 /// <summary>
 /// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
@@ -38,7 +46,6 @@ public sealed class Walker
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
     private readonly PanelCloser _panels;
-    private readonly ILegacyWalk _legacy;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly IActivityReporter _reporter;
@@ -52,12 +59,20 @@ public sealed class Walker
     private readonly DoorService _doors;
     private readonly StuckChain _stuck;
     private readonly ILogger _logger;
+    private readonly ISpotDescriber _spots;
+    private readonly ICursorClearer _cursor;
+    private readonly Lazy<LevelExplorer> _explorer;
+    private readonly IWalkState _walkState;
+    private readonly Lazy<IMovement> _movement;
+    private readonly TargetBlacklist _blacklist;
+    private readonly ThreatTracker _threats;
+    private readonly Lazy<INearbyFight> _fight;
+    private readonly Lazy<IPackOpener> _packs;
 
     /// <summary>A walker that moves through <paramref name="walk"/> and <paramref name="teleport"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="panels">The panels closed with Escape.</param>
-    /// <param name="legacy">What the walk still borrows from the bot (the fight, the chores, the doors).</param>
     /// <param name="reader">The panels, the objects and the monsters.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="reporter">The step, for the panel.</param>
@@ -67,21 +82,24 @@ public sealed class Walker
     /// <param name="interjections">The chores at each step.</param>
     /// <param name="doors">The doors on the way.</param>
     /// <param name="stuck">The ways out of a stall.</param>
+    /// <param name="roles">What the walk asks of the other roles on the way (the spot's name, the cursor, the fight).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="blinks">
     /// The blinks the walk hops with, the first she can use (stage 50: Teleport, then Blade Warp); none: <paramref name="teleport"/> alone.
     /// </param>
-    public Walker(HeartbeatPlayer player, MonsterQueries monsters, PanelCloser panels, ILegacyWalk legacy, GameReader reader, IGameClock clock, IActivityReporter reporter,
+    public Walker(HeartbeatPlayer player, MonsterQueries monsters, PanelCloser panels, GameReader reader, IGameClock clock, IActivityReporter reporter,
         TeleportPlanner planner, CastBlinkMobility teleport, WalkMobility walk, InterjectionRunner interjections, DoorService doors,
-        StuckChain stuck, ILogger<Walker>? logger = null, IReadOnlyList<CastBlinkMobility>? blinks = null)
+        StuckChain stuck, WalkerRoles roles, ILogger<Walker>? logger = null, IReadOnlyList<CastBlinkMobility>? blinks = null)
     {
+        ArgumentNullException.ThrowIfNull(roles);
+        (_spots, _cursor, _explorer, _walkState, _movement, _blacklist, _threats, _fight, _packs) =
+            (roles.Spots, roles.Cursor, roles.Explorer, roles.WalkState, roles.Movement, roles.Blacklist, roles.Threats, roles.Fight, roles.Packs);
         ArgumentNullException.ThrowIfNull(doors);
         ArgumentNullException.ThrowIfNull(stuck);
         (_doors, _stuck) = (doors, stuck);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(panels);
-        ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
@@ -89,12 +107,27 @@ public sealed class Walker
         ArgumentNullException.ThrowIfNull(teleport);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(interjections);
-        (_player, _legacy, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
-            (player, legacy, reader, clock, reporter, planner, teleport, walk, interjections);
+        (_player, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
+            (player, reader, clock, reporter, planner, teleport, walk, interjections);
         (_monsters, _panels) = (monsters, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _blinks = blinks is { Count: > 0 } ? blinks : [teleport];
     }
+
+    // Teleporting along the way: a caster with Teleport and the mana for a cast, not fleeing, not in a town (where
+    // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
+    // exploring and levelling alike. (Levelling teleported only with no monster within 20, and walked most of each
+    // trip; what is within reach of a fight is fought before every hop all the same, and what a landing shows is
+    // gone after next.)
+    // (Stage 41 of docs/architecture.md: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
+    // (Stage 69, step 11: was Bot.TeleportTravel, Bot.Teleport.cs, which the walk asked through ILegacyWalk; the retreat
+    // is the walk state's, the movement the bot's DefaultMovement.)
+    /// <summary>True when she travels by teleport now: Teleport and the mana for it, not retreating, not in a town.</summary>
+    /// <param name="me">Her, as just read.</param>
+    public bool TeleportTravel(MainPlayer me) =>
+        // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
+        // drunk for teleporting.)
+        !_walkState.Retreating && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me));
 
     // (Stage 50: the blink to hop with now: the first she can use, else the first.)
     private CastBlinkMobility Hopper() =>
@@ -136,7 +169,7 @@ public sealed class Walker
         // Encampment at 02:42:38). A walk inside a walk (a pick-up on the way) keeps the outer walk's.
         if (outer is null)
             HitWhileWalking = false;
-        var session = new WalkSession(target, what ?? _legacy.Describe(target), outer);
+        var session = new WalkSession(target, what ?? _spots.Describe(target), outer);
         Current = session;
         try
         {
@@ -185,7 +218,7 @@ public sealed class Walker
     {
         var target = session.Target;
         Step = session.Words;
-        await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _panels.ClosePanels();
         var near = 0;
         var fightThrough = 0;
@@ -204,7 +237,9 @@ public sealed class Walker
         {
             while (Player().Position.DistanceTo(target) > arriveWithin && until?.Invoke() != true)
             {
-                _legacy.NotePassing();
+                // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
+                if (_explorer.Value.Exploring)
+                    _explorer.Value.NotePassing(Player().Position);
                 Step = $"{session.Words} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
@@ -218,8 +253,8 @@ public sealed class Walker
                 // lands is, below.)
                 // (Stage 30: the fight on the way, the pick-up, the chests and shrines and the belt are the interjections,
                 // run here in that order: OncomingThreat, Loot, ShrineAndChest, BeltRefill.)
-                if (fight && !_legacy.TeleportTravel(Player()))
-                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _legacy.Travelling && _legacy.TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
+                if (fight && !TeleportTravel(Player()))
+                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
 
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
@@ -262,7 +297,7 @@ public sealed class Walker
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
                 (int Count, IReadOnlyList<Point>? Around)? walled;
                 using (Timed("monsters on the way"))
-                    walled = fight && !_legacy.TeleportTravel(Player()) && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
+                    walled = fight && !TeleportTravel(Player()) && fightThrough < 3 && Enemies(Player().Position, 30).Any() ? MonstersOnWay(grid, path, target) : null;
                 if (walled is { } blocked)
                 {
                     if (blocked.Around is { } around)
@@ -273,7 +308,7 @@ public sealed class Walker
                     {
                         fightThrough++;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
-                        await _legacy.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await _fight.Value.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
                         continue;
                     }
                 }
@@ -288,9 +323,9 @@ public sealed class Walker
                 // every hop, not the first three of a trip only: after three packs fought, the 31-hop trip through
                 // the Flayer Jungle checked none, and she landed in a pack (51% to 26% in two seconds).
                 // (Stage 50: a blink that crosses no wall (Blade Warp) hops along the walking path, not the teleport path.)
-                if (fight && _legacy.TeleportTravel(Player()) && path.Count > 8
+                if (fight && TeleportTravel(Player()) && path.Count > 8
                     && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
-                    && Enemies(Player().Position, TeleportHop + 12).Where(m => !_legacy.IsImmune(Player(), m) && !_legacy.GivenUp(m.Id))
+                    && Enemies(Player().Position, TeleportHop + 12).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
                         .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= 8)) is var waiting && waiting >= 4
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
@@ -299,13 +334,13 @@ public sealed class Walker
                     lastPack = (reach[^1], waiting);
                     // A Meteor into them first, at the pack's middle where the hop lands (they burn before she is there).
                     var hopEnd = reach[^1];
-                    var there = Enemies(hopEnd, 8).Where(m => !_legacy.IsImmune(Player(), m)).ToList();
+                    var there = Enemies(hopEnd, 8).Where(m => !_monsters.IsImmune(Player(), m)).ToList();
                     var middle = there.Count > 0
                         ? new Point((int)Math.Round(there.Average(m => m.Position.X)), (int)Math.Round(there.Average(m => m.Position.Y)))
                         : hopEnd;
-                    var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _legacy.MeteorAtAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
+                    var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
-                    await _legacy.FightNearbyAsync(TeleportHop + 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _fight.Value.FightNearbyAsync(TeleportHop + 12, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -313,7 +348,7 @@ public sealed class Walker
                 // fails leaves that landing out, and the hop along the walking path is tried.
                 // (Stage 50: with the blink she can use now; one that crosses no wall (Blade Warp) skips the teleport path.)
                 CastBlinkMobility? blink = null;
-                if (_legacy.TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
+                if (TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
                 {
                     hopper = blink;
                     if (await blink.TimedHopAsync(landing, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
@@ -328,7 +363,7 @@ public sealed class Walker
                     Log($"The teleport to {landing} did not move her: that landing is left out of the teleport path.");
                 }
 
-                if (_legacy.TeleportTravel(Player()) && path.Count > 12
+                if (TeleportTravel(Player()) && path.Count > 12
                     && path.Take(Math.Min(TeleportHop, path.Count)).Skip(6).Where(grid.IsWalkable).LastOrDefault() is { } hop && hop != default
                     && (hopper = blink ??= Hopper()) is not null
                     && (await hopper.TimedHopAsync(hop, teleportMs, cancellationToken: cancellationToken).ConfigureAwait(false) || (path.Take(Math.Min(TeleportHop / 2 + 3, path.Count)).Skip(5).Where(grid.IsWalkable).LastOrDefault() is { } nearer
@@ -344,7 +379,7 @@ public sealed class Walker
                 using (Timed("a door on the way"))
                     await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
                 Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
-                if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_legacy.Travelling || !_legacy.TeleportTravel(Player())) ? _legacy.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
+                if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
                 }

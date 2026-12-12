@@ -12,11 +12,12 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 33 of docs/architecture.md: the SampleBot's Bot.UseNearbyObjects (Bot.Objects.cs), the chests and shrines near
 // her, with the objects used already (_usedObjects) and the reaches (Bot.ObjectReach, ShrineReach), moved verbatim with
 // their comments. The click is the ObjectInteractor's, what a chest drops the LootCollector's. The walk's
-// ShrineAndChestInterjection still runs it through its seam (ILegacyWalk.UseNearbyObjects), which the bot forwards here.
+// ShrineAndChestInterjection runs it (stage 69, step 11: through INearbyObjects, which this implements; was the seam
+// ILegacyWalk.UseNearbyObjects, which the bot forwarded here).
 // The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
 
 /// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
-public sealed class ShrineUser
+public sealed class ShrineUser : INearbyObjects
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;

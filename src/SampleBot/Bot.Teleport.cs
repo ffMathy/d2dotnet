@@ -80,16 +80,8 @@ internal sealed partial class Bot
     /// <summary>When <see cref="TeleportRoute"/> was set.</summary>
     public DateTime TeleportRouteAt => TeleportPaths.RouteAt;
 
-    // Teleporting along the way: a caster with Teleport and the mana for a cast, not fleeing, not in a town (where
-    // no skill can be cast: thirteen casts on the way out of the Pandemonium Fortress, each then walked); travelling,
-    // exploring and levelling alike. (Levelling teleported only with no monster within 20, and walked most of each
-    // trip; what is within reach of a fight is fought before every hop all the same, and what a landing shows is
-    // gone after next.)
-    // (Stage 41 of docs/architecture.md: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
-    private bool TeleportTravel(MainPlayer me) =>
-        // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
-        // drunk for teleporting.)
-        !Retreating && Movement.Can(MobilityKind.Blink, new MoveContext(me));
+    // (Stage 69, step 11: TeleportTravel, the teleport's rule for travelling, with its comments, is the Walker's: not
+    // retreating, the walk state's, and the movement's Can(Blink); the walk asked it through ILegacyWalk.)
 
     // (Stage 69, step 8: the ILegacyMovement seam is retired. Its player is the HeartbeatPlayer (PlayerRead), CanCast the
     // SkillMana, SkillKeyFailed the SkillKeyBinder, Aim and ToScreen the GameWindowAim, NoteFirstMove the AreaArrivalGuard,

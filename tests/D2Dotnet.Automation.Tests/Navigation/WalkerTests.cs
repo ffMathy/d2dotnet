@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
@@ -88,7 +88,7 @@ public sealed class WalkerTests
         var clock = new FakeClock();
         var steps = new List<string>();
         reporter.OnStep = steps.Add;
-        var runner = Defaults(legacy, reporter, clock);
+        var runner = Defaults(legacy, walker.Movement, reporter, clock);
         await runner.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["fight 18 worth=False", "pick up", "chests and shrines", "refill belt"], legacy.Calls);
         Assert.Equal(["walking to Akara (picking up)", "walking to Akara (chests and shrines)", "walking to Akara (refilling the belt)"], steps);
@@ -101,7 +101,7 @@ public sealed class WalkerTests
         var reporter = new Reporter();
         var steps = new List<string>();
         reporter.OnStep = steps.Add;
-        var runner = Defaults(legacy, reporter, new FakeClock());
+        var runner = Defaults(legacy, walker.Movement, reporter, new FakeClock());
         var asked = 0;
         await runner.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => ++asked > 0));
         Assert.Equal(1, asked);
@@ -113,9 +113,11 @@ public sealed class WalkerTests
     public async Task Oncoming_monsters_are_fought_first_from_further()
     {
         var (walker, _, legacy, _, _) = Make();
-        legacy.OncomingNow = [new Monster { Id = new UnitId(9), Class = MonsterId.Zombie, Position = new Point(110, 100) }];
+        // (Stage 69, step 11: the threats are the library's ThreatTracker over the world's monsters: a Zombie beside her, on
+        // her way, ahead and within 12; it was the seam's fake's list.)
+        walker.Movement.Enemy = true;
         var log = new ListLogger<OncomingThreatInterjection>();
-        var oncoming = new OncomingThreatInterjection(walker.Movement.Heart, walker.Movement.Monsters, legacy, new FakeClock(), log);
+        var oncoming = Oncoming(legacy, walker.Movement, new FakeClock(), log);
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["fight 25 worth=True", "fight 18 worth=False"], legacy.Calls);
         Assert.Equal(["1 coming at her along the way ahead: fighting them first."], log.Lines);
@@ -126,7 +128,7 @@ public sealed class WalkerTests
     {
         var (walker, _, legacy, _, _) = Make();
         legacy.Travelling = true;
-        var oncoming = new OncomingThreatInterjection(walker.Movement.Heart, walker.Movement.Monsters, legacy, new FakeClock());
+        var oncoming = Oncoming(legacy, walker.Movement, new FakeClock());
         var session = new WalkSession(new Point(150, 100), "Akara");
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, session, () => false));
         Assert.Equal(["fight 18 worth=True"], legacy.Calls);
@@ -144,7 +146,7 @@ public sealed class WalkerTests
         var (walker, _, legacy, _, _) = Make();
         legacy.Travelling = true;
         var log = new ListLogger<OncomingThreatInterjection>();
-        var oncoming = new OncomingThreatInterjection(walker.Movement.Heart, walker.Movement.Monsters, legacy, new FakeClock(), log);
+        var oncoming = Oncoming(legacy, walker.Movement, new FakeClock(), log);
         walker.Walker.NoteHitWhileWalking();
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["Hit while walking (life 100%): fighting back."], log.Lines);
@@ -270,20 +272,30 @@ public sealed class WalkerTests
         return new InterjectionContext(fixture.Walker, new WalkSession(new Point(1, 1), "Akara"), () => false);
     }
 
-    private static InterjectionRunner Defaults(Walk legacy, IActivityReporter reporter, FakeClock clock) => new([
-        new OncomingThreatInterjection(legacy.Movement.Heart, legacy.Movement.Monsters, legacy, clock),
-        new LootInterjection(legacy, reporter, clock),
-        new ShrineAndChestInterjection(legacy, reporter, clock),
+    private static InterjectionRunner Defaults(WalkErrands legacy, MoveWorld movement, IActivityReporter reporter, FakeClock clock) => new([
+        Oncoming(legacy, movement, clock),
+        new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), reporter, clock),
+        new ShrineAndChestInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyObjects>(legacy), reporter, clock),
         new BeltRefillInterjection(legacy, reporter, clock),
     ]);
 
+    // The oncoming threat's errand over the world's monsters (none immune), the library's threats and blacklist, and the
+    // errands' fight and travel flag.
+    private static OncomingThreatInterjection Oncoming(WalkErrands legacy, MoveWorld movement, FakeClock clock,
+        Microsoft.Extensions.Logging.ILogger<OncomingThreatInterjection>? log = null)
+    {
+        var blacklist = new TargetBlacklist(clock);
+        return new OncomingThreatInterjection(movement.Heart, movement.Queries(hurts: true), legacy.Threats(movement, blacklist, clock), blacklist, legacy,
+            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(legacy), clock, log);
+    }
+
     private sealed record Fixture(Walker Walker, MoveWorld Movement);
 
-    // A walker over the movement's fakes, with no interjection but the walk's pick-up (the seam's).
-    private static (Fixture Fixture, MoveWorld Movement, Walk Legacy, FakeClock Clock, List<string> Steps) Make()
+    // A walker over the movement's fakes, with no interjection but the walk's pick-up (the errands').
+    private static (Fixture Fixture, MoveWorld Movement, WalkErrands Legacy, FakeClock Clock, List<string> Steps) Make()
     {
         var movement = new MoveWorld();
-        var legacy = new Walk(movement);
+        var legacy = new WalkErrands();
         var clock = new FakeClock();
         var reporter = new Reporter();
         var steps = new List<string>();
@@ -307,10 +319,11 @@ public sealed class WalkerTests
             new SidestepStuckHandler(movement.Heart, walk),
             new GiveUpStuckHandler(movement.Heart, legacy),
         ]);
-        var walker = new Walker(movement.Heart, movement.Monsters, movement.Panels, legacy, reader, clock, reporter, planner, teleport, walk,
-            new InterjectionRunner([new LootInterjection(legacy, reporter, clock)]), doors, stuck);
+        Walker? made = null;
+        var walker = made = new Walker(movement.Heart, movement.Monsters, movement.Panels, reader, clock, reporter, planner, teleport, walk,
+            new InterjectionRunner([new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), reporter, clock)]), doors, stuck,
+            legacy.Roles(movement, () => made!, clock));
         movement.Walker = walker;
-        legacy.Walker = walker;
         return (new Fixture(walker, movement), movement, legacy, clock, steps);
     }
 
@@ -354,99 +367,6 @@ public sealed class WalkerTests
             if (Inside is not null)
                 await Inside();
         }
-    }
-
-    // What the walk borrows from the bot, recorded.
-    private sealed class Walk(MoveWorld movement) : ILegacyWalk
-    {
-        public MoveWorld Movement => movement;
-
-        public Walker? Walker { get; set; }
-
-        public List<string> Calls { get; } = [];
-
-        public IReadOnlyList<Monster> OncomingNow { get; set; } = [];
-
-        // (Stage 64: awaited, a walk inside it asynchronous.)
-        public Func<Task>? OnPickUp { get; set; }
-
-        public Action? OnDescribe { get; set; }
-
-        public bool Travelling { get; set; }
-
-        public string Describe(Point at)
-        {
-            Calls.Add("describe");
-            OnDescribe?.Invoke();
-            return "Akara";
-        }
-
-        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
-        {
-            ClearCursor();
-            return Task.CompletedTask;
-        }
-
-        public void ClearCursor() => Calls.Add("clear cursor");
-
-        public void NotePassing()
-        {
-        }
-
-        public bool TeleportTravel(MainPlayer me) => false;
-
-        public int OncomingRange => 25;
-
-        public int FightRange => 18;
-
-        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => OncomingNow;
-
-        public bool IsImmune(MainPlayer player, Monster monster) => false;
-
-        public bool GivenUp(UnitId id) => false;
-
-        public bool Hopeless(MainPlayer player, Monster monster) => false;
-
-        public bool GivesExperience(MainPlayer player, Monster monster) => true;
-
-        public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
-        {
-            FightNearby(range, worth);
-            return Task.CompletedTask;
-        }
-
-        public void FightNearby(int range, Func<Monster, bool>? worth = null) => Calls.Add($"fight {range} worth={worth is not null}");
-
-        public bool MonsterToFight() => false;
-
-        public Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(MeteorAt(player, at));
-
-        public bool MeteorAt(MainPlayer player, Point at) => false;
-
-        public async Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
-        {
-            Calls.Add("pick up");
-            if (OnPickUp is not null)
-                await OnPickUp();
-        }
-
-        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
-        {
-            UseNearbyObjects(shrinesOnly);
-            return Task.CompletedTask;
-        }
-
-        public void UseNearbyObjects(bool shrinesOnly) => Calls.Add(shrinesOnly ? "shrines only" : "chests and shrines");
-
-        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
-        {
-            RefillBeltWhenQuiet();
-            return Task.CompletedTask;
-        }
-
-        public void RefillBeltWhenQuiet() => Calls.Add("refill belt");
-
-        public void Screenshot(string why) => Calls.Add($"screenshot {why}");
     }
 
     private sealed class Reporter : IActivityReporter

@@ -18,7 +18,7 @@ namespace D2Dotnet.Automation.Survival;
 // same words; the times read the clock's (the system's in the bot, as DateTime.UtcNow was).
 
 /// <summary>Potions moved from the inventory into the belt: in town, and on the way when no monster is near.</summary>
-public sealed partial class BeltRefiller
+public sealed partial class BeltRefiller : IBeltRefill
 {
     private readonly GameReader _reader;
     private readonly IGameInput _input;

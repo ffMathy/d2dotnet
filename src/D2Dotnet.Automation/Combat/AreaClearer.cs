@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Combat;
 // ThreatTracker.FightRange (Bot.FightRange, one constant); the same calls in the same order.
 
 /// <summary>Clears the enemies near her: summoners first, then those in a clear line, then those she can walk to.</summary>
-public sealed class AreaClearer
+public sealed class AreaClearer : INearbyFight
 {
     private readonly MonsterQueries _monsters;
     private readonly TargetBlacklist _blacklist;

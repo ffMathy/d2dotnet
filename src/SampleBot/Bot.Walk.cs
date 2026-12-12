@@ -19,9 +19,7 @@ internal sealed partial class Bot
     /// </summary>
     public D2Dotnet.Automation.Diagnostics.SpotDescriber Spots => field ??= _services.GetRequiredService<D2Dotnet.Automation.Diagnostics.SpotDescriber>();
 
-    /// <summary>What is at a spot, by name: an NPC, an object, an item on the ground, a monster; else the spot itself.</summary>
-    // (Stage 69, step 3: the SpotDescriber's; a forwarder while the walk's seam calls it.)
-    public string Describe(Point at) => Spots.Describe(at);
+    // (Stage 69, step 3: Describe, the SpotDescriber's; the forwarder went at step 11 with the walk's seam.)
 
     // (Stage 30 of docs/architecture.md: WalkTo and WalkToCore, with MonstersOnWay and Danger, moved verbatim to the
     // library's Navigation.Walker, the chores at each step to its interjections; the forwarder went at stage 69.)
@@ -48,12 +46,8 @@ internal sealed partial class Bot
     // (Stage 69, step 3: StallInput, what the game makes of the bot's input while a walk stalls, moved verbatim to the
     // library's StallDiagnostics, Bot.Diagnostics.cs's Stalls.)
 
-    // How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).
-    // (Stage 34 of docs/architecture.md: the threats on the way are the library's World.ThreatTracker, Bot.Combat.cs.)
-    private const int OncomingRange = ThreatTracker.OncomingRange;
-
-    /// <summary>The monsters ahead of her on the way to <paramref name="target"/> that are coming at her.</summary>
-    private List<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => Threats.Oncoming(me, target, path);
+    // (Stage 34 of docs/architecture.md: the threats on the way, OncomingRange and Oncoming, are the library's
+    // World.ThreatTracker, Bot.Combat.cs; the forwarders went at stage 69, step 11, with the walk's seam.)
 
     /// <summary>
     /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for

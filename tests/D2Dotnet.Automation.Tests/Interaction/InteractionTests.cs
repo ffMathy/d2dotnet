@@ -640,9 +640,12 @@ public sealed class InteractionTests
             var teleport = Movement.Teleport(new Caster(), moves, reader, Clock);
             var walking = Movement.Walk(moves, () => keys, reader, Clock, reporter);
             var doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock);
-            var walker = Movement.Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, new WalkSeam(), reader, Clock, reporter,
+            // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, nothing of them looked at here.)
+            var errands = new WalkErrands("a spot");
+            Walker? made = null;
+            var walker = made = Movement.Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter,
                 Movement.Planner(new Window(), Clock), teleport, walking, new InterjectionRunner([]), doors,
-                new StuckChain([new GiveUpStuckHandler(Movement.Heart, new WalkSeam())]));
+                new StuckChain([new GiveUpStuckHandler(Movement.Heart, errands)]), errands.Roles(Movement, () => made!, Clock));
             var traveler = new Traveler(Movement.Heart, Navigation, []);
             Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
             Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
@@ -831,94 +834,6 @@ public sealed class InteractionTests
 
         public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter) => Lines.Add(formatter(state, exception));
-    }
-
-    // The walk's seam: nothing asked of it here.
-    private sealed class WalkSeam : ILegacyWalk
-    {
-        public string Describe(Point at) => "a spot";
-
-        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
-        {
-            ClearCursor();
-            return Task.CompletedTask;
-        }
-
-        public void ClearCursor()
-        {
-        }
-
-        public void NotePassing()
-        {
-        }
-
-        public bool TeleportTravel(MainPlayer me) => false;
-
-        public bool Travelling => false;
-
-        public int OncomingRange => 25;
-
-        public int FightRange => 18;
-
-        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => [];
-
-        public bool IsImmune(MainPlayer player, Monster monster) => false;
-
-        public bool GivenUp(UnitId id) => false;
-
-        public bool Hopeless(MainPlayer player, Monster monster) => false;
-
-        public bool GivesExperience(MainPlayer player, Monster monster) => true;
-
-        public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
-        {
-            FightNearby(range, worth);
-            return Task.CompletedTask;
-        }
-
-        public void FightNearby(int range, Func<Monster, bool>? worth = null)
-        {
-        }
-
-        public bool MonsterToFight() => false;
-
-        public Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(MeteorAt(player, at));
-
-        public bool MeteorAt(MainPlayer player, Point at) => false;
-
-        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
-        {
-            PickUpNearby();
-            return Task.CompletedTask;
-        }
-
-        public void PickUpNearby()
-        {
-        }
-
-        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
-        {
-            UseNearbyObjects(shrinesOnly);
-            return Task.CompletedTask;
-        }
-
-        public void UseNearbyObjects(bool shrinesOnly)
-        {
-        }
-
-        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
-        {
-            RefillBeltWhenQuiet();
-            return Task.CompletedTask;
-        }
-
-        public void RefillBeltWhenQuiet()
-        {
-        }
-
-        public void Screenshot(string why)
-        {
-        }
     }
 
     private sealed class Caster : ISkillCaster

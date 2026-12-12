@@ -103,6 +103,14 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>The enemies near her: one Zombie beside her while <see cref="Enemy"/>.</summary>
     public MonsterQueries Monsters => _monsters.Value;
 
+    /// <summary>
+    /// The enemies near her as <see cref="Monsters"/> reads them, with a hurt check that answers <paramref name="hurts"/> for
+    /// every monster (stage 69, step 11: the walk's threats and its oncoming errand read immune through the monster reads).
+    /// </summary>
+    public MonsterQueries Queries(bool hurts) =>
+        new(Reader(), new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
+            new Lazy<IHurtCheck>(() => new Hurts(hurts)));
+
     /// <summary>The panels closed (none is ever open here).</summary>
     public PanelCloser Panels => _panels.Value;
 
@@ -285,6 +293,12 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         public double Score(MoveContext context, Point to) => 0;
 
         public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) => Task.FromResult(false);
+    }
+
+    // A hurt check with one answer for every monster.
+    private sealed class Hurts(bool hurts) : IHurtCheck
+    {
+        public bool CanHurt(MainPlayer player, Monster monster) => hurts;
     }
 
     // skills.txt with the costs above.

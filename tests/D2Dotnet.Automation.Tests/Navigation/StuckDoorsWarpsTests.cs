@@ -292,7 +292,7 @@ public sealed class StuckDoorsWarpsTests
     public void The_spots_passed_are_noted_only_while_exploring()
     {
         var f = new Fixture();
-        var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, f.Walk, f.Walker, f.Clock);
+        var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(f.Walk), f.Walker, f.Clock);
         explorer.NotePassing(new Point(1, 1));
         Assert.False(explorer.Exploring);
     }
@@ -422,8 +422,8 @@ public sealed class StuckDoorsWarpsTests
                 new DoorStuckHandler(Doors, Movement.Heart, reader, BlockedLines),
                 new MercenaryInWayStuckHandler(Movement.Heart, reader, Walking, Clock, MercenaryLines),
             ]);
-            Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, Walk, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
-                Teleport, Walking, new InterjectionRunner([]), Doors, Chain);
+            Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
+                Teleport, Walking, new InterjectionRunner([]), Doors, Chain, Walk.Roles(Movement, () => Walker!, Clock));
             Movement.Walker = Walker;
         }
 
@@ -431,7 +431,9 @@ public sealed class StuckDoorsWarpsTests
 
         public FakeNavigation Navigation { get; } = new();
 
-        public WalkSeam Walk { get; } = new();
+        // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, recorded: only the screenshot is asked
+        // here, and the fight by the explorer.)
+        public WalkErrands Walk { get; } = new();
 
         public FakeClock Clock { get; } = new();
 
@@ -471,94 +473,6 @@ public sealed class StuckDoorsWarpsTests
                 new LeverWarpObstacle(Navigation, reader, Clock),
             ];
         }
-    }
-
-    // The walk's seam: only the screenshot is asked here (and the fight's range by the explorer).
-    private sealed class WalkSeam : ILegacyWalk
-    {
-        public List<string> Shots { get; } = [];
-
-        public string Describe(Point at) => "Akara";
-
-        public Task ClearCursorAsync(CancellationToken cancellationToken = default)
-        {
-            ClearCursor();
-            return Task.CompletedTask;
-        }
-
-        public void ClearCursor()
-        {
-        }
-
-        public void NotePassing()
-        {
-        }
-
-        public bool TeleportTravel(MainPlayer me) => false;
-
-        public bool Travelling => false;
-
-        public int OncomingRange => 25;
-
-        public int FightRange => 18;
-
-        public IReadOnlyList<Monster> Oncoming(Point me, Point target, IReadOnlyList<Point>? path) => [];
-
-        public bool IsImmune(MainPlayer player, Monster monster) => false;
-
-        public bool GivenUp(UnitId id) => false;
-
-        public bool Hopeless(MainPlayer player, Monster monster) => false;
-
-        public bool GivesExperience(MainPlayer player, Monster monster) => true;
-
-        public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
-        {
-            FightNearby(range, worth);
-            return Task.CompletedTask;
-        }
-
-        public void FightNearby(int range, Func<Monster, bool>? worth = null)
-        {
-        }
-
-        public bool MonsterToFight() => false;
-
-        public Task<bool> MeteorAtAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default) => Task.FromResult(MeteorAt(player, at));
-
-        public bool MeteorAt(MainPlayer player, Point at) => false;
-
-        public Task PickUpNearbyAsync(CancellationToken cancellationToken = default)
-        {
-            PickUpNearby();
-            return Task.CompletedTask;
-        }
-
-        public void PickUpNearby()
-        {
-        }
-
-        public Task UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken = default)
-        {
-            UseNearbyObjects(shrinesOnly);
-            return Task.CompletedTask;
-        }
-
-        public void UseNearbyObjects(bool shrinesOnly)
-        {
-        }
-
-        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
-        {
-            RefillBeltWhenQuiet();
-            return Task.CompletedTask;
-        }
-
-        public void RefillBeltWhenQuiet()
-        {
-        }
-
-        public void Screenshot(string why) => Shots.Add($"screenshot {why}");
     }
 
     private sealed class Caster : ISkillCaster

@@ -24,8 +24,7 @@ internal sealed partial class Bot
     /// <summary>True when the character's attack costs mana (a spell on the right button, not Attack).</summary>
     public static bool AttackUsesMana(MainPlayer player) => MonsterQueries.AttackUsesMana(player);
 
-    /// <summary>True when the monster's level (its area's, +2 for a champion, +3 for a unique) is worth fighting for.</summary>
-    public bool GivesExperience(MainPlayer player, Monster monster) => MonsterQueries.GivesExperience(player, monster);
+    // (GivesExperience is the MonsterQueries'; the forwarder went at stage 69, step 11, with the walk's seam.)
 
     /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
     public static bool ShocksWhenHit(Monster monster) => MonsterQueries.ShocksWhenHit(monster);

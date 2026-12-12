@@ -29,9 +29,7 @@ internal sealed partial class Bot
     // Half a missile's width, in subtiles.
     private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
 
-    private bool GivenUp(UnitId id) => Blacklist.GivenUp(id);
-
-    private bool Hopeless(MainPlayer player, Monster monster) => Blacklist.Hopeless(player, monster);
+    // (GivenUp and Hopeless are the TargetBlacklist's; the forwarders went at stage 69, step 11, with the walk's seam.)
 
     // ---- Fire on the ground ----
 
@@ -91,7 +89,6 @@ internal sealed partial class Bot
     /// </summary>
     public bool CanCast(MainPlayer player, SkillId skill, bool fleeing = false) => Mana.CanCast(player, skill, fleeing);
 
-    // A monster she would fight now in range with a clear line (what ends a walk step early); or one coming at her
-    // along the way ahead, from further. (Stage 34: the library's World.ThreatTracker.)
-    private bool MonsterToFight() => Threats.MonsterToFight();
+    // (MonsterToFight, what ends a walk step early, is the library's World.ThreatTracker's since stage 34; the forwarder
+    // went at stage 69, step 11, with the walk's seam.)
 }

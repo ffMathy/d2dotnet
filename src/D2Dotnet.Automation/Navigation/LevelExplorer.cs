@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -8,11 +9,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 31 of docs/architecture.md: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots she
-// stood on her way (_passed, noted by the walk at each step through ILegacyWalk.NotePassing), moved verbatim with their
+// stood on her way (_passed, noted by the walk at each step, through ILegacyWalk.NotePassing until stage 69), moved verbatim with their
 // comments. What changed: the times come from the clock's TimeProvider (the system's in the bot, so the same); the act's
 // map, the mercenary's kind and the repairs trip are the seam's (ILegacyNavigation), the fight's range and the fight
 // the walk's seam's (ILegacyWalk), until they move.
 // Stage 61: ExploreAsync, each room's walk awaited, a token passed down; nothing else changed.
+// Stage 69 (step 11): the ILegacyWalk seam is retired: the fight's range is ThreatTracker.FightRange, the fight the
+// INearbyFight's (the AreaClearer, through Lazy: it walks), and the walker notes the spots passed here itself.
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
 public sealed class LevelExplorer
@@ -20,7 +23,7 @@ public sealed class LevelExplorer
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
     private readonly ILegacyNavigation _legacy;
-    private readonly ILegacyWalk _walk;
+    private readonly Lazy<INearbyFight> _fight;
     private readonly Walker _walker;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
@@ -35,20 +38,20 @@ public sealed class LevelExplorer
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="legacy">The act's map, the mercenary's kind and the repairs trip.</param>
-    /// <param name="walk">The fight's range and the fight.</param>
+    /// <param name="fight">The fight in each room.</param>
     /// <param name="walker">The walks from room to room.</param>
     /// <param name="clock">The times.</param>
     /// <param name="logger">The log lines.</param>
-    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, ILegacyNavigation legacy, ILegacyWalk walk, Walker walker, IGameClock clock,
+    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, ILegacyNavigation legacy, Lazy<INearbyFight> fight, Walker walker, IGameClock clock,
         ILogger<LevelExplorer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(legacy);
-        ArgumentNullException.ThrowIfNull(walk);
+        ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _legacy, _walk, _walker, _clock) = (player, legacy, walk, walker, clock);
+        (_player, _legacy, _fight, _walker, _clock) = (player, legacy, fight, walker, clock);
         _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -115,7 +118,7 @@ public sealed class LevelExplorer
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
             var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
-            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > _walk.FightRange).MinBy(m => here.DistanceTo(m.Position));
+            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > ThreatTracker.FightRange).MinBy(m => here.DistanceTo(m.Position));
             var next = seen is not null
                 ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
                 : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
@@ -148,7 +151,7 @@ public sealed class LevelExplorer
 
         _passed = null;
         if (until?.Invoke() != true)
-            await _walk.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _fight.Value.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The middle of <paramref name="room"/>, in subtiles from the level's corner.</summary>
