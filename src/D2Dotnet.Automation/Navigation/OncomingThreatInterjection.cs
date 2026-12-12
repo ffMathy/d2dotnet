@@ -13,18 +13,21 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The fight on the way: what comes at her along the way ahead first, then what is near.</summary>
 public sealed class OncomingThreatInterjection : IInterjection
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly MonsterQueries _monsters;
     private readonly ILegacyWalk _legacy;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
     /// <summary>Fights through the seams' fight.</summary>
-    public OncomingThreatInterjection(ILegacyMovement movement, ILegacyWalk legacy, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null)
+    public OncomingThreatInterjection(HeartbeatPlayer player, MonsterQueries monsters, ILegacyWalk legacy, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _legacy, _time) = (movement, legacy, clock.Time);
+        (_player, _legacy, _time) = (player, legacy, clock.Time);
+        _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -43,10 +46,10 @@ public sealed class OncomingThreatInterjection : IInterjection
         var session = context.Session;
         // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is
         // blocked (then everything close).
-        var me = _movement.Player();
+        var me = _player.Player();
         // (Or being hurt: what is run past still shoots from behind, the skeleton mages of the Jail.)
         // (Or hit on the way, by whatever it was: one passed over as too low to be worth it hits back all the same.)
-        var hemmed = session.Failures > 0 || _movement.Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || walker.HitWhileWalking;
+        var hemmed = session.Failures > 0 || _monsters.Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || walker.HitWhileWalking;
         if (walker.HitWhileWalking)
             NavigationLog.Line(_logger, $"Hit while walking (life {me.LifePercent}%): fighting back.");
         walker.HitWhileWalking = false;
@@ -61,7 +64,7 @@ public sealed class OncomingThreatInterjection : IInterjection
             {
                 NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
                 await _legacy.FightNearbyAsync(_legacy.OncomingRange, m => oncoming.Contains(m.Id), cancellationToken: cancellationToken).ConfigureAwait(false);
-                me = _movement.Player();
+                me = _player.Player();
             }
 
             if (!_legacy.Travelling || hemmed)

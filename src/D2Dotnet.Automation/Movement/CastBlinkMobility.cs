@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -25,7 +25,11 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public abstract partial class CastBlinkMobility : IMobility
 {
-    private readonly ILegacyMovement _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly SkillMana _mana;
+    private readonly SkillKeyBinder _skillKeys;
+    private readonly IScreenAim _aim;
+    private readonly AreaArrivalGuard _arrival;
     private readonly ISkillCaster _caster;
     private readonly IGameInput _input;
     private readonly GameReader _reader;
@@ -39,23 +43,35 @@ public abstract partial class CastBlinkMobility : IMobility
     private int _failedHops;
 
     /// <summary>The blink cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
-    /// <param name="legacy">The player's read, the mana rule, the aim and the skill keys bound again.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="mana">The mana rule of the casts.</param>
+    /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="arrival">The first move after an arrival, logged once an area.</param>
     /// <param name="caster">Selects the skill as the right skill by its key.</param>
     /// <param name="input">The aim and the right click.</param>
     /// <param name="reader">What was hovered when a cast went.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="timing">How long a cast's animation lasts.</param>
     /// <param name="logger">The log lines.</param>
-    protected CastBlinkMobility(ILegacyMovement legacy, ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock,
+    // (Stage 69, step 8: what the ILegacyMovement seam gave, its player, CanCast, SkillKeyFailed, Aim, ToScreen and
+    // NoteFirstMove, are the library's HeartbeatPlayer, SkillMana, SkillKeyBinder, IScreenAim and AreaArrivalGuard.)
+    protected CastBlinkMobility(HeartbeatPlayer player, SkillMana mana, SkillKeyBinder skillKeys, IScreenAim aim, AreaArrivalGuard arrival,
+        ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock,
         CastTiming timing, ILogger? logger)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(skillKeys);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(arrival);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(timing);
-        (_legacy, _caster, _input, _reader, _clock, _timing) = (legacy, caster, input, reader, clock, timing);
+        (_player, _mana, _skillKeys, _aim, _arrival) = (player, mana, skillKeys, aim, arrival);
+        (_caster, _input, _reader, _clock, _timing) = (caster, input, reader, clock, timing);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -100,10 +116,10 @@ public abstract partial class CastBlinkMobility : IMobility
     /// skill works in a town.
     /// </summary>
     public virtual bool CanUse(MoveContext context) =>
-        !context.Player.Area.IsTown() && _legacy.CanCast(context.Player, Skill, context.Fleeing);
+        !context.Player.Area.IsTown() && _mana.CanCast(context.Player, Skill, context.Fleeing);
 
     /// <summary>The skill and the mana for a cast with the fight's kept (in a town too: asked ahead of a trip).</summary>
-    public virtual bool Has(MainPlayer player) => _legacy.CanCast(player, Skill, false);
+    public virtual bool Has(MainPlayer player) => _mana.CanCast(player, Skill, false);
 
     /// <inheritdoc/>
     public abstract double Score(MoveContext context, Point to);
@@ -115,7 +131,7 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>
     /// Blinks to the point (the skill on a skill key and the mana for it): the skill selected as the right skill, the
     /// cursor on the point, a right click. True once she has moved; false when she cannot cast it or did not move.
-    /// Fleeing, the mana kept for the fight is spent on it too (see <see cref="ILegacyMovement.CanCast"/>).
+    /// Fleeing, the mana kept for the fight is spent on it too (see <see cref="SkillMana.CanCast"/>).
     /// </summary>
     /// <param name="point">Where to.</param>
     /// <param name="quick">Travelling: a cast that has not moved her soon failed (<see cref="MoveWait"/>).</param>
@@ -125,11 +141,11 @@ public abstract partial class CastBlinkMobility : IMobility
     public async Task<bool> CastToAsync(Point point, bool quick = false, bool raw = false, bool fleeing = false,
         CancellationToken cancellationToken = default)
     {
-        var player = _legacy.Player();
+        var player = _player.Player();
         // No skill works in a town: in Kurast Docks two casts that could not move her cost 10 s.
         if (player.Area.IsTown())
             return false;
-        if (!_legacy.CanCast(player, Skill, fleeing))
+        if (!_mana.CanCast(player, Skill, fleeing))
         {
             Log(_logger, $"No {Name}: not the mana for it ({player.GetStat(StatId.Mana)}).");
             return false;
@@ -150,17 +166,17 @@ public abstract partial class CastBlinkMobility : IMobility
         // 500 ms, the key again once in a while, as one lost to a stun or a frame changed nothing.)
         if (await _caster.SelectRightAsync(player, Skill, SkillSelectTiming.Travel, "TeleportTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
-            Log(_logger, $"No {Name}: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
-            await _legacy.SkillKeyFailedAsync(Skill, cancellationToken: cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"No {Name}: its key did not make it the right skill (it is {_player.Player().RightSkill}).");
+            await _skillKeys.KeyFailedAsync(Skill, cancellationToken).ConfigureAwait(false);
             return false;
         }
 
         var start = player.Position;
         // (Raw: the cursor where the point is, on screen or not: what the game makes of one off screen, measured.)
         if (raw)
-            _input.AimAt(_legacy.ToScreen(start, point));
+            _input.AimAt(_aim.ToScreen(start, point));
         else
-            _legacy.Aim(start, point, aimHeight: 0);
+            _aim.Aim(start, point, aimHeight: 0);
         _lastCastStart = Now();
         // (For a cast that does not move her: what was hovered when it went, and her modes while it was waited for: the
         // High Council's lightning took her from 76% to 20% beside them after one such cast, and why it failed is open.)
@@ -175,14 +191,14 @@ public abstract partial class CastBlinkMobility : IMobility
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "TeleportTo", cancellationToken).ConfigureAwait(false);
-            var now = _legacy.Player();
+            var now = _player.Player();
             if (now.Position.DistanceTo(start) > 4)
                 return true;
             if (modes.Count == 0 || modes[^1] != now.Mode.ToString())
                 modes.Add(now.Mode.ToString());
         }
 
-        Log(_logger, $"No {Name}: cast at {point} but she did not move (at {_legacy.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
+        Log(_logger, $"No {Name}: cast at {point} but she did not move (at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
         return false;
     }
 
@@ -197,12 +213,12 @@ public abstract partial class CastBlinkMobility : IMobility
     public async Task<bool> TimedHopAsync(Point to, StrongBox<double> ms, bool raw = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ms);
-        _legacy.NoteFirstMove(_legacy.Player().Area, Moving);
+        _arrival.NoteFirstMove(_player.Player().Area, Moving);
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
         // (Stage 41 of docs/architecture.md: the frames of her faster cast rate's breakpoint, read now.)
         // (Stage 50: nor within the skill's cooldown, when it has one longer than the animation.)
-        var ready = _lastCastStart + (Cooldown > _timing.For(_legacy.Player()) ? Cooldown : _timing.For(_legacy.Player()));
+        var ready = _lastCastStart + (Cooldown > _timing.For(_player.Player()) ? Cooldown : _timing.For(_player.Player()));
         if (Now() < ready)
             await _clock.DelayAsync(ready - Now(), "TimedTeleport", cancellationToken).ConfigureAwait(false);
         var start = Now();

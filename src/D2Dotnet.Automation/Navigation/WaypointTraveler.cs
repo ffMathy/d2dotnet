@@ -30,7 +30,9 @@ public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking)
 /// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
 public sealed class WaypointTraveler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly PanelCloser _panels;
     private readonly ILegacyNavigation _legacy;
     private readonly Walker _walker;
     private readonly GameReader _reader;
@@ -42,7 +44,9 @@ public sealed class WaypointTraveler
     private readonly ILogger _logger;
 
     /// <summary>The waypoints, walked to and clicked, the menu clicked through <paramref name="menu"/>.</summary>
-    /// <param name="movement">Her read, the level's grid, the panels closed.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="panels">The panels closed with Escape.</param>
     /// <param name="legacy">The act's map, the retreat, the object click, the dialog closed, the failure.</param>
     /// <param name="walker">The walk up to a waypoint.</param>
     /// <param name="reader">The waypoint object and the menus.</param>
@@ -52,11 +56,13 @@ public sealed class WaypointTraveler
     /// <param name="registry">The waypoints she has.</param>
     /// <param name="memory">The waypoints and warps that failed her.</param>
     /// <param name="logger">The log lines.</param>
-    public WaypointTraveler(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, GameReader reader, IGameClock clock,
+    public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, ILegacyNavigation legacy, Walker walker, GameReader reader, IGameClock clock,
         IWaypointMenu menu, IAreaTransitionWaiter transitions, IWaypointRegistry registry, NavigationMemory memory,
         ILogger<WaypointTraveler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
@@ -65,15 +71,16 @@ public sealed class WaypointTraveler
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(memory);
-        (_movement, _legacy, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
-            (movement, legacy, walker, reader, clock, menu, transitions, registry, memory);
+        (_player, _legacy, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
+            (player, legacy, walker, reader, clock, menu, transitions, registry, memory);
+        (_grid, _panels) = (grid, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
     /// <summary>The waypoints she has.</summary>
     public IWaypointRegistry Registry => _registry;
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
@@ -97,12 +104,12 @@ public sealed class WaypointTraveler
         if (force && !player.Area.IsTown() && WaypointPanel.HasWaypoint(player.Area) && PresetWaypoint() is { } at)
         {
             Log($"Activating the {player.Area} waypoint.");
-            await _walker.WalkToAsync(_movement.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _walker.WalkToAsync(_grid.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _legacy.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _registry.Remember(player.Area);
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
-                _movement.ClosePanels();
+                _panels.ClosePanels();
                 return true;
             }
 
@@ -120,13 +127,13 @@ public sealed class WaypointTraveler
             || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
             return;
         Log($"Activating the {player.Area} waypoint.");
-        await _walker.WalkToAsync(_movement.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
             && await _legacy.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _registry.Remember(player.Area);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
-            _movement.ClosePanels();
+            _panels.ClosePanels();
         }
         else
         {
@@ -188,7 +195,7 @@ public sealed class WaypointTraveler
         if (waypoint is null)
         {
             if (PresetWaypoint() is { } spot)
-                await _walker.WalkToAsync(_movement.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 

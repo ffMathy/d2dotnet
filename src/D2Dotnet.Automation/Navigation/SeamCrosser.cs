@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Walks over the border between two levels that touch (no warp between them).</summary>
 public sealed class SeamCrosser
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyNavigation _legacy;
     private readonly Walker _walker;
     private readonly IAreaTransitionWaiter _transitions;
@@ -29,23 +29,23 @@ public sealed class SeamCrosser
     private readonly Dictionary<(uint Seed, Difficulty Difficulty, AreaId Area), HashSet<Point>> _mainRegions = [];
 
     /// <summary>A crosser that walks with <paramref name="walker"/>.</summary>
-    /// <param name="movement">The player's read.</param>
+    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="legacy">The act's map.</param>
     /// <param name="walker">The walk over the border.</param>
     /// <param name="transitions">The wait for the game to say she is in.</param>
     /// <param name="logger">The log lines.</param>
-    public SeamCrosser(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, IAreaTransitionWaiter transitions,
+    public SeamCrosser(HeartbeatPlayer player, ILegacyNavigation legacy, Walker walker, IAreaTransitionWaiter transitions,
         ILogger<SeamCrosser>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_movement, _legacy, _walker, _transitions) = (movement, legacy, walker, transitions);
+        (_player, _legacy, _walker, _transitions) = (player, legacy, walker, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     /// <summary>True when a walk leads from the main part of the step's level into the main part of the next.</summary>
     public bool IsWalkable(RouteStep step)

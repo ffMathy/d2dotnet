@@ -17,7 +17,8 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
 public sealed class LevelExplorer
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly MonsterQueries _monsters;
     private readonly ILegacyNavigation _legacy;
     private readonly ILegacyWalk _walk;
     private readonly Walker _walker;
@@ -31,27 +32,30 @@ public sealed class LevelExplorer
     private const int RoomSeenWithin = 35;
 
     /// <summary>An explorer that walks with <paramref name="walker"/>.</summary>
-    /// <param name="movement">The player's read and the monsters round her.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near her.</param>
     /// <param name="legacy">The act's map, the mercenary's kind and the repairs trip.</param>
     /// <param name="walk">The fight's range and the fight.</param>
     /// <param name="walker">The walks from room to room.</param>
     /// <param name="clock">The times.</param>
     /// <param name="logger">The log lines.</param>
-    public LevelExplorer(ILegacyMovement movement, ILegacyNavigation legacy, ILegacyWalk walk, Walker walker, IGameClock clock,
+    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, ILegacyNavigation legacy, ILegacyWalk walk, Walker walker, IGameClock clock,
         ILogger<LevelExplorer>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _legacy, _walk, _walker, _clock) = (movement, legacy, walk, walker, clock);
+        (_player, _legacy, _walk, _walker, _clock) = (player, legacy, walk, walker, clock);
+        _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
-    private IEnumerable<Monster> Enemies(Point from, int range) => _movement.Enemies(from, range);
+    private IEnumerable<Monster> Enemies(Point from, int range) => _monsters.Enemies(from, range);
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 

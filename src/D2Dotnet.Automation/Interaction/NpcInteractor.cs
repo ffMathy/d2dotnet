@@ -25,7 +25,8 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
 public sealed class NpcInteractor : INpcDialogOpener
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
     private readonly ILegacyNavigation _navigation;
     private readonly ILegacyInteraction _legacy;
     private readonly Walker _walker;
@@ -37,7 +38,8 @@ public sealed class NpcInteractor : INpcDialogOpener
     private readonly ILogger _logger;
 
     /// <summary>NPCs talked to through <paramref name="navigation"/>'s click.</summary>
-    /// <param name="movement">Her read and the level's grid.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="navigation">The act's map, the click on a unit and the failure.</param>
     /// <param name="legacy">The trail's screenshot.</param>
     /// <param name="walker">The walk up to an NPC.</param>
@@ -47,10 +49,11 @@ public sealed class NpcInteractor : INpcDialogOpener
     /// <param name="clock">The waits.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public NpcInteractor(ILegacyMovement movement, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, Traveler traveler,
+    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, Traveler traveler,
         GameReader reader, IGameInput input, IGameClock clock, IActivityReporter reporter, ILogger<NpcInteractor>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
@@ -59,12 +62,13 @@ public sealed class NpcInteractor : INpcDialogOpener
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_movement, _navigation, _legacy, _walker, _traveler, _reader, _input, _clock, _reporter) =
-            (movement, navigation, legacy, walker, traveler, reader, input, clock, reporter);
+        (_player, _navigation, _legacy, _walker, _traveler, _reader, _input, _clock, _reporter) =
+            (player, navigation, legacy, walker, traveler, reader, input, clock, reporter);
+        _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
 
@@ -125,15 +129,15 @@ public sealed class NpcInteractor : INpcDialogOpener
                 Log($"{npc} is not in sight: walking to {home}.");
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
-                await _walker.WalkToAsync(_movement.GridHere(), home, arriveWithin: 5, fight: false,
+                await _walker.WalkToAsync(_grid.GridHere(), home, arriveWithin: 5, fight: false,
                     until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            Log($"{npc}: attempt {attempt}, at {who.Position}, {Player().Position.DistanceTo(who.Position):F1} away, line {(_movement.GridHere().IsLineClear(Player().Position, who.Position) ? "clear" : "blocked")}.");
+            Log($"{npc}: attempt {attempt}, at {who.Position}, {Player().Position.DistanceTo(who.Position):F1} away, line {(_grid.GridHere().IsLineClear(Player().Position, who.Position) ? "clear" : "blocked")}.");
             // Up to the NPC on a side with nothing between (not behind a tent wall): the nearest such spot, another
             // one after a failed try.
-            var grid = _movement.GridHere();
+            var grid = _grid.GridHere();
             var here = Player().Position;
             if (!spoke && (here.DistanceTo(who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
             {

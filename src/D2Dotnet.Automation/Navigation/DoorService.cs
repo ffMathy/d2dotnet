@@ -21,7 +21,8 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
 public sealed class DoorService
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
     private readonly ILegacyNavigation _legacy;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -31,18 +32,21 @@ public sealed class DoorService
     private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
 
     /// <summary>Doors opened through <paramref name="legacy"/>'s object click.</summary>
-    /// <param name="movement">The player's read and the level's grid.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="legacy">The object click.</param>
     /// <param name="reader">The doors in sight.</param>
     /// <param name="clock">The wait after a door between her and a monster.</param>
     /// <param name="logger">The log lines.</param>
-    public DoorService(ILegacyMovement movement, ILegacyNavigation legacy, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
+    public DoorService(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation legacy, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _legacy, _reader, _clock) = (movement, legacy, reader, clock);
+        (_player, _legacy, _reader, _clock) = (player, legacy, reader, clock);
+        _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -54,7 +58,7 @@ public sealed class DoorService
 
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     /// <summary>
     /// Opens a closed door on the next stretch of <paramref name="path"/> (the map counts its doorway as open);
@@ -84,7 +88,7 @@ public sealed class DoorService
                 // Not opened: a wall from now on in this level, and the way goes round it.
                 Log($"The {door.Class} at {door.Position} does not open: going round it.");
                 _stuckDoors.Add((area, door.Position));
-                _movement.GridHere().Block(door.Position, radius: 2);
+                _grid.GridHere().Block(door.Position, radius: 2);
                 throw new NavigationStuckException($"The {door.Class} at {door.Position} does not open.");
             }
         }

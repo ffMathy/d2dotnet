@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -23,25 +23,44 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed partial class LeapMobility : IMobility
 {
-    private readonly ILegacyMovement _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly SkillMana _mana;
+    private readonly SkillKeyBinder _skillKeys;
+    private readonly IScreenAim _aim;
+    private readonly AreaArrivalGuard _arrival;
+    private readonly IPlayerGrid _grid;
     private readonly ISkillCaster _caster;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
     /// <summary>Leap cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
-    /// <param name="legacy">The player's read, the mana rule, the aim, the level's grid and the skill keys bound again.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="mana">The mana rule of the casts.</param>
+    /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="arrival">The first move after an arrival, logged once an area.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="caster">Selects Leap as the right skill by its key.</param>
     /// <param name="input">The right click.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="logger">The log lines.</param>
-    public LeapMobility(ILegacyMovement legacy, ISkillCaster caster, IGameInput input, IGameClock clock, ILogger<LeapMobility>? logger = null)
+    // (Stage 69, step 8: what the ILegacyMovement seam gave, its player, CanCast, SkillKeyFailed, Aim, NoteFirstMove and
+    // GridHere, are the library's HeartbeatPlayer, SkillMana, SkillKeyBinder, IScreenAim, AreaArrivalGuard and IPlayerGrid.)
+    public LeapMobility(HeartbeatPlayer player, SkillMana mana, SkillKeyBinder skillKeys, IScreenAim aim, AreaArrivalGuard arrival,
+        IPlayerGrid grid, ISkillCaster caster, IGameInput input, IGameClock clock, ILogger<LeapMobility>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(skillKeys);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(arrival);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
-        (_legacy, _caster, _input, _clock) = (legacy, caster, input, clock);
+        (_player, _mana, _skillKeys, _aim, _arrival, _grid) = (player, mana, skillKeys, aim, arrival, grid);
+        (_caster, _input, _clock) = (caster, input, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -112,7 +131,7 @@ public sealed partial class LeapMobility : IMobility
     }
 
     private bool Has(MainPlayer player, bool fleeing) =>
-        Points(player) > 0 && _legacy.CanCast(player, SkillId.Leap, fleeing);
+        Points(player) > 0 && _mana.CanCast(player, SkillId.Leap, fleeing);
 
     /// <summary>
     /// Above a run when fleeing (it clears the monsters off the landing, and is over in a moment); else below the walk,
@@ -131,11 +150,11 @@ public sealed partial class LeapMobility : IMobility
     /// </summary>
     public async Task<bool> LeapToAsync(Point to, CancellationToken cancellationToken = default)
     {
-        var player = _legacy.Player();
+        var player = _player.Player();
         if (player.Area.IsTown())
             return false;
         var reach = Reach(Points(player));
-        if (Landing(_legacy.GridHere(), player.Position, to, reach) is not { } landing)
+        if (Landing(_grid.GridHere(), player.Position, to, reach) is not { } landing)
             return false;
         if (_caster.KeyFor(SkillId.Leap) is null)
         {
@@ -145,25 +164,25 @@ public sealed partial class LeapMobility : IMobility
 
         if (await _caster.SelectRightAsync(player, SkillId.Leap, SkillSelectTiming.Travel, "LeapTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
-            Log(_logger, $"No Leap: its key did not make it the right skill (it is {_legacy.Player().RightSkill}).");
-            await _legacy.SkillKeyFailedAsync(SkillId.Leap, cancellationToken: cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"No Leap: its key did not make it the right skill (it is {_player.Player().RightSkill}).");
+            await _skillKeys.KeyFailedAsync(SkillId.Leap, cancellationToken).ConfigureAwait(false);
             return false;
         }
 
-        _legacy.NoteFirstMove(player.Area, "leaping");
+        _arrival.NoteFirstMove(player.Area, "leaping");
         var start = player.Position;
-        _legacy.Aim(start, landing, aimHeight: 0);
+        _aim.Aim(start, landing, aimHeight: 0);
         _input.RightClick();
         // (A leap's flight is over in well under a second; slowed, longer.)
         var deadline = Now().AddMilliseconds(1000);
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "LeapTo", cancellationToken).ConfigureAwait(false);
-            if (_legacy.Player().Position.DistanceTo(start) >= 2)
+            if (_player.Player().Position.DistanceTo(start) >= 2)
                 return true;
         }
 
-        Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {_legacy.Player().Position}).");
+        Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {_player.Player().Position}).");
         return false;
     }
 

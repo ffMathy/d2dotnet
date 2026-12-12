@@ -97,6 +97,10 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.AddSingleton(sp => new StallDiagnostics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<GameWindowAim>(), sp.GetRequiredService<GameWindow>(), hook as InputHook,
             sp.GetRequiredService<KeyBindingsCache>()));
+        // (Stage 69, step 8: the walk watches a stall through the Steps' IStallWatch, was ILegacyMovement.WatchInput.)
+        services.AddSingleton<IStallWatch>(sp => sp.GetRequiredService<StallDiagnostics>());
+        // The game's window as the client area the teleport path measures (stage 69, step 8: the TeleportPlanner's).
+        services.TryAddSingleton<IClientArea>(sp => sp.GetRequiredService<GameWindow>());
 
         // The skill selections (stage 69, step 5: was the SampleBot's SkillBinder): Attack made the left skill, its icon found
         // in pictures of the window; her read as Bot.Player() reads her.

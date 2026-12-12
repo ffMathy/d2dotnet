@@ -277,7 +277,6 @@ internal sealed partial class GoalHost
                 sp.GetRequiredService<D2Dotnet.Automation.Survival.RetreatOptions>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Session.NewGameFallbackBudget>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Town.ArrivalOptions>(),
-                sp.GetRequiredService<D2Dotnet.Automation.Movement.TeleportOptions>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Movement.CastTiming>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Characters.ICharacterProfileProvider>(),
                 sp.GetRequiredService<GameScopeFactory>(), sp)))

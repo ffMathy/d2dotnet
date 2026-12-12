@@ -115,7 +115,7 @@ public sealed class WalkerTests
         var (walker, _, legacy, _, _) = Make();
         legacy.OncomingNow = [new Monster { Id = new UnitId(9), Class = MonsterId.Zombie, Position = new Point(110, 100) }];
         var log = new ListLogger<OncomingThreatInterjection>();
-        var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock(), log);
+        var oncoming = new OncomingThreatInterjection(walker.Movement.Heart, walker.Movement.Monsters, legacy, new FakeClock(), log);
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["fight 25 worth=True", "fight 18 worth=False"], legacy.Calls);
         Assert.Equal(["1 coming at her along the way ahead: fighting them first."], log.Lines);
@@ -126,7 +126,7 @@ public sealed class WalkerTests
     {
         var (walker, _, legacy, _, _) = Make();
         legacy.Travelling = true;
-        var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock());
+        var oncoming = new OncomingThreatInterjection(walker.Movement.Heart, walker.Movement.Monsters, legacy, new FakeClock());
         var session = new WalkSession(new Point(150, 100), "Akara");
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, session, () => false));
         Assert.Equal(["fight 18 worth=True"], legacy.Calls);
@@ -144,7 +144,7 @@ public sealed class WalkerTests
         var (walker, _, legacy, _, _) = Make();
         legacy.Travelling = true;
         var log = new ListLogger<OncomingThreatInterjection>();
-        var oncoming = new OncomingThreatInterjection(walker.Movement, legacy, new FakeClock(), log);
+        var oncoming = new OncomingThreatInterjection(walker.Movement.Heart, walker.Movement.Monsters, legacy, new FakeClock(), log);
         walker.Walker.NoteHitWhileWalking();
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["Hit while walking (life 100%): fighting back."], log.Lines);
@@ -271,18 +271,18 @@ public sealed class WalkerTests
     }
 
     private static InterjectionRunner Defaults(Walk legacy, IActivityReporter reporter, FakeClock clock) => new([
-        new OncomingThreatInterjection(legacy.Movement, legacy, clock),
+        new OncomingThreatInterjection(legacy.Movement.Heart, legacy.Movement.Monsters, legacy, clock),
         new LootInterjection(legacy, reporter, clock),
         new ShrineAndChestInterjection(legacy, reporter, clock),
         new BeltRefillInterjection(legacy, reporter, clock),
     ]);
 
-    private sealed record Fixture(Walker Walker, MovementTests.Legacy Movement);
+    private sealed record Fixture(Walker Walker, MoveWorld Movement);
 
     // A walker over the movement's fakes, with no interjection but the walk's pick-up (the seam's).
-    private static (Fixture Fixture, MovementTests.Legacy Movement, Walk Legacy, FakeClock Clock, List<string> Steps) Make()
+    private static (Fixture Fixture, MoveWorld Movement, Walk Legacy, FakeClock Clock, List<string> Steps) Make()
     {
-        var movement = new MovementTests.Legacy();
+        var movement = new MoveWorld();
         var legacy = new Walk(movement);
         var clock = new FakeClock();
         var reporter = new Reporter();
@@ -295,20 +295,21 @@ public sealed class WalkerTests
         var reader = Reads.Reader(movement);
         var input = new MovementTests.Input();
         var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
-        var planner = new TeleportPlanner(movement, new Window(), clock, new TeleportOptions());
-        var teleport = new TeleportMobility(movement, new Caster(), input, reader, clock, new CastTiming());
-        var walk = new WalkMobility(movement, input, () => keys, reader, clock, reporter);
+        var planner = movement.Planner(new Window(), clock);
+        var teleport = movement.Teleport(new Caster(), input, reader, clock);
+        var walk = movement.Walk(input, () => keys, reader, clock, reporter);
         // (Stage 31: the doors and the way out of a stall are the DoorService's and the StuckChain's, as in the bot.)
-        var doors = new DoorService(movement, new FakeNavigation(), reader, clock);
+        var doors = new DoorService(movement.Heart, movement, new FakeNavigation(), reader, clock);
         var stuck = new StuckChain([
-            new DoorStuckHandler(doors, movement, reader),
-            new HiddenWallStuckHandler(movement, legacy, [teleport]),
-            new MercenaryInWayStuckHandler(movement, reader, walk, clock),
-            new SidestepStuckHandler(movement, walk),
-            new GiveUpStuckHandler(movement, legacy),
+            new DoorStuckHandler(doors, movement.Heart, reader),
+            new HiddenWallStuckHandler(movement.Heart, legacy, [teleport]),
+            new MercenaryInWayStuckHandler(movement.Heart, reader, walk, clock),
+            new SidestepStuckHandler(movement.Heart, walk),
+            new GiveUpStuckHandler(movement.Heart, legacy),
         ]);
-        var walker = new Walker(movement, legacy, reader, clock, reporter, planner, teleport, walk,
+        var walker = new Walker(movement.Heart, movement.Monsters, movement.Panels, legacy, reader, clock, reporter, planner, teleport, walk,
             new InterjectionRunner([new LootInterjection(legacy, reporter, clock)]), doors, stuck);
+        movement.Walker = walker;
         legacy.Walker = walker;
         return (new Fixture(walker, movement), movement, legacy, clock, steps);
     }
@@ -356,9 +357,9 @@ public sealed class WalkerTests
     }
 
     // What the walk borrows from the bot, recorded.
-    private sealed class Walk(MovementTests.Legacy movement) : ILegacyWalk
+    private sealed class Walk(MoveWorld movement) : ILegacyWalk
     {
-        public MovementTests.Legacy Movement => movement;
+        public MoveWorld Movement => movement;
 
         public Walker? Walker { get; set; }
 
@@ -503,9 +504,9 @@ public sealed class WalkerTests
     }
 
     // The reads the walk makes of the game: her, the panels, the objects and the monsters.
-    private sealed class Reads(MovementTests.Legacy legacy) : IGameReadSource
+    private sealed class Reads(MoveWorld legacy) : IGameReadSource
     {
-        public static GameReader Reader(MovementTests.Legacy legacy) =>
+        public static GameReader Reader(MoveWorld legacy) =>
             new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = new Reads(legacy) };
 
         public T Read<T>(string read) => (T)(read switch

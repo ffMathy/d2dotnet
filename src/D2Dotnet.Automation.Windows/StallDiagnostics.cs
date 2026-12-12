@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Windows;
 /// What the game makes of the bot's input while a walk stalls: the hook's counts of the game's reads, what it hovers,
 /// whether the aim reaches a unit near her, the move key and the window.
 /// </summary>
-public sealed class StallDiagnostics
+public sealed class StallDiagnostics : IStallWatch
 {
     private readonly GameReader _reader;
     private readonly IGameInput _input;

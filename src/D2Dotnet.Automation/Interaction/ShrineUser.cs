@@ -18,7 +18,8 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
 public sealed class ShrineUser
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly MonsterQueries _monsters;
     private readonly ILegacyNavigation _navigation;
     private readonly ObjectInteractor _objects;
     private readonly LootCollector _loot;
@@ -29,23 +30,26 @@ public sealed class ShrineUser
     private readonly HashSet<UnitId> _usedObjects = [];
 
     /// <summary>Chests and shrines used through <paramref name="objects"/>, a chest's drop picked up by <paramref name="loot"/>.</summary>
-    /// <param name="movement">Her read and the monsters near.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near her.</param>
     /// <param name="navigation">The retreat and the act's map.</param>
     /// <param name="objects">The click on a chest or shrine.</param>
     /// <param name="loot">The pick-up after a chest.</param>
     /// <param name="reader">The objects in sight and what lies on the ground.</param>
     /// <param name="clock">The wait for a chest's drop.</param>
     /// <param name="logger">The log lines.</param>
-    public ShrineUser(ILegacyMovement movement, ILegacyNavigation navigation, ObjectInteractor objects, LootCollector loot, GameReader reader,
+    public ShrineUser(HeartbeatPlayer player, MonsterQueries monsters, ILegacyNavigation navigation, ObjectInteractor objects, LootCollector loot, GameReader reader,
         IGameClock clock, ILogger<ShrineUser>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(loot);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _navigation, _objects, _loot, _reader, _clock) = (movement, navigation, objects, loot, reader, clock);
+        (_player, _navigation, _objects, _loot, _reader, _clock) = (player, navigation, objects, loot, reader, clock);
+        _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -96,13 +100,13 @@ public sealed class ShrineUser
     /// </summary>
     public async Task UseNearbyObjectsAsync(bool shrinesOnly = false, CancellationToken cancellationToken = default)
     {
-        var player = _movement.Player();
+        var player = _player.Player();
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying. Stage 30: the walk's InterjectionRunner never starts the
         // ShrineAndChest interjection while it runs, which was the _usingObject flag here.)
-        if (_navigation.Retreating || player.Area.IsTown() || _movement.Enemies(player.Position, 8).Any())
+        if (_navigation.Retreating || player.Area.IsTown() || _monsters.Enemies(player.Position, 8).Any())
             return;
-        var chests = !shrinesOnly && !_movement.Enemies(player.Position, 15).Any();
+        var chests = !shrinesOnly && !_monsters.Enemies(player.Position, 15).Any();
         // (The shrines that help: Helps, above.)
 
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.

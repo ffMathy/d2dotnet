@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -25,16 +25,21 @@ namespace D2Dotnet.Automation.Movement;
 public sealed class TeleportMobility : CastBlinkMobility
 {
     /// <summary>Teleport cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
-    /// <param name="legacy">The player's read, the mana rule, the aim and the skill keys bound again.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="mana">The mana rule of the casts.</param>
+    /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="arrival">The first move after an arrival, logged once an area.</param>
     /// <param name="caster">Selects Teleport as the right skill by its key.</param>
     /// <param name="input">The aim and the right click.</param>
     /// <param name="reader">What was hovered when a cast went.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="timing">How long a cast's animation lasts.</param>
     /// <param name="logger">The log lines.</param>
-    public TeleportMobility(ILegacyMovement legacy, ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock,
+    public TeleportMobility(HeartbeatPlayer player, SkillMana mana, SkillKeyBinder skillKeys, IScreenAim aim, AreaArrivalGuard arrival,
+        ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock,
         CastTiming timing, ILogger<TeleportMobility>? logger = null)
-        : base(legacy, caster, input, reader, clock, timing, logger)
+        : base(player, mana, skillKeys, aim, arrival, caster, input, reader, clock, timing, logger)
     {
     }
 
@@ -59,7 +64,7 @@ public sealed class TeleportMobility : CastBlinkMobility
     /// <summary>
     /// Teleports to the point (a Sorceress with Teleport on a skill key and the mana for it): Teleport selected as the
     /// right skill, the cursor on the point, a right click. True once she has moved; false when she cannot cast it or
-    /// did not move. Fleeing, the mana kept for the fight is spent on it too (see <see cref="ILegacyMovement.CanCast"/>).
+    /// did not move. Fleeing, the mana kept for the fight is spent on it too (see <see cref="SkillMana.CanCast"/>).
     /// </summary>
     /// <param name="point">Where to.</param>
     /// <param name="quick">Travelling: a cast that has not moved her in 0.8 s failed (else 1.5 s).</param>

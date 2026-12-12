@@ -106,17 +106,17 @@ public sealed class StuckChain
 public sealed class DoorStuckHandler : IStuckHandler
 {
     private readonly DoorService _doors;
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly GameReader _reader;
     private readonly ILogger _logger;
 
     /// <summary>A handler that opens the door through <paramref name="doors"/>.</summary>
-    public DoorStuckHandler(DoorService doors, ILegacyMovement movement, GameReader reader, ILogger<DoorStuckHandler>? logger = null)
+    public DoorStuckHandler(DoorService doors, HeartbeatPlayer player, GameReader reader, ILogger<DoorStuckHandler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(doors);
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(reader);
-        (_doors, _movement, _reader) = (doors, movement, reader);
+        (_doors, _player, _reader) = (doors, player, reader);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -128,7 +128,7 @@ public sealed class DoorStuckHandler : IStuckHandler
     public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var player = _movement.Player();
+        var player = _player.Player();
         if (context.Failures % 3 != 0 || _doors.Opening
             || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && player.Position.DistanceTo(o.Position) <= 6)
                 .MinBy(o => player.Position.DistanceTo(o.Position)) is not { } door)
@@ -147,7 +147,7 @@ public sealed class DoorStuckHandler : IStuckHandler
 /// </summary>
 public sealed class HiddenWallStuckHandler : IStuckHandler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyWalk _walk;
     private readonly IReadOnlyList<IMobility> _mobilities;
     private readonly ILogger _logger;
@@ -157,12 +157,12 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
     /// used (stage 41 of docs/architecture.md: was Teleport by name; none, as for a class without Teleport, and the wall
     /// is left to the handlers after it).
     /// </summary>
-    public HiddenWallStuckHandler(ILegacyMovement movement, ILegacyWalk walk, IEnumerable<IMobility> mobilities, ILogger<HiddenWallStuckHandler>? logger = null)
+    public HiddenWallStuckHandler(HeartbeatPlayer player, ILegacyWalk walk, IEnumerable<IMobility> mobilities, ILogger<HiddenWallStuckHandler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(mobilities);
-        (_movement, _walk, _mobilities) = (movement, walk, mobilities.Where(m => m.CanCrossHiddenWalls).ToList());
+        (_player, _walk, _mobilities) = (player, walk, mobilities.Where(m => m.CanCrossHiddenWalls).ToList());
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -178,7 +178,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         var (grid, session, path) = (context.Grid, context.Session, context.Path);
         // (Stage 41: a mobility that crosses hidden walls and can be used, as Teleport with the mana for it was asked; its
         // move a plain one, not quick, not fleeing, as TeleportTo(beyond) was.)
-        if (!(context.Failures % 3 == 0 && new MoveContext(_movement.Player()) is var move
+        if (!(context.Failures % 3 == 0 && new MoveContext(_player.Player()) is var move
               && _mobilities.FirstOrDefault(m => m.CanUse(move)) is { } over
               && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
               && await over.MoveToAsync(move, beyond, cancellationToken).ConfigureAwait(false)))
@@ -186,7 +186,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
         // walked into for five minutes): teleported over it, along the path.
         session.Failures = 0;
-        var from = _movement.Player().Position;
+        var from = _player.Player().Position;
         var before = session.OverWalls.Count(p => p.DistanceTo(from) <= 6);
         session.OverWalls.Add(from);
         Log($"Blocked: teleported over it to {beyond}.");
@@ -213,21 +213,21 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
 /// </summary>
 public sealed class MercenaryInWayStuckHandler : IStuckHandler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly GameReader _reader;
     private readonly WalkMobility _walk;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
     /// <summary>A handler that backs off with <paramref name="walk"/>.</summary>
-    public MercenaryInWayStuckHandler(ILegacyMovement movement, GameReader reader, WalkMobility walk, IGameClock clock,
+    public MercenaryInWayStuckHandler(HeartbeatPlayer player, GameReader reader, WalkMobility walk, IGameClock clock,
         ILogger<MercenaryInWayStuckHandler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _reader, _walk, _clock) = (movement, reader, walk, clock);
+        (_player, _reader, _walk, _clock) = (player, reader, walk, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -241,7 +241,7 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         if (context.Failures % 3 != 0)
             return StuckResolution.NotMine;
         var (grid, path) = (context.Grid, context.Path);
-        var here = _movement.Player().Position;
+        var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
         // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
         // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
@@ -287,17 +287,17 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
 /// </summary>
 public sealed class SidestepStuckHandler : IStuckHandler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly WalkMobility _walk;
     private readonly Random _random;
     private readonly ILogger _logger;
 
     /// <summary>A handler that steps aside with <paramref name="walk"/>, the side picked by <paramref name="random"/>.</summary>
-    public SidestepStuckHandler(ILegacyMovement movement, WalkMobility walk, Random? random = null, ILogger<SidestepStuckHandler>? logger = null)
+    public SidestepStuckHandler(HeartbeatPlayer player, WalkMobility walk, Random? random = null, ILogger<SidestepStuckHandler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(walk);
-        (_movement, _walk) = (movement, walk);
+        (_player, _walk) = (player, walk);
         _random = random ?? Random.Shared;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -317,7 +317,7 @@ public sealed class SidestepStuckHandler : IStuckHandler
         var (grid, path) = (context.Grid, context.Path);
         // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
         // direction, and go round the spot.
-        var here = _movement.Player().Position;
+        var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
         grid.Block(ahead, radius: 1);
         var back = Steps
@@ -335,15 +335,15 @@ public sealed class SidestepStuckHandler : IStuckHandler
 /// <summary>The tenth failed step in a row: a screenshot, and the Stuck.</summary>
 public sealed class GiveUpStuckHandler : IStuckHandler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyWalk _walk;
 
     /// <summary>A handler that gives up, with <paramref name="walk"/>'s screenshot.</summary>
-    public GiveUpStuckHandler(ILegacyMovement movement, ILegacyWalk walk)
+    public GiveUpStuckHandler(HeartbeatPlayer player, ILegacyWalk walk)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(walk);
-        (_movement, _walk) = (movement, walk);
+        (_player, _walk) = (player, walk);
     }
 
     /// <summary>The failed steps in a row that end the walk.</summary>
@@ -359,6 +359,6 @@ public sealed class GiveUpStuckHandler : IStuckHandler
         if (context.Failures < MaxFailures)
             return Task.FromResult(StuckResolution.NotMine);
         _walk.Screenshot("stuck");
-        throw new NavigationStuckException($"Stuck at {_movement.Player().Position} on the way to {context.Target}.");
+        throw new NavigationStuckException($"Stuck at {_player.Player().Position} on the way to {context.Target}.");
     }
 }

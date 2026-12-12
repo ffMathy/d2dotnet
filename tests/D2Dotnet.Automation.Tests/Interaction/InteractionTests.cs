@@ -637,21 +637,22 @@ public sealed class InteractionTests
             var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
             var reporter = new ActivityReporter(Clock.Time);
             var moves = new MovementTests.Input();
-            var teleport = new TeleportMobility(Movement, new Caster(), moves, reader, Clock, new CastTiming());
-            var walking = new WalkMobility(Movement, moves, () => keys, reader, Clock, reporter);
-            var doors = new DoorService(Movement, Navigation, reader, Clock);
-            var walker = new Walker(Movement, new WalkSeam(), reader, Clock, reporter, new TeleportPlanner(Movement, new Window(), Clock, new TeleportOptions()),
-                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement, new WalkSeam())]));
-            var traveler = new Traveler(Movement, Navigation, []);
-            Objects = new ObjectInteractor(Movement, Navigation, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
-            Npcs = new NpcInteractor(Movement, Navigation, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
+            var teleport = Movement.Teleport(new Caster(), moves, reader, Clock);
+            var walking = Movement.Walk(moves, () => keys, reader, Clock, reporter);
+            var doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock);
+            var walker = Movement.Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, new WalkSeam(), reader, Clock, reporter,
+                Movement.Planner(new Window(), Clock), teleport, walking, new InterjectionRunner([]), doors,
+                new StuckChain([new GiveUpStuckHandler(Movement.Heart, new WalkSeam())]));
+            var traveler = new Traveler(Movement.Heart, Navigation, []);
+            Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
+            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Rules, walker, traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
-            Trips = new TownTripCheck(Movement, Navigation, Rules, reader, Portals, Clock, TripLines);
-            Loot = new LootCollector(Movement, Navigation, Rules, walker, reader, Input, Clock, reporter, new DefaultPickupPolicy(Rules), Trips, LootLines);
-            Shrines = new ShrineUser(Movement, Navigation, Objects, Loot, reader, Clock, ShrineLines);
+            Trips = new TownTripCheck(Movement.Heart, Navigation, Rules, reader, Portals, Clock, TripLines);
+            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Monsters, Movement, Navigation, Rules, walker, reader, Input, Clock, reporter, new DefaultPickupPolicy(Rules), Trips, LootLines);
+            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Objects, Loot, reader, Clock, ShrineLines);
         }
 
-        public Standing Movement { get; } = new();
+        public MoveWorld Movement { get; } = new() { Mode = 2 };
 
         public FakeNavigation Navigation { get; } = new();
 
@@ -689,7 +690,7 @@ public sealed class InteractionTests
     }
 
     /// <summary>The game as the interaction reads it: her (the movement fake's), objects, monsters, the inventory and the menus.</summary>
-    private sealed class Scene(Standing movement) : IGameReadSource
+    private sealed class Scene(MoveWorld movement) : IGameReadSource
     {
         public List<GameObject> Objects { get; } = [];
 
@@ -712,74 +713,6 @@ public sealed class InteractionTests
             "IsInGame" or "PlayerInWorld" => true,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;
-    }
-
-    /// <summary>Her, the movement fake's, with her mode (1: standing still) settable.</summary>
-    private sealed class Standing : ILegacyMovement
-    {
-        private readonly MovementTests.Legacy _legacy = new();
-
-        public uint Mode { get; set; } = 2;
-
-        public AreaId Area
-        {
-            get => _legacy.Area;
-            set => _legacy.Area = value;
-        }
-
-        public bool Enemy
-        {
-            get => _legacy.Enemy;
-            set => _legacy.Enemy = value;
-        }
-
-        public List<string> Calls => _legacy.Calls;
-
-        public MainPlayer Player() => _legacy.Player() with { Mode = Mode };
-
-        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => _legacy.CanCast(player, skill, fleeing);
-
-        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-        {
-            SkillKeyFailed(skill);
-            return Task.CompletedTask;
-        }
-
-        public void SkillKeyFailed(SkillId skill) => _legacy.SkillKeyFailed(skill);
-
-        public (int X, int Y) Aim(Point player, Point target, int aimHeight) => _legacy.Aim(player, target, aimHeight);
-
-        public (int X, int Y) ToScreen(Point player, Point target) => _legacy.ToScreen(player, target);
-
-        public void NoteFirstMove(AreaId area, string how) => _legacy.NoteFirstMove(area, how);
-
-        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
-        {
-            DrinkIfNeeded(player);
-            return Task.CompletedTask;
-        }
-
-        public void DrinkIfNeeded(MainPlayer player) => _legacy.DrinkIfNeeded(player);
-
-        public MapGrid GridHere() => _legacy.GridHere();
-
-        public IEnumerable<Monster> Enemies(Point from, int range) => _legacy.Enemies(from, range);
-
-        public void NoteHitWhileWalking() => _legacy.NoteHitWhileWalking();
-
-        public string StallFlags(Point from, Point to) => _legacy.StallFlags(from, to);
-
-        public Func<MainPlayer, string> WatchInput() => _legacy.WatchInput();
-
-        public void ClosePanels() => _legacy.ClosePanels();
-
-        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, CancellationToken cancellationToken = default)
-        {
-            WalkTo(grid, target, arriveWithin, fight);
-            return Task.CompletedTask;
-        }
-
-        public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => _legacy.WalkTo(grid, target, arriveWithin, fight);
     }
 
     /// <summary>What the interaction borrows from the bot's rules, set by the test and recorded.</summary>

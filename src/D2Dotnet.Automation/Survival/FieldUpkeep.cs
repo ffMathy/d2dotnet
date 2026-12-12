@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Survival;
 /// The upkeep in the field at each step: the repairs, the mercenary kept alive, and the survival check; and mana topped
 /// up before something that needs a lot of it.
 /// </summary>
-public sealed partial class FieldUpkeep
+public sealed partial class FieldUpkeep : IFieldUpkeep
 {
     /// <summary>The life (percent) below which the bot leaves the game when monsters are about.</summary>
     public const int LeaveBelowLife = 25;

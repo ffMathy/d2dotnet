@@ -4847,6 +4847,41 @@ flowchart TB
     game, the corpse picked up, "The corpse is picked up: all her gear is back (N items).", healed below 100%); her corpse
     in town picked up before leaving a game and after entering one; a corpse marked at the start brought back by a new
     game; no new Idle or Slow stretch.
+    *Step 8, done.* `ILegacyMovement` is retired: the file, its PublicAPI.Unshipped entries, `Bot`'s implementation (in
+    Bot.Teleport.cs), `Bot.SkillKeyFailedAsync`, `Bot.TeleportToAsync` and `Bot.TimedTeleportAsync` (left without a caller)
+    are deleted, and the `TeleportOptions` parameter of `Bot`'s constructor with them (the planner is resolved). Its 22
+    consumers take the library's roles: her through `World.HeartbeatPlayer` (new: `Bot.Player()`'s read moved verbatim,
+    the state invalidated, a beat, the beat's player; `Bot.Player()` forwards to it), `CanCast` the `SkillMana`, the
+    skill key's failure the `SkillKeyBinder` (`KeyFailedAsync`), `Aim` and `ToScreen` the `IScreenAim`, the first move
+    the `AreaArrivalGuard`, the drink the `FieldUpkeep`, `Enemies` the `MonsterQueries`, the hit while walking and the
+    walk the `Walker` (the walk mobility through `Lazy<Walker>`), the stall's input watch the `StallDiagnostics` behind
+    the Steps' new `IStallWatch`, `ClosePanels` the `PanelCloser`; the same calls in the same order. Registered by
+    `AddD2Automation`: the `HeartbeatPlayer`, `IPlayerGrid` and the `TeleportPlanner` (`Bot.TeleportPaths` resolves it);
+    by `AddWindowsGameInput`: `IStallWatch` and `IClientArea` (the `GameWindow`). Departures, and why: (1) two small roles,
+    against convention (d), as at step 7: `World.IPlayerGrid` (`GridHere`, `StallFlags`; the `PlayerGrid` over the
+    `WorldGrid` and the `HeartbeatPlayer`), because the `WorldGrid` needs the game's levels table and map generator, which
+    the movement's, the navigation's and the interaction's tests have not; and `Survival.IFieldUpkeep`
+    (`DrinkIfNeededAsync`; the `FieldUpkeep`), because the `FieldUpkeep`'s graph (the potions, the retreat, the town trips)
+    is far beyond what a walk's test should build. (2) The mobilities and `DefaultMovement` are not registered, against the
+    plan: they take hand-built roles (the `SkillMana` and the `SkillKeyBinder` over the bot's mobilities and keys, the
+    `FieldUpkeep`, the `MonsterQueries` over `ILegacyCombat`, the `Walker` over `ILegacyWalk`), and convention (b) keeps a
+    registered role from taking a hand-built one; `Bot` builds them as before, the list in its order (Teleporting,
+    BladeWarping, Leaping, Walking). They are registered with the last of those seams. (3) The walk mobility takes the
+    upkeep through `Lazy<IFieldUpkeep>` as well as the walker through `Lazy<Walker>`: the upkeep's town trips take the town
+    portal, which takes the movement, which takes the walk mobility (convention (c)). Tests: `MovementTests`' `Legacy`
+    became the shared `Movement/MoveWorld` (the library's `HeartbeatPlayer`, `SkillMana` over a few skills' costs,
+    `SkillKeyBinder`, `AreaArrivalGuard`, `MonsterQueries` and `PanelCloser` over the test's her, with fakes of the aim, the
+    grid, the upkeep and the stall watch noting their calls), `InteractionTests`' `Standing` is a `MoveWorld` with her mode
+    set, and the navigation's, the doors' and the fight's tests build their roles over it; a key's failure is the
+    binder's bind and a hit on the way the walker's; `DecisionGoldenTests.Teleport_decisions` resolves the
+    `TeleportPlanner` from the bot's provider (`TestBot.Services`). The solution compiles; the D2Dotnet.Automation.Tests
+    (all), the SampleBot.Tests (all but the repository-root ones outside the repository, which pass built inside it, and a
+    heartbeat timing test that passes alone), the architecture and golden tests and `NoRealInputTests` pass.
+    Deferred live check (step 8): walking and teleporting as before (a Sorceress: "Moving (teleporting) ..." and
+    "Moving (walking) ..." once after each arrival, the hops at a target, the walk's steps), leaping (a Barbarian) and
+    blade-warping (an Assassin with the skill) where the class has them; a skill key that selects nothing rebinds; a
+    stall logged with its flags and the input watched; the drink on the walk; a hit on the way noted; no new Idle or Slow
+    stretch on the walks.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

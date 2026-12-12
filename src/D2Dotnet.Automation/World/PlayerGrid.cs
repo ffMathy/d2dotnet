@@ -1,0 +1,44 @@
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.World;
+
+// Stage 69 of docs/architecture.md (step 8): the ILegacyMovement seam's GridHere and StallFlags, which the SampleBot's Bot
+// answered as WorldGrid.GridHere(Player().Area) and WorldGrid.StallFlags(Player().Area, from, to): the level she stands
+// in read afresh through the heartbeat, then the WorldGrid's grid of it. A role of its own (IPlayerGrid) so the
+// movement's, the navigation's and the interaction's tests give a grid without the game's files the WorldGrid's act map
+// generates from.
+
+/// <summary>The walkable grid of the level she stands in, the game's own collision laid over it.</summary>
+public interface IPlayerGrid
+{
+    /// <summary>The walkable grid of the level she stands in (her read afresh first).</summary>
+    MapGrid GridHere();
+
+    /// <summary>The game's collision flags (hex) from one subtile to another of her level, a subtile at a time.</summary>
+    /// <param name="from">The first subtile.</param>
+    /// <param name="to">The last subtile.</param>
+    string StallFlags(Point from, Point to);
+}
+
+/// <summary>The <see cref="IPlayerGrid"/>: the <see cref="WorldGrid"/>'s grid of the level <see cref="HeartbeatPlayer"/> reads her in.</summary>
+public sealed class PlayerGrid : IPlayerGrid
+{
+    private readonly WorldGrid _grid;
+    private readonly HeartbeatPlayer _player;
+
+    /// <summary>The grid of <paramref name="grid"/> where <paramref name="player"/> reads her.</summary>
+    /// <param name="grid">The levels' grids, the game's live collision over them.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    public PlayerGrid(WorldGrid grid, HeartbeatPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(player);
+        (_grid, _player) = (grid, player);
+    }
+
+    /// <inheritdoc/>
+    public MapGrid GridHere() => _grid.GridHere(_player.Player().Area);
+
+    /// <inheritdoc/>
+    public string StallFlags(Point from, Point to) => _grid.StallFlags(_player.Player().Area, from, to);
+}

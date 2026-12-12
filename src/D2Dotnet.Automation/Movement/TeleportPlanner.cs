@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -22,7 +21,7 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed partial class TeleportPlanner
 {
-    private readonly ILegacyMovement _legacy;
+    private readonly HeartbeatPlayer _player;
     private readonly IClientArea _window;
     private readonly IGameClock _clock;
     private readonly TeleportOptions _options;
@@ -35,19 +34,19 @@ public sealed partial class TeleportPlanner
     private readonly HashSet<(AreaId, Point)> _badLandings = [];
 
     /// <summary>A planner of teleport paths in the window <paramref name="window"/> (how wide the screen is).</summary>
-    /// <param name="legacy">The player's read.</param>
+    /// <param name="player">Her, read afresh at a safe point (was the ILegacyMovement seam's, stage 69 step 8).</param>
     /// <param name="window">The game window's client area: how far across a cast reaches, and where the bottom panel is.</param>
     /// <param name="clock">The times.</param>
     /// <param name="options">How far one Teleport reaches.</param>
     /// <param name="logger">The log lines.</param>
-    public TeleportPlanner(ILegacyMovement legacy, IClientArea window, IGameClock clock, TeleportOptions options,
+    public TeleportPlanner(HeartbeatPlayer player, IClientArea window, IGameClock clock, TeleportOptions options,
         ILogger<TeleportPlanner>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(options);
-        (_legacy, _window, _clock, _options) = (legacy, window, clock, options);
+        (_player, _window, _clock, _options) = (player, window, clock, options);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -94,7 +93,7 @@ public sealed partial class TeleportPlanner
     {
         ArgumentNullException.ThrowIfNull(grid);
         ahead = null;
-        var me = _legacy.Player();
+        var me = _player.Player();
         var at = me.Position;
         var next = -1;
         if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)

@@ -132,6 +132,12 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Heartbeat>());
         services.TryAddSingleton(sp => new WaitHeartbeat(sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<CachedGameState>(),
             sp.GetRequiredService<DeathGuard>(), sp.GetRequiredService<StopKeyGuard>()));
+        // Her read afresh at a safe point, as Bot.Player() read her (stage 69, step 8): the state invalidated, a beat, the
+        // beat's player.
+        services.TryAddSingleton(sp => new HeartbeatPlayer(sp.GetRequiredService<IGameState>(), sp.GetRequiredService<Heartbeat>()));
+        // The grid of the level she stands in (stage 69, step 8: was ILegacyMovement.GridHere and StallFlags, the bot's
+        // WorldGrid.GridHere(Player().Area)).
+        services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>()));
 
         // The run's screenshot trail (--trail), its key moments and failures pictured (stage 69, step 3: was the SampleBot's
         // ProofTrail and Bot.Proof and Failure), and the quest log pictured (Bot.ProofQuestLog), over the registered pictures.
@@ -143,6 +149,11 @@ public static class AutomationServiceCollectionExtensions
 
         // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
         services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<ActMapCache>()));
+
+        // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
+        // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.
+        services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
+            sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>()));
         return services;
     }
 

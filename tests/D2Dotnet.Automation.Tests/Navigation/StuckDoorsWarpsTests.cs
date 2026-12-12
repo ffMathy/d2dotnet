@@ -271,7 +271,7 @@ public sealed class StuckDoorsWarpsTests
         var f = new Fixture();
         var (a, b) = (Level(AreaId.BloodMoor, 0), Level(AreaId.ColdPlains, 10));
         f.Navigation.Act = new GeneratedAct { Seed = 7, Levels = [a, b] };
-        var seams = new SeamCrosser(f.Movement, f.Navigation, f.Walker, f.Transitions);
+        var seams = new SeamCrosser(f.Movement.Heart, f.Navigation, f.Walker, f.Transitions);
         Assert.True(seams.IsWalkable(new RouteStep(a, b, [])));
         Assert.Equal(50 * 50, seams.MainRegion(a).Count);
 
@@ -292,7 +292,7 @@ public sealed class StuckDoorsWarpsTests
     public void The_spots_passed_are_noted_only_while_exploring()
     {
         var f = new Fixture();
-        var explorer = new LevelExplorer(f.Movement, f.Navigation, f.Walk, f.Walker, f.Clock);
+        var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, f.Walk, f.Walker, f.Clock);
         explorer.NotePassing(new Point(1, 1));
         Assert.False(explorer.Exploring);
     }
@@ -412,21 +412,22 @@ public sealed class StuckDoorsWarpsTests
             var input = new MovementTests.Input();
             var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
             var reporter = new ActivityReporter(Clock.Time);
-            Teleport = new TeleportMobility(Movement, new Caster(), input, reader, Clock, new CastTiming());
-            Walking = new WalkMobility(Movement, input, () => keys, reader, Clock, reporter);
-            Doors = new DoorService(Movement, Navigation, reader, Clock, DoorLines);
+            Teleport = Movement.Teleport(new Caster(), input, reader, Clock);
+            Walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
+            Doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock, DoorLines);
             Chain = new StuckChain([
-                new GiveUpStuckHandler(Movement, Walk),
-                new SidestepStuckHandler(Movement, Walking, new Random(1), SideLines),
-                new HiddenWallStuckHandler(Movement, Walk, teleport ? [Teleport, Walking] : [Walking], WallLines),
-                new DoorStuckHandler(Doors, Movement, reader, BlockedLines),
-                new MercenaryInWayStuckHandler(Movement, reader, Walking, Clock, MercenaryLines),
+                new GiveUpStuckHandler(Movement.Heart, Walk),
+                new SidestepStuckHandler(Movement.Heart, Walking, new Random(1), SideLines),
+                new HiddenWallStuckHandler(Movement.Heart, Walk, teleport ? [Teleport, Walking] : [Walking], WallLines),
+                new DoorStuckHandler(Doors, Movement.Heart, reader, BlockedLines),
+                new MercenaryInWayStuckHandler(Movement.Heart, reader, Walking, Clock, MercenaryLines),
             ]);
-            Walker = new Walker(Movement, Walk, reader, Clock, reporter, new TeleportPlanner(Movement, new Window(), Clock, new TeleportOptions()),
+            Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, Walk, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
                 Teleport, Walking, new InterjectionRunner([]), Doors, Chain);
+            Movement.Walker = Walker;
         }
 
-        public MovementTests.Legacy Movement { get; } = new();
+        public MoveWorld Movement { get; } = new();
 
         public FakeNavigation Navigation { get; } = new();
 
@@ -465,8 +466,8 @@ public sealed class StuckDoorsWarpsTests
             return
             [
                 new PortalOverWarpObstacle(reader),
-                new StandingOnWarpObstacle(Movement, Walker),
-                new CoverWarpObstacle(Movement, Navigation, reader, data, Transitions, Clock),
+                new StandingOnWarpObstacle(Movement.Heart, Movement, Walker),
+                new CoverWarpObstacle(Movement.Heart, Navigation, reader, data, Transitions, Clock),
                 new LeverWarpObstacle(Navigation, reader, Clock),
             ];
         }

@@ -1,11 +1,12 @@
-using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -34,7 +35,9 @@ namespace D2Dotnet.Automation.Navigation;
 /// </summary>
 public sealed class Walker
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly MonsterQueries _monsters;
+    private readonly PanelCloser _panels;
     private readonly ILegacyWalk _legacy;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -51,7 +54,9 @@ public sealed class Walker
     private readonly ILogger _logger;
 
     /// <summary>A walker that moves through <paramref name="walk"/> and <paramref name="teleport"/>.</summary>
-    /// <param name="movement">The player's read, the fights' reads, the casts' mana and the panels.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="panels">The panels closed with Escape.</param>
     /// <param name="legacy">What the walk still borrows from the bot (the fight, the chores, the doors).</param>
     /// <param name="reader">The panels, the objects and the monsters.</param>
     /// <param name="clock">The waits and the times.</param>
@@ -66,14 +71,16 @@ public sealed class Walker
     /// <param name="blinks">
     /// The blinks the walk hops with, the first she can use (stage 50: Teleport, then Blade Warp); none: <paramref name="teleport"/> alone.
     /// </param>
-    public Walker(ILegacyMovement movement, ILegacyWalk legacy, GameReader reader, IGameClock clock, IActivityReporter reporter,
+    public Walker(HeartbeatPlayer player, MonsterQueries monsters, PanelCloser panels, ILegacyWalk legacy, GameReader reader, IGameClock clock, IActivityReporter reporter,
         TeleportPlanner planner, CastBlinkMobility teleport, WalkMobility walk, InterjectionRunner interjections, DoorService doors,
         StuckChain stuck, ILogger<Walker>? logger = null, IReadOnlyList<CastBlinkMobility>? blinks = null)
     {
         ArgumentNullException.ThrowIfNull(doors);
         ArgumentNullException.ThrowIfNull(stuck);
         (_doors, _stuck) = (doors, stuck);
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -82,8 +89,9 @@ public sealed class Walker
         ArgumentNullException.ThrowIfNull(teleport);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(interjections);
-        (_movement, _legacy, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
-            (movement, legacy, reader, clock, reporter, planner, teleport, walk, interjections);
+        (_player, _legacy, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
+            (player, legacy, reader, clock, reporter, planner, teleport, walk, interjections);
+        (_monsters, _panels) = (monsters, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _blinks = blinks is { Count: > 0 } ? blinks : [teleport];
     }
@@ -140,9 +148,9 @@ public sealed class Walker
         }
     }
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
-    private IEnumerable<Monster> Enemies(Point from, int range) => _movement.Enemies(from, range);
+    private IEnumerable<Monster> Enemies(Point from, int range) => _monsters.Enemies(from, range);
 
     private string Step
     {
@@ -178,7 +186,7 @@ public sealed class Walker
         var target = session.Target;
         Step = session.Words;
         await _legacy.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        _movement.ClosePanels();
+        _panels.ClosePanels();
         var near = 0;
         var fightThrough = 0;
         // Fights from here at a pack where the next hop lands that thinned it out not at all (monsters out of reach of
@@ -200,7 +208,7 @@ public sealed class Walker
                 Step = $"{session.Words} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
-                    _movement.ClosePanels();
+                    _panels.ClosePanels();
 
                 // MoveTo counts 3 subtiles as there: closer than that, a few tries are enough (else this loops for ever).
                 if (Player().Position.DistanceTo(target) <= 3 && ++near > 3)

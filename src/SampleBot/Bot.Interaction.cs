@@ -18,24 +18,24 @@ internal sealed partial class Bot : ILegacyInteraction
     private ShrineUser? _shrines;
 
     /// <summary>The objects she uses: walked up to and clicked through the game's memory.</summary>
-    public ObjectInteractor Objects => _objects ??= new ObjectInteractor(this, this, Walker, reader, data, Clock, new BotLogger<ObjectInteractor>());
+    public ObjectInteractor Objects => _objects ??= new ObjectInteractor(PlayerRead, Upkeep, PlayerGrid, this, Walker, reader, data, Clock, new BotLogger<ObjectInteractor>());
 
     /// <summary>The town NPCs: their dialogs opened and closed.</summary>
-    public NpcInteractor Npcs => _npcs ??= new NpcInteractor(this, this, this, Walker, Traveler, reader, input, Clock, BotDiagnostics.Reporter,
+    public NpcInteractor Npcs => _npcs ??= new NpcInteractor(PlayerRead, PlayerGrid, this, this, Walker, Traveler, reader, input, Clock, BotDiagnostics.Reporter,
         new BotLogger<NpcInteractor>());
 
     /// <summary>The cinematics skipped.</summary>
     public Cinematics Cinematics => _cinematics ??= new Cinematics(reader, input, Clock);
 
     /// <summary>The trips to town a find or her gear starts (to sell, for repairs).</summary>
-    public TownTripCheck TownTrips => _townTrips ??= new TownTripCheck(this, this, this, reader, TownPortal, Clock, new BotLogger<TownTripCheck>());
+    public TownTripCheck TownTrips => _townTrips ??= new TownTripCheck(PlayerRead, this, this, reader, TownPortal, Clock, new BotLogger<TownTripCheck>());
 
     /// <summary>The pick-up.</summary>
-    public LootCollector Loot => _loot ??= new LootCollector(this, this, this, Walker, reader, input, Clock, BotDiagnostics.Reporter,
+    public LootCollector Loot => _loot ??= new LootCollector(PlayerRead, Upkeep, PlayerGrid, MonsterQueries, ScreenAim, this, this, Walker, reader, input, Clock, BotDiagnostics.Reporter,
         new DefaultPickupPolicy(this), TownTrips, new BotLogger<LootCollector>());
 
     /// <summary>The chests and shrines near her.</summary>
-    public ShrineUser Shrines => _shrines ??= new ShrineUser(this, this, Objects, Loot, reader, Clock, new BotLogger<ShrineUser>());
+    public ShrineUser Shrines => _shrines ??= new ShrineUser(PlayerRead, MonsterQueries, this, Objects, Loot, reader, Clock, new BotLogger<ShrineUser>());
 
     // ---- ILegacyInteraction ----
 

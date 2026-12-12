@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Tests.Session;
@@ -175,7 +174,8 @@ public sealed class MovementTests
     {
         var (teleport, legacy, input, _) = Teleport(new Caster { Selection = RightSkillSelection.NotSelected });
         Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
-        Assert.Contains("keys failed Teleport", legacy.Calls);
+        // (A failed key binds the keys anew: the SkillKeyBinder's bind, counted.)
+        Assert.Equal(1, legacy.KeyFailures.Binds);
         Assert.Empty(input.Clicks);
     }
 
@@ -311,24 +311,24 @@ public sealed class MovementTests
     [Fact]
     public async Task A_leap_whose_key_does_not_select_it_rebinds_the_keys()
     {
-        var legacy = new Legacy { Skills = LeapPoints(1) };
+        var legacy = new MoveWorld { Skills = LeapPoints(1) };
         var input = new Input();
-        var leap = new LeapMobility(legacy, new Caster { Selection = RightSkillSelection.NotSelected }, input, new FakeClock());
+        var leap = legacy.Leap(new Caster { Selection = RightSkillSelection.NotSelected }, input, new FakeClock());
         Assert.False(await leap.LeapToAsync(new Point(130, 100)));
-        Assert.Contains("keys failed Leap", legacy.Calls);
+        Assert.Equal(1, legacy.KeyFailures.Binds);
         Assert.Empty(input.Clicks);
     }
 
     [Fact]
     public async Task An_escape_leaps_out_when_she_has_leap_and_runs_without()
     {
-        var legacy = new Legacy { Skills = LeapPoints(1) };
+        var legacy = new MoveWorld { Skills = LeapPoints(1) };
         var input = new Input();
         var clock = new FakeClock();
         var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
-        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
-        var leap = new LeapMobility(legacy, new Caster(), input, clock);
-        var movement = new DefaultMovement(legacy, [leap, walk]);
+        var walk = legacy.Walk(input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
+        var leap = legacy.Leap(new Caster(), input, clock);
+        var movement = legacy.Movement([leap, walk]);
         input.OnRightClick = () => legacy.At = new Point(105, 100);
         Assert.True(await movement.EscapeAsync(new Point(130, 100)));
         Assert.Single(input.Clicks);
@@ -426,8 +426,8 @@ public sealed class MovementTests
         var (warp, legacy, input, _) = BladeWarp();
         var clock = new FakeClock();
         var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
-        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
-        var movement = new DefaultMovement(legacy, [warp, walk]);
+        var walk = legacy.Walk(input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
+        var movement = legacy.Movement([warp, walk]);
         Assert.True(movement.Can(MobilityKind.Blink));
         Assert.Equal([SkillId.BladeWarp], movement.RequiredSkills);
         input.OnRightClick = () => legacy.At = new Point(118, 100);
@@ -435,24 +435,24 @@ public sealed class MovementTests
         Assert.Single(input.Clicks);
     }
 
-    private static (BladeWarpMobility Warp, Legacy Legacy, Input Input, ListLogger<BladeWarpMobility> Log) BladeWarp(
+    private static (BladeWarpMobility Warp, MoveWorld Legacy, Input Input, ListLogger<BladeWarpMobility> Log) BladeWarp(
         Func<SkillId, bool>? weaponCasts = null, FakeClock? clock = null)
     {
-        var legacy = new Legacy();
+        var legacy = new MoveWorld();
         var input = new Input();
         var log = new ListLogger<BladeWarpMobility>();
-        var warp = new BladeWarpMobility(legacy, new Caster(), input, Reads.Reader(legacy), clock ?? new FakeClock(), new CastTiming(), weaponCasts, log);
+        var warp = legacy.BladeWarp(new Caster(), input, Reads.Reader(legacy), clock ?? new FakeClock(), weaponCasts, log);
         return (warp, legacy, input, log);
     }
 
     private static System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints> LeapPoints(int points) =>
         System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new Dictionary<SkillId, SkillPoints> { [SkillId.Leap] = new((ushort)points, 0, 0) });
 
-    private static (LeapMobility Leap, Legacy Legacy, Input Input) Leap()
+    private static (LeapMobility Leap, MoveWorld Legacy, Input Input) Leap()
     {
-        var legacy = new Legacy { Skills = LeapPoints(1) };
+        var legacy = new MoveWorld { Skills = LeapPoints(1) };
         var input = new Input();
-        return (new LeapMobility(legacy, new Caster(), input, new FakeClock()), legacy, input);
+        return (legacy.Leap(new Caster(), input, new FakeClock()), legacy, input);
     }
 
     // ---- WalkMobility ----
@@ -578,7 +578,15 @@ public sealed class MovementTests
     [Fact]
     public async Task Hit_on_the_way_is_noted_for_the_walk()
     {
-        var (walk, legacy, input, _, _) = Walk();
+        var (walk, legacy, input, clock, _) = Walk();
+        // (Stage 69, step 8: the hit is noted on the walker the walk walks through, as the seam's NoteHitWhileWalking did.)
+        var reader = Reads.Reader(legacy);
+        var navigation = System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyNavigation, FakeGame.NoCombat>();
+        legacy.Walker = new D2Dotnet.Automation.Navigation.Walker(legacy.Heart, legacy.Monsters, legacy.Panels,
+            System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyWalk, FakeGame.NoCombat>(), reader, clock,
+            new ActivityReporter(clock.Time), legacy.Planner(new Window(), clock), legacy.Teleport(new Caster(), input, reader, clock), walk,
+            new D2Dotnet.Automation.Navigation.InterjectionRunner([]),
+            new D2Dotnet.Automation.Navigation.DoorService(legacy.Heart, legacy, navigation, reader, clock), new D2Dotnet.Automation.Navigation.StuckChain([]));
         legacy.Enemy = true;
         input.OnKey = key =>
         {
@@ -590,7 +598,7 @@ public sealed class MovementTests
         };
         var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
         Assert.True(await walk.FollowPathAsync(path, 20));
-        Assert.Contains("hit while walking", legacy.Calls);
+        Assert.True(legacy.Walker.HitWhileWalking);
     }
 
     // ---- DefaultMovement ----
@@ -753,12 +761,12 @@ public sealed class MovementTests
         return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
     }
 
-    private static (TeleportPlanner Planner, Legacy Legacy, FakeClock Clock, ListLogger<TeleportPlanner> Log) Planner()
+    private static (TeleportPlanner Planner, MoveWorld Legacy, FakeClock Clock, ListLogger<TeleportPlanner> Log) Planner()
     {
-        var legacy = new Legacy();
+        var legacy = new MoveWorld();
         var clock = new FakeClock();
         var log = new ListLogger<TeleportPlanner>();
-        return (new TeleportPlanner(legacy, new Window(), clock, new TeleportOptions(), log), legacy, clock, log);
+        return (legacy.Planner(new Window(), clock, log), legacy, clock, log);
     }
 
     // ---- Stage 41: the Teleport branches as capability questions ----
@@ -833,47 +841,47 @@ public sealed class MovementTests
     }
 
     // A movement over one legacy and one input: Teleport (when asked) and the walk, as the bot builds it.
-    private static (DefaultMovement Movement, Legacy Legacy, Input Input) Mover(bool teleport)
+    private static (DefaultMovement Movement, MoveWorld Legacy, Input Input) Mover(bool teleport)
     {
-        var legacy = new Legacy();
+        var legacy = new MoveWorld();
         var input = new Input();
         var clock = new FakeClock();
         var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
-        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
+        var walk = legacy.Walk(input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time));
         IMobility[] mobilities = teleport
-            ? [new TeleportMobility(legacy, new Caster(), input, Reads.Reader(legacy), clock, new CastTiming()), walk]
+            ? [legacy.Teleport(new Caster(), input, Reads.Reader(legacy), clock), walk]
             : [walk];
-        return (new DefaultMovement(legacy, mobilities), legacy, input);
+        return (legacy.Movement(mobilities), legacy, input);
     }
 
-    private static (TeleportMobility Teleport, Legacy Legacy, Input Input, ListLogger<TeleportMobility> Log) Teleport(Caster? caster = null,
+    private static (TeleportMobility Teleport, MoveWorld Legacy, Input Input, ListLogger<TeleportMobility> Log) Teleport(Caster? caster = null,
         FakeClock? clock = null)
     {
-        var legacy = new Legacy();
+        var legacy = new MoveWorld();
         var input = new Input();
         var log = new ListLogger<TeleportMobility>();
-        var teleport = new TeleportMobility(legacy, caster ?? new Caster(), input, Reads.Reader(legacy), clock ?? new FakeClock(), new CastTiming(), log);
+        var teleport = legacy.Teleport(caster ?? new Caster(), input, Reads.Reader(legacy), clock ?? new FakeClock(), log);
         return (teleport, legacy, input, log);
     }
 
-    private static (WalkMobility Walk, Legacy Legacy, Input Input, FakeClock Clock, ListLogger<WalkMobility> Log) Walk()
+    private static (WalkMobility Walk, MoveWorld Legacy, Input Input, FakeClock Clock, ListLogger<WalkMobility> Log) Walk()
     {
-        var legacy = new Legacy();
+        var legacy = new MoveWorld();
         var input = new Input();
         var clock = new FakeClock();
         var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(ForceMoveKey, 0), default) };
         var log = new ListLogger<WalkMobility>();
-        var walk = new WalkMobility(legacy, input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time), log);
+        var walk = legacy.Walk(input, () => keys, Reads.Reader(legacy), clock, new ActivityReporter(clock.Time), log);
         return (walk, legacy, input, clock, log);
     }
 
     private static (DefaultMovement Movement, Mobility Teleport, Mobility Walk) Movement(bool teleportUsable, bool teleportMoves = true,
         bool walkMoves = true)
     {
-        var legacy = new Legacy();
+        var legacy = new MoveWorld();
         var teleport = new Mobility(MobilityKind.Blink, 2, teleportUsable, teleportMoves);
         var walk = new Mobility(MobilityKind.Walk, 1, usable: true, moves: walkMoves);
-        return (new DefaultMovement(legacy, [walk, teleport]), teleport, walk);
+        return (legacy.Movement([walk, teleport]), teleport, walk);
     }
 
     private sealed class Mobility(MobilityKind kind, double score, bool usable, bool moves) : IMobility
@@ -912,111 +920,6 @@ public sealed class MovementTests
             Contexts.Add(context);
             return Moving;
         }
-    }
-
-    internal sealed class Legacy : ILegacyMovement
-    {
-        public List<string> Calls { get; } = [];
-
-        public Point At { get; set; } = new(100, 100);
-
-        public AreaId Area { get; set; } = AreaId.BloodMoor;
-
-        public bool Mana { get; set; } = true;
-
-        public bool ManaFleeing { get; set; } = true;
-
-        public int Life { get; set; } = 100;
-
-        public bool Enemy { get; set; }
-
-        public Point Aimed { get; private set; }
-
-        // (Stage 46: her skills, for Leap's points; none: the player FakeGame makes.)
-        public System.Collections.Frozen.FrozenDictionary<SkillId, SkillPoints>? Skills { get; set; }
-
-        public MainPlayer Player()
-        {
-            var player = FakeGame.Alive(Area, Life) with { Position = At, RightSkill = SkillId.Teleport, Class = CharacterClass.Sorceress };
-            return Skills is { } skills ? player with { Skills = skills } : player;
-        }
-
-        public void StepTowardAim(int by)
-        {
-            var (dx, dy) = (Math.Sign(Aimed.X - At.X), Math.Sign(Aimed.Y - At.Y));
-            At = new Point(At.X + dx * Math.Min(by, Math.Abs(Aimed.X - At.X)), At.Y + dy * Math.Min(by, Math.Abs(Aimed.Y - At.Y)));
-        }
-
-        public bool CanCast(MainPlayer player, SkillId skill, bool fleeing) => fleeing ? ManaFleeing : Mana;
-
-        public Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default)
-        {
-            SkillKeyFailed(skill);
-            return Task.CompletedTask;
-        }
-
-        public void SkillKeyFailed(SkillId skill) => Calls.Add($"keys failed {skill}");
-
-        public (int X, int Y) Aim(Point player, Point target, int aimHeight)
-        {
-            Aimed = target;
-            if (Calls.Count == 0 || !Calls[^1].StartsWith("aim", StringComparison.Ordinal))
-                Calls.Add($"aim {target.X},{target.Y}");
-            return (target.X, target.Y);
-        }
-
-        public (int X, int Y) ToScreen(Point player, Point target)
-        {
-            Calls.Add($"screen {target.X},{target.Y}");
-            return (target.X, target.Y);
-        }
-
-        public void NoteFirstMove(AreaId area, string how)
-        {
-            if (!Calls.Contains($"first move {how}"))
-                Calls.Add($"first move {how}");
-        }
-
-        public Task DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken = default)
-        {
-            DrinkIfNeeded(player);
-            return Task.CompletedTask;
-        }
-
-        public void DrinkIfNeeded(MainPlayer player)
-        {
-            if (!Calls.Contains("drink"))
-                Calls.Add("drink");
-        }
-
-        public MapGrid GridHere() => Open();
-
-        public IEnumerable<Monster> Enemies(Point from, int range) =>
-            Enemy ? [new Monster { Id = new UnitId(7), Class = MonsterId.Zombie, Position = new Point(At.X + 1, At.Y) }] : [];
-
-        public void NoteHitWhileWalking()
-        {
-            if (!Calls.Contains("hit while walking"))
-                Calls.Add("hit while walking");
-        }
-
-        public string StallFlags(Point from, Point to) => "0 0";
-
-        public Func<MainPlayer, string> WatchInput()
-        {
-            Calls.Add("watch input");
-            return _ => "the input watched";
-        }
-
-        public void ClosePanels() => Calls.Add("close panels");
-
-        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, CancellationToken cancellationToken = default)
-        {
-            WalkTo(grid, target, arriveWithin, fight);
-            return Task.CompletedTask;
-        }
-
-        public void WalkTo(MapGrid grid, Point target, int arriveWithin, bool fight) => Calls.Add($"walk to {target.X},{target.Y}");
     }
 
     private sealed class Caster : ISkillCaster
@@ -1087,9 +990,9 @@ public sealed class MovementTests
     }
 
     // The reads the movement makes of the game: her, the hover, the panels and the objects.
-    private sealed class Reads(Legacy legacy) : IGameReadSource
+    private sealed class Reads(MoveWorld legacy) : IGameReadSource
     {
-        public static GameReader Reader(Legacy legacy) =>
+        public static GameReader Reader(MoveWorld legacy) =>
             new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = new Reads(legacy) };
 
         public T Read<T>(string read) => (T)(read switch

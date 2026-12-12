@@ -75,23 +75,27 @@ public sealed class CrossActLeg : ITravelLeg
 /// <summary>The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.</summary>
 public sealed class ArcaneSanctuaryLeg : ITravelLeg
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
     private readonly ILegacyNavigation _legacy;
     private readonly Walker _walker;
     private readonly IAreaTransitionWaiter _transitions;
 
     /// <summary>The leg into the Arcane Sanctuary by its portal.</summary>
-    /// <param name="movement">Her read and the level's grid.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="legacy">The act's map and the portal's click.</param>
     /// <param name="walker">The walk up to the portal.</param>
     /// <param name="transitions">The wait for the Sanctuary.</param>
-    public ArcaneSanctuaryLeg(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, IAreaTransitionWaiter transitions)
+    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation legacy, Walker walker, IAreaTransitionWaiter transitions)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_movement, _legacy, _walker, _transitions) = (movement, legacy, walker, transitions);
+        (_player, _legacy, _walker, _transitions) = (player, legacy, walker, transitions);
+        _grid = grid;
     }
 
     /// <inheritdoc/>
@@ -112,9 +116,9 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
         if (area == AreaId.ArcaneSanctuary && here == AreaId.PalaceCellarLevel3)
         {
             // (Bot.PresetPosition: where the level places the object.)
-            if (_legacy.Act[_movement.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
-                await _walker.WalkToAsync(_movement.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!await _legacy.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _movement.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (_legacy.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
+                await _walker.WalkToAsync(_grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!await _legacy.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _player.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
                 throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
             await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
             return true;
@@ -355,26 +359,26 @@ public sealed class RouteLeg : ITravelLeg
 /// <summary>Tristram and other levels a portal leads to have no exits: take the red portal back.</summary>
 public sealed class RedPortalLeg : ITravelLeg
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyNavigation _legacy;
     private readonly GameReader _reader;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
 
     /// <summary>The leg back through a red portal.</summary>
-    /// <param name="movement">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="legacy">The portal's click.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="transitions">The wait for the next area.</param>
     /// <param name="logger">The log lines.</param>
-    public RedPortalLeg(ILegacyMovement movement, ILegacyNavigation legacy, GameReader reader, IAreaTransitionWaiter transitions,
+    public RedPortalLeg(HeartbeatPlayer player, ILegacyNavigation legacy, GameReader reader, IAreaTransitionWaiter transitions,
         ILogger<RedPortalLeg>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_movement, _legacy, _reader, _transitions) = (movement, legacy, reader, transitions);
+        (_player, _legacy, _reader, _transitions) = (player, legacy, reader, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -390,8 +394,8 @@ public sealed class RedPortalLeg : ITravelLeg
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is { } portal)
         {
             NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
-            await _legacy.UseObjectAsync(portal.Class, until: () => _movement.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _transitions.WaitForAreaAsync(_movement.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
+            await _legacy.UseObjectAsync(portal.Class, until: () => _player.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _transitions.WaitForAreaAsync(_player.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
             return true;
         }
 

@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -28,7 +28,11 @@ public sealed class BladeWarpMobility : CastBlinkMobility
     private readonly Func<SkillId, bool> _weaponCasts;
 
     /// <summary>Blade Warp cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
-    /// <param name="legacy">The player's read, the mana rule, the aim and the skill keys bound again.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="mana">The mana rule of the casts.</param>
+    /// <param name="skillKeys">The skill keys, bound again when a key did not select its skill.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="arrival">The first move after an arrival, logged once an area.</param>
     /// <param name="caster">Selects Blade Warp as the right skill by its key.</param>
     /// <param name="input">The aim and the right click.</param>
     /// <param name="reader">What was hovered when a cast went.</param>
@@ -39,9 +43,10 @@ public sealed class BladeWarpMobility : CastBlinkMobility
     /// weapon); none: any weapon does.
     /// </param>
     /// <param name="logger">The log lines.</param>
-    public BladeWarpMobility(ILegacyMovement legacy, ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock,
+    public BladeWarpMobility(HeartbeatPlayer player, SkillMana mana, SkillKeyBinder skillKeys, IScreenAim aim, AreaArrivalGuard arrival,
+        ISkillCaster caster, IGameInput input, GameReader reader, IGameClock clock,
         CastTiming timing, Func<SkillId, bool>? weaponCasts = null, ILogger<BladeWarpMobility>? logger = null)
-        : base(legacy, caster, input, reader, clock, timing, logger)
+        : base(player, mana, skillKeys, aim, arrival, caster, input, reader, clock, timing, logger)
     {
         _weaponCasts = weaponCasts ?? (_ => true);
     }

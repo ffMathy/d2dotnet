@@ -76,7 +76,8 @@ public interface IWarpObstacleHandler
 /// <summary>Takes the level warps (stairs, ladders, cave mouths): walked up to and clicked, past what is in the way.</summary>
 public sealed class WarpTraveler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
     private readonly ILegacyNavigation _legacy;
     private readonly Walker _walker;
     private readonly GameReader _reader;
@@ -90,7 +91,8 @@ public sealed class WarpTraveler
     private readonly HashSet<(AreaId, Point)> _failedWarps = [];
 
     /// <summary>A traveller over the warps, with <paramref name="obstacles"/> cleared at each attempt.</summary>
-    /// <param name="movement">The player's read and the level's grid.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="legacy">The click, the fight round her, the failure.</param>
     /// <param name="walker">The walk up to a warp.</param>
     /// <param name="reader">The warps and objects in sight.</param>
@@ -99,11 +101,12 @@ public sealed class WarpTraveler
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="obstacles">What can be in the way of a warp.</param>
     /// <param name="logger">The log lines.</param>
-    public WarpTraveler(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
+    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
         IAreaTransitionWaiter transitions, IActivityReporter reporter, IEnumerable<IWarpObstacleHandler> obstacles,
         ILogger<WarpTraveler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
@@ -111,7 +114,8 @@ public sealed class WarpTraveler
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(obstacles);
-        (_movement, _legacy, _walker, _reader, _data, _transitions, _reporter) = (movement, legacy, walker, reader, data, transitions, reporter);
+        (_player, _legacy, _walker, _reader, _data, _transitions, _reporter) = (player, legacy, walker, reader, data, transitions, reporter);
+        _grid = grid;
         _obstacles = obstacles.OrderBy(o => o.Order).ToList();
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -119,7 +123,7 @@ public sealed class WarpTraveler
     /// <summary>The obstacle handlers in the order they are tried.</summary>
     public IReadOnlyList<IWarpObstacleHandler> Obstacles => _obstacles;
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
@@ -181,7 +185,7 @@ public sealed class WarpTraveler
         for (var attempt = 0; attempt < 3; attempt++)
         {
             await _legacy.ClearAroundAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            var grid = _movement.GridHere();
+            var grid = _grid.GridHere();
             var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
             {
@@ -340,7 +344,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
 /// </summary>
 public sealed class CoverWarpObstacle : IWarpObstacleHandler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyNavigation _legacy;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -349,16 +353,16 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     private readonly ILogger _logger;
 
     /// <summary>A handler that opens and clicks what covers the warp.</summary>
-    public CoverWarpObstacle(ILegacyMovement movement, ILegacyNavigation legacy, GameReader reader, GameDatabase data,
+    public CoverWarpObstacle(HeartbeatPlayer player, ILegacyNavigation legacy, GameReader reader, GameDatabase data,
         IAreaTransitionWaiter transitions, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _legacy, _reader, _data, _transitions, _clock) = (movement, legacy, reader, data, transitions, clock);
+        (_player, _legacy, _reader, _data, _transitions, _clock) = (player, legacy, reader, data, transitions, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -411,7 +415,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         {
             await _transitions.WaitWhileInAsync(start, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
-            var now = _movement.Player().Area;
+            var now = _player.Player().Area;
             if (now != start)
             {
                 if (now != destination)
@@ -430,16 +434,19 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
 /// </summary>
 public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
     private readonly Walker _walker;
     private readonly ILogger _logger;
 
     /// <summary>A handler that steps off the warp with <paramref name="walker"/>.</summary>
-    public StandingOnWarpObstacle(ILegacyMovement movement, Walker walker, ILogger<StandingOnWarpObstacle>? logger = null)
+    public StandingOnWarpObstacle(HeartbeatPlayer player, IPlayerGrid grid, Walker walker, ILogger<StandingOnWarpObstacle>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(walker);
-        (_movement, _walker) = (movement, walker);
+        (_player, _walker) = (player, walker);
+        _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -452,9 +459,9 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     private (MapGrid Grid, IReadOnlyList<Point> Off)? Off(WarpContext context)
     {
         var warp = context.Warp;
-        var me = _movement.Player().Position;
+        var me = _player.Player().Position;
         if (me.DistanceTo(warp.Position) < 5
-            && _movement.GridHere() is var offGrid
+            && _grid.GridHere() is var offGrid
             && offGrid.FindPathTo(me, p => p.DistanceTo(warp.Position) is >= 6 and <= 9
                 && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
             return (offGrid, off);
@@ -465,7 +472,7 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     public bool Applies(WarpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _movement.Player().Position.DistanceTo(context.Warp.Position) < 5;
+        return _player.Player().Position.DistanceTo(context.Warp.Position) < 5;
     }
 
     /// <inheritdoc />

@@ -132,9 +132,13 @@ internal sealed class TestBot
     private static readonly Lazy<GameWindow> _window = new(HiddenWindow);
     private static readonly Dictionary<(uint Seed, Difficulty Difficulty, ActId Act), GeneratedAct> Acts = [];
 
-    private TestBot(Bot bot, ReplaySource source, RecordingGameInput input) => (Bot, Source, Input) = (bot, source, input);
+    private TestBot(Bot bot, ReplaySource source, RecordingGameInput input, IServiceProvider services) =>
+        (Bot, Source, Input, Services) = (bot, source, input, services);
 
     public Bot Bot { get; }
+
+    /// <summary>The bot's provider (stage 69: the library's roles registered by AddD2Automation are resolved from it).</summary>
+    public IServiceProvider Services { get; }
 
     public ReplaySource Source { get; }
 
@@ -167,7 +171,7 @@ internal sealed class TestBot
             bot.Items.IsRunewordBase ??= item => bot.Runewords.IsWorthyBase(item);
         }
 
-        return new TestBot(bot, source, input);
+        return new TestBot(bot, source, input, services);
     }
 
     /// <summary>A private field of the bot (or any object), by name.</summary>

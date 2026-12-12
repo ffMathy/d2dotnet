@@ -509,8 +509,11 @@ public sealed partial class FightEngineTests
             new FlinchWatch(f.Clock.Time), motion, meteors), input);
     }
 
-    private static DoorService Doors(Fixture f, FakeNavigation? navigation = null) =>
-        new(new MovementTests.Legacy(), navigation ?? new FakeNavigation(), f.Reader, f.Clock);
+    private static DoorService Doors(Fixture f, FakeNavigation? navigation = null)
+    {
+        var world = new MoveWorld();
+        return new DoorService(world.Heart, world, navigation ?? new FakeNavigation(), f.Reader, f.Clock);
+    }
 
     // An open level of 200 by 200 subtiles with walls at the points given.
     private static MapGrid Walled(IEnumerable<Point> walls)

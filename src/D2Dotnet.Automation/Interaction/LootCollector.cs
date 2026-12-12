@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -21,7 +22,11 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
 public sealed class LootCollector
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IFieldUpkeep _upkeep;
+    private readonly IPlayerGrid _grid;
+    private readonly MonsterQueries _monsters;
+    private readonly IScreenAim _aim;
     private readonly ILegacyNavigation _navigation;
     private readonly ILegacyInteraction _legacy;
     private readonly Walker _walker;
@@ -37,7 +42,11 @@ public sealed class LootCollector
     private readonly Dictionary<UnitId, int> _pickTries = [];
 
     /// <summary>A pick-up deciding with <paramref name="policy"/>, a valuable find with no room sent to <paramref name="trips"/>.</summary>
-    /// <param name="movement">Her read, the survival check, the level's grid, the monsters near, the aim.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="upkeep">The survival check between the steps.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="aim">The aim at the window.</param>
     /// <param name="navigation">The retreat, the click on a unit and the failure.</param>
     /// <param name="legacy">The immunities and the room made for a quest item.</param>
     /// <param name="walker">The walk up to an item.</param>
@@ -48,11 +57,15 @@ public sealed class LootCollector
     /// <param name="policy">What is picked up.</param>
     /// <param name="trips">The selling trip for a valuable find with no room.</param>
     /// <param name="logger">The log lines.</param>
-    public LootCollector(ILegacyMovement movement, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, GameReader reader,
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, ILegacyNavigation navigation, ILegacyInteraction legacy, Walker walker, GameReader reader,
         IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
         ILogger<LootCollector>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(upkeep);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
@@ -62,8 +75,9 @@ public sealed class LootCollector
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(trips);
-        (_movement, _navigation, _legacy, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
-            (movement, navigation, legacy, walker, reader, input, clock, reporter, policy, trips);
+        (_player, _navigation, _legacy, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (player, navigation, legacy, walker, reader, input, clock, reporter, policy, trips);
+        (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -76,7 +90,7 @@ public sealed class LootCollector
     /// <summary>The items left for good in this game (dropped for want of room, or never picked up after three tries).</summary>
     public IReadOnlyCollection<UnitId> Ignored => _unreachableItems;
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
 
@@ -120,7 +134,7 @@ public sealed class LootCollector
             Log($"The {item.Class} lies at {item.Position}: picking it up.");
             QuestItems.Add(item.Class);
             if (Player().Position.DistanceTo(item.Position) > 3)
-                await _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             await PickUpNearbyAsync(6, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -135,8 +149,8 @@ public sealed class LootCollector
             var player = Player();
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
-            await _movement.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!_navigation.Retreating && _movement.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
+            await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            if (!_navigation.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_legacy.IsImmune(player, m)))
                 return;
             var inventory = _reader.ReadInventory();
             // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
@@ -155,7 +169,7 @@ public sealed class LootCollector
 
             var step = _reporter.Step;
             if (player.Position.DistanceTo(item.Position) > 3)
-                await _walker.WalkToAsync(_movement.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             _reporter.Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
                 await _legacy.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -166,7 +180,7 @@ public sealed class LootCollector
             // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
             if (!clicked && item.Class == ItemId.Gold)
             {
-                _movement.Aim(Player().Position, item.Position, 5);
+                _aim.Aim(Player().Position, item.Position, 5);
                 _input.LeftClick();
                 clicked = true;
             }

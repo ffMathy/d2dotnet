@@ -4,8 +4,10 @@ using D2Dotnet;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Automation.Tests.Golden;
 
@@ -144,12 +146,13 @@ public sealed class DecisionGoldenTests
     public void Teleport_decisions()
     {
         var lines = new List<string>();
-        var any = TestBot.At(GoldenMoments.All[0]).Bot;
+        // (Stage 69, step 8: the TeleportPlanner is registered by AddD2Automation, resolved from the bot's provider.)
+        var any = TestBot.At(GoldenMoments.All[0]).Services.GetRequiredService<TeleportPlanner>();
         foreach (var halfWidth in new[] { 640.0, 480.0 })
         {
             lines.Add($"CanTeleportBy, half width {F(halfWidth)} (dy down, dx across, every 2 subtiles from -44 to 44):");
             for (var dy = -44; dy <= 44; dy += 2)
-                lines.Add("  " + string.Concat(Enumerable.Range(-22, 45).Select(i => any.TeleportPaths.CanTeleportBy(i * 2, dy, halfWidth) ? '#' : '.')));
+                lines.Add("  " + string.Concat(Enumerable.Range(-22, 45).Select(i => any.CanTeleportBy(i * 2, dy, halfWidth) ? '#' : '.')));
         }
 
         foreach (var moment in Field)
@@ -160,11 +163,12 @@ public sealed class DecisionGoldenTests
                 .Take(4).ToList();
             foreach (var target in targets)
             {
-                var bot = TestBot.At(moment).Bot;
-                var grid = bot.GridHere();
+                var test = TestBot.At(moment);
+                var grid = test.Bot.GridHere();
+                var planner = test.Services.GetRequiredService<TeleportPlanner>();
                 // (Bot.NextTeleport went to the Walker at stage 30; a fresh bot had no walk path, so 0 steps walked.)
-                var next = bot.TeleportPaths.NextTeleport(grid, target, 0, out _);
-                var path = bot.TeleportPaths.Path;
+                var next = planner.NextTeleport(grid, target, 0, out _);
+                var path = planner.Path;
                 lines.Add($"{moment} at {here.X},{here.Y} to {target.X},{target.Y}: next {(next is { } n ? $"{n.X},{n.Y}" : "none")}, "
                           + $"path {(path is null ? "none" : string.Join(" ", path.Select(p => $"{p.X},{p.Y}")))}");
             }

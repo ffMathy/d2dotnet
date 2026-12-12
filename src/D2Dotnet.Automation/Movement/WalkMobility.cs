@@ -1,6 +1,8 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -30,7 +32,15 @@ public sealed partial class WalkMobility : IMobility
     /// <summary>Subtiles between the points the bot moves to.</summary>
     public const int StepLength = 10;
 
-    private readonly ILegacyMovement _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly IScreenAim _aim;
+    private readonly IPlayerGrid _grid;
+    private readonly MonsterQueries _monsters;
+    private readonly Lazy<Walker> _walker;
+    private readonly Lazy<IFieldUpkeep> _upkeep;
+    private readonly AreaArrivalGuard _arrival;
+    private readonly IStallWatch _stalls;
+    private readonly PanelCloser _panels;
     private readonly IGameInput _input;
     private readonly Func<KeyBindings> _keys;
     private readonly GameReader _reader;
@@ -38,24 +48,47 @@ public sealed partial class WalkMobility : IMobility
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
-    /// <summary>Walks with the force-move key of <paramref name="keys"/>, aimed through the seam.</summary>
-    /// <param name="legacy">The player's read, the aim, the grid, the fights' reads, the potions and a stall's diagnostics.</param>
+    /// <summary>Walks with the force-move key of <paramref name="keys"/>, aimed through <paramref name="aim"/>.</summary>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="aim">The aim at the window.</param>
+    /// <param name="grid">The level's grid where she stands, and the game's flags on a stalled step.</param>
+    /// <param name="monsters">The enemies near her (a hit on the way, a stall's count).</param>
+    /// <param name="walker">The walk along the level's paths (through Lazy: the walker walks through this), and the hit noted on the way.</param>
+    /// <param name="upkeep">The survival check between the steps (through Lazy: the town portals it reaches move through this).</param>
+    /// <param name="arrival">The first move after an arrival, logged once an area.</param>
+    /// <param name="stalls">What the game made of the input when a step stalls.</param>
+    /// <param name="panels">The panels closed when a stall finds one open.</param>
     /// <param name="input">The keys.</param>
     /// <param name="keys">The game's key bindings (read once, read again after binding skills).</param>
     /// <param name="reader">The panels and objects at a stall.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="reporter">Where in the walk she is (for the hang probe).</param>
     /// <param name="logger">The log lines.</param>
-    public WalkMobility(ILegacyMovement legacy, IGameInput input, Func<KeyBindings> keys, GameReader reader, IGameClock clock,
+    // (Stage 69, step 8: what the ILegacyMovement seam gave, its player, Aim, GridHere and StallFlags, Enemies, WalkToAsync
+    // and NoteHitWhileWalking, DrinkIfNeededAsync, NoteFirstMove, WatchInput and ClosePanels, are the library's
+    // HeartbeatPlayer, IScreenAim, IPlayerGrid, MonsterQueries, Walker, IFieldUpkeep, AreaArrivalGuard, IStallWatch and
+    // PanelCloser.)
+    public WalkMobility(HeartbeatPlayer player, IScreenAim aim, IPlayerGrid grid, MonsterQueries monsters, Lazy<Walker> walker,
+        Lazy<IFieldUpkeep> upkeep, AreaArrivalGuard arrival, IStallWatch stalls, PanelCloser panels, IGameInput input, Func<KeyBindings> keys, GameReader reader, IGameClock clock,
         IActivityReporter reporter, ILogger<WalkMobility>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(upkeep);
+        ArgumentNullException.ThrowIfNull(arrival);
+        ArgumentNullException.ThrowIfNull(stalls);
+        ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_legacy, _input, _keys, _reader, _clock, _reporter) = (legacy, input, keys, reader, clock, reporter);
+        (_player, _aim, _grid, _monsters, _walker) = (player, aim, grid, monsters, walker);
+        (_upkeep, _arrival, _stalls, _panels) = (upkeep, arrival, stalls, panels);
+        (_input, _keys, _reader, _clock, _reporter) = (input, keys, reader, clock, reporter);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -91,8 +124,8 @@ public sealed partial class WalkMobility : IMobility
     {
         if (context.IsStraight)
             return await MoveToAsync(to, cancellationToken).ConfigureAwait(false);
-        await _legacy.WalkToAsync(_legacy.GridHere(), to, arriveWithin: 2, fight: false, cancellationToken).ConfigureAwait(false);
-        return _legacy.Player().Position.DistanceTo(to) <= 2;
+        await _walker.Value.WalkToAsync(_grid.GridHere(), to, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return _player.Player().Position.DistanceTo(to) <= 2;
     }
 
     /// <summary>Shows <paramref name="path"/> as the path walked (the overlay's trail).</summary>
@@ -119,12 +152,12 @@ public sealed partial class WalkMobility : IMobility
         (Route, RouteAt) = (path, Now());
         var last = Math.Min(upTo, path.Count - 1);
         var goal = path[last];
-        var start = _legacy.Player().Position;
-        var lifeAtStart = _legacy.Player().GetStat(StatId.Life) ?? 0;
+        var start = _player.Player().Position;
+        var lifeAtStart = _player.Player().GetStat(StatId.Life) ?? 0;
         var stepStart = Now();
         // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
         // still asks for the cursor.)
-        var stallInput = _legacy.WatchInput();
+        var stallInput = _stalls.Watch();
         var deadline = Now().AddSeconds(2.5);
         var at = 0;
         // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
@@ -132,16 +165,16 @@ public sealed partial class WalkMobility : IMobility
         var reachedWithin = last < path.Count - 1 ? 4 : 2;
         while (Now() < deadline)
         {
-            var player = _legacy.Player();
+            var player = _player.Player();
             if (player.Position.DistanceTo(goal) <= reachedWithin)
             {
                 // Short of the path's end: one more move a step further on along it (in a straight line from her), so she
                 // runs on while the walk looks round between steps (the last move aimed at this goal, 4 off: she
                 // stopped there whenever the look took longer, half a second standing a step).
                 if (last < path.Count - 1 && path[Math.Min(last + StepLength, path.Count - 1)] is var on
-                    && _legacy.GridHere().IsLineClear(player.Position, on))
+                    && _grid.GridHere().IsLineClear(player.Position, on))
                 {
-                    _legacy.Aim(player.Position, on, aimHeight: 0);
+                    _aim.Aim(player.Position, on, aimHeight: 0);
                     _input.Press(_keys().ForceMove);
                 }
 
@@ -151,8 +184,8 @@ public sealed partial class WalkMobility : IMobility
             // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
             // on: ending it at once, as progress, looped for ever without a move when nothing could be fought, a pack
             // behind a wall in Tal Rasha's tomb.)
-            if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && _legacy.Enemies(player.Position, 12).Any())
-                _legacy.NoteHitWhileWalking();
+            if ((player.GetStat(StatId.Life) ?? 0) < lifeAtStart && _monsters.Enemies(player.Position, 12).Any())
+                _walker.Value.NoteHitWhileWalking();
             // A monster to fight in range: the step ends there (counted as progress once she has moved a little), not
             // walked to its end first (a second or two before the first cast).
             _reporter.Where = "walking: looking for a fight";
@@ -160,7 +193,7 @@ public sealed partial class WalkMobility : IMobility
                 return true;
 
             _reporter.Where = "walking: potions";
-            await _legacy.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             _reporter.Where = "walking: the next move";
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.
@@ -170,7 +203,7 @@ public sealed partial class WalkMobility : IMobility
                     at = i;
             }
 
-            _legacy.NoteFirstMove(player.Area, "walking");
+            _arrival.NoteFirstMove(player.Area, "walking");
 
             // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
             // panel in the way of the keys), and the walk looks again.
@@ -179,13 +212,13 @@ public sealed partial class WalkMobility : IMobility
                 var panel = _reader.ReadMenus().IsAnyPanelOpen;
                 // (Why she stood: logged to find the cause of these stalls.)
                 Log(_logger, $"Walk stalled at {player.Position} (mode {player.Mode}) aiming at {path[Math.Min(at + TileSubtiles, last)]}: "
-                    + $"walkable {_legacy.GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
-                    + $"monsters within 3: {_legacy.Enemies(player.Position, 3).Count()}, objects within 3: "
+                    + $"walkable {_grid.GridHere().IsWalkable(path[Math.Min(at + TileSubtiles, last)])}, panel {panel}, "
+                    + $"monsters within 3: {_monsters.Enemies(player.Position, 3).Count()}, objects within 3: "
                     + $"{string.Join("/", _reader.ReadObjects().Where(o => o.Position.DistanceTo(player.Position) <= 3).Select(o => o.Class))}, "
-                    + $"the game's flags on the way: {_legacy.StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
+                    + $"the game's flags on the way: {_grid.StallFlags(player.Position, path[Math.Min(at + TileSubtiles, last)])}.");
                 Log(_logger, $"Walk stalled: {stallInput(player)}.");
                 if (panel)
-                    _legacy.ClosePanels();
+                    _panels.ClosePanels();
                 else
                     // A panel the flags do not show (the mercenary's: open over the left half in Harrogath, the walk
                     // stalled under it three times and the game was left): Space closes every panel, and does nothing
@@ -194,12 +227,12 @@ public sealed partial class WalkMobility : IMobility
                 return false;
             }
 
-            _legacy.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
+            _aim.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
             _input.Press(_keys().ForceMove);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "FollowPath", cancellationToken).ConfigureAwait(false);
         }
 
-        return _legacy.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
+        return _player.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
     }
 
     /// <summary>
@@ -210,25 +243,25 @@ public sealed partial class WalkMobility : IMobility
     /// <param name="cancellationToken">Ends the waits early (no default: the public API keeps one overload with optional parameters).</param>
     public async Task<bool> MoveToAsync(Point point, CancellationToken cancellationToken)
     {
-        var start = _legacy.Player().Position;
+        var start = _player.Player().Position;
         var began = Now();
         var deadline = Now().AddSeconds(2.5);
         while (Now() < deadline)
         {
-            var player = _legacy.Player();
+            var player = _player.Player();
             if (player.Position.DistanceTo(point) <= 3)
                 return true;
             // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
             if (Now() - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
                 return false;
-            await _legacy.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
-            _legacy.Aim(player.Position, point, aimHeight: 0);
+            await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
-        return _legacy.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;
+        return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

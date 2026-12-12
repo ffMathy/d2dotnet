@@ -31,19 +31,19 @@ internal sealed partial class Bot : ILegacyNavigation
     public WaypointRegistry Waypoints => _waypoints ??= new WaypointRegistry(reader, data, BotStores.Waypoints, Player);
 
     /// <summary>The waypoints: activated on the way, taken towards where she goes.</summary>
-    public WaypointTraveler WaypointTravel => _waypointTravel ??= new WaypointTraveler(this, this, Walker, reader, Clock, WaypointUi,
+    public WaypointTraveler WaypointTravel => _waypointTravel ??= new WaypointTraveler(PlayerRead, PlayerGrid, PanelCloser, this, Walker, reader, Clock, WaypointUi,
         Transitions, Waypoints, NavigationMemory, new BotLogger<WaypointTraveler>());
 
     /// <summary>The journeys from level to level and act to act, by the first leg of a hop that takes her on.</summary>
-    public Traveler Traveler => _traveler ??= new Traveler(this, this, [
+    public Traveler Traveler => _traveler ??= new Traveler(PlayerRead, this, [
         new CrossActLeg(data, this, WaypointTravel, Transitions, new BotLogger<CrossActLeg>()),
-        new ArcaneSanctuaryLeg(this, this, Walker, Transitions),
+        new ArcaneSanctuaryLeg(PlayerRead, PlayerGrid, this, Walker, Transitions),
         new ActivatePassingWaypointLeg(WaypointTravel),
         new TownPortalHomeLeg(this, TownPortal, new BotLogger<TownPortalHomeLeg>()),
         new PortalBackLeg(TownPortal),
         new WaypointShortcutLeg(WaypointTravel),
         new RouteLeg(this, Seams, Warps, NavigationMemory, TownPortal, new BotLogger<RouteLeg>()),
-        new RedPortalLeg(this, this, reader, Transitions, new BotLogger<RedPortalLeg>()),
+        new RedPortalLeg(PlayerRead, this, reader, Transitions, new BotLogger<RedPortalLeg>()),
         new NoRoutePortalHomeLeg(TownPortal, new BotLogger<NoRoutePortalHomeLeg>()),
         new WaypointHomeLeg(WaypointTravel),
         new NewGameLeg(_newGameBudget, Session, new BotLogger<NewGameLeg>()),
@@ -53,30 +53,30 @@ internal sealed partial class Bot : ILegacyNavigation
     public AreaTransitionWaiter Transitions => _transitions ??= new AreaTransitionWaiter(reader, Clock);
 
     /// <summary>The closed doors on her way.</summary>
-    public DoorService Doors => _doors ??= new DoorService(this, this, reader, Clock, new BotLogger<DoorService>());
+    public DoorService Doors => _doors ??= new DoorService(PlayerRead, PlayerGrid, this, reader, Clock, new BotLogger<DoorService>());
 
     /// <summary>The ways out of a stall of a walk, in their order.</summary>
     private StuckChain StuckHandlers() => new([
-        new DoorStuckHandler(Doors, this, reader, new BotLogger<DoorStuckHandler>()),
-        new HiddenWallStuckHandler(this, this, Mobilities, new BotLogger<HiddenWallStuckHandler>()),
-        new MercenaryInWayStuckHandler(this, reader, Walking, Clock, new BotLogger<MercenaryInWayStuckHandler>()),
-        new SidestepStuckHandler(this, Walking, logger: new BotLogger<SidestepStuckHandler>()),
-        new GiveUpStuckHandler(this, this),
+        new DoorStuckHandler(Doors, PlayerRead, reader, new BotLogger<DoorStuckHandler>()),
+        new HiddenWallStuckHandler(PlayerRead, this, Mobilities, new BotLogger<HiddenWallStuckHandler>()),
+        new MercenaryInWayStuckHandler(PlayerRead, reader, Walking, Clock, new BotLogger<MercenaryInWayStuckHandler>()),
+        new SidestepStuckHandler(PlayerRead, Walking, logger: new BotLogger<SidestepStuckHandler>()),
+        new GiveUpStuckHandler(PlayerRead, this),
     ]);
 
     /// <summary>The level warps (stairs, ladders, cave mouths), past what is in the way of them.</summary>
-    public WarpTraveler Warps => _warps ??= new WarpTraveler(this, this, Walker, reader, data, Transitions, BotDiagnostics.Reporter, [
+    public WarpTraveler Warps => _warps ??= new WarpTraveler(PlayerRead, PlayerGrid, this, Walker, reader, data, Transitions, BotDiagnostics.Reporter, [
         new LeverWarpObstacle(this, reader, Clock, new BotLogger<LeverWarpObstacle>()),
-        new CoverWarpObstacle(this, this, reader, data, Transitions, Clock, new BotLogger<CoverWarpObstacle>()),
-        new StandingOnWarpObstacle(this, Walker, new BotLogger<StandingOnWarpObstacle>()),
+        new CoverWarpObstacle(PlayerRead, this, reader, data, Transitions, Clock, new BotLogger<CoverWarpObstacle>()),
+        new StandingOnWarpObstacle(PlayerRead, PlayerGrid, Walker, new BotLogger<StandingOnWarpObstacle>()),
         new PortalOverWarpObstacle(reader, new BotLogger<PortalOverWarpObstacle>()),
     ], new BotLogger<WarpTraveler>());
 
     /// <summary>The walks over the borders between levels that touch.</summary>
-    public SeamCrosser Seams => _seams ??= new SeamCrosser(this, this, Walker, Transitions, new BotLogger<SeamCrosser>());
+    public SeamCrosser Seams => _seams ??= new SeamCrosser(PlayerRead, this, Walker, Transitions, new BotLogger<SeamCrosser>());
 
     /// <summary>The exploring of a level, room by room.</summary>
-    public LevelExplorer Explorer => _explorer ??= new LevelExplorer(this, this, this, Walker, Clock, new BotLogger<LevelExplorer>());
+    public LevelExplorer Explorer => _explorer ??= new LevelExplorer(PlayerRead, MonsterQueries, this, this, Walker, Clock, new BotLogger<LevelExplorer>());
 
     // ---- ILegacyNavigation ----
 

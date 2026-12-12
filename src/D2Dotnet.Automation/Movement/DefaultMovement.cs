@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Movement;
@@ -15,17 +15,17 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed class DefaultMovement : IMovement
 {
-    private readonly ILegacyMovement _legacy;
+    private readonly HeartbeatPlayer _player;
     private readonly IReadOnlyList<IMobility> _mobilities;
 
     /// <summary>Movement with <paramref name="mobilities"/> (a walk among them, or the moves can fail with nothing to fall back on).</summary>
-    /// <param name="legacy">The player's read.</param>
+    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="mobilities">The ways to move.</param>
-    public DefaultMovement(ILegacyMovement legacy, IEnumerable<IMobility> mobilities)
+    public DefaultMovement(HeartbeatPlayer player, IEnumerable<IMobility> mobilities)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(mobilities);
-        _legacy = legacy;
+        _player = player;
         _mobilities = mobilities.ToList();
     }
 
@@ -33,7 +33,7 @@ public sealed class DefaultMovement : IMovement
     public IReadOnlyList<IMobility> Mobilities => _mobilities;
 
     /// <inheritdoc/>
-    public bool Can(MobilityKind kind) => Can(kind, new MoveContext(_legacy.Player()));
+    public bool Can(MobilityKind kind) => Can(kind, new MoveContext(_player.Player()));
 
     /// <inheritdoc/>
     public bool Can(MobilityKind kind, MoveContext context) => _mobilities.Any(m => m.Kind == kind && m.CanUse(context));
@@ -41,7 +41,7 @@ public sealed class DefaultMovement : IMovement
     /// <inheritdoc/>
     public bool Has(MobilityKind kind)
     {
-        var player = _legacy.Player();
+        var player = _player.Player();
         return _mobilities.Any(m => m.Kind == kind && m.Has(player));
     }
 
@@ -51,7 +51,7 @@ public sealed class DefaultMovement : IMovement
     /// <inheritdoc/>
     public async Task<bool> MoveToAsync(Point to, CancellationToken cancellationToken = default)
     {
-        if (_legacy.Player().Position.DistanceTo(to) <= 3)
+        if (_player.Player().Position.DistanceTo(to) <= 3)
             return true;
         return await MoveAsync(new MoveRequest(to), cancellationToken).ConfigureAwait(false) is not null;
     }
@@ -64,7 +64,7 @@ public sealed class DefaultMovement : IMovement
     public async Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var first = new MoveContext(_legacy.Player(), request.Fleeing, request.Quick, request.Straight);
+        var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight);
         var order = request.OnFootFirst
             ? _mobilities.OrderBy(m => m.Kind == MobilityKind.Walk ? 0 : 1).ThenByDescending(m => m.Score(first, request.TargetFor(m)))
             : _mobilities.OrderByDescending(m => m.Score(first, request.TargetFor(m)));
@@ -79,7 +79,7 @@ public sealed class DefaultMovement : IMovement
             // (Read again for each after the first: the failed move may have changed where she is, and whether the next
             // can be used is asked when it comes to it, as the copies asked CanCast only after the walk had failed.)
             if (tried)
-                context = context with { Player = _legacy.Player() };
+                context = context with { Player = _player.Player() };
             if (!mobility.CanUse(context))
                 continue;
             tried = true;

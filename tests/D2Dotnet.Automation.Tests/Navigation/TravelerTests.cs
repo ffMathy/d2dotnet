@@ -37,16 +37,16 @@ public sealed class TravelerTests
             typeof(WaypointHomeLeg), typeof(NewGameLeg),
         ];
         var legs = precedence.Reverse().Select(t => (ITravelLeg)RuntimeHelpers.GetUninitializedObject(t)).ToList();
-        var traveler = new Traveler(new MovementTests.Legacy(), new FakeNavigation { Act = Act() }, legs);
+        var traveler = new Traveler((new MoveWorld()).Heart, new FakeNavigation { Act = Act() }, legs);
         Assert.Equal(precedence, traveler.Legs.Select(l => l.GetType()).ToArray());
     }
 
     [Fact]
     public async Task Each_hop_tries_the_legs_in_order_until_one_takes_her_on()
     {
-        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
+        var movement = new MoveWorld { Area = AreaId.BloodMoor };
         var calls = new List<string>();
-        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [
+        var traveler = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [
             new Leg(20, s => { calls.Add($"second {s.Here} hop {s.Hop}"); movement.Area = s.Here == AreaId.BloodMoor ? AreaId.ColdPlains : AreaId.StonyField; return true; }),
             new Leg(10, s => { calls.Add($"first {s.Here}"); return false; }),
             new Leg(30, s => { calls.Add("never"); return true; }),
@@ -59,10 +59,10 @@ public sealed class TravelerTests
     public async Task A_leg_that_awaits_ends_the_hop_before_the_next_leg_is_tried_and_gets_the_journeys_token()
     {
         // (Stage 61: each leg awaited in turn; the first that takes her on ends the hop, as Any did.)
-        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
+        var movement = new MoveWorld { Area = AreaId.BloodMoor };
         var calls = new List<string>();
         var tokens = new List<CancellationToken>();
-        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [
+        var traveler = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [
             new AwaitingLeg(10, async (s, token) =>
             {
                 await Task.Yield();
@@ -83,7 +83,7 @@ public sealed class TravelerTests
     [Fact]
     public async Task A_journey_where_she_stands_takes_no_hop()
     {
-        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+        var traveler = new Traveler((new MoveWorld { Area = AreaId.BloodMoor }).Heart, new FakeNavigation { Act = Act() },
             [new Leg(10, _ => throw new InvalidOperationException("A hop."))]);
         await traveler.TravelToAsync(AreaId.BloodMoor);
     }
@@ -91,7 +91,7 @@ public sealed class TravelerTests
     [Fact]
     public async Task A_hop_no_leg_takes_is_no_route()
     {
-        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+        var traveler = new Traveler((new MoveWorld { Area = AreaId.BloodMoor }).Heart, new FakeNavigation { Act = Act() },
             [new Leg(10, _ => false)]);
         var error = await Assert.ThrowsAsync<AutomationStoppedException>(() => traveler.TravelToAsync(AreaId.StonyField));
         Assert.Equal("No route from BloodMoor to StonyField.", error.Message);
@@ -101,7 +101,7 @@ public sealed class TravelerTests
     public async Task Forty_hops_at_most()
     {
         var hops = 0;
-        var traveler = new Traveler(new MovementTests.Legacy { Area = AreaId.BloodMoor }, new FakeNavigation { Act = Act() },
+        var traveler = new Traveler((new MoveWorld { Area = AreaId.BloodMoor }).Heart, new FakeNavigation { Act = Act() },
             [new Leg(10, _ => ++hops > 0)]);
         var error = await Assert.ThrowsAsync<AutomationStoppedException>(() => traveler.TravelToAsync(AreaId.StonyField));
         Assert.Equal("Travelling to StonyField takes too many steps.", error.Message);
@@ -111,9 +111,9 @@ public sealed class TravelerTests
     [Fact]
     public async Task Each_hop_knows_where_she_came_into_the_level_and_the_act_s_town()
     {
-        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor, At = new Point(120, 130) };
+        var movement = new MoveWorld { Area = AreaId.BloodMoor, At = new Point(120, 130) };
         TravelState? seen = null;
-        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, s =>
+        var traveler = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [new Leg(10, s =>
         {
             seen = s;
             movement.Area = AreaId.ColdPlains;
@@ -128,9 +128,9 @@ public sealed class TravelerTests
     [Fact]
     public async Task A_leg_can_go_somewhere_else_first_inside_the_journey()
     {
-        var movement = new MovementTests.Legacy { Area = AreaId.ColdPlains };
+        var movement = new MoveWorld { Area = AreaId.ColdPlains };
         var calls = new List<string>();
-        var traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new AsyncLeg(10, async s =>
+        var traveler = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [new AsyncLeg(10, async s =>
         {
             calls.Add($"{s.Here} to {s.Area}");
             if (s.Area == AreaId.CatacombsLevel1 && s.Here != s.Town)
@@ -150,10 +150,10 @@ public sealed class TravelerTests
     [Fact]
     public async Task She_is_a_traveller_while_travelling_and_as_before_after()
     {
-        var movement = new MovementTests.Legacy { Area = AreaId.BloodMoor };
+        var movement = new MoveWorld { Area = AreaId.BloodMoor };
         Traveler? traveler = null;
         var during = new List<bool>();
-        traveler = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, _ =>
+        traveler = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [new Leg(10, _ =>
         {
             during.Add(traveler!.Travelling);
             movement.Area = AreaId.ColdPlains;
@@ -175,7 +175,7 @@ public sealed class TravelerTests
 
         // (A journey that fails leaves her as she was.)
         movement.Area = AreaId.BloodMoor;
-        var failing = new Traveler(movement, new FakeNavigation { Act = Act() }, [new Leg(10, _ => false)]);
+        var failing = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [new Leg(10, _ => false)]);
         await Assert.ThrowsAsync<AutomationStoppedException>(() => failing.TravelToAsync(AreaId.StonyField));
         Assert.False(failing.Travelling);
     }
@@ -256,7 +256,7 @@ public sealed class TravelerTests
         var f = new Fixture();
         var lines = new ListLogger<RedPortalLeg>();
         f.Movement.Area = AreaId.Tristram;
-        var leg = new RedPortalLeg(f.Movement, f.Navigation, f.World.Reader, f.Transitions, lines);
+        var leg = new RedPortalLeg(f.Movement.Heart, f.Navigation, f.World.Reader, f.Transitions, lines);
         Assert.False(await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
 
         f.World.Objects.Add(new GameObject { Id = new UnitId(9), Class = ObjectId.PermanentTownPortal, Position = new Point(110, 100) });
@@ -530,7 +530,7 @@ public sealed class TravelerTests
 
     private static (WaypointRegistry Registry, Store Store, NavWorld World) Registry(params AreaId[] kept)
     {
-        var movement = new MovementTests.Legacy();
+        var movement = new MoveWorld();
         var world = new NavWorld(movement);
         var store = new Store { Kept = [.. kept] };
         return (new WaypointRegistry(world.Reader, new GameDatabase(new NoFiles()), store, movement.Player), store, world);
@@ -570,17 +570,18 @@ public sealed class TravelerTests
             var input = new MovementTests.Input();
             var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
             var reporter = new ActivityReporter(Clock.Time);
-            var teleport = new TeleportMobility(Movement, new Caster(), input, reader, Clock, new CastTiming());
-            var walking = new WalkMobility(Movement, input, () => keys, reader, Clock, reporter);
-            var doors = new DoorService(Movement, Navigation, reader, Clock);
-            Walker = new Walker(Movement, new WalkSeam(), reader, Clock, reporter, new TeleportPlanner(Movement, new Window(), Clock, new TeleportOptions()),
-                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement, new WalkSeam())]));
-            Seams = new SeamCrosser(Movement, Navigation, Walker, Transitions);
-            Warps = new WarpTraveler(Movement, Navigation, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
+            var teleport = Movement.Teleport(new Caster(), input, reader, Clock);
+            var walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
+            var doors = new DoorService(Movement.Heart, Movement, Navigation, reader, Clock);
+            Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, new WalkSeam(), reader, Clock, reporter, Movement.Planner(new Window(), Clock),
+                teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement.Heart, new WalkSeam())]));
+            Movement.Walker = Walker;
+            Seams = new SeamCrosser(Movement.Heart, Navigation, Walker, Transitions);
+            Warps = new WarpTraveler(Movement.Heart, Movement, Navigation, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
             Waypoints = MakeWaypoints();
         }
 
-        public MovementTests.Legacy Movement { get; } = new();
+        public MoveWorld Movement { get; } = new();
 
         public FakeNavigation Navigation { get; } = new();
 
@@ -609,11 +610,11 @@ public sealed class TravelerTests
         public ListLogger<TownPortalHomeLeg> PortalLines { get; } = new();
 
         public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null) =>
-            new(Movement, Navigation, Walker, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
+            new(Movement.Heart, Movement, Movement.Panels, Navigation, Walker, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
 
         // A hop towards <paramref name="area"/> from where she stands.
         public TravelState State(AreaId area) =>
-            new(new Traveler(Movement, Navigation, []), area, true, Movement.Area, Movement.At, 1);
+            new(new Traveler(Movement.Heart, Navigation, []), area, true, Movement.Area, Movement.At, 1);
     }
 
     internal sealed class Transitions : IAreaTransitionWaiter

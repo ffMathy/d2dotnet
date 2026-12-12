@@ -80,20 +80,20 @@ public sealed class Traveler : ITraveler
     /// <summary>The hops a journey may take before it is given up.</summary>
     public const int MaxHops = 40;
 
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyNavigation _legacy;
     private readonly IReadOnlyList<ITravelLeg> _legs;
 
     /// <summary>A traveller trying <paramref name="legs"/> by their order at each hop.</summary>
-    /// <param name="movement">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="legacy">The act's map (its town).</param>
     /// <param name="legs">The kinds of leg.</param>
-    public Traveler(ILegacyMovement movement, ILegacyNavigation legacy, IEnumerable<ITravelLeg> legs)
+    public Traveler(HeartbeatPlayer player, ILegacyNavigation legacy, IEnumerable<ITravelLeg> legs)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(legs);
-        (_movement, _legacy) = (movement, legacy);
+        (_player, _legacy) = (player, legacy);
         // (A stable sort: legs of the same order are tried as registered.)
         _legs = [.. legs.OrderBy(l => l.Order)];
     }
@@ -132,12 +132,12 @@ public sealed class Traveler : ITraveler
     internal async Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
     {
         var hops = 0;
-        while (_movement.Player().Area != area)
+        while (_player.Player().Area != area)
         {
             if (++hops > MaxHops)
                 throw new AutomationStoppedException($"Travelling to {area} takes too many steps.");
-            var here = _movement.Player().Area;
-            var entry = _movement.Player().Position; // where the player came into the level (the way back is there)
+            var here = _player.Player().Area;
+            var entry = _player.Player().Position; // where the player came into the level (the way back is there)
             var state = new TravelState(this, area, fight, here, entry, hops);
             // (Stage 61: each leg awaited in turn, the first that takes her on ending the hop, as Any did.)
             var took = false;

@@ -16,7 +16,7 @@ internal sealed class NavWorld : IGameReadSource
 {
     private readonly Func<MainPlayer?> _player;
 
-    public NavWorld(MovementTests.Legacy movement) => _player = movement.Player;
+    public NavWorld(MoveWorld movement) => _player = movement.Player;
 
     public NavWorld(Func<MainPlayer?> player) => _player = player;
 

@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -26,7 +27,9 @@ internal static partial class InteractionLog
 /// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
 public sealed class ObjectInteractor
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IFieldUpkeep _upkeep;
+    private readonly IPlayerGrid _grid;
     private readonly ILegacyNavigation _legacy;
     private readonly Walker _walker;
     private readonly GameReader _reader;
@@ -35,27 +38,32 @@ public sealed class ObjectInteractor
     private readonly ILogger _logger;
 
     /// <summary>Objects used through <paramref name="legacy"/>'s click.</summary>
-    /// <param name="movement">Her read, the survival check, the level's grid.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="upkeep">The survival check between the steps.</param>
+    /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="legacy">The act's map, the retreat, the click on a unit and the failure.</param>
     /// <param name="walker">The walk up to an object.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="data">The objects' selection boxes.</param>
     /// <param name="clock">The wait for what the click should do.</param>
     /// <param name="logger">The log lines.</param>
-    public ObjectInteractor(ILegacyMovement movement, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
+    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, ILegacyNavigation legacy, Walker walker, GameReader reader, GameDatabase data,
         IGameClock clock, ILogger<ObjectInteractor>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(upkeep);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _legacy, _walker, _reader, _data, _clock) = (movement, legacy, walker, reader, data, clock);
+        (_player, _legacy, _walker, _reader, _data, _clock) = (player, legacy, walker, reader, data, clock);
+        (_upkeep, _grid) = (upkeep, grid);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    private MainPlayer Player() => _movement.Player();
+    private MainPlayer Player() => _player.Player();
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
 
@@ -75,14 +83,14 @@ public sealed class ObjectInteractor
         for (var attempt = 0; attempt < 5; attempt++)
         {
             var player = Player();
-            await _movement.DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             // (That one object when asked: of two doors of a kind, the far one must not get the near one's clicks.)
             if (_reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => player.Position.DistanceTo(o.Position)) is not { } target)
             {
                 // Not in sight yet: walk to where the level places it, then look again.
                 if (attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    await _walker.WalkToAsync(_movement.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
+                    await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_legacy.Retreating,
                         until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
@@ -93,7 +101,7 @@ public sealed class ObjectInteractor
             if (attempt > 0)
             {
                 // Something (an NPC, a monster) stood in front of it: come at it from another side.
-                var grid = _movement.GridHere();
+                var grid = _grid.GridHere();
                 var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
                 var side = sides[(attempt - 1) % sides.Length];
                 var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
@@ -102,7 +110,7 @@ public sealed class ObjectInteractor
             else if (player.Position.DistanceTo(target.Position) > 5)
             {
                 // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
-                var grid = _movement.GridHere();
+                var grid = _grid.GridHere();
                 if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
                     await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_legacy.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
                 else if (player.Position.DistanceTo(target.Position) > 10)

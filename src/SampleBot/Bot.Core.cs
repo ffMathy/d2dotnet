@@ -22,7 +22,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     IUnitTargeter? targeter = null, InputHook? hook = null, StashLayout? stashLayout = null,
     D2Dotnet.Automation.Survival.ISurvivalPolicy? survivalPolicy = null, D2Dotnet.Automation.Survival.RetreatOptions? retreatOptions = null,
     D2Dotnet.Automation.Session.NewGameFallbackBudget? newGameBudget = null, D2Dotnet.Automation.Town.ArrivalOptions? arrivalOptions = null,
-    D2Dotnet.Automation.Movement.TeleportOptions? teleportOptions = null, D2Dotnet.Automation.Movement.CastTiming? castTiming = null,
+    D2Dotnet.Automation.Movement.CastTiming? castTiming = null,
     D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Extensions.DependencyInjection.GameScopeFactory? gameScopes = null,
     IServiceProvider? services = null)
 {
@@ -118,9 +118,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     /// <summary>Binds the skills she casts where one has lost its key; how many were bound (stage 69: the SkillKeyBinder's).</summary>
     public Task<int> BindSkillKeysAsync(CancellationToken cancellationToken = default) => SkillKeys.BindAsync(cancellationToken);
 
-    // A skill key that did not select its skill: the bindings are read again and bound anew, at most every 10 s (stage 69:
-    // the SkillKeyBinder's).
-    internal Task SkillKeyFailedAsync(SkillId skill, CancellationToken cancellationToken = default) => SkillKeys.KeyFailedAsync(skill, cancellationToken);
+    // (Stage 69, step 8: SkillKeyFailedAsync, the SkillKeyBinder's forwarder, went with the ILegacyMovement seam, its last
+    // caller: the casts ask the SkillKeyBinder.)
 
     /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
     public GeneratedAct Act => ActMap.Act;
@@ -136,14 +135,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     /// guards and the value returned share that one read (the beat's: another thread's wait may move the generation on
     /// in between, and the player returned is still the one the guards checked).
     /// </remarks>
-    public MainPlayer Player()
-    {
-        var heart = Heart;
-        heart.State.Invalidate();
-        var beat = heart.Heartbeat.NewContext();
-        heart.Heartbeat.Beat(beat);
-        return beat.Player;
-    }
+    // (Stage 69, step 8: the library's HeartbeatPlayer, the same read on the same state and heartbeat, the provider's.)
+    public MainPlayer Player() => PlayerRead.Player();
 
     private BotHeartbeat? _heart;
     private readonly Lock _heartLock = new();

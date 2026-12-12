@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Town;
 /// </summary>
 public sealed partial class TownTripCheck
 {
-    private readonly ILegacyMovement _movement;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyNavigation _navigation;
     private readonly ILegacyInteraction _legacy;
     private readonly GameReader _reader;
@@ -37,23 +37,23 @@ public sealed partial class TownTripCheck
     private readonly HashSet<UnitId> _brokenSentToTown = [];
 
     /// <summary>The town trips, by town portal through <paramref name="portals"/>.</summary>
-    /// <param name="movement">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="navigation">The act's map (its town) and the retreat.</param>
     /// <param name="legacy">The no-potion rule, the selling visit and the gold for repairs.</param>
     /// <param name="reader">What she carries and wears.</param>
     /// <param name="portals">The portal home and back.</param>
     /// <param name="clock">The times between trips.</param>
     /// <param name="logger">The log lines.</param>
-    public TownTripCheck(ILegacyMovement movement, ILegacyNavigation navigation, ILegacyInteraction legacy, GameReader reader,
+    public TownTripCheck(HeartbeatPlayer player, ILegacyNavigation navigation, ILegacyInteraction legacy, GameReader reader,
         ITownPortalTrips portals, IGameClock clock, ILogger<TownTripCheck>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(clock);
-        (_movement, _navigation, _legacy, _reader, _portals, _clock) = (movement, navigation, legacy, reader, portals, clock);
+        (_player, _navigation, _legacy, _reader, _portals, _clock) = (player, navigation, legacy, reader, portals, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -93,7 +93,7 @@ public sealed partial class TownTripCheck
     /// </summary>
     public async Task<bool> SellingTripAsync(string why, CancellationToken cancellationToken = default)
     {
-        var area = _movement.Player().Area;
+        var area = _player.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
         if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
