@@ -5147,6 +5147,54 @@ flowchart TB
     asked for when he cannot be paid) and geared, an item left on the cursor put into the inventory before a panel closes,
     and loot sold to the smith; `d2dotnet`'s read-only probes (the runeword probe among them) still run beside the bot; no
     new Idle or Slow stretch.
+    *Step 15, done.* `ILegacyEquipment` and `ILegacyQuestSteps` are retired: the files, their PublicAPI.Unshipped entries and
+    `Bot`'s implementations (Bot.Quests.cs's, with `Bot.OldWeapon` and `Bot.GoToAsync`) are deleted, and so is the SampleBot's
+    QuestEquipment.cs. Moved verbatim with their comments and wait names: QuestEquipment (`AnvilAsync`, `WearOldWeaponAsync`,
+    `WearInHandAsync`, `Waiting`, the imbue panel's drop region and accept button) into `Items.QuestWeapons`, with the weapon
+    Khalim's Will replaced as its `OldWeapon` and TownChores' `SlotRects` (the worn slots on the inventory panel), which the
+    town chores now read from there; `Bot.GoToAsync` (the walk with the fight, in her level's grid, under
+    `Traveler.AsTraveller`) onto the `Traveler` as `GoToAsync`, which takes the walk (`Lazy<IWalker>`) and the `IPlayerGrid`
+    as optional constructor parameters. `EquipmentService` takes her read (`HeartbeatPlayer`: the seam's `CharacterName`, the
+    bot's `Player().Name`) and the clicks (`IWeaponSwap`, the `QuestWeapons`'). `QuestServices` holds, in the seam's place,
+    the roles it forwarded to: the reader (`ReadPlayer`, `ReadItems`, `ReadObjects`, `ReadMonsters`, `QuestState`, as the bot
+    read them), her read, the `Traveler` (`Town`, `TravelToAsync`, `GoToAsync`), the `Walker` with the `IPlayerGrid`, the
+    `LevelExplorer`, the `AreaClearer`, the `BossFighter`, the `ObjectInteractor`, the act's map for the presets, the
+    `LootCollector` (the pick-up, the quest items kept), the `InventoryKeeper` (`HasItem`), the `NpcInteractor`, the
+    `AreaTransitionWaiter`, the `WaypointTraveler`, the `HoradricCube` and the `ProofTrail`, each a property, and each of the
+    seam's members is a one-line member of `QuestServices` by the same name over its role, so the 20 consumers changed only
+    `Services.Bot.X` to `Services.X` (and `ILegacyQuestSteps` to `QuestServices` where a helper took the bot: `StaffProgress`,
+    `KhalimsWillProgress`, the GameAgent's facades, `ObtainRunewordActivity`); `QuestContext.Bot` is `QuestContext.Services`.
+    The town's WearOldWeapon task calls the `QuestWeapons` (its condition `KhalimsWillProgress.OrbSmashed(bot.QuestServices)`),
+    the bot's `ILegacyActQuests.AnvilAsync` the `QuestWeapons`' `AnvilAsync`. Departures, and why: (1) the quests call the steps
+    through `QuestServices`' members rather than each role directly: section 4.3 makes it the quests' one parameter object,
+    and keeping the members (one line each over the role, the same calls the bot made) keeps every quest's body as it was,
+    which a move should; the roles are public on it for what a quest needs beyond. (2) Small roles where the quests' tests
+    would otherwise need the concrete role (convention (d), as at steps 11 to 14), each implemented by the role it names with
+    exactly the members the quests call: `Navigation.IWalker` (the `Walker`), `ILevelExplorer` (the `LevelExplorer`),
+    `IWaypointActivation` (the `WaypointTraveler`), `Combat.IBossFight` (the `BossFighter`), `World.ILevelPresets` (the
+    `ActMapCache`, which gains `PresetPosition(area, objectClass)`, the `ObjectInteractor`'s `Act[area].FindPreset` over the same
+    act map), `Interaction.IQuestLoot` (the `LootCollector`'s `PickUpNearbyAsync(range)` and a new `KeepQuestItem`, the bot's
+    `QuestItems.Add`), `Interaction.INpcTalk` (the `NpcInteractor`), `Town.ITransmuter` (the `HoradricCube`), `Items.IWeaponSwap`
+    (the `QuestWeapons`), and `GoToAsync` added to `ITraveler`. (3) Nothing is registered, against the plan's list (convention
+    (b)): `QuestServices` takes the walk, the fights, the objects, the NPCs, the pick-up, the cube and the travel, all still
+    hand-built by `Bot`, and the `QuestWeapons` the bot's panels (`GameUi`, `InventoryPanel`), the `ShopService`, the
+    `LootCollector` and its `GearEvaluator`; they stay hand-built in Bot.Quests.cs and are registered with those roles. (4) The
+    quest weapons' log lines go through `ILogger` (Information, written by the `ActivityLog` as `Bot.Log` wrote them) in the same
+    words. Tests: `QuestFakes`' `FakeQuestBot` fakes the roles (each step noted in `Calls` as before), the game's reads a
+    `GameReader` over its fake game, her read a heartbeat, the trail a real `ProofTrail` whose moments are noted as "Proof ...";
+    `Services()` makes the real `QuestServices` over them, which the quest, goal and agent tests now run; `QuestShapesTests`
+    checks the seams are gone, the roles implement their small interfaces and each `QuestServices` step goes to its role;
+    `TravelerTests` checks `GoToAsync` walks with the fight in her level's grid under the travel flag and says so without a walk.
+    The solution compiles; the D2Dotnet.Automation.Tests (all but the maps) and the SampleBot.Tests (all, built inside the
+    repository, the architecture and golden tests among them, QuestRunner's included) pass.
+    Deferred live check (step 15): under `supervise.sh` with `--trail`, Charsi's imbue (an item she can wear onto the anvil,
+    her worn armour or weapon taken off for it when she carries none, the accept clicked, a rare back), Larzuk's sockets and
+    Anya's personalizing; Khalim's Will worn for the Compelling Orb, the orb smashed and her old weapon worn again (also by the
+    town's WearOldWeapon task after a restart mid-quest, by the id kept on disk); the Hellforge Hammer worn at the forge and the
+    old weapon back; Den of Evil, Sisters' Burial Grounds and the tomb quests (the Seven Tombs, the Summoner's) run their shapes
+    as before: the travel, the boss walked to as a traveller, the level explored, the fights, the chests and the pick-up, the
+    quest items kept, the NPCs talked to, the waypoint taken on arrival, the cube's transmutes, the trail's screenshots; no new
+    Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
