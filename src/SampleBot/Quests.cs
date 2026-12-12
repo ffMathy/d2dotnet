@@ -96,10 +96,10 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
                 && i.Class is ItemId.BookOfSkill or ItemId.ScrollOfResistance) is not { } book)
             return;
         Bot.Log($"Reading the {book.Class}.");
-        await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
-        ui.ClickRightPanel(InventoryPanel.CentreOf(book), right: true);
+        await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
+        ui.ClickRightPanel(bot.InventoryUi.CentreOf(book), right: true);
         await Clock.DelayAsync(TimeSpan.FromMilliseconds(800), "QuestRunner.ReadBooks", cancellationToken);
-        await InventoryPanel.CloseAsync(bot, cancellationToken: cancellationToken);
+        await bot.InventoryUi.CloseAsync(cancellationToken: cancellationToken);
     }
 
     private bool _statesLogged;

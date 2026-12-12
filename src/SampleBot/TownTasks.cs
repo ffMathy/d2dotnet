@@ -165,7 +165,7 @@ internal sealed class TownTasks
             new ChoresTask(this, Names.StoreTreasures, Do((_, cancellationToken) => bot.Stash.StoreTreasuresAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.FreeBeltForHealing, Do(v => v.Chores.FreeBeltForHealing())),
             HireMercenary,
-            new ChoresTask(this, Names.RefillBelt, Do((v, cancellationToken) => InventoryPanel.RefillBeltAsync(bot, v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.RefillBelt, Do((v, cancellationToken) => bot.BeltRefiller.RefillBeltAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.MergeKeys, Do((v, cancellationToken) => v.Chores.MergeKeysAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.Sell, Do((v, cancellationToken) => v.Chores.SellAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.CloseDialog, Do((_, cancellationToken) => bot.CloseDialogAsync(cancellationToken: cancellationToken))),

@@ -141,7 +141,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     async Task<bool> ILegacyActQuests.ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken) => await ReturnThroughPortalAsync(area, cancellationToken: cancellationToken);
 
-    async Task ILegacyActQuests.OpenInventoryAsync(CancellationToken cancellationToken) => await InventoryPanel.OpenAsync(this, cancellationToken: cancellationToken);
+    async Task ILegacyActQuests.OpenInventoryAsync(CancellationToken cancellationToken) => await InventoryUi.OpenAsync(cancellationToken: cancellationToken);
 
     void ILegacyActQuests.ClosePanels() => ClosePanels();
 
@@ -157,7 +157,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     async Task<bool> ILegacyActQuests.TopUpManaAsync(int percent, CancellationToken cancellationToken) => await TopUpManaAsync(percent, cancellationToken: cancellationToken);
 
-    void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryPanel.CentreOf(item), right: true);
+    void ILegacyActQuests.RightClickInInventory(Item item) => Ui.ClickRightPanel(InventoryUi.CentreOf(item), right: true);
 
     IReadOnlyList<Point> ILegacyActQuests.PresetPositions(AreaId area, ObjectId objectClass) => ActMap.PresetPositions(area, objectClass);
 

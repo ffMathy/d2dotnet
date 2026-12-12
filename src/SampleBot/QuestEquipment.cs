@@ -38,24 +38,24 @@ internal static class QuestEquipment
             int width = worn.Info?.InventoryWidth ?? 2, height = worn.Info?.InventoryHeight ?? 3;
             // (Room made first, spare potions dropped if need be: the potions bought filled the space, and the imbue was
             // given up at every restart for an hour.)
-            if (InventoryPanel.FreePlace(inventory.Items, width, height) is null)
+            if (D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(inventory.Items, width, height) is null)
             {
                 await bot.MakeRoomForAsync(width, height, cancellationToken: cancellationToken);
                 inventory = bot.Reader.ReadInventory();
             }
 
-            if (InventoryPanel.FreePlace(inventory.Items, width, height) is not { } place)
+            if (D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(inventory.Items, width, height) is not { } place)
             {
                 Bot.Log($"No room to take off the {worn.Class} for {what}.");
                 return false;
             }
 
             bot.ClosePanels();
-            await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
+            await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
             var rect = TownChores.SlotRects[slot];
             bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
             await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken);
-            bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
+            bot.Ui.ClickRightPanel(bot.InventoryUi.CentreOfCells(place, width, height));
             await Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken);
             bot.ClosePanels();
             item = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == worn.Id && i.Location == ItemLocation.Inventory);
@@ -78,7 +78,7 @@ internal static class QuestEquipment
 
         await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken);
         var now = bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
-        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(now));
+        bot.Ui.ClickRightPanel(bot.InventoryUi.CentreOf(now));
         await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken);
         bot.Ui.ClickLeftPanel(DropRegion);
         await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken);
@@ -135,8 +135,8 @@ internal static class QuestEquipment
         }
 
         bot.ClosePanels();
-        await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
-        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(weapon));
+        await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
+        bot.Ui.ClickRightPanel(bot.InventoryUi.CentreOf(weapon));
         await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon", cancellationToken);
         var rect = TownChores.SlotRects[Slot.Weapon];
         bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
@@ -145,9 +145,9 @@ internal static class QuestEquipment
         {
             int width = will.Info?.InventoryWidth ?? 2, height = will.Info?.InventoryHeight ?? 3;
             var carried = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-            if (InventoryPanel.FreePlace(carried, width, height) is { } place)
+            if (D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(carried, width, height) is { } place)
             {
-                bot.Ui.ClickRightPanel(InventoryPanel.CentreOfCells(place, width, height));
+                bot.Ui.ClickRightPanel(bot.InventoryUi.CentreOfCells(place, width, height));
                 await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon", cancellationToken);
             }
         }
@@ -174,8 +174,8 @@ internal static class QuestEquipment
         var will = inventory.Items.FirstOrDefault(i => i.Class == item && i.Location == ItemLocation.Inventory)
             ?? throw new Stuck($"{item} is not in the inventory.");
         bot.ClosePanels();
-        await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
-        bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
+        await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
+        bot.Ui.ClickRightPanel(bot.InventoryUi.CentreOf(will));
         await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearInHand", cancellationToken);
         var rect = TownChores.SlotRects[Slot.Weapon];
         bot.Ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
@@ -185,7 +185,7 @@ internal static class QuestEquipment
         if (bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } old)
         {
             bot.OldWeapon = tookOff = old.Id;
-            bot.Ui.ClickRightPanel(InventoryPanel.CentreOf(will));
+            bot.Ui.ClickRightPanel(bot.InventoryUi.CentreOf(will));
             await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearInHand", cancellationToken);
         }
 

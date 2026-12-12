@@ -81,28 +81,15 @@ internal sealed partial class Bot
         }
     }
 
-    private DateTime _lastRefill = DateTime.MinValue;
+    // Stage 69 (step 4) of docs/architecture.md: RefillBeltWhenQuietAsync with its _lastRefill, and the town chores'
+    // InventoryPanel.RefillBeltAsync, moved verbatim to the library's Survival.BeltRefiller.
 
-    // Moves potions from the inventory to the belt when the belt has room and no monster is near (every 20 s at most).
-    private async Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken)
-    {
-        if (DateTime.UtcNow - _lastRefill < TimeSpan.FromSeconds(8))
-            return;
-        _lastRefill = DateTime.UtcNow;
-        var inventory = reader.ReadInventory();
-        if (inventory.Belt.Items.Count >= inventory.Belt.Rows * 4
-            || !inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)))
-            return;
-        // No healing potion left in the belt (and some in the inventory): with nothing within 12, not 25.
-        var noHealing = !inventory.Belt.Items.Any(i => i.IsHealingPotion || i.IsRejuvenationPotion)
-            && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion));
-        // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
-        if (!noHealing && inventory.Belt.Rows * 4 - inventory.Belt.Items.Count < 4)
-            return;
-        if (Enemies(Player().Position, noHealing ? 12 : 25).Any())
-            return;
-        await InventoryPanel.RefillBeltAsync(this, Ui, cancellationToken: cancellationToken);
-    }
+    /// <summary>
+    /// Potions moved from the inventory into the belt, on the way when no monster is near and in town (stage 69: the
+    /// library's BeltRefiller, hand-built: it takes the restock plan and the monster queries, still the bot's).
+    /// </summary>
+    public D2Dotnet.Automation.Survival.BeltRefiller BeltRefiller => field ??= new(reader, input, () => Keys, Clock, InventoryUi, Ui, RestockPlan,
+        Player, MonsterQueries, Failure, new BotLogger<D2Dotnet.Automation.Survival.BeltRefiller>());
 
     // The curses that multiply the damage she takes: Lower Resist (resistances down, below zero), Amplify Damage
     // (physical damage doubled), Decrepify (half as fast, more damage taken). Act 4's Oblivion Knights cast them; seen on

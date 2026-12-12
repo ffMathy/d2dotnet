@@ -533,3 +533,16 @@ override D2Dotnet.Automation.Diagnostics.ScreenshotLayer.GetHashCode() -> int
 override D2Dotnet.Automation.Diagnostics.ScreenshotLayer.ToString() -> string!
 static D2Dotnet.Automation.Diagnostics.ScreenshotLayer.operator !=(D2Dotnet.Automation.Diagnostics.ScreenshotLayer? left, D2Dotnet.Automation.Diagnostics.ScreenshotLayer? right) -> bool
 static D2Dotnet.Automation.Diagnostics.ScreenshotLayer.operator ==(D2Dotnet.Automation.Diagnostics.ScreenshotLayer? left, D2Dotnet.Automation.Diagnostics.ScreenshotLayer? right) -> bool
+D2Dotnet.Automation.Items.InventoryKeeper
+D2Dotnet.Automation.Items.InventoryKeeper.ClearCursorAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Items.InventoryKeeper.HasItem(D2Dotnet.ItemId item) -> bool
+D2Dotnet.Automation.Items.InventoryKeeper.InventoryKeeper(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! panel, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Steps.IScreenAim! aim, System.Lazy<D2Dotnet.Automation.Interaction.LootCollector!>! loot, D2Dotnet.Automation.Items.SellPolicy! selling, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.InventoryKeeper!>? logger = null) -> void
+D2Dotnet.Automation.Items.InventoryKeeper.KeysCarried() -> int
+D2Dotnet.Automation.Items.InventoryKeeper.LowestDurability() -> double
+D2Dotnet.Automation.Items.InventoryKeeper.MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Items.InventoryKeeper.SwapPlace(D2Dotnet.Game.Item! held) -> ((int X, int Y) Cell, D2Dotnet.Game.Item! Out)?
+D2Dotnet.Automation.Items.InventoryKeeper.TownPortals() -> int
+D2Dotnet.Automation.Survival.BeltRefiller
+D2Dotnet.Automation.Survival.BeltRefiller.BeltRefiller(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! panel, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Town.IRestockPlan! plan, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Action<string!>! failure, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.BeltRefiller!>? logger = null) -> void
+D2Dotnet.Automation.Survival.BeltRefiller.RefillBeltAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Survival.BeltRefiller.RefillBeltWhenQuietAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

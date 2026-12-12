@@ -58,7 +58,7 @@ public sealed class ItemGridGoldenTests
                         }
                     }
 
-                    lines.Add($"  {width}x{height}: panel {Place(InventoryPanel.FreePlace(items, width, height))}, "
+                    lines.Add($"  {width}x{height}: panel {Place(D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(items, width, height))}, "
                               + $"spot {Place(TestBot.Call<(int X, int Y)?>(typeof(TownChores), "FreeSpot", kept, width, height))}, "
                               + $"fits {TownChores.Fits(items, width, height)}, keeping the reserve {TownChores.FitsKeepingReserve(items, width, height)}, "
                               + $"places {(places.Count == 0 ? "none" : string.Join(" ", places))}");
@@ -93,7 +93,7 @@ public sealed class ItemGridGoldenTests
     }
 
     /// <summary>
-    /// <c>Bot.SwapPlace</c>: where an item held on the cursor goes in for exactly one droppable carried item, at each
+    /// <c>InventoryKeeper.SwapPlace</c> (was <c>Bot.SwapPlace</c>): where an item held on the cursor goes in for exactly one droppable carried item, at each
     /// recorded inventory, for a held item of each size the recordings hold.
     /// </summary>
     [GoldenFact]
@@ -118,7 +118,7 @@ public sealed class ItemGridGoldenTests
                 lines.Add($"{moment}, {variant}: {kept.Count} carried");
                 foreach (var item in held)
                 {
-                    var swap = TestBot.Call<((int X, int Y) Cell, Item Out)?>(test.Bot, "SwapPlace", item);
+                    var swap = test.Bot.InventoryKeeper.SwapPlace(item); // (stage 69: the library's InventoryKeeper, was Bot.SwapPlace)
                     lines.Add($"  {item.Info!.InventoryWidth}x{item.Info.InventoryHeight} {item.Class}: "
                               + $"{(swap is { } s ? $"at {s.Cell.X},{s.Cell.Y} for the {Describe(s.Out)}" : "no swap")}");
                 }

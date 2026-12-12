@@ -68,7 +68,7 @@ internal sealed partial class Bot : ILegacyWalk
 
     Task ILegacyWalk.UseNearbyObjectsAsync(bool shrinesOnly, CancellationToken cancellationToken) => Shrines.UseNearbyObjectsAsync(shrinesOnly, cancellationToken);
 
-    async Task ILegacyWalk.RefillBeltWhenQuietAsync(CancellationToken cancellationToken) => await RefillBeltWhenQuietAsync(cancellationToken: cancellationToken);
+    async Task ILegacyWalk.RefillBeltWhenQuietAsync(CancellationToken cancellationToken) => await BeltRefiller.RefillBeltWhenQuietAsync(cancellationToken: cancellationToken);
 
     void ILegacyWalk.Screenshot(string why) => Screenshot(why);
 }

@@ -32,13 +32,7 @@ internal sealed partial class Bot : ILegacyTownPortal
     /// </summary>
     private Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) => TownPortal.TakePortalBackAsync(destination, cancellationToken: cancellationToken);
 
-    /// <summary>The keys carried (the stacks' quantities).</summary>
-    // (Counted by D2Dotnet.Game.InventoryExtensions.KeyCount, stage 11.)
-    public int KeysCarried() => reader.ReadInventory().KeyCount();
-
-    /// <summary>The town portal scrolls carried: the Tome of Town Portal's charges and loose scrolls.</summary>
-    // (Counted by D2Dotnet.Game.InventoryExtensions.TownPortalCharges, stage 11.)
-    public int TownPortals() => reader.ReadInventory().TownPortalCharges();
+    // (Stage 69, step 4: KeysCarried and TownPortals are the library's InventoryKeeper's; the seam asks it.)
 
     /// <summary>
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when

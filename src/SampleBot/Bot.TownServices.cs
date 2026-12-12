@@ -98,9 +98,9 @@ internal sealed partial class Bot : ILegacyTownServices, ILegacyMercenary
 
     bool ILegacyTownServices.HasItem(ItemId item) => HasItem(item);
 
-    int ILegacyTownServices.KeysCarried() => KeysCarried();
+    int ILegacyTownServices.KeysCarried() => InventoryKeeper.KeysCarried();
 
-    int ILegacyTownServices.TownPortals() => TownPortals();
+    int ILegacyTownServices.TownPortals() => InventoryKeeper.TownPortals();
 
     // (Stage 63: the dialog's close, the object click and the pick-up awaited by the town's services.)
     Task ILegacyTownServices.CloseDialogAsync(CancellationToken cancellationToken) => Npcs.CloseDialogAsync(cancellationToken);

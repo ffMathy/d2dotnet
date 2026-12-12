@@ -54,8 +54,7 @@ public sealed partial class PanelsTests
     [Fact]
     public void The_SampleBot_s_forwarders_give_the_library_s_geometry()
     {
-        Assert.Equal(HdLayout.Default.InventoryGrid.CentreOfCells((4, 2), 1, 1), global::InventoryPanel.CentreOfCells((4, 2), 1, 1));
-        Assert.Equal((0, 0), global::InventoryPanel.FreePlace([], 2, 4));
+        // (Stage 69, step 4: the SampleBot's static InventoryPanel is gone; its callers ask the library's.)
         Assert.Equal((0, 0), global::StashPanel.FreePlace([], 2, 4));
         Assert.Equal(StashPanel.GemsTab, global::StashPanel.GemsTab);
     }

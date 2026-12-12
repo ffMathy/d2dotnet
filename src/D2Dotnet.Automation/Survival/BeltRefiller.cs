@@ -1,0 +1,187 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Survival;
+
+// Moved verbatim at stage 69 (step 4) of docs/architecture.md: the SampleBot's InventoryPanel.RefillBeltAsync
+// (TownChores.cs) and Bot.Survival's RefillBeltWhenQuietAsync with its _lastRefill. What they asked of the bot is given
+// to it: the reader, the input and the key bindings (the belt's keys), the clock, the inventory panel, the panels' clicks
+// (the town chores still pass their own), the belt's layout (the restock plan: Shop.BeltLayout and Shop.Surplus were its
+// forwarders), her (the bot's Player), the monsters near her and the failure picture. Its lines go through ILogger in the
+// same words; the times read the clock's (the system's in the bot, as DateTime.UtcNow was).
+
+/// <summary>Potions moved from the inventory into the belt: in town, and on the way when no monster is near.</summary>
+public sealed partial class BeltRefiller
+{
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly Func<KeyBindings> _keys;
+    private readonly IGameClock _clock;
+    private readonly InventoryPanel _panel;
+    private readonly GameUi _ui;
+    private readonly IRestockPlan _plan;
+    private readonly Func<MainPlayer> _player;
+    private readonly MonsterQueries _monsters;
+    private readonly Action<string> _failure;
+    private readonly ILogger _logger;
+    private DateTimeOffset _lastRefill = DateTimeOffset.MinValue;
+
+    /// <summary>A belt refiller clicking through <paramref name="ui"/> on the way.</summary>
+    /// <param name="reader">Reads the belt and the inventory.</param>
+    /// <param name="input">The belt's key presses (a column drunk to free it).</param>
+    /// <param name="keys">The game's key bindings (the belt's keys).</param>
+    /// <param name="clock">The waits and the time since the last refill.</param>
+    /// <param name="panel">The inventory panel, opened for the shift clicks.</param>
+    /// <param name="ui">The panels' clicks on the way (in town the chores give their own).</param>
+    /// <param name="plan">The belt's layout and the columns beyond it.</param>
+    /// <param name="player">Her, read anew.</param>
+    /// <param name="monsters">The monsters near her (none within 12 or 25 for a refill on the way).</param>
+    /// <param name="failure">Logs a failure with a picture (a potion that would not go into the belt).</param>
+    /// <param name="logger">Where its lines go.</param>
+    public BeltRefiller(GameReader reader, IGameInput input, Func<KeyBindings> keys, IGameClock clock, InventoryPanel panel, GameUi ui,
+        IRestockPlan plan, Func<MainPlayer> player, MonsterQueries monsters, Action<string> failure, ILogger<BeltRefiller>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(panel);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(failure);
+        (_reader, _input, _keys, _clock, _panel, _ui, _plan, _player, _monsters, _failure) = (reader, input, keys, clock, panel, ui, plan, player, monsters, failure);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// Moves potions from the inventory to the belt when the belt has room and no monster is near (every 8 s at most).
+    /// </summary>
+    /// <param name="cancellationToken">Stops the waits.</param>
+    // (The bot's comment said "every 20 s at most"; the code has said 8 s since.)
+    public async Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
+    {
+        if (Now() - _lastRefill < TimeSpan.FromSeconds(8))
+            return;
+        _lastRefill = Now();
+        var inventory = _reader.ReadInventory();
+        if (inventory.Belt.Items.Count >= inventory.Belt.Rows * 4
+            || !inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)))
+            return;
+        // No healing potion left in the belt (and some in the inventory): with nothing within 12, not 25.
+        var noHealing = !inventory.Belt.Items.Any(i => i.IsHealingPotion || i.IsRejuvenationPotion)
+            && inventory.Items.Any(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion));
+        // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
+        if (!noHealing && inventory.Belt.Rows * 4 - inventory.Belt.Items.Count < 4)
+            return;
+        if (_monsters.Enemies(_player().Position, noHealing ? 12 : 25).Any())
+            return;
+        await RefillBeltAsync(_ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Moves potions from the inventory into the belt's free slots (a shift click on each): healing potions first, a
+    /// third of the room for mana potions. Returns how many moved.
+    /// </summary>
+    /// <param name="ui">The panels' clicks (the town chores' own, each with the calibration it loaded).</param>
+    /// <param name="cancellationToken">Stops the waits.</param>
+    /// <returns>How many potions moved.</returns>
+    public async Task<int> RefillBeltAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var inventory = _reader.ReadInventory();
+        var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
+        var potions = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)).ToList();
+        if (room <= 0 || potions.Count == 0)
+            return 0;
+
+        // Each kind up to its columns in the layout (Shop.BeltLayout), in the layout's order: a kind with more than its
+        // columns would take an empty column that another kind is planned for (a belt all healing and mana left the
+        // antidotes for Radament in the inventory).
+        var layout = _plan.BeltLayout();
+
+        // A column held by a potion the layout has no column for (a thawing potion left from Act 5's way, an antidote
+        // after Radament) while a planned kind waits with no column free: drunk, so its column opens (a thawing potion
+        // in the fourth column kept her healing potions in the inventory, the belt's one healing column full, and she
+        // died in the River of Flame with two full rejuvenations in her pack).
+        var columnsFree = Enumerable.Range(0, 4).Count(c => inventory.Belt.Items.All(i => i.Position.X % 4 != c));
+        var waiting = layout.Distinct().Any(type => potions.Any(p => InventoryRoom.FitsColumn(p, type))
+            && !Enumerable.Range(0, 4).Any(c => inventory.Belt.Items.Where(i => i.Position.X % 4 == c).ToList() is var column
+                                              && column.Count > 0 && column.Count < inventory.Belt.Rows && InventoryRoom.FitsColumn(column[0], type)));
+        if (columnsFree == 0 && waiting)
+        {
+            // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
+            // held healing potions picked up, and her mana potions stayed in the inventory, none bought, the inventory
+            // counted; she fought Diablo's seals at 0 to 10% mana.)
+            var surplus = layout.Distinct().Select(type => _plan.Surplus(inventory.Belt, type)).OfType<Item>().Select(i => i.Position.X % 4).ToHashSet();
+            if (surplus.Count > 0)
+                Log(_logger, $"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
+            foreach (var column in inventory.Belt.Items.GroupBy(i => i.Position.X % 4)
+                         .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => InventoryRoom.FitsColumn(i, type)))))
+            {
+                Log(_logger, $"Drinking the {column.First().Class} in belt column {column.Key + 1} (more of its kind than the layout plans, or none planned): room for the potions waiting.");
+                foreach (var _ in column)
+                {
+                    _input.Press(_keys().UseBelt[column.Key]);
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "InventoryPanel.RefillBelt", cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            inventory = _reader.ReadInventory();
+            room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
+        }
+
+        var order = new List<Item>();
+        foreach (var type in layout.Distinct())
+        {
+            var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => InventoryRoom.FitsColumn(i, type));
+            order.AddRange(potions.Where(p => InventoryRoom.FitsColumn(p, type) && !order.Contains(p))
+                .OrderBy(p => p.IsRejuvenationPotion).Take(Math.Max(0, wanted)));
+        }
+
+        order = order.Take(room).ToList();
+        if (order.Count == 0)
+            return 0;
+        await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var moved = 0;
+        foreach (var potion in order)
+        {
+            var belt = _reader.ReadInventory().Belt;
+            var before = belt.Items.Count;
+            ui.ClickRightPanel(_panel.CentreOf(potion), shift: true);
+            var deadline = Now().AddSeconds(1);
+            while (_reader.ReadInventory().Belt.Items.Count == before && Now() < deadline)
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "InventoryPanel.RefillBelt", cancellationToken).ConfigureAwait(false);
+            if (_reader.ReadInventory().Belt.Items.Count == before)
+            {
+                var now = _reader.ReadInventory();
+                var cursor = now.Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
+                _failure($"Could not move {potion.Class} at {potion.Position} into the belt (belt: "
+                         + string.Join(", ", now.Belt.Items.OrderBy(i => i.Position.X).Select(i => $"{i.Class} at {i.Position}"))
+                         + $"; layout {string.Join(", ", layout)}; on the cursor: {cursor?.Class.ToString() ?? "nothing"}"
+                         + $"; still in the inventory: {now.Items.Any(i => i.Id == potion.Id && i.Location == ItemLocation.Inventory)}).");
+                break;
+            }
+
+            moved++;
+        }
+
+        await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (moved > 0)
+            Log(_logger, $"Moved {moved} potions from the inventory to the belt.");
+        return moved;
+    }
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

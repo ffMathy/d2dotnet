@@ -67,7 +67,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     {
         // (Paid from the stash's gold too: no trip to the stash for it.)
         await Shop.BuyPotionsAsync(bot, ui, cancellationToken: cancellationToken);
-        await InventoryPanel.RefillBeltAsync(bot, ui, cancellationToken: cancellationToken);
+        await bot.BeltRefiller.RefillBeltAsync(ui, cancellationToken: cancellationToken);
     }
 
     /// <summary>True when her corpse lies in town (a run stopped while she was dead: the next one played on naked).</summary>
@@ -154,7 +154,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
                 ui.ClickRightPanel(CentreOf(m.Item));
                 if (!Wait(() => OnCursor()?.Id == m.Item.Id, 1.5))
                     break;
-                ui.ClickRightPanel(InventoryPanel.CentreOfCells(m.To, w, h));
+                ui.ClickRightPanel(bot.InventoryUi.CentreOfCells(m.To, w, h));
                 if (!Wait(() => OnCursor() is null, 1.5))
                 {
                     await bot.ClearCursorAsync(cancellationToken: cancellationToken);
@@ -284,9 +284,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
     public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => D2Dotnet.Automation.Items.InventoryRoom.Fits(carried, width, height);
 
-    private static (int X, int Y) CentreOf(Item item) => InventoryPanel.CentreOf(item);
+    private (int X, int Y) CentreOf(Item item) => bot.InventoryUi.CentreOf(item);
 
-    private async Task OpenInventoryAsync(CancellationToken cancellationToken) => await InventoryPanel.OpenAsync(bot, cancellationToken: cancellationToken);
+    private async Task OpenInventoryAsync(CancellationToken cancellationToken) => await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
 
     // Never closed with an item on the cursor (a Crown the mercenary would not wear stayed on it when its cell had
     // been taken): it goes into the inventory first.
@@ -835,119 +835,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     }
 }
 
-// Stage 21 of docs/architecture.md: the panel's geometry, Open, Close and FreePlace moved to the library's
-// D2Dotnet.Automation.Steps.Panels.InventoryPanel (Bot.InventoryUi) and stay here as one-line forwarders until stage 69.
-// Refilling the belt stays here (it moves with the shops' belt layout); drinking from it is the library's PotionDrinker
-// since stage 25 (Bot.Drinker), Drink a forwarder to it.
-/// <summary>The inventory panel: where its cells are, opening it, and moving potions with it.</summary>
-internal static class InventoryPanel
-{
-    /// <summary>Where an inventory item's centre is, in the right panel's reference pixels.</summary>
-    public static (int X, int Y) CentreOf(Item item) => HdLayout.Default.InventoryGrid.CentreOf(item);
-
-    public static Task OpenAsync(Bot bot, CancellationToken cancellationToken = default) => bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
-
-    public static Task CloseAsync(Bot bot, CancellationToken cancellationToken = default) => bot.InventoryUi.CloseAsync(cancellationToken: cancellationToken);
-
-    /// <summary>Where an item of the size spanning <paramref name="cell"/> (its top-left cell) is centred.</summary>
-    public static (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
-        HdLayout.Default.InventoryGrid.CentreOfCells(cell, width, height);
-
-    /// <summary>The top-left cell of the first free place an item of the size fits in among the carried items, or null.</summary>
-    public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
-        D2Dotnet.Automation.Steps.Panels.InventoryPanel.FreePlace(items, width, height);
-
-    /// <summary>
-    /// Drinks a potion of the kind from the inventory (a right click on it); false when there is none. (Stage 25: the
-    /// library's PotionDrinker drinks, its one potion path; every caller passed the bot's own panels' clicks.)
-    /// </summary>
-    public static Task<bool> DrinkAsync(Bot bot, GameUi ui, PotionType type, CancellationToken cancellationToken = default) => bot.Drinker.DrinkFromInventoryAsync(type, cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// Moves potions from the inventory into the belt's free slots (a shift click on each): healing potions first, a
-    /// third of the room for mana potions. Returns how many moved.
-    /// </summary>
-    public static async Task<int> RefillBeltAsync(Bot bot, GameUi ui, CancellationToken cancellationToken = default)
-    {
-        var inventory = bot.Reader.ReadInventory();
-        var room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
-        var potions = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && (i.IsPotion || i.IsAntidotePotion || i.IsThawingPotion)).ToList();
-        if (room <= 0 || potions.Count == 0)
-            return 0;
-
-        // Each kind up to its columns in the layout (Shop.BeltLayout), in the layout's order: a kind with more than its
-        // columns would take an empty column that another kind is planned for (a belt all healing and mana left the
-        // antidotes for Radament in the inventory).
-        var layout = Shop.BeltLayout(bot);
-
-        // A column held by a potion the layout has no column for (a thawing potion left from Act 5's way, an antidote
-        // after Radament) while a planned kind waits with no column free: drunk, so its column opens (a thawing potion
-        // in the fourth column kept her healing potions in the inventory, the belt's one healing column full, and she
-        // died in the River of Flame with two full rejuvenations in her pack).
-        var columnsFree = Enumerable.Range(0, 4).Count(c => inventory.Belt.Items.All(i => i.Position.X % 4 != c));
-        var waiting = layout.Distinct().Any(type => potions.Any(p => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(p, type))
-            && !Enumerable.Range(0, 4).Any(c => inventory.Belt.Items.Where(i => i.Position.X % 4 == c).ToList() is var column
-                                              && column.Count > 0 && column.Count < inventory.Belt.Rows && D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(column[0], type)));
-        if (columnsFree == 0 && waiting)
-        {
-            // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
-            // held healing potions picked up, and her mana potions stayed in the inventory, none bought, the inventory
-            // counted; she fought Diablo's seals at 0 to 10% mana.)
-            var surplus = layout.Distinct().Select(type => Shop.Surplus(bot, inventory.Belt, type)).OfType<Item>().Select(i => i.Position.X % 4).ToHashSet();
-            if (surplus.Count > 0)
-                Bot.Log($"Belt columns {string.Join(", ", surplus.Select(c => c + 1))} hold a kind beyond the layout's ({string.Join(", ", layout)}): drunk, for the potions waiting.");
-            foreach (var column in inventory.Belt.Items.GroupBy(i => i.Position.X % 4)
-                         .Where(g => surplus.Contains(g.Key) || !layout.Any(type => g.All(i => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(i, type)))))
-            {
-                Bot.Log($"Drinking the {column.First().Class} in belt column {column.Key + 1} (more of its kind than the layout plans, or none planned): room for the potions waiting.");
-                foreach (var _ in column)
-                {
-                    bot.Press(bot.Keys.UseBelt[column.Key]);
-                    await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "InventoryPanel.RefillBelt", cancellationToken);
-                }
-            }
-
-            inventory = bot.Reader.ReadInventory();
-            room = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
-        }
-
-        var order = new List<Item>();
-        foreach (var type in layout.Distinct())
-        {
-            var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(i, type));
-            order.AddRange(potions.Where(p => D2Dotnet.Automation.Items.InventoryRoom.FitsColumn(p, type) && !order.Contains(p))
-                .OrderBy(p => p.IsRejuvenationPotion).Take(Math.Max(0, wanted)));
-        }
-
-        order = order.Take(room).ToList();
-        if (order.Count == 0)
-            return 0;
-        await OpenAsync(bot, cancellationToken: cancellationToken);
-        var moved = 0;
-        foreach (var potion in order)
-        {
-            var belt = bot.Reader.ReadInventory().Belt;
-            var before = belt.Items.Count;
-            ui.ClickRightPanel(CentreOf(potion), shift: true);
-            var deadline = DateTime.UtcNow.AddSeconds(1);
-            while (bot.Reader.ReadInventory().Belt.Items.Count == before && DateTime.UtcNow < deadline)
-                await Clock.DelayAsync(TimeSpan.FromMilliseconds(20), "InventoryPanel.RefillBelt", cancellationToken);
-            if (bot.Reader.ReadInventory().Belt.Items.Count == before)
-            {
-                var now = bot.Reader.ReadInventory();
-                var cursor = now.Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
-                bot.Failure($"Could not move {potion.Class} at {potion.Position} into the belt (belt: "
-                            + string.Join(", ", now.Belt.Items.OrderBy(i => i.Position.X).Select(i => $"{i.Class} at {i.Position}"))
-                            + $"; layout {string.Join(", ", layout)}; on the cursor: {cursor?.Class.ToString() ?? "nothing"}"
-                            + $"; still in the inventory: {now.Items.Any(i => i.Id == potion.Id && i.Location == ItemLocation.Inventory)}).");
-                break;
-            }
-            moved++;
-        }
-
-        await CloseAsync(bot, cancellationToken: cancellationToken);
-        if (moved > 0)
-            Bot.Log($"Moved {moved} potions from the inventory to the belt.");
-        return moved;
-    }
-}
+// Stage 69 (step 4) of docs/architecture.md: the static InventoryPanel that stood here is gone. Its geometry, Open and
+// Close were the library's Steps.Panels.InventoryPanel (Bot.InventoryUi) since stage 21, FreePlace its static, Drink the
+// PotionDrinker's (Bot.Drinker) since stage 25; RefillBeltAsync moved verbatim to the library's Survival.BeltRefiller
+// (Bot.BeltRefiller).

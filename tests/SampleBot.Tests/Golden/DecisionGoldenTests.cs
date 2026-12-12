@@ -212,7 +212,7 @@ public sealed class DecisionGoldenTests
                             Items = moment.Snapshot.Inventory.Items.Select(i => i.Location == ItemLocation.Inventory ? i with { Location = ItemLocation.Cursor } : i).ToList(),
                         };
                 };
-                await bot.MakeRoomForAsync(width, height, dropKept);
+                await bot.InventoryKeeper.MakeRoomForAsync(width, height, dropKept); // (stage 69: the library's InventoryKeeper)
                 var dropped = bot.Loot.Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
                 lines.Add($"{label}: {(dropped.Count == 0 ? "nothing it may drop" : string.Join(", ", dropped.Select(id => Describe(carried.Single(i => i.Id == id)))))}");
             }
@@ -504,7 +504,7 @@ public sealed class DecisionGoldenTests
                 test.Source.Map = map with { Area = town };
                 test.Source.Player = moment.Player with { Area = town };
                 test.Source.Quests = Enum.GetValues<QuestId>().Where(q => q <= QuestId.Act5EveOfDestruction).ToDictionary(q => q, status);
-                lines.Add($"{town}, {name}: {string.Join(" ", Shop.BeltLayout(test.Bot))}");
+                lines.Add($"{town}, {name}: {string.Join(" ", test.Bot.RestockPlan.BeltLayout())}"); // (the library's ProfileRestockPlan; Shop.BeltLayout forwarded to it)
             }
         }
 

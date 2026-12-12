@@ -224,7 +224,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     private D2Dotnet.Automation.Steps.Panels.StashPanel? _stashUi;
     private GoldDialog? _goldUi;
 
-    /// <summary>The inventory panel (stage 21: the library's; the SampleBot's static InventoryPanel forwards to it).</summary>
+    /// <summary>The inventory panel (stage 21: the library's; stage 69: the SampleBot's static InventoryPanel, which forwarded to it, is gone).</summary>
     public D2Dotnet.Automation.Steps.Panels.InventoryPanel InventoryUi => _inventoryUi ??= new(reader, input, () => Keys, Clock, HdLayout.Default);
 
     /// <summary>
