@@ -149,7 +149,10 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     private BotHeartbeat? _heart;
     private readonly Lock _heartLock = new();
 
-    /// <summary>The bot's game state, heartbeat, guards and trail (made on first use: they need the bot).</summary>
+    /// <summary>
+    /// The bot's game state, heartbeat, guards and trail (stage 69, step 3: the provider's, registered by AddD2Automation
+    /// in BotHeartbeat's order; resolved on first use, as BotHeartbeat was made).
+    /// </summary>
     internal BotHeartbeat Heart
     {
         get
@@ -157,15 +160,15 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
             if (Volatile.Read(ref _heart) is { } heart)
                 return heart;
             lock (_heartLock)
-                return _heart ??= new BotHeartbeat(this);
+                return _heart ??= new BotHeartbeat(_services);
         }
     }
 
     /// <summary>The area she was last seen in by <see cref="Player"/> (null before the first read).</summary>
     public AreaId? LastArea => Heart.Arrival.LastArea;
 
-    /// <summary>How long she may stay within the same 10 by 10 tiles (50 by 50 subtiles) before the bot stops.</summary>
-    public static readonly TimeSpan StuckLimit = TimeSpan.FromMinutes(5);
+    // (Stage 69, step 3: StuckLimit, how long she may stay within the same 10 by 10 tiles before the bot stops, is the
+    // StuckWatchdogOptions' Limit AddD2Automation registers, five minutes.)
 
     private GameUi? _ui;
 

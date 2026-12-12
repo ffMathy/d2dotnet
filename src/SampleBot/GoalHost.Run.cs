@@ -180,13 +180,13 @@ internal sealed partial class GoalHost
             {
                 var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
                 var prefix = $"{DateTime.Now:yyyyMMdd-HHmmss}";
-                var path = Path.Combine(Bot.ScreenshotFolder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+                var path = Path.Combine(D2Dotnet.Automation.Windows.GameScreenshots.FolderIn(BotFiles.Folder), name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
                 // (The lines as Bot.Save wrote them: "Screenshot: path" once the picture is captured, "No screenshot saved
                 // at path" when the file could not be written, "No screenshot" when the capture failed.)
                 D2Dotnet.Screen.Screenshot shot;
                 try
                 {
-                    Directory.CreateDirectory(Bot.ScreenshotFolder);
+                    Directory.CreateDirectory(D2Dotnet.Automation.Windows.GameScreenshots.FolderIn(BotFiles.Folder));
                     shot = D2Dotnet.Screen.GameScreen.Capture(startWindow.Handle);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
@@ -282,9 +282,8 @@ internal sealed partial class GoalHost
                 sp.GetRequiredService<D2Dotnet.Automation.Characters.ICharacterProfileProvider>(),
                 sp.GetRequiredService<GameScopeFactory>(), sp)))
             .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
-            // The bot's game state and heartbeat (stage 16): the instances Bot.Player() goes through.
-            .AddSingleton<IGameState>(sp => sp.GetRequiredService<Bot>().Heart.State)
-            .AddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Bot>().Heart.Heartbeat)
+            // (The bot's game state and heartbeat, the instances Bot.Player() goes through, are AddD2Automation's since stage
+            // 69's step 3: IGameState and IHeartbeat with them.)
             // The overlay (stage 68): the paths it draws are the bot's walk and teleports.
             .AddSingleton<IRouteSource>(sp => new BotRouteSource(sp.GetRequiredService<Bot>()))
             .AddOverlay();
@@ -414,7 +413,7 @@ internal sealed partial class GoalHost
         catch (BotStopped stopped)
         {
             bot.Screenshot("stopped");
-            bot.FlushScreenshots();
+            bot.Screenshots.Flush();
             Console.WriteLine($"Stopped: {stopped.Message}");
             return 2;
         }

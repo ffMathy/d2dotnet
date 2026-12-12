@@ -24,6 +24,8 @@ public static class OverlayServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<OverlayImageStore>();
+        // (Stage 69, step 3: the overlay's last frame is what the screenshots lay over the game's picture.)
+        services.TryAddSingleton<IScreenshotLayer>(sp => sp.GetRequiredService<OverlayImageStore>());
         services.TryAddSingleton<IOverlayProjection>(sp => new GameWindowProjection(sp.GetRequiredService<GameWindow>()));
         services.TryAddSingleton(sp => new EventFeed(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new CharacterPanel(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),

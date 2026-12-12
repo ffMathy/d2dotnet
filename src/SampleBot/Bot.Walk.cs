@@ -7,50 +7,21 @@ using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using D2Dotnet.Screen;
+using Microsoft.Extensions.DependencyInjection;
 
 internal sealed partial class Bot
 {
     // ---- Moving ----
 
+    /// <summary>
+    /// Names spots as a player would (stage 69, step 3: the library's SpotDescriber, registered by AddD2Automation; was
+    /// Describe's body here).
+    /// </summary>
+    public D2Dotnet.Automation.Diagnostics.SpotDescriber Spots => field ??= _services.GetRequiredService<D2Dotnet.Automation.Diagnostics.SpotDescriber>();
+
     /// <summary>What is at a spot, by name: an NPC, an object, an item on the ground, a monster; else the spot itself.</summary>
-    public string Describe(Point at)
-    {
-        try
-        {
-            if (reader.ReadMonsters().Where(m => m.Position.DistanceTo(at) <= 4).MinBy(m => m.Position.DistanceTo(at)) is { } who)
-                return who.IsFriendlyNpc ? who.Class.ToString()
-                    : who.IsMercenary ? "her mercenary"
-                    : $"{(who.Type == MonsterType.Normal ? "" : who.Type + " ")}{who.Class}";
-            if (reader.ReadObjects().Where(o => o.Position.DistanceTo(at) <= 4).MinBy(o => o.Position.DistanceTo(at)) is { } thing)
-                return $"the {thing.Class}";
-            if (reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= 3)
-                    .MinBy(i => i.Position.DistanceTo(at)) is { } item)
-                return item.Class == ItemId.Gold ? "gold on the ground" : $"a {item.Quality} {item.Class} on the ground";
-            // The map: a way to another level, an NPC's or object's place, near the spot or else the nearest named one.
-            var me = reader.ReadMainPlayer();
-            if (me is not null && Act.Levels.FirstOrDefault(l => l.Id == me.Area) is { } level)
-            {
-                var named = level.Exits.Select(e => (Name: $"the way to {e.Destination}", e.Position))
-                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Npc && Enum.IsDefined((MonsterId)p.ClassId))
-                        .Select(p => (Name: ((MonsterId)p.ClassId).ToString(), p.Position)))
-                    .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object && Enum.IsDefined((ObjectId)p.ClassId))
-                        .Select(p => (Name: $"the {(ObjectId)p.ClassId}", p.Position)))
-                    .MinBy(n => n.Position.DistanceTo(at));
-                if (named.Name is { } name)
-                    return named.Position.DistanceTo(at) <= 8 ? name
-                        : named.Position.DistanceTo(at) <= 30 ? $"a spot near {name}"
-                        : $"on through {me.Area}";
-            }
-
-            if (me is not null)
-                return $"on through {me.Area}";
-        }
-        catch (Exception e) when (e is not D2Dotnet.Automation.World.AutomationInterruptedException)
-        {
-        }
-
-        return "a spot ahead";
-    }
+    // (Stage 69, step 3: the SpotDescriber's; a forwarder while the walk's seam calls it.)
+    public string Describe(Point at) => Spots.Describe(at);
 
     // (Stage 30 of docs/architecture.md: WalkTo and WalkToCore, with MonstersOnWay and Danger, moved verbatim to the
     // library's Navigation.Walker, the chores at each step to its interjections; the forwarder went at stage 69.)
@@ -74,29 +45,8 @@ internal sealed partial class Bot
     // verbatim to the library's World.WorldGrid; a forwarder while the seams call it.)
     public MapGrid GridHere() => Grid.GridHere(Player().Area);
 
-    // What the game makes of the bot's input while a walk stalls (mode 5 for 40 s after a swap, every move key ignored
-    // until a new game, cause not yet known): its reads of the cursor and keys since the step began, what it hovers,
-    // whether the aim reaches it (a town NPC near her peeked at), the move key, the window.
-    private string StallInput(MainPlayer player, (int Cursor, int KeyState, int AsyncKeyState, int CursorInfo, int MessagePos, int KeyboardState, int RawInput)? callsAtStart)
-    {
-        var hover = reader.ReadHover();
-        var npc = reader.ReadMonsters().Where(m => player.Position.DistanceTo(m.Position) is > 2 and < 16)
-            .OrderBy(m => player.Position.DistanceTo(m.Position)).FirstOrDefault();
-        var peeked = npc is null ? "no unit near to peek at"
-            : input.Peek(Aim(player.Position, npc.Position, window.AimHeight), reader.ReadHover) is { } h
-                ? $"peeking at {npc.Class} {npc.Id} hovers {h.Type} {h.Id}{(h.Id == npc.Id ? " (it)" : " (not it)")}"
-                : $"peeking at {npc.Class} {npc.Id} hovers nothing";
-        var reads = hook is { } installed && callsAtStart is { } was && installed.Calls() is var now
-            ? $"the game's reads since the step began: cursor {now.Cursor - was.Cursor}, cursor info {now.CursorInfo - was.CursorInfo}, "
-              + $"message pos {now.MessagePos - was.MessagePos}, key state {now.KeyState - was.KeyState}, async key state "
-              + $"{now.AsyncKeyState - was.AsyncKeyState}, keyboard state {now.KeyboardState - was.KeyboardState}, raw input "
-              + $"{now.RawInput - was.RawInput}; aim told {installed.AimOn}"
-            : "no hook";
-        return $"{reads}; hovered "
-               + $"{(hover is { } it ? $"{it.Type} {it.Id}" : "nothing")}; {peeked}; force move key 0x{KeyOf(Keys.ForceMove):X2}; "
-               + $"window foreground {Interop.GetForegroundWindow() == window.Handle}, minimized {Interop.IsIconic(window.Handle)}, "
-               + $"client {window.ClientArea()}";
-    }
+    // (Stage 69, step 3: StallInput, what the game makes of the bot's input while a walk stalls, moved verbatim to the
+    // library's StallDiagnostics, Bot.Diagnostics.cs's Stalls.)
 
     // How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).
     // (Stage 34 of docs/architecture.md: the threats on the way are the library's World.ThreatTracker, Bot.Combat.cs.)

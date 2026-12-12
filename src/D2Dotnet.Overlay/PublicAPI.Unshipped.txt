@@ -1,1 +1,2 @@
 #nullable enable
+D2Dotnet.Overlay.OverlayImageStore.Layer.get -> D2Dotnet.Automation.Diagnostics.ScreenshotLayer?

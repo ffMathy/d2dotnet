@@ -104,7 +104,8 @@ internal sealed partial class Bot : ILegacyMovement
 
     (int X, int Y) ILegacyMovement.ToScreen(Point player, Point target) => ScreenAim.ToScreen(player, target);
 
-    void ILegacyMovement.NoteFirstMove(AreaId area, string how) => NoteFirstMove(area, how);
+    // (Stage 69, step 3: the AreaArrivalGuard's, was Bot.NoteFirstMove.)
+    void ILegacyMovement.NoteFirstMove(AreaId area, string how) => Heart.Arrival.NoteFirstMove(area, how);
 
     // (Stage 63: the survival check awaited by the walk, the pick-up and the object click.)
     Task ILegacyMovement.DrinkIfNeededAsync(MainPlayer player, CancellationToken cancellationToken) => DrinkIfNeededAsync(player, cancellationToken);
@@ -117,11 +118,8 @@ internal sealed partial class Bot : ILegacyMovement
 
     string ILegacyMovement.StallFlags(Point from, Point to) => Grid.StallFlags(Player().Area, from, to);
 
-    Func<MainPlayer, string> ILegacyMovement.WatchInput()
-    {
-        var callsAtStart = hook?.Calls();
-        return player => StallInput(player, callsAtStart);
-    }
+    // (Stage 69, step 3: the StallDiagnostics', the hook's counts taken at the call as before.)
+    Func<MainPlayer, string> ILegacyMovement.WatchInput() => Stalls.Watch();
 
     void ILegacyMovement.ClosePanels() => ClosePanels();
 

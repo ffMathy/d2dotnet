@@ -1,8 +1,10 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Windows;
@@ -11,7 +13,9 @@ namespace D2Dotnet.Automation.Windows;
 /// Registers the Windows side of the game's input (stage 69 of docs/architecture.md, step 2; was AddUnitTargeting of
 /// stage 18, principle 5): how units are clicked, with the hook in the game <see cref="MemoryUnitTargeter"/> (and
 /// nothing that searches the screen), without one <see cref="ScreenSearchTargeter"/>; the clicks on units
-/// (<see cref="UnitClicks"/>) and the aim at the window (<see cref="GameWindowAim"/>).
+/// (<see cref="UnitClicks"/>) and the aim at the window (<see cref="GameWindowAim"/>). Since step 3 also the stop key
+/// (<see cref="EndKey"/>), the game window's pictures (<see cref="GameScreenshots"/>) and the diagnostics of a stalled
+/// walk (<see cref="StallDiagnostics"/>).
 /// </summary>
 public static class WindowsGameInputServiceCollectionExtensions
 {
@@ -20,7 +24,10 @@ public static class WindowsGameInputServiceCollectionExtensions
     /// installed (with the hook as <see cref="IInputHook"/> and <paramref name="memory"/> as
     /// <see cref="IProcessMemoryWriter"/>), else <see cref="ScreenSearchTargeter"/>, which is then the only one registered;
     /// and <see cref="UnitClicks"/> (<see cref="IUnitClicks"/>) and <see cref="GameWindowAim"/> (<see cref="IScreenAim"/>)
-    /// over it. Each needs the <see cref="IGameInput"/>, the <see cref="GameReader"/> and the <see cref="GameWindow"/>; the
+    /// over it; <see cref="EndKey"/> (<see cref="IStopKey"/>, unless one is registered), <see cref="GameScreenshots"/>
+    /// (<see cref="IScreenshots"/>, in the <see cref="DataFolder"/>'s screenshots folder, the registered
+    /// <see cref="IScreenshotLayer"/> laid over each) and <see cref="StallDiagnostics"/> (over the hook, the
+    /// <see cref="KeyBindingsCache"/> and the aim). Each needs the <see cref="IGameInput"/>, the <see cref="GameReader"/> and the <see cref="GameWindow"/>; the
     /// memory targeter the <see cref="IGameClock"/>, the screen search the <see cref="ILearnedClickStore"/> (and an
     /// <see cref="ILogger{TCategoryName}"/> when registered).
     /// </summary>
@@ -73,6 +80,21 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.AddSingleton(sp => new GameWindowAim(sp.GetRequiredService<IGameInput>(), sp.GetRequiredService<GameWindow>(),
             sp.GetRequiredService<GameReader>(), position(sp), sp.GetRequiredService<IUnitTargeter>(), sp.GetService<ILogger<GameWindowAim>>()));
         services.AddSingleton<IScreenAim>(sp => sp.GetRequiredService<GameWindowAim>());
+
+        // The stop key (stage 69, step 3: was the SampleBot's EndKey): End held down, the heartbeat's first guard reads it.
+        services.TryAddSingleton<IStopKey, EndKey>();
+
+        // The game window's pictures (was the SampleBot's Bot.Screenshot and Save): in the data folder's screenshots folder,
+        // the overlay's last frame laid over each when one is registered.
+        services.AddSingleton(sp => GameScreenshots.Of(sp.GetRequiredService<GameWindow>(),
+            GameScreenshots.FolderIn(sp.GetRequiredService<DataFolder>().Path), sp.GetService<IScreenshotLayer>(),
+            sp.GetService<ILogger<GameScreenshots>>()));
+        services.AddSingleton<IScreenshots>(sp => sp.GetRequiredService<GameScreenshots>());
+
+        // What the game makes of the input while a walk stalls (was the SampleBot's StallInput and WatchInput).
+        services.AddSingleton(sp => new StallDiagnostics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<GameWindowAim>(), sp.GetRequiredService<GameWindow>(), hook as InputHook,
+            sp.GetRequiredService<KeyBindingsCache>()));
         return services;
     }
 

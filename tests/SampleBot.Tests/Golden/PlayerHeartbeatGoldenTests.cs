@@ -90,6 +90,6 @@ public sealed class PlayerHeartbeatGoldenTests
         test.Bot.Proof("Duriel dead");
         test.Bot.Proof("", log: false);
         Assert.Equal([new KeyMoment("Duriel dead"), new KeyMoment("", false)], moments);
-        Assert.Null(test.Bot.TrailFolder);
+        Assert.Null(test.Bot.Heart.Trail.Folder);
     }
 }

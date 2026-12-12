@@ -490,3 +490,46 @@ D2Dotnet.Automation.Steps.IUnitClicks.InteractAsync(D2Dotnet.Automation.Steps.Un
 D2Dotnet.Automation.Steps.Panels.PanelCloser
 D2Dotnet.Automation.Steps.Panels.PanelCloser.ClosePanels() -> void
 D2Dotnet.Automation.Steps.Panels.PanelCloser.PanelCloser(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Diagnostics.IScreenshotLayer
+D2Dotnet.Automation.Diagnostics.IScreenshotLayer.Layer.get -> D2Dotnet.Automation.Diagnostics.ScreenshotLayer?
+D2Dotnet.Automation.Diagnostics.IScreenshots
+D2Dotnet.Automation.Diagnostics.IScreenshots.Flush() -> void
+D2Dotnet.Automation.Diagnostics.IScreenshots.Folder.get -> string!
+D2Dotnet.Automation.Diagnostics.IScreenshots.KeepWithinBudget() -> void
+D2Dotnet.Automation.Diagnostics.IScreenshots.Save(string! folder, string! prefix, string! reason, bool log) -> string?
+D2Dotnet.Automation.Diagnostics.IScreenshots.Screenshot(string! reason) -> string?
+D2Dotnet.Automation.Diagnostics.ProofTrail
+D2Dotnet.Automation.Diagnostics.ProofTrail.Failure(string! message) -> void
+D2Dotnet.Automation.Diagnostics.ProofTrail.Folder.get -> string?
+D2Dotnet.Automation.Diagnostics.ProofTrail.Proof(string! moment, bool log = true) -> void
+D2Dotnet.Automation.Diagnostics.ProofTrail.ProofTrail(D2Dotnet.Automation.Diagnostics.IScreenshots! screenshots, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Automation.World.AreaArrivalGuard! arrival, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Diagnostics.ProofTrail!>? logger = null) -> void
+D2Dotnet.Automation.Diagnostics.ProofTrail.Start(int seconds) -> void
+D2Dotnet.Automation.Diagnostics.ProofTrail.Stop() -> void
+D2Dotnet.Automation.Diagnostics.ProofTrail.Take(string! moment, bool log = true) -> void
+D2Dotnet.Automation.Diagnostics.SceneDescriber
+D2Dotnet.Automation.Diagnostics.SceneDescriber.SceneDescriber(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters) -> void
+D2Dotnet.Automation.Diagnostics.SceneDescriber.Surroundings(D2Dotnet.Point at) -> string!
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.<Clone>$() -> D2Dotnet.Automation.Diagnostics.ScreenshotLayer!
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Deconstruct(out int Width, out int Height, out byte[]! Pixels) -> void
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Equals(D2Dotnet.Automation.Diagnostics.ScreenshotLayer? other) -> bool
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Height.get -> int
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Height.init -> void
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Pixels.get -> byte[]!
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Pixels.init -> void
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.ScreenshotLayer(int Width, int Height, byte[]! Pixels) -> void
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Width.get -> int
+D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Width.init -> void
+D2Dotnet.Automation.Diagnostics.SpotDescriber
+D2Dotnet.Automation.Diagnostics.SpotDescriber.Describe(D2Dotnet.Point at) -> string!
+D2Dotnet.Automation.Diagnostics.SpotDescriber.SpotDescriber(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.ActMapCache! act) -> void
+D2Dotnet.Automation.Steps.Panels.QuestLogProof
+D2Dotnet.Automation.Steps.Panels.QuestLogProof.QuestLogProof(D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.KeyBindingsCache! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IScreenshots! screenshots, D2Dotnet.Automation.Diagnostics.ProofTrail! trail) -> void
+D2Dotnet.Automation.Steps.Panels.QuestLogProof.Take(string! moment) -> void
+D2Dotnet.Automation.World.AreaArrivalGuard.AreaArrivalGuard(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.World.AreaArrivalGuard!>? logger) -> void
+D2Dotnet.Automation.World.AreaArrivalGuard.NoteFirstMove(D2Dotnet.AreaId area, string! how) -> void
+override D2Dotnet.Automation.Diagnostics.ScreenshotLayer.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.ScreenshotLayer.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.ScreenshotLayer.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.ScreenshotLayer.operator !=(D2Dotnet.Automation.Diagnostics.ScreenshotLayer? left, D2Dotnet.Automation.Diagnostics.ScreenshotLayer? right) -> bool
+static D2Dotnet.Automation.Diagnostics.ScreenshotLayer.operator ==(D2Dotnet.Automation.Diagnostics.ScreenshotLayer? left, D2Dotnet.Automation.Diagnostics.ScreenshotLayer? right) -> bool

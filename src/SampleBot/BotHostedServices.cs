@@ -291,7 +291,7 @@ internal sealed class IdleMonitor(RunningBot running) : BotWatcher(running)
 
 /// <summary>
 /// The screenshot trail (<c>--trail</c>) as a hosted service: started with the bot when <see cref="BotOptions.Trail"/>
-/// is set, a picture every <see cref="BotOptions.TrailSeconds"/> and at each key moment (<see cref="ProofTrail"/>); its
+/// is set, a picture every <see cref="BotOptions.TrailSeconds"/> and at each key moment (<see cref="D2Dotnet.Automation.Diagnostics.ProofTrail"/>); its
 /// timer stops with the host.
 /// </summary>
 internal sealed class ProofTrailService(RunningBot running, BotOptions options) : BotWatcher(running)
@@ -303,7 +303,8 @@ internal sealed class ProofTrailService(RunningBot running, BotOptions options) 
         if (!options.Trail)
             return;
         _bot = bot;
-        bot.StartTrail(seconds: options.TrailSeconds);
+        // (Stage 69, step 3: the library's ProofTrail.Start, was Bot.StartTrail.)
+        bot.Heart.Trail.Start(seconds: options.TrailSeconds);
     }
 
     public override Task StopAsync(CancellationToken cancellationToken)

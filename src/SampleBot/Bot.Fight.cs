@@ -65,12 +65,15 @@ internal sealed partial class Bot
     // (Stage 62: the engine's fight is asynchronous; stage 64: the bot's callers await it.)
     public Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) => Fights.FightAsync(id, seconds, cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// What is round a spot (stage 69, step 3: the library's SceneDescriber, moved verbatim; hand-built, it reads the
+    /// bot's monster queries).
+    /// </summary>
+    public D2Dotnet.Automation.Diagnostics.SceneDescriber Scenes => field ??= new D2Dotnet.Automation.Diagnostics.SceneDescriber(reader, MonsterQueries);
+
     // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
-    private string Surroundings(Point at) =>
-        "near: " + string.Join("; ", Enemies(at, 12).Take(10).Select(m =>
-            $"{m.Class} {m.Type} mods [{string.Join(",", m.Mods)}] mode {m.Mode} at {at.DistanceTo(m.Position):F0}"))
-        + "; missiles: " + string.Join(", ", reader.ReadMissiles().Where(m => at.DistanceTo(m.Position) <= 12)
-            .Select(m => $"{m.Name ?? m.Class.ToString()} ({m.Element}) at {at.DistanceTo(m.Position):F0}")) + ".";
+    // (Stage 69, step 3: the SceneDescriber's; a forwarder while the survival's and the death's seams call it.)
+    private string Surroundings(Point at) => Scenes.Surroundings(at);
 
     // (Stage 35: the target's animation modes seen during a fight are the FightSession's ModesSeen.)
 

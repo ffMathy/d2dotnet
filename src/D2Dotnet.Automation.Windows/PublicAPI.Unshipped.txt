@@ -13,3 +13,21 @@ D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions
 static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddWindowsGameInput(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 *REMOVED*D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions
 *REMOVED*static D2Dotnet.Automation.Windows.UnitTargetingServiceCollectionExtensions.AddUnitTargeting(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Steps.IInputHook? hook, D2Dotnet.Memory.IProcessMemoryWriter? memory, System.Func<System.IServiceProvider!, System.Func<D2Dotnet.Point>!>? playerPosition = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+D2Dotnet.Automation.Windows.EndKey
+D2Dotnet.Automation.Windows.EndKey.EndKey() -> void
+D2Dotnet.Automation.Windows.EndKey.IsPressed.get -> bool
+D2Dotnet.Automation.Windows.GameScreenshots
+D2Dotnet.Automation.Windows.GameScreenshots.Budget.get -> long
+D2Dotnet.Automation.Windows.GameScreenshots.Budget.init -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Flush() -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Folder.get -> string!
+D2Dotnet.Automation.Windows.GameScreenshots.GameScreenshots(System.Func<D2Dotnet.Screen.Screenshot!>! capture, string! folder, D2Dotnet.Automation.Diagnostics.IScreenshotLayer? layer = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameScreenshots!>? logger = null) -> void
+D2Dotnet.Automation.Windows.GameScreenshots.KeepWithinBudget() -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Save(string! folder, string! prefix, string! reason, bool log) -> string?
+D2Dotnet.Automation.Windows.GameScreenshots.Screenshot(string! reason) -> string?
+D2Dotnet.Automation.Windows.StallDiagnostics
+D2Dotnet.Automation.Windows.StallDiagnostics.StallDiagnostics(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Windows.GameWindowAim! aim, D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Windows.InputHook? hook, D2Dotnet.Automation.Steps.KeyBindingsCache! keys) -> void
+D2Dotnet.Automation.Windows.StallDiagnostics.Watch() -> System.Func<D2Dotnet.Game.MainPlayer!, string!>!
+const D2Dotnet.Automation.Windows.GameScreenshots.DefaultBudget = 1073741824 -> long
+static D2Dotnet.Automation.Windows.GameScreenshots.FolderIn(string! dataFolder) -> string!
+static D2Dotnet.Automation.Windows.GameScreenshots.Of(D2Dotnet.Automation.Windows.GameWindow! window, string! folder, D2Dotnet.Automation.Diagnostics.IScreenshotLayer? layer, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameScreenshots!>? logger) -> D2Dotnet.Automation.Windows.GameScreenshots!

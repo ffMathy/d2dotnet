@@ -22,7 +22,8 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 /// time, the reporter, the input counts, the event bus), the game clock of stage 15 (and its options of stage 23), the game state's generation of
 /// stage 16 and the persistent stores of
 /// stage 13; the log, the logger provider, <see cref="Lazy{T}"/>, the act map, the grid, the key bindings and the panels' closer of
-/// stage 69; the layers join as they move into the library.
+/// stage 69; and, from its step 3, the heartbeat (the game state, its guards in order, the beat at waits), the proof trail,
+/// the quest log's picture and the naming of a spot; the layers join as they move into the library.
 /// </summary>
 public static class AutomationServiceCollectionExtensions
 {
@@ -107,6 +108,54 @@ public static class AutomationServiceCollectionExtensions
         // The panels closed with Escape (stage 69, step 2: was Bot.ClosePanels), over the game's reader and input.
         services.TryAddSingleton(sp => new PanelCloser(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<IGameClock>()));
+
+        // The heartbeat (stage 69, step 3: was the SampleBot's BotHeartbeat, one per bot, as these are one per provider):
+        // the game as read, cached for a generation; the guards in Bot.Player()'s order, End, the death, the arrival in an
+        // area, the stuck watchdog (five minutes in one spot: Bot.StuckLimit), as one ordered list; the beat at the clock's
+        // waits. The stop key (End) is the Windows input's (AddWindowsGameInput), the pictures too (IScreenshots).
+        services.TryAddSingleton(sp => new CachedGameState(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameStateGeneration>()));
+        services.TryAddSingleton<IGameState>(sp => sp.GetRequiredService<CachedGameState>());
+        services.TryAddSingleton(new StuckWatchdogOptions { Limit = TimeSpan.FromMinutes(5) });
+        services.TryAddSingleton(sp => new DeathGuard(sp.GetRequiredService<IAutomationEvents>()));
+        services.TryAddSingleton(sp => new AreaArrivalGuard(sp.GetRequiredService<IAutomationEvents>(), sp.GetService<ILogger<AreaArrivalGuard>>()));
+        services.TryAddSingleton(sp => new StuckWatchdog(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<IActivityReporter>(),
+            sp.GetRequiredService<StuckWatchdogOptions>()));
+        services.TryAddSingleton(sp => new StopKeyGuard(sp.GetRequiredService<IStopKey>()));
+        services.TryAddSingleton(NewHeartbeat);
+        services.TryAddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Heartbeat>());
+        services.TryAddSingleton(sp => new WaitHeartbeat(sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<CachedGameState>(),
+            sp.GetRequiredService<DeathGuard>(), sp.GetRequiredService<StopKeyGuard>()));
+
+        // The run's screenshot trail (--trail), its key moments and failures pictured (stage 69, step 3: was the SampleBot's
+        // ProofTrail and Bot.Proof and Failure), and the quest log pictured (Bot.ProofQuestLog), over the registered pictures.
+        services.TryAddSingleton(sp => new ProofTrail(sp.GetRequiredService<IScreenshots>(), sp.GetRequiredService<IAutomationEvents>(),
+            sp.GetRequiredService<AreaArrivalGuard>(), sp.GetService<ILogger<ProofTrail>>()));
+        services.TryAddSingleton(sp => new QuestLogProof(sp.GetRequiredService<PanelCloser>(), sp.GetRequiredService<IGameInput>(),
+            sp.GetRequiredService<KeyBindingsCache>(), sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IScreenshots>(),
+            sp.GetRequiredService<ProofTrail>()));
+
+        // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
+        services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<ActMapCache>()));
         return services;
+    }
+
+    // The heartbeat as BotHeartbeat made it: its guards in order (End, the death, the arrival, the stuck watchdog); then the
+    // trail, which takes its pictures on the guards' events, and the stuck watchdog's stop logged with a picture (in the
+    // trail when one runs) before it stops (Bot.cs's WatchForStuck). Without pictures registered (no Windows input), neither.
+    private static Heartbeat NewHeartbeat(IServiceProvider services)
+    {
+        var state = services.GetRequiredService<CachedGameState>();
+        var death = services.GetRequiredService<DeathGuard>();
+        var arrival = services.GetRequiredService<AreaArrivalGuard>();
+        var stuck = services.GetRequiredService<StuckWatchdog>();
+        var stop = services.GetRequiredService<StopKeyGuard>();
+        var heartbeat = new Heartbeat([stop, death, arrival, stuck], state);
+        if (services.GetService<IScreenshots>() is not null)
+        {
+            var trail = services.GetRequiredService<ProofTrail>();
+            services.GetRequiredService<IAutomationEvents>().Subscribe<CharacterStuck>(e => trail.Failure(e.Message));
+        }
+
+        return heartbeat;
     }
 }

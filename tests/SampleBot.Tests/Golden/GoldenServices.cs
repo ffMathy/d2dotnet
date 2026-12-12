@@ -13,7 +13,8 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// and the installed game's data and maps, the log and its reporter and events the bot's own (BotDiagnostics), as the
 /// GoalHost registers them. Since stage 69's step 2 also the bot's clock and the learned click points (as the GoalHost
 /// registers them) and the Windows input's roles without a hook (<c>AddWindowsGameInput</c>: the screen search, the clicks
-/// on units and the aim), with her position read through the bot.
+/// on units and the aim), with her position read through the bot. Since step 3 the heartbeat, the trail and the
+/// screenshots are the provider's (AddD2Automation and AddWindowsGameInput), over an event bus of the provider's own.
 /// </summary>
 internal static class GoldenServices
 {
@@ -30,8 +31,11 @@ internal static class GoldenServices
             .AddSingleton(window)
             .AddSingleton(BotDiagnostics.Reporter)
             .AddSingleton<IActivityReporter>(BotDiagnostics.Reporter)
-            .AddSingleton(BotDiagnostics.Events)
-            .AddSingleton<IAutomationEvents>(BotDiagnostics.Events)
+            // (Stage 69, step 3: a bus of the provider's own, as each bot's heartbeat had: the guards, the trail and the stuck
+            // watchdog's stop are the provider's now, and the golden bots of parallel tests must not see each other's
+            // events. The log's lines still go to the bot's static bus, through BotDiagnostics.Log.)
+            .AddSingleton<AutomationEventBus>()
+            .AddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>())
             .AddSingleton(BotDiagnostics.Log)
             .AddSingleton(BotClock.Generation)
             .AddSingleton(BotClock.Clock)
