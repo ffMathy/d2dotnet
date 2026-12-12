@@ -4643,6 +4643,53 @@ flowchart TB
     line at the start; a new game rebinds her skill keys once ("bound anew" lines only on a key that selected nothing, at
     most every 10 s, as before); the "Playing ... as a ..." line at each game; the panels closed with Escape before a walk
     as before; no new Idle or Slow stretch.
+    *Step 3, done.* D2Dotnet.Automation: `Diagnostics.IScreenshots` (`Folder`, `Screenshot`, `Save`, `KeepWithinBudget`,
+    `Flush`) and `Diagnostics.IScreenshotLayer` (`ScreenshotLayer`: what is laid over a picture), which D2Dotnet.Overlay's
+    `OverlayImageStore` implements (`AddOverlay` registers it as the layer); `Diagnostics.ProofTrail` (moved from the
+    SampleBot, taking the screenshots and the `AreaArrivalGuard` rather than the bot; with it `Bot.Proof`, `Failure` and
+    `TrailFolder` as `Proof`, `Failure` and `Folder`); `Diagnostics.SpotDescriber` (`Bot.Describe` verbatim, over the
+    reader and the `ActMapCache`: the panel's "walking to Akara" word for word) and `Diagnostics.SceneDescriber`
+    (`Bot.Surroundings` verbatim, over the reader and `MonsterQueries`); `Steps.Panels.QuestLogProof`
+    (`Bot.ProofQuestLog`: the panels closed, the quest log key, 700 ms, the picture, the panels closed; a step, since
+    Diagnostics may use only L1); `AreaArrivalGuard.NoteFirstMove` (`Bot.NoteFirstMove`, its line through an `ILogger` the
+    new constructor takes). D2Dotnet.Automation.Windows: `GameScreenshots` (`Bot.Screenshot`, `Save` with its capture and
+    saving locks, the detached save chain and the overlay's frame laid over, `ScreenshotFolder` as `FolderIn`,
+    `ScreenshotBudget` as `DefaultBudget` (1 GB; `Budget` settable), `KeepWithinBudget`, `FlushScreenshots` as `Flush`;
+    the capture a `Func<Screenshot>`, `Of(window, ...)` the game window's), `EndKey` (the `IStopKey` over
+    `Interop.IsKeyDown(VkEnd)`) and `StallDiagnostics` (`Bot.StallInput` and `ILegacyMovement.WatchInput`'s snapshot of the
+    hook's counts, `Watch()`); `AddWindowsGameInput` registers the three (`IStopKey` with TryAdd, the pictures in the
+    `DataFolder`'s screenshots folder with the registered layer). The DI extensions: `BotHeartbeat`'s assembly in
+    `AddD2Automation`, in its order: `CachedGameState` (`IGameState`), `StuckWatchdogOptions` (five minutes:
+    `Bot.StuckLimit`), `DeathGuard`, `AreaArrivalGuard`, `StuckWatchdog`, `StopKeyGuard`, the `Heartbeat` (`IHeartbeat`)
+    over the guards as one ordered list (End, death, arrival, stuck), its factory then making the `ProofTrail` and
+    subscribing `CharacterStuck` to its `Failure` (when pictures are registered), and the `WaitHeartbeat`; with them
+    `ProofTrail`, `QuestLogProof` and `SpotDescriber`. SampleBot: `BotHeartbeat` is the bot's view of the resolved
+    instances (`Bot.Heart`, made on first use as before; `Bot.Player()` still invalidates the state and beats, on them);
+    the GoalHost's own `IGameState`/`IHeartbeat` registrations went; `Bot` keeps forwarders (`Heart`, `Screenshot`,
+    `Proof`, `Failure`, `ProofQuestLog`, `Describe`, `Surroundings`) and resolves `Screenshots`, `QuestLog`, `Stalls` and
+    `Spots` (`Scenes` hand-built: `MonsterQueries` takes the combat seam); `TrailFolder`, `StartTrail`, `FlushScreenshots`,
+    `KeepWithinBudget`, `ScreenshotBudget`, `ScreenshotFolder`, `Save`, `StallInput`, `NoteFirstMove` and `StuckLimit`
+    were deleted, their callers on the library's members; `Timed` was unused and deleted. Every line goes through `ILogger`
+    in the same words (numbers formatted as before, in the current culture). Departures, and why: (1) the heartbeat's
+    events are the provider's `IAutomationEvents` rather than a bus of each bot's own: in the GoalHost that is the log's
+    bus, where only `LogWritten` and `ActivityStarted` had subscribers (the overlay's), so nothing new reacts; the bots of
+    the title screen and the character selection, whose events the own bus kept apart, are gone since step 1. (2) The
+    golden providers register a bus of their own (no longer `BotDiagnostics.Events`), so the bots of parallel tests do not
+    see each other's guards' events. (3) `GameScreenshots` has no constructor over the window (two public constructors
+    with optional parameters break RS0026): `GameScreenshots.Of(window, folder, layer, logger)`. Tests: `ScreenshotTests`
+    (the overlay's layer over a saved JPEG, none without one, a failed capture saving nothing, the folder kept within its
+    budget the oldest first and the emptied trail folders deleted, the folder in the data folder; the trail: nothing
+    before its start and a failure as a plain screenshot, the old runs pruned, the pictures numbered in order and named
+    after the moment); `HeartbeatTests` (the heartbeat `AddD2Automation` registers: the guards' order and instances, the
+    five minutes, End; the stuck stop logged with a picture; the first move in an area logged once);
+    `PlayerHeartbeatGoldenTests` read the trail's folder through `Heart.Trail`; `GoldenServices` as above.
+    Deferred live check (step 3): `--trail` writes a JPEG every 3 s and one at each key moment (an arrival's "arrived in
+    X", a quest's, a boss's, a death's "died") into its run folder, with the overlay laid over each; trails older than two
+    days are pruned at the start and the screenshots stay within 1 GB; `--quest-log` and a quest's done picture show the
+    quest log; End stops her (at once, also in a long wait); a death, an arrival ("Moving (walking) N s after arriving in
+    X" once an area) and a stuck stretch (logged with its picture) are seen as before; a stalled walk's line names the
+    hook's counts and the window as before; the panel names where she walks as before ("walking to Akara", "a spot near
+    the Waypoint", "on through the Black Marsh"); "Round her at her death" and "Big blow" lines as before.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
