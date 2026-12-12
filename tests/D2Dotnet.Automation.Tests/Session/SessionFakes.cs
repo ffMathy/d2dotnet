@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
@@ -57,14 +56,56 @@ internal sealed class FakeGame : IGameReadSource
 
     /// <summary>What is round a spot, over this game (no monster table: the monsters' names are their ids).</summary>
     public SceneDescriber Scenes() =>
-        new(Reader, new MonsterQueries(Reader, new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<ILegacyCombat, NoCombat>()));
+        new(Reader, NoCombatQueries(Reader));
 
-    /// <summary>The combat's seam, given to the monster queries and never asked.</summary>
+    /// <summary>
+    /// The monster reads over <paramref name="reader"/> with no game tables, no act and no attack: what needs neither
+    /// (the enemies, the summoners, the names) is read; the act's difficulty or the hurt check, if asked, fails the test.
+    /// </summary>
+    public static MonsterQueries NoCombatQueries(GameReader reader, GameDatabase? data = null) =>
+        new(reader, data ?? new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, NoCombat>(),
+            new Lazy<IHurtCheck>(System.Reflection.DispatchProxy.Create<IHurtCheck, NoCombat>));
+
+    /// <summary>
+    /// Her read afresh as the library reads her (the <see cref="HeartbeatPlayer"/>), over <paramref name="player"/>
+    /// through a heartbeat with no guard: each read is <paramref name="player"/>'s now.
+    /// </summary>
+    public static HeartbeatPlayer Heart(Func<MainPlayer> player)
+    {
+        var state = new PlayerState(player);
+        return new HeartbeatPlayer(state, new Heartbeat([], state));
+    }
+
+    // The game state as the heartbeat reads it: her, and nothing else.
+    private sealed class PlayerState(Func<MainPlayer> player) : IGameState
+    {
+        public long Generation => 0;
+
+        public GameSnapshot Snapshot => throw new NotSupportedException();
+
+        public MainPlayer Player => player();
+
+        public IReadOnlyList<Monster> Monsters => [];
+
+        public Inventory Inventory => throw new NotSupportedException();
+
+        public IReadOnlyList<GameObject> Objects => [];
+
+        public IReadOnlyDictionary<QuestId, QuestStatus> Quests => throw new NotSupportedException();
+
+        public OpenMenus Menus => default;
+
+        public void Invalidate()
+        {
+        }
+    }
+
+    /// <summary>A role given and never asked (a seam's, the monster reads' act or hurt check): any call fails the test.</summary>
     public class NoCombat : System.Reflection.DispatchProxy
     {
         /// <inheritdoc/>
         protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) =>
-            throw new InvalidOperationException($"{targetMethod?.Name} was asked of the combat's seam.");
+            throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role this test does not hold.");
     }
 
     private sealed class NoFiles : IGameFileProvider

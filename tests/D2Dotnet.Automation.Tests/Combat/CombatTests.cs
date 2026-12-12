@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
@@ -49,11 +48,11 @@ public sealed class CombatTests
     {
         var f = new Fixture();
         Assert.True(f.Monsters.IsImmune(f.Player, Foe(1, Here, kind: MonsterId.TrappedSoul)));
-        Assert.Empty(f.Legacy.CanHurtAsked);
+        Assert.Empty(f.Roles.CanHurtAsked);
         Assert.False(f.Monsters.IsImmune(f.Player, Foe(2, Here)));
-        f.Legacy.Unhurt.Add(new UnitId(3));
+        f.Roles.Unhurt.Add(new UnitId(3));
         Assert.True(f.Monsters.IsImmune(f.Player, Foe(3, Here)));
-        Assert.Equal([2u, 3u], f.Legacy.CanHurtAsked.Select(i => i.Value));
+        Assert.Equal([2u, 3u], f.Roles.CanHurtAsked.Select(i => i.Value));
     }
 
     [Fact]
@@ -151,11 +150,11 @@ public sealed class CombatTests
         Assert.False(f.Threats.MonsterToFight());
         f.World.Monsters.Add(Foe(1, new Point(110, 100)));
         Assert.True(f.Threats.MonsterToFight());
-        f.Legacy.Unhurt.Add(new UnitId(1));
+        f.Roles.Unhurt.Add(new UnitId(1));
         Assert.False(f.Threats.MonsterToFight());
         // A wall between them: not one to stop the step for (the grid the walk made).
-        f.Legacy.Unhurt.Clear();
-        f.Legacy.Known = Walled(105, 106);
+        f.Roles.Unhurt.Clear();
+        f.Roles.Known = Walled(105, 106);
         Assert.False(f.Threats.MonsterToFight());
     }
 
@@ -176,7 +175,7 @@ public sealed class CombatTests
         f.Hazards.GroundFire();
         Assert.Single(f.HazardLines.Lines, l => l.StartsWith("Fire on the ground", StringComparison.Ordinal)); // (each kind once)
         // Another class's own fire wall would hurt her.
-        f.Legacy.Her = f.Legacy.Her with { Class = CharacterClass.Necromancer };
+        f.Roles.Her = f.Roles.Her with { Class = CharacterClass.Necromancer };
         Assert.Equal(2, f.Hazards.GroundFire().Count);
     }
 
@@ -240,7 +239,7 @@ public sealed class CombatTests
     public void Past_normal_the_clear_shot_keeps_further_from_the_pack()
     {
         var f = new Fixture();
-        f.Legacy.KnownAct = new GeneratedAct { Difficulty = Difficulty.Nightmare };
+        f.Roles.KnownAct = new GeneratedAct { Difficulty = Difficulty.Nightmare };
         var target = Foe(1, new Point(118, 100), type: MonsterType.Unique);
         var minion = Foe(2, new Point(118, 104), type: MonsterType.Minion);
         var spot = f.Positioning.WayToClearShot(Open(), target, [target, minion])?[^1];
@@ -279,7 +278,7 @@ public sealed class CombatTests
         f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion, mods: [(int)MonsterMod.LightningEnchanted]));
         var danger = await Assert.ThrowsAsync<TooDangerousException>(() => f.Clearer(new Nearest()).FightNearbyAsync(20));
         Assert.Contains("too dangerous below level 13", danger.Message, StringComparison.Ordinal);
-        Assert.Empty(f.Legacy.Fights);
+        Assert.Empty(f.Roles.Fights);
     }
 
     [Fact]
@@ -289,7 +288,7 @@ public sealed class CombatTests
         f.Reporter.Step = "walking to Akara";
         await f.Clearer(new Nearest()).FightNearbyAsync(20);
         Assert.Equal("walking to Akara", f.Reporter.Step);
-        Assert.Empty(f.Legacy.Fights);
+        Assert.Empty(f.Roles.Fights);
     }
 
     [GoldenFact]
@@ -304,10 +303,10 @@ public sealed class CombatTests
             Foe(4, new Point(125, 100), kind: MonsterId.Fallen), // beyond the range
             Foe(5, new Point(126, 100), kind: MonsterId.FallenShaman), // a summoner further: gone for
         ]);
-        f.Legacy.OnFight = (_, _) => { }; // none dies: each is fought once a round
+        f.Roles.OnFight = (_, _) => { }; // none dies: each is fought once a round
         f.Reporter.Step = "clearing the Den";
         await f.Clearer(new SummonersFirstSelector(f.Monsters)).FightNearbyAsync(20);
-        Assert.Equal([(2u, 30), (5u, 30), (1u, 12), (3u, 30)], f.Legacy.Fights.Select(x => (x.Id.Value, x.Seconds)));
+        Assert.Equal([(2u, 30), (5u, 30), (1u, 12), (3u, 30)], f.Roles.Fights.Select(x => (x.Id.Value, x.Seconds)));
         Assert.Equal("clearing the Den", f.Reporter.Step);
     }
 
@@ -331,12 +330,12 @@ public sealed class CombatTests
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.AddRange([Foe(1, new Point(104, 100)), Foe(2, new Point(105, 100)), Foe(3, new Point(106, 100)), Foe(4, new Point(107, 100))]);
         f.Blacklist.GiveUp(new UnitId(1), TimeSpan.FromMinutes(1));
-        f.Legacy.Unhurt.Add(new UnitId(2));
+        f.Roles.Unhurt.Add(new UnitId(2));
         var fought = new List<uint>();
-        f.Legacy.OnFight = (id, _) => fought.Add(id.Value);
+        f.Roles.OnFight = (id, _) => fought.Add(id.Value);
         await f.Clearer(new Nearest()).FightNearbyAsync(20, m => m.Id.Value != 4);
         Assert.Equal([3u], fought);
-        Assert.Equal([(3u, 12)], f.Legacy.Fights.Select(x => (x.Id.Value, x.Seconds))); // (a plain monster: 12 seconds)
+        Assert.Equal([(3u, 12)], f.Roles.Fights.Select(x => (x.Id.Value, x.Seconds))); // (a plain monster: 12 seconds)
     }
 
     // ---- Fixture ----
@@ -379,20 +378,20 @@ public sealed class CombatTests
     {
         public Fixture(GameDatabase? data = null)
         {
-            Legacy = new Legacy(Open());
-            World = new CombatWorld(() => Legacy.Her);
+            Roles = new Roles(Open());
+            World = new CombatWorld(() => Roles.Her);
             var reader = World.Reader(data);
-            Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Legacy);
+            Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
-            Threats = new ThreatTracker(Monsters, Blacklist, Legacy, Clock, RangedPositioning.MissileHalfWidth);
-            Hazards = new HazardService(reader, Legacy, Movement, Reporter, Clock, HazardLines);
-            Positioning = new RangedPositioning(Hazards, Legacy);
-            Legacy.OnFight = (id, _) => World.Monsters.RemoveAll(m => m.Id == id);
+            Threats = new ThreatTracker(Monsters, Blacklist, Roles.Heart, Roles, Roles, Clock, RangedPositioning.MissileHalfWidth);
+            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines);
+            Positioning = new RangedPositioning(Hazards, Roles.Heart, Roles);
+            Roles.OnFight = (id, _) => World.Monsters.RemoveAll(m => m.Id == id);
         }
 
         public FakeClock Clock { get; } = new();
 
-        public Legacy Legacy { get; }
+        public Roles Roles { get; }
 
         public CombatWorld World { get; }
 
@@ -412,10 +411,10 @@ public sealed class CombatTests
 
         public ListLogger<HazardService> HazardLines { get; } = new();
 
-        public MainPlayer Player => Legacy.Her;
+        public MainPlayer Player => Roles.Her;
 
         // (A fight's seconds ask monstats.txt whether the monster summons: the tests that fight need the game's tables.)
-        public AreaClearer Clearer(ITargetSelector selector) => new(Monsters, Blacklist, selector, Legacy, Reporter);
+        public AreaClearer Clearer(ITargetSelector selector) => new(Monsters, Blacklist, selector, Roles.Heart, Roles, Roles, Roles, Reporter);
     }
 
     /// <summary>The escapes asked of the movement, each one made.</summary>
@@ -446,9 +445,24 @@ public sealed class CombatTests
         public MobilityKind? Move(MoveRequest request) => MobilityKind.Walk;
     }
 
-    /// <summary>The bot as the combat's first part borrows it: her, the grids, the attack that cannot hurt, the fights.</summary>
-    private sealed class Legacy(MapGrid grid) : ILegacyCombat
+    /// <summary>
+    /// What the combat's first part asks of the roles round it: her (read through the library's heartbeat read), the grids,
+    /// the act, the walk's state, the attack that cannot hurt, the fights (stage 69, step 9: was the ILegacyCombat seam's
+    /// fake).
+    /// </summary>
+    private sealed class Roles : IPlayerGrid, IWalkState, IActMap, IHurtCheck, IMonsterFight
     {
+        private readonly MapGrid _grid;
+
+        public Roles(MapGrid grid)
+        {
+            _grid = grid;
+            Heart = FakeGame.Heart(() => Her);
+        }
+
+        /// <summary>Her, read afresh as the library reads her (each read is <see cref="Her"/> now).</summary>
+        public HeartbeatPlayer Heart { get; }
+
         public MainPlayer Her { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
         {
             Position = Here, Class = CharacterClass.Sorceress,
@@ -473,15 +487,13 @@ public sealed class CombatTests
 
         public GeneratedAct? KnownAct { get; set; }
 
-        public MainPlayer Player() => Her;
-
         public GeneratedAct Act => KnownAct ?? throw new InvalidOperationException("The act's map, which this test does not hold.");
 
-        public MapGrid GridHere() => grid;
+        public MapGrid GridHere() => _grid;
+
+        public string StallFlags(Point from, Point to) => throw new NotSupportedException("No stall in the combat's tests.");
 
         public MapGrid? KnownGrid => Known;
-
-        public int FightRange => 18;
 
         public bool CanHurt(MainPlayer player, Monster monster)
         {

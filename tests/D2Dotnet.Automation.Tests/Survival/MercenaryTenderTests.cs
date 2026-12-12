@@ -1,5 +1,4 @@
 using System.Reflection;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
@@ -96,7 +95,7 @@ public sealed class MercenaryTenderTests
         {
             var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
             var keys = new KeyBindings { UseBelt = [.. Enumerable.Range(0, KeyBindings.BeltSlots).Select(c => new KeyBinding(new Key((byte)(BeltKey + c), 0), default))] };
-            var monsters = new MonsterQueries(reader, new GameDatabase(new NoFiles()), Unused<ILegacyCombat>());
+            var monsters = FakeGame.NoCombatQueries(reader);
             _tender = new MercenaryTender(reader, Input, () => keys, Clock, State, monsters, Proofs.Add, Unused<IRestockPlan>(), new LineLogger(Lines));
         }
 

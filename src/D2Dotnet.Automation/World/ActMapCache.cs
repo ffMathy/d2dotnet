@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.World;
 // an act are set by the composition, in Generated.
 
 /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
-public sealed class ActMapCache
+public sealed class ActMapCache : IActMap
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;

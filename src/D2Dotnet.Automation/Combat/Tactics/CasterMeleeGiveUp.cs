@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Characters;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -18,24 +17,24 @@ public sealed class CasterMeleeGiveUp : IFightTactic
 {
     private readonly MonsterQueries _monsters;
     private readonly IAttackStrategy _attack;
-    private readonly ILegacyCombat _combat;
+    private readonly IActMap _acts;
     private readonly ILogger _logger;
     private readonly ICharacterProfileProvider _profiles;
 
     /// <summary>Leaves a target only the staff would hurt, past Normal, among others.</summary>
     /// <param name="monsters">The others about.</param>
     /// <param name="attack">Whether the attack would be the staff.</param>
-    /// <param name="combat">The act's difficulty.</param>
+    /// <param name="acts">The act's generated map.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Whether her melee is a fallback (the built-in profiles when none is given).</param>
-    public CasterMeleeGiveUp(MonsterQueries monsters, IAttackStrategy attack, ILegacyCombat combat, ILogger? logger = null,
+    public CasterMeleeGiveUp(MonsterQueries monsters, IAttackStrategy attack, IActMap acts, ILogger? logger = null,
         ICharacterProfileProvider? profiles = null)
     {
         _profiles = profiles ?? CharacterProfileProvider.Default;
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(attack);
-        ArgumentNullException.ThrowIfNull(combat);
-        (_monsters, _attack, _combat) = (monsters, attack, combat);
+        ArgumentNullException.ThrowIfNull(acts);
+        (_monsters, _attack, _acts) = (monsters, attack, acts);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -57,7 +56,7 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
         // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
         // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
-        if (_combat.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && _attack.Melees(player, monster)
+        if (_acts.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && _attack.Melees(player, monster)
             && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
         {
             CombatLog.Line(_logger, $"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");

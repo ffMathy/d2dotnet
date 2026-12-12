@@ -57,17 +57,17 @@ public sealed partial class FightEngineTests
         var none = new Hook("none", false, asked);
         var casts = new Hook("casts", true, asked);
         var last = new Hook("last", true, asked);
-        Assert.True(await new AttackTacticsChain(none, casts, last).BeforeAttackAsync(new Fixture().Legacy.Her));
+        Assert.True(await new AttackTacticsChain(none, casts, last).BeforeAttackAsync(new Fixture().Roles.Her));
         Assert.Equal(["none", "casts"], asked);
         asked.Clear();
-        Assert.False(await new AttackTacticsChain(none).BeforeAttackAsync(new Fixture().Legacy.Her));
+        Assert.False(await new AttackTacticsChain(none).BeforeAttackAsync(new Fixture().Roles.Her));
         Assert.Equal(["none"], asked);
     }
 
     [Fact]
     public async Task No_pack_opener_casts_nothing()
     {
-        Assert.False(await new NoPackOpener().OpenOnPackAsync(new Fixture().Legacy.Her, new Point(120, 100)));
+        Assert.False(await new NoPackOpener().OpenOnPackAsync(new Fixture().Roles.Her, new Point(120, 100)));
     }
 
     /// <summary>A tactic that yields (and waits on the clock when it has one) before it answers, and notes its tokens.</summary>

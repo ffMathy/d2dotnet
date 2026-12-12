@@ -1,9 +1,11 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
 
 // Stage 34 of docs/architecture.md: the monster reads, the threats on the way, the monsters given up on, the fire and
 // lightning, the clear of an area and the clear shot are the library's (World.MonsterQueries, ThreatTracker,
@@ -29,22 +31,32 @@ using D2Dotnet.Maps;
 // and for a trapper; CasterMeleeGiveUp only where melee is a fallback; the buffs (ProfileBuffs) and summons
 // (ProfileSummons) before a boss and in the walk's Buffs interjection. For the Fire Sorceress, a ranged build with no
 // buffs or summons, each passes or does nothing until Frozen Armor is turned on.
-internal sealed partial class Bot : ILegacyCombat, ILegacyFight
+//
+// Stage 69 (step 9): ILegacyCombat retired. The roles take her read (HeartbeatPlayer), the act's map (IActMap: the
+// ActMapCache), the grid (IPlayerGrid), the walk's state (IWalkState: the WalkState over the Traveler, the Retreat and the
+// Walker), the fight of one monster (IMonsterFight: the FightEngine) and the class's attack as the monster reads' hurt
+// check (IHurtCheck: the SkillTableAttack, through Lazy); the fight's range is ThreatTracker.FightRange. CurseMarks and
+// TargetBlacklist are registered by AddD2Automation and resolved here.
+internal sealed partial class Bot : ILegacyFight
 {
     private MonsterQueries? _monsterQueries;
-    private TargetBlacklist? _blacklist;
     private ThreatTracker? _threats;
     private HazardService? _hazards;
     private RangedPositioning? _positioning;
     private AreaClearer? _clearer;
 
     /// <summary>What the monsters near her are: enemies, worth their experience, immune, deadly, summoners.</summary>
-    public MonsterQueries MonsterQueries => _monsterQueries ??= new MonsterQueries(reader, data, this) { Curses = CurseMarks };
-
-    private CurseMarks? _curseMarks;
+    public MonsterQueries MonsterQueries => _monsterQueries ??= new MonsterQueries(reader, data, ActMap, new Lazy<IHurtCheck>(() => TableAttack))
+    {
+        Curses = CurseMarks,
+    };
 
     /// <summary>The curses she cast lately, which count in the monsters' resistances (stage 47: Lower Resist from a wand).</summary>
-    public CurseMarks CurseMarks => _curseMarks ??= new CurseMarks(Clock.Time);
+    public CurseMarks CurseMarks => field ??= _services.GetRequiredService<CurseMarks>();
+
+    /// <summary>What she is doing on her feet, for the threats on the way and the clear (stage 69, step 9).</summary>
+    public IWalkState WalkState => field ??= new WalkState(new Lazy<Traveler>(() => Traveler), new Lazy<D2Dotnet.Automation.Survival.Retreat>(() => Retreater),
+        new Lazy<Walker>(() => Walker));
 
     private D2Dotnet.Automation.Items.WeaponSkills? _weaponSkills;
 
@@ -55,24 +67,25 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
     private WeaponSwapCast? _swapCast;
 
     /// <summary>A curse cast from the weapon swap's charges (stage 47: the Amazon's Wand of Lower Resistance).</summary>
-    public WeaponSwapCast SwapCast => _swapCast ??= new WeaponSwapCast(reader, this, input, Hotkeys, Caster, SkillCast, Clock,
+    public WeaponSwapCast SwapCast => _swapCast ??= new WeaponSwapCast(reader, PlayerRead, input, Hotkeys, Caster, SkillCast, Clock,
         new BotLogger<WeaponSwapCast>());
 
     /// <summary>The monsters given up on, and the kinds left alone in an area.</summary>
-    public TargetBlacklist Blacklist => _blacklist ??= new TargetBlacklist(Clock);
+    public TargetBlacklist Blacklist => field ??= _services.GetRequiredService<TargetBlacklist>();
 
     /// <summary>The monsters that threaten her walk.</summary>
-    public ThreatTracker Threats => _threats ??= new ThreatTracker(MonsterQueries, Blacklist, this, Clock, RangedPositioning.MissileHalfWidth);
+    public ThreatTracker Threats => _threats ??= new ThreatTracker(MonsterQueries, Blacklist, PlayerRead, PlayerGrid, WalkState, Clock,
+        RangedPositioning.MissileHalfWidth);
 
     /// <summary>The fire on the ground and the lightning.</summary>
-    public HazardService Hazards => _hazards ??= new HazardService(reader, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<HazardService>(), ProfileProvider);
+    public HazardService Hazards => _hazards ??= new HazardService(reader, PlayerRead, PlayerGrid, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<HazardService>(), ProfileProvider);
 
     /// <summary>Where she stands for a clear shot.</summary>
-    public RangedPositioning Positioning => _positioning ??= new RangedPositioning(Hazards, this, MonsterQueries);
+    public RangedPositioning Positioning => _positioning ??= new RangedPositioning(Hazards, PlayerRead, ActMap, MonsterQueries);
 
     /// <summary>The clear of the enemies near her.</summary>
-    public AreaClearer Clearer => _clearer ??= new AreaClearer(MonsterQueries, Blacklist, new SummonersFirstSelector(MonsterQueries), this,
-        BotDiagnostics.Reporter);
+    public AreaClearer Clearer => _clearer ??= new AreaClearer(MonsterQueries, Blacklist, new SummonersFirstSelector(MonsterQueries), PlayerRead,
+        PlayerGrid, WalkState, Fights, BotDiagnostics.Reporter);
 
     private FlinchWatch? _flinches;
     private SorceressMeteorTactics? _meteors;
@@ -91,12 +104,12 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
     private SkillTableAttack NewAttack()
     {
         var motion = new MonsterMotionTracker(Clock.Time);
-        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, this, this, ScreenAim, SkillKeys, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
+        _meteors = new SorceressMeteorTactics(reader, MonsterQueries, PlayerRead, this, ScreenAim, SkillKeys, Caster, input, Clock, motion, new BotLogger<SorceressMeteorTactics>());
         // (Stage 45: the Necromancer's Corpse Explosion beside the Meteor; each does nothing for a build without its skill.)
         // (Stage 48: the Druid's Hurricane cast round her first, as the fight begins.)
-        return new SkillTableAttack(reader, MonsterQueries, this, this, ScreenAim, Targeter, Mana, SkillKeys, Caster, input, Clock, Flinches, motion,
+        return new SkillTableAttack(reader, MonsterQueries, PlayerRead, this, ScreenAim, Targeter, Mana, SkillKeys, Caster, input, Clock, Flinches, motion,
             new AttackTacticsChain(FightBuffs, _meteors, CorpseExplosions),
-            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, this, ScreenAim, Targeter, SkillKeys, Caster, input, Clock), WeaponSkills);
+            new BotLogger<SkillTableAttack>(), ProfileProvider, new MeleeSwing(reader, PlayerRead, ScreenAim, Targeter, SkillKeys, Caster, input, Clock), WeaponSkills);
     }
 
     private SkillCast? _skillCast;
@@ -107,11 +120,11 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
     public SkillCast SkillCast => _skillCast ??= new SkillCast(Caster, ScreenAim, Targeter, SkillKeys, input, Clock);
 
     /// <summary>Her profile's buffs, kept up (stage 43).</summary>
-    public IBuffStrategy Buffs => _buffs ??= new ProfileBuffs(this, this, SkillCast, Clock, BotDiagnostics.Reporter,
+    public IBuffStrategy Buffs => _buffs ??= new ProfileBuffs(PlayerRead, this, SkillCast, Clock, BotDiagnostics.Reporter,
         new BotLogger<ProfileBuffs>(), ProfileProvider);
 
     /// <summary>Her profile's summons, kept up (stage 43).</summary>
-    public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, this, this, SkillCast, BotDiagnostics.Reporter,
+    public ISummonStrategy Summons => _summons ??= new ProfileSummons(reader, MonsterQueries, PlayerRead, this, SkillCast, BotDiagnostics.Reporter,
         new BotLogger<ProfileSummons>(), ProfileProvider);
 
     private FightBuffs? _fightBuffs;
@@ -131,16 +144,16 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
     private FightEngine? _fights;
 
     /// <summary>The fight of one monster: the tactics in order each tick, the attack on the target last.</summary>
-    public FightEngine Fights => _fights ??= new FightEngine(reader, data, MonsterQueries, Blacklist, this, this, BotDiagnostics.Reporter, Clock,
+    public FightEngine Fights => _fights ??= new FightEngine(reader, data, MonsterQueries, Blacklist, PlayerRead, PlayerGrid, this, BotDiagnostics.Reporter, Clock,
     [
         new LightningDodge(Hazards),
         new FireStep(Hazards),
         new ImmuneTarget(MonsterQueries, new ProfileImmunityPolicy((player, skill) => CanCast(player, skill, false), ProfileProvider,
                 CorpseExplosions.TakeCorpseNear, (_, skill) => SwapCast.OnSwap(skill)), SkillCast,
             new BotLogger<ImmuneTarget>(), SwapCast, CurseMarks),
-        new CurseEvasion(MonsterQueries, Hazards, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
-        new SummonerPriority(MonsterQueries, Blacklist, this),
-        new BossKite(MonsterQueries, Movement, this, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
+        new CurseEvasion(MonsterQueries, Hazards, ActMap, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<CurseEvasion>()),
+        new SummonerPriority(MonsterQueries, Blacklist),
+        new BossKite(MonsterQueries, Movement, PlayerRead, BotDiagnostics.Reporter, new BotLogger<BossKite>()),
         new DiabloBeamDodge(Hazards, Vitals, this, Movement, BotDiagnostics.Reporter, Clock, new BotLogger<DiabloBeamDodge>()),
         new ForCombatKinds(new AvoidRetaliation(MonsterQueries, this, BotDiagnostics.Reporter, new BotLogger<AvoidRetaliation>()), ProfileProvider,
             ForCombatKinds.RangedKinds),
@@ -148,15 +161,15 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
         new DoorOnLine(reader, Doors),
         new ForCombatKinds(new LineOfSight(MonsterQueries, Positioning, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<LineOfSight>()),
             ProfileProvider, ForCombatKinds.RangedKinds),
-        new Approach(MonsterQueries, this, this, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
-        new MoveIntoReach(Movement, this, BotDiagnostics.Reporter, new BotLogger<MoveIntoReach>(), ProfileProvider),
-        new ForCombatKinds(new Kite(MonsterQueries, Hazards, Flinches, Movement, this, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
+        new Approach(MonsterQueries, PlayerRead, this, Movement, BotDiagnostics.Reporter, TeleportHop, new BotLogger<Approach>()),
+        new MoveIntoReach(Movement, PlayerRead, BotDiagnostics.Reporter, new BotLogger<MoveIntoReach>(), ProfileProvider),
+        new ForCombatKinds(new Kite(MonsterQueries, Hazards, Flinches, Movement, ActMap, BotDiagnostics.Reporter, Clock, new BotLogger<Kite>()),
             ProfileProvider, ForCombatKinds.RangedKinds),
         new ArmsLengthAttacker(MonsterQueries, Combat, Clock),
         new ForCombatKinds(new ClearLine(MonsterQueries, Positioning, Combat, this, BotDiagnostics.Reporter, Clock, new BotLogger<ClearLine>()),
             ProfileProvider, ForCombatKinds.RangedKinds),
         new NoDamageReposition(MonsterQueries, this, BotDiagnostics.Reporter, Clock, new BotLogger<NoDamageReposition>()),
-        new CasterMeleeGiveUp(MonsterQueries, Combat, this, new BotLogger<CasterMeleeGiveUp>(), ProfileProvider),
+        new CasterMeleeGiveUp(MonsterQueries, Combat, ActMap, new BotLogger<CasterMeleeGiveUp>(), ProfileProvider),
         new LayTraps(reader, this, SkillCast, Clock, BotDiagnostics.Reporter, new BotLogger<LayTraps>(), ProfileProvider),
         new AttackTarget(Combat, BotDiagnostics.Reporter, Clock),
     ], new BotLogger<FightEngine>());
@@ -164,36 +177,11 @@ internal sealed partial class Bot : ILegacyCombat, ILegacyFight
     private BossFighter? _bosses;
 
     /// <summary>A boss fought until dead (Boss.Fight, moved): in an act boss's level with a town portal standing first.</summary>
-    public BossFighter Bosses => _bosses ??= new BossFighter(this,
+    public BossFighter Bosses => _bosses ??= new BossFighter(PlayerRead,
     [
-        new PortalFirstBossTactic(reader, MonsterQueries, this, this, Walker, TownPortal, HitAndRunAreas, new BotLogger<PortalFirstBossTactic>()),
-        new PlainBossTactic(reader, MonsterQueries, this, this, Walker, new BotLogger<PlainBossTactic>()),
+        new PortalFirstBossTactic(reader, MonsterQueries, PlayerRead, PlayerGrid, Fights, this, Walker, TownPortal, HitAndRunAreas, new BotLogger<PortalFirstBossTactic>()),
+        new PlainBossTactic(reader, MonsterQueries, PlayerRead, PlayerGrid, Fights, this, Walker, new BotLogger<PlainBossTactic>()),
     ], Buffs, Summons);
-
-    // ---- ILegacyCombat ----
-
-    MainPlayer ILegacyCombat.Player() => Player();
-
-    GeneratedAct ILegacyCombat.Act => Act;
-
-    GeneratedAct? ILegacyCombat.KnownAct => ActMap.KnownAct;
-
-    MapGrid ILegacyCombat.GridHere() => GridHere();
-
-    MapGrid? ILegacyCombat.KnownGrid => Grid.KnownGrid;
-
-    bool ILegacyCombat.Retreating => Retreating;
-
-    bool ILegacyCombat.Travelling => Traveler.Travelling;
-
-    (Point Target, IReadOnlyList<Point>? Path)? ILegacyCombat.CurrentWalk =>
-        Walker.Current is { } walk ? (walk.Target, walk.Path) : null;
-
-    int ILegacyCombat.FightRange => FightRange;
-
-    bool ILegacyCombat.CanHurt(MainPlayer player, Monster monster) => Combat.CanHurt(player, monster);
-
-    Task ILegacyCombat.FightAsync(UnitId id, int seconds, CancellationToken cancellationToken) => Fights.FightAsync(id, seconds, cancellationToken);
 
     // ---- ILegacyFight ----
 

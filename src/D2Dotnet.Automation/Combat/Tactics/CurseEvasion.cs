@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -23,7 +22,7 @@ public sealed class CurseEvasion : IFightTactic
 {
     private readonly MonsterQueries _monsters;
     private readonly HazardService _hazards;
-    private readonly ILegacyCombat _combat;
+    private readonly IActMap _acts;
     private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
     private readonly IGameClock _clock;
@@ -35,21 +34,21 @@ public sealed class CurseEvasion : IFightTactic
     /// <summary>Waits out or teleports away from a dangerous curse.</summary>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="hazards">The fire on the ground (not hopped into).</param>
-    /// <param name="combat">The act (its town).</param>
+    /// <param name="acts">The act's generated map.</param>
     /// <param name="movement">The blink away (a teleport) and whether she can.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The curse's time, and the wait.</param>
     /// <param name="logger">The log lines.</param>
-    public CurseEvasion(MonsterQueries monsters, HazardService hazards, ILegacyCombat combat, IMovement movement, IActivityReporter reporter,
+    public CurseEvasion(MonsterQueries monsters, HazardService hazards, IActMap acts, IMovement movement, IActivityReporter reporter,
         IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(hazards);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _hazards, _combat, _movement, _reporter, _clock, _time) = (monsters, hazards, combat, movement, reporter, clock, clock.Time);
+        (_monsters, _hazards, _acts, _movement, _reporter, _clock, _time) = (monsters, hazards, acts, movement, reporter, clock, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -63,7 +62,7 @@ public sealed class CurseEvasion : IFightTactic
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
-    private AreaId Town => _combat.Act.Levels.First(l => l.Id.IsTown()).Id;
+    private AreaId Town => _acts.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)

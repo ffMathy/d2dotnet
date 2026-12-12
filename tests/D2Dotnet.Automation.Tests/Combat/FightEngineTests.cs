@@ -155,7 +155,7 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         var tactic = new ImmuneTarget(f.Monsters);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(1, new Point(110, 100))))));
-        f.Legacy.Unhurt.Add(new UnitId(2));
+        f.Roles.Unhurt.Add(new UnitId(2));
         Assert.Equal(TacticResult.End("immune to every attack"), (await tactic.TryAsync(f.Context(Foe(2, new Point(110, 100))))));
     }
 
@@ -165,7 +165,7 @@ public sealed partial class FightEngineTests
     public async Task Cursed_with_none_close_she_waits_it_out_and_the_fight_start_moves_on()
     {
         var f = new Fixture();
-        f.Legacy.Her = f.Legacy.Her with { States = [StateId.AmplifyDamage] };
+        f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage] };
         var tactic = f.Curse();
         var context = f.Context(Foe(1, new Point(130, 100)));
         var started = context.Session.Started;
@@ -180,7 +180,7 @@ public sealed partial class FightEngineTests
     public async Task Cursed_with_monsters_close_she_teleports_away_eight_times_at_most()
     {
         var f = new Fixture();
-        f.Legacy.Her = f.Legacy.Her with { States = [StateId.LowerResist] };
+        f.Roles.Her = f.Roles.Her with { States = [StateId.LowerResist] };
         f.World.Monsters.Add(Foe(1, new Point(105, 100)));
         var tactic = f.Curse();
         var context = f.Context(f.World.Monsters[0]);
@@ -201,13 +201,13 @@ public sealed partial class FightEngineTests
     public async Task A_curse_is_evaded_for_twelve_seconds_and_its_end_is_logged()
     {
         var f = new Fixture();
-        f.Legacy.Her = f.Legacy.Her with { States = [StateId.Decrepify] };
+        f.Roles.Her = f.Roles.Her with { States = [StateId.Decrepify] };
         var tactic = f.Curse();
         var context = f.Context(Foe(1, new Point(130, 100)));
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(12));
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context))); // (twelve seconds of it: the fight goes on)
-        f.Legacy.Her = f.Legacy.Her with { States = [] };
+        f.Roles.Her = f.Roles.Her with { States = [] };
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(1, new Point(130, 100))))));
         Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("The curse has worn off after 12 s", StringComparison.Ordinal));
         Assert.Equal(DateTime.MinValue, tactic.CursedSince);
@@ -217,8 +217,8 @@ public sealed partial class FightEngineTests
     public async Task A_curse_in_town_is_not_evaded()
     {
         var f = new Fixture();
-        f.Legacy.KnownAct = new GeneratedAct { Levels = [new MapLevel { Id = AreaId.RogueEncampment }, new MapLevel { Id = AreaId.BloodMoor }] };
-        f.Legacy.Her = f.Legacy.Her with { States = [StateId.AmplifyDamage], Area = AreaId.RogueEncampment };
+        f.Roles.KnownAct = new GeneratedAct { Levels = [new MapLevel { Id = AreaId.RogueEncampment }, new MapLevel { Id = AreaId.BloodMoor }] };
+        f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage], Area = AreaId.RogueEncampment };
         Assert.Equal(TacticResult.Pass, (await f.Curse().TryAsync(f.Context(Foe(1, new Point(130, 100))))));
     }
 
@@ -231,7 +231,7 @@ public sealed partial class FightEngineTests
         var fallen = Foe(1, new Point(104, 100), kind: MonsterId.Fallen);
         var shaman = Foe(2, new Point(100, 110), kind: MonsterId.FallenShaman);
         f.World.Monsters.AddRange([fallen, shaman]);
-        var tactic = new SummonerPriority(f.Monsters, f.Blacklist, f.Legacy);
+        var tactic = new SummonerPriority(f.Monsters, f.Blacklist);
         Assert.Equal(TacticResult.End("left for a summoner"), (await tactic.TryAsync(f.Context(fallen))));
         // Not from the summoner itself, a unique, or when the summoner is given up on, or one stands in the line to it.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(shaman))));
@@ -251,7 +251,7 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         var boss = Foe(1, new Point(105, 100), type: MonsterType.SuperUnique);
         f.World.Monsters.Add(boss);
-        var tactic = new BossKite(f.Monsters, f.Movement, f.Legacy, f.Reporter, f.Lines);
+        var tactic = new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines);
         var context = f.Context(boss);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var move = Assert.Single(f.Movement.Moves);
@@ -277,7 +277,7 @@ public sealed partial class FightEngineTests
         var boss = Foe(1, new Point(105, 100), type: MonsterType.Unique);
         f.World.Monsters.Add(boss);
         f.Movement.Kind = MobilityKind.Blink;
-        Assert.Equal(TacticResult.Handled, (await new BossKite(f.Monsters, f.Movement, f.Legacy, f.Reporter, f.Lines).TryAsync(f.Context(boss))));
+        Assert.Equal(TacticResult.Handled, (await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines).TryAsync(f.Context(boss))));
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: teleported to", StringComparison.Ordinal));
     }
 
@@ -292,7 +292,7 @@ public sealed partial class FightEngineTests
         var context = f.Context(diablo);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context))); // (her life steady)
         f.Vitals.Add(f.Now, 100);
-        f.Legacy.Her = f.Legacy.Her with { Stats = new StatList([new Stat(StatId.Life, 90), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
+        f.Roles.Her = f.Roles.Her with { Stats = new StatList([new Stat(StatId.Life, 90), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8)]) };
         context = f.Context(diablo);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var hop = Assert.Single(f.Movement.Blinks);
@@ -313,7 +313,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         f.Vitals.Add(f.Now, 100);
-        f.Legacy.Her = f.Legacy.Her with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
+        f.Roles.Her = f.Roles.Her with { Stats = new StatList([new Stat(StatId.Life, 80), new Stat(StatId.MaxLife, 100)]) };
         var tactic = new DiabloBeamDodge(f.Hazards, f.Vitals, f.Fight, f.Movement, f.Reporter, f.Clock, f.Lines);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(1, new Point(115, 100), kind: MonsterId.Mephisto, type: MonsterType.SuperUnique)))));
     }
@@ -392,13 +392,13 @@ public sealed partial class FightEngineTests
     {
         public Fixture(GameDatabase? data = null, MapGrid? grid = null)
         {
-            Legacy = new Legacy(grid ?? Open());
-            World = new CombatWorld(() => Legacy.Her);
+            Roles = new Roles(grid ?? Open());
+            World = new CombatWorld(() => Roles.Her);
             Data = data ?? new GameDatabase(new NoFiles());
             Reader = World.Reader(Data);
-            Monsters = new MonsterQueries(Reader, Data, Legacy);
+            Monsters = new MonsterQueries(Reader, Data, Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
-            Hazards = new HazardService(Reader, Legacy, Movement, Reporter, Clock);
+            Hazards = new HazardService(Reader, Roles.Heart, Roles, Movement, Reporter, Clock);
         }
 
         public FakeClock Clock { get; } = new();
@@ -409,7 +409,7 @@ public sealed partial class FightEngineTests
 
         public GameReader Reader { get; }
 
-        public Legacy Legacy { get; }
+        public Roles Roles { get; }
 
         public FakeFight Fight { get; } = new();
 
@@ -432,13 +432,13 @@ public sealed partial class FightEngineTests
         public ListLogger<CurseEvasion> CurseLines { get; } = new();
 
         public FightEngine Engine(IEnumerable<IFightTactic> tactics) =>
-            new(Reader, Data, Monsters, Blacklist, Legacy, Fight, Reporter, Clock, tactics, Lines);
+            new(Reader, Data, Monsters, Blacklist, Roles.Heart, Roles, Fight, Reporter, Clock, tactics, Lines);
 
-        public CurseEvasion Curse() => new(Monsters, Hazards, Legacy, Movement, Reporter, Clock, CurseLines);
+        public CurseEvasion Curse() => new(Monsters, Hazards, Roles, Movement, Reporter, Clock, CurseLines);
 
         /// <summary>A first tick of a fight of <paramref name="target"/>.</summary>
         public FightContext Context(Monster target) =>
-            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Legacy.Her, target, Legacy.GridHere);
+            new(new FightSession(target.Id, target, target.Class.ToString(), Now, Now.AddSeconds(12)), Roles.Her, target, Roles.GridHere);
     }
 
     /// <summary>
@@ -561,9 +561,24 @@ public sealed partial class FightEngineTests
         public void CheckMercenaryKind() => MercenaryChecks++;
     }
 
-    /// <summary>The bot as the combat borrows it: her, the grid, the attack that cannot hurt.</summary>
-    private sealed class Legacy(MapGrid grid) : ILegacyCombat
+    /// <summary>
+    /// What the combat asks of the roles round it: her (read through the library's heartbeat read), the grid, the act, the
+    /// walk's state, the attack that cannot hurt, the boss fight's fight of one monster (stage 69, step 9: was the
+    /// ILegacyCombat seam's fake).
+    /// </summary>
+    private sealed class Roles : IPlayerGrid, IWalkState, IActMap, IHurtCheck, IMonsterFight
     {
+        private readonly MapGrid _grid;
+
+        public Roles(MapGrid grid)
+        {
+            _grid = grid;
+            Heart = FakeGame.Heart(() => Her);
+        }
+
+        /// <summary>Her, read afresh as the library reads her (each read is <see cref="Her"/> now).</summary>
+        public HeartbeatPlayer Heart { get; }
+
         public MainPlayer Her { get; set; } = FakeGame.Alive(AreaId.BloodMoor) with
         {
             Position = Here, Class = CharacterClass.Sorceress,
@@ -580,15 +595,13 @@ public sealed partial class FightEngineTests
 
         public GeneratedAct? KnownAct { get; set; } = new() { Levels = [new MapLevel { Id = AreaId.RogueEncampment }, new MapLevel { Id = AreaId.BloodMoor }] };
 
-        public MainPlayer Player() => Her;
-
         public GeneratedAct Act => KnownAct!;
 
-        public MapGrid GridHere() => grid;
+        public MapGrid GridHere() => _grid;
 
-        public MapGrid? KnownGrid => grid;
+        public string StallFlags(Point from, Point to) => throw new NotSupportedException("No stall in the fight's tests.");
 
-        public int FightRange => 18;
+        public MapGrid? KnownGrid => _grid;
 
         public bool CanHurt(MainPlayer player, Monster monster) => !Unhurt.Contains(monster.Id);
 
@@ -604,7 +617,7 @@ public sealed partial class FightEngineTests
         public void Fight(UnitId id, int seconds)
         {
             if (OnFight is null)
-                throw new InvalidOperationException("The engine fights, not the seam.");
+                throw new InvalidOperationException("The engine fights, not this fake.");
             OnFight(id, seconds);
         }
     }

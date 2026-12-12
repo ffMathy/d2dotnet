@@ -108,6 +108,8 @@ public static class AutomationServiceCollectionExtensions
             sp.GetRequiredService<MapGenerator>()));
         services.TryAddSingleton(sp => new WorldGrid(sp.GetRequiredService<ActMapCache>(), sp.GetRequiredService<GameReader>(),
             sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<WorldGrid>>()));
+        // The act's map as the monster reads and the fight ask it (stage 69, step 9: was ILegacyCombat.Act and KnownAct).
+        services.TryAddSingleton<IActMap>(sp => sp.GetRequiredService<ActMapCache>());
 
         // The game's key bindings, read once and again after skills are bound (stage 69).
         services.TryAddSingleton(sp => new KeyBindingsCache(sp.GetRequiredService<GameReader>()));
@@ -138,6 +140,12 @@ public static class AutomationServiceCollectionExtensions
         // The grid of the level she stands in (stage 69, step 8: was ILegacyMovement.GridHere and StallFlags, the bot's
         // WorldGrid.GridHere(Player().Area)).
         services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>()));
+
+        // The curses she cast lately and the monsters given up on (stage 69, step 9: were hand-built by Bot), over the
+        // clock. The rest of the combat's reads (the monster reads, the threats, the hazards, the clear shot, the clear)
+        // take roles still hand-built (the class's attack, the movement, the fight engine) and are registered with them.
+        services.TryAddSingleton(sp => new CurseMarks(sp.GetRequiredService<IGameClock>().Time));
+        services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()));
 
         // The run's screenshot trail (--trail), its key moments and failures pictured (stage 69, step 3: was the SampleBot's
         // ProofTrail and Bot.Proof and Failure), and the quest log pictured (Bot.ProofQuestLog), over the registered pictures.

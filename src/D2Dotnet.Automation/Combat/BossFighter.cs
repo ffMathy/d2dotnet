@@ -60,20 +60,20 @@ public interface IBossTactic
 /// <summary>A boss fought until dead, by the first of its tactics that can be used.</summary>
 public sealed class BossFighter
 {
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly IBuffStrategy? _buffs;
     private readonly ISummonStrategy? _summons;
 
     /// <summary>A boss fighter asking <paramref name="tactics"/>, highest priority first.</summary>
-    /// <param name="combat">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="tactics">The tactics.</param>
     /// <param name="buffs">Her buffs, put on before the boss (stage 43; none: nothing cast first).</param>
     /// <param name="summons">Her summons, cast before the boss (stage 43; none: nothing cast first).</param>
-    public BossFighter(ILegacyCombat combat, IEnumerable<IBossTactic> tactics, IBuffStrategy? buffs = null, ISummonStrategy? summons = null)
+    public BossFighter(HeartbeatPlayer player, IEnumerable<IBossTactic> tactics, IBuffStrategy? buffs = null, ISummonStrategy? summons = null)
     {
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(tactics);
-        (_combat, _buffs, _summons) = (combat, buffs, summons);
+        (_player, _buffs, _summons) = (player, buffs, summons);
         // (A stable sort: two of the same priority keep the order they were given in.)
         Tactics = tactics.OrderByDescending(t => t.Priority).ToList();
     }
@@ -96,7 +96,7 @@ public sealed class BossFighter
             await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         if (_summons is not null)
             await _summons.MaintainAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
-        var context = new BossContext(isBoss, name, _combat.Player());
+        var context = new BossContext(isBoss, name, _player.Player());
         return For(context) is { } tactic && await tactic.FightAsync(context, cancellationToken).ConfigureAwait(false);
     }
 }
@@ -109,12 +109,15 @@ public sealed class PlainBossTactic : IBossTactic
     /// <summary>The plain fight of a boss.</summary>
     /// <param name="reader">The boss's reads.</param>
     /// <param name="monsters">Whether it is immune to every skill she has.</param>
-    /// <param name="combat">Her read, the grid and the fight of one monster.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
     /// <param name="fight">The pictures.</param>
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="logger">The log lines.</param>
-    public PlainBossTactic(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, Walker walker, ILogger? logger = null) =>
-        _rounds = new BossRounds(reader, monsters, combat, fight, walker, logger);
+    public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
+        ILegacyFight fight, Walker walker, ILogger? logger = null) =>
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, fight, walker, logger);
 
     /// <inheritdoc/>
     public int Priority => 0;
@@ -144,18 +147,21 @@ public sealed class PortalFirstBossTactic : IBossTactic
     /// <summary>The fight of a boss with a way out left standing first.</summary>
     /// <param name="reader">The boss's reads.</param>
     /// <param name="monsters">Whether it is immune to every skill she has.</param>
-    /// <param name="combat">Her read, the grid and the fight of one monster.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
     /// <param name="fight">The pictures.</param>
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="portals">The town portal opened and left standing.</param>
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
     /// <param name="logger">The log lines.</param>
-    public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, Walker walker,
+    public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
+        ILegacyFight fight, Walker walker,
         TownPortalService portals, IReadOnlySet<AreaId> hitAndRunAreas, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(hitAndRunAreas);
-        _rounds = new BossRounds(reader, monsters, combat, fight, walker, logger);
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, fight, walker, logger);
         (_portals, _hitAndRun) = (portals, hitAndRunAreas);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -192,19 +198,24 @@ internal sealed class BossRounds
 {
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly IMonsterFight _monsterFight;
     private readonly ILegacyFight _fight;
     private readonly Walker _walker;
     private readonly ILogger _logger;
 
-    public BossRounds(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, Walker walker, ILogger? logger)
+    public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
+        ILegacyFight fight, Walker walker, ILogger? logger)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsterFight);
         ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(walker);
-        (_reader, _monsters, _combat, _fight, _walker) = (reader, monsters, combat, fight, walker);
+        (_reader, _monsters, _player, _grid, _monsterFight, _fight, _walker) = (reader, monsters, player, grid, monsterFight, fight, walker);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -231,10 +242,10 @@ internal sealed class BossRounds
                 // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
                 // up to it first, fighting on the way; only close does 0% mean dead.
                 lastSeen = found.Position;
-                if (_combat.Player().Position.DistanceTo(found.Position) > 25)
+                if (_player.Player().Position.DistanceTo(found.Position) > 25)
                 {
-                    await _walker.WalkToAsync(_combat.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _combat.Player().Position.DistanceTo(b.Position) <= 20, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _walker.WalkToAsync(_grid.GridHere(), found.Position, arriveWithin: 20, fight: true,
+                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _player.Player().Position.DistanceTo(b.Position) <= 20, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -242,18 +253,18 @@ internal sealed class BossRounds
                     break;
                 // Immune to every skill she has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
                 // staff among her pack until she died): left for another game, whose roll of her modifiers may differ.
-                if (_monsters.IsImmune(_combat.Player(), found))
+                if (_monsters.IsImmune(_player.Player(), found))
                 {
                     Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
                     _fight.Proof($"{name} immune", true);
                     return false;
                 }
 
-                await _combat.FightAsync(found.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _monsterFight.FightAsync(found.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else if (lastSeen is { } spot)
             {
-                await _walker.WalkToAsync(_combat.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;
             }
@@ -263,6 +274,6 @@ internal sealed class BossRounds
             }
         }
 
-        return _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _combat.Player().Position.DistanceTo(alive.Position) <= 25;
+        return _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;
     }
 }

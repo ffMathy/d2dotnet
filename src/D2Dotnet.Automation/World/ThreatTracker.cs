@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
@@ -8,13 +7,18 @@ namespace D2Dotnet.Automation.World;
 // the seam's (ILegacyCombat: the Traveler and the Walker are L3), the grid the one the bot last made (Bot._grid, not a
 // new one), the missile's half width given by the composition (RangedPositioning.MissileHalfWidth, L3). The times are
 // the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's members forward here.
+// Stage 69 (step 9): the seam is retired. Her read is the HeartbeatPlayer's, the grid last made the IPlayerGrid's
+// KnownGrid, the travel flag and the walk under way the IWalkState's (the only way this L1 read knows about the walk), and
+// the fight's range the constant FightRange below (Bot.FightRange, moved; the bot's and the clear's refer to it).
 
 /// <summary>The monsters that threaten her walk: a monster to fight now, and those coming at her along the way ahead.</summary>
 public sealed class ThreatTracker
 {
     private readonly MonsterQueries _monsters;
     private readonly TargetBlacklist _blacklist;
-    private readonly ILegacyCombat _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly IWalkState _walk;
     private readonly TimeProvider _time;
     private readonly float _missileHalfWidth;
 
@@ -24,17 +28,24 @@ public sealed class ThreatTracker
     /// <summary>Threats read through <paramref name="monsters"/>.</summary>
     /// <param name="monsters">The enemies, their immunities and experience.</param>
     /// <param name="blacklist">The monsters given up on.</param>
-    /// <param name="legacy">Her read, the grid, the travel flag and the walk under way.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="walk">Her travel and retreat flags, and the walk under way.</param>
     /// <param name="clock">When each monster was seen.</param>
     /// <param name="missileHalfWidth">Half a missile's width, for a clear line (RangedPositioning.MissileHalfWidth).</param>
-    public ThreatTracker(MonsterQueries monsters, TargetBlacklist blacklist, ILegacyCombat legacy, IGameClock clock, float missileHalfWidth)
+    public ThreatTracker(MonsterQueries monsters, TargetBlacklist blacklist, HeartbeatPlayer player, IPlayerGrid grid, IWalkState walk, IGameClock clock, float missileHalfWidth)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(blacklist);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _blacklist, _legacy, _time, _missileHalfWidth) = (monsters, blacklist, legacy, clock.Time, missileHalfWidth);
+        (_monsters, _blacklist, _player, _grid, _walk, _time, _missileHalfWidth) = (monsters, blacklist, player, grid, walk, clock.Time, missileHalfWidth);
     }
+
+    /// <summary>How near a monster is fought, in subtiles: monsters nearer than this are fought (Bot.FightRange, moved).</summary>
+    public const int FightRange = 18;
 
     /// <summary>How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).</summary>
     public const int OncomingRange = 25;
@@ -84,10 +95,10 @@ public sealed class ThreatTracker
     /// </summary>
     public bool MonsterToFight()
     {
-        var me = _legacy.Player();
-        var grid = _legacy.KnownGrid;
-        return _monsters.Enemies(me.Position, _legacy.FightRange).Any(m => !_monsters.IsImmune(me, m) && (!_legacy.Travelling || _monsters.GivesExperience(me, m))
+        var me = _player.Player();
+        var grid = _grid.KnownGrid;
+        return _monsters.Enemies(me.Position, FightRange).Any(m => !_monsters.IsImmune(me, m) && (!_walk.Travelling || _monsters.GivesExperience(me, m))
             && (grid is null || grid.IsLineClear(me.Position, m.Position, _missileHalfWidth)))
-            || (_legacy.CurrentWalk is var walk && Oncoming(me.Position, walk?.Target ?? default, walk?.Path).Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
+            || (_walk.CurrentWalk is var walk && Oncoming(me.Position, walk?.Target ?? default, walk?.Path).Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
     }
 }

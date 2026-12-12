@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class Approach : IFightTactic
 {
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyFight _legacy;
     private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
@@ -26,21 +26,21 @@ public sealed class Approach : IFightTactic
 
     /// <summary>Walks closer through <paramref name="legacy"/>.</summary>
     /// <param name="monsters">The enemies where the walk leads.</param>
-    /// <param name="combat">Her read after the walk.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="legacy">The walk.</param>
     /// <param name="movement">The blink towards it (a teleport) when two walks did not move her.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="teleportHop">How far one teleport goes along a path, in steps (the planner's <c>TeleportOptions.Hop</c>).</param>
     /// <param name="logger">The log lines.</param>
-    public Approach(MonsterQueries monsters, ILegacyCombat combat, ILegacyFight legacy, IMovement movement, IActivityReporter reporter, int teleportHop,
+    public Approach(MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight legacy, IMovement movement, IActivityReporter reporter, int teleportHop,
         ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(legacy);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _combat, _legacy, _movement, _reporter, _teleportHop) = (monsters, combat, legacy, movement, reporter, teleportHop);
+        (_monsters, _player, _legacy, _movement, _reporter, _teleportHop) = (monsters, player, legacy, movement, reporter, teleportHop);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -84,9 +84,9 @@ public sealed class Approach : IFightTactic
             await _legacy.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
             // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
-            if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
+            if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
             {
-                if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_combat.Player()))
+                if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player()))
                     && nearer.Take(Math.Min(_teleportHop, nearer.Count)).Where(grid.IsWalkable)
                         .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default
                     && (await _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
@@ -95,7 +95,7 @@ public sealed class Approach : IFightTactic
                     return TacticResult.Handled;
                 }
 
-                Log($"Could not get closer to {name} ({_combat.Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
+                Log($"Could not get closer to {name} ({_player.Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
                 return TacticResult.End("no shot");
             }
 

@@ -42,7 +42,7 @@ public interface IBuffStrategy
 /// <summary>The profile's buffs, each cast on herself when its state is missing.</summary>
 public sealed class ProfileBuffs : IBuffStrategy
 {
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyFight _fight;
     private readonly SkillCast _cast;
     private readonly IGameClock _clock;
@@ -53,21 +53,21 @@ public sealed class ProfileBuffs : IBuffStrategy
     private readonly Dictionary<SkillId, DateTimeOffset> _notBefore = [];
 
     /// <summary>Casts the buffs of her profile through <paramref name="cast"/>.</summary>
-    /// <param name="combat">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="fight">Whether she has a skill's mana.</param>
     /// <param name="cast">The casts on herself.</param>
     /// <param name="clock">The wait for the state to show.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her buffs (the built-in profiles when none is given).</param>
-    public ProfileBuffs(ILegacyCombat combat, ILegacyFight fight, SkillCast cast, IGameClock clock, IActivityReporter? reporter = null,
+    public ProfileBuffs(HeartbeatPlayer player, ILegacyFight fight, SkillCast cast, IGameClock clock, IActivityReporter? reporter = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(clock);
-        (_combat, _fight, _cast, _clock, _time, _reporter) = (combat, fight, cast, clock, clock.Time, reporter);
+        (_player, _fight, _cast, _clock, _time, _reporter) = (player, fight, cast, clock, clock.Time, reporter);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -130,7 +130,7 @@ public sealed class ProfileBuffs : IBuffStrategy
     /// <inheritdoc/>
     public async Task KeepUpAsync(BuffMoment moment, CancellationToken cancellationToken = default)
     {
-        var player = _combat.Player();
+        var player = _player.Player();
         var profile = _profiles.For(player);
         foreach (var buff in Due(profile, player, s => CanCastNow(player, s)))
         {
@@ -143,11 +143,11 @@ public sealed class ProfileBuffs : IBuffStrategy
                 BuffMoment.BeforeBoss => $"{name} is not on her, and a boss is next",
                 _ => $"{name} wore off",
             });
-            var me = _combat.Player();
+            var me = _player.Player();
             if (!await _cast.AtSelfAsync(me, buff.Skill, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false))
                 continue;
             var deadline = _time.GetUtcNow() + TakeHold;
-            while (!(me = _combat.Player()).HasState(buff.State) && _time.GetUtcNow() < deadline)
+            while (!(me = _player.Player()).HasState(buff.State) && _time.GetUtcNow() < deadline)
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false);
             if (me.HasState(buff.State))
             {
@@ -169,7 +169,7 @@ public sealed class ProfileBuffs : IBuffStrategy
 
     private async Task HoldAuraAsync(CharacterProfile profile, BuffMoment moment, CancellationToken cancellationToken)
     {
-        var me = _combat.Player();
+        var me = _player.Player();
         if (AuraDue(profile, me, s => CanSelectNow(me, s)) is not { } aura)
             return;
         var name = SkillWords.Of(aura);

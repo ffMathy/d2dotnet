@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -23,7 +22,7 @@ public sealed partial class WeaponSwapCast
     private static readonly TimeSpan SwapWait = TimeSpan.FromSeconds(1);
 
     private readonly GameReader _reader;
-    private readonly ILegacyCombat _her;
+    private readonly HeartbeatPlayer _player;
     private readonly IGameInput _input;
     private readonly ISkillHotkeys _hotkeys;
     private readonly ISkillCaster _caster;
@@ -33,24 +32,24 @@ public sealed partial class WeaponSwapCast
 
     /// <summary>The swap's casts.</summary>
     /// <param name="reader">The swap key's binding.</param>
-    /// <param name="her">Her read afresh (the skills the hands in use give).</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="input">The swap key.</param>
     /// <param name="hotkeys">A key for the charges' skill, when it has none.</param>
     /// <param name="caster">The skills' keys.</param>
     /// <param name="cast">The cast at the monster.</param>
     /// <param name="clock">The waits for the swap.</param>
     /// <param name="logger">The log lines.</param>
-    public WeaponSwapCast(GameReader reader, ILegacyCombat her, IGameInput input, ISkillHotkeys hotkeys, ISkillCaster caster, SkillCast cast,
+    public WeaponSwapCast(GameReader reader, HeartbeatPlayer player, IGameInput input, ISkillHotkeys hotkeys, ISkillCaster caster, SkillCast cast,
         IGameClock clock, ILogger<WeaponSwapCast>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(her);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(hotkeys);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(clock);
-        (_reader, _her, _input, _hotkeys, _caster, _cast, _clock) = (reader, her, input, hotkeys, caster, cast, clock);
+        (_reader, _player, _input, _hotkeys, _caster, _cast, _clock) = (reader, player, input, hotkeys, caster, cast, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -83,10 +82,10 @@ public sealed partial class WeaponSwapCast
 
         try
         {
-            var swapped = _her.Player();
+            var swapped = _player.Player();
             if (_caster.KeyFor(skill) is null)
                 await _hotkeys.EnsureBoundAsync([skill], cancellationToken).ConfigureAwait(false);
-            return await _cast.AtUnitAsync(_her.Player(), target, skill, why, cancellationToken).ConfigureAwait(false) ? Level(swapped, skill) : null;
+            return await _cast.AtUnitAsync(_player.Player(), target, skill, why, cancellationToken).ConfigureAwait(false) ? Level(swapped, skill) : null;
         }
         finally
         {
@@ -103,7 +102,7 @@ public sealed partial class WeaponSwapCast
         var deadline = _clock.Time.GetUtcNow() + SwapWait;
         while (true)
         {
-            if (done(_her.Player()))
+            if (done(_player.Player()))
                 return true;
             if (_clock.Time.GetUtcNow() >= deadline)
                 return false;

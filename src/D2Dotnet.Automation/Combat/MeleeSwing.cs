@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class MeleeSwing
 {
     private readonly GameReader _reader;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly IScreenAim _aim;
     private readonly IUnitTargeter _targeter;
     private readonly SkillKeyBinder _keys;
@@ -30,26 +30,26 @@ public sealed class MeleeSwing
 
     /// <summary>Swings through <paramref name="input"/>, the target held by <paramref name="targeter"/>.</summary>
     /// <param name="reader">The target's life between swings.</param>
-    /// <param name="combat">Her read between swings.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="aim">The aim, and the height above a monster's feet.</param>
     /// <param name="targeter">Holds the target as the game's hovered unit for the round.</param>
     /// <param name="keys">Binds the keys again when one did not select its skill.</param>
     /// <param name="caster">The skill on the right button by its key.</param>
     /// <param name="input">The clicks.</param>
     /// <param name="clock">The waits.</param>
-    public MeleeSwing(GameReader reader, ILegacyCombat combat, IScreenAim aim, IUnitTargeter targeter, SkillKeyBinder keys,
+    public MeleeSwing(GameReader reader, HeartbeatPlayer player, IScreenAim aim, IUnitTargeter targeter, SkillKeyBinder keys,
         ISkillCaster caster, IGameInput input, IGameClock clock)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(targeter);
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
-        (_reader, _combat, _aim, _targeter, _keys, _caster, _input, _clock, _time) =
-            (reader, combat, aim, targeter, keys, caster, input, clock, clock.Time);
+        (_reader, _player, _aim, _targeter, _keys, _caster, _input, _clock, _time) =
+            (reader, player, aim, targeter, keys, caster, input, clock, clock.Time);
     }
 
     /// <summary>How long a round of swings lasts at most (the attack's burst's 0.9 s): the fight's checks between rounds.</summary>
@@ -95,7 +95,7 @@ public sealed class MeleeSwing
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                 return;
             aim = now;
-            me = _combat.Player();
+            me = _player.Player();
         }
     }
 

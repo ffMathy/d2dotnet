@@ -76,4 +76,14 @@ public sealed class FoundationServicesTests
         using var provider = Provider(new StringWriter());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Survival.VitalsHistory>(), provider.GetRequiredService<D2Dotnet.Automation.Survival.VitalsHistory>());
     }
+
+    [Fact]
+    public void Her_curses_and_the_monsters_given_up_on_are_one_a_provider()
+    {
+        // (Stage 69, step 9: were Bot.CurseMarks and Bot.Blacklist, one a bot.)
+        using var provider = Provider(new StringWriter());
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.World.CurseMarks>(), provider.GetRequiredService<D2Dotnet.Automation.World.CurseMarks>());
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.World.TargetBlacklist>(),
+            provider.GetRequiredService<D2Dotnet.Automation.World.TargetBlacklist>());
+    }
 }

@@ -30,7 +30,7 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     // it, and Bot's members that moved into them forward there (the provider's singletons, one per process as Bot was).
     private readonly IServiceProvider _services = services ?? throw new ArgumentNullException(nameof(services));
 
-    public const int FightRange = 18; // subtiles: monsters nearer than this are fought
+    public const int FightRange = D2Dotnet.Automation.World.ThreatTracker.FightRange; // subtiles: monsters nearer than this are fought (stage 69, step 9: the library's one constant)
     public const int StepLength = D2Dotnet.Automation.Movement.WalkMobility.StepLength; // subtiles between the points the bot moves to (stage 28: the WalkMobility's)
 
     // (The times of the last potions are the PotionDrinker's since stage 25: Bot.SurvivalCheck; the retreat under way is

@@ -25,7 +25,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
 {
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyFight _fight;
     private readonly IScreenAim _aim;
     private readonly SkillKeyBinder _keys;
@@ -41,7 +41,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     /// <summary>The Meteor's rules.</summary>
     /// <param name="reader">The missiles (a Meteor still burning) and the mercenary.</param>
     /// <param name="monsters">The monsters near her and their fire resistance.</param>
-    /// <param name="combat">Her read while the cast starts.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="fight">The cast's mana.</param>
     /// <param name="aim">The aim.</param>
     /// <param name="keys">Binds the keys again when one did not select its skill.</param>
@@ -50,12 +50,12 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     /// <param name="clock">The wait for the cast, and the 3 s between Meteors.</param>
     /// <param name="motion">Where the monsters were seen lately (the attack's).</param>
     /// <param name="logger">The log lines.</param>
-    public SorceressMeteorTactics(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, IScreenAim aim, SkillKeyBinder keys,
+    public SorceressMeteorTactics(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight fight, IScreenAim aim, SkillKeyBinder keys,
         ISkillCaster caster, IGameInput input, IGameClock clock, MonsterMotionTracker motion, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(keys);
@@ -63,8 +63,8 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(motion);
-        (_reader, _monsters, _combat, _fight, _aim, _keys, _caster, _input, _clock, _time, _motion) =
-            (reader, monsters, combat, fight, aim, keys, caster, input, clock, clock.Time, motion);
+        (_reader, _monsters, _player, _fight, _aim, _keys, _caster, _input, _clock, _time, _motion) =
+            (reader, monsters, player, fight, aim, keys, caster, input, clock, clock.Time, motion);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -178,7 +178,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
         _input.RightClickStandingStill();
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
         var castBy = Now().AddMilliseconds(400);
-        while (Now() < castBy && _combat.Player().IsIdle)
+        while (Now() < castBy && _player.Player().IsIdle)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false);
     }
 

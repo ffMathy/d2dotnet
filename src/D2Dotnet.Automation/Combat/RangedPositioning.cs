@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -14,18 +13,21 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class RangedPositioning : IPositioning
 {
     private readonly HazardService _hazards;
-    private readonly ILegacyCombat _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly IActMap _acts;
     private readonly MonsterQueries? _monsters;
 
     /// <summary>The clear shot, kept out of the fire <paramref name="hazards"/> sees.</summary>
     /// <param name="hazards">The fire on the ground.</param>
-    /// <param name="legacy">Her read and the act's difficulty.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="acts">The act's generated map.</param>
     /// <param name="monsters">The enemies near her, for <see cref="IPositioning"/> (none given: no other monster is in the way).</param>
-    public RangedPositioning(HazardService hazards, ILegacyCombat legacy, MonsterQueries? monsters = null)
+    public RangedPositioning(HazardService hazards, HeartbeatPlayer player, IActMap acts, MonsterQueries? monsters = null)
     {
         ArgumentNullException.ThrowIfNull(hazards);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_hazards, _legacy, _monsters) = (hazards, legacy, monsters);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(acts);
+        (_hazards, _player, _acts, _monsters) = (hazards, player, acts, monsters);
     }
 
     // (Stage 43 of docs/architecture.md: the IPositioning of a ranged build, answered from the clear shot below; the
@@ -75,10 +77,10 @@ public sealed class RangedPositioning : IPositioning
         var fire = _hazards.GroundFire();
         // Past Normal, not into the pack: 3 from the others let her walk 12 steps into a unique Dark Shaman's seven, and
         // she went from 51% to dead in two seconds of fireballs (Catacombs 2, Nightmare).
-        var hard = _legacy.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell;
+        var hard = _acts.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell;
         var packed = others.Any(e => e.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique) || target.Type is MonsterType.Unique or MonsterType.SuperUnique;
         var keep = !hard ? 3 : packed ? 8 : 6;
-        return grid.FindPathTo(_legacy.Player().Position, p =>
+        return grid.FindPathTo(_player.Player().Position, p =>
             p.DistanceTo(target.Position) is var d && d <= castRange && d >= (hard ? 10 : 8)
             && others.All(e => p.DistanceTo(e.Position) >= keep) && !HazardService.InFire(p, fire)
             && grid.IsLineClear(p, target.Position, MissileHalfWidth)

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -23,7 +22,7 @@ public sealed class Kite : IFightTactic
     private readonly HazardService _hazards;
     private readonly FlinchWatch _flinches;
     private readonly IMovement _movement;
-    private readonly ILegacyCombat _combat;
+    private readonly IActMap _acts;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -33,22 +32,22 @@ public sealed class Kite : IFightTactic
     /// <param name="hazards">The fire on the ground (not stepped into).</param>
     /// <param name="flinches">Her flinches lately.</param>
     /// <param name="movement">The step back: a quick teleport for a longer way, else a straight run; and whether a blink can go.</param>
-    /// <param name="combat">The act (its town).</param>
+    /// <param name="acts">The act's generated map.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The time between steps back.</param>
     /// <param name="logger">The log lines.</param>
-    public Kite(MonsterQueries monsters, HazardService hazards, FlinchWatch flinches, IMovement movement, ILegacyCombat combat,
+    public Kite(MonsterQueries monsters, HazardService hazards, FlinchWatch flinches, IMovement movement, IActMap acts,
         IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(hazards);
         ArgumentNullException.ThrowIfNull(flinches);
         ArgumentNullException.ThrowIfNull(movement);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _hazards, _flinches, _movement, _combat, _reporter, _time) =
-            (monsters, hazards, flinches, movement, combat, reporter, clock.Time);
+        (_monsters, _hazards, _flinches, _movement, _acts, _reporter, _time) =
+            (monsters, hazards, flinches, movement, acts, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -59,7 +58,7 @@ public sealed class Kite : IFightTactic
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
-    private AreaId Town => _combat.Act.Levels.First(l => l.Id.IsTown()).Id;
+    private AreaId Town => _acts.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <inheritdoc/>
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)

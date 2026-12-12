@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -10,24 +9,29 @@ namespace D2Dotnet.Automation.World;
 // SummonerReach, IsSummoner, InTheWay), moved verbatim with their comments. What they ask of the bot (the act's
 // difficulty, the class's attack) is the seam ILegacyCombat; the bot's members forward here. The aim heights and the
 // screen calibration stay the bot's (L2 screen work).
+// Stage 69 (step 9): the seam is retired. The act's difficulty is the IActMap's (the ActMapCache), the class's attack the
+// IHurtCheck (the SkillTableAttack, through Lazy: it takes these reads); the same reads in the same order.
 
 /// <summary>What the monsters near her are: enemies, worth their experience, immune, deadly, summoners, in the way.</summary>
 public sealed class MonsterQueries
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
-    private readonly ILegacyCombat _legacy;
+    private readonly IActMap _acts;
+    private readonly Lazy<IHurtCheck> _hurt;
 
     /// <summary>Reads through <paramref name="reader"/>, with the tables of <paramref name="data"/>.</summary>
     /// <param name="reader">The monsters in sight.</param>
     /// <param name="data">monstats.txt, superuniques.txt, levels.txt.</param>
-    /// <param name="legacy">The act's difficulty and the class's attack.</param>
-    public MonsterQueries(GameReader reader, GameDatabase data, ILegacyCombat legacy)
+    /// <param name="acts">The act's map (its difficulty).</param>
+    /// <param name="hurt">Whether one of her attacks can hurt a monster (the class's attack, which takes these reads).</param>
+    public MonsterQueries(GameReader reader, GameDatabase data, IActMap acts, Lazy<IHurtCheck> hurt)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _data, _legacy) = (reader, data, legacy);
+        ArgumentNullException.ThrowIfNull(acts);
+        ArgumentNullException.ThrowIfNull(hurt);
+        (_reader, _data, _acts, _hurt) = (reader, data, acts, hurt);
     }
 
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
@@ -63,7 +67,7 @@ public sealed class MonsterQueries
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
-        if (_data.Levels.Find(player.Area)?.MonsterLevelIn(_legacy.Act.Difficulty) is not { } level || level <= 0)
+        if (_data.Levels.Find(player.Area)?.MonsterLevelIn(_acts.Act.Difficulty) is not { } level || level <= 0)
             return true;
         level += monster.Type switch { MonsterType.Champion => 2, MonsterType.Unique or MonsterType.SuperUnique => 3, _ => 0 };
         return level >= player.Level - LowExperienceGap;
@@ -81,7 +85,7 @@ public sealed class MonsterQueries
     public bool IsImmune(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
-        return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_legacy.CanHurt(player, monster);
+        return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_hurt.Value.CanHurt(player, monster);
     }
 
     /// <summary>
@@ -112,7 +116,7 @@ public sealed class MonsterQueries
     {
         ArgumentNullException.ThrowIfNull(monster);
         var info = _data.Monsters.Find(monster.Class);
-        var value = info?.ResistancesIn(_legacy.KnownAct?.Difficulty ?? Difficulty.Normal).Of(resistance) ?? 0;
+        var value = info?.ResistancesIn(_acts.KnownAct?.Difficulty ?? Difficulty.Normal).Of(resistance) ?? 0;
         // The modifiers read from memory (any unique or champion), else a super unique's from superuniques.txt.
         IEnumerable<int> mods = monster.Mods;
         if (monster.Mods.Count == 0 && monster.Type == MonsterType.SuperUnique && info is not null

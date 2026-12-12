@@ -37,12 +37,12 @@ public sealed partial class FightEngineTests
             new PressingAttacker(f.Monsters, attack, f.Clock),
             new DoorOnLine(f.Reader, doors),
             new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18),
-            new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18),
-            new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock),
+            new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18),
+            new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock),
             new ArmsLengthAttacker(f.Monsters, attack, f.Clock),
             new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock),
             new NoDamageReposition(f.Monsters, f.Fight, f.Reporter, f.Clock),
-            new CasterMeleeGiveUp(f.Monsters, attack, f.Legacy),
+            new CasterMeleeGiveUp(f.Monsters, attack, f.Roles),
             new AttackTarget(attack, f.Reporter, f.Clock),
         ];
         Assert.Equal([900, 1000, 1100, 1200, 1300, 1350, 1400, 1500, 1600, 1700], rest.Select(t => t.Order));
@@ -69,9 +69,9 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, context.Session.Attacks);
         Assert.Equal(300, context.Session.FirstCast);
         // An immune one beside her is not; the target itself beside her is the attack's, later.
-        f.Legacy.Unhurt.Add(new UnitId(2));
+        f.Roles.Unhurt.Add(new UnitId(2));
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
-        f.Legacy.Unhurt.Clear();
+        f.Roles.Unhurt.Clear();
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(102, 100))))));
     }
 
@@ -178,7 +178,7 @@ public sealed partial class FightEngineTests
     public async Task Too_far_she_walks_closer_then_teleports_then_gives_it_up()
     {
         var f = new Fixture();
-        var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
         var target = Foe(1, new Point(130, 100));
         var context = f.Context(target);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
@@ -198,7 +198,7 @@ public sealed partial class FightEngineTests
     public async Task Closer_is_never_walked_into_a_crowd_or_beside_a_champion()
     {
         var f = new Fixture();
-        var tactic = new Approach(f.Monsters, f.Legacy, f.Fight, f.Movement, f.Reporter, 18);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
         f.World.Monsters.Add(Foe(2, new Point(106, 103), type: MonsterType.Champion));
         Assert.Equal(TacticResult.End("no shot"), (await tactic.TryAsync(f.Context(Foe(1, new Point(130, 100))))));
         Assert.Empty(f.Fight.Walks);
@@ -210,7 +210,7 @@ public sealed partial class FightEngineTests
     public async Task Two_at_arm_s_length_are_stepped_back_from_and_one_at_good_health_is_not()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.Add(target);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
@@ -236,7 +236,7 @@ public sealed partial class FightEngineTests
     public async Task A_step_back_waits_a_second_and_a_half_between_steps()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Legacy, f.Reporter, f.Clock);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         var context = f.Context(target);
@@ -295,11 +295,11 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         var attack = new KeptAttack { MeleesAll = true };
-        var tactic = new CasterMeleeGiveUp(f.Monsters, attack, f.Legacy);
+        var tactic = new CasterMeleeGiveUp(f.Monsters, attack, f.Roles);
         var target = Foe(1, new Point(105, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(108, 100)), Foe(3, new Point(108, 104))]);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
-        f.Legacy.KnownAct = new GeneratedAct { Difficulty = Difficulty.Nightmare, Levels = f.Legacy.KnownAct!.Levels };
+        f.Roles.KnownAct = new GeneratedAct { Difficulty = Difficulty.Nightmare, Levels = f.Roles.KnownAct!.Levels };
         Assert.Equal(TacticResult.End("gave up"), (await tactic.TryAsync(f.Context(target))));
         f.World.Monsters.RemoveAt(2);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(target))));
@@ -312,22 +312,22 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Fight.OnlyHers = true;
-        f.Legacy.Her = f.Legacy.Her with
+        f.Roles.Her = f.Roles.Her with
         {
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(10, 0, 0), [SkillId.FireBall] = new(5, 0, 0) }.ToFrozenDictionary(),
         };
         var (attack, _) = AttackOf(f);
-        Assert.Equal(SkillId.FireBall, attack.Choose(f.Legacy.Her, Foe(1, new Point(110, 100), type: MonsterType.Champion)));
-        Assert.True(attack.StopsAtFirstHit(f.Legacy.Her));
-        Assert.Equal(StatId.FireResist, attack.ResistanceAgainst(f.Legacy.Her));
+        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Her, Foe(1, new Point(110, 100), type: MonsterType.Champion)));
+        Assert.True(attack.StopsAtFirstHit(f.Roles.Her));
+        Assert.Equal(StatId.FireResist, attack.ResistanceAgainst(f.Roles.Her));
         // Immune to fire: no skill of hers hurts it, the staff.
         var immune = Foe(2, new Point(110, 100), type: MonsterType.Champion) with
         {
             Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.FireResist, 100)]),
         };
-        Assert.Null(attack.Choose(f.Legacy.Her, immune));
-        Assert.False(attack.CanHurt(f.Legacy.Her, immune));
-        Assert.True(attack.Melees(f.Legacy.Her, immune));
+        Assert.Null(attack.Choose(f.Roles.Her, immune));
+        Assert.False(attack.CanHurt(f.Roles.Her, immune));
+        Assert.True(attack.Melees(f.Roles.Her, immune));
         Assert.Equal([SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor], SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Take(3));
         // (Stage 46: the Barbarian has his War Cry Barbarian's table; a class still without a build has none.)
         Assert.Equal([SkillId.WarCry, SkillId.Bash], SkillTableAttack.AttackSkillsOf(CharacterClass.Barbarian));
@@ -345,7 +345,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Fight.OnlyHers = true;
-        f.Legacy.Her = f.Legacy.Her with
+        f.Roles.Her = f.Roles.Her with
         {
             Class = CharacterClass.Assassin,
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.WakeOfFire] = new(8, 0, 0), [SkillId.FireBlast] = new(5, 0, 0) }.ToFrozenDictionary(),
@@ -353,19 +353,19 @@ public sealed partial class FightEngineTests
         var (attack, _) = AttackOf(f);
         var foe = Foe(1, new Point(110, 100), type: MonsterType.Champion);
         // Wake of Fire has the most points, but a trap is LayTraps' to lay: Fire Blast is thrown.
-        Assert.Equal(SkillId.FireBlast, attack.Choose(f.Legacy.Her, foe));
-        Assert.Equal(StatId.FireResist, attack.ResistanceAgainst(f.Legacy.Her));
+        Assert.Equal(SkillId.FireBlast, attack.Choose(f.Roles.Her, foe));
+        Assert.Equal(StatId.FireResist, attack.ResistanceAgainst(f.Roles.Her));
         // A fire immune: neither hurts it.
         var fireImmune = foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.FireResist, 100)]) };
-        Assert.False(attack.CanHurt(f.Legacy.Her, fireImmune));
+        Assert.False(attack.CanHurt(f.Roles.Her, fireImmune));
         // After the respec, only sentries: nothing to throw (her claws), and they judge what she hurts.
-        f.Legacy.Her = f.Legacy.Her with
+        f.Roles.Her = f.Roles.Her with
         {
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.LightningSentry] = new(15, 0, 0), [SkillId.ChargedBoltSentry] = new(9, 0, 0) }.ToFrozenDictionary(),
         };
-        Assert.Null(attack.Choose(f.Legacy.Her, foe));
-        Assert.True(attack.CanHurt(f.Legacy.Her, fireImmune));
-        Assert.False(attack.CanHurt(f.Legacy.Her, foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.LightningResist, 100)]) }));
+        Assert.Null(attack.Choose(f.Roles.Her, foe));
+        Assert.True(attack.CanHurt(f.Roles.Her, fireImmune));
+        Assert.False(attack.CanHurt(f.Roles.Her, foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.LightningResist, 100)]) }));
     }
 
     // (Stage 50: the Abyss Warlock.)
@@ -374,7 +374,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Fight.OnlyHers = true;
-        f.Legacy.Her = f.Legacy.Her with
+        f.Roles.Her = f.Roles.Her with
         {
             Class = CharacterClass.Warlock,
             Skills = new Dictionary<SkillId, SkillPoints>
@@ -385,19 +385,19 @@ public sealed partial class FightEngineTests
         var (attack, input) = AttackOf(f);
         var foe = Foe(1, new Point(110, 100), type: MonsterType.Champion);
         f.World.Monsters.Add(foe);
-        Assert.Equal(SkillId.Abyss, attack.Choose(f.Legacy.Her, foe));
-        Assert.Equal(StatId.MagicResist, attack.ResistanceAgainst(f.Legacy.Her));
+        Assert.Equal(SkillId.Abyss, attack.Choose(f.Roles.Her, foe));
+        Assert.Equal(StatId.MagicResist, attack.ResistanceAgainst(f.Roles.Her));
         // One cast, not a burst: the clicks after it would do nothing while it cools down.
-        await attack.AttackAsync(f.Legacy.Her, foe);
+        await attack.AttackAsync(f.Roles.Her, foe);
         Assert.Equal(1, input.RightClicks);
         // Cooling down: Miasma Chains; 1.2 s after the cast, Abyss again.
-        Assert.Equal(SkillId.MiasmaChains, attack.Choose(f.Legacy.Her, foe));
+        Assert.Equal(SkillId.MiasmaChains, attack.Choose(f.Roles.Her, foe));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(1200));
-        Assert.Equal(SkillId.Abyss, attack.Choose(f.Legacy.Her, foe));
+        Assert.Equal(SkillId.Abyss, attack.Choose(f.Roles.Her, foe));
         // A magic immune: nothing of hers hurts it.
         var immune = foe with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MagicResist, 100)]) };
-        Assert.False(attack.CanHurt(f.Legacy.Her, immune));
-        Assert.Null(attack.Choose(f.Legacy.Her, immune));
+        Assert.False(attack.CanHurt(f.Roles.Her, immune));
+        Assert.Null(attack.Choose(f.Roles.Her, immune));
     }
 
     [Fact]
@@ -405,7 +405,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         f.Fight.OnlyHers = true;
-        f.Legacy.Her = f.Legacy.Her with
+        f.Roles.Her = f.Roles.Her with
         {
             Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Meteor] = new(12, 0, 0) }.ToFrozenDictionary(),
             RightSkill = SkillId.Meteor,
@@ -422,11 +422,11 @@ public sealed partial class FightEngineTests
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
         Assert.True(meteors.MeteorFits(lone));
         // At a pack where she lands (the walk's opener), with the points for it.
-        Assert.True((await meteors.OpenOnPackAsync(f.Legacy.Her, new Point(120, 100))));
+        Assert.True((await meteors.OpenOnPackAsync(f.Roles.Her, new Point(120, 100))));
         Assert.Equal(1, input.RightClicks);
-        f.Legacy.Her = f.Legacy.Her with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Meteor] = new(3, 0, 0) }.ToFrozenDictionary() };
-        Assert.False((await meteors.OpenOnPackAsync(f.Legacy.Her, new Point(120, 100))));
-        Assert.False((await new NoPackOpener().OpenOnPackAsync(f.Legacy.Her, new Point(120, 100))));
+        f.Roles.Her = f.Roles.Her with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.Meteor] = new(3, 0, 0) }.ToFrozenDictionary() };
+        Assert.False((await meteors.OpenOnPackAsync(f.Roles.Her, new Point(120, 100))));
+        Assert.False((await new NoPackOpener().OpenOnPackAsync(f.Roles.Her, new Point(120, 100))));
     }
 
     [Fact]
@@ -434,12 +434,12 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         var watch = new FlinchWatch(f.Clock.Time);
-        Assert.False(watch.FlinchedLately(f.Legacy.Her));
-        Assert.True(watch.FlinchedLately(f.Legacy.Her with { Mode = 4 }));
+        Assert.False(watch.FlinchedLately(f.Roles.Her));
+        Assert.True(watch.FlinchedLately(f.Roles.Her with { Mode = 4 }));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.5));
-        Assert.True(watch.FlinchedLately(f.Legacy.Her));
+        Assert.True(watch.FlinchedLately(f.Roles.Her));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
-        Assert.False(watch.FlinchedLately(f.Legacy.Her));
+        Assert.False(watch.FlinchedLately(f.Roles.Her));
     }
 
     // ---- BossFighter ----
@@ -451,16 +451,16 @@ public sealed partial class FightEngineTests
         var asked = new List<string>();
         var plain = new BossStub("plain", 0, true, asked);
         var portal = new BossStub("portal", 10, false, asked);
-        var fighter = new BossFighter(f.Legacy, [plain, portal]);
+        var fighter = new BossFighter(f.Roles.Heart, [plain, portal]);
         Assert.Equal<IBossTactic>([portal, plain], fighter.Tactics);
         Assert.True((await fighter.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel")));
         Assert.Equal(["plain"], asked);
         // In an act boss's level, the town portal first.
-        var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Legacy, f.Fight, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
+        var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
             new HashSet<AreaId> { AreaId.CatacombsLevel4 });
-        Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Legacy.Her)));
-        Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Legacy.Her with { Area = AreaId.CatacombsLevel4 })));
-        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Legacy, f.Fight, Uninitialized<Walker>()).Priority);
+        Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her)));
+        Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her with { Area = AreaId.CatacombsLevel4 })));
+        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight, Uninitialized<Walker>()).Priority);
     }
 
     [Fact]
@@ -468,21 +468,21 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture();
         var fights = new List<UnitId>();
-        f.Legacy.OnFight = (id, seconds) =>
+        f.Roles.OnFight = (id, seconds) =>
         {
             fights.Add(id);
             Assert.Equal(120, seconds);
             f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Legacy, f.Fight, Uninitialized<Walker>());
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight, Uninitialized<Walker>());
         f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
-        Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Legacy.Her))));
+        Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Equal(["Andariel found"], f.Fight.Proofs);
         // Immune to every skill she has: not fought, and false.
         f.World.Monsters[0] = Foe(2, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768);
-        f.Legacy.Unhurt.Add(new UnitId(2));
-        Assert.False((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Legacy.Her))));
+        f.Roles.Unhurt.Add(new UnitId(2));
+        Assert.False((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
         Assert.Equal([new UnitId(1)], fights);
         Assert.Contains("Andariel immune", f.Fight.Proofs);
     }
@@ -492,7 +492,7 @@ public sealed partial class FightEngineTests
     // (The boss's walk and portal are not reached by these tests: built without their constructors.)
     private static T Uninitialized<T>() where T : class => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
 
-    private static RangedPositioning Positioning(Fixture f) => new(f.Hazards, f.Legacy);
+    private static RangedPositioning Positioning(Fixture f) => new(f.Hazards, f.Roles.Heart, f.Roles);
 
     // The bot's attack over the fixture: the table, with the Sorceress's Meteor round it sharing its motion tracker.
     private static (SkillTableAttack Attack, Clicks Input) AttackOf(Fixture f)
@@ -504,8 +504,8 @@ public sealed partial class FightEngineTests
         var keys = AttackRoles.Keys();
         var caster = new AnyKey();
         var motion = new MonsterMotionTracker(f.Clock.Time);
-        var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Legacy, f.Fight, aim, keys, caster, input, f.Clock, motion);
-        return (new SkillTableAttack(f.Reader, f.Monsters, f.Legacy, f.Fight, aim, new FakeTargeter(), AttackRoles.Mana(f.Data), keys, caster, input, f.Clock,
+        var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Roles.Heart, f.Fight, aim, keys, caster, input, f.Clock, motion);
+        return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, f.Fight, aim, new FakeTargeter(), AttackRoles.Mana(f.Data), keys, caster, input, f.Clock,
             new FlinchWatch(f.Clock.Time), motion, meteors), input);
     }
 

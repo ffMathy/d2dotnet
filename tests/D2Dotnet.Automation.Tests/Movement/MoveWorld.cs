@@ -53,8 +53,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         });
         _skillKeys = new(() => AttackRoles.Keys(KeyFailures));
         _arrival = new(() => new AreaArrivalGuard(new AutomationEventBus(), new FirstMoves(this)) { ArrivedAt = DateTime.UtcNow });
-        _monsters = new(() => new MonsterQueries(Reader(), new GameDatabase(new NoFiles()),
-            System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Migration.ILegacyCombat, FakeGame.NoCombat>()));
+        _monsters = new(() => FakeGame.NoCombatQueries(Reader()));
         _panels = new(() => new PanelCloser(Reader(), new NoInput(), new FakeClock()));
         ManaRule = new SkillMana(SkillData, () => [new Needs(SkillId.Teleport), new Needs(SkillId.Leap), new Needs(SkillId.BladeWarp)],
             player => CharacterProfileProvider.Default.For(player.Class));
@@ -185,6 +184,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     public MapGrid GridHere() => Grid;
 
     public string StallFlags(Point from, Point to) => "0 0";
+
+    // (Stage 69, step 9: the grid last made, as the threats on the way ask it.)
+    public MapGrid? KnownGrid => Grid;
 
     // ---- IFieldUpkeep ----
 

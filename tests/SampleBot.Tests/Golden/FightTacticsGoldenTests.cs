@@ -138,15 +138,15 @@ public sealed class FightTacticsGoldenTests
         {
             var monsters = of.MonsterQueries;
             var blacklist = new TargetBlacklist(Clock);
-            var hazards = new HazardService(reader, of, this, Reporter, Clock);
-            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of, this, Reporter, Clock,
+            var hazards = new HazardService(reader, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock);
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock,
             [
                 new LightningDodge(hazards),
                 new FireStep(hazards),
                 new ImmuneTarget(monsters),
-                new CurseEvasion(monsters, hazards, of, this, Reporter, Clock),
-                new SummonerPriority(monsters, blacklist, of),
-                new BossKite(monsters, this, of, Reporter),
+                new CurseEvasion(monsters, hazards, of.ActMap, this, Reporter, Clock),
+                new SummonerPriority(monsters, blacklist),
+                new BossKite(monsters, this, of.PlayerRead, Reporter),
                 new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
                 new AvoidRetaliation(monsters, this, Reporter),
                 new Rest(),
@@ -158,17 +158,17 @@ public sealed class FightTacticsGoldenTests
         {
             var monsters = of.MonsterQueries;
             var blacklist = new TargetBlacklist(Clock);
-            var hazards = new HazardService(reader, of, this, Reporter, Clock);
-            var positioning = new RangedPositioning(hazards, of);
+            var hazards = new HazardService(reader, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock);
+            var positioning = new RangedPositioning(hazards, of.PlayerRead, of.ActMap);
             var hop = of.TeleportPaths.Options.Hop;
-            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of, this, Reporter, Clock,
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock,
             [
                 new LightningDodge(hazards),
                 new FireStep(hazards),
                 new ImmuneTarget(monsters),
-                new CurseEvasion(monsters, hazards, of, this, Reporter, Clock),
-                new SummonerPriority(monsters, blacklist, of),
-                new BossKite(monsters, this, of, Reporter),
+                new CurseEvasion(monsters, hazards, of.ActMap, this, Reporter, Clock),
+                new SummonerPriority(monsters, blacklist),
+                new BossKite(monsters, this, of.PlayerRead, Reporter),
                 new DiabloBeamDodge(hazards, new VitalsHistory(), this, this, Reporter, Clock),
                 // (Stage 43: a ranged build's tactics gated by her style, MoveIntoReach and LayTraps beside them, as Bot.Fights
                 // has them; for the Fire Sorceress each gate lets its tactic through and the new ones pass.)
@@ -176,13 +176,13 @@ public sealed class FightTacticsGoldenTests
                 new PressingAttacker(monsters, this, Clock),
                 new KeptDoor(new DoorOnLine(reader, of.Doors), of.Doors, Moves),
                 new ForCombatKinds(new LineOfSight(monsters, positioning, this, Reporter, hop), null, ForCombatKinds.RangedKinds),
-                new Approach(monsters, of, this, this, Reporter, hop),
-                new MoveIntoReach(this, of, Reporter),
-                new ForCombatKinds(new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of, Reporter, Clock), null, ForCombatKinds.RangedKinds),
+                new Approach(monsters, of.PlayerRead, this, this, Reporter, hop),
+                new MoveIntoReach(this, of.PlayerRead, Reporter),
+                new ForCombatKinds(new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of.ActMap, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new ArmsLengthAttacker(monsters, this, Clock),
                 new ForCombatKinds(new ClearLine(monsters, positioning, this, this, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new NoDamageReposition(monsters, this, Reporter, Clock),
-                new CasterMeleeGiveUp(monsters, this, of),
+                new CasterMeleeGiveUp(monsters, this, of.ActMap),
                 new LayTraps(reader, this, new SkillCast(new NoKeys(), bot.ScreenAim, bot.Targeter, bot.SkillKeys, new RecordingGameInput(), Clock), Clock, Reporter),
                 new AttackTarget(this, Reporter, Clock),
             ]);

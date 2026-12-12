@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,7 +16,7 @@ public sealed class BuffInterjection : IInterjection
 {
     private readonly IBuffStrategy _buffs;
     private readonly ISummonStrategy? _summons;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private AreaId? _area;
@@ -26,15 +25,15 @@ public sealed class BuffInterjection : IInterjection
     /// <summary>Keeps <paramref name="buffs"/> and <paramref name="summons"/> up.</summary>
     /// <param name="buffs">Her buffs.</param>
     /// <param name="summons">Her summons (none: only the buffs).</param>
-    /// <param name="combat">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="clock">The slow line's times.</param>
     /// <param name="logger">The log lines.</param>
-    public BuffInterjection(IBuffStrategy buffs, ISummonStrategy? summons, ILegacyCombat combat, IGameClock clock, ILogger<BuffInterjection>? logger = null)
+    public BuffInterjection(IBuffStrategy buffs, ISummonStrategy? summons, HeartbeatPlayer player, IGameClock clock, ILogger<BuffInterjection>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(buffs);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(clock);
-        (_buffs, _summons, _combat, _time) = (buffs, summons, combat, clock.Time);
+        (_buffs, _summons, _player, _time) = (buffs, summons, player, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -48,7 +47,7 @@ public sealed class BuffInterjection : IInterjection
     public bool Wants(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var player = _combat.Player();
+        var player = _player.Player();
         if (_area != player.Area)
             (_area, _arrived) = (player.Area, true);
         var wants = _buffs.Wants(player) || _summons?.Wants(player, BuffMoment.Lapsed) == true;

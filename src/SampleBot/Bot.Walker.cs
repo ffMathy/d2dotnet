@@ -17,7 +17,7 @@ internal sealed partial class Bot : ILegacyWalk
     public Walker Walker => _walker ??= new Walker(PlayerRead, MonsterQueries, PanelCloser, this, reader, Clock, BotDiagnostics.Reporter, TeleportPaths, Teleporting, Walking,
         new InterjectionRunner([
             new OncomingThreatInterjection(PlayerRead, MonsterQueries, this, Clock, new BotLogger<OncomingThreatInterjection>()),
-            new BuffInterjection(Buffs, Summons, this, Clock, new BotLogger<BuffInterjection>()),
+            new BuffInterjection(Buffs, Summons, PlayerRead, Clock, new BotLogger<BuffInterjection>()),
             new LootInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<LootInterjection>()),
             new ShrineAndChestInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<ShrineAndChestInterjection>()),
             new BeltRefillInterjection(this, BotDiagnostics.Reporter, Clock, new BotLogger<BeltRefillInterjection>()),

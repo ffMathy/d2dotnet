@@ -18,6 +18,10 @@ public interface IPlayerGrid
     /// <param name="from">The first subtile.</param>
     /// <param name="to">The last subtile.</param>
     string StallFlags(Point from, Point to);
+
+    /// <summary>The grid last made by <see cref="GridHere"/>, without making one (nor reading her); null before the first.</summary>
+    /// <remarks>(Stage 69, step 9: was ILegacyCombat.KnownGrid, the bot's WorldGrid.KnownGrid.)</remarks>
+    MapGrid? KnownGrid { get; }
 }
 
 /// <summary>The <see cref="IPlayerGrid"/>: the <see cref="WorldGrid"/>'s grid of the level <see cref="HeartbeatPlayer"/> reads her in.</summary>
@@ -41,4 +45,7 @@ public sealed class PlayerGrid : IPlayerGrid
 
     /// <inheritdoc/>
     public string StallFlags(Point from, Point to) => _grid.StallFlags(_player.Player().Area, from, to);
+
+    /// <inheritdoc/>
+    public MapGrid? KnownGrid => _grid.KnownGrid;
 }

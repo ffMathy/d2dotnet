@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,22 +19,22 @@ public sealed class MoveIntoReach : IFightTactic
     private readonly MeleePositioning _melee;
     private readonly HammerPositioning _hammers;
     private readonly IMovement _movement;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
     /// <summary>Walks through <paramref name="movement"/> to the spot of her style's positioning.</summary>
     /// <param name="movement">The walk (or a hop, the movement's choice).</param>
-    /// <param name="combat">Her read after the walk.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her style (the built-in profiles when none is given).</param>
-    public MoveIntoReach(IMovement movement, ILegacyCombat combat, IActivityReporter reporter, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
+    public MoveIntoReach(IMovement movement, HeartbeatPlayer player, IActivityReporter reporter, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(movement);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_movement, _combat, _reporter) = (movement, combat, reporter);
+        (_movement, _player, _reporter) = (movement, player, reporter);
         _profiles = profiles ?? CharacterProfileProvider.Default;
         _melee = new MeleePositioning(_profiles);
         _hammers = new HammerPositioning();
@@ -72,9 +71,9 @@ public sealed class MoveIntoReach : IFightTactic
         var before = player.Position;
         await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).
-        if (_combat.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
+        if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
         {
-            CombatLog.Line(_logger, $"Could not get into reach of {session.Name} ({_combat.Player().Position.DistanceTo(target.Position):F0} away): giving it up.");
+            CombatLog.Line(_logger, $"Could not get into reach of {session.Name} ({_player.Player().Position.DistanceTo(target.Position):F0} away): giving it up.");
             return TacticResult.End("no shot");
         }
 

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -16,23 +15,23 @@ public sealed class BossKite : IFightTactic
 {
     private readonly MonsterQueries _monsters;
     private readonly IMovement _movement;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
     /// <summary>Moves away from a boss through <paramref name="movement"/>.</summary>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="movement">The move away: a teleport far off, else a walk.</param>
-    /// <param name="combat">Her read (the mana in the log line).</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public BossKite(MonsterQueries monsters, IMovement movement, ILegacyCombat combat, IActivityReporter reporter, ILogger? logger = null)
+    public BossKite(MonsterQueries monsters, IMovement movement, HeartbeatPlayer player, IActivityReporter reporter, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(movement);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _movement, _combat, _reporter) = (monsters, movement, combat, reporter);
+        (_monsters, _movement, _player, _reporter) = (monsters, movement, player, reporter);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -67,7 +66,7 @@ public sealed class BossKite : IFightTactic
             // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
-                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_combat.Player().GetStat(StatId.Mana)}).");
+                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
             var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
             {
                 CastTo = to, Fleeing = true, Quick = false,

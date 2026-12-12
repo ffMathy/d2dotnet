@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -28,7 +27,8 @@ internal static partial class CombatLog
 public sealed class HazardService
 {
     private readonly GameReader _reader;
-    private readonly ILegacyCombat _legacy;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
     private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
@@ -41,21 +41,23 @@ public sealed class HazardService
 
     /// <summary>Hazards read through <paramref name="reader"/>, stepped out of through <paramref name="movement"/>.</summary>
     /// <param name="reader">The missiles near her.</param>
-    /// <param name="legacy">Her read and the grid here.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="grid">The walkable grid of the level she stands in.</param>
     /// <param name="movement">The way out (Escape: teleported when she can, else walked).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The lightning dodge's pace.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her profile, whose own fire on the ground does not hurt her (the built-in ones without).</param>
-    public HazardService(GameReader reader, ILegacyCombat legacy, IMovement movement, IActivityReporter reporter, IGameClock clock,
+    public HazardService(GameReader reader, HeartbeatPlayer player, IPlayerGrid grid, IMovement movement, IActivityReporter reporter, IGameClock clock,
         ILogger<HazardService>? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_reader, _legacy, _movement, _reporter, _time) = (reader, legacy, movement, reporter, clock.Time);
+        (_reader, _player, _grid, _movement, _reporter, _time) = (reader, player, grid, movement, reporter, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -71,7 +73,7 @@ public sealed class HazardService
     /// </summary>
     public IReadOnlyList<Point> GroundFire()
     {
-        var player = _legacy.Player();
+        var player = _player.Player();
         // (Stage 41: her profile's own fire, a sorceress's Fire Wall, Blaze and Meteor's flames; was the class check.)
         var own = _profiles.For(player).OwnGroundFire;
         var fire = new List<Point>();
@@ -122,7 +124,7 @@ public sealed class HazardService
         var fire = GroundFire();
         if (!fire.Any(f => f.DistanceTo(player.Position) <= 3))
             return false;
-        var grid = _legacy.GridHere();
+        var grid = _grid.GridHere();
         if (grid.FindPathTo(player.Position, p => fire.All(f => p.DistanceTo(f) >= 5), maxLength: 24) is not { Count: > 1 } way)
             return false;
         Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
@@ -155,7 +157,7 @@ public sealed class HazardService
 
         if (bolts.Count == 0)
             return false;
-        var grid = _legacy.GridHere();
+        var grid = _grid.GridHere();
         var fire = GroundFire();
         var way = grid.FindPathTo(player.Position, p => bolts.All(b => p.DistanceTo(b.Position) >= 7) && p.DistanceTo(player.Position) >= 5
                 && !InFire(p, fire) && (from is null || FromRay(from.Position, player.Position, p) >= 6 && p.DistanceTo(from.Position) >= 12),

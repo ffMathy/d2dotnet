@@ -26,6 +26,8 @@ namespace D2Dotnet.Automation.Combat;
 // monster's feet (IScreenAim: Bot.Aim and the GameWindowAim's AimHeightFor), the hover held for a burst (IUnitTargeter's
 // Hold: the MemoryUnitTargeter's override, nothing held without the hook), the mana costs (SkillMana) and the skill key
 // that selected nothing (SkillKeyBinder.KeyFailedAsync); the same calls in the same order.
+// Stage 69 (step 9): the ILegacyCombat seam retired: her read is the HeartbeatPlayer's; the attack is the monster reads'
+// IHurtCheck (its CanHurt, which the seam's CanHurt forwarded to).
 
 /// <summary>
 /// Attacks with the best skill the character has and can pay for, from a table per class (strongest first): the skill
@@ -36,7 +38,7 @@ namespace D2Dotnet.Automation.Combat;
 /// Pressing a skill key in D2R puts the skill on the right mouse button. Skills are cast standing still (shift), so a
 /// miss does not walk the character into the pack.
 /// </remarks>
-public sealed class SkillTableAttack : IAttackStrategy
+public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
 {
     // The attack skills of each class, strongest first: the profile's (stage 40; the other classes' tables come when
     // they are played).
@@ -44,7 +46,7 @@ public sealed class SkillTableAttack : IAttackStrategy
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyFight _fight;
     private readonly IScreenAim _aim;
     private readonly IUnitTargeter _targeter;
@@ -75,7 +77,7 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// <summary>An attack from the class's skill table.</summary>
     /// <param name="reader">The target's life in a burst.</param>
     /// <param name="monsters">The monsters near her, their resistances and experience.</param>
-    /// <param name="combat">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="fight">The casts' mana and the survival check in a burst.</param>
     /// <param name="aim">The aim, and the height above a monster's feet.</param>
     /// <param name="targeter">Holds the target as the game's hovered unit for a burst.</param>
@@ -94,7 +96,7 @@ public sealed class SkillTableAttack : IAttackStrategy
     /// Which skills the weapon she wears casts (stage 47: a bow's arrows, a javelin's throws); none: every skill of the
     /// table, as before.
     /// </param>
-    public SkillTableAttack(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, IScreenAim aim,
+    public SkillTableAttack(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight fight, IScreenAim aim,
         IUnitTargeter targeter, SkillMana mana, SkillKeyBinder keys, ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
@@ -102,7 +104,7 @@ public sealed class SkillTableAttack : IAttackStrategy
         _weapons = weapons;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(targeter);
@@ -113,8 +115,8 @@ public sealed class SkillTableAttack : IAttackStrategy
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(flinches);
         ArgumentNullException.ThrowIfNull(motion);
-        (_reader, _monsters, _combat, _fight, _aim, _targeter, _mana, _keys, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
-            (reader, monsters, combat, fight, aim, targeter, mana, keys, caster, input, clock, clock.Time, flinches, motion, tactics);
+        (_reader, _monsters, _player, _fight, _aim, _targeter, _mana, _keys, _caster, _input, _clock, _time, _flinches, Motion, Tactics) =
+            (reader, monsters, player, fight, aim, targeter, mana, keys, caster, input, clock, clock.Time, flinches, motion, tactics);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -314,7 +316,7 @@ public sealed class SkillTableAttack : IAttackStrategy
                     return;
                 }
 
-                var me = _combat.Player();
+                var me = _player.Player();
                 _flinches.Note(me);
                 // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
                 // at most 600 ms later. (Ended on the deadline with her already standing, the checks before the next

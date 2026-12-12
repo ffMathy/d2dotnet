@@ -35,7 +35,7 @@ public sealed class ProfileSummons : ISummonStrategy
 {
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
-    private readonly ILegacyCombat _combat;
+    private readonly HeartbeatPlayer _player;
     private readonly ILegacyFight _fight;
     private readonly SkillCast _cast;
     private readonly IActivityReporter? _reporter;
@@ -46,21 +46,21 @@ public sealed class ProfileSummons : ISummonStrategy
     /// <summary>Casts the summons of her profile through <paramref name="cast"/>.</summary>
     /// <param name="reader">Her summons standing.</param>
     /// <param name="monsters">The enemies near her.</param>
-    /// <param name="combat">Her read.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="fight">Whether she has a skill's mana.</param>
     /// <param name="cast">The casts at her side.</param>
     /// <param name="reporter">The step on the panel (none: not shown).</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her summons (the built-in profiles when none is given).</param>
-    public ProfileSummons(GameReader reader, MonsterQueries monsters, ILegacyCombat combat, ILegacyFight fight, SkillCast cast,
+    public ProfileSummons(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, ILegacyFight fight, SkillCast cast,
         IActivityReporter? reporter = null, ILogger? logger = null, ICharacterProfileProvider? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(cast);
-        (_reader, _monsters, _combat, _fight, _cast, _reporter) = (reader, monsters, combat, fight, cast, reporter);
+        (_reader, _monsters, _player, _fight, _cast, _reporter) = (reader, monsters, player, fight, cast, reporter);
         _logger = logger ?? NullLogger.Instance;
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
@@ -113,7 +113,7 @@ public sealed class ProfileSummons : ISummonStrategy
     /// <inheritdoc/>
     public async Task MaintainAsync(BuffMoment moment, CancellationToken cancellationToken = default)
     {
-        var player = _combat.Player();
+        var player = _player.Player();
         var profile = _profile = _profiles.For(player);
         if (profile.Summons.Count == 0)
             return;
@@ -126,7 +126,7 @@ public sealed class ProfileSummons : ISummonStrategy
             using var reason = _reporter?.Because(moment == BuffMoment.BeforeBoss ? $"her {name} is down, and a boss is next" : $"her {name} is down");
             for (var n = 0; n < missing; n++)
             {
-                var me = _combat.Player();
+                var me = _player.Player();
                 // At her side, a step towards where she faces: two subtiles off.
                 if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, new Point(me.Position.X + 2, me.Position.Y + 2), spec.Skill, "ProfileSummons.Maintain", cancellationToken).ConfigureAwait(false))
                     break;
@@ -140,7 +140,7 @@ public sealed class ProfileSummons : ISummonStrategy
     public bool IsOwn(Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
-        var profile = _profile ??= _profiles.For(_combat.Player());
+        var profile = _profile ??= _profiles.For(_player.Player());
         return monster.IsPet && profile.Summons.Any(s => s.Units.Contains(monster.Class));
     }
 }
