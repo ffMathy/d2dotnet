@@ -4882,6 +4882,43 @@ flowchart TB
     blade-warping (an Assassin with the skill) where the class has them; a skill key that selects nothing rebinds; a
     stall logged with its flags and the input watched; the drink on the walk; a hit on the way noted; no new Idle or Slow
     stretch on the walks.
+    *Step 9, done.* `ILegacyCombat` is retired: the file, its PublicAPI.Unshipped entries and `Bot`'s implementation (in
+    Bot.Combat.cs) are deleted. The two L1 reads take L1 roles, the only way they know about the fight and the walk:
+    `World.MonsterQueries` the act's difficulty through `World.IActMap` (`Act`, `KnownAct`; the `ActMapCache` implements
+    it, registered as one) and the class's attack through `World.IHurtCheck` (`CanHurt`; the `SkillTableAttack` implements
+    it), taken as `Lazy<IHurtCheck>` (the attack takes the monster reads); `World.ThreatTracker` her through the
+    `HeartbeatPlayer`, the grid last made through `IPlayerGrid.KnownGrid` (new; the `PlayerGrid`'s is the `WorldGrid`'s), and
+    the travel flag and the walk under way through `World.IWalkState` (`Travelling`, `Retreating`, `CurrentWalk`),
+    which `Navigation.WalkState` implements over the `Traveler`, the `Retreat` and the `Walker` (each through `Lazy`). The
+    fight's range is one constant, `ThreatTracker.FightRange` (18; `Bot.FightRange` refers to it). The combat's consumers
+    (`AreaClearer`, `BossFighter` and its two tactics, `FightEngine`, `HazardService`, `ProfileBuffs`, `ProfileSummons`,
+    `MeleeSwing`, `RangedPositioning`, `SkillTableAttack`, `SorceressMeteorTactics`, `Approach`, `BossKite`,
+    `CasterMeleeGiveUp`, `CurseEvasion`, `Kite`, `MoveIntoReach`, `SummonerPriority`, `WeaponSwapCast`) and
+    `Navigation.BuffInterjection` take her (`HeartbeatPlayer`), the act (`IActMap`), the grid (`IPlayerGrid`), the walk's
+    state (`IWalkState`) and the fight of one monster (`Combat.IMonsterFight`, the `FightEngine`): the same calls in the
+    same order. `CurseMarks` and `TargetBlacklist` are registered by `AddD2Automation` (over the game clock, as `Bot` made
+    them) and `Bot` resolves them. Departures, and why: (1) the act is asked through `IActMap`, not the `ActMapCache`
+    itself, and the fight of one monster through `IMonsterFight`, not the `FightEngine`, against convention (d), as
+    `IPlayerGrid` at step 8: the `ActMapCache` reads the game's map context and levels table, which the combat's and the
+    fight's tests have not (they set an act by hand), and the clear's and the boss fight's tests note or fake each fight
+    rather than run the engine and its tactics. (2) The constant lives on `ThreatTracker` (L1), not on `AreaClearer` or a
+    `CombatOptions` record: the threats on the way ask it and may not use L3. (3) The `WalkState`'s getter for the walk
+    reads the `Walker`'s `Current` as `Bot` did; nothing reads `Retreating` from it but the clear. (4) Only `CurseMarks`
+    and `TargetBlacklist` are registered (convention (b)): the `MonsterQueries` takes the attack (hand-built, over
+    `ILegacyFight`), the `ThreatTracker` the monster reads and the `WalkState` (over the hand-built traveller, retreat and
+    walker), the `HazardService` the movement (hand-built), the `RangedPositioning` the hazards, the `AreaClearer` the
+    fight engine (over `ILegacyFight`); each is registered with the last of those (step 10 for the engine and the attack).
+    Tests: `CombatTests`' and `FightEngineTests`' `Legacy` became `Roles` (fakes of `IPlayerGrid`, `IWalkState`, `IActMap`,
+    `IHurtCheck` and `IMonsterFight`, her read through the library's `HeartbeatPlayer` over `FakeGame.Heart`); the
+    monster reads with no act or attack are `FakeGame.NoCombatQueries` (the movement's, the session's and the
+    mercenary's tests); `FightTacticsGoldenTests` builds the tactics over the bot's `PlayerRead`, `PlayerGrid` and
+    `ActMap`; `FoundationServicesTests` checks `CurseMarks` and `TargetBlacklist` are one a provider.
+    Deferred live check (step 9): fights choose and give up targets as before (an immune monster skipped, a hopeless one
+    given up on and left alone after three unhurt tries, summoners first, a plain monster fought 12 s and a boss or
+    summoner 30 s, the Meteor at a pack); the oncoming-threat check while walking (a monster coming at her along the way
+    stops the step and is fought; while travelling only those worth their experience); ground fire and lightning
+    dodged; the curse evasion and the kite reading the act's levels; the boss fights (the portal first in an act boss's
+    level); no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
