@@ -1,15 +1,17 @@
 using D2Dotnet;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
-using D2Dotnet.Game;
+using D2Dotnet.Automation.Town;
 
 // Stage 26 of docs/architecture.md: the session and the death. The new game is the library's GameSessionManager, the one
 // path every exit calls (GameSession's static members went with it); getting into a game is its GameEntry; the death,
 // the corpse and the retreat are the library's DeathRecovery, CorpseRecovery and Retreat. What they still borrow from
-// the bot (the dialogs, the loading screen, the corpse's pickup, the portal, the travel, the healer, the diagnostics) is
-// their seams, implemented here.
-internal sealed partial class Bot : ILegacyDeath, ILegacyRetreat
+// the bot (the dialogs, the loading screen, the corpse's pickup, the portal, the travel, the healer, the diagnostics) was
+// their seams, implemented here until stage 69 (step 7): they take the library's roles (the CorpsePickup, the
+// TownPortalService, the Traveler and the TownHealer late, through Lazy; the heartbeat's player read, the SceneDescriber,
+// the screenshots and the trail).
+internal sealed partial class Bot
 {
     private GameEntry? _entry;
     private GameSessionManager? _session;
@@ -33,15 +35,17 @@ internal sealed partial class Bot : ILegacyDeath, ILegacyRetreat
         new BotLogger<GameSessionManager>());
 
     /// <summary>Her corpse: the marker on disk, the gear remembered, the check after a pickup.</summary>
-    public CorpseRecovery Corpses => _corpses ??= new CorpseRecovery(BotStores.Corpse, reader, Clock, this, new BotLogger<CorpseRecovery>());
+    public CorpseRecovery Corpses => _corpses ??= new CorpseRecovery(BotStores.Corpse, reader, Clock, new Lazy<ICorpsePickup>(() => CorpsePickup),
+        Heart.Trail, new BotLogger<CorpseRecovery>());
 
     /// <summary>A death: back to life, a new game for the corpse, the corpse picked up.</summary>
-    public DeathRecovery Death => _death ??= new DeathRecovery(reader, input, Clock, Transitions, Heart.Death, Corpses, () => Session, this,
-        new BotLogger<DeathRecovery>());
+    public DeathRecovery Death => _death ??= new DeathRecovery(reader, input, Clock, Transitions, Heart.Death, Corpses, () => Session, Player,
+        new Lazy<ITraveler>(() => Traveler), new Lazy<ITownHealer>(() => Healer), Scenes, Screenshots, Heart.Trail, new BotLogger<DeathRecovery>());
 
     /// <summary>The retreat to town, and the areas it avoids.</summary>
     public D2Dotnet.Automation.Survival.Retreat Retreater => _retreat ??= new D2Dotnet.Automation.Survival.Retreat(
-        RetreatRules, Clock, this, new BotLogger<D2Dotnet.Automation.Survival.Retreat>());
+        RetreatRules, Clock, Player, new Lazy<ITownPortalTrips>(() => TownPortal), new Lazy<ITraveler>(() => Traveler), new Lazy<ITownHealer>(() => Healer),
+        new BotLogger<D2Dotnet.Automation.Survival.Retreat>());
 
     /// <summary>
     /// The retreat's rules (the GoalHost injects the registered ones; stage 69, step 5: the defaults when none, whose
@@ -71,27 +75,7 @@ internal sealed partial class Bot : ILegacyDeath, ILegacyRetreat
         Runewords,
         Selling,
         SkillKeys,
-        new CorpsePickupHandler(Corpses, reader, this, new BotLogger<CorpsePickupHandler>()),
+        new CorpsePickupHandler(Corpses, reader, new Lazy<ITraveler>(() => Traveler), new BotLogger<CorpsePickupHandler>()),
     ];
-
-    // ---- ILegacyDeath ----
-
-    MainPlayer ILegacyDeath.Player() => Player();
-
-    void ILegacyDeath.Screenshot(string reason) => Screenshot(reason);
-
-    string ILegacyDeath.Surroundings(Point at) => Surroundings(at);
-
-    // ---- ILegacyRetreat ----
-
-    MainPlayer ILegacyRetreat.Player() => Player();
-
-    bool ILegacyRetreat.HasRouteToTown(AreaId from) => ActMap.HasRouteToTown(from, Town);
-
-    async Task ILegacyRetreat.HealInTownAsync(CancellationToken cancellationToken) => await HealInTownAsync(cancellationToken: cancellationToken);
-
-    // (Stage 63: the portal home and the walk home awaited by the retreat.)
-    Task<bool> ILegacyRetreat.TownPortalHomeAsync(string why, CancellationToken cancellationToken) => TownPortal.TownPortalHomeAsync(why, cancellationToken);
-
-    Task ILegacyRetreat.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => Traveler.TravelToAsync(area, fight, cancellationToken);
 }
+

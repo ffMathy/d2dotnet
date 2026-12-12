@@ -10,8 +10,8 @@ namespace D2Dotnet.Automation.Survival;
 // docs/architecture.md, with its comment: the read of a survival check. What it asked of the bot is given to it: the
 // reader, the hit-and-run levels (the RetreatOptions' HitAndRunAreas, which equal the bot's HitAndRun table it read), her
 // profile (the game scope's, as Game.ProfileOf read it), the act's difficulty, the retreat under way, the field's mode, her
-// own portal, the monsters near her and the belt's surplus (the restock plan). The bot's seam forwards to it until
-// ILegacySurvival goes.
+// own portal, the monsters near her and the belt's surplus (the restock plan). The bot's seam forwarded to it until
+// ILegacySurvival went (step 7): the SurvivalCheck takes it.
 
 /// <summary>What a survival check reads: her vitals, the level, her potions and portals, the enemies near her.</summary>
 public sealed class SurvivalContextReader

@@ -20,7 +20,7 @@ public sealed class CorpseAndDeathTests
         var store = new MemoryCorpseStore();
         var legacy = new RecordedDeath(game);
         var clock = new FakeClock();
-        return (game, store, legacy, clock, new CorpseRecovery(store, game.Reader, clock, legacy));
+        return (game, store, legacy, clock, new CorpseRecovery(store, game.Reader, clock, new Lazy<ICorpsePickup>(legacy), legacy.Proof));
     }
 
     [Fact]
@@ -75,7 +75,8 @@ public sealed class CorpseAndDeathTests
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         game.Inventory = new Inventory { Items = [FakeGame.Worn(ItemQuality.Normal, ItemId.ShortSword)] };
         await corpses.PickedUpAsync();
-        Assert.Equal(["failure: The corpse is picked up, but she does not wear Magic Cap again (worn now: Normal ShortSword)."], legacy.Calls);
+        // (A failure is the trail's: logged, and pictured with no trail running.)
+        Assert.Equal(["screenshot: The corpse is picked up, but she does not wear Magic Cap again (worn now: Normal ShortSword)."], legacy.Calls);
         Assert.False(corpses.Pending);
     }
 
@@ -83,7 +84,7 @@ public sealed class CorpseAndDeathTests
     public async Task A_new_game_picks_up_her_corpse_before_leaving_and_after_entering()
     {
         var (game, store, legacy, _, corpses) = Make();
-        var handler = new CorpsePickupHandler(corpses, game.Reader, legacy);
+        var handler = new CorpsePickupHandler(corpses, game.Reader, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy));
         var newGame = new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal);
 
         // Before leaving: only alive, in town, with the corpse there.
@@ -109,7 +110,7 @@ public sealed class CorpseAndDeathTests
     public async Task A_start_from_the_character_selection_does_not_look_for_the_corpse()
     {
         var (game, store, legacy, _, corpses) = Make();
-        var handler = new CorpsePickupHandler(corpses, game.Reader, legacy);
+        var handler = new CorpsePickupHandler(corpses, game.Reader, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy));
         var fromSelection = new GameLifecycleContext(GameEntryKind.FromCharacterSelection, Difficulty.Nightmare);
         game.Player = FakeGame.Alive(AreaId.RogueEncampment);
         game.Players.Add(FakeGame.Corpse());
@@ -120,7 +121,9 @@ public sealed class CorpseAndDeathTests
     }
 
     private static DeathRecovery Death(FakeGame game, KeptInput input, FakeClock clock, DeathGuard guard, CorpseRecovery corpses, RecordedDeath legacy) =>
-        new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."), legacy);
+        new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."),
+            legacy.Player, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy), new Lazy<D2Dotnet.Automation.Town.ITownHealer>(legacy), game.Scenes(), legacy,
+            legacy.Proof);
 
     [Fact]
     public async Task Back_to_life_by_Esc_with_the_death_guard_suspended_meanwhile()

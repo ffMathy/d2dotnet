@@ -224,7 +224,9 @@ public sealed class TownPortalTests
         var clock = new FakeClock();
         var input = new KeptInput();
         var reader = game.Reader;
-        var retreat = new Retreat(new RetreatOptions(), clock, new NoRetreat());
+        var none = new NoRetreat();
+        var retreat = new Retreat(new RetreatOptions(), clock, none.Player, new Lazy<D2Dotnet.Automation.Town.ITownPortalTrips>(none),
+            new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(none), new Lazy<D2Dotnet.Automation.Town.ITownHealer>(none));
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
@@ -387,40 +389,28 @@ public sealed class TownPortalTests
         public MobilityKind? Move(MoveRequest request) => null;
     }
 
-    private sealed class NoRetreat : ILegacyRetreat
+    // (Stage 69, step 7: was the ILegacyRetreat seam's fake; the retreat's portal home, travel and healer, doing nothing.)
+    private sealed class NoRetreat : D2Dotnet.Automation.Town.ITownPortalTrips, D2Dotnet.Automation.Navigation.ITraveler, D2Dotnet.Automation.Town.ITownHealer
     {
         public AreaId Town => AreaId.RogueEncampment;
 
         public MainPlayer Player() => FakeGame.Alive(AreaId.RogueEncampment);
 
-        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(TownPortalHome(why));
-        }
+        public int ScrollsCarried() => 0;
 
-        public bool TownPortalHome(string why) => false;
+        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+        public void ForgetPortal()
+        {
+        }
 
         public bool HasRouteToTown(AreaId from) => true;
 
-        public Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default)
-        {
-            TravelTo(area, fight);
-            return Task.CompletedTask;
-        }
+        public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public void TravelTo(AreaId area, bool fight)
-        {
-        }
-
-        public Task HealInTownAsync(CancellationToken cancellationToken = default)
-        {
-            HealInTown();
-            return Task.CompletedTask;
-        }
-
-        public void HealInTown()
-        {
-        }
+        public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class NoCaster : ISkillCaster

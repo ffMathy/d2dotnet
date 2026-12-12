@@ -1,6 +1,10 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
@@ -50,6 +54,18 @@ internal sealed class FakeGame : IGameReadSource
     public static PlayerUnit Corpse() => new() { Name = "Her", IsCorpse = true, Position = new Point(102, 100) };
 
     public static Item Worn(ItemQuality quality, ItemId item) => new() { Class = item, Quality = quality, Location = ItemLocation.Equipped };
+
+    /// <summary>What is round a spot, over this game (no monster table: the monsters' names are their ids).</summary>
+    public SceneDescriber Scenes() =>
+        new(Reader, new MonsterQueries(Reader, new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<ILegacyCombat, NoCombat>()));
+
+    /// <summary>The combat's seam, given to the monster queries and never asked.</summary>
+    public class NoCombat : System.Reflection.DispatchProxy
+    {
+        /// <inheritdoc/>
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) =>
+            throw new InvalidOperationException($"{targetMethod?.Name} was asked of the combat's seam.");
+    }
 
     private sealed class NoFiles : IGameFileProvider
     {
@@ -179,14 +195,20 @@ internal sealed class MemoryCorpseStore : ICorpseStore
     public void RememberGear(string gear) => Gear = gear;
 }
 
-/// <summary>The death's seam, recorded: the pickups, the failures, the heals.</summary>
-internal sealed class RecordedDeath(FakeGame game) : ILegacyDeath
+/// <summary>
+/// The death's collaborators, recorded: the pickups, the heals, the pictures (a failure is the trail's: logged and
+/// pictured), and the town (stage 69, step 7: was the ILegacyDeath seam's fake).
+/// </summary>
+internal sealed class RecordedDeath(FakeGame game) : ICorpsePickup, ITownHealer, ITraveler, IScreenshots
 {
     public List<string> Calls { get; } = [];
 
     public AreaId Town { get; set; } = AreaId.RogueEncampment;
 
     public Action? OnPickUp { get; set; }
+
+    /// <summary>The trail a failure goes through (no trail running: logged and pictured here).</summary>
+    public ProofTrail Proof => field ??= NewProof();
 
     public MainPlayer Player() => game.Player ?? throw new AutomationStoppedException("Not in a game.");
 
@@ -202,7 +224,7 @@ internal sealed class RecordedDeath(FakeGame game) : ILegacyDeath
         OnPickUp?.Invoke();
     }
 
-    public Task HealInTownAsync(int below, CancellationToken cancellationToken = default)
+    public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
     {
         HealInTown(below);
         return Task.CompletedTask;
@@ -216,11 +238,34 @@ internal sealed class RecordedDeath(FakeGame game) : ILegacyDeath
         return true;
     }
 
-    public void Failure(string message) => Calls.Add($"failure: {message}");
+    public bool HasRouteToTown(AreaId from) => throw new InvalidOperationException("No route asked of the death.");
 
-    public void Screenshot(string reason) => Calls.Add($"screenshot: {reason}");
+    public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
+        throw new InvalidOperationException("No travel asked of the death.");
 
-    public string Surroundings(Point at) => "near: nothing.";
+    public string Folder => "";
+
+    public string? Screenshot(string reason)
+    {
+        Calls.Add($"screenshot: {reason}");
+        return null;
+    }
+
+    public string? Save(string folder, string prefix, string reason, bool log) => Screenshot(reason);
+
+    public void KeepWithinBudget()
+    {
+    }
+
+    public void Flush()
+    {
+    }
+
+    private ProofTrail NewProof()
+    {
+        var events = new AutomationEventBus();
+        return new ProofTrail(this, events, new AreaArrivalGuard(events));
+    }
 }
 
 /// <summary>The waits between areas, answered by <see cref="OnLoading"/> and <see cref="OnArea"/> (stage 31: they were the seams').</summary>

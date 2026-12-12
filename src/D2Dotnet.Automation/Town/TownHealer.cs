@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Town;
 // by the bot until its seams go) and the failure picture. Its lines go through ILogger in the same words.
 
 /// <summary>Heals her in town: talking to the town's healer heals.</summary>
-public sealed partial class TownHealer
+public sealed partial class TownHealer : ITownHealer
 {
     private readonly Func<MainPlayer> _player;
     private readonly NpcInteractor _npcs;

@@ -1,4 +1,5 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -10,6 +11,10 @@ namespace D2Dotnet.Automation.Survival;
 // (_retreating, _lastRetreat, _avoided), moved verbatim. Section 5.4 names an IRetreatPolicy for the plan (portal or
 // walk, and the avoidance); by principle 6 it starts as these options and becomes an interface when a second policy
 // appears. Avoidance is per game today (the state of one Retreat); it stays so.
+// Stage 69 (step 7): ILegacyRetreat retired. What the retreat did through the bot is given to it: her (the heartbeat's
+// read, Bot.Player), the portal home (the TownPortalService's, as Bot forwarded it), the town, the way there on foot and
+// the walk (the Traveler's: its Town, the act map's route to it, its TravelToAsync) and the healer (the TownHealer's, below
+// 90%). The three are taken late (Lazy): the portal service takes this retreat, the travel and the healer come back to it.
 
 /// <summary>
 /// A retreat to town (docs/architecture.md, section 5.4): by town portal, else on foot, then healed. A second retreat
@@ -21,7 +26,10 @@ public sealed partial class Retreat
 {
     private readonly RetreatOptions _options;
     private readonly IGameClock _clock;
-    private readonly ILegacyRetreat _legacy;
+    private readonly Func<MainPlayer> _player;
+    private readonly Lazy<ITownPortalTrips> _portals;
+    private readonly Lazy<ITraveler> _traveler;
+    private readonly Lazy<ITownHealer> _healer;
     private readonly ILogger _logger;
 
     private (AreaId Area, DateTime At)? _lastRetreat;
@@ -30,14 +38,21 @@ public sealed partial class Retreat
     /// <summary>A retreat by <paramref name="options"/>' rules.</summary>
     /// <param name="options">The hit-and-run levels and the avoidance window.</param>
     /// <param name="clock">The times of the retreats.</param>
-    /// <param name="legacy">The portal, the travel and the healer, still the SampleBot's.</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="portals">The portal home (late: the portal service takes this retreat).</param>
+    /// <param name="traveler">The act's town, the way there on foot and the walk (late: the travel comes back here).</param>
+    /// <param name="healer">The healer in town (late: its talk travels).</param>
     /// <param name="logger">The log lines.</param>
-    public Retreat(RetreatOptions options, IGameClock clock, ILegacyRetreat legacy, ILogger<Retreat>? logger = null)
+    public Retreat(RetreatOptions options, IGameClock clock, Func<MainPlayer> player, Lazy<ITownPortalTrips> portals, Lazy<ITraveler> traveler,
+        Lazy<ITownHealer> healer, ILogger<Retreat>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(clock);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_options, _clock, _legacy) = (options, clock, legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(portals);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(healer);
+        (_options, _clock, _player, _portals, _traveler, _healer) = (options, clock, player, portals, traveler, healer);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -62,7 +77,7 @@ public sealed partial class Retreat
         ArgumentNullException.ThrowIfNull(reason);
         // A second retreat from the same area within three minutes: what is there is too much for now; the area is
         // avoided for a while, and its portal not taken back.
-        var leaving = _legacy.Player().Area;
+        var leaving = _player().Area;
         var now = Now();
         var twice = _lastRetreat is { } last && last.Area == leaving && now - last.At < _options.RepeatWithin;
         _lastRetreat = (leaving, now);
@@ -79,17 +94,17 @@ public sealed partial class Retreat
         try
         {
             Log(_logger, $"{reason} Leaving for town.");
-            if (_legacy.Player().Area != _legacy.Town && await _legacy.TownPortalHomeAsync(reason.TrimEnd('.'), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (_player().Area != _traveler.Value.Town && await _portals.Value.TownPortalHomeAsync(reason.TrimEnd('.'), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 Log(_logger, "Back in town through a town portal.");
             }
             else
             {
                 // No way home on foot (Tal Rasha's tomb, the Arcane Sanctuary): out of the game instead.
-                if (!_legacy.HasRouteToTown(_legacy.Player().Area))
-                    throw new LowLifeException($"{reason} No town portal, and no way to town on foot from {_legacy.Player().Area}.");
+                if (!_traveler.Value.HasRouteToTown(_player().Area))
+                    throw new LowLifeException($"{reason} No town portal, and no way to town on foot from {_player().Area}.");
                 Log(_logger, $"{reason} Running back to town.");
-                await _legacy.TravelToAsync(_legacy.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _traveler.Value.TravelToAsync(_traveler.Value.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -97,7 +112,7 @@ public sealed partial class Retreat
             Retreating = false;
         }
 
-        await _legacy.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     // (The old line said "ten minutes": the default still does.)

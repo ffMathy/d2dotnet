@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -13,6 +13,8 @@ namespace D2Dotnet.Automation.Survival;
 // character: that fix is its own behaviour: commit, section 8.2). The recovery at the start of a run is DeathRecovery's
 // (it needs the new game); the pickup itself is still the SampleBot's (Bot.PickUpCorpse: a walk and a click).
 // Stage 62: PickedUpAsync, its wait for the gear to show awaited.
+// Stage 69 (step 7): ILegacyDeath retired: the pickup is the CorpsePickup's (taken late: it tells this recovery when the
+// corpse is picked up), the failure the ProofTrail's (Bot.Failure forwarded to it).
 
 /// <summary>
 /// Never losing the gear on her corpse (docs/architecture.md, section 5.4). A death leaves a marker on disk (when, where,
@@ -24,22 +26,26 @@ public sealed partial class CorpseRecovery
     private readonly ICorpseStore _store;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
-    private readonly ILegacyDeath _legacy;
+    private readonly Lazy<ICorpsePickup> _pickup;
+    private readonly ProofTrail _proof;
     private readonly ILogger _logger;
 
     /// <summary>The corpse's marker in <paramref name="store"/>, her gear read through <paramref name="reader"/>.</summary>
     /// <param name="store">The marker and the gear remembered (on disk).</param>
     /// <param name="reader">The game's memory: the corpses, her gear.</param>
     /// <param name="clock">The waits.</param>
-    /// <param name="legacy">The pickup and the failures, still the SampleBot's.</param>
+    /// <param name="pickup">The pickup (late: it tells this recovery when the corpse is picked up).</param>
+    /// <param name="proof">A gear lost logged as a failure, with its picture.</param>
     /// <param name="logger">The log lines.</param>
-    public CorpseRecovery(ICorpseStore store, GameReader reader, IGameClock clock, ILegacyDeath legacy, ILogger<CorpseRecovery>? logger = null)
+    public CorpseRecovery(ICorpseStore store, GameReader reader, IGameClock clock, Lazy<ICorpsePickup> pickup, ProofTrail proof,
+        ILogger<CorpseRecovery>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_store, _reader, _clock, _legacy) = (store, reader, clock, legacy);
+        ArgumentNullException.ThrowIfNull(pickup);
+        ArgumentNullException.ThrowIfNull(proof);
+        (_store, _reader, _clock, _pickup, _proof) = (store, reader, clock, pickup, proof);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -54,7 +60,7 @@ public sealed partial class CorpseRecovery
 
     /// <summary>Picks up her corpse when one lies near.</summary>
     // (Stage 64: awaited, as the bot's pickup walks and clicks through the library's async steps.)
-    public Task PickUpAsync(CancellationToken cancellationToken = default) => _legacy.PickUpCorpseAsync(cancellationToken);
+    public Task PickUpAsync(CancellationToken cancellationToken = default) => _pickup.Value.PickUpCorpseAsync(cancellationToken);
 
     /// <summary>The marker taken away (its corpse is gone: the gear is lost).</summary>
     public void ForgetPending() => _store.ClearPending();
@@ -93,7 +99,7 @@ public sealed partial class CorpseRecovery
         foreach (var item in now)
             missing.Remove(item);
         if (missing.Count > 0)
-            _legacy.Failure($"The corpse is picked up, but she does not wear {string.Join(", ", missing)} again (worn now: {string.Join(", ", now)}).");
+            _proof.Failure($"The corpse is picked up, but she does not wear {string.Join(", ", missing)} again (worn now: {string.Join(", ", now)}).");
         else
             Log(_logger, $"The corpse is picked up: all her gear is back ({now.Count} items).");
         _store.ClearPending();

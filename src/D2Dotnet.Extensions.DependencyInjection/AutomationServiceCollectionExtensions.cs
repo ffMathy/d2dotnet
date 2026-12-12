@@ -89,6 +89,9 @@ public static class AutomationServiceCollectionExtensions
         // a process, as the bot's were.
         services.TryAddSingleton<FieldMode>();
 
+        // Her life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
+        services.TryAddSingleton<VitalsHistory>();
+
         // Town portals (stage 27): the arrival's rules (today's ambush rule on the way back, and the step clear of the
         // portal).
         services.TryAddSingleton(new ArrivalOptions());

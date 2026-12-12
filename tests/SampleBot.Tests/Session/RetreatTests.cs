@@ -1,5 +1,6 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -12,7 +13,9 @@ namespace D2Dotnet.Automation.Tests.Session;
 /// </summary>
 public sealed class RetreatTests
 {
-    private sealed class Legacy : ILegacyRetreat
+    // (Stage 69, step 7: was the ILegacyRetreat seam's fake; the retreat's collaborators, the portal home, the travel and
+    // the healer, recorded.)
+    private sealed class Legacy : ITownPortalTrips, ITraveler, ITownHealer
     {
         public AreaId Here { get; set; } = AreaId.BlackMarsh;
 
@@ -49,7 +52,14 @@ public sealed class RetreatTests
 
         public bool HasRouteToTown(AreaId from) => Route;
 
-        public Task TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken = default)
+        public int ScrollsCarried() => throw new InvalidOperationException("No scrolls counted by the retreat.");
+
+        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("No portal back taken by the retreat.");
+
+        public void ForgetPortal() => throw new InvalidOperationException("No portal forgotten by the retreat.");
+
+        public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
         {
             Tokens.Add(cancellationToken);
             TravelTo(area, fight);
@@ -62,8 +72,9 @@ public sealed class RetreatTests
             Here = area;
         }
 
-        public Task HealInTownAsync(CancellationToken cancellationToken = default)
+        public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
         {
+            Assert.Equal(90, below);
             HealInTown();
             return Task.CompletedTask;
         }
@@ -75,7 +86,8 @@ public sealed class RetreatTests
     {
         var legacy = new Legacy();
         var clock = new FakeClock();
-        var retreat = new Retreat(new RetreatOptions(), clock, legacy);
+        var retreat = new Retreat(new RetreatOptions(), clock, legacy.Player, new Lazy<ITownPortalTrips>(legacy), new Lazy<ITraveler>(legacy),
+            new Lazy<ITownHealer>(legacy));
         legacy.SeenRetreating = () => retreat.Retreating;
         return (retreat, legacy, clock);
     }

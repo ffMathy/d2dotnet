@@ -71,9 +71,8 @@ internal sealed partial class Bot
     /// </summary>
     public D2Dotnet.Automation.Diagnostics.SceneDescriber Scenes => field ??= new D2Dotnet.Automation.Diagnostics.SceneDescriber(reader, MonsterQueries);
 
-    // The monsters (kind, rank, mods, mode, distance) and missiles within 12 of a spot, for finding out what hurt her.
-    // (Stage 69, step 3: the SceneDescriber's; a forwarder while the survival's and the death's seams call it.)
-    private string Surroundings(Point at) => Scenes.Surroundings(at);
+    // (Stage 69, step 7: Surroundings, the monsters and missiles within 12 of a spot, was the SceneDescriber's forwarder;
+    // it went with the survival's and the death's seams, its last callers.)
 
     // (Stage 35: the target's animation modes seen during a fight are the FightSession's ModesSeen.)
 

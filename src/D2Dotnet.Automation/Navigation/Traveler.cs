@@ -75,7 +75,7 @@ public interface ITravelLeg
 }
 
 /// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
-public sealed class Traveler
+public sealed class Traveler : ITraveler
 {
     /// <summary>The hops a journey may take before it is given up.</summary>
     public const int MaxHops = 40;
@@ -107,6 +107,11 @@ public sealed class Traveler
 
     /// <summary>The act's town.</summary>
     public AreaId Town => _legacy.Act.Levels.First(l => l.Id.IsTown()).Id;
+
+    /// <summary>True when the act's map has a way on foot from <paramref name="from"/> to the town.</summary>
+    // (Stage 69, step 7: ILegacyRetreat.HasRouteToTown's body, ActMapCache.HasRouteToTown(from, Town), over the act the
+    // traveller reads: the bot's act map's.)
+    public bool HasRouteToTown(AreaId from) => _legacy.Act.FindRoute(from, Town) is not null;
 
     /// <summary>Marks her a traveller until the scope is disposed (then as she was before).</summary>
     public IDisposable AsTraveller()

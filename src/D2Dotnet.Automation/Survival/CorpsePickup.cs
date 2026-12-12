@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Survival;
 // in the same words.
 
 /// <summary>Picks up her corpse when one lies near (in town after a new game).</summary>
-public sealed partial class CorpsePickup
+public sealed partial class CorpsePickup : ICorpsePickup
 {
     private readonly GameReader _reader;
     private readonly WorldGrid _grid;

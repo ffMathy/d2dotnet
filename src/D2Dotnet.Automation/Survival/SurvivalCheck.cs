@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -14,6 +14,9 @@ namespace D2Dotnet.Automation.Survival;
 // the old tree answered by going on down its branches) is decided again on a new read.
 // Stage 62: CheckAsync, the drinks from the inventory and the wait for mana awaited, a token passed down; the throws are
 // the same, out of the awaited task.
+// Stage 69 (step 7): ILegacySurvival retired. What the check read through the bot is given to it: the read of a check (the
+// SurvivalContextReader, was ReadSurvival), her (the heartbeat's read, Bot.Player), the enemies (MonsterQueries, as
+// Bot.Enemies forwarded), a big blow's surroundings (the SceneDescriber) and its picture (the ProofTrail, Bot.Proof).
 
 /// <summary>
 /// A survival check (docs/architecture.md, section 7.1): evaluates the <see cref="ISurvivalPolicy"/> and acts on its
@@ -25,7 +28,11 @@ public sealed partial class SurvivalCheck
     private readonly ISurvivalPolicy _policy;
     private readonly PotionDrinker _drinker;
     private readonly VitalsHistory _vitals;
-    private readonly ILegacySurvival _legacy;
+    private readonly SurvivalContextReader _reader;
+    private readonly Func<MainPlayer> _player;
+    private readonly MonsterQueries _monsters;
+    private readonly SceneDescriber _scenes;
+    private readonly ProofTrail _proof;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
@@ -37,18 +44,26 @@ public sealed partial class SurvivalCheck
     /// <param name="policy">The decision.</param>
     /// <param name="drinker">The potions, and when each kind was last drunk.</param>
     /// <param name="vitals">Her life seen at the last checks.</param>
-    /// <param name="legacy">What is still read through the SampleBot's bot.</param>
+    /// <param name="reader">The read of a check: the enemies within 30, her own portal, the belt and the inventory.</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="monsters">The living enemies near her (the wait for mana is not made with one near).</param>
+    /// <param name="scenes">What is round her at a big blow, in words.</param>
+    /// <param name="proof">A big blow's picture in the trail.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="logger">The log lines (a drink, a big blow, a wait for mana).</param>
-    public SurvivalCheck(ISurvivalPolicy policy, PotionDrinker drinker, VitalsHistory vitals, ILegacySurvival legacy, IGameClock clock,
-        ILogger<SurvivalCheck>? logger = null)
+    public SurvivalCheck(ISurvivalPolicy policy, PotionDrinker drinker, VitalsHistory vitals, SurvivalContextReader reader, Func<MainPlayer> player,
+        MonsterQueries monsters, SceneDescriber scenes, ProofTrail proof, IGameClock clock, ILogger<SurvivalCheck>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(drinker);
         ArgumentNullException.ThrowIfNull(vitals);
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(scenes);
+        ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(clock);
-        (_policy, _drinker, _vitals, _legacy, _clock) = (policy, drinker, vitals, legacy, clock);
+        (_policy, _drinker, _vitals, _reader, _player, _monsters, _scenes, _proof, _clock) = (policy, drinker, vitals, reader, player, monsters, scenes, proof, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -67,7 +82,7 @@ public sealed partial class SurvivalCheck
     /// </summary>
     public SurvivalContext ContextOf(MainPlayer player)
     {
-        var context = _legacy.ReadSurvival(player);
+        var context = _reader.Read(player);
         var now = context.Now;
         return context with
         {
@@ -85,7 +100,7 @@ public sealed partial class SurvivalCheck
         ArgumentNullException.ThrowIfNull(player);
         Checks++;
         LastDecision = null;
-        var context = _legacy.ReadSurvival(player);
+        var context = _reader.Read(player);
         // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead
         // (the policy's FleeWithoutPotions: nothing of hers is seen or logged then).
         var farming = context.NoPotions && context.Belt.FindPotion(PotionType.Healing) is null && context.Belt.FindPotion(PotionType.Rejuvenation) is null;
@@ -110,7 +125,7 @@ public sealed partial class SurvivalCheck
             if (await ActAsync(decision, full, cancellationToken).ConfigureAwait(false))
                 return;
             // The potion was not there after all: decided again on a new read of the belt, the inventory and the monsters.
-            context = _legacy.ReadSurvival(player);
+            context = _reader.Read(player);
         }
     }
 
@@ -210,8 +225,8 @@ public sealed partial class SurvivalCheck
         // in this wait 24 s among them, 55% to dead, no potion drunk.
         var deadline = Now().AddSeconds(25);
         LogWaitForMana(_logger, decision.Reason ?? $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.");
-        while (Now() < deadline && _legacy.Player() is var now && (now.ManaPercent ?? 100) < 50
-               && (now.LifePercent ?? 100) >= c.Life && !_legacy.Enemies(now.Position, 20).Any())
+        while (Now() < deadline && _player() is var now && (now.ManaPercent ?? 100) < 50
+               && (now.LifePercent ?? 100) >= c.Life && !_monsters.Enemies(now.Position, 20).Any())
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded", cancellationToken: cancellationToken).ConfigureAwait(false);
         _drinker.Drank(Now());
     }
@@ -224,8 +239,8 @@ public sealed partial class SurvivalCheck
         if (_vitals.HighestWithin(now, TimeSpan.FromSeconds(2), c.Life) is var high && high - c.Life >= 40 && now - _bigBlowLogged > TimeSpan.FromSeconds(5))
         {
             _bigBlowLogged = now;
-            LogBigBlow(_logger, high, c.Life, string.Join(", ", player.States), _legacy.Surroundings(player.Position));
-            _legacy.Proof("big blow");
+            LogBigBlow(_logger, high, c.Life, string.Join(", ", player.States), _scenes.Surroundings(player.Position));
+            _proof.Proof("big blow");
         }
     }
 

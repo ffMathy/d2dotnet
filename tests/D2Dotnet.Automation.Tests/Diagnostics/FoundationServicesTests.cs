@@ -68,4 +68,12 @@ public sealed class FoundationServicesTests
         Assert.EndsWith("] Bound Teleport to slot 3.", lines[0]);
         Assert.EndsWith("] It failed: the reason", lines[1]);
     }
+
+    [Fact]
+    public void Her_life_seen_is_one_a_provider()
+    {
+        // (Stage 69, step 7: was Bot.Vitals, one a bot.)
+        using var provider = Provider(new StringWriter());
+        Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Survival.VitalsHistory>(), provider.GetRequiredService<D2Dotnet.Automation.Survival.VitalsHistory>());
+    }
 }

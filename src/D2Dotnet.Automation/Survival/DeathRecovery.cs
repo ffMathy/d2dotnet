@@ -1,7 +1,8 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -17,6 +18,10 @@ namespace D2Dotnet.Automation.Survival;
 // Stage 62: ComeBackAsync, RespawnAsync and RecoverAtStartAsync, the Esc's waits, the wait for the area and the loading
 // screen's awaited, a token passed down; the new game, the pickup and the healer are still the bot's, synchronous (the
 // Session, Interaction and Town stage, 63).
+// Stage 69 (step 7): ILegacyDeath retired. What the recovery did through the bot is given to it: her (the heartbeat's read,
+// Bot.Player), the town (the Traveler's, Bot.Town), the healer (the TownHealer's), a death's surroundings (the
+// SceneDescriber), its picture (the screenshots, Bot.Screenshot) and a lost corpse's failure (the ProofTrail's, Bot.Failure).
+// The town and the healer are taken late (Lazy): the travel and the healer's talk end in the new game, which comes back here.
 
 /// <summary>
 /// After a death (docs/architecture.md, section 5.4): Esc until she is alive again in town, then a new game, which brings
@@ -32,7 +37,12 @@ public sealed partial class DeathRecovery
     private readonly DeathGuard _deathGuard;
     private readonly CorpseRecovery _corpses;
     private readonly Func<GameSessionManager> _session;
-    private readonly ILegacyDeath _legacy;
+    private readonly Func<MainPlayer> _player;
+    private readonly Lazy<ITraveler> _traveler;
+    private readonly Lazy<ITownHealer> _healer;
+    private readonly SceneDescriber _scenes;
+    private readonly IScreenshots _screenshots;
+    private readonly ProofTrail _proof;
     private readonly ILogger _logger;
 
     /// <summary>The recovery from a death, through <paramref name="session"/>'s new game.</summary>
@@ -43,10 +53,16 @@ public sealed partial class DeathRecovery
     /// <param name="deathGuard">The heartbeat's death guard, suspended while she is brought back.</param>
     /// <param name="corpses">The corpse's marker and pickup.</param>
     /// <param name="session">The new-game path (late: it brings her back to life itself when she dies as she leaves).</param>
-    /// <param name="legacy">What is still done through the SampleBot's bot.</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="traveler">The town of the act she is in (late: the travel's last leg is a new game).</param>
+    /// <param name="healer">The healer in town after a death (late: its talk travels).</param>
+    /// <param name="scenes">What was round her at her death, in words.</param>
+    /// <param name="screenshots">A death's picture.</param>
+    /// <param name="proof">A corpse's gear lost logged as a failure, with its picture.</param>
     /// <param name="logger">The log lines.</param>
     public DeathRecovery(GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions, DeathGuard deathGuard,
-        CorpseRecovery corpses, Func<GameSessionManager> session, ILegacyDeath legacy, ILogger<DeathRecovery>? logger = null)
+        CorpseRecovery corpses, Func<GameSessionManager> session, Func<MainPlayer> player, Lazy<ITraveler> traveler, Lazy<ITownHealer> healer,
+        SceneDescriber scenes, IScreenshots screenshots, ProofTrail proof, ILogger<DeathRecovery>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(transitions);
         _transitions = transitions;
@@ -56,8 +72,14 @@ public sealed partial class DeathRecovery
         ArgumentNullException.ThrowIfNull(deathGuard);
         ArgumentNullException.ThrowIfNull(corpses);
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_reader, _input, _clock, _deathGuard, _corpses, _session, _legacy) = (reader, input, clock, deathGuard, corpses, session, legacy);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(healer);
+        ArgumentNullException.ThrowIfNull(scenes);
+        ArgumentNullException.ThrowIfNull(screenshots);
+        ArgumentNullException.ThrowIfNull(proof);
+        (_reader, _input, _clock, _deathGuard, _corpses, _session) = (reader, input, clock, deathGuard, corpses, session);
+        (_player, _traveler, _healer, _scenes, _screenshots, _proof) = (player, traveler, healer, scenes, screenshots, proof);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -96,12 +118,12 @@ public sealed partial class DeathRecovery
     public async Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(death);
-        _legacy.Screenshot($"died in {death.Area}");
+        _screenshots.Screenshot($"died in {death.Area}");
         Log(_logger, $"Died in {death.Area}. Pressing Esc to come back in town.");
         // What was round her (a death from 68% in two seconds in the Flayer Jungle, beside big beasts, said nothing).
         try
         {
-            Log(_logger, $"Round her at her death: {_legacy.Surroundings(death.Position)}");
+            Log(_logger, $"Round her at her death: {_scenes.Surroundings(death.Position)}");
         }
         catch (Exception e) when (e is not AutomationInterruptedException)
         {
@@ -116,7 +138,7 @@ public sealed partial class DeathRecovery
         Log(_logger, "A new game, for the corpse to come to town.");
         await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
-        await _legacy.HealInTownAsync(below: 100, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _healer.Value.HealInTownAsync(below: 100, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -144,7 +166,7 @@ public sealed partial class DeathRecovery
         if (!corpse && !_corpses.Pending)
             return;
         Log(_logger, corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
-        if (!corpse || _legacy.Player().Area != _legacy.Town)
+        if (!corpse || _player().Area != _traveler.Value.Town)
             await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // (it picks up the corpse it finds in town)
         else
             await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
@@ -162,7 +184,7 @@ public sealed partial class DeathRecovery
             throw new AutomationStoppedException("Her corpse lies in town and could not be picked up: stopping rather than playing on without her gear.");
         if (_corpses.Pending)
         {
-            _legacy.Failure($"The marked corpse ({_corpses.PendingDescription}) is not in town after a new game: its gear is lost.");
+            _proof.Failure($"The marked corpse ({_corpses.PendingDescription}) is not in town after a new game: its gear is lost.");
             _corpses.ForgetPending();
         }
     }

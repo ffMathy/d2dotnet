@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -9,6 +9,8 @@ namespace D2Dotnet.Automation.Survival;
 
 // Stage 26 of docs/architecture.md: the corpse's two parts of the SampleBot's GameSession.NewGame, moved verbatim into a
 // lifecycle handler of the one new-game path.
+// Stage 69 (step 7): ILegacyDeath retired: the town is the Traveler's (Bot.Town forwarded to it), taken late (the travel's
+// last leg is the new game this handler runs in).
 
 /// <summary>
 /// Her corpse around a new game: never out of a game with it lying in town unclaimed (another death could cost it), and
@@ -19,7 +21,7 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
 {
     private readonly CorpseRecovery _corpses;
     private readonly GameReader _reader;
-    private readonly ILegacyDeath _legacy;
+    private readonly Lazy<ITraveler> _traveler;
     private readonly ILogger _logger;
 
     /// <summary>After the skill keys are bound again (<see cref="Order"/> 200).</summary>
@@ -28,14 +30,14 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
     /// <summary>The corpse picked up through <paramref name="corpses"/>.</summary>
     /// <param name="corpses">The marker and the pickup.</param>
     /// <param name="reader">The game's memory.</param>
-    /// <param name="legacy">The town she is in.</param>
+    /// <param name="traveler">The town of the act she is in (late: the travel's last leg is a new game).</param>
     /// <param name="logger">The log lines.</param>
-    public CorpsePickupHandler(CorpseRecovery corpses, GameReader reader, ILegacyDeath legacy, ILogger<CorpsePickupHandler>? logger = null)
+    public CorpsePickupHandler(CorpseRecovery corpses, GameReader reader, Lazy<ITraveler> traveler, ILogger<CorpsePickupHandler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(corpses);
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_corpses, _reader, _legacy) = (corpses, reader, legacy);
+        ArgumentNullException.ThrowIfNull(traveler);
+        (_corpses, _reader, _traveler) = (corpses, reader, traveler);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -50,7 +52,7 @@ public sealed partial class CorpsePickupHandler : IGameLifecycleHandler
         if (context.Kind != GameEntryKind.NewGame)
             return;
         // Never out of a game with her corpse lying in town unclaimed (another death could cost it): picked up first.
-        if (_reader.ReadMainPlayer() is { } alive && (alive.GetStat(StatId.Life) ?? 0) > 0 && alive.Area == _legacy.Town
+        if (_reader.ReadMainPlayer() is { } alive && (alive.GetStat(StatId.Life) ?? 0) > 0 && alive.Area == _traveler.Value.Town
             && _reader.ReadPlayers().Any(p => p.IsCorpse))
         {
             Log(_logger, "Her corpse lies in town: picked up before leaving the game.");
