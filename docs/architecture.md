@@ -4772,6 +4772,41 @@ flowchart TB
     game; gold farming drinks and buys no potion, and after a failed repair no repairs trip until the round ends in town;
     the hit-and-run levels (portal first at Duriel, the Council, Mephisto, Diablo, Baal) and the ambush on the way back as
     before; no new Idle or Slow stretch.
+    *Step 6, done.* `ILegacyNpcDialog`, `ILegacySession` and `ILegacyAttack` are retired: the three files, their
+    PublicAPI.Unshipped entries and `Bot`'s explicit implementations are deleted. D2Dotnet.Automation:
+    `Steps.Panels.INpcDialogOpener` (`OpenDialogAsync`, `CloseDialogAsync`), a role of L2 kept after stage 69 (the NPC menu
+    may not call up into L3), which `Interaction.NpcInteractor` implements (its open through an explicit member, as its own
+    `OpenDialogAsync` takes the speech's flag, passed as before: not given). `Steps.Panels.NpcDialog` takes the opener and
+    `IScreenAim` (`Bot.Aim` forwarded to the `GameWindowAim`); `Session.GameSessionManager` takes the opener (the close
+    before Save and Exit). `Combat.SkillTableAttack` takes `IScreenAim` (the aim and `AimHeightFor`), `IUnitTargeter` (the
+    hover held for a burst: `Hold(new UnitRef(Monster, id, position))`, a helper `SkillTableAttack.Hold`), `SkillMana`
+    (`ManaCostOf`) and `SkillKeyBinder` (`KeyFailedAsync`); `SorceressMeteorTactics` the aim and the key binder;
+    `SkillCast` and `MeleeSwing` the aim, the targeter and the key binder; the same calls in the same order. `Bot.Hover`
+    (the memory targeter's override) went with the seam, its last caller. Departures, and why: (1) the opener is taken as
+    `Lazy<INpcDialogOpener>` by both: the `NpcInteractor` travels, the `Traveler`'s last leg (`NewGameLeg`) is the
+    `GameSessionManager`, which closes a dialog through the opener (convention (c)); `Bot` passes `new Lazy<...>(() =>
+    Npcs)`. (2) The `GameSessionManager` takes no `IScreenshots`: the seam's `Screenshot` was no longer called there (its
+    pictures are the trail's, the `proof` it takes). (3) The hover held without the hook is the `ScreenSearchTargeter`'s
+    `NothingHeld` rather than null: nothing held either way. (4) None of the roles is registered (convention (b)): the
+    `NpcDialog`'s opener (the `NpcInteractor`, which takes `ILegacyMovement`, `ILegacyNavigation` and `ILegacyInteraction`)
+    and its player (the bot's heartbeat read) are hand-built, `SkillCast` takes the `SkillKeyBinder` (hand-built: the game
+    scope's profile and the bot's movement), `MeleeSwing` takes `ILegacyCombat`, the attack and the Meteor `ILegacyCombat`
+    and `ILegacyFight`; each is registered with the last of those. Tests: the seams' fakes are fakes of the new
+    collaborators, `FakeAim`, `FakeTargeter` and `KeyFailures` with the real `SkillKeyBinder` and `SkillMana` over no game
+    (`AttackFakes.cs`, linked into SampleBot.Tests): `FightEngineTests`' attack, `NewRolesTests`' cast (a failed key is a
+    bind and its line), `WindDruidProfileTests`' Hurricane; `FightTacticsGoldenTests`' traps cast through the bot's real
+    `GameWindowAim`, targeter and key binder; `CorpseAndDeathTests`' new-game path through a `NoDialogs` opener;
+    `PanelsIITests` checks the `NpcInteractor` is the opener and `Bot` no longer is. The solution compiles; the
+    D2Dotnet.Automation.Tests (all), the SampleBot.Tests of the panels, combat, session, steps, golden and architecture
+    areas and `NoRealInputTests` pass (`DecisionGoldenTests.Teleport_decisions` failed once in the batch and passes alone,
+    as seen since step 1).
+    Deferred live check (step 6): NPC menus open and close as before (Trade at Akara, Charsi and the other vendors, the
+    heal at the healer, Cain's identify, Warriv's "Go East" by the keys and, failing them, the learned height's clicks: no
+    new "Could not pick option" line); Save and Exit closes an open dialog first; the attacks aim and hold the hovered
+    monster as before (casts go at the target by its id with the hook in, the bursts, the Meteor at a pack, a melee build's
+    swings, the buffs, curses and summons through `SkillCast`); a skill key that selects nothing rebinds once ("X's key did
+    not select it: ... bound anew.", at most every 10 s); the cheapest skill at a weak monster (Fire Bolt) as before; no new Idle or
+    Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
