@@ -4807,6 +4807,46 @@ flowchart TB
     swings, the buffs, curses and summons through `SkillCast`); a skill key that selects nothing rebinds once ("X's key did
     not select it: ... bound anew.", at most every 10 s); the cheapest skill at a weak monster (Fire Bolt) as before; no new Idle or
     Slow stretch.
+    *Step 7, done.* `ILegacySurvival`, `ILegacyDeath` and `ILegacyRetreat` are retired: the three files, their
+    PublicAPI.Unshipped entries, `Bot`'s explicit implementations and `Bot.Surroundings` (the `SceneDescriber`'s forwarder,
+    its last callers the seams) are deleted. `Survival.SurvivalCheck` takes the `SurvivalContextReader` (was `ReadSurvival`),
+    her as the heartbeat reads her (`Func<MainPlayer>`, `Bot.Player`), `MonsterQueries` (`Enemies`), the `SceneDescriber`
+    and the `ProofTrail` (a big blow's picture). `Survival.CorpseRecovery` takes the pickup (`Lazy<ICorpsePickup>`: the
+    `CorpsePickup` takes the recovery) and the `ProofTrail` (a gear lost); `Survival.CorpsePickupHandler` the town through
+    `Lazy<ITraveler>`; `Survival.DeathRecovery` her, the town (`Lazy<ITraveler>`), the healer (`Lazy<ITownHealer>`), the
+    `SceneDescriber`, `IScreenshots` (a death's picture) and the `ProofTrail`; `Survival.Retreat` her, the portal home
+    (`Lazy<ITownPortalTrips>`, the `TownPortalService`: it takes the retreat), the town, the way on foot and the walk
+    (`Lazy<ITraveler>`) and the healer (`Lazy<ITownHealer>`, below 90%); the same calls in the same order.
+    `VitalsHistory` is registered by `AddD2Automation` (`Bot.Vitals` resolves it). Departures, and why: (1) three small
+    roles, against convention (d): `Navigation.ITraveler` (`Town`, `HasRouteToTown`, `TravelToAsync`; the `Traveler`
+    implements it, its `HasRouteToTown` the act map's `HasRouteToTown(from, Town)` over the act the traveller reads, the
+    bot's act map's), `Town.ITownHealer` (`HealInTownAsync`; the `TownHealer`) and `Survival.ICorpsePickup`
+    (`PickUpCorpseAsync`; the `CorpsePickup`). The concrete roles take seams or hand-built roles (the `Traveler`
+    `ILegacyMovement` and `ILegacyNavigation`, the `TownHealer` the `NpcInteractor`, the `CorpsePickup` the walker), so
+    the death's, the corpse's and the retreat's tests could fake them only through those seams, which go at later steps;
+    the roles keep the tests on what the survival asks and outlive the seams. (2) The route home is the traveller's, not
+    the `ActMapCache`'s as planned: the `ActMapCache` reads the game's map context and the levels table, which the
+    retreat's tests have not (they run without the game's files); the answer is the same act's. (3) The town is the
+    traveller's (`Bot.Town` was), not a new `World` read. (4) Only `VitalsHistory` is registered (convention (b)): the
+    `PotionDrinker` takes the hand-built `InventoryPanel` and `GameUi`, the `SurvivalCheck` the hand-built
+    `SurvivalContextReader` (the retreat, the town portals, the monster queries over `ILegacyCombat`), the corpse's and
+    the death's roles the hand-built pickup, traveller and healer, the `Retreat` the traveller and the portal service;
+    each is registered with the last of those. Tests: `SessionFakes`' `RecordedDeath` is a fake of the new collaborators
+    (`ICorpsePickup`, `ITownHealer`, `ITraveler`, `IScreenshots`, with a real `ProofTrail` over it: a failure is logged and
+    pictured, so `CorpseAndDeathTests`' failure is its picture) and `FakeGame.Scenes()` the real `SceneDescriber` over the
+    test game; `RetreatTests`' `Legacy` and `TownPortalTests`' `NoRetreat` fake the portal trips, the traveller and the
+    healer; `FoundationServicesTests` checks `VitalsHistory` is one a provider. The solution compiles; the
+    D2Dotnet.Automation.Tests (all), the SampleBot.Tests of the session, survival, town portal, death, corpse, retreat,
+    architecture and golden areas and `NoRealInputTests` pass.
+    Deferred live check (step 7): low life retreats as before ("... Leaving for town.", then "Back in town through a town
+    portal." or, without one, "... Running back to town." on foot, then the healer); with no portal and no way on foot
+    (Tal Rasha's tomb, the Arcane Sanctuary) out of the game; a second retreat from the same level within three minutes
+    avoids it for ten ("X: retreating from it twice in a row; avoiding it for ten minutes."), never a town or a hit-and-run
+    level, whose town visit is a quick one; a big blow logs its surroundings and its picture; the wait for mana with no
+    monster near; a death recovered ("Died in X. Pressing Esc...", its picture and "Round her at her death: ...", the new
+    game, the corpse picked up, "The corpse is picked up: all her gear is back (N items).", healed below 100%); her corpse
+    in town picked up before leaving a game and after entering one; a corpse marked at the start brought back by a new
+    game; no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
