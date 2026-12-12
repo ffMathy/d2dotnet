@@ -4634,8 +4634,9 @@ flowchart TB
     `UnitClicks` take no hook or writer; `UnitTargetingTests` checks that `UnitClicks` clicks through memory with the hook
     (no peek, the recording input told of the unit), searches the screen beside the hook only when asked (the corpse's
     fifth try) and without the hook always, refusing a click through memory there; `SkillKeyBinderTests` (the 10 s
-    throttle and its line, the skills bound on entry, order 100). Seen once: `DecisionGoldenTests.Teleport_decisions`
-    failed in one batch run and passed on three reruns, alone and in batches (not looked into further here).
+    throttle and its line, the skills bound on entry, order 100). Seen: `DecisionGoldenTests.Teleport_decisions` fails now
+    and then in a full SampleBot.Tests run (one Black Marsh line's next hop differs) and passes alone; it does so at step
+    1's commit too (one of two full runs there), so it predates this step (an order-dependent grid, not looked into here).
     Deferred live check (step 2): NPCs, warps, doors, chests and her corpse are clicked through memory as before (no
     screen search with the hook in, except the corpse's fifth try: "Corpse: try 5, ..., searched for on the screen");
     `--record` still writes a "Target" entry before each click through memory; Calibrate's "Screen mapping checked on ..."
