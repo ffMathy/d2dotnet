@@ -54,8 +54,7 @@ public sealed class PrisonOfIce : QuestActivity
             {
                 // Anya seen first: until then Malah has no potion to give.
                 q.Log("Prison of Ice: to Anya in the Frozen River.");
-                await GoToAnyaAsync
-(q, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await GoToAnyaAsync(q, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "PrisonOfIceQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
                 await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -65,8 +64,7 @@ public sealed class PrisonOfIce : QuestActivity
             }
 
             q.Log("Prison of Ice: Anya thawed with Malah's potion.");
-            await GoToAnyaAsync
-(q, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await GoToAnyaAsync(q, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.UseObjectAsync(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
             await clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "PrisonOfIceQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");

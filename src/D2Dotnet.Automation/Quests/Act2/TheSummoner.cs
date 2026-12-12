@@ -89,8 +89,7 @@ public sealed class TheSummoner : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await ArcaneSanctuary.ToCanyonAsync
-(Services, _acts, LogName, killSummoner: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await ArcaneSanctuary.ToCanyonAsync(Services, _acts, LogName, killSummoner: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.Proof("in the Canyon of the Magi");
     }
 }

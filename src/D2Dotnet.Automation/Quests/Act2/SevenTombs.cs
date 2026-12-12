@@ -72,8 +72,7 @@ public sealed class SevenTombs : QuestActivity
                 await ArcaneSanctuary.ToCanyonAsync(Services, _acts, LogName, killSummoner: false, cancellationToken).ConfigureAwait(false);
             await bot.TravelToAsync(tomb, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!StaffProgress.StaffPlaced(bot))
-                await PlaceStaffAsync
-(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await PlaceStaffAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             await EnterLairAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
