@@ -4919,6 +4919,45 @@ flowchart TB
     stops the step and is fought; while travelling only those worth their experience); ground fire and lightning
     dodged; the curse evasion and the kite reading the act's levels; the boss fights (the portal first in an act boss's
     level); no new Idle or Slow stretch.
+    *Step 10, done.* `ILegacyFight` is retired: the file, its PublicAPI.Unshipped entries and `Bot`'s implementation (in
+    Bot.Combat.cs) are deleted. Its consumers take what it forwarded to, the same calls in the same order: the casts' mana
+    is the `SkillMana`'s `CanCast` (`CorpseExplosionFollowUp`, `FightBuffs`, `ProfileBuffs`, `ProfileSummons`,
+    `SorceressMeteorTactics`, `LayTraps`; `SkillTableAttack`, which took the `SkillMana` already, asks it for both); the
+    walk straight at a spot (`Approach`, `AvoidRetaliation`, `ClearLine`, `NoDamageReposition`) is `Movement.IStraightWalk`
+    (new; `WalkMobility` implements it, `Bot.Walking` is given); the pictures are the `ProofTrail`'s `Proof` (`FightEngine`,
+    `DiabloBeamDodge`, both boss tactics) and the `IScreenshots`' `Screenshot` (the engine's give-up); the survival check is
+    `Survival.IFieldUpkeep` through `Lazy` (`FightEngine`, `SkillTableAttack`: its trips to town fight their way there); the
+    mercenary's kind `Town.IMercenaryKindCheck` (new; the `MercenaryService` implements it) through `Lazy`; the closing
+    line's skill the attack's `Selected` (the engine takes the `IAttackStrategy`). `AddD2Automation` registers
+    `FlinchWatch`, `MonsterMotionTracker` (the attack's and its Meteor's one tracker) and `WeaponSkills` (over the reader's
+    equipped items), over the clock, and `Bot` resolves them. Departures, and why: (1) two small roles, `IStraightWalk` and
+    `IMercenaryKindCheck`, rather than the concrete `WalkMobility` and `MercenaryService` (convention (d)), as `ITraveler`
+    and `ITownHealer` at step 7: the fight's tests and the golden replay of the tactics (FightTacticsSplit.txt's 29
+    "walk to" lines) note the walk rather than press keys, and the `MercenaryService` takes `ILegacyMercenary` until step
+    14. (2) The fight is not registered yet (the plan's step named `SkillCast`, `WeaponSwapCast`, the meteors, the corpse
+    explosions, the fight buffs, the attack's chain, the `SkillTableAttack`, the buffs, the summons, the `FightEngine` and
+    the `BossFighter`): each takes, directly or through one it takes, a role still hand-built by `Bot` (convention (b)):
+    the `SkillKeyBinder` and the `SkillMana` take the movement (`DefaultMovement` over the mobilities, whose
+    `WalkMobility` and teleports take the `Walker`, over `ILegacyWalk` until step 11), the `SkillCaster`'s and
+    `SkillHotkeys`' bot reads, the monster reads (over the attack), the `HazardService` (the movement), the `DoorService`
+    (`ILegacyNavigation`), the `FieldUpkeep` (the town trips), the boss fight the `Walker` and the `TownPortalService`
+    (`ILegacyTownPortal`). They stay hand-built in Bot.Combat.cs, the tactic list and the boss tactics in their order
+    with their `ForCombatKinds` wrappers as they were, and `Bot.PackOpener` keeps its rule (the meteors only once the
+    attack was made); each is registered with the last of its roles (the movement at step 11 or 12). Registering them then
+    as one factory each for the tactic list and the boss tactics, in Bot.Combat.cs's order, holds. Tests: `FightEngineTests`'
+    `FakeFight` fakes `IStraightWalk`, `IFieldUpkeep`, `IMercenaryKindCheck` and `IScreenshots`, its pictures through a real
+    `ProofTrail` (the key moments kept off its events), the attack a `KeptAttack` with Fire Bolt selected; the casts' mana is
+    the real `SkillMana` (`AttackRoles.Mana`: over the game's skills when the test has them, with the mana for them, else a
+    game whose skills table is empty, so every skill she has is free, as the fakes' `CanCast` had it);
+    `WindDruidProfileTests`' `Mana` is `AttackRoles.Mana()`; `FightTacticsGoldenTests`' `Kept` fakes the same roles over
+    the replayed bot, its mana the bot's `SkillMana` (FightTactics.txt and FightTacticsSplit.txt unchanged);
+    `FoundationServicesTests` checks `FlinchWatch`, `MonsterMotionTracker` and `WeaponSkills` are one a provider.
+    Deferred live check (step 10): a boss fight (Blood Raven, then Andariel) under `supervise.sh` with `--trail`: the buffs
+    and summons before the boss, the fight's pictures ("fighting Blood Raven" every 5 s, "Blood Raven killed") and the
+    closing line naming the skill used ("with FireBall"), the survival check drinking in the fight, the mercenary's kind
+    checked; the Sorceress's Meteor on a pack where a hop lands; a fight given up pictured ("gave up on ..."); the walks of
+    the approach and the steps off a lightning thrower; the screenshots of the fight and the kill; no new Idle or Slow
+    stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
