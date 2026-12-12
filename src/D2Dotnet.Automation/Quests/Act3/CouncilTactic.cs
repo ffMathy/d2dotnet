@@ -45,7 +45,7 @@ public sealed class CouncilTactic : IBossTactic
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var bot = _services.Bot;
+        var bot = _services;
         await FightUntilAsync(() => !bot.ReadMonsters().Any(context.IsBoss), cancellationToken).ConfigureAwait(false);
         return !bot.ReadMonsters().Any(context.IsBoss);
     }
@@ -57,7 +57,7 @@ public sealed class CouncilTactic : IBossTactic
     public async Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(until);
-        var bot = _services.Bot;
+        var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
         bool CouncilNear() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.SuperUnique
             && bot.Player().Position.DistanceTo(m.Position) <= 35);
@@ -109,7 +109,7 @@ public sealed class BlackenedTemple : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         q.Log("The Blackened Temple: the High Council at Travincal.");
         await bot.TravelToAsync(AreaId.Travincal, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _council.FightUntilAsync(() => IsDone(q.Context), cancellationToken).ConfigureAwait(false);

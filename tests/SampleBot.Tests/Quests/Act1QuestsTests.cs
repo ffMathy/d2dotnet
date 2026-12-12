@@ -478,7 +478,7 @@ public sealed class Act1QuestsTests
     {
         var bot = new FakeActBot(area);
         var log = new ListLogger();
-        return (bot, new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log), log);
+        return (bot, bot.Services(log), log);
     }
 
     // The Cairn Stones by the Stony Field's preset, lit by a touch while the key is carried (or always); the red portal once

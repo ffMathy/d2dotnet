@@ -19,4 +19,11 @@ public interface ITraveler
 
     /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>
     Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Goes to <paramref name="target"/> in her level as a traveller (by teleport where she can, past the packs; fighting
+    /// only what hems her in), until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.
+    /// </summary>
+    // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, which the quests asked through ILegacyQuestSteps.)
+    Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
 }

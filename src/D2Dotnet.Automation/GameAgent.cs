@@ -47,7 +47,7 @@ public sealed class GameAgent
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(context);
         (_runner, _context, Catalog) = (runner, context, catalog);
-        var bot = services.Bot;
+        var bot = services;
         State = new AgentState(bot, acts);
         Travel = new AgentTravel(bot);
         Npcs = new AgentNpcs(bot);
@@ -131,10 +131,10 @@ public sealed class GameAgent
 /// <summary>Pure reads of the game: no side effects.</summary>
 public sealed class AgentState
 {
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
     private readonly ILegacyActQuests _acts;
 
-    internal AgentState(ILegacyQuestSteps bot, ILegacyActQuests acts) => (_bot, _acts) = (bot, acts);
+    internal AgentState(QuestServices bot, ILegacyActQuests acts) => (_bot, _acts) = (bot, acts);
 
     /// <summary>Her, read now.</summary>
     public MainPlayer Player => _bot.Player();
@@ -158,9 +158,9 @@ public sealed class AgentState
 /// <summary>Getting about.</summary>
 public sealed class AgentTravel
 {
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
 
-    internal AgentTravel(ILegacyQuestSteps bot) => _bot = bot;
+    internal AgentTravel(QuestServices bot) => _bot = bot;
 
     /// <summary>To <paramref name="area"/>: by waypoint, portal, warps or walking, fighting what is in the way.</summary>
     public async Task ToAsync(AreaId area, CancellationToken cancellationToken = default)
@@ -199,9 +199,9 @@ public sealed class AgentNpcs
     // The quest speech let run, as the bot's TalkTo has it by default.
     private const int Speech = 2;
 
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
 
-    internal AgentNpcs(ILegacyQuestSteps bot) => _bot = bot;
+    internal AgentNpcs(QuestServices bot) => _bot = bot;
 
     /// <summary>
     /// A talk with <paramref name="npc"/>: to their town first when she is elsewhere, then up to them, their dialog opened
@@ -219,9 +219,9 @@ public sealed class AgentNpcs
 /// <summary>Fights.</summary>
 public sealed class AgentCombat
 {
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
 
-    internal AgentCombat(ILegacyQuestSteps bot) => _bot = bot;
+    internal AgentCombat(QuestServices bot) => _bot = bot;
 
     /// <summary>The monsters within <paramref name="radius"/> fought until none is left.</summary>
     public async Task ClearAreaAsync(int radius, CancellationToken cancellationToken = default)
@@ -244,9 +244,9 @@ public sealed class AgentCombat
 /// <summary>What lies on the ground.</summary>
 public sealed class AgentItems
 {
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
 
-    internal AgentItems(ILegacyQuestSteps bot) => _bot = bot;
+    internal AgentItems(QuestServices bot) => _bot = bot;
 
     /// <summary>What is worth taking within <paramref name="range"/> picked up.</summary>
     public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
@@ -300,12 +300,12 @@ public sealed class AgentTown
 public sealed class AgentRunewords
 {
     private readonly GameAgent _agent;
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
     private readonly ILegacyActQuests _acts;
     private readonly RunewordPlanner? _planner;
     private readonly RunewordCrafter? _crafter;
 
-    internal AgentRunewords(GameAgent agent, ILegacyQuestSteps bot, ILegacyActQuests acts, RunewordPlanner? planner, RunewordCrafter? crafter) =>
+    internal AgentRunewords(GameAgent agent, QuestServices bot, ILegacyActQuests acts, RunewordPlanner? planner, RunewordCrafter? crafter) =>
         (_agent, _bot, _acts, _planner, _crafter) = (agent, bot, acts, planner, crafter);
 
     /// <summary>

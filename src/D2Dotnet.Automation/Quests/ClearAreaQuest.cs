@@ -52,13 +52,13 @@ public class ClearAreaQuest : QuestActivity
 
     // The goal is met once the quest log has moved on to the reward (or the quest is done): QuestActivity's IsDone.
     // (The rule moved to D2Dotnet.Game.QuestStatusExtensions.IsGoalMet, stage 11.)
-    private bool Done() => Services.Bot.QuestState(_quest).IsGoalMet();
+    private bool Done() => Services.QuestState(_quest).IsGoalMet();
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         var id = _quest;
         var area = _area;
         var boss = _boss;

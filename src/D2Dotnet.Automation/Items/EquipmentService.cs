@@ -1,5 +1,5 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -11,23 +11,33 @@ namespace D2Dotnet.Automation.Items;
 // returns; the weapon's unit id is also kept in an IWieldStore, so a restart mid-quest still puts it back. The clicks
 // themselves (Act3.WearInHand, WearOldWeapon) stay the SampleBot's behind ILegacyEquipment until the Items stage moves
 // them. Stage 64: asynchronous (the clicks open the inventory, an awaited panel): WieldAsync, PutBackAsync, and the scope
-// an IAsyncDisposable (an `await using` puts the old weapon back on every way out).
+// an IAsyncDisposable (an `await using` puts the old weapon back on every way out). Stage 69 (step 15): the ILegacyEquipment
+// seam is retired: her name is her read through the heartbeat (the bot's Player().Name), the clicks the QuestWeapons'
+// (IWeaponSwap: the SampleBot's QuestEquipment, moved).
 
 /// <summary>Quest weapons worn for a moment (Khalim's Will at the Compelling Orb, the Hellforge Hammer at the forge).</summary>
 public sealed partial class EquipmentService
 {
-    private readonly ILegacyEquipment _bot;
+    private readonly HeartbeatPlayer _player;
+    private readonly IWeaponSwap _weapons;
     private readonly IWieldStore _store;
     private readonly ILogger _logger;
 
-    /// <summary>Quest weapons worn through <paramref name="bot"/>, the weapon taken off kept in <paramref name="store"/>.</summary>
-    public EquipmentService(ILegacyEquipment bot, IWieldStore store, ILogger<EquipmentService>? logger = null)
+    /// <summary>
+    /// Quest weapons worn by <paramref name="weapons"/>' clicks, the weapon taken off kept in <paramref name="store"/> under
+    /// the name of <paramref name="player"/>.
+    /// </summary>
+    public EquipmentService(HeartbeatPlayer player, IWeaponSwap weapons, IWieldStore store, ILogger<EquipmentService>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(weapons);
         ArgumentNullException.ThrowIfNull(store);
-        (_bot, _store) = (bot, store);
+        (_player, _weapons, _store) = (player, weapons, store);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
+
+    // Her name (the old weapon is remembered per character): the seam's CharacterName, the bot's Player().Name.
+    private string CharacterName => _player.Player().Name;
 
     /// <summary>
     /// <paramref name="item"/> worn in the weapon slot until the scope returned is disposed, which wears the weapon it
@@ -36,8 +46,8 @@ public sealed partial class EquipmentService
     /// </summary>
     public async Task<WieldScope> WieldAsync(ItemId item, CancellationToken cancellationToken = default)
     {
-        var character = _bot.CharacterName;
-        if (await _bot.WearInHandAsync(item, cancellationToken).ConfigureAwait(false) is { } old)
+        var character = CharacterName;
+        if (await _weapons.WearInHandAsync(item, cancellationToken).ConfigureAwait(false) is { } old)
             _store.RememberOldWeapon(character, old);
         return new WieldScope(this, item, _store.OldWeapon(character));
     }
@@ -49,9 +59,9 @@ public sealed partial class EquipmentService
     /// </summary>
     public async Task PutBackAsync(ItemId instead, CancellationToken cancellationToken = default)
     {
-        var character = _bot.CharacterName;
+        var character = CharacterName;
         var old = _store.OldWeapon(character);
-        await _bot.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false);
+        await _weapons.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false);
         _store.ForgetOldWeapon(character);
         Log(_logger, $"The weapon {(old is { } id ? $"{id} " : "")}worn again instead of {instead}.");
     }

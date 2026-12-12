@@ -23,7 +23,7 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         q.Log("Betrayal of Harrogath: to Nihlathak in the Halls of Vaught.");
         var here = bot.ReadPlayer()?.Area;
         if (here is not (AreaId.NihlathaksTemple or AreaId.HallsOfAnguish or AreaId.HallsOfPain or AreaId.HallsOfVaught))

@@ -35,7 +35,7 @@ public sealed class RescueOnMountArreat : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         await bot.TravelToAsync(AreaId.FrigidHighlands, cancellationToken: cancellationToken).ConfigureAwait(false);
         var cages = _acts.PresetPositions(AreaId.FrigidHighlands, ObjectId.CagedWussie).ToList();
         q.Log($"Rescue on Mount Arreat: {cages.Count} cages in the Frigid Highlands.");

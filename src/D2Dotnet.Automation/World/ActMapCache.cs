@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.World;
 // an act are set by the composition, in Generated.
 
 /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>
-public sealed class ActMapCache : IActMap
+public sealed class ActMapCache : IActMap, ILevelPresets
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -74,6 +74,12 @@ public sealed class ActMapCache : IActMap
     /// <param name="monster">The monster's class.</param>
     // (The lookup moved to D2Dotnet.Maps.MapLevel.FindPreset, stage 11.)
     public Point? PresetMonster(AreaId area, MonsterId monster) => Act[area].FindPreset(monster);
+
+    /// <summary>Where the level places an object of the class, or null.</summary>
+    /// <param name="area">The level.</param>
+    /// <param name="objectClass">The object's class.</param>
+    // (Stage 69, step 15: the ObjectInteractor's PresetPosition, Act[area].FindPreset(objectClass), for the quests.)
+    public Point? PresetPosition(AreaId area, ObjectId objectClass) => Act[area].FindPreset(objectClass);
 
     /// <summary>The NPCs the level places (their class and where, in world subtiles).</summary>
     /// <param name="area">The level she stands in.</param>

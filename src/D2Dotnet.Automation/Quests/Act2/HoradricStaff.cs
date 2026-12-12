@@ -22,7 +22,7 @@ public sealed class HoradricStaff(QuestServices services) : QuestActivity(servic
     public override QuestId Quest => QuestId.Act2TheHoradricStaff;
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => StaffProgress.StaffDone(Services.Bot);
+    public override bool IsDone(ActivityContext context) => StaffProgress.StaffDone(Services);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)

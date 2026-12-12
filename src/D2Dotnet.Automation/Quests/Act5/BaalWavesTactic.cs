@@ -55,7 +55,7 @@ public sealed class BaalWavesTactic : IBossTactic
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var bot = _services.Bot;
+        var bot = _services;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
             await BeatTheWavesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -73,7 +73,7 @@ public sealed class BaalWavesTactic : IBossTactic
     // The waves fought in the Throne of Destruction until Baal's portal is open; then through it.
     private async Task BeatTheWavesAsync(CancellationToken cancellationToken)
     {
-        var bot = _services.Bot;
+        var bot = _services;
         var clock = _services.Clock;
         DateTimeOffset Now() => clock.Time.GetUtcNow();
 

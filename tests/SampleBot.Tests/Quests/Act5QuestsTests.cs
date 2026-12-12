@@ -480,7 +480,7 @@ public sealed class Act5QuestsTests
     {
         var bot = new FakeActBot(area) { Act = ActId.Act5 };
         var log = new ListLogger();
-        return (bot, new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log), log);
+        return (bot, bot.Services(log), log);
     }
 
     // Two cages placed in the Frigid Highlands, each in sight and closed.

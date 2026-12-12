@@ -50,7 +50,7 @@ public sealed class LamEsensTome : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         if (!bot.HasItem(ItemId.LamEsensTome))
         {
             bot.KeepQuestItem(ItemId.LamEsensTome);
@@ -92,7 +92,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         // Once Ormus has the Gidbinn the quest log says "Talk to Asheara": the quest ends with her (a free mercenary).
         // Tried first when the Gidbinn is not carried (it may be given already); cheap, she is in town.
         if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
@@ -158,13 +158,13 @@ public sealed class GoldenBird : QuestActivity
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.AJadeFigurine, ItemId.TheGoldenBird, ItemId.PotionOfLife];
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => base.IsDone(context) && !Services.Bot.HasItem(ItemId.PotionOfLife);
+    public override bool IsDone(ActivityContext context) => base.IsDone(context) && !Services.HasItem(ItemId.PotionOfLife);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         if (!bot.HasItem(ItemId.AJadeFigurine) && !bot.HasItem(ItemId.TheGoldenBird) && !bot.HasItem(ItemId.PotionOfLife))
         {
             // The figurine drops from a unique monster: the wilderness explored until one is picked up.

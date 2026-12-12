@@ -59,7 +59,7 @@ public interface IBossTactic
 }
 
 /// <summary>A boss fought until dead, by the first of its tactics that can be used.</summary>
-public sealed class BossFighter
+public sealed class BossFighter : IBossFight
 {
     private readonly HeartbeatPlayer _player;
     private readonly IBuffStrategy? _buffs;

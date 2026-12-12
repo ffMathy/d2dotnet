@@ -27,7 +27,7 @@ public static class ArcaneSanctuary
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(acts);
-        var bot = services.Bot;
+        var bot = services;
         if (bot.Player().Area != AreaId.ArcaneSanctuary)
         {
             await new QuestSteps(services, name)
@@ -81,15 +81,16 @@ public sealed class TheSummoner : QuestActivity
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Services.Bot.QuestState(QuestId.Act2TheSummoner) is var status
+        Services.QuestState(QuestId.Act2TheSummoner) is var status
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0)
-        && _acts.HasWaypoint(Services.Bot.Player(), AreaId.CanyonOfTheMagi);
+        && _acts.HasWaypoint(Services.Player(), AreaId.CanyonOfTheMagi);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await ArcaneSanctuary.ToCanyonAsync(Services, _acts, LogName, killSummoner: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-        Services.Bot.Proof("in the Canyon of the Magi");
+        await ArcaneSanctuary.ToCanyonAsync
+(Services, _acts, LogName, killSummoner: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        Services.Proof("in the Canyon of the Magi");
     }
 }

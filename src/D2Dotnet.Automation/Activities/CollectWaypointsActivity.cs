@@ -39,7 +39,7 @@ public sealed class CollectWaypointsActivity : QuestActivity
     public override bool IsDone(ActivityContext context) => Missing().Count == 0;
 
     private List<AreaId> Missing() =>
-        _acts.WaypointsOf(_act).Where(w => !_acts.HasWaypoint(Services.Bot.Player(), w) && !_failed.Contains(w)).ToList();
+        _acts.WaypointsOf(_act).Where(w => !_acts.HasWaypoint(Services.Player(), w) && !_failed.Contains(w)).ToList();
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
@@ -50,7 +50,7 @@ public sealed class CollectWaypointsActivity : QuestActivity
         // The nearest first (in the act's order, which is the way through it).
         foreach (var area in missing)
         {
-            await Services.Bot.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Services.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!await _acts.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _failed.Add(area);
@@ -59,7 +59,7 @@ public sealed class CollectWaypointsActivity : QuestActivity
             }
 
             q.Log($"The {area} waypoint is activated.");
-            Services.Bot.Proof($"{area} waypoint");
+            Services.Proof($"{area} waypoint");
         }
     }
 }

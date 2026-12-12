@@ -77,7 +77,7 @@ public sealed class MephistoMoatTactic : IBossTactic
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return await FightAtTheMoatAsync(context, cancellationToken).ConfigureAwait(false) == MoatOutcome.Fought && !_services.Bot.ReadMonsters().Any(context.IsBoss);
+        return await FightAtTheMoatAsync(context, cancellationToken).ConfigureAwait(false) == MoatOutcome.Fought && !_services.ReadMonsters().Any(context.IsBoss);
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ public sealed class MephistoMoatTactic : IBossTactic
     public async Task<MoatOutcome> FightAtTheMoatAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var bot = _services.Bot;
+        var bot = _services;
         var clock = _services.Clock;
         Monster? Mephisto() => bot.ReadMonsters().FirstOrDefault(context.IsBoss);
         // (The walk stops once he is near: fought on the way, he is not lured.)

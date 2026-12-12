@@ -33,7 +33,7 @@ namespace D2Dotnet.Automation.Navigation;
 public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking);
 
 /// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
-public sealed class WaypointTraveler
+public sealed class WaypointTraveler : IWaypointActivation
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;

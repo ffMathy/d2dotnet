@@ -462,6 +462,9 @@ public sealed class TownPortalTests
 
         public bool HasRouteToTown(AreaId from) => true;
 
+        public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("No walk as a traveller is asked here.");
+
         public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) => Task.CompletedTask;

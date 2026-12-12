@@ -41,7 +41,7 @@ namespace D2Dotnet.Automation.Navigation;
 /// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
 /// the interjections at each step when fighting, and getting round what blocks her.
 /// </summary>
-public sealed class Walker
+public sealed class Walker : IWalker
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;

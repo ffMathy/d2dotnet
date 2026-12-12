@@ -25,7 +25,7 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
 
     /// <inheritdoc/>
     public override bool IsDone(Activities.ActivityContext context) =>
-        Services.Bot.QuestState(Quest) is var status
+        Services.QuestState(Quest) is var status
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0);
 
     /// <inheritdoc/>
@@ -33,7 +33,7 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
     {
         ArgumentNullException.ThrowIfNull(q);
         var steps = q.Steps.FailingWith(reason => new AutomationStoppedException(reason));
-        if (!Services.Bot.HasItem(ItemId.HoradricMalus))
+        if (!Services.HasItem(ItemId.HoradricMalus))
         {
             steps.Say("Fetching the Horadric Malus from the Barracks.")
                 .Travel(AreaId.Barracks)

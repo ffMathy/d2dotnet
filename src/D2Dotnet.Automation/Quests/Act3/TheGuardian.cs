@@ -48,7 +48,7 @@ public sealed class TheGuardian : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         var mephisto = Mephisto(bot.Player());
         if (!_moat.CanUse(mephisto))
         {
@@ -104,7 +104,7 @@ public sealed class HellGate : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
         await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
         bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || _acts.ReadMenus().LoadingScreen;

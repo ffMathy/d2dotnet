@@ -59,6 +59,9 @@ public sealed class RetreatTests
 
         public void ForgetPortal() => throw new InvalidOperationException("No portal forgotten by the retreat.");
 
+        public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("No walk as a traveller is asked here.");
+
         public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
         {
             Tokens.Add(cancellationToken);

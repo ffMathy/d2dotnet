@@ -252,7 +252,7 @@ public sealed class Act4QuestsTests
     {
         var bot = new FakeActBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 };
         var log = new ListLogger();
-        return (bot, new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log), log);
+        return (bot, bot.Services(log), log);
     }
 
     // The Hellforge and Hephasto by it; his fight drops the hammer at her feet; the forge takes the stone, and (with

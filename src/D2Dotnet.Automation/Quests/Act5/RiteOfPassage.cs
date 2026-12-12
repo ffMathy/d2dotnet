@@ -39,7 +39,7 @@ public sealed class RiteOfPassage : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         q.Log("Rite of Passage: to the Ancients on Arreat Summit.");
         await bot.TravelToAsync(AreaId.ArreatSummit, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _ancients.FightAsync(TheAncients(bot.Player()), cancellationToken).ConfigureAwait(false);

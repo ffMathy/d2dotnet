@@ -363,10 +363,59 @@ public sealed class QuestShapesTests
     }
 
     [Fact]
+    public void The_seams_the_quest_steps_and_the_quest_weapons_borrowed_through_are_gone()
+    {
+        // (Stage 69, step 15: the QuestServices hold the library's roles; the quest weapons' clicks are the QuestWeapons'.)
+        var library = typeof(QuestServices).Assembly;
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyQuestSteps"));
+        Assert.Null(library.GetType("D2Dotnet.Automation.Migration.ILegacyEquipment"));
+        Assert.True(typeof(global::D2Dotnet.Automation.Navigation.IWalker).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Navigation.Walker)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Navigation.ILevelExplorer).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Navigation.LevelExplorer)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Navigation.IWaypointActivation).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Navigation.WaypointTraveler)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Combat.IBossFight).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Combat.BossFighter)));
+        Assert.True(typeof(ILevelPresets).IsAssignableFrom(typeof(ActMapCache)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Interaction.IQuestLoot).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Interaction.LootCollector)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Interaction.INpcTalk).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Interaction.NpcInteractor)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Town.ITransmuter).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Town.HoradricCube)));
+        Assert.True(typeof(IWeaponSwap).IsAssignableFrom(typeof(QuestWeapons)));
+    }
+
+    [Fact]
+    public async Task The_quest_steps_go_through_the_services_roles()
+    {
+        // The real QuestServices over the fake's roles: each step the role's call, as the seam's members made it.
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1000);
+        bot.MonsterPresets[MonsterId.Andariel] = new Point(1200, 1000);
+        Assert.Equal(AreaId.RogueEncampment, services.Town);
+        Assert.Equal("Her", services.Player().Name);
+        Assert.Equal(AreaId.BloodMoor, services.ReadPlayer()?.Area);
+        Assert.Equal(new Point(1100, 1000), services.PresetPosition(ObjectId.HoradricCubeChest));
+        Assert.Equal(new Point(1200, 1000), services.PresetMonster(MonsterId.Andariel));
+        await services.TravelToAsync(AreaId.ColdPlains);
+        await services.WalkToAsync(new Point(1010, 1000), 5);
+        await services.GoToAsync(new Point(1020, 1000), 6);
+        await services.ExploreLevelAsync();
+        await services.FightNearbyAsync(20);
+        await services.PickUpNearbyAsync(15);
+        services.KeepQuestItem(ItemId.HoradricCube);
+        await services.TalkToAsync(MonsterId.Akara, 3);
+        await services.WaitForAreaAsync(AreaId.ColdPlains, 5);
+        await services.ActivateWaypointHereAsync();
+        services.Proof("at the chest");
+        Assert.Equal(
+        [
+            "TravelTo ColdPlains", "WalkTo (1010, 1000) within 5", "GoTo (1020, 1000) within 6", "ExploreLevel", "FightNearby 20",
+            "PickUpNearby 15", "KeepQuestItem HoradricCube", "TalkTo Akara 3", "WaitForArea ColdPlains 5", "ActivateWaypointHere",
+            "Proof at the chest",
+        ], bot.Calls);
+    }
+
+    [Fact]
     public async Task Wield_without_an_equipment_service_says_so()
     {
         var (bot, _, _) = World();
-        var bare = new QuestServices(bot, bot.Clock);
+        var bare = bot.Services(equipment: false);
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await new QuestSteps(bare, "Act3KhalimsWill").Wield(ItemId.KhalimsWill).RunAsync());
     }
 
@@ -432,7 +481,7 @@ public sealed class QuestShapesTests
     {
         var bot = new FakeQuestBot(area);
         var log = new ListLogger();
-        var services = new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log);
+        var services = bot.Services(log);
         return (bot, services, log);
     }
 
@@ -469,7 +518,7 @@ public sealed class QuestShapesTests
                 .ClearAround(ObjectId.HoradricCubeChest, radius: 15)
                 .FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube)
                 .RunAsync(cancellationToken);
-            Seen = q.Bot.ReadItems().FirstOrDefault(i => i.Class == ItemId.HoradricCube)?.Class;
+            Seen = q.Services.ReadItems().FirstOrDefault(i => i.Class == ItemId.HoradricCube)?.Class;
             Assert.Equal(QuestId.Act2TheHoradricStaff, q.Quest);
             Assert.False(q.Status.IsGoalMet());
         }

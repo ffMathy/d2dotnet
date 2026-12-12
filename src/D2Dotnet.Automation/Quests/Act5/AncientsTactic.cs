@@ -49,7 +49,7 @@ public sealed class AncientsTactic : IBossTactic
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var bot = _services.Bot;
+        var bot = _services;
         var clock = _services.Clock;
         bool Done() => bot.QuestState(QuestId.Act5RiteOfPassage).IsGoalMet();
         var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new NavigationStuckException("Arreat Summit places no altar.");

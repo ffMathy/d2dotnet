@@ -29,7 +29,7 @@ public sealed class TheEnd
     /// <summary>True when the red portal took her out of the game to the character selection.</summary>
     public async Task<bool> EnterAsync(CancellationToken cancellationToken = default)
     {
-        var bot = _services.Bot;
+        var bot = _services;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
             Log("The end: not in the Worldstone Chamber, so no Tyrael and no red portal here.");

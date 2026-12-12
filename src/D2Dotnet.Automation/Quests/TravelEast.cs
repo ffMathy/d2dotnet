@@ -48,7 +48,7 @@ public sealed class TravelEast : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         var (guide, nextTown) = (_guide, _nextTown);
         q.Log($"To {nextTown} with {guide}.");
         await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);

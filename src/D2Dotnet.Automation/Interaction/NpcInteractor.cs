@@ -27,7 +27,7 @@ namespace D2Dotnet.Automation.Interaction;
 // Proof forwarded to it).
 
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
-public sealed class NpcInteractor : INpcDialogOpener
+public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;

@@ -271,7 +271,7 @@ public sealed class GoalsTests
         ("EveOfDestructionQuest", QuestId.Act5EveOfDestruction, "Act5EveOfDestruction"),
     ];
 
-    internal static QuestServices Services(FakeActBot bot) => new(bot, bot.Clock, new EquipmentService(bot, bot.Store), new ListLogger());
+    internal static QuestServices Services(FakeActBot bot) => bot.Services(new ListLogger());
 
     internal static (FakeActBot Bot, QuestCatalog Catalog) Catalog()
     {

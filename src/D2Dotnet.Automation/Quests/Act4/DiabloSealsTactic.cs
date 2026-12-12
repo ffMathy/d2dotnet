@@ -60,7 +60,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var bot = _services.Bot;
+        var bot = _services;
         var clock = _services.Clock;
         if (!Seals.Any(s => bot.PresetPosition(s) is not null))
             throw new NavigationStuckException("The Chaos Sanctuary places no seals.");
@@ -121,7 +121,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     // The nearest seal boss alive within 60.
     private Monster? SealBossInSight()
     {
-        var bot = _services.Bot;
+        var bot = _services;
         var here = bot.Player().Position;
         return bot.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && here.DistanceTo(m.Position) <= 60
                                              && (m.SuperUniqueId is { } id ? SealBosses.Contains(id) : m.Type == MonsterType.SuperUnique))
@@ -132,7 +132,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     // sometimes well off it: watched for up to 5 s, within 60 (one second within 45 missed Lord De Seis).
     private async Task FightSealBossesAsync(CancellationToken cancellationToken)
     {
-        var bot = _services.Bot;
+        var bot = _services;
         var clock = _services.Clock;
         var watchUntil = clock.Time.GetUtcNow().AddSeconds(5);
         for (var round = 0; round < 6; round++)
@@ -183,7 +183,7 @@ public sealed class TerrorsEnd : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         q.Log("Terror's End: to the Chaos Sanctuary.");
         await bot.TravelToAsync(AreaId.ChaosSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _seals.FightAsync(Diablo(bot.Player()), cancellationToken).ConfigureAwait(false);

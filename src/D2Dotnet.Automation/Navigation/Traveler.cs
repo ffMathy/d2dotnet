@@ -84,17 +84,21 @@ public sealed class Traveler : ITraveler
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
     private readonly IReadOnlyList<ITravelLeg> _legs;
+    private readonly Lazy<IWalker>? _walker;
+    private readonly IPlayerGrid? _grid;
 
     /// <summary>A traveller trying <paramref name="legs"/> by their order at each hop.</summary>
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map (its town).</param>
     /// <param name="legs">The kinds of leg.</param>
-    public Traveler(HeartbeatPlayer player, IActMap act, IEnumerable<ITravelLeg> legs)
+    /// <param name="walker">The walk <see cref="GoToAsync"/> takes (late: the walk asks the travel's flag); none when it is not asked.</param>
+    /// <param name="grid">The level's grid round her, for <see cref="GoToAsync"/>.</param>
+    public Traveler(HeartbeatPlayer player, IActMap act, IEnumerable<ITravelLeg> legs, Lazy<IWalker>? walker = null, IPlayerGrid? grid = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(legs);
-        (_player, _act) = (player, act);
+        (_player, _act, _walker, _grid) = (player, act, walker, grid);
         // (A stable sort: legs of the same order are tried as registered.)
         _legs = [.. legs.OrderBy(l => l.Order)];
     }
@@ -120,6 +124,22 @@ public sealed class Traveler : ITraveler
         var outer = Travelling;
         Travelling = true;
         return new Restore(this, outer);
+    }
+
+    /// <summary>
+    /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
+    /// a boss whose place the level gives.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The traveller was made without a walk or a grid.</exception>
+    // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, moved verbatim: the walk with the fight on the way, in the grid of
+    // her level (the bot's GridHere, the IPlayerGrid's), under the travel flag.)
+    public async Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        var walker = _walker?.Value ?? throw new InvalidOperationException("GoToAsync needs the traveller's walk.");
+        var grid = _grid ?? throw new InvalidOperationException("GoToAsync needs the traveller's grid.");
+        // (Stage 32: the travel flag is the Traveler's.)
+        using (AsTraveller())
+            await walker.WalkToAsync(grid.GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>

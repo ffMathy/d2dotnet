@@ -49,14 +49,6 @@ internal sealed partial class Bot
     // (Stage 34 of docs/architecture.md: the threats on the way, OncomingRange and Oncoming, are the library's
     // World.ThreatTracker, Bot.Combat.cs; the forwarders went at stage 69, step 11, with the walk's seam.)
 
-    /// <summary>
-    /// Goes to the spot as a traveller (by teleport where she can, past the packs; fighting only what hems her in), for
-    /// a boss whose place the level gives.
-    /// </summary>
-    public async Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
-    {
-        // (Stage 32: the travel flag is the Traveler's.)
-        using (Traveler.AsTraveller())
-            await Walker.WalkToAsync(GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
-    }
+    // (Stage 69, step 15: GoToAsync, the walk as a traveller to a boss's place, moved verbatim to the library's Traveler;
+    // its one caller was ILegacyQuestSteps.)
 }

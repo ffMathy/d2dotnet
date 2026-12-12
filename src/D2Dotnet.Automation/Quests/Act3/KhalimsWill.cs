@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 public static class KhalimsWillProgress
 {
     /// <summary>True once Khalim's Will is carried or worn, or the orb is smashed with it.</summary>
-    public static bool WillMade(ILegacyQuestSteps bot)
+    public static bool WillMade(QuestServices bot)
     {
         ArgumentNullException.ThrowIfNull(bot);
         return bot.HasItem(ItemId.KhalimsWill) || OrbSmashed(bot);
@@ -30,7 +30,7 @@ public static class KhalimsWillProgress
     /// True once the Compelling Orb is smashed: the Khalim's Will quest done (its reward granted, or the goal met in the
     /// game it was done in).
     /// </summary>
-    public static bool OrbSmashed(ILegacyQuestSteps bot)
+    public static bool OrbSmashed(QuestServices bot)
     {
         ArgumentNullException.ThrowIfNull(bot);
         return bot.QuestState(QuestId.Act3KhalimsWill) is var status
@@ -55,7 +55,7 @@ public abstract class KhalimsPart : FetchQuest
     }
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => Services.Bot.HasItem(Item) || KhalimsWillProgress.WillMade(Services.Bot);
+    public override bool IsDone(ActivityContext context) => Services.HasItem(Item) || KhalimsWillProgress.WillMade(Services);
 }
 
 /// <summary>Khalim's Eye from its chest in the Spider Cavern.</summary>
@@ -106,13 +106,13 @@ public sealed class KhalimsFlail : QuestActivity
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Services.Bot.HasItem(ItemId.KhalimsFlail) || KhalimsWillProgress.WillMade(Services.Bot);
+        Services.HasItem(ItemId.KhalimsFlail) || KhalimsWillProgress.WillMade(Services);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         q.Log("Khalim's Will: the flail from the High Council at Travincal.");
         await bot.TravelToAsync(AreaId.Travincal, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _council.FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), cancellationToken).ConfigureAwait(false);
@@ -146,13 +146,13 @@ public sealed class CompellingOrb : QuestActivity
     public override string Title => "The Compelling Orb";
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => KhalimsWillProgress.OrbSmashed(Services.Bot);
+    public override bool IsDone(ActivityContext context) => KhalimsWillProgress.OrbSmashed(Services);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         await q.Steps
             .Say("Khalim's Will: to the Compelling Orb.")
             .Travel(AreaId.Travincal)

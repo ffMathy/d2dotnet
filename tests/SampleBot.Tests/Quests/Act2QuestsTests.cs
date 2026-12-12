@@ -96,16 +96,16 @@ public sealed class Act2QuestsTests
         // The staff made: neither is wanted (its pieces went into it).
         var (made, madeServices, _) = World(AreaId.LutGholein);
         made.Carry(ItemId.HoradricStaff);
-        Assert.True(StaffProgress.HasStaff(made));
+        Assert.True(StaffProgress.HasStaff(madeServices));
         Assert.True(new FetchStaffOfKings(madeServices).IsDone(Context));
         Assert.True(new TaintedSun(madeServices).IsDone(Context));
-        Assert.False(StaffProgress.StaffPlaced(made));
+        Assert.False(StaffProgress.StaffPlaced(madeServices));
 
         // The staff in the orifice: gone, the quest log granting its reward.
         var (placed, placedServices, _) = World(AreaId.LutGholein);
         placed.SetQuest(QuestId.Act2TheHoradricStaff, QuestStatus.RewardGranted | QuestStatus.InProgress7);
-        Assert.True(StaffProgress.StaffPlaced(placed));
-        Assert.True(StaffProgress.StaffDone(placed));
+        Assert.True(StaffProgress.StaffPlaced(placedServices));
+        Assert.True(StaffProgress.StaffDone(placedServices));
         Assert.True(new TaintedSun(placedServices).IsDone(Context));
         // (The cube is wanted for itself, whatever became of the staff.)
         Assert.False(new FetchHoradricCube(placedServices).IsDone(Context));
@@ -349,7 +349,7 @@ public sealed class Act2QuestsTests
     {
         var bot = new FakeActBot(area);
         var log = new ListLogger();
-        return (bot, new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log), log);
+        return (bot, bot.Services(log), log);
     }
 
     // The palace cellars' portal to the sanctuary; the journal, the Summoner by it; the journal read opens the red portal

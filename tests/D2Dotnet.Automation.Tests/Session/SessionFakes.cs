@@ -281,6 +281,9 @@ internal sealed class RecordedDeath(FakeGame game) : ICorpsePickup, ITownHealer,
 
     public bool HasRouteToTown(AreaId from) => throw new InvalidOperationException("No route asked of the death.");
 
+    public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("No walk as a traveller is asked here.");
+
     public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("No travel asked of the death.");
 

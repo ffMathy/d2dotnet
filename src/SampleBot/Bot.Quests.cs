@@ -18,71 +18,29 @@ using D2Dotnet.Automation.World;
 // Stage 58: Act 5's (Quests.Act5) add a level's placements (the cages), a fight passing some over (Baal on his throne), the
 // enemies about a spot, the nearest open ground, the inputs sent, the game's and the character selection's reads, the end
 // cinematic skipped, and a game on the next difficulty (TheEnd, NextDifficulty).
-internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacyActQuests
+// Stage 69 (step 15): ILegacyQuestSteps and ILegacyEquipment are retired: the QuestServices hold the library's roles the
+// seam forwarded to (the reader, her read, the Traveler with its GoToAsync, the Walker, the grid, the LevelExplorer, the
+// AreaClearer, the BossFighter, the ObjectInteractor, the act's map for the presets, the LootCollector, the
+// InventoryKeeper, the NpcInteractor, the AreaTransitionWaiter, the WaypointTraveler, the HoradricCube and the trail), the
+// EquipmentService her read and the library's QuestWeapons (the SampleBot's QuestEquipment, moved, with the OldWeapon that
+// was the bot's). They stay hand-built here: the walk, the fights, the objects, the NPCs, the pick-up, the cube and the
+// quest weapons' panels are the bot's hand-built roles still.
+internal sealed partial class Bot : ILegacyActQuests
 {
     private QuestServices? _questServices;
 
-    /// <summary>What the library's quests take their steps with: this bot, the clock, the quest weapons worn for a moment.</summary>
-    public QuestServices QuestServices => _questServices ??= new QuestServices(this, Clock,
-        new EquipmentService(this, new WieldFileStore(BotStores.Folder), new BotLogger<EquipmentService>()), new BotLogger<QuestActivity>());
+    /// <summary>What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.</summary>
+    public QuestServices QuestServices => _questServices ??= new QuestServices(reader, PlayerRead, Traveler, Walker, PlayerGrid, Explorer, Clearer,
+        Bosses, Objects, ActMap, Loot, InventoryKeeper, Npcs, Transitions, WaypointTravel, Cube, Heart.Trail, Clock,
+        new EquipmentService(PlayerRead, QuestWeapons, new WieldFileStore(BotStores.Folder), new BotLogger<EquipmentService>()), new BotLogger<QuestActivity>());
 
-    AreaId ILegacyQuestSteps.Town => Town;
-
-    /// <summary>The weapon Khalim's Will replaced, worn again once the orb is smashed (stage 69: was the static Act3.OldWeapon).</summary>
-    internal UnitId? OldWeapon { get; set; }
-
-    MainPlayer ILegacyQuestSteps.Player() => Player();
-
-    MainPlayer? ILegacyQuestSteps.ReadPlayer() => reader.ReadMainPlayer();
-
-    IReadOnlyList<Item> ILegacyQuestSteps.ReadItems() => reader.ReadInventory().Items;
-
-    IReadOnlyList<GameObject> ILegacyQuestSteps.ReadObjects() => reader.ReadObjects();
-
-    IReadOnlyList<Monster> ILegacyQuestSteps.ReadMonsters() => reader.ReadMonsters();
-
-    QuestStatus ILegacyQuestSteps.QuestState(QuestId quest) => reader.ReadQuests().GetValueOrDefault(quest);
-
-    async Task ILegacyQuestSteps.TravelToAsync(AreaId area, CancellationToken cancellationToken) => await TravelToAsync(area, cancellationToken: cancellationToken);
-
-    Point? ILegacyQuestSteps.PresetPosition(ObjectId objectClass, AreaId? area) => PresetPosition(objectClass, area);
-
-    Point? ILegacyQuestSteps.PresetMonster(MonsterId monster) => PresetMonster(monster);
-
-    async Task ILegacyQuestSteps.WalkToAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) =>
-        await Walker.WalkToAsync(GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
-
-    async Task ILegacyQuestSteps.GoToAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) => await GoToAsync(target, arriveWithin, until, cancellationToken: cancellationToken);
-
-    async Task ILegacyQuestSteps.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await Explorer.ExploreAsync(until, cancellationToken: cancellationToken);
-
-    async Task ILegacyQuestSteps.FightNearbyAsync(int range, CancellationToken cancellationToken) => await FightNearbyAsync(range, cancellationToken: cancellationToken);
-
-    Task<bool> ILegacyQuestSteps.FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken) => Bosses.FightAsync(isBoss, name, cancellationToken: cancellationToken);
-
-    async Task<bool> ILegacyQuestSteps.UseObjectAsync(ObjectId objectClass, Func<bool>? until, CancellationToken cancellationToken) => await UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
-
-    async Task ILegacyQuestSteps.PickUpNearbyAsync(int range, CancellationToken cancellationToken) => await PickUpNearbyAsync(range, cancellationToken: cancellationToken);
-
-    bool ILegacyQuestSteps.HasItem(ItemId item) => HasItem(item);
-
-    void ILegacyQuestSteps.KeepQuestItem(ItemId item) => QuestItems.Add(item);
-
-    async Task<bool> ILegacyQuestSteps.TalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken) => await TalkToAsync(npc, speech, cancellationToken: cancellationToken);
-
-    async Task<bool> ILegacyQuestSteps.WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken) => await Transitions.WaitForAreaAsync(area, seconds, cancellationToken: cancellationToken);
-
-    async Task ILegacyQuestSteps.ActivateWaypointHereAsync(CancellationToken cancellationToken) => await ActivateWaypointHereAsync(cancellationToken: cancellationToken);
-
-    Task ILegacyQuestSteps.TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken) => Cube.TransmuteAsync(inputs, output, cancellationToken: cancellationToken);
-
-    void ILegacyQuestSteps.Proof(string moment) => Proof(moment);
-
-    string ILegacyEquipment.CharacterName => Player().Name;
-
-    async Task<UnitId?> ILegacyEquipment.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => await QuestEquipment.WearInHandAsync(this, item, cancellationToken: cancellationToken);
-
-    async Task ILegacyEquipment.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken) => await QuestEquipment.WearOldWeaponAsync(this, instead, old, cancellationToken: cancellationToken);
+    /// <summary>
+    /// The quests' equipment clicks: an item onto a reward giver's anvil, a quest weapon worn for a moment and the one it
+    /// replaced worn again (stage 69, step 15: the SampleBot's QuestEquipment, moved to the library).
+    /// </summary>
+    public QuestWeapons QuestWeapons => field ??= new QuestWeapons(PlayerRead, reader, Clock, Items, InventoryKeeper, InventoryKeeper, PanelCloser,
+        InventoryUi, Ui, new Lazy<D2Dotnet.Automation.Town.ShopService>(() => Shops), Heart.Trail, new Lazy<D2Dotnet.Automation.Interaction.LootCollector>(() => Loot),
+        new BotLogger<QuestWeapons>());
 
     GameDatabase ILegacyActQuests.Data => Data;
 
@@ -129,7 +87,7 @@ internal sealed partial class Bot : ILegacyQuestSteps, ILegacyEquipment, ILegacy
 
     async Task<bool> ILegacyActQuests.ActivateWaypointAsync(bool force, CancellationToken cancellationToken) => await ActivateWaypointAsync(force, cancellationToken: cancellationToken);
 
-    async Task<bool> ILegacyActQuests.AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken) => await QuestEquipment.AnvilAsync(this, quest, giver, what, fits, cancellationToken: cancellationToken);
+    async Task<bool> ILegacyActQuests.AnvilAsync(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits, CancellationToken cancellationToken) => await QuestWeapons.AnvilAsync(quest, giver, what, fits, cancellationToken: cancellationToken);
 
     ActId ILegacyActQuests.CurrentAct => Act.Act;
 

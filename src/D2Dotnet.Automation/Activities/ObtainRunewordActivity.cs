@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -22,7 +22,7 @@ public sealed class ObtainRunewordActivity : IActivity
     private readonly bool _forMercenary;
     private readonly RunewordPlanner _planner;
     private readonly RunewordCrafter _crafter;
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
     private readonly GameDatabase _data;
     private bool _made;
 
@@ -30,7 +30,7 @@ public sealed class ObtainRunewordActivity : IActivity
     /// The runeword called <paramref name="name"/> (its name in runes.txt: "Insight"), for her or, with
     /// <paramref name="forMercenary"/>, the mercenary; null for the best her runes and bases give.
     /// </summary>
-    public ObtainRunewordActivity(string? name, bool forMercenary, RunewordPlanner planner, RunewordCrafter crafter, ILegacyQuestSteps bot,
+    public ObtainRunewordActivity(string? name, bool forMercenary, RunewordPlanner planner, RunewordCrafter crafter, QuestServices bot,
         GameDatabase data)
     {
         ArgumentNullException.ThrowIfNull(planner);

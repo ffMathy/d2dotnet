@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -66,7 +65,7 @@ public sealed partial class QuestSteps
     private static readonly TimeSpan CalledWait = TimeSpan.FromMilliseconds(800);
     private static readonly TimeSpan CalledFor = TimeSpan.FromSeconds(60);
 
-    private readonly ILegacyQuestSteps _bot;
+    private readonly QuestServices _bot;
     private readonly IGameClock _clock;
     private readonly EquipmentService? _equipment;
     private readonly ILogger _logger;
@@ -84,7 +83,7 @@ public sealed partial class QuestSteps
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(name);
-        (_bot, _clock, _equipment, _logger, _name) = (services.Bot, services.Clock, services.Equipment, services.Logger, name);
+        (_bot, _clock, _equipment, _logger, _name) = (services, services.Clock, services.Equipment, services.Logger, name);
     }
 
     /// <summary>How many steps are in the chain.</summary>

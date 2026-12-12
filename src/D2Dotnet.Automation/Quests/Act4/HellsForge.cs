@@ -31,7 +31,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         if (!bot.HasItem(ItemId.MephistosSoulstone))
         {
             q.Log("Hell's Forge: Mephisto's Soulstone from Cain.");

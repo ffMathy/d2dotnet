@@ -85,7 +85,7 @@ public sealed class NextDifficulty : IActivity
             : await _acts.NewGameOnAsync(next, cancellationToken).ConfigureAwait(false);
         if (!started || _acts.Difficulty != next)
             throw new AutomationStoppedException($"Could not start a game on {next}: in a game on {_acts.Difficulty}.");
-        _services.Bot.Proof($"{next} begun");
+        _services.Proof($"{next} begun");
         return true;
     }
 

@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Collections.Immutable;
 using D2Dotnet;
 using D2Dotnet.Data;
@@ -25,12 +24,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     // Potions kept in the inventory besides the belt; more are sold.
     private const int PotionReserve = 11;
 
-    internal static readonly FrozenDictionary<Slot, (int X, int Y, int Width, int Height)> SlotRects = new Dictionary<Slot, (int X, int Y, int Width, int Height)>()
-    {
-        [Slot.Head] = (482, 185, 196, 196), [Slot.Neck] = (718, 353, 98, 98), [Slot.Torso] = (482, 428, 196, 294),
-        [Slot.Weapon] = (108, 232, 196, 392), [Slot.Shield] = (860, 232, 196, 392), [Slot.Belt] = (483, 769, 196, 98),
-        [Slot.Feet] = (859, 672, 196, 196), [Slot.Gloves] = (107, 672, 196, 196),
-    }.ToFrozenDictionary();
+    // (Stage 69, step 15: SlotRects, the worn slots on the inventory panel, moved verbatim with QuestEquipment's clicks to the
+    // library's Items.QuestWeapons, which reads them too.)
 
     private static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
 
@@ -501,7 +496,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
             var equipped = Equipped();
             var slot = into ?? rules.SlotOf(upgrade);
             var replaced = into is null ? rules.Replaces(upgrade, player, equipped) : null;
-            var rect = slot == Slot.Ring ? RingRects[RingIndex(replaced, equipped)] : SlotRects[slot];
+            var rect = slot == Slot.Ring ? RingRects[RingIndex(replaced, equipped)] : D2Dotnet.Automation.Items.QuestWeapons.SlotRects[slot];
             await OpenInventoryAsync(cancellationToken: cancellationToken);
             ui.ClickRightPanel(CentreOf(upgrade));
             if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))

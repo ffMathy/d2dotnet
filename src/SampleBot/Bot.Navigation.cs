@@ -59,7 +59,7 @@ internal sealed partial class Bot
         new NoRoutePortalHomeLeg(TownPortal, new BotLogger<NoRoutePortalHomeLeg>()),
         new WaypointHomeLeg(WaypointTravel),
         new NewGameLeg(_newGameBudget, Session, new BotLogger<NewGameLeg>()),
-    ]);
+    ], new Lazy<IWalker>(() => Walker), PlayerGrid); // (Stage 69, step 15: the walk and the grid of GoToAsync, which was Bot.Walk's.)
 
     /// <summary>The waits between areas: out of one, into another, through the loading screen (stage 69: the library's).</summary>
     public AreaTransitionWaiter Transitions => field ??= _services.GetRequiredService<AreaTransitionWaiter>();

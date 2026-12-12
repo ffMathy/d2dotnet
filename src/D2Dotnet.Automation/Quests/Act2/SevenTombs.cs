@@ -42,7 +42,7 @@ public sealed class SevenTombs : QuestActivity
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Services.Bot.QuestState(QuestId.Act2TheSevenTombs) is var status
+        Services.QuestState(QuestId.Act2TheSevenTombs) is var status
         // (Duriel dead, Tyrael and Jerhyn talked to: the primary goal is met, 0x2334, and the quest log says to talk to
         // Meshif, which the journey east does.)
         && (status.IsGoalMet()
@@ -56,7 +56,7 @@ public sealed class SevenTombs : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         // (From another act, Lut Gholein first: the tombs are found in the map of the act she is in. After a restart she
         // woke in Act 1 for a reward, the tombs were looked for there, and the bot stopped five times in a row.)
         if (_acts.CurrentAct != ActId.Act2)
@@ -107,7 +107,7 @@ public sealed class SevenTombs : QuestActivity
     // docs/architecture.md: the panel's clicks and positions are the library's ImbuePanel, Bot.ImbueUi.)
     private async Task PlaceStaffAsync(CancellationToken cancellationToken)
     {
-        var bot = Services.Bot;
+        var bot = Services;
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new NavigationStuckException("This tomb has no orifice.");
         await bot.WalkToAsync(orifice, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -134,7 +134,7 @@ public sealed class SevenTombs : QuestActivity
     // Down the way to Duriel that opens by the orifice.
     private async Task EnterLairAsync(CancellationToken cancellationToken)
     {
-        var bot = Services.Bot;
+        var bot = Services;
         // (By the orifice: the way down opens beside it; in a later game she arrives at the tomb's entrance.)
         if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && bot.Player().Position.DistanceTo(orifice) > 12)
         {

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act2;
@@ -13,14 +12,14 @@ namespace D2Dotnet.Automation.Quests.Act2;
 public static class StaffProgress
 {
     /// <summary>True when the Horadric Staff is carried.</summary>
-    public static bool HasStaff(ILegacyQuestSteps bot)
+    public static bool HasStaff(QuestServices bot)
     {
         ArgumentNullException.ThrowIfNull(bot);
         return bot.HasItem(ItemId.HoradricStaff);
     }
 
     /// <summary>True once the staff is in the orifice (the Horadric Staff quest is done and the staff is gone).</summary>
-    public static bool StaffPlaced(ILegacyQuestSteps bot)
+    public static bool StaffPlaced(QuestServices bot)
     {
         ArgumentNullException.ThrowIfNull(bot);
         return !bot.HasItem(ItemId.HoradricStaff)
@@ -31,7 +30,7 @@ public static class StaffProgress
     }
 
     /// <summary>The Horadric Staff made or used: its pieces are no longer wanted.</summary>
-    public static bool StaffDone(ILegacyQuestSteps bot) => HasStaff(bot) || StaffPlaced(bot);
+    public static bool StaffDone(QuestServices bot) => HasStaff(bot) || StaffPlaced(bot);
 }
 
 /// <summary>The Horadric Cube from its chest in the Halls of the Dead's third level.</summary>
@@ -42,7 +41,7 @@ public sealed class FetchHoradricCube(QuestServices services)
     public override string Title => "The Horadric Cube";
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => Services.Bot.HasItem(ItemId.HoradricCube);
+    public override bool IsDone(ActivityContext context) => Services.HasItem(ItemId.HoradricCube);
 }
 
 /// <summary>The Staff of Kings (the staff's shaft) from its chest in the Maggot Lair's third level.</summary>
@@ -54,7 +53,7 @@ public sealed class FetchStaffOfKings(QuestServices services)
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Services.Bot.HasItem(ItemId.StaffOfKings) || StaffProgress.StaffDone(Services.Bot);
+        Services.HasItem(ItemId.StaffOfKings) || StaffProgress.StaffDone(Services);
 }
 
 /// <summary>The Tainted Sun: the Amulet of the Viper from the altar in the Claw Viper Temple's second level.</summary>
@@ -63,5 +62,5 @@ public sealed class TaintedSun(QuestServices services)
 {
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Services.Bot.HasItem(ItemId.AmuletOfTheViper) || StaffProgress.StaffDone(Services.Bot);
+        Services.HasItem(ItemId.AmuletOfTheViper) || StaffProgress.StaffDone(Services);
 }

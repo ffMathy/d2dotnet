@@ -73,15 +73,15 @@ public sealed class Act3QuestsTests
 
         var (made, madeServices, _) = World(AreaId.KurastDocks);
         made.Carry(ItemId.KhalimsWill);
-        Assert.True(KhalimsWillProgress.WillMade(made));
-        Assert.False(KhalimsWillProgress.OrbSmashed(made));
+        Assert.True(KhalimsWillProgress.WillMade(madeServices));
+        Assert.False(KhalimsWillProgress.OrbSmashed(madeServices));
         Assert.True(new FetchKhalimsHeart(madeServices).IsDone(Context));
         Assert.True(new TransmuteKhalimsWill(madeServices).IsDone(Context));
         Assert.False(new CompellingOrb(madeServices, made).IsDone(Context));
 
         var (smashed, smashedServices, _) = World(AreaId.KurastDocks);
         smashed.SetQuest(QuestId.Act3KhalimsWill, QuestStatus.RewardGranted);
-        Assert.True(KhalimsWillProgress.OrbSmashed(smashed));
+        Assert.True(KhalimsWillProgress.OrbSmashed(smashedServices));
         Assert.True(new FetchKhalimsEye(smashedServices).IsDone(Context));
         Assert.True(new KhalimsFlail(smashedServices, new CouncilTactic(smashedServices, smashed)).IsDone(Context));
         Assert.True(new CompellingOrb(smashedServices, smashed).IsDone(Context));
@@ -556,7 +556,7 @@ public sealed class Act3QuestsTests
     {
         var bot = new FakeActBot(area) { Act = ActId.Act3 };
         var log = new ListLogger();
-        return (bot, new QuestServices(bot, bot.Clock, new EquipmentService(bot, bot.Store), log), log);
+        return (bot, bot.Services(log), log);
     }
 
     private static MephistoMoatTactic Moat(QuestServices services, FakeActBot bot, params IMobility[] mobilities) =>

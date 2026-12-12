@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Interaction;
 // made for a quest item the InventoryKeeper's (as IRoomMaker, through Lazy: it takes the pick-up), as the bot answered.
 
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
-public sealed class LootCollector : INearbyLoot
+public sealed class LootCollector : INearbyLoot, IQuestLoot
 {
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
@@ -96,6 +96,10 @@ public sealed class LootCollector : INearbyLoot
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems { get; } = [];
+
+    /// <summary>Keeps <paramref name="item"/> as a quest item: picked up wherever it lies, never sold or dropped.</summary>
+    // (Stage 69, step 15: the ILegacyQuestSteps seam's KeepQuestItem, which the bot answered as QuestItems.Add(item).)
+    public void KeepQuestItem(ItemId item) => QuestItems.Add(item);
 
     /// <summary>The items left for good in this game (dropped for want of room, or never picked up after three tries).</summary>
     public IReadOnlyCollection<UnitId> Ignored => _unreachableItems;

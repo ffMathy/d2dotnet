@@ -52,7 +52,7 @@ public sealed class RewardsActivity : QuestActivity
 
     private List<QuestId> Pending()
     {
-        var bot = Services.Bot;
+        var bot = Services;
         return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue())
                                       && (bot.QuestState(q) & QuestStatus.RewardPending) != 0).ToList();
     }
@@ -61,7 +61,7 @@ public sealed class RewardsActivity : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         var pending = Pending();
         q.Log($"{_act}'s rewards waiting: {string.Join(", ", pending)}.");
         var town = _acts.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
@@ -108,16 +108,16 @@ public sealed class RewardsActivity : QuestActivity
     // minutes at every restart, the reward given up there each time).
     private bool NothingToImbue()
     {
-        var player = Services.Bot.Player();
-        return !Services.Bot.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
+        var player = Services.Player();
+        return !Services.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
                                                   && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);
     }
 
-    private bool Waiting(QuestId quest) => (Services.Bot.QuestState(quest) & QuestStatus.RewardPending) != 0;
+    private bool Waiting(QuestId quest) => (Services.QuestState(quest) & QuestStatus.RewardPending) != 0;
 
     private async Task<bool> TalkAsync(QuestId quest, CancellationToken cancellationToken)
     {
-        await Services.Bot.TalkToAsync(Givers[quest], speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Services.TalkToAsync(Givers[quest], speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
         await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk", cancellationToken: cancellationToken).ConfigureAwait(false);
         return !Waiting(quest);
     }

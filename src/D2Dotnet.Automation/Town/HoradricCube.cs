@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Town;
 // as before.
 
 /// <summary>The Horadric Cube: a recipe transmuted, and the cube emptied of what was left in it.</summary>
-public sealed partial class HoradricCube
+public sealed partial class HoradricCube : ITransmuter
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;

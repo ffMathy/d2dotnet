@@ -42,6 +42,21 @@ public sealed class TravelerTests
     }
 
     [Fact]
+    public async Task GoTo_walks_with_the_fight_in_her_level_s_grid_as_a_traveller()
+    {
+        // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, moved onto the Traveler: the walk under the travel flag.)
+        var world = new MoveWorld();
+        Traveler? traveler = null;
+        var walk = new RecordingWalk(() => traveler!.Travelling);
+        traveler = new Traveler(world.Heart, new FakeNavigation { Act = Act() }, [], new Lazy<IWalker>(walk), world);
+        await traveler.GoToAsync(new Point(120, 130), 6);
+        Assert.Equal([(world.Grid, new Point(120, 130), 6, true, true)], walk.Walks);
+        Assert.False(traveler.Travelling);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new Traveler(world.Heart, new FakeNavigation { Act = Act() }, []).GoToAsync(new Point(1, 1), 6));
+    }
+
+    [Fact]
     public async Task Each_hop_tries_the_legs_in_order_until_one_takes_her_on()
     {
         var movement = new MoveWorld { Area = AreaId.BloodMoor };
@@ -780,5 +795,18 @@ public sealed class TravelerTests
         public byte[]? ReadFile(string path) => null;
 
         public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    // The walk, each noted with the grid, the spot, the reach, the fight and whether she travelled as it went.
+    private sealed class RecordingWalk(Func<bool> travelling) : IWalker
+    {
+        public List<(MapGrid Grid, Point Target, int Within, bool Fight, bool Travelling)> Walks { get; } = [];
+
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
+            CancellationToken cancellationToken = default)
+        {
+            Walks.Add((grid, target, arriveWithin, fight, travelling()));
+            return Task.CompletedTask;
+        }
     }
 }

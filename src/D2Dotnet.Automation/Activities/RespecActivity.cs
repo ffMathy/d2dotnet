@@ -45,8 +45,8 @@ public sealed class RespecActivity : QuestActivity
     // (Only the Den of Evil's reward is taken here: Akara's reset is the only one this quest knows.)
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Used() || Services.Bot.Player() is not { } player
-        || !Wanted(_acts.Profile, player, _acts.Difficulty, reward => Services.Bot.QuestState(reward).IsCompleted());
+        Used() || Services.Player() is not { } player
+        || !Wanted(_acts.Profile, player, _acts.Difficulty, reward => Services.QuestState(reward).IsCompleted());
 
     /// <summary>
     /// True when her build asks for the reset now: its trigger is the Den of Evil's reward, its rules hold on
@@ -67,7 +67,7 @@ public sealed class RespecActivity : QuestActivity
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        var bot = Services.Bot;
+        var bot = Services;
         var time = Services.Clock.Time;
         q.Log($"Respec: her points again by the build (energy {bot.Player().BaseStats.GetValue(StatId.Energy)}, mana {bot.Player().GetStat(StatId.MaxMana)}).");
         await bot.TravelToAsync(AreaId.RogueEncampment, cancellationToken: cancellationToken).ConfigureAwait(false);

@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Navigation;
 // and the repairs trip the TownTripCheck's (through Lazy: its trips take the town portal, which walks).
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
-public sealed class LevelExplorer
+public sealed class LevelExplorer : ILevelExplorer
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;

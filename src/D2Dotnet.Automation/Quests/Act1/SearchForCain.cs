@@ -59,7 +59,7 @@ public sealed class SearchForCain : QuestActivity
     public override bool IsDone(ActivityContext context) => Done();
 
     private bool Done() =>
-        Services.Bot.QuestState(Quest) is var status
+        Services.QuestState(Quest) is var status
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0);
 
     private void Log(string line) => QuestSteps.Log(Services.Logger, line);
@@ -67,7 +67,7 @@ public sealed class SearchForCain : QuestActivity
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
-        var bot = Services.Bot;
+        var bot = Services;
         Log($"{Quest}: status {bot.QuestState(Quest)} ({(ushort)bot.QuestState(Quest):X4}).");
         if (bot.Player().Area != AreaId.Tristram)
         {
@@ -106,7 +106,7 @@ public sealed class SearchForCain : QuestActivity
 
     private async Task FetchTheScrollAsync(CancellationToken cancellationToken, bool retried = false)
     {
-        var bot = Services.Bot;
+        var bot = Services;
         Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
         await bot.TravelToAsync(AreaId.DarkWood, cancellationToken: cancellationToken).ConfigureAwait(false);
         var tree = bot.PresetPosition(ObjectId.InifussTree) ?? throw new AutomationStoppedException("The Dark Wood has no Tree of Inifuss.");
@@ -132,22 +132,22 @@ public sealed class SearchForCain : QuestActivity
     // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
-    private bool StonesOpened() => _progress.CairnStonesOpened(Services.Bot.Player().Name, _acts.Difficulty);
+    private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, _acts.Difficulty);
 
     private void MarkStonesOpened() =>
-        _progress.MarkCairnStonesOpened(Services.Bot.Player().Name, _acts.Difficulty,
-            $"{Services.Bot.QuestState(QuestId.Act1TheSearchForCain)}");
+        _progress.MarkCairnStonesOpened(Services.Player().Name, _acts.Difficulty,
+            $"{Services.QuestState(QuestId.Act1TheSearchForCain)}");
 
     /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>
     public async Task EnterTristramAsync(CancellationToken cancellationToken = default)
     {
-        if (Services.Bot.Player().Area != AreaId.Tristram)
+        if (Services.Player().Area != AreaId.Tristram)
             await OpenThePortalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private async Task OpenThePortalAsync(CancellationToken cancellationToken)
     {
-        var bot = Services.Bot;
+        var bot = Services;
         Log("Opening the portal at the Cairn Stones.");
         await bot.TravelToAsync(AreaId.StonyField, cancellationToken: cancellationToken).ConfigureAwait(false);
         var stones = bot.PresetPosition(ObjectId.CairnStoneAlpha) ?? throw new AutomationStoppedException("The Stony Field has no Cairn Stones.");
@@ -185,7 +185,7 @@ public sealed class SearchForCain : QuestActivity
 
     private async Task FreeCainAsync(CancellationToken cancellationToken)
     {
-        var bot = Services.Bot;
+        var bot = Services;
         Log("Freeing Cain in Tristram.");
         var cage = bot.PresetPosition(ObjectId.CainGibbet) ?? throw new AutomationStoppedException("Tristram has no cage for Cain.");
         await bot.WalkToAsync(cage, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);

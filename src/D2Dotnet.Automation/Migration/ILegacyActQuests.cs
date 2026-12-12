@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Migration;
 // the inputs sent so far (a fight going on), whether she is in a game or at the character selection, the end cinematic
 // skipped, and a game started on the next difficulty (TheEnd, NextDifficulty).
 
-/// <summary>What the moved quests of the acts still borrow from the SampleBot, beyond <see cref="ILegacyQuestSteps"/>.</summary>
+/// <summary>What the moved quests of the acts still borrow from the SampleBot, beyond the quests' services (<see cref="Quests.QuestServices"/>).</summary>
 public interface ILegacyActQuests
 {
     /// <summary>The game's data (levels, monsters, super uniques).</summary>
