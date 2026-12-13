@@ -44,7 +44,10 @@ public sealed class MovementTests
     [InlineData(-18, 17, false)] // 35 across the other way
     [InlineData(12, 12, false)] // down into the bottom panel's band (237 reference pixels below her)
     [InlineData(8, 8, true)] // above the band (158)
-    [InlineData(20, 20, true)] // below the band (396)
+    [InlineData(20, 20, false)] // below the window's bottom (396), in the middle: nothing, as over the panel
+    [InlineData(35, 14, false)] // (a landing of the Sewers' first level, tried in every run: 485 down, 416 across)
+    [InlineData(36, 4, true)] // below the window's bottom, past the panel's side (396 down, 634 across)
+    [InlineData(32, 8, false)] // (not yet past it: 475 across)
     public void A_cast_reaches_within_34_across_and_not_over_the_bottom_panel(int dx, int dy, bool reaches) =>
         Assert.Equal(reaches, Planner().Planner.CanTeleportBy(dx, dy, halfWidth: 640));
 

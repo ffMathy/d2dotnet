@@ -62,6 +62,9 @@ public sealed partial class TeleportPlanner
     /// <summary>When <see cref="Route"/> was set.</summary>
     public DateTime RouteAt { get; private set; }
 
+    // Half the bottom panel's width (the orbs' statues and what is between them), in reference pixels.
+    private const double PanelHalfWidth = 480;
+
     /// <summary>
     /// True when a cast reaches a spot <paramref name="dx"/>, <paramref name="dy"/> subtiles from her: within
     /// <see cref="TeleportOptions.Across"/> across the screen, and not over the bottom panel.
@@ -76,9 +79,15 @@ public sealed partial class TeleportPlanner
             return false;
         // In reference pixels (720 high) from her: a subtile is 19.8 across and 9.9 down.
         var down = (dx + dy) * 9.9;
+        var aside = across * 19.8;
         // (With the cursor over the bottom panel, from 82% of the window's height to its bottom, she does not move: the
         // panel's band kept out, with a margin.)
-        return !(down is >= 205 and <= 385 && across * 19.8 <= halfWidth + 30);
+        if (down is >= 205 and <= 385)
+            return aside > halfWidth + 30;
+        // (Below the window's bottom the panel is in the way as well, as far as it reaches to the sides. In 742 runs' logs,
+        // aimed there within 480 pixels of the middle, 5 casts moved her and 360 did not; further aside 79 of 80 did. Run
+        // 2631 tried 8 such landings one after the other in the Plains of Despair, 11 s among the Burning Souls, and died.)
+        return down <= 385 || aside > Math.Min(PanelHalfWidth, halfWidth + 30);
     }
 
     /// <summary>
