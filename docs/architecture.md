@@ -5244,6 +5244,42 @@ flowchart TB
     his throne passed over). Akara's respec and the rewards at the anvil, the missing waypoints activated, Warriv's, Meshif's
     and Tyrael's ways east; the quest log's pictures in the trail; the end cinematic skipped and `NextDifficulty` starting a
     game on the next difficulty; no new Idle or Slow stretch.
+    *Step 17, done.* `ILegacyFarming` and `ILegacyLevelling` are retired: the files, their PublicAPI.Unshipped entries, `Bot`'s
+    implementation (Bot.Farming.cs keeps the provider's `Funds` and `AreaDifficulty`) and the `QuestRunner`'s are deleted.
+    `CharacterBuild` is in `Build`: the record (its tables by class, `From` a plan) with the Strength goal as a function of the
+    difficulty and her level, all it read; what spends by it (`SpendPointsAsync`, `NextStat`, `StrengthFor`, `NextSkill`,
+    `Spendable`) is `Build.PointSpender`, moved verbatim over the `HeartbeatPlayer`, the reader, the `IActMap`, the skill
+    table, the `GearEvaluator`, the `IQuestProgressStore`, the profile and the caller's `GameUi`. `GoldFarmRun` and `BossRun`
+    take the `Farming.FarmRoles` (the reader, the act's map, the `ITraveler`, the `ILevelExplorer`, the `IQuestLoot`, the
+    `INewGames`) and each what only it asks: the gold farming her read, the waypoints on record, the `ITownVisits` and
+    `Farming.FarmingMode` (no potions, chests within 30, drops within 25 while on); the Countess runs the `ICarriedItems`, the
+    `ICountessTargets` and the `IBossFight`. `LevellingActivity` takes the `Activities.LevellingRoles`;
+    `LevellingAreaSelector` the act's map, the travel, her read, the waypoints and the quests; `EscalatingLevelPolicy` the
+    act's map and the reader. `QuestDone` and `EnterTristramAsync` are `Quests.LevellingQuests`', over the `QuestCatalog`.
+    Registered: `FundsRequests` (also as `IFundsRequests` and `IGoldRequests`) and `AreaDifficultyMemory`. The options stay
+    where the `QuestRunner` sets them (gold farmed below 1,000 from level 11, the Countess from level 12). The bot's
+    forwarders whose last caller was a seam went too (`ForgetPortal`, `IsAvoided`, `ObjectReach`, `ShrineReach`,
+    `PickupReach`, `HasItem`, `PickUpNearbyAsync`). Departures, and why: (1) `GoldFarmRun`, `BossRun`,
+    `LevellingAreaSelector`, `LevellingActivity`, `EscalatingLevelPolicy` and `PointSpender` are not registered, against the
+    plan's list (convention (b)): the travel, the explore, the pick-up, the session, the town visit and the gear evaluator
+    are still hand-built by `Bot`. The `QuestRunner` makes them (`Bot.PointsOn` the spender), and they are registered with the
+    roles they take. (2) Small roles so the tests fake them (convention (d)): `Build.IPointSpender` (`PointSpender`),
+    `Activities.ILevellingQuests` (`LevellingQuests`), `Items.ICountessTargets` (`RunewordPlanner`),
+    `Interaction.IPickupReach` (`LootCollector`) and `Interaction.IObjectReach` (`ShrineUser`). (3) One `PointSpender` a
+    `GameUi`, as the two callers each clicked through their own.
+    Tests: `LevellingFundsFarmingTests`' two seam fakes are fakes of the roles, the steps asserted in the same order, with the
+    real `Retreat`, `PortalTracker` and `FarmingMode`; the profile tests and the golden `CharacterBuild` ask the `PointSpender`
+    (the golden unchanged); new: the registered two are one a process, the farming flag on the field's mode, and
+    `LevellingQuests` over the real catalogue.
+    The solution compiles; the D2Dotnet.Automation.Tests and the SampleBot.Tests (all, built inside the repository, the
+    architecture and golden tests among them) pass.
+    Deferred live check (step 17): under `supervise.sh` with `--trail`, a level-up's stat and skill points are spent as before
+    (in the plan's order, Strength for her gear, the panels closed after) at the run's start, at a visit to town and while
+    levelling; below the level wanted she levels in the guide's areas (Tristram through the Cairn Stones' portal), comes home
+    from one too dangerous and goes elsewhere, not back by its portal, and leaves an area that drove her out twice at a level
+    out, also after a restart; below 1,000 gold from level 11 she farms gold first (no potions bought or drunk, chests and
+    drops gone for from farther off), sells in town, and the usual ways are back after; the Countess runs come after Akara's
+    respec, from level 12, for a runeword worth having; no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
