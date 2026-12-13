@@ -12,8 +12,8 @@ internal sealed partial class Bot : ILegacyTown
     /// <summary>The town tasks and the visit's routine (stage 69, step 18: the library's, the chores left here made one a visit).</summary>
     public TownTasks TownTasks => field ??= new TownTasks(
         new TownTaskRoles(Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades, RunewordCrafter, Restock, Gold, Corpses, Runewords, Loot,
-            QuestWeapons, BeltRefiller, Npcs, QuestServices, GearWearer, GearShopper, InventoryPacker, BeltStocker),
-        ui => new TownChores(this, ui, Items), NewUi, this, BotDiagnostics.Reporter, TownVisitState);
+            QuestWeapons, BeltRefiller, Npcs, QuestServices, GearWearer, GearShopper, InventoryPacker, BeltStocker, TownSeller),
+        ui => new TownChores(this, ui), NewUi, this, BotDiagnostics.Reporter, TownVisitState);
 
     /// <summary>What the town visits keep between them: the mercenary's kind, whether he is dead (stage 69, step 18: the provider's).</summary>
     public TownVisitState TownVisitState => field ??= _services.GetRequiredService<TownVisitState>();

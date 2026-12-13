@@ -121,4 +121,8 @@ internal sealed partial class Bot
 
     /// <summary>The belt's potions in town (stage 69, step 19: TownChores' BeltRunsShort, TopUpPotionsAsync and FreeBeltForHealing, moved).</summary>
     public BeltStocker BeltStocker => field ??= new BeltStocker(reader, input, Clock, KeyCache, RestockPlan, Restock, BeltRefiller, new BotLogger<BeltStocker>());
+
+    /// <summary>The visit's sale, the leftovers identified and sold (stage 69, step 19: TownChores' SellAsync and IdentifyLeftoversAsync, moved).</summary>
+    public TownSeller TownSeller => field ??= new TownSeller(reader, Clock, Items, Selling, Runewords, RestockPlan, Stash, StashUi, Shops, LootSale, Identifier,
+        TownServiceRoles, new BotLogger<TownSeller>());
 }

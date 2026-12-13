@@ -15,15 +15,6 @@ public interface ITownChores
     /// <summary>Her corpse lying in town picked up.</summary>
     Task PickUpCorpseInTownAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor.</summary>
-    Task SellAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>True when items are still unidentified (the tome was empty until the scrolls just bought).</summary>
-    bool HasLeftoversToIdentify();
-
-    /// <summary>The leftovers identified and sold.</summary>
-    Task IdentifyLeftoversAsync(CancellationToken cancellationToken = default);
-
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>
     void AnnounceQuickVisit();
 
