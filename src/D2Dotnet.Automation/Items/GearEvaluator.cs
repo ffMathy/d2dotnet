@@ -542,6 +542,30 @@ public sealed class GearEvaluator : IItemEvaluator
     }
 
     /// <summary>
+    /// True for a broken item worth repairing: not ethereal (the smith repairs none), and once repaired a clear upgrade over
+    /// what is worn (8, as a runeword worth making).
+    /// </summary>
+    // (Broken gear scores nothing, so that anything replaces it; nothing then brought it back. 2026-12-14: Lore, Stealth and
+    // a third runeword lay broken in her pack for days, Lightning resistance 29 for want of Lore's 30, and a base for
+    // another Lore was looked for in every town's shops.)
+    public bool IsWorthRepairing(Item item, MainPlayer player, IReadOnlyList<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return KeepPolicy.IsBroken(item) && !item.IsEthereal && IsUpgrade(Repaired(item), player, equipped, margin: RunewordPlanner.WorthMaking);
+    }
+
+    /// <summary>The item as the smith gives it back: its durability full.</summary>
+    public static Item Repaired(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item with
+        {
+            IsBroken = false,
+            Stats = new StatList([.. item.Stats.Where(s => s.Id != StatId.Durability), new Stat(StatId.Durability, item.GetStat(StatId.MaxDurability) ?? 0)]),
+        };
+    }
+
+    /// <summary>
     /// The worn item an upgrade replaces: the one in its slot (of two rings, the one whose loss costs the set least), or
     /// null for an empty slot.
     /// </summary>

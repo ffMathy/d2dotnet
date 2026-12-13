@@ -125,6 +125,24 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
+    public void A_broken_item_is_worth_repairing_when_it_would_be_worn_repaired_and_the_smith_can()
+    {
+        var gear = Gear();
+        var her = Her(CharacterClass.Sorceress, level: 58, strength: 50);
+        Stat[] stats = [new(StatId.MaxDurability, 24), new(StatId.Defense, 16), new(StatId.LightningResist, 30), new(StatId.AllSkills, 1)];
+        var lore = Of("hlm") with { Id = new UnitId(1), IsIdentified = true, Stats = new StatList(stats) };
+        var worn = Of("skp") with { Id = new UnitId(2), IsIdentified = true, Stats = new StatList([new(StatId.Durability, 11), new(StatId.MaxDurability, 18), new(StatId.Defense, 8)]) };
+        Assert.True(KeepPolicy.IsBroken(lore));
+        Assert.False(gear.IsUpgrade(lore, her, [worn]));
+        Assert.True(gear.IsWorthRepairing(lore, her, [worn]));
+        Assert.True(gear.IsUpgrade(GearEvaluator.Repaired(lore), her, [worn]));
+        Assert.False(gear.IsWorthRepairing(lore with { IsEthereal = true }, her, [worn]));
+        // Whole already, or no better than what is worn.
+        Assert.False(gear.IsWorthRepairing(GearEvaluator.Repaired(lore), her, [worn]));
+        Assert.False(gear.IsWorthRepairing(worn with { Id = new UnitId(3), Stats = new StatList([new(StatId.MaxDurability, 18), new(StatId.Defense, 8)]) }, her, [worn]));
+    }
+
+    [GoldenFact]
     public void Unidentified_magic_has_no_score_and_a_broken_item_scores_nothing()
     {
         var gear = Gear();

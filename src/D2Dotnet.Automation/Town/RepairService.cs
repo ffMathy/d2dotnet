@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -29,7 +30,15 @@ public sealed partial class RepairService : IRepairBudget
     private readonly TownServiceRoles _roles;
     private readonly LootSale _sale;
     private readonly FieldMode _fieldMode;
+    private readonly GearEvaluator _gear;
+    private readonly InventoryPanel _inventory;
     private readonly ILogger _logger;
+
+    // The button that repairs one item clicked next, worn or carried (button_repair).
+    private static readonly (int X, int Y) RepairOneButton = (169 + 40, 1277 + 40);
+
+    // The carried items the smith did not repair, with the gold she had: not tried again with no more.
+    private readonly Dictionary<string, int> _notRepaired = [];
 
     /// <summary>The repairs at the smith's shop opened through <paramref name="shops"/>.</summary>
     /// <param name="reader">The worn items and the gold.</param>
@@ -39,10 +48,15 @@ public sealed partial class RepairService : IRepairBudget
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="sale">The loot sold to the smith when the gold falls short of the repair.</param>
     /// <param name="fieldMode">Whether gold is being farmed (no repairs trip after a failed one until the round ends).</param>
+    /// <param name="gear">Which broken items she carries are worth repairing.</param>
+    /// <param name="inventory">Where a carried item is clicked.</param>
     /// <param name="logger">The log lines.</param>
     public RepairService(GameReader reader, IGameClock clock, ShopService shops, GoldService gold, TownServiceRoles roles,
-        LootSale sale, FieldMode fieldMode, ILogger<RepairService>? logger = null)
+        LootSale sale, FieldMode fieldMode, GearEvaluator gear, InventoryPanel inventory, ILogger<RepairService>? logger = null)
     {
+        ArgumentNullException.ThrowIfNull(gear);
+        ArgumentNullException.ThrowIfNull(inventory);
+        (_gear, _inventory) = (gear, inventory);
         ArgumentNullException.ThrowIfNull(fieldMode);
         _fieldMode = fieldMode;
         ArgumentNullException.ThrowIfNull(reader);
@@ -98,7 +112,8 @@ public sealed partial class RepairService : IRepairBudget
         var lowest = _roles.Carried.LowestDurability();
         var broken = Equipped().Any(i => i.IsBroken && !i.IsEthereal);
         var gold = _reader.ReadInventory().Gold + _reader.ReadInventory().StashGold.Sum();
-        if (!Wanted(lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold))
+        var worn = Wanted(lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold);
+        if (!worn && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
         if (_reader.ReadInventory().Gold < ShopService.RepairReserve)
@@ -113,6 +128,51 @@ public sealed partial class RepairService : IRepairBudget
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
         Log(_logger, "Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}"
             + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
+        if (worn)
+            await RepairWornAsync(ui, smith, lowest, cancellationToken).ConfigureAwait(false);
+        await RepairCarriedAsync(ui, smith, cancellationToken).ConfigureAwait(false);
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // The broken items she carries that would be worn once repaired, the best first (one for each slot), but those the smith
+    // did not repair with as much gold.
+    private List<Item> CarriedToRepair(int gold)
+    {
+        var (player, equipped) = (_roles.Player.Player(), Equipped());
+        return _reader.ReadInventory().Items
+            .Where(i => i.Location == ItemLocation.Inventory && _gear.IsWorthRepairing(i, player, equipped)
+                && gold > _notRepaired.GetValueOrDefault(RunewordPlanner.Fingerprint(i), 0))
+            .GroupBy(_gear.SlotOf)
+            .Select(s => s.MaxBy(i => _gear.Gain(GearEvaluator.Repaired(i), player, equipped) ?? 0)!)
+            .ToList();
+    }
+
+    // The smith's shop open: each of them repaired by the button for one item and a click on it; worn by the visit's next step.
+    private async Task RepairCarriedAsync(GameUi ui, MonsterId smith, CancellationToken cancellationToken)
+    {
+        int Purse() => _reader.ReadInventory() is var purse ? purse.Gold + purse.StashGold.Sum() : 0;
+        foreach (var item in CarriedToRepair(Purse()))
+        {
+            var gold = Purse();
+            ui.ClickLeftPanel(RepairOneButton);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+            ui.ClickRightPanel(_inventory.CentreOf(item));
+            if (await WaitAsync(() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) is { } now && !KeepPolicy.IsBroken(now), 2, cancellationToken).ConfigureAwait(false))
+            {
+                Log(_logger, $"Repaired the broken {item.Info?.Name ?? item.Class.ToString()} she carried at {smith}, for {gold - Purse()} gold.");
+                _roles.Proof.Proof("a carried item repaired");
+            }
+            else
+            {
+                _notRepaired[RunewordPlanner.Fingerprint(item)] = gold;
+                _roles.Proof.Failure($"Could not repair the broken {item.Info?.Name ?? item.Class.ToString()} she carries at {smith} (gold {gold:N0}).");
+            }
+        }
+    }
+
+    // The smith's shop open: what she wears repaired, all at once.
+    private async Task RepairWornAsync(GameUi ui, MonsterId smith, double lowest, CancellationToken cancellationToken)
+    {
         ui.ClickLeftPanel(RepairButton);
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Proof.Proof("after the repair click");
@@ -144,7 +204,6 @@ public sealed partial class RepairService : IRepairBudget
             // (The smith asked nothing: what looks worn is not repairable that way. Not again for a while.)
             NoRepairUntil = Now().AddMinutes(30);
         }
-        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
