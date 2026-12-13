@@ -301,4 +301,21 @@ public sealed class DefaultSurvivalPolicyTests
         // A healing potion bought for it in the belt: the usual tree.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(farming with { Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
     }
+
+    [Fact]
+    public void Gold_farming_out_of_mana_waits_for_it_or_drinks_and_leaves_only_with_monsters_near_and_nothing_to_cast()
+    {
+        // 87% life, no mana, nothing near: 600 games were left for this in two days.
+        var dry = Context(life: 87, mana: 0) with { NoPotions = true, TownPortals = 0 };
+        Assert.Equal(SurvivalAction.WaitForMana, Policy.Evaluate(dry).Action);
+        // Monsters near: a few points still cast the cheapest spell; with none, out (by portal when there is one).
+        var beset = dry with { Enemies = [Foe(10)] };
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(beset with { Mana = 7 }));
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(beset).Action);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(beset with { TownPortals = 2 }).Action);
+        // A mana potion in the belt is drunk, with no healing potion left too.
+        Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(beset with { Belt = BeltOf(Potion(PotionType.Mana, 0)) }).Action);
+        // A fighter needs no mana.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(beset with { UsesMana = false }));
+    }
 }

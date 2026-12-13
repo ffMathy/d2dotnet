@@ -32,6 +32,12 @@ public sealed class GoldFarmOptions
     /// <summary>Not below this level.</summary>
     public int FromLevel { get; set; } = 11;
 
+    /// <summary>Rounds in a row that earned too little (<see cref="EarnsAtLeast"/>) after which a spot is passed over for an easier one.</summary>
+    public int PoorRounds { get; set; } = 2;
+
+    /// <summary>What a round that ended early must have earned (the loot sold, the potions and repairs paid) to count as a good one.</summary>
+    public int EarnsAtLeast { get; set; } = 500;
+
     /// <summary>
     /// The guides' farming spots by difficulty (SegmentNext, "Best Farming Areas by Level", read 2026-11-30): each a run
     /// of areas cleared in turn.
@@ -66,7 +72,9 @@ public sealed class GoldFarmOptions
 /// on meanwhile: broke, she cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
 /// guides' one with the highest monster level she can clear (her level less 2), the lowest when none is: items and gold
 /// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
-/// Farm Gold"). A new game between rounds brings the monsters back.
+/// Farm Gold"). A spot that does not pay (rounds in a row cut short that earned nothing) is passed over for the next
+/// easier one until she levels: what she can clear depends on her gear, her mercenary and her potions, not on the
+/// level alone. A new game between rounds brings the monsters back.
 /// </summary>
 public sealed partial class GoldFarmRun : IFundsActivity
 {
@@ -79,6 +87,13 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private readonly IFundsRequests _funds;
     private readonly GoldFarmOptions _options;
     private readonly ILogger _logger;
+
+    // The poor rounds in a row by spot (its first area), counted at this level of hers on this difficulty.
+    private readonly Dictionary<AreaId, int> _poorRounds = [];
+    private (Difficulty Difficulty, int Level) _countedAt;
+
+    // The round before: its spot, the gold she had at its start, and whether it was cleared to the end.
+    private (AreaId Spot, int Gold, bool Cleared)? _lastRound;
 
     /// <summary>A gold farm run through <paramref name="roles"/>, answering <paramref name="funds"/>.</summary>
     /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
@@ -147,7 +162,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>One round: the spot cleared, the loot sold in town, a new game.</summary>
     public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
+        CountLastRound();
         var spot = Spot();
+        _lastRound = (spot[0], Gold(), false);
         Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): items to sell, the cheapest potions, chests within 30.");
         _mode.Set(true);
         try
@@ -158,6 +175,8 @@ public sealed partial class GoldFarmRun : IFundsActivity
                 await _roles.Explorer.ExploreAsync(until: null, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
+
+            _lastRound = _lastRound is { } round ? round with { Cleared = true } : null;
 
             // Loot sold in town, and the monsters back with a new game.
             await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -191,7 +210,34 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - 2) ?? spots[0];
+        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - 2 && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+    }
+
+    // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing
+    // counts against its spot. (Run 2619 to 2622 went to Tal Rasha's Tombs 1,200 times, out within 30 s each time, where
+    // the Pit had paid 20,000 a round.)
+    private void CountLastRound()
+    {
+        var now = (_roles.Act.Act.Difficulty, _player.Player().Level);
+        if (_countedAt != now)
+        {
+            _poorRounds.Clear();
+            (_countedAt, _lastRound) = (now, null);
+        }
+
+        if (_lastRound is not { } last)
+            return;
+        _lastRound = null;
+        var earned = Gold() - last.Gold;
+        if (last.Cleared || earned >= _options.EarnsAtLeast)
+        {
+            _poorRounds.Remove(last.Spot);
+            return;
+        }
+
+        var poor = _poorRounds[last.Spot] = _poorRounds.GetValueOrDefault(last.Spot) + 1;
+        Log(_logger, $"The round in {last.Spot} was cut short and earned {earned} gold ({poor} in a row)"
+            + $"{(poor >= _options.PoorRounds ? ": an easier spot until she levels, when there is one" : "")}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

@@ -22,6 +22,9 @@ public sealed class StashPanel
     /// <summary>The stash's tabs, left to right (bankexpansionlayouthd.json's BankTabs).</summary>
     public const int PersonalTab = 0, SharedTab = 1, GemsTab = 2, MaterialsTab = 3, RunesTab = 4;
 
+    /// <summary>The pages of the shared tab, turned with its arrows.</summary>
+    public const int SharedPages = 3;
+
     private readonly GameUi _ui;
     private readonly IGameClock _clock;
     private readonly HdLayout _layout;
@@ -55,6 +58,22 @@ public sealed class StashPanel
     {
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(tab));
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.ShowTab", cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Shows one of the shared tab's pages (the stash open): the tab, back to its first page (the game opens it on the
+    /// page last shown; the arrow does nothing on the first), then on to the page.
+    /// </summary>
+    /// <param name="page">The page, 0 the first.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task ShowSharedPageAsync(int page, CancellationToken cancellationToken = default)
+    {
+        await ShowTabAsync(SharedTab, cancellationToken).ConfigureAwait(false);
+        for (var i = 0; i < SharedPages - 1 + page; i++)
+        {
+            _ui.ClickLeftPanel(i < SharedPages - 1 ? _layout.SharedPageLeft : _layout.SharedPageRight);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "StashPanel.ShowSharedPage", cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

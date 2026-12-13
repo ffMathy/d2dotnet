@@ -113,17 +113,61 @@ public sealed partial class GoldService
         if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
-        var gold = _reader.ReadInventory().Gold;
-        await _gold.OpenWithdrawAsync("TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (amount is { } wanted)
-            await _gold.TypeAmountAsync(wanted, "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        _gold.Confirm();
-        if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
-            Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
+        var taken = await TakeOutAsync(amount, "TownChores.WithdrawGold", cancellationToken).ConfigureAwait(false);
+        if (taken > 0)
+            Log(_logger, $"Took {taken} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Where the stash's gold is taken from for <paramref name="amount"/> (null for all of it), in order: the tabs of
+    /// <paramref name="stashGold"/> (the personal one, then the shared pages) that hold any, and what each gives. All of
+    /// it is counted as hers, so all of it must be within her reach: 1,809 gold on a shared page, never taken out, was
+    /// counted for four days of games while she had none to pay a scroll with.
+    /// </summary>
+    public static IReadOnlyList<(int Tab, int Amount)> Sources(IReadOnlyList<int> stashGold, int? amount)
+    {
+        ArgumentNullException.ThrowIfNull(stashGold);
+        var sources = new List<(int Tab, int Amount)>();
+        var left = amount ?? int.MaxValue;
+        for (var tab = 0; tab < stashGold.Count && left > 0; tab++)
+        {
+            var take = Math.Min(left, stashGold[tab]);
+            if (take <= 0)
+                continue;
+            sources.Add((tab, take));
+            left -= take;
+        }
+
+        return sources;
+    }
+
+    // Takes the amount (null: all of it) out of the open stash, from each tab that holds gold in turn (no withdraw button
+    // is pressed on one that holds none: it opens no dialog, and the Enter meant for it opened the chat). Returns what came.
+    private async Task<int> TakeOutAsync(int? amount, string why, CancellationToken cancellationToken)
+    {
+        var stashed = _reader.ReadInventory().StashGold;
+        var taken = 0;
+        foreach (var (tab, take) in Sources(stashed, amount))
+        {
+            // (The game opens the stash on the tab last shown.)
+            if (tab == 0)
+                await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+            else
+                await _stash.ShowSharedPageAsync(tab - 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var gold = _reader.ReadInventory().Gold;
+            await _gold.OpenWithdrawAsync(why, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (The dialog offers all of the tab's, or as much as she can carry.)
+            if (take < stashed[tab])
+                await _gold.TypeAmountAsync(take, why, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _gold.Confirm();
+            if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
+                taken += _reader.ReadInventory().Gold - gold;
+            else
+                _roles.Proof.Failure($"The {take} gold on the stash's {(tab == 0 ? "personal tab" : $"shared page {tab}")} did not come out.");
+        }
+
+        return taken;
     }
 
     /// <summary>
@@ -163,13 +207,9 @@ public sealed partial class GoldService
         }
 
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
-        var gold = inventory.Gold;
-        await _gold.OpenWithdrawAsync("TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
-        _gold.Confirm();
-        if (await WaitAsync(() => _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
-            Log(_logger, $"Took {_reader.ReadInventory().Gold - gold} gold out of the stash for potions.");
+        var taken = await TakeOutAsync(null, "TownChores.WithdrawForPotions", cancellationToken).ConfigureAwait(false);
+        if (taken > 0)
+            Log(_logger, $"Took {taken} gold out of the stash for potions.");
         else
             _roles.Proof.Failure("Could not take gold out of the stash.");
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);

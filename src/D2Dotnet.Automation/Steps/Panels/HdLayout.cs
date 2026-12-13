@@ -97,6 +97,12 @@ public sealed class HdLayout
     /// <summary>The stash's tabs, left to right, in the left panel.</summary>
     public PanelTabs StashTabs { get; } = new(82, 146, 195, 72);
 
+    /// <summary>The shared tab's arrow to the page before (SharedStashTabContainer's StashLeftArrow), in the left panel.</summary>
+    public (int X, int Y) SharedPageLeft { get; } = (369 + 29 + 32, 1211 + 13 + 32);
+
+    /// <summary>The shared tab's arrow to the next page (StashRightArrow), in the left panel.</summary>
+    public (int X, int Y) SharedPageRight { get; } = (369 + 327 + 32, 1211 + 13 + 32);
+
     /// <summary>The inventory's gold button (opens the dialog that puts gold in the stash), in the right panel.</summary>
     public (int X, int Y) GoldButton { get; } = (429 + 30, 1347 + 30);
 

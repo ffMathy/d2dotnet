@@ -31,6 +31,14 @@ public sealed class WalkerTests
 
     // ---- InterjectionRunner ----
 
+    [Theory]
+    [InlineData(true, 49, true)]
+    [InlineData(true, 50, false)]
+    [InlineData(false, 10, false)]
+    [InlineData(true, null, false)]
+    public void Gold_farming_keeps_half_of_her_mana_for_the_fights_and_walks_below_it(bool farming, int? mana, bool walks) =>
+        Assert.Equal(walks, Walker.KeepsManaToFight(farming, mana));
+
     [Fact]
     public async Task The_interjections_run_by_priority()
     {

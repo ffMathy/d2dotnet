@@ -763,10 +763,13 @@ public sealed class LevellingFundsFarmingTests
         Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
         {
             Log.Add($"explore{(until?.Invoke() == true ? " (found)" : "")}");
-            return Task.CompletedTask;
+            return CutShort ? throw new InvalidOperationException("low life") : Task.CompletedTask;
         }
 
         void IQuestLoot.KeepQuestItem(ItemId item) => throw new NotSupportedException("The farm runs keep no quest item.");
+
+        /// <summary>The level left in the middle, as a low life does.</summary>
+        public bool CutShort { get; set; }
 
         Task IQuestLoot.PickUpNearbyAsync(int range, CancellationToken cancellationToken)
         {
@@ -857,6 +860,34 @@ public sealed class LevellingFundsFarmingTests
             "no potions, chests within 30, drops within 25", "travel PitLevel1", "explore", "pick up 30", "travel PitLevel2", "explore", "pick up 30",
             "travel RogueEncampment", "town visit", "new game", "potions, chests within 12, drops within 15",
         ], bot.Log);
+    }
+
+    [GoldenFact]
+    public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_she_levels()
+    {
+        // Level 58 on Nightmare with Act 4 reached: the tombs (monster level 49), where every round was cut short for nothing.
+        var bot = new FakeFarming { GoldHeld = 0, Me = Her(58), Difficulty = Difficulty.Nightmare };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
+        async Task<string> CutShort()
+        {
+            bot.Log.Clear();
+            bot.CutShort = true;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+            return bot.Log[1];
+        }
+
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        Assert.NotEqual("travel TalRashasTomb1", await CutShort());
+        // A round cut short that paid all the same is a good one.
+        bot.GoldHeld += 20_000;
+        var paying = await CutShort();
+        bot.GoldHeld += 20_000;
+        Assert.Equal(paying, await CutShort());
+        // A new level: the tombs tried again.
+        bot.Me = Her(59);
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
     }
 
     // ---- The Countess runs (BossRun) ----

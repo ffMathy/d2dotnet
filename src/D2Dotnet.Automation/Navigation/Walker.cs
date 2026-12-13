@@ -68,6 +68,7 @@ public sealed class Walker : IWalker
     private readonly ThreatTracker _threats;
     private readonly Lazy<INearbyFight> _fight;
     private readonly Lazy<IPackOpener> _packs;
+    private readonly Survival.FieldMode? _fieldMode;
 
     /// <summary>A walker that moves through <paramref name="walk"/> and <paramref name="teleport"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
@@ -94,6 +95,7 @@ public sealed class Walker : IWalker
         ArgumentNullException.ThrowIfNull(roles);
         (_spots, _cursor, _explorer, _walkState, _movement, _blacklist, _threats, _fight, _packs) =
             (roles.Spots, roles.Cursor, roles.Explorer, roles.WalkState, roles.Movement, roles.Blacklist, roles.Threats, roles.Fight, roles.Packs);
+        _fieldMode = roles.FieldMode;
         ArgumentNullException.ThrowIfNull(doors);
         ArgumentNullException.ThrowIfNull(stuck);
         (_doors, _stuck) = (doors, stuck);
@@ -127,7 +129,15 @@ public sealed class Walker : IWalker
     public bool TeleportTravel(MainPlayer me) =>
         // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
         // drunk for teleporting.)
-        !_walkState.Retreating && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me));
+        // (Gold farming keeps half of her mana for the fights: there every potion is paid for out of what is earned, and a
+        // blink past the monsters earns nothing. Eight hops to the first room of Tal Rasha's Tomb left her one Meteor.)
+        !_walkState.Retreating && !KeepsManaToFight(_fieldMode?.NoPotions == true, me.ManaPercent) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me));
+
+    /// <summary>The mana (percent) gold farming keeps for its fights: below it she walks instead of blinking.</summary>
+    public const int FarmingManaKept = 50;
+
+    /// <summary>True when the mana left is for fighting, not for travelling: gold farming with less than <see cref="FarmingManaKept"/>.</summary>
+    public static bool KeepsManaToFight(bool goldFarming, int? manaPercent) => goldFarming && manaPercent < FarmingManaKept;
 
     // (Stage 50: the blink to hop with now: the first she can use, else the first.)
     private CastBlinkMobility Hopper() =>

@@ -36,6 +36,6 @@ internal sealed partial class Bot
         ]),
         Doors, StuckHandlers(),
         new WalkerRoles(Spots, InventoryKeeper, new Lazy<LevelExplorer>(() => Explorer), WalkState, new Lazy<D2Dotnet.Automation.Movement.IMovement>(() => Movement),
-            Blacklist, Threats, new Lazy<INearbyFight>(() => Clearer), new Lazy<IPackOpener>(() => PackOpener)),
+            Blacklist, Threats, new Lazy<INearbyFight>(() => Clearer), new Lazy<IPackOpener>(() => PackOpener), FieldMode),
         new BotLogger<Walker>(), Blinks);
 }

@@ -175,6 +175,16 @@ public sealed class TownServicesTests
     public void At_the_stash_the_gold_over_the_float_goes_in_and_what_she_lacks_comes_out(int carried, int stashed, int movement) =>
         Assert.Equal(movement, GoldService.Movement(carried, stashed));
 
+    [Fact]
+    public void Gold_comes_out_of_every_tab_that_holds_some_the_personal_one_first()
+    {
+        // The 1,809 gold of a shared page, counted as hers and never taken out: all of it, from that page.
+        Assert.Equal([(1, 1_809)], GoldService.Sources([0, 1_809, 0, 0], 12_000));
+        Assert.Equal([(0, 500), (2, 700)], GoldService.Sources([500, 0, 900, 40], 1_200));
+        Assert.Equal([(0, 500), (2, 900), (3, 40)], GoldService.Sources([500, 0, 900, 40], null));
+        Assert.Empty(GoldService.Sources([0, 0, 0, 0], null));
+    }
+
     [Theory]
     [InlineData(0, false, false, 1.0, 0)]
     [InlineData(10, false, false, 1.0, 1_000 + 3_000)]

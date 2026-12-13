@@ -224,15 +224,35 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     }
 
     // Gold farming with no healing potion left in the belt (Bot.FleeWithoutPotions): out to heal.
+    // (Out of mana alone is no reason to leave: a mana potion carried is drunk, and with no monster near the mana comes
+    // back on its own in less time than a new game takes. Before, she left at 87% life with nothing in sight to flee, 600
+    // games in two days of it.)
     private SurvivalDecision FleeWithoutPotions(SurvivalContext c)
     {
         if (c.Retreating || c.Area.IsTown())
             return SurvivalDecision.Continue;
         var life = c.Life;
         var mana = c.Mana;
+        var belt = c.Belt;
         if (life < options.LeaveBelow.For(c.Difficulty) && c.EnemiesWithin(15).Any())
             return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life is at {life}% (no potions while gold farming).");
-        if (life < 50 || mana < 10)
+        if (life >= 50)
+        {
+            // A mana potion carried (cheap ones are bought for the farming): drunk in a fight, as in the usual tree.
+            if (mana < options.ManaBelow && c.EnemiesWithin(25).Any() && HasPotion(c, PotionType.Mana))
+                return c.Now - c.Timers.LastMana < TimeSpan.FromSeconds(3) || c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1)
+                    ? SurvivalDecision.Continue
+                    : new SurvivalDecision(SurvivalAction.DrinkMana) { Need = PotionType.Mana, BeltPotion = belt.FindPotion(PotionType.Mana, largest: mana < 15) };
+            if (mana >= 10 || !(c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana))
+                return SurvivalDecision.Continue;
+            if (!c.EnemiesWithin(20).Any())
+                return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {mana}% and nothing is near: waiting for it to come back.") { Need = PotionType.Mana };
+            // (With a little left the cheapest spell fights on: a few points of mana a bolt, and some come back each second.)
+            if (mana >= 5)
+                return SurvivalDecision.Continue;
+        }
+
+        if (life < 50 || mana < 5)
         {
             if (c.TownPortals == 0)
                 return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life {life}%, mana {mana}%, no potions while gold farming and no town portal.");
