@@ -281,8 +281,8 @@ internal sealed partial class GoalHost
                 sp.GetRequiredService<D2Dotnet.Automation.Characters.ICharacterProfileProvider>(),
                 sp.GetRequiredService<GameScopeFactory>(), sp)))
             .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
-            // The town visit the town's roles ask (stage 69, step 13: the town trips' selling visit): the bot's town tasks, until
-            // the library's town visit.
+            // The town visit the town's roles ask (stage 69, step 13: the town trips' selling visit): the library's
+            // TownTasks since step 18, made by the bot from its hand-built services.
             .AddSingleton<D2Dotnet.Automation.Town.ITownVisits>(sp => sp.GetRequiredService<Bot>().TownTasks)
             // (The bot's game state and heartbeat, the instances Bot.Player() goes through, are AddD2Automation's since stage
             // 69's step 3: IGameState and IHeartbeat with them.)

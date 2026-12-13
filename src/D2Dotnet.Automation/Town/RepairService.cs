@@ -9,8 +9,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Town;
 
 // Stage 38 of docs/architecture.md: the SampleBot's TownChores.Repair, with its button and the state stage 37 gave the
-// Repair task (NoRepairUntil, FailedWithGold: once TownChores' statics), moved verbatim with its comments; the RepairTask
-// forwards its state here. The gate is Wanted, the old first if as a method. The sale of loot to the smith when short of
+// Repair task (NoRepairUntil, FailedWithGold: once TownChores' statics), moved verbatim with its comments
+// (the task kept views of them until stage 69, step 18). The gate is Wanted, the old first if as a method. The sale of loot to the smith when short of
 // gold was the bot's (ILegacyTownServices.SellLootToSmith: the sale, stage 39), the LootSale's since stage 69 (step 14),
 // where TownChores' SellLootHere moved. Departure: the times are the clock's
 // (the system's in the bot, so the same). Stage 69 (step 5): Bot.RepairsAffordable moved here verbatim, the funds

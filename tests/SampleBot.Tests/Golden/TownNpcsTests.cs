@@ -70,7 +70,7 @@ public sealed class TownNpcsTests
         _ => MonsterId.Larzuk,
     };
 
-    // D2Dotnet.Automation.Town.ShopService.PotionVendor.
+    // Shop.PotionVendor.
     private static MonsterId OldPotionVendor(AreaId town) => town switch
     {
         AreaId.LutGholein => MonsterId.Lysander,
@@ -80,7 +80,7 @@ public sealed class TownNpcsTests
         _ => MonsterId.Akara,
     };
 
-    // D2Dotnet.Automation.Town.ShopService.ScrollVendor and D2Dotnet.Automation.Town.ShopService.KeyVendor.
+    // Shop.ScrollVendor and Shop.KeyVendor.
     private static MonsterId OldScrollVendor(AreaId town) => town == AreaId.LutGholein ? MonsterId.Drognan : OldPotionVendor(town);
     private static MonsterId OldKeyVendor(AreaId town) => town == AreaId.KurastDocks ? MonsterId.Hratli : OldPotionVendor(town);
 

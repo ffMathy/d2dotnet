@@ -18,10 +18,10 @@ namespace D2Dotnet.Automation.Town;
 // HireMercenary with HiredSettled, ResurrectionCostAtMost, Hired, ListOpen, Hireling, Confirm and HireFirst,
 // HireWithSaleGold, and GearMercenary with its slots and the refused sets), moved verbatim with its comments. The statics
 // _refusedByMercenary and _refusedKinds are this service's state (one bot, one service: as long-lived as the statics); so
-// is NoHireUntil, the HireMercenary task's since stage 37 (the task forwards to it). What the town visits and the field
+// is NoHireUntil, the HireMercenary task's at stage 37. What the town visits and the field
 // keep of him (his kind, since when he stands beside her, Greiz's next entry, whether he is dead) is MercenaryState, the
 // routine's TownVisitState (the same object, so both see the same). The visit's _mercenaryWantsGold stays the visit's
-// (TownChores, one a visit): HireMercenary and HireWithSaleGold return it. The menu goes through the ShopService, the gold
+// (Activities.TownVisit's, one a visit): HireMercenary and HireWithSaleGold return it. The menu goes through the ShopService, the gold
 // out of the stash through the GoldService, the keys through IGameInput (VirtualKeys.Down and Return; Up here), the waits
 // are the game's clock with their old names and the times its TimeProvider (the system's in the bot, as DateTime.UtcNow
 // was). What was still the bot's, ILegacyTownServices (the player, the town, the dialog's and panels' close, Failure,

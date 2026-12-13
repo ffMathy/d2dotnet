@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Items;
 // Stage 39 of docs/architecture.md: the SampleBot's look over the shops and the hunt for runeword bases (TownChores.cs:
 // InspectShops, ShopBudget, ShopGain, InspectFromGold, HuntBases, GearVendors and Describe), moved verbatim with their
 // comments. The state stage 37 gave the tasks (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt: once TownChores'
-// statics) is this service's now; the tasks forward to it. The shops go through the ShopService, the plans through the
+// statics) is this service's now. The shops go through the ShopService, the plans through the
 // RunewordPlanner, what an item is worth through the GearEvaluator, the kinds the mercenary refused through the
 // MercenaryService; the travel, the acts reached and the game's seed were the bot's (ILegacyMercenary), the player, the
 // town, the dialog's close and Proof too (ILegacyTownServices), until stage 69 (step 14): now the Traveler, the
