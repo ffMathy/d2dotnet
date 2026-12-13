@@ -44,7 +44,7 @@ public sealed record CountessRunewordPlan(RunewordPlan Plan, IReadOnlyList<ItemI
 /// mercenary's, gains with it. A normal or superior item with as many empty sockets as a runeword has runes is a base
 /// for it: picked up, kept and bought when the runeword would be a clear upgrade, and the runes put in, in their order.
 /// </summary>
-public sealed partial class RunewordPlanner : IGameLifecycleHandler
+public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTargets
 {
     /// <summary>What a runeword must add (to her set, or the mercenary's score) to be made: about this much life's worth.</summary>
     public const double WorthMaking = 8;

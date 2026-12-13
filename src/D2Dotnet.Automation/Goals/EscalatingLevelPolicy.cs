@@ -1,9 +1,10 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -16,6 +17,8 @@ namespace D2Dotnet.Automation.Goals;
 // level). The levelling's flights go to the AreaDifficultyMemory, as CountHardTry sent them to _tooHardToLevel.
 // DateTime.UtcNow is the TimeProvider's. Departure, and why: the state is the policy's own for the run (it was the
 // QuestRunner's fields), not yet in a CharacterMemory store: kept for the run, as it was.
+// Stage 69 (step 17): the ILegacyLevelling seam is retired: the difficulty is the act map's, her and the monsters the
+// reader's.
 
 /// <summary>
 /// The level an activity needs now: its own minimum, the levelling guide's level before an act boss (raised by one for
@@ -23,7 +26,8 @@ namespace D2Dotnet.Automation.Goals;
 /// </summary>
 public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 {
-    private readonly ILegacyLevelling _bot;
+    private readonly IActMap _act;
+    private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly ILevellingPlan _plan;
     private readonly ILevellingProgress _levelling;
@@ -31,16 +35,25 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
-    /// <summary>A policy reading her through <paramref name="bot"/>, over <paramref name="plan"/>.</summary>
-    public EscalatingLevelPolicy(ILegacyLevelling bot, GameDatabase data, ILevellingPlan plan, ILevellingProgress levelling,
+    /// <summary>A policy reading her through <paramref name="reader"/>, over <paramref name="plan"/>.</summary>
+    /// <param name="act">The act's map: the difficulty played.</param>
+    /// <param name="reader">Her and the monsters about her as the memory has them (no safe point).</param>
+    /// <param name="data">The levels' acts.</param>
+    /// <param name="plan">The guide's level before each act boss.</param>
+    /// <param name="levelling">Whether she is levelling, and where.</param>
+    /// <param name="memory">The areas too hard to level in.</param>
+    /// <param name="time">The time (the system's when null).</param>
+    /// <param name="logger">The log lines.</param>
+    public EscalatingLevelPolicy(IActMap act, GameReader reader, GameDatabase data, ILevellingPlan plan, ILevellingProgress levelling,
         AreaDifficultyMemory memory, TimeProvider? time = null, ILogger<EscalatingLevelPolicy>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(levelling);
         ArgumentNullException.ThrowIfNull(memory);
-        (_bot, _data, _plan, _levelling, _memory) = (bot, data, plan, levelling, memory);
+        (_act, _reader, _data, _plan, _levelling, _memory) = (act, reader, data, plan, levelling, memory);
         _time = time ?? TimeProvider.System;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -69,7 +82,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private static string NameOf(IActivity activity) => KeyOf(activity);
 
     private int BossLevel(IActivity activity) =>
-        activity is IQuestActivity quest ? _plan.BossLevel(_bot.Act.Difficulty, quest.Quest) : 0;
+        activity is IQuestActivity quest ? _plan.BossLevel(_act.Act.Difficulty, quest.Quest) : 0;
 
     /// <inheritdoc/>
     public int RequiredLevel(IActivity activity, ActivityContext context)
@@ -101,7 +114,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // her out at once); the next easier one is levelled in until she gains a level.
         // (The area she was going to level in, not the one she stood in: the River of Flame on the way to the Chaos
         // Sanctuary.)
-        if (_levelling.Levelling && _bot.ReadPlayer() is { } leveller && !leveller.Area.IsTown())
+        if (_levelling.Levelling && _reader.ReadMainPlayer() is { } leveller && !leveller.Area.IsTown())
         {
             // (Only when she stands in that area's act: in the Flayer Jungle on another errand, a levelling area left
             // behind in Act 2 was blamed, and the Dry Hills, the Far Oasis, the Halls of the Dead and the Palace Cellar
@@ -124,7 +137,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 
         // (Gold farming's trips to town to heal are its way of working without potions, not a sign she is too weak.)
         var key = KeyOf(quest);
-        if (_levelling.Levelling || quest is IFundsActivity || _bot.ReadPlayer() is not { } player
+        if (_levelling.Levelling || quest is IFundsActivity || _reader.ReadMainPlayer() is not { } player
             || (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60)))
             return;
         _lastBeating[key] = Now;
@@ -143,8 +156,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         }
 
         var key = KeyOf(quest);
-        var player = _bot.ReadPlayer();
-        if (player is null || _bot.ReadMonsters()
+        var player = _reader.ReadMainPlayer();
+        if (player is null || _reader.ReadMonsters()
                 .FirstOrDefault(m => DefaultSurvivalPolicy.ActBosses.Contains(m.Class) && player.Position.DistanceTo(m.Position) <= 40) is not { } boss)
         {
             // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at

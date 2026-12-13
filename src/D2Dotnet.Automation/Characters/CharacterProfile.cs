@@ -4,8 +4,8 @@ namespace D2Dotnet.Automation.Characters;
 
 // Stage 40 of docs/architecture.md (section 6.1): a build as data. The records hold today's tables as they are, not
 // yet the kolbot-shaped slots the section sketches: the attack table is today's list strongest first (SkillTableAttack),
-// the build plan today's stat targets and skill steps with the Strength that follows the gear (the SampleBot's
-// CharacterBuild), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
+// the build plan today's stat targets and skill steps with the Strength that follows the gear (the library's Build.
+// CharacterBuild since stage 69), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
 // layout (ProfileRestockPlan.BeltLayout), the mana kept for the attack after a Teleport today's Fire Ball and Meteor
 // (Bot.CanCast), her own fire on the ground today's OwnFire (HazardService, stage 41), the life and mana a point of
 // Vitality and Energy gives today's GearEvaluator.NeedsOf numbers, the spares today's ProfileRestockPlan's (stage 42). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and

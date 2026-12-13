@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -8,7 +9,9 @@ namespace D2Dotnet.Automation.Farming;
 
 // Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's GoldFarmQuest (GoldFarmQuest.cs), moved
 // verbatim. Its statics (the request, the target, the farming) are the IFundsRequests blackboard's; its constants and
-// spots GoldFarmOptions'; bot.NoPotions, ObjectReach and PickupReach are set and put back through the ILegacyFarming seam.
+// spots GoldFarmOptions'; bot.NoPotions, ObjectReach and PickupReach are set and put back through the FarmingMode.
+// Stage 69 (step 17): the ILegacyFarming seam is retired; the roles it forwarded to are the FarmRoles (the reads, the act's
+// map, the travel, the explore, the pick-up, the new game), her read, the waypoints on record and the town visit.
 
 /// <summary>When and where gold is farmed.</summary>
 public sealed class GoldFarmOptions
@@ -67,19 +70,37 @@ public sealed class GoldFarmOptions
 /// </summary>
 public sealed partial class GoldFarmRun : IFundsActivity
 {
-    private readonly ILegacyFarming _bot;
+    private readonly FarmRoles _roles;
+    private readonly HeartbeatPlayer _player;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly ITownVisits _town;
+    private readonly FarmingMode _mode;
     private readonly GameDatabase _data;
     private readonly IFundsRequests _funds;
     private readonly GoldFarmOptions _options;
     private readonly ILogger _logger;
 
-    /// <summary>A gold farm run through <paramref name="bot"/>, answering <paramref name="funds"/>.</summary>
-    public GoldFarmRun(ILegacyFarming bot, GameDatabase data, IFundsRequests funds, GoldFarmOptions? options = null, ILogger<GoldFarmRun>? logger = null)
+    /// <summary>A gold farm run through <paramref name="roles"/>, answering <paramref name="funds"/>.</summary>
+    /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="waypoints">The acts she has been in.</param>
+    /// <param name="town">The town visit after a round (the loot sold).</param>
+    /// <param name="mode">The field's settings while she farms.</param>
+    /// <param name="data">The levels' acts and monster levels.</param>
+    /// <param name="funds">The purchases waiting for gold.</param>
+    /// <param name="options">When and where gold is farmed.</param>
+    /// <param name="logger">The log lines.</param>
+    public GoldFarmRun(FarmRoles roles, HeartbeatPlayer player, IWaypointRegistry waypoints, ITownVisits town, FarmingMode mode, GameDatabase data,
+        IFundsRequests funds, GoldFarmOptions? options = null, ILogger<GoldFarmRun>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        ArgumentNullException.ThrowIfNull(town);
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(funds);
-        (_bot, _data, _funds) = (bot, data, funds);
+        (_roles, _player, _waypoints, _town, _mode, _data, _funds) = (roles, player, waypoints, town, mode, data, funds);
         _options = options ?? new GoldFarmOptions();
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -102,9 +123,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>True unless gold is (to be) farmed; starts and ends the farming as the gold falls and rises.</summary>
     public bool IsDone(ActivityContext context)
     {
-        if (_bot.ReadPlayer() is not { } player || player.Level < _options.FromLevel)
+        if (_roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.FromLevel)
             return true;
-        var gold = _bot.Gold();
+        var gold = Gold();
         if (!_funds.Farming && (gold < _options.StartBelow || (_funds.Open is not null && gold < _funds.Target)))
         {
             _funds.BeginFarming();
@@ -128,41 +149,48 @@ public sealed partial class GoldFarmRun : IFundsActivity
     {
         var spot = Spot();
         Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): items to sell, the cheapest potions, chests within 30.");
-        _bot.FarmingMode(true);
+        _mode.Set(true);
         try
         {
             foreach (var area in spot)
             {
-                await _bot.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _bot.ExploreLevelAsync(until: null, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Explorer.ExploreAsync(until: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             // Loot sold in town, and the monsters back with a new game.
-            await _bot.TravelToAsync(_bot.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _bot.VisitTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _bot.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _town.VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            _bot.FarmingMode(false);
+            _mode.Set(false);
         }
     }
 
+    // Her gold, carried and stashed.
+    private int Gold()
+    {
+        var inventory = _roles.Reader.ReadInventory();
+        return inventory.Gold + inventory.StashGold.Sum();
+    }
+
     private int MonsterLevel(AreaId area) =>
-        _data.Levels.Find(area)?.MonsterLevelIn(_bot.Difficulty) ?? 0;
+        _data.Levels.Find(area)?.MonsterLevelIn(_roles.Act.Act.Difficulty) ?? 0;
 
     // The guide's spot with the highest monster level she can clear, at least two acts below the latest she has reached
     // (easy there: no potions needed); the lowest when none is.
     private AreaId[] Spot()
     {
-        var level = _bot.Player().Level;
-        var latest = Enum.GetValues<ActId>().Where(_bot.HasBeenInAct).DefaultIfEmpty(ActId.Act1).Max();
-        var spots = _options.Spots[_bot.Difficulty]
+        var level = _player.Player().Level;
+        var latest = Enum.GetValues<ActId>().Where(act => _waypoints.HasBeenInAct(act, _roles.Act.Act.Act)).DefaultIfEmpty(ActId.Act1).Max();
+        var spots = _options.Spots[_roles.Act.Act.Difficulty]
             .Where(s => _data.Levels.Find(s[0])?.Act is { } act && (act <= latest - 2 || latest < ActId.Act3 && act == ActId.Act1))
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
-            spots = _options.Spots[_bot.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
+            spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
         return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - 2) ?? spots[0];
     }
 

@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Extensions.DependencyInjection;
 
@@ -23,4 +24,11 @@ internal sealed partial class Bot
     /// container, or out of a game.
     /// </summary>
     public void OpenGameScope() => Game.OpenGameScope();
+
+    /// <summary>
+    /// Her points spent by the plan of her profile, clicked through <paramref name="ui"/>, the caller's own (stage 69, step
+    /// 17: the library's PointSpender, was the SampleBot's CharacterBuild). Hand-built: it takes the gear evaluator and the
+    /// panels' clicks.
+    /// </summary>
+    public PointSpender PointsOn(GameUi ui) => new(reader, PlayerRead, ActMap, data, Items, BotStores.QuestProgress, () => Profile, ui);
 }

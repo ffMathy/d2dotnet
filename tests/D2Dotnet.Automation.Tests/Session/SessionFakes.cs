@@ -25,6 +25,9 @@ internal sealed class FakeGame : IGameReadSource
 
     public Inventory Inventory { get; set; } = new();
 
+    /// <summary>The monsters about her (stage 69, step 17: the levelling and the farm runs read them).</summary>
+    public List<Monster> Monsters { get; } = [];
+
     public OpenMenus Menus { get; set; }
 
     public GameReader Reader { get; }
@@ -37,6 +40,7 @@ internal sealed class FakeGame : IGameReadSource
         "MainPlayer" => Player,
         "Players" => (object)Players.ToList(),
         "Inventory" => Inventory,
+        "Monsters" => Monsters,
         "Menus" => Menus,
         "IsInGame" or "PlayerInWorld" => Player is not null,
         _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),

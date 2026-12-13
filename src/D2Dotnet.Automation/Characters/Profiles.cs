@@ -40,7 +40,7 @@ public static class Profiles
             SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.GlacialSpike,
             SkillId.FireBall, SkillId.Lightning, SkillId.IceBlast, SkillId.ChargedBolt, SkillId.IceBolt, SkillId.FireBolt,
         ]),
-        // Strength follows the gear (see the SampleBot's CharacterBuild.StrengthFor); no Energy (mana from gear, Warmth,
+        // Strength follows the gear (see Build.PointSpender.StrengthFor); no Energy (mana from gear, Warmth,
         // potions). Skills: one point each in Warmth, Frozen Armor, Teleport (Telekinesis before it) and Static Field (a
         // quarter of a boss's life a cast); then Fire Ball, Meteor and Fire Bolt to 20 (Fire Ball gains 14% fire damage
         // per level of Fire Bolt and of Meteor: more than Fire Mastery's), Fire Mastery last. The skills each needs first

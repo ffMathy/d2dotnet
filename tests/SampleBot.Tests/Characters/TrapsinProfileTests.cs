@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
@@ -226,7 +227,7 @@ public sealed class TrapsinProfileTests
             }
 
             var build = level >= 38 ? after : before;
-            while (unspent > 0 && TestBot.Call<SkillId?>(build, "NextSkill", bot, her) is { } skill)
+            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
@@ -291,16 +292,16 @@ public sealed class TrapsinProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Energy, TestBot.Call<StatId>(before, "NextStat", bot, With(2, 160, energy: 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(4, 160)));
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(11, 20)));
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(22, 30)));
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(26, 45)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(30, 160)));
+        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, With(2, 160, energy: 25)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(4, 160)));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(11, 20)));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(22, 30)));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(26, 45)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(30, 160)));
 
         var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(after, "NextStat", bot, With(38, 30, energy: 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(after, "NextStat", bot, With(38, 160, energy: 25)));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, With(38, 30, energy: 25)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(38, 160, energy: 25)));
     }
 
     // ---- Fakes ----

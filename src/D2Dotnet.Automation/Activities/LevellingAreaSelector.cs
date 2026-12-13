@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Data;
@@ -8,7 +8,8 @@ namespace D2Dotnet.Automation.Activities;
 
 // Stage 52 of docs/architecture.md, section 5.6: the SampleBot's QuestRunner.GuideAreas, BestLevellingAreas, EasierElsewhere
 // and PalaceOpen (Quests.cs), moved verbatim. The act she is in, her waypoints and the quest list's checks are read
-// through the ILegacyLevelling seam; the guide's places are the ILevellingPlan's; the areas too hard to level in are the
+// through the act's map, the WaypointRegistry and the ILevellingQuests (stage 69, step 17: was the ILegacyLevelling seam);
+// the guide's places are the ILevellingPlan's; the areas too hard to level in are the
 // AreaDifficultyMemory's.
 
 /// <summary>Where to level for a level.</summary>
@@ -31,19 +32,37 @@ public interface ILevellingAreaSelector
 /// </summary>
 public sealed class LevellingAreaSelector : ILevellingAreaSelector
 {
-    private readonly ILegacyLevelling _bot;
+    private readonly IActMap _act;
+    private readonly ITraveler _traveler;
+    private readonly HeartbeatPlayer _player;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly ILevellingQuests _quests;
     private readonly GameDatabase _data;
     private readonly ILevellingPlan _plan;
     private readonly AreaDifficultyMemory _memory;
 
-    /// <summary>A selector reading the world through <paramref name="bot"/> and <paramref name="data"/>.</summary>
-    public LevellingAreaSelector(ILegacyLevelling bot, GameDatabase data, ILevellingPlan plan, AreaDifficultyMemory memory)
+    /// <summary>A selector over <paramref name="plan"/>, reading where she can level.</summary>
+    /// <param name="act">The act's map: its difficulty, its levels and routes.</param>
+    /// <param name="traveler">The act's town.</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="waypoints">The waypoints she has and the acts she has been in.</param>
+    /// <param name="quests">Which quests are done.</param>
+    /// <param name="data">The levels' acts and monster levels.</param>
+    /// <param name="plan">The guide's places.</param>
+    /// <param name="memory">The areas too hard to level in.</param>
+    public LevellingAreaSelector(IActMap act, ITraveler traveler, HeartbeatPlayer player, IWaypointRegistry waypoints, ILevellingQuests quests,
+        GameDatabase data, ILevellingPlan plan, AreaDifficultyMemory memory)
     {
-        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(memory);
-        (_bot, _data, _plan, _memory) = (bot, data, plan, memory);
+        (_act, _traveler, _player, _waypoints, _quests) = (act, traveler, player, waypoints, quests);
+        (_data, _plan, _memory) = (data, plan, memory);
     }
 
     // The wilderness each act levels in, nearest the town first.
@@ -58,13 +77,13 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     /// <summary>The guide's areas for <paramref name="characterLevel"/> (see <see cref="Choose"/>).</summary>
     public List<AreaId> GuideAreas(int characterLevel)
     {
-        if (_bot.Act.Difficulty == Difficulty.Normal && _bot.Act.Act == ActId.Act1)
+        if (_act.Act.Difficulty == Difficulty.Normal && _act.Act.Act == ActId.Act1)
         {
             if (characterLevel < 6)
                 return [AreaId.DenOfEvil];
             if (characterLevel < 15)
             {
-                return _bot.QuestDone(QuestId.Act1TheSearchForCain)
+                return _quests.QuestDone(QuestId.Act1TheSearchForCain)
                     ? [AreaId.Tristram]
                     : [AreaId.TowerCellarLevel1, AreaId.TowerCellarLevel2, AreaId.TowerCellarLevel3, AreaId.TowerCellarLevel4, AreaId.TowerCellarLevel5];
             }
@@ -72,13 +91,13 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
 
         // The guides' places for the level (the Act 2 tombs, Travincal, Baal's throne, the Chaos Sanctuary, the Pit),
         // when the character can get there (on foot from town, or from a waypoint it has).
-        var player = _bot.Player();
-        var guided = _plan.Areas(_bot.Act.Difficulty, _bot.Act.Act, characterLevel)
-            .Where(a => _bot.Act.FindRoute(_bot.Town, a) is not null
-                        || _bot.Act.Levels.Any(l => _bot.HasWaypoint(player, l.Id) && _bot.Act.FindRoute(l.Id, a) is not null))
+        var player = _player.Player();
+        var guided = _plan.Areas(_act.Act.Difficulty, _act.Act.Act, characterLevel)
+            .Where(a => _act.Act.FindRoute(_traveler.Town, a) is not null
+                        || _act.Act.Levels.Any(l => _waypoints.Has(player, l.Id) && _act.Act.FindRoute(l.Id, a) is not null))
             // Not Baal's throne while his quest is open: levelling there is his waves, the fight it levels for (back
             // through the portal into wave 4 twice, driven out at 53% each time).
-            .Where(a => a != AreaId.ThroneOfDestruction || _bot.QuestDone(QuestId.Act5EveOfDestruction))
+            .Where(a => a != AreaId.ThroneOfDestruction || _quests.QuestDone(QuestId.Act5EveOfDestruction))
             .Where(PalaceOpen)
             .ToList();
         return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
@@ -89,8 +108,8 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     private static readonly FrozenSet<AreaId> Palace = new HashSet<AreaId>([AreaId.HaremLevel1, AreaId.HaremLevel2, AreaId.PalaceCellarLevel1, AreaId.PalaceCellarLevel2, AreaId.PalaceCellarLevel3]).ToFrozenSet();
 
     private bool PalaceOpen(AreaId area) =>
-        !Palace.Contains(area) || _bot.HasWaypoint(_bot.Player(), AreaId.PalaceCellarLevel1)
-        || _bot.QuestDone(QuestId.Act2TaintedSun);
+        !Palace.Contains(area) || _waypoints.Has(_player.Player(), AreaId.PalaceCellarLevel1)
+        || _quests.QuestDone(QuestId.Act2TaintedSun);
 
     // Areas left out of levelling: a portal leads to Tristram; Andariel's lair and the Den of Evil are quest places.
     private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DenOfEvil]).ToFrozenSet();
@@ -102,11 +121,11 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     /// </summary>
     public List<AreaId> BestLevellingAreas(int characterLevel)
     {
-        var difficulty = _bot.Act.Difficulty;
-        var here = _bot.Act.Levels
+        var difficulty = _act.Act.Difficulty;
+        var here = _act.Act.Levels
             .Select(l => (l.Id, Monsters: _data.Levels.Find(l.Id)?.MonsterLevelIn(difficulty) ?? 0))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1 && !NotForLevelling.Contains(l.Id)
-                        && l.Id != _bot.Town && _bot.Act.FindRoute(_bot.Town, l.Id) is not null && PalaceOpen(l.Id))
+                        && l.Id != _traveler.Town && _act.Act.FindRoute(_traveler.Town, l.Id) is not null && PalaceOpen(l.Id))
             .OrderBy(l => l.Monsters)
             .TakeLast(4)
             .ToList();
@@ -114,9 +133,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         // Another act's waypoint areas with monsters nearer her level (an act left behind gives next to nothing: Act 2's
         // Maggot Lair at level 33 gave no level in an hour): the waypoint takes her there, and the act's own areas
         // follow once she stands in it.
-        var player = _bot.Player();
+        var player = _player.Player();
         var elsewhere = _data.Levels
-            .Where(l => l.Act != _bot.Act.Act && l.Act is { } act && _bot.HasBeenInAct(act) && _bot.HasWaypoint(player, l.Id)
+            .Where(l => l.Act != _act.Act.Act && l.Act is { } act && _waypoints.HasBeenInAct(act, _act.Act.Act) && _waypoints.Has(player, l.Id)
                         && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id))
             .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
@@ -135,12 +154,12 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     public IReadOnlyList<AreaId> EasierThan(IReadOnlyList<AreaId> tooHard, int characterLevel)
     {
         ArgumentNullException.ThrowIfNull(tooHard);
-        var difficulty = _bot.Act.Difficulty;
+        var difficulty = _act.Act.Difficulty;
         int Monsters(AreaId a) => _data.Levels.Find(a)?.MonsterLevelIn(difficulty) ?? 0;
         var below = tooHard.Select(Monsters).Where(m => m > 0).DefaultIfEmpty(characterLevel).Min();
-        var player = _bot.Player();
+        var player = _player.Player();
         return _data.Levels
-            .Where(l => _bot.HasBeenInAct(l.Act) && _bot.HasWaypoint(player, l.Id) && !l.Id.IsTown()
+            .Where(l => _waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id) && !l.Id.IsTown()
                         && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel))
             .Select(l => (l.Id, Monsters: Monsters(l.Id)))
             .Where(l => l.Monsters > 0 && l.Monsters < below)

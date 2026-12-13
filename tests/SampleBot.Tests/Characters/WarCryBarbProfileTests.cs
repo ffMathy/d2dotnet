@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
@@ -197,7 +198,7 @@ public sealed class WarCryBarbProfileTests
             }
 
             var build = level >= 31 ? after : before;
-            while (unspent > 0 && TestBot.Call<SkillId?>(build, "NextSkill", bot, her) is { } skill)
+            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // The game's limit: a skill's level is at most his level less its own, plus one.
@@ -257,19 +258,19 @@ public sealed class WarCryBarbProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks (the cap) where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(7, 160, 20)));
-        Assert.Equal(StatId.Dexterity, TestBot.Call<StatId>(before, "NextStat", bot, With(8, 160, 20)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(10, 160, 35)));
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(before, "NextStat", bot, With(11, 30, 35)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, With(14, 160, 35)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(7, 160, 20)));
+        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(before, With(8, 160, 20)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(10, 160, 35)));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(11, 30, 35)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(14, 160, 35)));
 
         var after = CharacterBuild.From(Barb.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(after, "NextStat", bot, With(31, 30, 20)));
-        Assert.Equal(StatId.Dexterity, TestBot.Call<StatId>(after, "NextStat", bot, With(31, 160, 20)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(after, "NextStat", bot, With(33, 160, 60)));
-        Assert.Equal(StatId.Dexterity, TestBot.Call<StatId>(after, "NextStat", bot, With(34, 160, 60)));
-        Assert.Equal(StatId.Dexterity, TestBot.Call<StatId>(after, "NextStat", bot, With(38, 160, 65)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(after, "NextStat", bot, With(40, 160, 70)));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, With(31, 30, 20)));
+        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(after, With(31, 160, 20)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(33, 160, 60)));
+        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(after, With(34, 160, 60)));
+        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(after, With(38, 160, 65)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(40, 160, 70)));
     }
 
     // ---- The gear ----

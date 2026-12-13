@@ -174,6 +174,9 @@ internal sealed class TestBot
         return new TestBot(bot, source, input, services);
     }
 
+    /// <summary>What spends the points of <paramref name="bot"/>'s character (stage 69, step 17: the library's PointSpender).</summary>
+    public static D2Dotnet.Automation.Build.PointSpender Points(Bot bot) => bot.PointsOn(bot.Ui);
+
     /// <summary>A private field of the bot (or any object), by name.</summary>
     public static FieldInfo Field(object of, string name) =>
         of.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)

@@ -18,7 +18,7 @@ namespace D2Dotnet.Automation.Interaction;
 // (the ActMapCache).
 
 /// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
-public sealed class ShrineUser : INearbyObjects
+public sealed class ShrineUser : INearbyObjects, IObjectReach
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;

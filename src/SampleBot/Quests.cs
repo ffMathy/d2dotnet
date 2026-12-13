@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
@@ -16,11 +17,14 @@ using D2Dotnet.Automation.World;
 // Stage 52: the level wanted moved verbatim to the library's Goals.EscalatingLevelPolicy, the levelling (LevelUp,
 // GuideAreas, BestLevellingAreas, EasierElsewhere and the too-hard memory) to Activities.LevellingActivity,
 // LevellingAreaSelector and AreaDifficultyMemory, which read the world through the ILegacyLevelling seam this class
-// implements; the selector reads the gold farming's requests (GoldFarmQuest.Funds) instead of asking twice over.
-internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
+// implemented; the selector reads the gold farming's requests (GoldFarmQuest.Funds) instead of asking twice over.
+// Stage 69 (step 17): the ILegacyLevelling and ILegacyFarming seams are retired: the levelling, the level wanted, the gold
+// farming and the Countess runs take the library's roles, made here; the points are the library's Build.PointSpender's.
+internal sealed class QuestRunner : ILegacyGoalRunner
 {
     private readonly Bot bot;
     private readonly GameUi ui;
+    private readonly PointSpender _points;
     private readonly IGoal _goal;
     private readonly ActivityContext _context;
     private readonly GoalRunner _runner;
@@ -31,22 +35,28 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     {
         this.bot = bot;
         ui = bot.NewUi();
+        _points = bot.PointsOn(ui);
         _context = new ActivityContext(BotDiagnostics.Reporter);
         Catalog = QuestCatalog.Build(bot.QuestServices, BotStores.QuestProgress, bot.Items, bot.Movement, bot.Mobilities);
         // Broke (below 1,000 gold past level 10): gold farmed before anything else. Countess runs (three at a time) for a
         // runeword worth having whose missing runes she drops often, right after Akara's respec.
-        var goldFarm = new GoldFarmRun(bot, bot.Data, bot.Funds,
+        // (Stage 69, step 17: the roles they take are the bot's, hand-built still; the options stay here until the composition
+        // root takes them.)
+        var farm = new FarmRoles(bot.Reader, bot.ActMap, bot.Traveler, bot.Explorer, bot.Loot, bot.Session);
+        var goldFarm = new GoldFarmRun(farm, bot.PlayerRead, bot.Waypoints, bot.TownTasks, new FarmingMode(bot.FieldMode, bot.Shrines, bot.Loot), bot.Data, bot.Funds,
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel },
             new BotLogger<GoldFarmRun>());
-        var countess = new BossRun(bot, Clock, BossRuns.CountessForRunewordRunes, CountessState, new BossRunOptions { MinimumLevel = 12 },
+        var countess = new BossRun(farm, bot.InventoryKeeper, bot.Runewords, bot.Bosses, Clock, BossRuns.CountessForRunewordRunes, CountessState, new BossRunOptions { MinimumLevel = 12 },
             new BotLogger<BossRun>());
         PlacedActivity[] extras = [PlacedActivity.First(goldFarm), PlacedActivity.AfterActivity(countess, a => a is RespecActivity)];
         _goal = Goals.CompleteDifficulty(QuestScope.AllQuests, Catalog, extras);
         _activities = PlacedActivity.Place(Catalog.All, extras);
-        var memory = new AreaDifficultyMemory(BotStores.TooHardToLevel);
-        _areas = new LevellingAreaSelector(this, bot.Data, GuideLevellingPlan.Instance, memory);
-        _levelling = new LevellingActivity(this, _areas, memory, new BotLogger<LevellingActivity>());
-        var levels = new EscalatingLevelPolicy(this, bot.Data, GuideLevellingPlan.Instance, _levelling, memory, logger: new BotLogger<EscalatingLevelPolicy>());
+        var memory = bot.AreaDifficulty;
+        var quests = new LevellingQuests(Catalog, _context);
+        _areas = new LevellingAreaSelector(bot.ActMap, bot.Traveler, bot.PlayerRead, bot.Waypoints, quests, bot.Data, GuideLevellingPlan.Instance, memory);
+        _levelling = new LevellingActivity(new LevellingRoles(bot.Reader, bot.PlayerRead, bot.Traveler, bot.Explorer, quests, bot.Retreater,
+            bot.Portals, bot.Session, _points), _areas, memory, new BotLogger<LevellingActivity>());
+        var levels = new EscalatingLevelPolicy(bot.ActMap, bot.Reader, bot.Data, GuideLevellingPlan.Instance, _levelling, memory, logger: new BotLogger<EscalatingLevelPolicy>());
         _runner = new GoalRunner(new PriorityActivitySelector(bot.Funds),
             GoalRunner.DefaultHandlers(this, levels, new BotLogger<NeedTownInterruptHandler>(), new BotLogger<StuckInterruptHandler>()),
             new UnexpectedErrorHandler(this, logger: new BotLogger<UnexpectedErrorHandler>()),
@@ -236,7 +246,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
                 .SelectMany(a => bot.WaypointsOf(a)).Where(w => !bot.HasWaypoint(bot.Player(), w))) + ".");
         }
         await bot.HealInTownAsync(cancellationToken: cancellationToken);
-        await CharacterBuild.SpendPointsAsync(bot, ui, cancellationToken: cancellationToken);
+        await _points.SpendPointsAsync(cancellationToken: cancellationToken);
         await bot.Hotkeys.EnsureBoundAsync(D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(bot.Profile, bot.Movement.RequiredSkills), cancellationToken: cancellationToken);
         await CollectRewardsAsync(cancellationToken: cancellationToken);
         await ReadBooksAsync(cancellationToken: cancellationToken);
@@ -266,46 +276,6 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     void ILegacyGoalRunner.ClearWalkBlocks() => bot.GridHere().ClearBlocks();
 
     void ILegacyGoalRunner.Screenshot(string reason) => bot.Screenshot(reason);
-
-    // ---- The levelling's seam (stage 52): the world LevellingActivity, LevellingAreaSelector and EscalatingLevelPolicy read ----
-
-    D2Dotnet.Maps.GeneratedAct ILegacyLevelling.Act => bot.Act;
-
-    AreaId ILegacyLevelling.Town => bot.Town;
-
-    MainPlayer ILegacyLevelling.Player() => bot.Player();
-
-    MainPlayer? ILegacyLevelling.ReadPlayer() => bot.Reader.ReadMainPlayer();
-
-    IReadOnlyList<Monster> ILegacyLevelling.ReadMonsters() => bot.Reader.ReadMonsters();
-
-    bool ILegacyLevelling.HasWaypoint(MainPlayer player, AreaId area) => bot.HasWaypoint(player, area);
-
-    bool ILegacyLevelling.HasBeenInAct(ActId act) => bot.HasBeenInAct(act);
-
-    // The quest list's checks as GuideAreas and PalaceOpen asked them.
-    bool ILegacyLevelling.QuestDone(QuestId quest) => quest switch
-    {
-        QuestId.Act1TheSearchForCain => _activities.OfType<D2Dotnet.Automation.Quests.Act1.SearchForCain>().First().IsDone(_context),
-        QuestId.Act5EveOfDestruction => _activities.OfType<D2Dotnet.Automation.Quests.Act5.EveOfDestruction>().All(q => q.IsDone(_context)),
-        _ => _activities.Any(a => a is IQuestActivity q && q.Quest == quest && a.IsDone(_context)),
-    };
-
-    bool ILegacyLevelling.IsAvoided(AreaId area) => bot.IsAvoided(area);
-
-    async Task ILegacyLevelling.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken) => await bot.TravelToAsync(area, fight, cancellationToken: cancellationToken);
-
-    async Task ILegacyLevelling.EnterTristramAsync(CancellationToken cancellationToken) => await _activities.OfType<D2Dotnet.Automation.Quests.Act1.SearchForCain>().First().EnterTristramAsync(cancellationToken);
-
-    async Task ILegacyLevelling.ExploreLevelAsync(Func<bool>? until, CancellationToken cancellationToken) => await bot.Explorer.ExploreAsync(until, cancellationToken: cancellationToken);
-
-    async Task ILegacyLevelling.RetreatAsync(string reason, CancellationToken cancellationToken) => await bot.RetreatAsync(reason, cancellationToken: cancellationToken);
-
-    void ILegacyLevelling.ForgetPortal() => bot.ForgetPortal();
-
-    Task ILegacyLevelling.NewGameAsync(CancellationToken cancellationToken) => bot.Session.NewGameAsync(cancellationToken: cancellationToken);
-
-    async Task ILegacyLevelling.SpendPointsAsync(CancellationToken cancellationToken) => await CharacterBuild.SpendPointsAsync(bot, ui, cancellationToken: cancellationToken);
 
     // Whether the bot's place on the screen was measured in this run (a difficulty's), and whether the run's start out of
     // town was looked at (Prepare): QuestRunner.Run's locals, set again at each difficulty's run.

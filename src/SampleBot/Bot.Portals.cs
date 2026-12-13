@@ -29,8 +29,7 @@ internal sealed partial class Bot
             new Lazy<D2Dotnet.Automation.Movement.TeleportMobility>(() => Teleporting), ScreenAim, Heart.Trail),
         new BotLogger<TownPortalService>());
 
-    /// <summary>Forgets the way back through the town portal (it leads somewhere too dangerous).</summary>
-    public void ForgetPortal() => Portals.Forget();
+    // (ForgetPortal went at stage 69, step 17, with the levelling's seam, its last caller: the PortalTracker's.)
 
     /// <summary>
     /// From town, goes back through the town portal the character came home by, when its area is the destination or

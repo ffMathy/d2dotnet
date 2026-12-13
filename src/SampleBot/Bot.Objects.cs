@@ -43,8 +43,8 @@ internal sealed partial class Bot
     // ---- Chests and shrines ----
 
     /// <summary>
-    /// Opens the chests within <see cref="ObjectReach"/> when no monster is within 15, and uses the shrines within
-    /// <see cref="ShrineReach"/> that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
+    /// Opens the chests within the ShrineUser's ObjectReach when no monster is within 15, and uses the shrines within
+    /// its ShrineReach that help now when no monster is within 8 (with <paramref name="shrinesOnly"/>, the
     /// shrines alone). What a chest drops is picked up after.
     /// </summary>
     public Task UseNearbyObjectsAsync(bool shrinesOnly = false, CancellationToken cancellationToken = default) => Shrines.UseNearbyObjectsAsync(shrinesOnly, cancellationToken: cancellationToken);

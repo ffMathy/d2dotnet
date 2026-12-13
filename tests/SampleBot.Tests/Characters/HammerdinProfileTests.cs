@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Items;
@@ -208,7 +209,7 @@ public sealed class HammerdinProfileTests
             }
 
             var build = level >= 19 ? after : before;
-            while (unspent > 0 && TestBot.Call<SkillId?>(build, "NextSkill", bot, her) is { } skill)
+            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // The game's limit: a skill's level is at most her level less its own, plus one.
@@ -263,10 +264,10 @@ public sealed class HammerdinProfileTests
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160), new Stat(StatId.Energy, energy), new Stat(StatId.Vitality, 25)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160)]),
         };
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, At(11, 15)));
-        Assert.Equal(StatId.Energy, TestBot.Call<StatId>(before, "NextStat", bot, At(12, 15)));
-        Assert.Equal(StatId.Energy, TestBot.Call<StatId>(before, "NextStat", bot, At(13, 24)));
-        Assert.Equal(StatId.Vitality, TestBot.Call<StatId>(before, "NextStat", bot, At(14, 25)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, At(11, 15)));
+        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, At(12, 15)));
+        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, At(13, 24)));
+        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, At(14, 25)));
 
         var after = CharacterBuild.From(Hammerdin.Plan!.AfterRespec!);
         var respecced = At(19, 15) with
@@ -275,7 +276,7 @@ public sealed class HammerdinProfileTests
             Stats = new StatList([new Stat(StatId.Level, 19), new Stat(StatId.Strength, 25)]),
         };
         // 18 points of Strength at the reset (43).
-        Assert.Equal(StatId.Strength, TestBot.Call<StatId>(after, "NextStat", bot, respecced));
+        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, respecced));
     }
 
     // ---- The gear ----

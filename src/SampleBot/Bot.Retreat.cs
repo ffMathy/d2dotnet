@@ -10,8 +10,7 @@ internal sealed partial class Bot
 {
     // (Stage 69, step 5: ExitAndRetryAsync moved verbatim to the library's GameSessionManager, the TownHealer through Lazy.)
 
-    /// <summary>True while an area is avoided (the character had to leave it twice in a row): the Retreat's (stage 26).</summary>
-    public bool IsAvoided(AreaId area) => Retreater.IsAvoided(area);
+    // (IsAvoided went at stage 69, step 17, with the levelling's seam, its last caller: the Retreat's.)
 
     // (Stage 33 of docs/architecture.md: SellingTrip and GoRepairWhenBroken, with _nextBrokenCheck and _brokenSentToTown,
     // moved verbatim to the library's Town.TownTripCheck; its one caller, IsWanted, is the LootCollector's, so SellingTrip's

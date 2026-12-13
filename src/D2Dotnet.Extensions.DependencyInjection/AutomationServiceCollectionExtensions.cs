@@ -1,5 +1,7 @@
+using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
@@ -93,6 +95,20 @@ public static class AutomationServiceCollectionExtensions
         // The field's mode (stage 69, step 5: was Bot.NoPotions, and the funds requests' farming flag the repairs read): one
         // a process, as the bot's were.
         services.TryAddSingleton<FieldMode>();
+
+        // The purchases waiting for gold (stage 69, step 17: was hand-built by Bot), farmed to the gold farming's usual target
+        // at least, the farming flag kept on the field's mode. The gold farm run, the Countess runs, the levelling, its choice
+        // of areas and the level wanted take the travel, the explore, the pick-up and the session, still hand-built, and are
+        // registered with them; so is the PointSpender, which takes the gear evaluator and the panels' clicks.
+        services.TryAddSingleton(sp => new FundsRequests(GoldFarmOptions.DefaultStopAt, sp.GetService<ILogger<FundsRequests>>())
+        {
+            FieldMode = sp.GetRequiredService<FieldMode>(),
+        });
+        services.TryAddSingleton<IFundsRequests>(sp => sp.GetRequiredService<FundsRequests>());
+        services.TryAddSingleton<IGoldRequests>(sp => sp.GetRequiredService<FundsRequests>());
+
+        // The areas that drove her out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
+        services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()));
 
         // Her life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
         services.TryAddSingleton<VitalsHistory>();

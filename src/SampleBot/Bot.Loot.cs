@@ -29,8 +29,8 @@ internal sealed partial class Bot
     /// <summary>The worn items' lowest durability, as a share of their maximum (the InventoryKeeper's).</summary>
     public double LowestDurability() => InventoryKeeper.LowestDurability();
 
-    /// <summary>True when the player carries an item of the class (the InventoryKeeper's).</summary>
-    public bool HasItem(ItemId item) => InventoryKeeper.HasItem(item);
+    // (HasItem and PickUpNearbyAsync went at stage 69, step 17, with the farm runs' seam, their last caller: the
+    // InventoryKeeper's and the LootCollector's.)
 
     // ---- Picking up ----
 
@@ -50,7 +50,4 @@ internal sealed partial class Bot
     /// up: a quest item left lying is lost with the game.
     /// </summary>
     public Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default) => Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken);
-
-    /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
-    public Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default) => Loot.PickUpNearbyAsync(range, cancellationToken: cancellationToken);
 }

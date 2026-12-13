@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -11,6 +10,7 @@ namespace D2Dotnet.Automation.Activities;
 // Departure, and why: the goal runner still calls it through ILegacyGoalRunner.LevelUp after the town chores (Prepare),
 // as QuestRunner.Run did; putting it first in the selector would run it before them (a behaviour change for its own
 // commit, once the town routine has moved).
+// Stage 69 (step 17): the ILegacyLevelling seam is retired: the roles it forwarded to are the LevellingRoles.
 
 /// <summary>What the level policy reads of the levelling: whether it is under way, and where.</summary>
 public interface ILevellingProgress
@@ -32,7 +32,7 @@ public interface ILevellingProgress
 /// </summary>
 public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 {
-    private readonly ILegacyLevelling _bot;
+    private readonly LevellingRoles _roles;
     private readonly ILevellingAreaSelector _areas;
     private readonly AreaDifficultyMemory _memory;
     private readonly ILogger _logger;
@@ -41,13 +41,13 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     // apart: a single-player character keeps its map from game to game.)
     private readonly HashSet<AreaId> _explored = [];
 
-    /// <summary>A levelling that walks through <paramref name="bot"/> to the areas <paramref name="areas"/> picks.</summary>
-    public LevellingActivity(ILegacyLevelling bot, ILevellingAreaSelector areas, AreaDifficultyMemory memory, ILogger<LevellingActivity>? logger = null)
+    /// <summary>A levelling that walks through <paramref name="roles"/> to the areas <paramref name="areas"/> picks.</summary>
+    public LevellingActivity(LevellingRoles roles, ILevellingAreaSelector areas, AreaDifficultyMemory memory, ILogger<LevellingActivity>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(bot);
+        ArgumentNullException.ThrowIfNull(roles);
         ArgumentNullException.ThrowIfNull(areas);
         ArgumentNullException.ThrowIfNull(memory);
-        (_bot, _areas, _memory) = (bot, areas, memory);
+        (_roles, _areas, _memory) = (roles, areas, memory);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -70,10 +70,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     public IReadOnlyList<MonsterId> RewardGivers => [];
 
     /// <inheritdoc/>
-    public bool IsDone(ActivityContext context) => (_bot.ReadPlayer()?.Level ?? 0) >= TargetLevel;
+    public bool IsDone(ActivityContext context) => (_roles.Reader.ReadMainPlayer()?.Level ?? 0) >= TargetLevel;
 
     /// <summary>True once her level is <paramref name="level"/> or more (the ReachLevel goal's, stage 59).</summary>
-    public bool Reached(int level) => (_bot.ReadPlayer()?.Level ?? 0) >= level;
+    public bool Reached(int level) => (_roles.Reader.ReadMainPlayer()?.Level ?? 0) >= level;
 
     /// <inheritdoc/>
     public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
@@ -106,10 +106,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
     {
-        Log(_logger, $"Level {_bot.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_bot.Player().Level))}.");
-        while (_bot.Player().Level < level)
+        Log(_logger, $"Level {_roles.Player.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_roles.Player.Player().Level))}.");
+        while (_roles.Player.Player().Level < level)
         {
-            var characterLevel = _bot.Player().Level;
+            var characterLevel = _roles.Player.Player().Level;
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game
             // brings them back (quicker than clearing easier ones, which give next to nothing).
             var ready = Choose(characterLevel);
@@ -122,15 +122,15 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 Log(_logger, $"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
                 ready = elsewhere;
             }
-            var fresh = ready.Where(a => !_explored.Contains(a) && !_bot.IsAvoided(a)).ToList();
+            var fresh = ready.Where(a => !_explored.Contains(a) && !_roles.Retreat.IsAvoided(a)).ToList();
             if (fresh.Count == 0)
                 fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
             if (fresh.Count == 0)
             {
                 // The monsters of every levelling area are dead in this game: a new one brings them back.
-                if (_bot.Player().Area != _bot.Town)
-                    await _bot.TravelToAsync(_bot.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _bot.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (_roles.Player.Player().Area != _roles.Traveler.Town)
+                    await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _explored.Clear();
                 continue;
             }
@@ -139,23 +139,23 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             try
             {
                 if (area == AreaId.Tristram)
-                    await _bot.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
+                    await _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
                 else
-                    await _bot.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _bot.ExploreLevelAsync(until: () => _bot.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
             {
                 // Out by portal, and the area is done for this game.
-                await _bot.RetreatAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
-                _bot.ForgetPortal(); // its portal leads back to the danger
+                await _roles.Retreat.ToTownAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Portals.Forget(); // its portal leads back to the danger
                 _explored.Add(area);
                 continue;
             }
 
-            if (_bot.Player().Level < level)
+            if (_roles.Player.Player().Level < level)
                 _explored.Add(area);
-            await _bot.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         LevellingIn = null; // levelled: no area to blame any more

@@ -388,7 +388,7 @@ internal sealed partial class GoalHost
             }
             else if (spendPoints)
             {
-                await CharacterBuild.SpendPointsAsync(bot, bot.NewUi(), cancellationToken: cancellationToken);
+                await bot.PointsOn(bot.NewUi()).SpendPointsAsync(cancellationToken: cancellationToken);
             }
             else if (command is ({ } run, { } runArguments))
             {

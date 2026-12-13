@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Interaction;
 // made for a quest item the InventoryKeeper's (as IRoomMaker, through Lazy: it takes the pick-up), as the bot answered.
 
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
-public sealed class LootCollector : INearbyLoot, IQuestLoot
+public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 {
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;

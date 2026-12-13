@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Build;
 using System.Collections.Frozen;
 using System.Globalization;
 using D2Dotnet;
@@ -85,7 +86,7 @@ public sealed class DecisionGoldenTests
                      string.Join(",", Equipped(m.Snapshot.Inventory).Select(i => i.Id.Value).Order()))))
         {
             var bot = TestBot.At(moment).Bot;
-            lines.Add($"{moment}: next stat {TestBot.Call<StatId>(build, "NextStat", bot, moment.Player)}, next skill {TestBot.Call<SkillId?>(build, "NextSkill", bot, moment.Player)?.ToString() ?? "none"}");
+            lines.Add($"{moment}: next stat {TestBot.Points(bot).NextStat(build, moment.Player)}, next skill {TestBot.Points(bot).NextSkill(build, moment.Player)?.ToString() ?? "none"}");
         }
 
         var first = GoldenMoments.All[0];
@@ -102,7 +103,7 @@ public sealed class DecisionGoldenTests
             var skills = new List<string>();
             for (var point = 0; point < Math.Min(level, 30); point++)
             {
-                if (TestBot.Call<SkillId?>(build, "NextSkill", bot, player) is not { } skill)
+                if (TestBot.Points(bot).NextSkill(build, player) is not { } skill)
                     break;
                 skills.Add(skill.ToString());
                 var points = player.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
@@ -112,7 +113,7 @@ public sealed class DecisionGoldenTests
             var stats = new List<string>();
             for (var point = 0; point < 80; point++)
             {
-                var stat = TestBot.Call<StatId>(build, "NextStat", bot, player);
+                var stat = TestBot.Points(bot).NextStat(build, player);
                 stats.Add(stat.ToString());
                 var value = (player.BaseStats.GetValue(stat) ?? 0) + 1;
                 player = player with { BaseStats = With(player.BaseStats, stat, value), Stats = With(player.Stats, stat, value) };

@@ -90,6 +90,31 @@ public sealed class GoalsTests
         Assert.NotSame(catalog.NextDifficulty(QuestScope.AllQuests), catalog.NextDifficulty(QuestScope.RequiredQuests));
     }
 
+    // Stage 69 (step 17): what the levelling asks of the quests, over the catalogue (was the QuestRunner's, behind a seam).
+    [Fact]
+    public void The_levelling_asks_the_catalogue_whether_a_quest_is_done()
+    {
+        var (bot, catalog) = Catalog();
+        var quests = new LevellingQuests(catalog, Context);
+        Assert.False(quests.QuestDone(QuestId.Act1TheSearchForCain));
+        Assert.False(quests.QuestDone(QuestId.Act2TaintedSun));
+        Assert.False(quests.QuestDone(QuestId.Act5EveOfDestruction));
+
+        bot.Put("Quests", new Dictionary<QuestId, QuestStatus>
+        {
+            [QuestId.Act1TheSearchForCain] = QuestStatus.RewardPending,
+            [QuestId.Act5EveOfDestruction] = QuestStatus.RewardGranted,
+        });
+        // (The Tainted Sun's own check: the amulet carried, not the quest log.)
+        bot.Carry(ItemId.AmuletOfTheViper);
+
+        Assert.True(quests.QuestDone(QuestId.Act1TheSearchForCain));
+        Assert.True(quests.QuestDone(QuestId.Act2TaintedSun));
+        Assert.True(quests.QuestDone(QuestId.Act5EveOfDestruction));
+        // One that is not in the quest log as done stays to do.
+        Assert.False(quests.QuestDone(QuestId.Act1TheForgottenTower));
+    }
+
     [Fact]
     public void CompleteGame_is_achieved_on_the_last_difficulty_with_every_quest_done()
     {

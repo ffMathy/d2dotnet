@@ -62,45 +62,6 @@ D2Dotnet.Automation.Migration.ILegacyGoalRunner.Screenshot(string! reason) -> vo
 D2Dotnet.Automation.Migration.ILegacyGoalRunner.Starting(D2Dotnet.Automation.Activities.IActivity! activity) -> void
 D2Dotnet.Automation.Migration.ILegacyGoalRunner.Trying(D2Dotnet.Automation.Activities.IActivity! activity) -> void
 static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
-D2Dotnet.Automation.Activities.LevellingActivity.LevellingActivity(D2Dotnet.Automation.Migration.ILegacyLevelling! bot, D2Dotnet.Automation.Activities.ILevellingAreaSelector! areas, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Activities.LevellingActivity!>? logger = null) -> void
-D2Dotnet.Automation.Activities.LevellingAreaSelector.LevellingAreaSelector(D2Dotnet.Automation.Migration.ILegacyLevelling! bot, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Activities.ILevellingPlan! plan, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory) -> void
-D2Dotnet.Automation.Farming.BossRun.BossRun(D2Dotnet.Automation.Migration.ILegacyFarming! bot, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Farming.BossRunPreset! preset, D2Dotnet.Automation.Farming.BossRunState! state, D2Dotnet.Automation.Farming.BossRunOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.BossRun!>? logger = null) -> void
-D2Dotnet.Automation.Farming.GoldFarmRun.GoldFarmRun(D2Dotnet.Automation.Migration.ILegacyFarming! bot, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Farming.IFundsRequests! funds, D2Dotnet.Automation.Farming.GoldFarmOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.GoldFarmRun!>? logger = null) -> void
-D2Dotnet.Automation.Goals.EscalatingLevelPolicy.EscalatingLevelPolicy(D2Dotnet.Automation.Migration.ILegacyLevelling! bot, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Activities.ILevellingPlan! plan, D2Dotnet.Automation.Activities.ILevellingProgress! levelling, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.EscalatingLevelPolicy!>? logger = null) -> void
-D2Dotnet.Automation.Migration.ILegacyFarming
-D2Dotnet.Automation.Migration.ILegacyFarming.CountessTarget(D2Dotnet.Difficulty difficulty, double minGain) -> D2Dotnet.Automation.Items.CountessRunewordPlan?
-D2Dotnet.Automation.Migration.ILegacyFarming.VisitTownAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyFarming.NewGameAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyFarming.ExploreLevelAsync(System.Func<bool>? until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyFarming.Difficulty.get -> D2Dotnet.Difficulty
-D2Dotnet.Automation.Migration.ILegacyFarming.FarmingMode(bool on) -> void
-D2Dotnet.Automation.Migration.ILegacyFarming.FightBossAsync(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyFarming.Gold() -> int
-D2Dotnet.Automation.Migration.ILegacyFarming.HasBeenInAct(D2Dotnet.ActId act) -> bool
-D2Dotnet.Automation.Migration.ILegacyFarming.HasItem(D2Dotnet.ItemId item) -> bool
-D2Dotnet.Automation.Migration.ILegacyFarming.Player() -> D2Dotnet.Game.MainPlayer!
-D2Dotnet.Automation.Migration.ILegacyFarming.PickUpNearbyAsync(int range, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyFarming.ReadMonsters() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
-D2Dotnet.Automation.Migration.ILegacyFarming.ReadPlayer() -> D2Dotnet.Game.MainPlayer?
-D2Dotnet.Automation.Migration.ILegacyFarming.Town.get -> D2Dotnet.AreaId
-D2Dotnet.Automation.Migration.ILegacyFarming.TravelToAsync(D2Dotnet.AreaId area, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyLevelling
-D2Dotnet.Automation.Migration.ILegacyLevelling.Act.get -> D2Dotnet.Maps.GeneratedAct!
-D2Dotnet.Automation.Migration.ILegacyLevelling.SpendPointsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyLevelling.NewGameAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyLevelling.EnterTristramAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyLevelling.ExploreLevelAsync(System.Func<bool>? until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyLevelling.ForgetPortal() -> void
-D2Dotnet.Automation.Migration.ILegacyLevelling.HasBeenInAct(D2Dotnet.ActId act) -> bool
-D2Dotnet.Automation.Migration.ILegacyLevelling.HasWaypoint(D2Dotnet.Game.MainPlayer! player, D2Dotnet.AreaId area) -> bool
-D2Dotnet.Automation.Migration.ILegacyLevelling.IsAvoided(D2Dotnet.AreaId area) -> bool
-D2Dotnet.Automation.Migration.ILegacyLevelling.Player() -> D2Dotnet.Game.MainPlayer!
-D2Dotnet.Automation.Migration.ILegacyLevelling.QuestDone(D2Dotnet.QuestId quest) -> bool
-D2Dotnet.Automation.Migration.ILegacyLevelling.ReadMonsters() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
-D2Dotnet.Automation.Migration.ILegacyLevelling.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyLevelling.ReadPlayer() -> D2Dotnet.Game.MainPlayer?
-D2Dotnet.Automation.Migration.ILegacyLevelling.Town.get -> D2Dotnet.AreaId
-D2Dotnet.Automation.Migration.ILegacyLevelling.TravelToAsync(D2Dotnet.AreaId area, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyAgent
 D2Dotnet.Automation.Migration.ILegacyAgent.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyAgent.TownPortalHomeAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
@@ -797,3 +758,79 @@ static D2Dotnet.Automation.Quests.Act3.Act3Quests.All(D2Dotnet.Automation.Quests
 static D2Dotnet.Automation.Quests.Act4.Act4Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
 static D2Dotnet.Automation.Quests.Act5.Act5Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
 static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> D2Dotnet.Automation.Quests.QuestCatalog!
+D2Dotnet.Automation.Activities.ILevellingQuests
+D2Dotnet.Automation.Activities.ILevellingQuests.EnterTristramAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Activities.ILevellingQuests.QuestDone(D2Dotnet.QuestId quest) -> bool
+D2Dotnet.Automation.Activities.LevellingActivity.LevellingActivity(D2Dotnet.Automation.Activities.LevellingRoles! roles, D2Dotnet.Automation.Activities.ILevellingAreaSelector! areas, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Activities.LevellingActivity!>? logger = null) -> void
+D2Dotnet.Automation.Activities.LevellingAreaSelector.LevellingAreaSelector(D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWaypointRegistry! waypoints, D2Dotnet.Automation.Activities.ILevellingQuests! quests, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Activities.ILevellingPlan! plan, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory) -> void
+D2Dotnet.Automation.Activities.LevellingRoles
+D2Dotnet.Automation.Activities.LevellingRoles.Explorer.get -> D2Dotnet.Automation.Navigation.ILevelExplorer!
+D2Dotnet.Automation.Activities.LevellingRoles.LevellingRoles(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, D2Dotnet.Automation.Activities.ILevellingQuests! quests, D2Dotnet.Automation.Survival.Retreat! retreat, D2Dotnet.Automation.Town.PortalTracker! portals, D2Dotnet.Automation.Session.INewGames! newGames, D2Dotnet.Automation.Build.IPointSpender! points) -> void
+D2Dotnet.Automation.Activities.LevellingRoles.NewGames.get -> D2Dotnet.Automation.Session.INewGames!
+D2Dotnet.Automation.Activities.LevellingRoles.Player.get -> D2Dotnet.Automation.World.HeartbeatPlayer!
+D2Dotnet.Automation.Activities.LevellingRoles.Points.get -> D2Dotnet.Automation.Build.IPointSpender!
+D2Dotnet.Automation.Activities.LevellingRoles.Portals.get -> D2Dotnet.Automation.Town.PortalTracker!
+D2Dotnet.Automation.Activities.LevellingRoles.Quests.get -> D2Dotnet.Automation.Activities.ILevellingQuests!
+D2Dotnet.Automation.Activities.LevellingRoles.Reader.get -> D2Dotnet.Memory.GameReader!
+D2Dotnet.Automation.Activities.LevellingRoles.Retreat.get -> D2Dotnet.Automation.Survival.Retreat!
+D2Dotnet.Automation.Activities.LevellingRoles.Traveler.get -> D2Dotnet.Automation.Navigation.ITraveler!
+D2Dotnet.Automation.Build.CharacterBuild
+D2Dotnet.Automation.Build.CharacterBuild.<Clone>$() -> D2Dotnet.Automation.Build.CharacterBuild!
+D2Dotnet.Automation.Build.CharacterBuild.CharacterBuild(System.Collections.Generic.IReadOnlyList<(D2Dotnet.StatId Stat, int UpTo)>! Stats, D2Dotnet.StatId RestOfTheStats, System.Collections.Generic.IReadOnlyList<(D2Dotnet.SkillId Skill, int Level)>! Skills, System.Func<D2Dotnet.Difficulty, int, int>? StrengthGoal = null, int GearStrengthCap = 156) -> void
+D2Dotnet.Automation.Build.CharacterBuild.Deconstruct(out System.Collections.Generic.IReadOnlyList<(D2Dotnet.StatId Stat, int UpTo)>! Stats, out D2Dotnet.StatId RestOfTheStats, out System.Collections.Generic.IReadOnlyList<(D2Dotnet.SkillId Skill, int Level)>! Skills, out System.Func<D2Dotnet.Difficulty, int, int>? StrengthGoal, out int GearStrengthCap) -> void
+D2Dotnet.Automation.Build.CharacterBuild.Equals(D2Dotnet.Automation.Build.CharacterBuild? other) -> bool
+D2Dotnet.Automation.Build.CharacterBuild.GearStrengthCap.get -> int
+D2Dotnet.Automation.Build.CharacterBuild.GearStrengthCap.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.RestOfTheStats.get -> D2Dotnet.StatId
+D2Dotnet.Automation.Build.CharacterBuild.RestOfTheStats.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.SavePoints.get -> System.Collections.Generic.IReadOnlyList<bool>!
+D2Dotnet.Automation.Build.CharacterBuild.SavePoints.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.Skills.get -> System.Collections.Generic.IReadOnlyList<(D2Dotnet.SkillId Skill, int Level)>!
+D2Dotnet.Automation.Build.CharacterBuild.Skills.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.Stats.get -> System.Collections.Generic.IReadOnlyList<(D2Dotnet.StatId Stat, int UpTo)>!
+D2Dotnet.Automation.Build.CharacterBuild.Stats.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.StatsFromLevel.get -> System.Collections.Generic.IReadOnlyList<int>!
+D2Dotnet.Automation.Build.CharacterBuild.StatsFromLevel.init -> void
+D2Dotnet.Automation.Build.CharacterBuild.StrengthGoal.get -> System.Func<D2Dotnet.Difficulty, int, int>?
+D2Dotnet.Automation.Build.CharacterBuild.StrengthGoal.init -> void
+D2Dotnet.Automation.Build.IPointSpender
+D2Dotnet.Automation.Build.IPointSpender.SpendPointsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Build.PointSpender
+D2Dotnet.Automation.Build.PointSpender.NextSkill(D2Dotnet.Automation.Build.CharacterBuild! build, D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Build.PointSpender.NextStat(D2Dotnet.Automation.Build.CharacterBuild! build, D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.StatId
+D2Dotnet.Automation.Build.PointSpender.PointSpender(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Items.GearEvaluator! items, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, System.Func<D2Dotnet.Automation.Characters.CharacterProfile!>! profile, D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> void
+D2Dotnet.Automation.Build.PointSpender.SpendPointsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Build.PointSpender.StrengthFor(int cap = 156) -> int
+D2Dotnet.Automation.Farming.BossRun.BossRun(D2Dotnet.Automation.Farming.FarmRoles! roles, D2Dotnet.Automation.Items.ICarriedItems! carried, D2Dotnet.Automation.Items.ICountessTargets! targets, D2Dotnet.Automation.Combat.IBossFight! bosses, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Farming.BossRunPreset! preset, D2Dotnet.Automation.Farming.BossRunState! state, D2Dotnet.Automation.Farming.BossRunOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.BossRun!>? logger = null) -> void
+D2Dotnet.Automation.Farming.FarmRoles
+D2Dotnet.Automation.Farming.FarmRoles.Act.get -> D2Dotnet.Automation.World.IActMap!
+D2Dotnet.Automation.Farming.FarmRoles.Explorer.get -> D2Dotnet.Automation.Navigation.ILevelExplorer!
+D2Dotnet.Automation.Farming.FarmRoles.FarmRoles(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, D2Dotnet.Automation.Interaction.IQuestLoot! loot, D2Dotnet.Automation.Session.INewGames! newGames) -> void
+D2Dotnet.Automation.Farming.FarmRoles.Loot.get -> D2Dotnet.Automation.Interaction.IQuestLoot!
+D2Dotnet.Automation.Farming.FarmRoles.NewGames.get -> D2Dotnet.Automation.Session.INewGames!
+D2Dotnet.Automation.Farming.FarmRoles.Reader.get -> D2Dotnet.Memory.GameReader!
+D2Dotnet.Automation.Farming.FarmRoles.Traveler.get -> D2Dotnet.Automation.Navigation.ITraveler!
+D2Dotnet.Automation.Farming.FarmingMode
+D2Dotnet.Automation.Farming.FarmingMode.FarmingMode(D2Dotnet.Automation.Survival.FieldMode! field, D2Dotnet.Automation.Interaction.IObjectReach! objects, D2Dotnet.Automation.Interaction.IPickupReach! loot) -> void
+D2Dotnet.Automation.Farming.FarmingMode.Set(bool on) -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.GoldFarmRun(D2Dotnet.Automation.Farming.FarmRoles! roles, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWaypointRegistry! waypoints, D2Dotnet.Automation.Town.ITownVisits! town, D2Dotnet.Automation.Farming.FarmingMode! mode, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Farming.IFundsRequests! funds, D2Dotnet.Automation.Farming.GoldFarmOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.GoldFarmRun!>? logger = null) -> void
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.EscalatingLevelPolicy(D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Activities.ILevellingPlan! plan, D2Dotnet.Automation.Activities.ILevellingProgress! levelling, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.EscalatingLevelPolicy!>? logger = null) -> void
+D2Dotnet.Automation.Interaction.IObjectReach
+D2Dotnet.Automation.Interaction.IObjectReach.ObjectReach.get -> int
+D2Dotnet.Automation.Interaction.IObjectReach.ObjectReach.set -> void
+D2Dotnet.Automation.Interaction.IPickupReach
+D2Dotnet.Automation.Interaction.IPickupReach.PickupReach.get -> int
+D2Dotnet.Automation.Interaction.IPickupReach.PickupReach.set -> void
+D2Dotnet.Automation.Items.ICountessTargets
+D2Dotnet.Automation.Items.ICountessTargets.CountessTarget(D2Dotnet.Difficulty difficulty, double minGain, double maxRuns = 30) -> D2Dotnet.Automation.Items.CountessRunewordPlan?
+D2Dotnet.Automation.Quests.LevellingQuests
+D2Dotnet.Automation.Quests.LevellingQuests.EnterTristramAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.LevellingQuests.LevellingQuests(D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Activities.ActivityContext! context) -> void
+D2Dotnet.Automation.Quests.LevellingQuests.QuestDone(D2Dotnet.QuestId quest) -> bool
+override D2Dotnet.Automation.Build.CharacterBuild.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Build.CharacterBuild.GetHashCode() -> int
+override D2Dotnet.Automation.Build.CharacterBuild.ToString() -> string!
+static D2Dotnet.Automation.Build.CharacterBuild.ByClass.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.CharacterClass, D2Dotnet.Automation.Build.CharacterBuild!>!
+static D2Dotnet.Automation.Build.CharacterBuild.From(D2Dotnet.Automation.Characters.BuildPlan! plan) -> D2Dotnet.Automation.Build.CharacterBuild!
+static D2Dotnet.Automation.Build.CharacterBuild.operator !=(D2Dotnet.Automation.Build.CharacterBuild? left, D2Dotnet.Automation.Build.CharacterBuild? right) -> bool
+static D2Dotnet.Automation.Build.CharacterBuild.operator ==(D2Dotnet.Automation.Build.CharacterBuild? left, D2Dotnet.Automation.Build.CharacterBuild? right) -> bool
