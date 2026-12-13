@@ -32,6 +32,13 @@ public sealed class GoldFarmOptions
     /// <summary>Not below this level.</summary>
     public int FromLevel { get; set; } = 11;
 
+    /// <summary>
+    /// How far a spot's monsters are under her level at the least: far enough to be easy, as no potions are bought for the
+    /// farming. (It was 2, the guides' margin for players drinking them. Sorceress, Nightmare: level 58 against the tombs'
+    /// 49, some 1,200 rounds in a row cut short and several deaths; against the Sewers' 43 and the Pit's 39, paid.)
+    /// </summary>
+    public int BelowHer { get; set; } = 12;
+
     /// <summary>Rounds in a row that earned too little (<see cref="EarnsAtLeast"/>) after which a spot is passed over for an easier one.</summary>
     public int PoorRounds { get; set; } = 2;
 
@@ -70,7 +77,7 @@ public sealed class GoldFarmOptions
 /// <see cref="GoldFarmOptions.FromLevel"/>, or a purchase asked for through <see cref="IFundsRequests"/>, the guide's
 /// farming spots of her difficulty are cleared (their loot picked up and sold) until she has the target. Nothing else goes
 /// on meanwhile: broke, she cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
-/// guides' one with the highest monster level she can clear (her level less 2), the lowest when none is: items and gold
+/// guides' one with the highest monster level she can clear (her level less <see cref="GoldFarmOptions.BelowHer"/>), the lowest when none is: items and gold
 /// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
 /// Farm Gold"). A spot that does not pay (rounds in a row cut short that earned nothing) is passed over for the next
 /// easier one until she levels: what she can clear depends on her gear, her mercenary and her potions, not on the
@@ -210,7 +217,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - 2 && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowHer && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing

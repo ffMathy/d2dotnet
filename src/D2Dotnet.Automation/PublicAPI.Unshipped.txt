@@ -1,4 +1,6 @@
 #nullable enable
+D2Dotnet.Automation.Farming.GoldFarmOptions.BelowHer.get -> int
+D2Dotnet.Automation.Farming.GoldFarmOptions.BelowHer.set -> void
 D2Dotnet.Automation.Farming.GoldFarmOptions.EarnsAtLeast.get -> int
 D2Dotnet.Automation.Farming.GoldFarmOptions.EarnsAtLeast.set -> void
 D2Dotnet.Automation.Farming.GoldFarmOptions.PoorRounds.get -> int

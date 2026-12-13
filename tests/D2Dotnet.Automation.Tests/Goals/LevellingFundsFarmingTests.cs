@@ -865,8 +865,8 @@ public sealed class LevellingFundsFarmingTests
     [GoldenFact]
     public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_she_levels()
     {
-        // Level 58 on Nightmare with Act 4 reached: the tombs (monster level 49), where every round was cut short for nothing.
-        var bot = new FakeFarming { GoldHeld = 0, Me = Her(58), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
+        // Level 61 on Nightmare with Act 4 reached: the tombs (monster level 49), every round there cut short for nothing.
+        var bot = new FakeFarming { GoldHeld = 0, Me = Her(61), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
         async Task<string> CutShort()
@@ -886,8 +886,11 @@ public sealed class LevellingFundsFarmingTests
         bot.GoldHeld += 20_000;
         Assert.Equal(paying, await CutShort());
         // A new level: the tombs tried again.
-        bot.Me = Her(59);
+        bot.Me = Her(62);
         Assert.Equal("travel TalRashasTomb1", await CutShort());
+        // At 58 the tombs are no spot for her at all: the Sewers (43).
+        bot.Me = Her(58);
+        Assert.Equal("travel SewersLevel1Act2", await CutShort());
     }
 
     // ---- The Countess runs (BossRun) ----
