@@ -5403,7 +5403,7 @@ flowchart TB
     tests resolve the roles; each has a clock, a log and a bus of its own. New `CompositionRootTests`: every registration resolves
     (factories are opaque to `ValidateOnBuild`), any role may be the first asked, what `Bot` held once is held once, the lifecycle
     handlers are one list in order. `NoSwallowedInterruptsTests`' list names the host's three catches by the library's types (the
-    aliases are gone; the same catches). The goldens are unchanged. The SampleBot.Tests (791), the D2Dotnet.Automation.Tests (479)
+    aliases are gone; the same catches). The goldens are unchanged. The SampleBot.Tests (791), the D2Dotnet.Automation.Tests (483)
     and the D2Dotnet.Tests without the Maps oracles (704) pass, built inside the repository.
     Deferred live check (step 21): the whole Normal run under `supervise.sh` with `--trail` from a new character (the decisive check
     that the wiring is faithful): the watchdog, hang probe and idle log fire as before, the overlay's paths draw, `d2dotnet
