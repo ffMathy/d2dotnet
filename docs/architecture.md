@@ -5195,6 +5195,51 @@ flowchart TB
     as before: the travel, the boss walked to as a traveller, the level explored, the fights, the chests and the pick-up, the
     quest items kept, the NPCs talked to, the waypoint taken on arrival, the cube's transmutes, the trail's screenshots; no new
     Idle or Slow stretch.
+    *Step 16, done.* `ILegacyActQuests` is retired: the file, its PublicAPI.Unshipped entries, `Bot`'s implementation and
+    Bot.Quests.cs are deleted (its two hand-built properties, `QuestServices` and `QuestWeapons`, are in Bot.Interaction.cs).
+    The roles it forwarded to are handed to the `QuestServices` together as `Quests.ActQuestRoles` (as `WalkerRoles` and
+    `TownPortalRoles` are), and each of the seam's members is a one-line member of `QuestServices` by the same name: the
+    act's number and difficulty over the `IActMap`; `Data`; `Profile` over the `CurrentGame`'s (the game scope's, else her
+    class's); the menus, in a game and at the character selection over the reader; `InputCount` over the `InputStats`; the
+    presets over the `ILevelPresets`; `NearestWalkable` over the `WorldGrid` in her level; `Enemies` over the `MonsterQueries`;
+    the walk without a fight over the `Walker`; an object by its unit over the `ObjectInteractor`; a monster by its unit over
+    the `FightEngine`; the fight that passes some over over the `AreaClearer` (`FightNearbyAsync` takes `worth`); the new games
+    over the `GameSessionManager`; the acts and waypoints on record over the `WaypointRegistry`; a waypoint activated over the
+    `WaypointTraveler`; the cinematics over `Cinematics`; the NPC's menu over the `ShopService`; the dialog closed over the
+    `NpcInteractor`; a key over the `IGameInput`; `Failure` over the `ProofTrail`; the quest log pictured over the
+    `QuestLogProof`; the anvil over the `QuestWeapons`; her portal over the `TownPortalService`; the inventory, the panels
+    closed and the orifice's panel over the new `Quests.QuestPanels` (the `InventoryPanel`, `GameUi`, `PanelCloser` and
+    `ImbuePanel`); the cursor over the `InventoryKeeper`; the mana over the `FieldUpkeep`. The acts parameter is gone from
+    every quest, tactic and errand, `Act1Quests.All` to `Act5Quests.All`, `SevenTombs.TrueTomb`,
+    `ArcaneSanctuary.ToCanyonAsync`, the `QuestCatalog` and its `Build`, and the `GameAgent`; their bodies changed only
+    `_acts.X` to `Services.X`. The bot's forwarders whose last caller was the seam went too (`FightAsync`,
+    `FightNearbyAsync`, `UseObjectAsync`, `OpenPortalHereAsync`, `ReturnThroughPortalAsync`, `ActivateWaypointAsync`), with
+    `Shop.ChooseOptionAsync` and `Shop.ChooseOptionByKeysAsync`. Departures, and why: (1) the quests take the steps through
+    `QuestServices`, not each role in their constructors, as at step 15. (2) Small roles so the quests' tests fake them
+    (convention (d)), each implemented by the role it names with exactly the members the quests call: `World.IWalkableGround`
+    (`WorldGrid`), `Session.INewGames` (`GameSessionManager`), `Interaction.ICinematics` (`Cinematics`), `Town.INpcMenu`
+    (`ShopService`), `Town.ITownPortalHere` (`TownPortalService`), `Items.IRewardAnvil` (`QuestWeapons`),
+    `Survival.IManaTopUp` (`FieldUpkeep`), `Steps.Panels.IQuestLogProof` (`QuestLogProof`) and `Quests.IQuestPanels`;
+    `ILevelPresets` gains `NpcPresets`, `LevelPlaces` and `PresetPositions`, `IWaypointActivation` `ActivateWaypointAsync`.
+    (3) The profile is a `Func<CharacterProfile>`: the `CurrentGame` is the DI extensions', above the library, and an
+    `ICharacterProfileProvider` alone would miss the game scope's. (4) `QuestCatalog` is not registered, against the plan's
+    list (convention (b)): it is built from the `QuestServices`, the `GearEvaluator` and the movement, all still hand-built
+    by `Bot`; the `QuestRunner` builds it until they are registered, and it is registered with them.
+    Tests: `QuestFakes`' `FakeActBot` is merged into `FakeQuestBot`, which fakes the `ActQuestRoles`' roles (each step noted
+    in `Calls` as before, a failure by the picture the trail asks for it), so every quest, goal and agent test runs the real
+    `QuestServices`; `QuestShapesTests` checks the seam is gone, the roles implement their interfaces and each step goes to its
+    role.
+    The solution compiles; the D2Dotnet.Automation.Tests (all but the maps) and the SampleBot.Tests (all, built inside the
+    repository, the architecture and golden tests among them, QuestRunner's included) pass. `Teleport_decisions` failed in one
+    of two full runs (a first landing 15609,5265 in the golden's 15603,5259's place) and passed in the other and twice alone;
+    nothing this step changed is in it, and its cause was not looked for.
+    Deferred live check (step 16): under `supervise.sh` with `--trail`, one quest of each act plays as before: the Den of Evil;
+    Radament's Lair, the Summoner and Duriel (the true tomb found, the staff put in the orifice, the portal left standing and
+    taken back after a death or a trip to town); Mephisto's moat trick (the mana topped up, the portal opened), the council, the
+    Golden Bird's potion drunk and the Hell Gate's cinematic; Diablo's seals; the cages, the Ancients and Baal's waves (Baal on
+    his throne passed over). Akara's respec and the rewards at the anvil, the missing waypoints activated, Warriv's, Meshif's
+    and Tyrael's ways east; the quest log's pictures in the trail; the end cinematic skipped and `NextDifficulty` starting a
+    game on the next difficulty; no new Idle or Slow stretch.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
