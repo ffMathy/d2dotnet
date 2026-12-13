@@ -69,6 +69,7 @@ D2Dotnet.Automation.Migration.ILegacyGoalRunner.Trying(D2Dotnet.Automation.Activ
 const D2Dotnet.Automation.Navigation.Walker.FarmingManaKept = 50 -> int
 const D2Dotnet.Automation.Steps.Panels.StashPanel.SharedPages = 3 -> int
 const D2Dotnet.Automation.Town.GoldService.FarmingLeast = 1000 -> int
+static D2Dotnet.Automation.Combat.SkillTableAttack.HurtsWeakOnes(int resistance) -> bool
 static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
 D2Dotnet.Automation.Migration.ILegacyAgent
 D2Dotnet.Automation.Migration.ILegacyAgent.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

@@ -402,8 +402,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
             Lap("pack");
             // A weak target (a normal monster or a minion more than 5 levels under her, little experience): the cheapest
             // skill with points that hurts it (Fire Bolt rather than Fire Ball): mana saved for what is a danger.
+            // (Not one it resists more than half of: run 2628, a Burning Dead in Nightmare, 75% fire resistance, 13 s of
+            // Fire Bolts with 181 mana to spare for 15% of its life, its pack at her meanwhile.)
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
-                && usable.Where(s => Points(s.Skill) > 0).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
+                && usable.Where(s => Points(s.Skill) > 0 && HurtsWeakOnes(TryResistance(s.Skill, out var element) ? _monsters.Resistance(target, element) : 0)).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
                 return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
             var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
@@ -418,6 +420,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
             ? player.RightSkill
             : null;
     }
+
+    /// <summary>Whether the cheapest skill does for a weak monster with this resistance (percent) to it, or the strongest is wanted.</summary>
+    public static bool HurtsWeakOnes(int resistance) => resistance <= 50;
 
     /// <inheritdoc/>
     public bool Melees(MainPlayer player, Monster target) => Choose(player, target) is null;

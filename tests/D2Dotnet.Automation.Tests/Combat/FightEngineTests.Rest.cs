@@ -341,6 +341,25 @@ public sealed partial class FightEngineTests
         Assert.Empty(SkillTableAttack.AttackSkillsOf((CharacterClass)8));
     }
 
+    [GoldenFact]
+    public void A_weak_monster_gets_the_cheapest_skill_but_not_one_it_resists()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = f.Roles.Her with
+        {
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 58), new Stat(StatId.Mana, 1000)]),
+            Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(14, 0, 0), [SkillId.FireBall] = new(20, 0, 0) }.ToFrozenDictionary(),
+        };
+        var (attack, _) = AttackOf(f);
+        Monster Weak(int fireResist) => Foe(1, new Point(110, 100)) with
+        {
+            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.FireResist, fireResist)]),
+        };
+        Assert.Equal(SkillId.FireBolt, attack.Choose(f.Roles.Her, Weak(50)));
+        // (Nightmare's Burning Dead: 75%.)
+        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Her, Weak(75)));
+    }
+
     // (Stage 49: the trap Assassin.)
     [GoldenFact]
     public void A_trap_is_never_cast_in_a_burst_fire_blast_is_thrown_beside_it_and_the_traps_judge_what_she_hurts()
