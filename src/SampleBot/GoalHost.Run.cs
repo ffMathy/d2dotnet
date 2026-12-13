@@ -372,7 +372,7 @@ internal sealed partial class GoalHost
 
         Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background and unfocused, and you keep the mouse.");
 
-        Clock.Sleep(TimeSpan.FromMilliseconds(3000), "Main");
+        await bot.Death.WaitToStartAsync(TimeSpan.FromMilliseconds(3000), cancellationToken);
 
         // D2_HANG=<seconds>: the bot stands that long sending and logging nothing, as a hang would, to prove the watchdog (after
         // 45 s), the hang probe (5 s without input among monsters, out of town) and the idle log still fire (stage 14's check

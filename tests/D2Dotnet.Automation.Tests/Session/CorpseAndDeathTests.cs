@@ -175,6 +175,24 @@ public sealed class CorpseAndDeathTests
     }
 
     [Fact]
+    public async Task The_wait_before_the_start_holds_the_death_guard_and_gives_it_back()
+    {
+        var (game, _, legacy, clock, corpses) = Make();
+        var guard = new DeathGuard(new AutomationEventBus());
+        game.Player = FakeGame.Dead(AreaId.BlackMarsh);
+        var death = Death(game, new KeptInput(), clock, guard, corpses, legacy);
+        var held = new List<bool>();
+        clock.OnWait = () => held.Add(guard.Suspended);
+        await death.WaitToStartAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal([true], held);
+        Assert.False(guard.Suspended);
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => death.WaitToStartAsync(TimeSpan.FromSeconds(3), source.Token));
+        Assert.False(guard.Suspended);
+    }
+
+    [Fact]
     public async Task Nothing_to_recover_at_the_start_starts_no_new_game()
     {
         var (game, _, legacy, clock, corpses) = Make();

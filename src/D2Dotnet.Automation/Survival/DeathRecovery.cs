@@ -142,6 +142,26 @@ public sealed partial class DeathRecovery
     }
 
     /// <summary>
+    /// The wait before a run starts, which a character already dead does not end: <see cref="RecoverAtStartAsync"/>, after
+    /// it, brings her back. (Runs 2632 to 2635: she had died while no bot ran, the wait's heartbeat threw for it, and each
+    /// run ended before it could bring her back, the next one the same.)
+    /// </summary>
+    /// <param name="duration">How long.</param>
+    /// <param name="cancellationToken">Ends the wait early.</param>
+    public async Task WaitToStartAsync(TimeSpan duration, CancellationToken cancellationToken = default)
+    {
+        _deathGuard.Suspended = true;
+        try
+        {
+            await _clock.DelayAsync(duration, "Main", cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _deathGuard.Suspended = false;
+        }
+    }
+
+    /// <summary>
     /// At the start of a run, before anything else: dead, back to life; a corpse in town picked up; a corpse marked but
     /// not here (left in a level, or the game ended), a new game brings it to town to be picked up. Stops
     /// (<see cref="AutomationStoppedException"/>) when the corpse cannot be got back rather than playing on without the
