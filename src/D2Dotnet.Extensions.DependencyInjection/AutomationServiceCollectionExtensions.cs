@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
@@ -31,9 +32,12 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 /// stage 16 and the persistent stores of
 /// stage 13; the log, the logger provider, <see cref="Lazy{T}"/>, the act map, the grid, the key bindings and the panels' closer of
 /// stage 69; and, from its step 3, the heartbeat (the game state, its guards in order, the beat at waits), the proof trail,
-/// the quest log's picture and the naming of a spot; the layers join as they move into the library.
+/// the quest log's picture and the naming of a spot. Since its step 21 every role of the library is registered here, as the
+/// SampleBot's Bot built them by hand (the other files of this class: the character and the panels, the movement and the
+/// navigation, the combat, the survival and the session, the items and the town, the goals): singletons of the game's
+/// provider, one each as a bot had one each, over the game's reader, window and input, which the host registers.
 /// </summary>
-public static class AutomationServiceCollectionExtensions
+public static partial class AutomationServiceCollectionExtensions
 {
     /// <summary>Adds the automation's services not registered yet.</summary>
     public static IServiceCollection AddD2Automation(this IServiceCollection services)
@@ -98,9 +102,7 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton<FieldMode>();
 
         // The purchases waiting for gold (stage 69, step 17: was hand-built by Bot), farmed to the gold farming's usual target
-        // at least, the farming flag kept on the field's mode. The gold farm run, the Countess runs, the levelling, its choice
-        // of areas and the level wanted take the travel, the explore, the pick-up and the session, still hand-built, and are
-        // registered with them; so is the PointSpender, which takes the gear evaluator and the panels' clicks.
+        // at least, the farming flag kept on the field's mode.
         services.TryAddSingleton(sp => new FundsRequests(GoldFarmOptions.DefaultStopAt, sp.GetService<ILogger<FundsRequests>>())
         {
             FieldMode = sp.GetRequiredService<FieldMode>(),
@@ -112,16 +114,13 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()));
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
-        // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner). The goal, its runner, the preparation and
-        // the GameAgent take the quests' services, the levelling and the town's roles, still hand-built, and are registered
-        // with them.
+        // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner).
         services.TryAddSingleton(sp => new PriorityActivitySelector(sp.GetRequiredService<IFundsRequests>()));
         services.TryAddSingleton<IActivitySelector>(sp => sp.GetRequiredService<PriorityActivitySelector>());
         services.TryAddSingleton(sp => new ActivityContext(sp.GetRequiredService<IActivityReporter>()));
 
         // What the town visits and the field keep of the mercenary (stage 69, step 18: was the bot's TownRoutine's own): one a
-        // process, shared by the visit, the mercenary's hire, the shops' menu and the mercenary's potions. The town visit
-        // itself (TownTasks) takes the town's services, still hand-built, and is registered with them.
+        // process, shared by the visit, the mercenary's hire, the shops' menu and the mercenary's potions.
         services.TryAddSingleton<TownVisitState>();
         services.TryAddSingleton<MercenaryState>(sp => sp.GetRequiredService<TownVisitState>());
 
@@ -132,9 +131,7 @@ public static class AutomationServiceCollectionExtensions
         // portal).
         services.TryAddSingleton(new ArrivalOptions());
         // The area of the town portal left standing in town (stage 69, step 13: was hand-built by Bot), forgotten with every
-        // new game (the session's lifecycle handlers take it): one a process, as the bot's was. The portals themselves take
-        // the retreat, the movement and the caster, still hand-built, and are registered with them; so are the pick-up, the
-        // chests and shrines and the town trips, which take the walker and the portals.
+        // new game (the session's lifecycle handlers take it): one a process, as the bot's was.
         services.TryAddSingleton<PortalTracker>();
 
         // Movement (stage 28): how far one Teleport reaches, and how long a cast's animation lasts (550 ms, the
@@ -146,7 +143,7 @@ public static class AutomationServiceCollectionExtensions
         // walkable grid of her level with the game's live collision laid over it. They need the game's reader, data and
         // generator, which the host registers once the game is attached.
         services.TryAddSingleton(sp => new ActMapCache(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
-            sp.GetRequiredService<MapGenerator>()));
+            sp.GetRequiredService<MapGenerator>()).WhenGenerated(sp));
         services.TryAddSingleton(sp => new WorldGrid(sp.GetRequiredService<ActMapCache>(), sp.GetRequiredService<GameReader>(),
             sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<WorldGrid>>()));
         // The act's map as the monster reads and the fight ask it (stage 69, step 9: was ILegacyCombat.Act and KnownAct).
@@ -183,16 +180,13 @@ public static class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>()));
 
         // The curses she cast lately and the monsters given up on (stage 69, step 9: were hand-built by Bot), over the
-        // clock. The rest of the combat's reads (the monster reads, the threats, the hazards, the clear shot, the clear)
-        // take roles still hand-built (the class's attack, the movement, the fight engine) and are registered with them.
+        // clock.
         services.TryAddSingleton(sp => new CurseMarks(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()));
 
         // When she last flinched, where the monsters were seen lately (the attack's and its Meteor's one tracker) and which
         // skills the weapon she wears casts (stage 69, step 10: were hand-built by Bot), over the clock and the reader's
-        // equipped items. The rest of the fight (the casts, the attack, the buffs, the summons, the engine and its tactics,
-        // the boss fight) takes roles still hand-built (the movement and its walker, the key binder over it, the field upkeep,
-        // the town portal) and is registered with them.
+        // equipped items.
         services.TryAddSingleton(sp => new FlinchWatch(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new MonsterMotionTracker(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp =>
@@ -216,9 +210,7 @@ public static class AutomationServiceCollectionExtensions
         // The navigation's memory and waits, the waypoints she has and the cinematics skipped (stage 69, step 12: were
         // hand-built by Bot): the ways that failed her (one a process, as the bot's was), the waits between areas over the
         // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
-        // the reader, the input and the clock. The travel, its legs, the warps, the seams, the waypoints taken, the doors,
-        // the explorer and the objects and NPCs take the walker (and the town trips, the town portal), still hand-built,
-        // and are registered with them.
+        // the reader, the input and the clock.
         services.TryAddSingleton<NavigationMemory>();
         services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>()));
         services.TryAddSingleton(sp =>
@@ -234,8 +226,62 @@ public static class AutomationServiceCollectionExtensions
         // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.
         services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
             sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>()));
-        return services;
+
+        // Every role above these (stage 69, step 21: were built by hand by the SampleBot's Bot), one each, resolved on first
+        // use; what Bot passed as a Lazy is a Lazy still, so the graph is built in the same order as Bot built it.
+        return services
+            .AddCharacterAndPanels()
+            .AddMovementAndNavigation()
+            .AddCombat()
+            .AddSurvivalAndSession()
+            .AddItemsAndTown()
+            .AddGoalRun();
     }
+
+    /// <summary>
+    /// What is done when an act's map is generated (was Bot.ActGenerated, and the Act getter's before it): the gear
+    /// evaluator's difficulty and its runeword bases.
+    /// </summary>
+    private static ActMapCache WhenGenerated(this ActMapCache acts, IServiceProvider services)
+    {
+        acts.Generated += act =>
+        {
+            var items = services.GetRequiredService<GearEvaluator>();
+            items.Difficulty = act.Difficulty;
+            items.IsRunewordBase ??= item => services.GetRequiredService<RunewordPlanner>().IsWorthyBase(item);
+        };
+        return acts;
+    }
+
+    // ---- What the registrations are written with ----
+
+    // The role asked under an interface it has: the same instance (one GameUi, one InventoryKeeper, as the bot had one).
+    private static void TryAddRole<TRole, T>(this IServiceCollection services)
+        where TRole : class
+        where T : class, TRole =>
+        services.TryAddSingleton<TRole>(sp => sp.GetRequiredService<T>());
+
+    private static T Get<T>(this IServiceProvider services)
+        where T : notnull => services.GetRequiredService<T>();
+
+    private static ILogger<T>? Log<T>(this IServiceProvider services) => services.GetService<ILogger<T>>();
+
+    // A role resolved on first use: a construction cycle closed (convention (c) of stage 69).
+    private static Lazy<T> Late<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] T>(this IServiceProvider services)
+        where T : notnull => services.GetRequiredService<Lazy<T>>();
+
+    // Her read anew at a safe point (was Bot.Player).
+    private static Func<MainPlayer> ReadHer(this IServiceProvider services) => services.GetRequiredService<HeartbeatPlayer>().Player;
+
+    // The game's key bindings, as they are at each ask (was Bot.Keys).
+    private static Func<KeyBindings> ReadKeys(this IServiceProvider services)
+    {
+        var keys = services.GetRequiredService<KeyBindingsCache>();
+        return () => keys.Keys;
+    }
+
+    // A failure logged with a picture of it (was Bot.Failure).
+    private static Action<string> Failed(this IServiceProvider services) => services.GetRequiredService<ProofTrail>().Failure;
 
     // The heartbeat as BotHeartbeat made it: its guards in order (End, the death, the arrival, the stuck watchdog); then the
     // trail, which takes its pictures on the guards' events, and the stuck watchdog's stop logged with a picture (in the

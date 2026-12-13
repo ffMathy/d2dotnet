@@ -42,7 +42,7 @@ public static class WindowsGameInputServiceCollectionExtensions
     /// </param>
     /// <param name="playerPosition">
     /// Where she stands, read afresh at each call. By default the game state's player after a heartbeat (as
-    /// <c>Bot.Player()</c> reads her): <see cref="IGameState"/> invalidated, <see cref="IHeartbeat.Beat"/>, the player.
+    /// <c>Bot.Player()</c> reads her): <see cref="IGameState"/> invalidated, a beat of the <see cref="Heartbeat"/>, the beat's player.
     /// </param>
     public static IServiceCollection AddWindowsGameInput(this IServiceCollection services, IInputHook? hook,
         IProcessMemoryWriter? memory, Func<IServiceProvider, Func<Point>>? playerPosition = null)
@@ -125,11 +125,10 @@ public static class WindowsGameInputServiceCollectionExtensions
         return beat.Player;
     };
 
-    private static Func<Point> HeartbeatPosition(IServiceProvider services) => () =>
+    // Where she stands, read the same way (stage 69, step 21: the beat's player, as the SampleBot gave it through Bot.Player()).
+    private static Func<Point> HeartbeatPosition(IServiceProvider services)
     {
-        var state = services.GetRequiredService<IGameState>();
-        state.Invalidate();
-        services.GetRequiredService<IHeartbeat>().Beat();
-        return state.Player.Position;
-    };
+        var player = HeartbeatPlayer(services);
+        return () => player().Position;
+    }
 }

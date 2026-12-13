@@ -1,0 +1,117 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace D2Dotnet.Extensions.DependencyInjection;
+
+// Stage 69 (step 21) of docs/architecture.md: the potions, the upkeep, the retreat, the town portals, the death and the
+// session, as the SampleBot's Bot.Survival.cs, Bot.SurvivalCheck.cs, Bot.Portals.cs and Bot.Session.cs built them.
+public static partial class AutomationServiceCollectionExtensions
+{
+    private static IServiceCollection AddSurvivalAndSession(this IServiceCollection services)
+    {
+        // The potions drunk (belt or inventory), and when each kind was last; the belt refilled from the inventory, on the way
+        // when no monster is near and in town.
+        services.TryAddSingleton(sp => new PotionDrinker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
+            sp.Get<GameUi>()));
+        services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
+            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()));
+
+        // The survival check: the policy's decision, acted on, over the context read at each check.
+        services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<ActMapCache>(),
+            sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>()));
+        services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
+            sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()));
+
+        // The upkeep at each step (the repairs, the mercenary kept alive with her belt's potions, the survival check) and the
+        // mana top-up.
+        services.TryAddSingleton(sp =>
+        {
+            var proof = sp.Get<ProofTrail>();
+            return new MercenaryTender(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<MercenaryState>(), sp.Get<MonsterQueries>(),
+                moment => proof.Proof(moment), sp.Get<IRestockPlan>(), sp.Log<MercenaryTender>());
+        });
+        services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
+            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<AreaClearer>, sp.ReadHer(), sp.Get<ActMapCache>(), sp.Log<FieldUpkeep>()));
+        services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
+        services.TryAddRole<IManaTopUp, FieldUpkeep>();
+
+        // The retreat to town, and the areas it avoids; the healer talked to in town.
+        services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),
+            sp.Late<ITownHealer>(), sp.Log<Retreat>()));
+        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<NpcInteractor>(), sp.Failed(), sp.Log<TownHealer>()));
+        services.TryAddRole<ITownHealer, TownHealer>();
+
+        // The trips to town a find or her gear starts (to sell, for repairs).
+        services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(), sp.Late<ITownVisits>(),
+            sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>()));
+
+        // Town portals: home by one, one left standing for a boss, back through the one she came home by.
+        services.TryAddSingleton(sp => new TownPortalService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<ISkillCaster>(),
+            sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<IActivityReporter>(), sp.Get<PortalTracker>(), sp.Get<ArrivalOptions>(), sp.Get<Retreat>(), sp.Get<IMovement>(),
+            new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
+                sp.Get<PanelCloser>(), sp.Get<MonsterQueries>(), sp.Late<INearbyFight>(), sp.Get<IPlayerGrid>(), sp.Get<HazardService>(), sp.Late<TeleportMobility>(),
+                sp.Get<IScreenAim>(), sp.Get<ProofTrail>()),
+            sp.Log<TownPortalService>()));
+        services.TryAddRole<ITownPortalTrips, TownPortalService>();
+        services.TryAddRole<ITownPortalHere, TownPortalService>();
+
+        // Her corpse: the marker on disk, the gear remembered, the check after a pickup; the pickup itself; a death: back to
+        // life, a new game for the corpse, the corpse picked up.
+        services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
+            sp.Log<CorpseRecovery>()));
+        services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadHer(), sp.Get<ISkillSelection>(), sp.Get<Walker>(), sp.Get<WalkMobility>(),
+            sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
+        services.TryAddRole<ICorpsePickup, CorpsePickup>();
+        services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
+            sp.Get<CorpseRecovery>(), sp.Get<GameSessionManager>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Late<ITownHealer>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
+            sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()));
+
+        // Getting into a game (the title screen, the offline character, Play and the difficulty), and the one new-game path:
+        // Save and Exit, Play, and around it the handlers below.
+        services.TryAddSingleton(sp =>
+        {
+            var screenshots = sp.Get<IScreenshots>();
+            return new GameEntry(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.Get<IGameClock>(), sp.Get<IChosenDifficultyStore>(),
+                reason => screenshots.Screenshot(reason), sp.Log<GameEntry>());
+        });
+        services.TryAddSingleton(LifecycleHandlers);
+        services.TryAddSingleton(sp =>
+        {
+            var proof = sp.Get<ProofTrail>();
+            return new GameSessionManager(sp.Get<GameEntry>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(),
+                sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Late<TownHealer>(),
+                moment => proof.Proof(moment), sp.Log<GameSessionManager>());
+        });
+        services.TryAddRole<INewGames, GameSessionManager>();
+        return services;
+    }
+
+    // What is done around a new game, by their order: the new game's scope opened first (-100, the GameScopeOnEntry over the
+    // CurrentGame); the portal of the old game forgotten (0: the PortalTracker), and the items refused by unit id (the
+    // mercenary's, the runeword bases') and the carried gear explained, forgotten with it (0); the skill keys bound again
+    // (100: the SkillKeyBinder), her corpse picked up (200).
+    private static IReadOnlyList<IGameLifecycleHandler> LifecycleHandlers(IServiceProvider sp) =>
+    [
+        new GameScopeOnEntry(sp.Get<CurrentGame>()),
+        sp.Get<PortalTracker>(),
+        sp.Get<MercenaryService>(),
+        sp.Get<RunewordPlanner>(),
+        sp.Get<SellPolicy>(),
+        sp.Get<SkillKeyBinder>(),
+        new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
+    ];
+}

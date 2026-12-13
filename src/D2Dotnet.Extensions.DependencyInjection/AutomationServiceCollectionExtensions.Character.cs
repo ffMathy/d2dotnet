@@ -1,0 +1,102 @@
+using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace D2Dotnet.Extensions.DependencyInjection;
+
+// Stage 69 (step 21) of docs/architecture.md: the character and the panels, as the SampleBot's Bot.Core.cs and
+// Bot.Character.cs built them.
+public static partial class AutomationServiceCollectionExtensions
+{
+    private static IServiceCollection AddCharacterAndPanels(this IServiceCollection services)
+    {
+        // The profile of each class (the built-in ones, and those registered to replace them), and the game she is in: its
+        // scope (opened after each entry) and the profile she plays with.
+        services.AddCharacterProfiles();
+        services.TryAddSingleton(sp => new CurrentGame(sp.GetService<GameScopeFactory>(), sp.Get<GameReader>(), sp.Get<ICharacterProfileProvider>(),
+            sp.ReadHer(), sp.Log<CurrentGame>()));
+
+        // What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
+        // skills from the class's profile). (Its difficulty and runeword bases are set when an act's map is generated.)
+        services.TryAddSingleton(sp => GearEvaluator.FromProfiles(sp.Get<GameDatabase>(), sp.Get<ICharacterProfileProvider>(),
+            new GearStrengthGoal(sp.Log<GearStrengthGoal>())));
+        services.TryAddRole<IItemEvaluator, GearEvaluator>();
+
+        // The runewords her runes make, and the bases for them (stage 39).
+        services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ISocketCountStore>(),
+            sp.ReadHer(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()));
+
+        // The skill hotkeys, bound through the game's memory (stage 20); without the hook nothing is bound.
+        services.TryAddSingleton(sp => new SkillHotkeys(sp.Get<GameReader>(), sp.GetService<IProcessMemoryWriter>(), sp.ReadHer(), sp.Get<IGameClock>(),
+            sp.Get<PanelCloser>().ClosePanels, sp.Get<KeyBindingsCache>().Refresh, sp.Failed(), sp.Log<SkillHotkeys>()));
+        services.TryAddRole<ISkillHotkeys, SkillHotkeys>();
+
+        // Selects skills by their hotkeys and casts them (stage 20).
+        services.TryAddSingleton(sp => new SkillCaster(sp.Get<IGameInput>(), sp.ReadKeys(), sp.ReadHer(), sp.Get<IGameClock>()));
+        services.TryAddRole<ISkillCaster, SkillCaster>();
+
+        // Binds the skills she casts to the hotkeys, again after each game entered and when a key did not select its skill.
+        services.TryAddSingleton(sp =>
+        {
+            var game = sp.Get<CurrentGame>();
+            return new SkillKeyBinder(sp.Get<ISkillHotkeys>(), sp.Get<KeyBindingsCache>(), () => game.Profile, sp.Get<IMovement>, sp.Get<TimeProvider>(),
+                sp.Log<SkillKeyBinder>());
+        });
+
+        // The panels (stages 21 and 22), all clicked through the one GameUi; whoever needs clicks of its own (a town visit)
+        // asks the Func<GameUi> for another: all one keeps is the window's calibration, read on its first use.
+        services.TryAddSingleton(HdLayout.Default);
+        services.TryAddSingleton(StashLayout.Empty); // (The install's stacking slots, StashLayout.From, are the host's to register.)
+        services.TryAddSingleton<Func<GameUi>>(sp => () => NewUi(sp));
+        services.TryAddSingleton(NewUi);
+        services.TryAddSingleton(sp => new InventoryPanel(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
+        services.TryAddSingleton(sp => new StashPanel(sp.Get<GameUi>(), sp.Get<IGameClock>(), sp.Get<StashLayout>(), sp.Get<HdLayout>()));
+        services.TryAddSingleton(sp => new GoldDialog(sp.Get<GameUi>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
+        services.TryAddSingleton(sp => new NpcDialog(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadHer(), sp.Get<IGameClock>(), sp.Get<ILearnedClickStore>(),
+            sp.Late<INpcDialogOpener>(), sp.Get<IScreenAim>(), sp.Log<NpcDialog>()));
+        services.TryAddSingleton(sp => NewVendorPanel(sp, sp.Get<GameUi>()));
+        // The shop clicked through a caller's own panels' clicks (a town visit's), or the one above for the one GameUi.
+        services.TryAddSingleton<Func<GameUi, VendorPanel>>(sp =>
+        {
+            var (ui, vendor) = (sp.Get<GameUi>(), sp.Get<VendorPanel>());
+            return on => ReferenceEquals(on, ui) ? vendor : NewVendorPanel(sp, on);
+        });
+        services.TryAddSingleton(sp => new WaypointPanel(sp.Get<GameUi>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
+        services.TryAddRole<IWaypointMenu, WaypointPanel>();
+        services.TryAddSingleton(sp => new ImbuePanel(sp.Get<GameUi>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
+        services.TryAddSingleton(sp => new CubePanel(sp.Get<GameUi>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
+
+        // Her points spent by the plan of her profile (stage 69, step 17), through the clicks of the run's preparation (the
+        // old QuestRunner's own), which reads the books through them too.
+        services.TryAddSingleton(sp => new RunPanels(NewUi(sp)));
+        services.TryAddSingleton(sp =>
+        {
+            var game = sp.Get<CurrentGame>();
+            return new PointSpender(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(),
+                sp.Get<IQuestProgressStore>(), () => game.Profile, sp.Get<RunPanels>().Ui);
+        });
+        services.TryAddRole<IPointSpender, PointSpender>();
+        return services;
+    }
+
+    // A new set of the game's panels' clicks (was Bot.NewUi).
+    private static GameUi NewUi(IServiceProvider sp) => new(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.ReadHer(),
+        sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<IUiCalibrationStore>(), sp.Failed(), sp.Get<HdLayout>(), sp.Log<GameUi>());
+
+    private static VendorPanel NewVendorPanel(IServiceProvider sp, GameUi ui) =>
+        new(sp.Get<GameReader>(), ui, sp.Get<NpcDialog>(), sp.Get<IGameClock>(), sp.Get<HdLayout>(), sp.Log<VendorPanel>());
+
+    /// <summary>The panels' clicks of the run's preparation: the points spent and the books read through one calibration.</summary>
+    /// <param name="Ui">The clicks.</param>
+    private sealed record RunPanels(GameUi Ui);
+}
