@@ -232,6 +232,13 @@ public sealed partial class HeartbeatTests
         state.Invalidate();
         Assert.Throws<CharacterDiedException>(() => guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow)));
 
+        // In no level yet (the game loading), without a stat: not dead.
+        source.Player = new MainPlayer { Area = AreaId.None };
+        state.Invalidate();
+        guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow));
+        source.Player = new MainPlayer { Area = AreaId.BloodMoor };
+        state.Invalidate();
+
         guard.Suspended = true;
         guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow));
         source.Player = Alive(life: 1);

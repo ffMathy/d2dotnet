@@ -41,18 +41,22 @@ public sealed class DeathGuard : IHeartbeatGuard
     /// </summary>
     public bool Reported => _reported;
 
-    /// <summary>Whether <paramref name="player"/> is dead: no life stat left, or 0.</summary>
+    /// <summary>
+    /// Whether <paramref name="player"/> is dead: no life stat left, or 0, in a level. (In none yet, the game is still
+    /// loading and she has no stats: run 2630 took that for a death, "Died in None", and left the new game for another one
+    /// to bring a corpse that was not there to town.)
+    /// </summary>
     public static bool IsDead(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return (player.GetStat(StatId.Life) ?? 0) == 0;
+        return player.Area != AreaId.None && (player.GetStat(StatId.Life) ?? 0) == 0;
     }
 
     /// <inheritdoc />
     public void Check(HeartbeatContext context)
     {
         var player = context.Player;
-        var dead = (player.GetStat(StatId.Life) ?? 0) == 0; // a dead character has no life stat left, or 0
+        var dead = IsDead(player); // a dead character has no life stat left, or 0
         if (!dead)
             _reported = false;
         if (!_suspended && dead)
