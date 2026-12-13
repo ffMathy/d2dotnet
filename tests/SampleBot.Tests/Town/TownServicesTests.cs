@@ -175,6 +175,13 @@ public sealed class TownServicesTests
     public void At_the_stash_the_gold_over_the_float_goes_in_and_what_she_lacks_comes_out(int carried, int stashed, int movement) =>
         Assert.Equal(movement, GoldService.Movement(carried, stashed));
 
+    [Theory]
+    [InlineData(8_622, 0, 8_622)]
+    [InlineData(1_000, 50_000, 1_000)]
+    [InlineData(83, 50_000, 0)]
+    public void Gold_farmed_is_not_carried_back_into_the_field(int carried, int stashed, int movement) =>
+        Assert.Equal(movement, GoldService.Movement(carried, stashed, farming: true));
+
     [Fact]
     public void Gold_comes_out_of_every_tab_that_holds_some_the_personal_one_first()
     {

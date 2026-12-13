@@ -814,6 +814,8 @@ public sealed class InteractionTests
             return Task.CompletedTask;
         }
 
+        public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false) => null;
+
         // ---- IHurtCheck (the monster reads' immunities) ----
 
         public bool CanHurt(MainPlayer player, Monster monster) => !Immune;

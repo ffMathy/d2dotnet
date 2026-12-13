@@ -23,6 +23,12 @@ public sealed partial class GoldService
     /// </summary>
     public const int CarryFloat = 12_000;
 
+    /// <summary>
+    /// The least worth a walk to the stash while gold farming, where everything carried goes into it (see
+    /// <see cref="Movement(int, int, bool)"/>).
+    /// </summary>
+    public const int FarmingLeast = 1_000;
+
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly GoldDialog _gold;
@@ -65,6 +71,15 @@ public sealed partial class GoldService
         : carried - CarryFloat;
 
     /// <summary>
+    /// <see cref="Movement(int, int)"/>, and while gold farming (<paramref name="farming"/>) nothing left carried: a death
+    /// drops all she carries (and the next game has no pile of it), while the stash's is safe, and the float is under half
+    /// the gold she farms for. Run 2626: 8,622 gold carried into Tal Rasha's Tombs, dead 30 s later, 0 left of the 26,230
+    /// she was after. The town's purchases draw on the stash by themselves ("resurrected for 0 gold").
+    /// </summary>
+    public static int Movement(int carried, int stashed, bool farming) =>
+        !farming ? Movement(carried, stashed) : carried >= FarmingLeast ? carried : 0;
+
+    /// <summary>
     /// At the stash (only on a visit that goes there anyway): what she carries over <see cref="CarryFloat"/> into it, or
     /// what she lacks of it taken out.
     /// </summary>
@@ -72,7 +87,7 @@ public sealed partial class GoldService
     {
         var purse = _reader.ReadInventory();
         // (The old two checks, as Movement's numbers: short of the float with gold stashed, what she lacks taken out.)
-        var movement = Movement(purse.Gold, purse.StashGold.Sum());
+        var movement = Movement(purse.Gold, purse.StashGold.Sum(), _roles.Field.Farming);
         if (movement < 0)
         {
             await WithdrawGoldAsync(ui, -movement, cancellationToken: cancellationToken).ConfigureAwait(false);

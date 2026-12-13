@@ -3,6 +3,7 @@ D2Dotnet.Automation.Farming.GoldFarmOptions.EarnsAtLeast.get -> int
 D2Dotnet.Automation.Farming.GoldFarmOptions.EarnsAtLeast.set -> void
 D2Dotnet.Automation.Farming.GoldFarmOptions.PoorRounds.get -> int
 D2Dotnet.Automation.Farming.GoldFarmOptions.PoorRounds.set -> void
+D2Dotnet.Automation.Items.InventoryKeeper.GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Navigation.WalkerRoles.FieldMode.get -> D2Dotnet.Automation.Survival.FieldMode?
 D2Dotnet.Automation.Navigation.WalkerRoles.WalkerRoles(D2Dotnet.Automation.Diagnostics.ISpotDescriber! spots, D2Dotnet.Automation.Items.ICursorClearer! cursor, System.Lazy<D2Dotnet.Automation.Navigation.LevelExplorer!>! explorer, D2Dotnet.Automation.World.IWalkState! walkState, System.Lazy<D2Dotnet.Automation.Movement.IMovement!>! movement, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.World.ThreatTracker! threats, System.Lazy<D2Dotnet.Automation.Combat.INearbyFight!>! fight, System.Lazy<D2Dotnet.Automation.Combat.IPackOpener!>! packs, D2Dotnet.Automation.Survival.FieldMode? fieldMode = null) -> void
 D2Dotnet.Automation.Steps.Panels.HdLayout.SharedPageLeft.get -> (int X, int Y)
@@ -67,6 +68,7 @@ D2Dotnet.Automation.Migration.ILegacyGoalRunner.Starting(D2Dotnet.Automation.Act
 D2Dotnet.Automation.Migration.ILegacyGoalRunner.Trying(D2Dotnet.Automation.Activities.IActivity! activity) -> void
 const D2Dotnet.Automation.Navigation.Walker.FarmingManaKept = 50 -> int
 const D2Dotnet.Automation.Steps.Panels.StashPanel.SharedPages = 3 -> int
+const D2Dotnet.Automation.Town.GoldService.FarmingLeast = 1000 -> int
 static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
 D2Dotnet.Automation.Migration.ILegacyAgent
 D2Dotnet.Automation.Migration.ILegacyAgent.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -211,7 +213,9 @@ D2Dotnet.Automation.Survival.FieldUpkeep.FieldUpkeep(D2Dotnet.Memory.GameReader!
 D2Dotnet.Automation.Survival.MercenaryTender
 D2Dotnet.Automation.Survival.MercenaryTender.MercenaryTender(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Town.MercenaryState! mercenaryState, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Action<string!>! proof, D2Dotnet.Automation.Town.IRestockPlan! plan, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.MercenaryTender!>? logger = null) -> void
 D2Dotnet.Automation.Survival.MercenaryTender.TendMercenary(D2Dotnet.Game.MainPlayer! player) -> void
+static D2Dotnet.Automation.Navigation.Walker.FightsBeforeHopping(bool goldFarming, bool travelling, bool fightableInReach) -> bool
 static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool goldFarming, int? manaPercent) -> bool
+static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int stashed, bool farming) -> int
 static D2Dotnet.Automation.Town.GoldService.Sources(System.Collections.Generic.IReadOnlyList<int>! stashGold, int? amount) -> System.Collections.Generic.IReadOnlyList<(int Tab, int Amount)>!
 static D2Dotnet.Automation.Town.MercenaryService.WaitsForGold(bool hired, bool dead, int gold, int atMost) -> bool
 static D2Dotnet.Automation.Town.RepairService.Affordable(int gold, int failedWithGold, bool farming) -> bool

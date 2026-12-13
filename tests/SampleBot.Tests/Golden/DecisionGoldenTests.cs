@@ -218,8 +218,10 @@ public sealed class DecisionGoldenTests
                             Items = moment.Snapshot.Inventory.Items.Select(i => i.Location == ItemLocation.Inventory ? i with { Location = ItemLocation.Cursor } : i).ToList(),
                         };
                 };
+                var givenUp = bot.InventoryKeeper.GivenUpFor(width, height, dropKept); // (what is sold for the room in town)
                 await bot.InventoryKeeper.MakeRoomForAsync(width, height, dropKept); // (stage 69: the library's InventoryKeeper)
                 var dropped = bot.Loot.Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
+                Assert.Equal(givenUp is null ? [] : [givenUp.Id], dropped.Take(1));
                 lines.Add($"{label}: {(dropped.Count == 0 ? "nothing it may drop" : string.Join(", ", dropped.Select(id => Describe(carried.Single(i => i.Id == id)))))}");
             }
         }

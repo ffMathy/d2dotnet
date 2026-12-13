@@ -150,42 +150,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
             var inventory = _reader.ReadInventory();
             if (InventoryRoom.Fits(inventory.Items, width, height))
                 return;
-            var player = _player();
-            var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
-            var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-            // What giving an item up costs: one to sell least, then other unkept items, then potions, a rejuvenation
-            // (none is sold: made in the cube) most; tomes, scrolls, quest items and good charms never go.
-            // (Gems, keys, loose scrolls and good charms too, dearly, before a quest item is left lying: Khalim's Flail,
-            // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
-            // items never.)
-            double? Cost(Item i) =>
-                i.IsQuestItem || KeepPolicy.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
-                : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
-                : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
-                : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
-                : _selling.IsGoodCharm(i, player) ? 25
-                : KeepPolicy.IsKept(i) ? 30
-                : _selling.IsToSell(i, player, equipped) ? 1
-                : keepPotions && i.IsPotion ? null
-                : i.IsRejuvenationPotion ? 20
-                : i.IsPotion ? 3 : 2;
-            // The place whose items cost least to give up (dropping single cells here and there never made a 2x2 hole:
-            // eight potions went, three rejuvenations among them, and the tome still did not fit): its items go, the
-            // cheapest first, until the place is free.
-            var grid = ItemGrid.Inventory(carried);
-            IReadOnlyList<Item>? cheapest = null;
-            var cheapestCost = double.MaxValue;
-            foreach (var (x, y) in grid.Positions(width, height))
-            {
-                var under = grid.Covering(x, y, width, height);
-                var costs = under.Select(Cost).ToList();
-                if (costs.Any(c => c is null) || costs.Sum(c => c!.Value) is var total && total >= cheapestCost)
-                    continue;
-                cheapest = under;
-                cheapestCost = total;
-            }
-
-            var drop = cheapest?.OrderBy(Cost).FirstOrDefault();
+            var drop = GivenUpFor(width, height, dropKept, keepPotions);
             if (drop is null)
                 return;
             await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -200,6 +165,58 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
             _loot.Value.Ignore(drop.Id);
             Log(_logger, $"Dropped {drop.Class} to make room for a {width}x{height} item.");
         }
+    }
+
+    /// <summary>
+    /// The carried item given up next for an item of <paramref name="width"/> by <paramref name="height"/>: the cheapest
+    /// one in the place whose items cost least (see <see cref="MakeRoomForAsync"/>, which drops it; in town it is sold).
+    /// </summary>
+    /// <param name="width">The item's width, in cells.</param>
+    /// <param name="height">The item's height, in cells.</param>
+    /// <param name="dropKept">Kept items may go too (for a quest item).</param>
+    /// <param name="keepPotions">No potion goes.</param>
+    /// <returns>The item, or null when it fits already or no place is free of items that never go.</returns>
+    public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false)
+    {
+        var inventory = _reader.ReadInventory();
+        if (InventoryRoom.Fits(inventory.Items, width, height))
+            return null;
+        var player = _player();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+        // What giving an item up costs: one to sell least, then other unkept items, then potions, a rejuvenation
+        // (none is sold: made in the cube) most; tomes, scrolls, quest items and good charms never go.
+        // (Gems, keys, loose scrolls and good charms too, dearly, before a quest item is left lying: Khalim's Flail,
+        // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
+        // items never.)
+        double? Cost(Item i) =>
+            i.IsQuestItem || KeepPolicy.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+            : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
+            : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
+            : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
+            : _selling.IsGoodCharm(i, player) ? 25
+            : KeepPolicy.IsKept(i) ? 30
+            : _selling.IsToSell(i, player, equipped) ? 1
+            : keepPotions && i.IsPotion ? null
+            : i.IsRejuvenationPotion ? 20
+            : i.IsPotion ? 3 : 2;
+        // The place whose items cost least to give up (dropping single cells here and there never made a 2x2 hole:
+        // eight potions went, three rejuvenations among them, and the tome still did not fit): its items go, the
+        // cheapest first, until the place is free.
+        var grid = ItemGrid.Inventory(carried);
+        IReadOnlyList<Item>? cheapest = null;
+        var cheapestCost = double.MaxValue;
+        foreach (var (x, y) in grid.Positions(width, height))
+        {
+            var under = grid.Covering(x, y, width, height);
+            var costs = under.Select(Cost).ToList();
+            if (costs.Any(c => c is null) || costs.Sum(c => c!.Value) is var total && total >= cheapestCost)
+                continue;
+            cheapest = under;
+            cheapestCost = total;
+        }
+
+        return cheapest?.OrderBy(Cost).FirstOrDefault();
     }
 
     /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>

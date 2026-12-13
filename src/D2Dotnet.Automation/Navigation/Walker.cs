@@ -131,7 +131,18 @@ public sealed class Walker : IWalker
         // drunk for teleporting.)
         // (Gold farming keeps half of her mana for the fights: there every potion is paid for out of what is earned, and a
         // blink past the monsters earns nothing. Eight hops to the first room of Tal Rasha's Tomb left her one Meteor.)
-        !_walkState.Retreating && !KeepsManaToFight(_fieldMode?.NoPotions == true, me.ManaPercent) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me));
+        !_walkState.Retreating && !KeepsManaToFight(_fieldMode?.NoPotions == true, me.ManaPercent) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
+        // (Clearing a farming spot, what is within reach is fought, not hopped past: its gold and items are what she came
+        // for. Run 2627, the Sewers: seven hops and two chests among five Burning Dead with not a shot fired, 100% life to
+        // 18% in 5 s.)
+        && !FightsBeforeHopping(_fieldMode?.NoPotions == true, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
+            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
+
+    /// <summary>
+    /// True when the monsters within reach are fought before the next hop: gold farming, at the spot itself (not on the
+    /// way to it, <paramref name="travelling"/>), with one she can fight within reach.
+    /// </summary>
+    public static bool FightsBeforeHopping(bool goldFarming, bool travelling, bool fightableInReach) => goldFarming && !travelling && fightableInReach;
 
     /// <summary>The mana (percent) gold farming keeps for its fights: below it she walks instead of blinking.</summary>
     public const int FarmingManaKept = 50;

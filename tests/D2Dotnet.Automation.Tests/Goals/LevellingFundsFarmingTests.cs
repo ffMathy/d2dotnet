@@ -866,7 +866,7 @@ public sealed class LevellingFundsFarmingTests
     public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_she_levels()
     {
         // Level 58 on Nightmare with Act 4 reached: the tombs (monster level 49), where every round was cut short for nothing.
-        var bot = new FakeFarming { GoldHeld = 0, Me = Her(58), Difficulty = Difficulty.Nightmare };
+        var bot = new FakeFarming { GoldHeld = 0, Me = Her(58), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
         async Task<string> CutShort()

@@ -151,6 +151,34 @@ public sealed partial class TownSeller
     }
 
     /// <summary>
+    /// What is given up for the free 2 by 4 block sold rather than dropped (before
+    /// <see cref="InventoryPacker.KeepReserveAsync"/> drops what is left): the gear the shops' new one replaced since the
+    /// sale first. (Run 2626: the Light Plated Boots and Chain Boots just replaced, and a magic Grand Charm, dropped in town
+    /// while she farmed for gold, and the charm picked up again on the way out, to be dropped at the next visit.)
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task SellForReserveAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        if (GivenUpForReserve() is null || !await _shops.OpenTradeAsync(BuyerIn(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
+            return;
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.Sell", cancellationToken).ConfigureAwait(false);
+        for (var sold = 0; sold < 8 && GivenUpForReserve() is { } item; sold++)
+        {
+            await _sale.SellInOpenShopAsync(ui, [item], cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (Carried().Any(i => i.Id == item.Id))
+                break;
+        }
+
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // What is given up next for the free block, the potions kept (null: it is free, or nothing more may go).
+    private Item? GivenUpForReserve() =>
+        InventoryRoom.HasReserve(Carried()) ? null : _roles.Room.GivenUpFor(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, keepPotions: true);
+
+    /// <summary>
     /// True when items are still unidentified (the tome was empty until the scrolls just bought): identified and sold
     /// now, not carried until the inventory is full.
     /// </summary>

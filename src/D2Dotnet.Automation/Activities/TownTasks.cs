@@ -179,7 +179,11 @@ public sealed class TownTasks : ITownVisits
                 "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
             new ChoresTask(this, Names.CubeRejuvenations, Do((_, cancellationToken) => roles.Restock.CubeRejuvenationsAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.PackInventory, Do((v, cancellationToken) => roles.Packer.PackInventoryAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.KeepReserve, Do((_, cancellationToken) => roles.Packer.KeepReserveAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.KeepReserve, Do(async (v, cancellationToken) =>
+            {
+                await roles.Seller.SellForReserveAsync(v.Ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await roles.Packer.KeepReserveAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            })),
             new ChoresTask(this, Names.RememberGear, Do(_ => roles.Corpses.RememberGear())),
             new ChoresTask(this, Names.StashGold, Do((v, cancellationToken) => roles.Gold.StashGoldAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.AnnounceQuickVisit, Do(_ => roles.Ends.AnnounceQuickVisit())),

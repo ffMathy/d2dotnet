@@ -39,6 +39,14 @@ public sealed class WalkerTests
     public void Gold_farming_keeps_half_of_her_mana_for_the_fights_and_walks_below_it(bool farming, int? mana, bool walks) =>
         Assert.Equal(walks, Walker.KeepsManaToFight(farming, mana));
 
+    [Theory]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, true, true, false)] // on the way to the spot: hopped past
+    [InlineData(true, false, false, false)]
+    [InlineData(false, false, true, false)]
+    public void At_a_farming_spot_what_is_in_reach_is_fought_before_the_next_hop(bool farming, bool travelling, bool inReach, bool fights) =>
+        Assert.Equal(fights, Walker.FightsBeforeHopping(farming, travelling, inReach));
+
     [Fact]
     public async Task The_interjections_run_by_priority()
     {
