@@ -18,16 +18,6 @@ internal sealed partial class Bot
 
     // (Stage 69, step 5: RepairsAffordable moved verbatim to the library's RepairService, the farming read on the FieldMode.)
 
-    /// <summary>True after fleeing a hit-and-run fight: the next town visit only heals and refills, then back (the Retreat's).</summary>
-    public bool QuickReturn
-    {
-        get => Retreater.QuickReturn;
-        set => Retreater.QuickReturn = value;
-    }
-
-    /// <summary>
-    /// To town for <paramref name="reason"/>, by portal or on foot, and healed; a second retreat from the same area within
-    /// three minutes avoids it for ten (stage 26: the library's <see cref="D2Dotnet.Automation.Survival.Retreat"/>).
-    /// </summary>
-    public Task RetreatAsync(string reason, CancellationToken cancellationToken = default) => Retreater.ToTownAsync(reason, cancellationToken: cancellationToken);
+    // (QuickReturn and RetreatAsync went at stage 69, step 20, with the QuestRunner and the agent's seam, their last
+    // callers: the Retreat's.)
 }

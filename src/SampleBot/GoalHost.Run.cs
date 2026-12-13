@@ -12,6 +12,7 @@ using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
@@ -280,7 +281,15 @@ internal sealed partial class GoalHost
                 sp.GetRequiredService<D2Dotnet.Automation.Movement.CastTiming>(),
                 sp.GetRequiredService<D2Dotnet.Automation.Characters.ICharacterProfileProvider>(),
                 sp.GetRequiredService<GameScopeFactory>(), sp)))
-            .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
+            // The goal and what runs it (stage 69, step 20: the library's, were the SampleBot's QuestRunner's), made by the bot
+            // from its hand-built roles; the selector and the activities' context are AddD2Automation's.
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().Catalog)
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().QuestGoal)
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().LevellingAreas)
+            .AddSingleton<IActivityPreparation>(sp => sp.GetRequiredService<Bot>().Preparation)
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().GoalRunner)
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().Quests)
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().Agent)
             // The town visit the town's roles ask (stage 69, step 13: the town trips' selling visit): the library's
             // TownTasks since step 18, made by the bot from its hand-built services; step 19: registered with its routine.
             .AddSingleton(sp => sp.GetRequiredService<Bot>().TownTasks)
@@ -322,7 +331,7 @@ internal sealed partial class GoalHost
         // SampleBot's own probes that sent input, `run orifice` and `re move`, `re tp`... (HostedCommands), --check-input,
         // --probe-trade and --test-character-selection, were deleted.)
         var commands = new D2Dotnet.Tools.GameCommandRunner(D2Dotnet.Tools.Commands.GameCommands.All());
-        var session = new D2Dotnet.Tools.GameSession(quests.Agent, reader, Clock, bot.Items, bot.GridHere, bot.Screenshot, Console.Out, provider);
+        var session = new D2Dotnet.Tools.GameSession(provider.GetRequiredService<D2Dotnet.Automation.GameAgent>(), reader, Clock, bot.Items, bot.GridHere, bot.Screenshot, Console.Out, provider);
         var command = options.Run is { Length: > 0 } script ? commands.Find(script) : null;
         if (options.Run is { Length: > 0 } unknown && command is null)
         {
@@ -351,13 +360,13 @@ internal sealed partial class GoalHost
             Console.WriteLine($"  Life {(player.GetStat(StatId.MaxLife) ?? player.BaseStats.GetValue(StatId.MaxLife))}, mana {(player.GetStat(StatId.MaxMana) ?? player.BaseStats.GetValue(StatId.MaxMana))}; strength {player.BaseStats.GetValue(StatId.Strength)}, dexterity {player.BaseStats.GetValue(StatId.Dexterity)}, vitality {player.BaseStats.GetValue(StatId.Vitality)}, energy {player.BaseStats.GetValue(StatId.Energy)}; unspent {player.GetStat(StatId.StatPoints) ?? 0} stat and {player.GetStat(StatId.SkillPoints) ?? 0} skill points.");
             Console.WriteLine("  Skills: " + string.Join(", ", player.Skills.Where(s => s.Value.Level > 0).Select(s => $"{s.Key} {s.Value.Level}")));
             // (Stage 69: the run's activities, each by the quest it counts by, else its log name.)
-            var asked = new D2Dotnet.Automation.Activities.ActivityContext(BotDiagnostics.Reporter);
+            var asked = provider.GetRequiredService<D2Dotnet.Automation.Activities.ActivityContext>();
             foreach (var quest in quests.Activities)
                 Console.WriteLine($"  {QuestRunner.IdOf(quest)}: {(quest.IsDone(asked) ? "done" : "to do")}"
                                   + (quest is D2Dotnet.Automation.Activities.IQuestActivity counted ? $" ({reader.ReadQuests().GetValueOrDefault(counted.Quest)})" : ""));
             Console.WriteLine("  Quest log (every quest with a status): " + string.Join(", ", reader.ReadQuests().Where(q => q.Value != 0).Select(q => $"{q.Key}={q.Value}")));
             Console.WriteLine(quests.Next() is { } next ? $"Next: {QuestRunner.IdOf(next)}." : "Every quest the bot knows is done.");
-            Console.WriteLine($"Levelling areas for level {player.Level}: {string.Join(", ", quests.GuideAreas(player.Level).Select(a => $"{a} ({game.Data.Levels.Find(a)?.MonsterLevelIn(context.Difficulty)})"))}.");
+            Console.WriteLine($"Levelling areas for level {player.Level}: {string.Join(", ", provider.GetRequiredService<D2Dotnet.Automation.Activities.LevellingAreaSelector>().GuideAreas(player.Level).Select(a => $"{a} ({game.Data.Levels.Find(a)?.MonsterLevelIn(context.Difficulty)})"))}.");
             return 0;
         }
 

@@ -32,8 +32,8 @@ internal sealed partial class Bot
     // What the bot picks up (the golden IsWanted tests ask it): the LootCollector's.
     private async Task<bool> IsWantedAsync(Item item, MainPlayer player, Inventory inventory, CancellationToken cancellationToken) => await Loot.IsWantedAsync(item, player, inventory, cancellationToken: cancellationToken);
 
-    /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
-    public HashSet<ItemId> QuestItems => Loot.QuestItems;
+    // (QuestItems went at stage 69, step 20, with the QuestRunner and the agent's seam, its last callers: the
+    // LootCollector's.)
 
     // (RecoverQuestItemsAsync went at stage 69, step 18, with the town tasks, its last caller: the LootCollector's.)
 }

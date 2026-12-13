@@ -2,7 +2,6 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Goals;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Time.Testing;
 
@@ -69,7 +68,8 @@ public sealed class GoalRunnerTests
         }
     }
 
-    private sealed class FakeLegacy(List<string> log) : ILegacyGoalRunner
+    // (Stage 69, step 20: was the ILegacyGoalRunner seam's fake; the role that replaced it.)
+    private sealed class FakePreparation(List<string> log) : IActivityPreparation
     {
         public int LevelNow { get; set; } = 10;
 
@@ -82,6 +82,14 @@ public sealed class GoalRunnerTests
         public Action<IActivity, bool>? OnPrepare { get; set; }
 
         public Action? OnLevelUp { get; set; }
+
+        public void BeginRun() => log.Add("begin run");
+
+        public Task CollectRewardsAsync(CancellationToken cancellationToken = default)
+        {
+            log.Add("collect rewards");
+            return Task.CompletedTask;
+        }
 
         public int? ReadLevel() => LevelNow;
 
@@ -182,7 +190,7 @@ public sealed class GoalRunnerTests
     {
         public List<string> Log { get; } = [];
 
-        public FakeLegacy Legacy { get; }
+        public FakePreparation Preparation { get; }
 
         public ActivityReporter Reporter { get; } = new();
 
@@ -194,11 +202,11 @@ public sealed class GoalRunnerTests
 
         public Rig()
         {
-            Legacy = new FakeLegacy(Log);
+            Preparation = new FakePreparation(Log);
             var levels = new FakeLevels(Log);
             Context = new ActivityContext(Reporter);
-            Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Legacy, levels),
-                new UnexpectedErrorHandler(Legacy, Time), levels, Reporter, Legacy);
+            Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Preparation, levels),
+                new UnexpectedErrorHandler(Preparation, Time), levels, Reporter, Preparation);
         }
 
         public FakeActivity Activity(string title) => new(title, Log);
@@ -299,7 +307,7 @@ public sealed class GoalRunnerTests
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => new NeedTownException("Life is at 30%."));
         a.Runs.Enqueue(() => null);
-        rig.Legacy.RetreatThrows = () => new LowLifeException("Life is at 10%.");
+        rig.Preparation.RetreatThrows = () => new LowLifeException("Life is at 10%.");
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal(2, rig.Log.Count(l => l == "DrivenOut Andariel"));
         Assert.Contains("exit: Life is at 10%.", rig.Log);
@@ -340,7 +348,7 @@ public sealed class GoalRunnerTests
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => new LowLifeException("Life is at 12%."));
         a.Runs.Enqueue(() => null);
-        rig.Legacy.ExitThrows = _ => Death;
+        rig.Preparation.ExitThrows = _ => Death;
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Contains($"respawn: {Death.Message}", rig.Log);
     }
@@ -351,7 +359,7 @@ public sealed class GoalRunnerTests
         var rig = new Rig();
         var a = rig.Activity("Andariel");
         a.Runs.Enqueue(() => Death);
-        rig.Legacy.RespawnThrows = () => Death;
+        rig.Preparation.RespawnThrows = () => Death;
         var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await rig.Runner.RunAsync(new FakeGoal(a), rig.Context));
         Assert.Equal("The character died 30 times; stopping.", stop.Message);
         Assert.Equal(30, rig.Log.Count(l => l.StartsWith("respawn", StringComparison.Ordinal)));
@@ -443,7 +451,7 @@ public sealed class GoalRunnerTests
         var (gold, quest) = (rig.Activity("Gold farming"), rig.Activity("Khalim's Will"));
         gold.Done = true;
         var asked = false;
-        rig.Legacy.OnPrepare = (activity, _) =>
+        rig.Preparation.OnPrepare = (activity, _) =>
         {
             if (activity != quest || asked)
                 return;
@@ -466,8 +474,8 @@ public sealed class GoalRunnerTests
         var a = rig.Activity("Andariel");
         a.Level = 15;
         IReadOnlyList<string> reasons = [];
-        rig.Legacy.LevelNow = 12;
-        rig.Legacy.OnLevelUp = () => reasons = [.. rig.Reporter.Reasons];
+        rig.Preparation.LevelNow = 12;
+        rig.Preparation.OnLevelUp = () => reasons = [.. rig.Reporter.Reasons];
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
         Assert.Equal(new[] { "try Andariel", "prepare Andariel", "level up to 15", "try Andariel", "prepare Andariel", "start Andariel", "run Andariel", "done Andariel" }, rig.Log);
         Assert.Equal(new[] { "level 12 is below the 15 wanted for Andariel: levelling first" }, reasons);

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,15 +18,15 @@ namespace D2Dotnet.Automation.Goals;
 /// </summary>
 public sealed class DangerInterruptHandler : IInterruptHandler
 {
-    private readonly ILegacyGoalRunner _legacy;
+    private readonly IActivityPreparation _preparation;
     private readonly IRequiredLevelPolicy _levels;
 
-    /// <summary>The handler, leaving the game through <paramref name="legacy"/> and counting with <paramref name="levels"/>.</summary>
-    public DangerInterruptHandler(ILegacyGoalRunner legacy, IRequiredLevelPolicy levels)
+    /// <summary>The handler, leaving the game through <paramref name="preparation"/> and counting with <paramref name="levels"/>.</summary>
+    public DangerInterruptHandler(IActivityPreparation preparation, IRequiredLevelPolicy levels)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(preparation);
         ArgumentNullException.ThrowIfNull(levels);
-        (_legacy, _levels) = (legacy, levels);
+        (_preparation, _levels) = (preparation, levels);
     }
 
     /// <inheritdoc />
@@ -44,7 +43,7 @@ public sealed class DangerInterruptHandler : IInterruptHandler
         _levels.Record(context.Activity, TryOutcome.DrivenOut);
         try
         {
-            await _legacy.ExitAndRetryAsync(interrupt.Message, cancellationToken).ConfigureAwait(false);
+            await _preparation.ExitAndRetryAsync(interrupt.Message, cancellationToken).ConfigureAwait(false);
         }
         catch (CharacterDiedException exitDeath)
         {
@@ -61,16 +60,16 @@ public sealed class DangerInterruptHandler : IInterruptHandler
 /// </summary>
 public sealed partial class NeedTownInterruptHandler : IInterruptHandler
 {
-    private readonly ILegacyGoalRunner _legacy;
+    private readonly IActivityPreparation _preparation;
     private readonly IRequiredLevelPolicy _levels;
     private readonly ILogger _logger;
 
-    /// <summary>The handler, going to town through <paramref name="legacy"/> and counting with <paramref name="levels"/>.</summary>
-    public NeedTownInterruptHandler(ILegacyGoalRunner legacy, IRequiredLevelPolicy levels, ILogger<NeedTownInterruptHandler>? logger = null)
+    /// <summary>The handler, going to town through <paramref name="preparation"/> and counting with <paramref name="levels"/>.</summary>
+    public NeedTownInterruptHandler(IActivityPreparation preparation, IRequiredLevelPolicy levels, ILogger<NeedTownInterruptHandler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
+        ArgumentNullException.ThrowIfNull(preparation);
         ArgumentNullException.ThrowIfNull(levels);
-        (_legacy, _levels) = (legacy, levels);
+        (_preparation, _levels) = (preparation, levels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -90,7 +89,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
             _levels.Record(context.Activity, TryOutcome.DrivenOut);
         try
         {
-            await _legacy.RetreatAsync(errand.Message, cancellationToken).ConfigureAwait(false);
+            await _preparation.RetreatAsync(errand.Message, cancellationToken).ConfigureAwait(false);
         }
         catch (CharacterDiedException retreatDeath)
         {
@@ -106,7 +105,7 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
             _levels.Record(context.Activity, TryOutcome.DrivenOut);
             try
             {
-                await _legacy.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
+                await _preparation.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
             }
             catch (CharacterDiedException exitDeath)
             {
@@ -154,14 +153,14 @@ public sealed class DiedInterruptHandler : IInterruptHandler
 /// </summary>
 public sealed partial class StuckInterruptHandler : IInterruptHandler
 {
-    private readonly ILegacyGoalRunner _legacy;
+    private readonly IActivityPreparation _preparation;
     private readonly ILogger _logger;
 
-    /// <summary>The handler, clearing the walk's blocks and leaving the game through <paramref name="legacy"/>.</summary>
-    public StuckInterruptHandler(ILegacyGoalRunner legacy, ILogger<StuckInterruptHandler>? logger = null)
+    /// <summary>The handler, clearing the walk's blocks and leaving the game through <paramref name="preparation"/>.</summary>
+    public StuckInterruptHandler(IActivityPreparation preparation, ILogger<StuckInterruptHandler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
-        _legacy = legacy;
+        ArgumentNullException.ThrowIfNull(preparation);
+        _preparation = preparation;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -177,14 +176,14 @@ public sealed partial class StuckInterruptHandler : IInterruptHandler
         var stuck = interrupt;
         // Counted as a try: the next one starts from where the character is, on the map without the spots the
         // walk marked as blocked (a door that then opened). Stuck three times in a row: a new game.
-        _legacy.ClearWalkBlocks();
+        _preparation.ClearWalkBlocks();
         context.State.StuckInRow++;
         if (context.State.StuckInRow >= 3)
         {
             context.State.StuckInRow = 0;
             try
             {
-                await _legacy.ExitAndRetryAsync($"{stuck.Message} Stuck three times in a row.", cancellationToken).ConfigureAwait(false);
+                await _preparation.ExitAndRetryAsync($"{stuck.Message} Stuck three times in a row.", cancellationToken).ConfigureAwait(false);
             }
             catch (CharacterDiedException exitDeath)
             {
@@ -220,18 +219,18 @@ public sealed class StoppedInterruptHandler : IInterruptHandler
 /// </summary>
 public sealed partial class UnexpectedErrorHandler
 {
-    private readonly ILegacyGoalRunner _legacy;
+    private readonly IActivityPreparation _preparation;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
 
     // When unexpected errors happened (the last ten minutes').
     private readonly List<DateTime> _unexpected = [];
 
-    /// <summary>The handler, leaving the game through <paramref name="legacy"/>.</summary>
-    public UnexpectedErrorHandler(ILegacyGoalRunner legacy, TimeProvider? time = null, ILogger<UnexpectedErrorHandler>? logger = null)
+    /// <summary>The handler, leaving the game through <paramref name="preparation"/>.</summary>
+    public UnexpectedErrorHandler(IActivityPreparation preparation, TimeProvider? time = null, ILogger<UnexpectedErrorHandler>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(legacy);
-        _legacy = legacy;
+        ArgumentNullException.ThrowIfNull(preparation);
+        _preparation = preparation;
         _time = time ?? TimeProvider.System;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -247,12 +246,12 @@ public sealed partial class UnexpectedErrorHandler
         _unexpected.Add(now);
         _unexpected.RemoveAll(t => now - t > TimeSpan.FromMinutes(10));
         Log(_logger, $"Unexpected error in {context.Activity.LogName}: {unexpected}");
-        _legacy.Screenshot($"error {unexpected.GetType().Name}");
+        _preparation.Screenshot($"error {unexpected.GetType().Name}");
         if (_unexpected.Count >= 5)
             return InterruptResolution.Stop;
         try
         {
-            await _legacy.ExitAndRetryAsync($"Unexpected error: {unexpected.Message}", cancellationToken).ConfigureAwait(false);
+            await _preparation.ExitAndRetryAsync($"Unexpected error: {unexpected.Message}", cancellationToken).ConfigureAwait(false);
         }
         catch (CharacterDiedException exitDeath)
         {

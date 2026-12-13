@@ -399,7 +399,8 @@ public sealed class DecisionGoldenTests
         var test = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town"));
         test.Source.Reads.Clear();
 
-        _ = new QuestRunner(test.Bot).Agent;
+        _ = test.Bot.Agent;
+        _ = test.Bot.Quests;
 
         Assert.Empty(test.Source.Reads);
         Assert.Empty(test.Input.Sent);
@@ -415,20 +416,20 @@ public sealed class DecisionGoldenTests
         // (Stage 69: the list as the goal runner's activities, by what it reads of each: the quest it counts by (an IQuestActivity's,
         // else its log name), the title, the level, the reward givers and whether it waits for the guide's level.)
         var context = new ActivityContext(new ActivityReporter());
-        var lines = new QuestRunner(TestBot.At(GoldenMoments.All.First(m => m.Kind == "town")).Bot).Activities
+        var lines = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town")).Bot.Quests.Activities
             .Select((a, i) => $"{i}: {(a is IQuestActivity q ? q.Quest.ToString() : a.LogName)}, \"{a.Title}\", from level {a.MinimumLevel(context)}, "
                               + $"givers [{string.Join(", ", a.RewardGivers)}]{(a is IQuestActivity { WaitsForGuideLevel: true } ? "" : ", not waiting for the guide's level")}")
             .ToList();
         // The Countess runs keep when they are due next and their target (worked out again every 5 minutes): each question
         // starts from a quest list as a new run has it, the runs due or waiting for their next round. (Stage 69: their
-        // state is the QuestRunner's, one a run.)
+        // state is the bot's, one a run. Step 20: the run is the library's QuestRunner, the bot's Quests.)
         string Next(TestBot test, bool countessWaiting)
         {
             // (Stage 52: the runs' state is the library BossRun's BossRunState.)
-            var runner = new QuestRunner(test.Bot);
-            runner.CountessState.TargetAt = DateTimeOffset.MinValue;
-            runner.CountessState.Target = null;
-            runner.CountessState.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
+            var runner = test.Bot.Quests;
+            test.Bot.CountessState.TargetAt = DateTimeOffset.MinValue;
+            test.Bot.CountessState.Target = null;
+            test.Bot.CountessState.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
             return runner.Next()?.Title ?? "none";
         }
 
@@ -459,10 +460,10 @@ public sealed class DecisionGoldenTests
     {
         QuestRunner Runner(TestBot test, bool countessWaiting)
         {
-            var runner = new QuestRunner(test.Bot);
-            runner.CountessState.TargetAt = DateTimeOffset.MinValue;
-            runner.CountessState.Target = null;
-            runner.CountessState.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
+            var runner = test.Bot.Quests;
+            test.Bot.CountessState.TargetAt = DateTimeOffset.MinValue;
+            test.Bot.CountessState.Target = null;
+            test.Bot.CountessState.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
             return runner;
         }
 

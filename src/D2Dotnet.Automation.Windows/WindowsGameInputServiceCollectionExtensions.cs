@@ -25,7 +25,8 @@ public static class WindowsGameInputServiceCollectionExtensions
     /// Adds <see cref="IUnitTargeter"/> for <paramref name="hook"/>: <see cref="MemoryUnitTargeter"/> when it is
     /// installed (with the hook as <see cref="IInputHook"/> and <paramref name="memory"/> as
     /// <see cref="IProcessMemoryWriter"/>), else <see cref="ScreenSearchTargeter"/>, which is then the only one registered;
-    /// and <see cref="UnitClicks"/> (<see cref="IUnitClicks"/>) and <see cref="GameWindowAim"/> (<see cref="IScreenAim"/>)
+    /// and <see cref="UnitClicks"/> (<see cref="IUnitClicks"/>) and <see cref="GameWindowAim"/> (<see cref="IScreenAim"/>,
+    /// <see cref="IAimCalibration"/>)
     /// over it; <see cref="EndKey"/> (<see cref="IStopKey"/>, unless one is registered), <see cref="GameScreenshots"/>
     /// (<see cref="IScreenshots"/>, in the <see cref="DataFolder"/>'s screenshots folder, the registered
     /// <see cref="IScreenshotLayer"/> laid over each) and <see cref="StallDiagnostics"/> (over the hook, the
@@ -82,6 +83,7 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.AddSingleton(sp => new GameWindowAim(sp.GetRequiredService<IGameInput>(), sp.GetRequiredService<GameWindow>(),
             sp.GetRequiredService<GameReader>(), position(sp), sp.GetRequiredService<IUnitTargeter>(), sp.GetService<ILogger<GameWindowAim>>()));
         services.AddSingleton<IScreenAim>(sp => sp.GetRequiredService<GameWindowAim>());
+        services.AddSingleton<IAimCalibration>(sp => sp.GetRequiredService<GameWindowAim>());
 
         // The stop key (stage 69, step 3: was the SampleBot's EndKey): End held down, the heartbeat's first guard reads it.
         services.TryAddSingleton<IStopKey, EndKey>();

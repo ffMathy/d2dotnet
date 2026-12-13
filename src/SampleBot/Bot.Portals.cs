@@ -39,12 +39,8 @@ internal sealed partial class Bot
 
     // (Stage 69, step 4: KeysCarried and TownPortals are the library's InventoryKeeper's; the seam asks it.)
 
-    /// <summary>
-    /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
-    /// there is no scroll, or the portal did not take the player to town.
-    /// </summary>
-    // (Stage 63: the TownPortalService's trips are asynchronous; stage 64: the bot's own callers await them.)
-    public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default) => TownPortal.TownPortalHomeAsync(why, cancellationToken: cancellationToken);
+    // (TownPortalHomeAsync went at stage 69, step 20, with the QuestRunner and the agent's seam, its last callers: the
+    // TownPortalService's.)
 
     // Her own town portal in this level within reach, if one stands.
     private GameObject? OwnPortalHere(MainPlayer player, int reach) => TownPortal.OwnPortalHere(player, reach);

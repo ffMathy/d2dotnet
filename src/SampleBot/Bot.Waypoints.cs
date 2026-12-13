@@ -23,26 +23,9 @@ internal sealed partial class Bot
 
     // (ActivateWaypointAsync went at stage 69, step 16, with the act quests' seam, its last caller: the WaypointTraveler's.)
 
-    /// <summary>True when the character has the waypoint: in memory's list, or activated or used by the bot before.</summary>
-    public bool HasWaypoint(MainPlayer player, AreaId area) => Waypoints.Has(player, area);
-
-    /// <summary>
-    /// True once she has been in the act: she stands in it or a later one, or the bot has a waypoint of it on record
-    /// (towns are recorded on every visit). The way on to an act is not taken again to come back to it.
-    /// </summary>
-    public bool HasBeenInAct(ActId act) => Waypoints.HasBeenInAct(act, Act.Act);
-
-    /// <summary>The waypoint areas of the act, its town's left out.</summary>
-    public IReadOnlyList<AreaId> WaypointsOf(ActId act) => Waypoints.WaypointsOf(act);
-
-    /// <summary>Records the town she stands in (a town's waypoint is always active): she has been in its act.</summary>
-    public void RememberTown()
-    {
-        if (Player().Area is var area && area.IsTown())
-            RememberWaypoint(area);
-    }
-
-    public void RememberWaypoint(AreaId area) => Waypoints.Remember(area);
+    // (HasWaypoint, HasBeenInAct, WaypointsOf, RememberTown and RememberWaypoint went at stage 69, step 20, with the
+    // QuestRunner and the agent's seam, their last callers: the WaypointRegistry's; RememberTown is the
+    // ActivityPreparation's.)
 
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
     public Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default) => WaypointTravel.UseWaypointAsync(destination, cancellationToken: cancellationToken);

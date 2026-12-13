@@ -27,18 +27,11 @@ internal sealed partial class Bot
     // await them.)
     // (UseObjectAsync went at stage 69, step 16, with the act quests' seam, its last caller: the ObjectInteractor's.)
 
-    /// <summary>
-    /// Walks up to the NPC and talks to them: opens their dialog, lets any quest speech run for up to
-    /// <paramref name="speech"/> seconds, and closes it with Esc. False when the NPC is not in sight or the dialog did
-    /// not open.
-    /// </summary>
-    public Task<bool> TalkToAsync(MonsterId npc, int speech = 2, CancellationToken cancellationToken = default) => Npcs.TalkToAsync(npc, speech, cancellationToken: cancellationToken);
+    // (TalkToAsync and CloseDialogAsync went at stage 69, step 20, with the QuestRunner and the agent's seam, their last
+    // callers: the NpcInteractor's.)
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
     public Task<bool> OpenDialogAsync(MonsterId npc, bool speechIsEnough = false, CancellationToken cancellationToken = default) => Npcs.OpenDialogAsync(npc, speechIsEnough, cancellationToken: cancellationToken);
-
-    /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
-    public Task CloseDialogAsync(CancellationToken cancellationToken = default) => Npcs.CloseDialogAsync(cancellationToken: cancellationToken);
 
     // ---- Chests and shrines ----
 

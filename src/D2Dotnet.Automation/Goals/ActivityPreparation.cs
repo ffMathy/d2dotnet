@@ -1,0 +1,361 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Goals;
+
+// Stage 69 (step 20) of docs/architecture.md: the SampleBot's QuestRunner's ILegacyGoalRunner members (QuestRunner.Run's
+// loop body round each try, Quests.cs, behind the seam since stage 51), with ReadBooksAsync, CollectRewardsAsync and their
+// state, moved verbatim with their comments. What it asked of the Bot is the ActivityPreparationRoles; Bot.Log is the
+// logger, in the same words; the waits keep their names. Departure, and why: the town visit is asked of the ITownVisits,
+// which clicks through a GameUi of its own (as the town trips' visit does since step 18), not through this one's: the
+// calibration of the window's size, all a GameUi keeps, is read from the same store.
+
+/// <summary>The roles the <see cref="ActivityPreparation"/> asks: her and the game's reads, the town's people and visit, the ways out, the proofs.</summary>
+public sealed class ActivityPreparationRoles
+{
+    /// <summary>The game's reads (her level without a safe point, the quest log, the inventory, the monsters).</summary>
+    public required GameReader Reader { get; init; }
+
+    /// <summary>Her, read anew (a safe point: the heartbeat's guards run).</summary>
+    public required HeartbeatPlayer Player { get; init; }
+
+    /// <summary>The act she is in.</summary>
+    public required IActMap Act { get; init; }
+
+    /// <summary>The grid of her level, its blocked spots forgotten when she was stuck.</summary>
+    public required IPlayerGrid Grid { get; init; }
+
+    /// <summary>The wait after a book read.</summary>
+    public required IGameClock Clock { get; init; }
+
+    /// <summary>The aim checked once a run.</summary>
+    public required IAimCalibration Aim { get; init; }
+
+    /// <summary>A dialog or shop left open by an earlier run, closed.</summary>
+    public required INpcDialogOpener Dialogs { get; init; }
+
+    /// <summary>The talks with the givers of the rewards.</summary>
+    public required INpcTalk Npcs { get; init; }
+
+    /// <summary>The act's town, and the way there by waypoint or on foot.</summary>
+    public required ITraveler Traveler { get; init; }
+
+    /// <summary>The way to town by town portal.</summary>
+    public required ITownPortalTrips Portals { get; init; }
+
+    /// <summary>Her corpse, picked up in town.</summary>
+    public required ICorpsePickup Corpse { get; init; }
+
+    /// <summary>The waypoints she has, and the towns she has been in.</summary>
+    public required IWaypointRegistry Waypoints { get; init; }
+
+    /// <summary>The healer in town.</summary>
+    public required ITownHealer Healer { get; init; }
+
+    /// <summary>Her stat and skill points spent.</summary>
+    public required IPointSpender Points { get; init; }
+
+    /// <summary>The skills she casts bound to the game's hotkeys.</summary>
+    public required ISkillHotkeys Hotkeys { get; init; }
+
+    /// <summary>The profile she plays with, read at each ask.</summary>
+    public required Func<CharacterProfile> Profile { get; init; }
+
+    /// <summary>Her movement: the skills her ways of moving cast.</summary>
+    public required IMovement Movement { get; init; }
+
+    /// <summary>The quest items the pick-up takes too.</summary>
+    public required IQuestLoot Loot { get; init; }
+
+    /// <summary>The inventory, where a book is read.</summary>
+    public required InventoryPanel Inventory { get; init; }
+
+    /// <summary>The panels' clicks, the preparation's own.</summary>
+    public required GameUi Ui { get; init; }
+
+    /// <summary>The town visit.</summary>
+    public required ITownVisits Visits { get; init; }
+
+    /// <summary>The life (percent) below which she leaves the field, by difficulty.</summary>
+    public required Func<int> LeaveBelow { get; init; }
+
+    /// <summary>The field's mode: no potions while gold is farmed.</summary>
+    public required FieldMode FieldMode { get; init; }
+
+    /// <summary>The hook in the game, whose blocked calls are logged; null without one.</summary>
+    public IInputHook? Hook { get; init; }
+
+    /// <summary>The retreat to town, and whether the next visit is a quick one.</summary>
+    public required Retreat Retreat { get; init; }
+
+    /// <summary>Out of the game and into a new one.</summary>
+    public required GameSessionManager Session { get; init; }
+
+    /// <summary>Back to life after a death.</summary>
+    public required DeathRecovery Death { get; init; }
+
+    /// <summary>The levelling below the level an activity wants.</summary>
+    public required LevellingActivity Levelling { get; init; }
+
+    /// <summary>The run's key moments, pictured.</summary>
+    public required ProofTrail Proof { get; init; }
+
+    /// <summary>The quest log, pictured.</summary>
+    public required IQuestLogProof QuestLog { get; init; }
+
+    /// <summary>The screenshots of an error.</summary>
+    public required IScreenshots Screenshots { get; init; }
+
+    /// <summary>Where an activity's start is told (the panel's title).</summary>
+    public required IAutomationEvents Events { get; init; }
+}
+
+/// <summary>
+/// What comes before each try of an activity, and the ways out of it: the first look at the game, the town chores, the
+/// rewards and books, the proofs, the new game, the retreat and the way back to life.
+/// </summary>
+public sealed partial class ActivityPreparation : IActivityPreparation
+{
+    private readonly ActivityPreparationRoles _roles;
+    private readonly IReadOnlyList<IActivity> _activities;
+    private readonly ILogger _logger;
+
+    /// <summary>A preparation through <paramref name="roles"/>.</summary>
+    /// <param name="roles">The roles it asks.</param>
+    /// <param name="activities">The run's activities: the quests whose rewards are asked for.</param>
+    /// <param name="logger">The log lines.</param>
+    public ActivityPreparation(ActivityPreparationRoles roles, IReadOnlyList<IActivity> activities, ILogger<ActivityPreparation>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(activities);
+        (_roles, _activities) = (roles, activities);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    private MainPlayer Player() => _roles.Player.Player();
+
+    private AreaId Town => _roles.Traveler.Town;
+
+    // A Book of Skill (Radament's) carried: read (a right click in the inventory), for its skill point.
+    private async Task ReadBooksAsync(CancellationToken cancellationToken)
+    {
+        foreach (var item in (ReadOnlySpan<ItemId>)[ItemId.BookOfSkill, ItemId.HoradricCube, ItemId.StaffOfKings, ItemId.AmuletOfTheViper, ItemId.HoradricStaff,
+            ItemId.KhalimsEye, ItemId.KhalimsBrain, ItemId.KhalimsHeart, ItemId.KhalimsFlail, ItemId.KhalimsWill, ItemId.ScrollOfResistance])
+            _roles.Loot.KeepQuestItem(item);
+        // (And Malah's Scroll of Resistance: +10 to every resistance.)
+        if (_roles.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory
+                && i.Class is ItemId.BookOfSkill or ItemId.ScrollOfResistance) is not { } book)
+            return;
+        Log($"Reading the {book.Class}.");
+        await _roles.Inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _roles.Ui.ClickRightPanel(_roles.Inventory.CentreOf(book), right: true);
+        await _roles.Clock.DelayAsync(TimeSpan.FromMilliseconds(800), "QuestRunner.ReadBooks", cancellationToken).ConfigureAwait(false);
+        await _roles.Inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    private bool _statesLogged;
+
+    // What the input hook had blocked when last logged.
+    private BlockedCalls _blockedLogged;
+
+    // Rewards already asked for in this run: each is asked for once.
+    private readonly HashSet<QuestId> _rewardsAsked = [];
+
+    /// <inheritdoc />
+    public async Task CollectRewardsAsync(CancellationToken cancellationToken = default)
+    {
+        if (Player().Area != Town)
+            return;
+        // (Stage 69: the activities that count by a quest, as the old list's quests all did.)
+        foreach (var quest in _activities.OfType<IQuestActivity>())
+        {
+            var status = _roles.Reader.ReadQuests().GetValueOrDefault(quest.Quest);
+            // (Only the givers of this town: a reward left in an earlier act waits for a trip back there.)
+            if (quest.RewardGivers.Count == 0 || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
+                || !_rewardsAsked.Add(quest.Quest))
+                continue;
+            Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
+            foreach (var giver in quest.RewardGivers)
+                await _roles.Npcs.TalkToAsync(giver, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _roles.QuestLog.Take($"{quest.Quest} reward");
+        }
+    }
+
+    // (Stage 59: by the activity, not the old quest it adapts, so the GameAgent's library activities run through the same
+    // runner: the same title, the same gold farming, the same id in the pictures' names for every adapted quest.)
+
+    /// <inheritdoc />
+    public int? ReadLevel() => _roles.Reader.ReadMainPlayer()?.Level;
+
+    /// <inheritdoc />
+    public int Level() => Player().Level;
+
+    /// <inheritdoc />
+    public void Trying(IActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        // (The overlay's panel names it at its top: stage 68, the ActivityStarted its CharacterPanel takes, was Overlay.Quest.)
+        _roles.Events.Publish(new ActivityStarted(activity.Title));
+        // Gold farming: no potions bought or drunk, its town chores included.
+        _roles.FieldMode.NoPotions = activity is IFundsActivity;
+        if (_roles.Hook?.Blocked is { } blocked && blocked != _blockedLogged)
+        {
+            _blockedLogged = blocked;
+            Log($"Input hook: the game asked {blocked.CursorMoves} times to move the cursor, {blocked.CursorClips} to clip it, {blocked.FocusGrabs} to take the focus; all blocked.");
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default)
+    {
+        if (!_calibrated)
+        {
+            await _roles.Dialogs.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // a dialog or shop left open by an earlier run
+            _roles.Aim.Calibrate();
+            _calibrated = true;
+        }
+
+        // Hurt out in the field (a stopped run): a new game.
+        if (Player() is { LifePercent: { } hurtLife } hurt && hurtLife < _roles.LeaveBelow() && hurt.Area != Town)
+            throw new LowLifeException($"Life is at {hurt.LifePercent}%.");
+        // A run that starts out in the field (the bot started again mid-game): to town first, so the town chores
+        // look at what any quest needs before it, as they do in a new game (which starts in town) and on every
+        // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's
+        // Will with no mercenary (the chores' "Gold farming first: a mercenary" went with the old process) and
+        // died at the High Council 8 s into Travincal.
+        // With no tome or scroll, or a portal that does not take her, the way the act gives (a waypoint, the walk,
+        // else a new game, which starts in town); checked done only once she is there, so a retreat or a death on
+        // the way checks again.
+        if (!_startChecked)
+        {
+            var startArea = Player().Area;
+            if (startArea != Town && !await _roles.Portals.TownPortalHomeAsync("started out of town: to town for the chores first", cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                Log($"Started out of town in {startArea}, and no town portal took her: to {Town} by waypoint or on foot for the town chores first.");
+                await _roles.Traveler.TravelToAsync(Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            if (Player().Area != startArea)
+                Log($"Started out of town: in {Player().Area} for the town chores first.");
+            _startChecked = Player().Area == Town;
+        }
+        if (Player().Area == Town)
+        {
+            await _roles.Corpse.PickUpCorpseAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // a corpse a new game brought to town
+            RememberTown();
+        }
+
+        if (!_statesLogged)
+        {
+            _statesLogged = true;
+            var states = _roles.Reader.ReadQuests();
+            Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+            // How long the reads the fight repeats take (a slow one delays every reaction).
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (var i = 0; i < 20; i++)
+                _roles.Reader.ReadMonsters();
+            var monstersMs = watch.Elapsed.TotalMilliseconds / 20;
+            watch.Restart();
+            for (var i = 0; i < 20; i++)
+                _roles.Grid.GridHere();
+            var gridMs = watch.Elapsed.TotalMilliseconds / 20;
+            watch.Restart();
+            for (var i = 0; i < 20; i++)
+                Player();
+            var playerMs = watch.Elapsed.TotalMilliseconds / 20;
+            watch.Restart();
+            _roles.Proof.Proof("timing", log: false);
+            var proofMs = watch.Elapsed.TotalMilliseconds;
+            Log($"Timings: ReadMonsters {monstersMs:F1} ms, GridHere {gridMs:F1} ms, Player {playerMs:F1} ms, a screenshot {proofMs:F0} ms ({_roles.Reader.ReadMonsters().Count} monsters).");
+            var me = Player();
+            Log($"Level {me.Level}: strength {me.BaseStats.GetValue(StatId.Strength)}, dexterity {me.BaseStats.GetValue(StatId.Dexterity)}, "
+                + $"vitality {me.BaseStats.GetValue(StatId.Vitality)}, energy {me.BaseStats.GetValue(StatId.Energy)}; life {me.GetStat(StatId.MaxLife)}, "
+                + $"mana {me.GetStat(StatId.MaxMana)}; resistances fire {me.GetStat(StatId.FireResist) ?? 0}, cold {me.GetStat(StatId.ColdResist) ?? 0}, "
+                + $"lightning {me.GetStat(StatId.LightningResist) ?? 0}, poison {me.GetStat(StatId.PoisonResist) ?? 0}; "
+                + $"faster cast rate {me.GetStat(StatId.FasterCastRate) ?? 0}.");
+            Log("Skills: " + string.Join(", ", Player().Skills.Where(k => k.Value.Level > 0)
+                .OrderByDescending(k => k.Value.Level).Select(k => $"{k.Key} {k.Value.Level}")) + ".");
+            Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(a => _roles.Waypoints.HasBeenInAct(a, _roles.Act.Act.Act))
+                .SelectMany(a => _roles.Waypoints.WaypointsOf(a)).Where(w => !_roles.Waypoints.Has(Player(), w))) + ".");
+        }
+        await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await CollectRewardsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (Player().Area == Town && !choresDone)
+            await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
+        _roles.Retreat.QuickReturn = false;
+    }
+
+    // Records the town she stands in (a town's waypoint is always active): she has been in its act. (Bot.RememberTown.)
+    private void RememberTown()
+    {
+        if (Player().Area is var area && area.IsTown())
+            _roles.Waypoints.Remember(area);
+    }
+
+    /// <inheritdoc />
+    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) => _roles.Levelling.LevelUpAsync(level, cancellationToken: cancellationToken);
+
+    /// <inheritdoc />
+    public void Starting(IActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        _roles.Proof.Proof($"{QuestRunner.IdOf(activity)} start");
+        // (The overlay's panel names it at its top: stage 68, the ActivityStarted its CharacterPanel takes, was Overlay.Quest.)
+        _roles.Events.Publish(new ActivityStarted(activity.Title));
+        _roles.Levelling.ActivityStarting();
+    }
+
+    /// <inheritdoc />
+    public void Completed(IActivity activity) => _roles.QuestLog.Take($"{QuestRunner.IdOf(activity)} done");
+
+    /// <inheritdoc />
+    public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default) => _roles.Session.ExitAndRetryAsync(reason, cancellationToken: cancellationToken);
+
+    /// <inheritdoc />
+    public Task RetreatAsync(string reason, CancellationToken cancellationToken = default) => _roles.Retreat.ToTownAsync(reason, cancellationToken: cancellationToken);
+
+    /// <inheritdoc />
+    public Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default) => _roles.Death.RespawnAsync(death, cancellationToken: cancellationToken);
+
+    /// <inheritdoc />
+    public void ClearWalkBlocks() => _roles.Grid.GridHere().ClearBlocks();
+
+    /// <inheritdoc />
+    public void Screenshot(string reason) => _roles.Screenshots.Screenshot(reason);
+
+    // Whether the bot's place on the screen was measured in this run (a difficulty's), and whether the run's start out of
+    // town was looked at (Prepare): QuestRunner.Run's locals, set again at each difficulty's run.
+    private bool _calibrated;
+    private bool _startChecked;
+
+    /// <inheritdoc />
+    public void BeginRun()
+    {
+        _calibrated = false;
+        _startChecked = false;
+    }
+
+    private void Log(string line) => Log(_logger, line);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

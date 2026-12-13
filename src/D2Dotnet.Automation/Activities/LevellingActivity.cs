@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Activities;
 
 // Stage 52 of docs/architecture.md, section 5.6: the SampleBot's QuestRunner.LevelUp and LevelUpUntil (Quests.cs), moved
 // verbatim, with the levelling state the level policy reads (_levelling, _levellingIn) and the areas explored in this game.
-// Departure, and why: the goal runner still calls it through ILegacyGoalRunner.LevelUp after the town chores (Prepare),
+// Departure, and why: the goal runner still calls it (through Goals.IActivityPreparation.LevelUpAsync) after the town chores (Prepare),
 // as QuestRunner.Run did; putting it first in the selector would run it before them (a behaviour change for its own
 // commit, once the town routine has moved).
 // Stage 69 (step 17): the ILegacyLevelling seam is retired: the roles it forwarded to are the LevellingRoles.
@@ -163,7 +163,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     private IReadOnlyList<AreaId> Choose(int characterLevel) => _areas.Choose(_context, characterLevel);
 
-    // The context of the last run; before one (the goal runner's LevelUp through its seam), one of the levelling's own.
+    // The context of the last run; before one (the goal runner's LevelUpAsync through the preparation), one of the levelling's own.
     private ActivityContext _context = new(new Diagnostics.ActivityReporter());
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

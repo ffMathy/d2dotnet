@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
@@ -109,6 +110,14 @@ public static class AutomationServiceCollectionExtensions
 
         // The areas that drove her out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
         services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()));
+
+        // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
+        // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner). The goal, its runner, the preparation and
+        // the GameAgent take the quests' services, the levelling and the town's roles, still hand-built, and are registered
+        // with them.
+        services.TryAddSingleton(sp => new PriorityActivitySelector(sp.GetRequiredService<IFundsRequests>()));
+        services.TryAddSingleton<IActivitySelector>(sp => sp.GetRequiredService<PriorityActivitySelector>());
+        services.TryAddSingleton(sp => new ActivityContext(sp.GetRequiredService<IActivityReporter>()));
 
         // What the town visits and the field keep of the mercenary (stage 69, step 18: was the bot's TownRoutine's own): one a
         // process, shared by the visit, the mercenary's hire, the shops' menu and the mercenary's potions. The town visit

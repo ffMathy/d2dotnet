@@ -53,33 +53,10 @@ D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.CorpseExplosionFollowUp(D2Dot
 D2Dotnet.Automation.Combat.SkillTableAttack.SkillTableAttack(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.HeartbeatPlayer! player, System.Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep!>! upkeep, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Steps.IUnitTargeter! targeter, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillKeyBinder! keys, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.FlinchWatch! flinches, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Combat.IAttackTactics? tactics = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null, D2Dotnet.Automation.Combat.MeleeSwing? melee = null, D2Dotnet.Automation.Items.WeaponSkills? weapons = null) -> void
 D2Dotnet.Automation.Combat.WeaponSwapCast.WeaponSwapCast(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.ISkillHotkeys! hotkeys, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.WeaponSwapCast!>? logger = null) -> void
 D2Dotnet.Automation.Combat.FightBuffs.FightBuffs(D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, System.TimeProvider! time, D2Dotnet.Automation.Diagnostics.IActivityReporter? reporter = null, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Characters.ICharacterProfileProvider? profiles = null) -> void
-D2Dotnet.Automation.Goals.DangerInterruptHandler.DangerInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels) -> void
-D2Dotnet.Automation.Goals.GoalRunner.GoalRunner(D2Dotnet.Automation.Goals.IActivitySelector! selector, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>! handlers, D2Dotnet.Automation.Goals.UnexpectedErrorHandler! unexpected, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.GoalRunner!>? logger = null) -> void
-D2Dotnet.Automation.Goals.NeedTownInterruptHandler.NeedTownInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? logger = null) -> void
-D2Dotnet.Automation.Goals.StuckInterruptHandler.StuckInterruptHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? logger = null) -> void
-D2Dotnet.Automation.Goals.UnexpectedErrorHandler.UnexpectedErrorHandler(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.UnexpectedErrorHandler!>? logger = null) -> void
-D2Dotnet.Automation.Migration.ILegacyGoalRunner
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.ClearWalkBlocks() -> void
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.PrepareAsync(D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.ExitAndRetryAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.Completed(D2Dotnet.Automation.Activities.IActivity! activity) -> void
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.Level() -> int
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.LevelUpAsync(int level, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.ReadLevel() -> int?
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.RespawnAsync(D2Dotnet.Automation.World.CharacterDiedException! death, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.Screenshot(string! reason) -> void
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.Starting(D2Dotnet.Automation.Activities.IActivity! activity) -> void
-D2Dotnet.Automation.Migration.ILegacyGoalRunner.Trying(D2Dotnet.Automation.Activities.IActivity! activity) -> void
 const D2Dotnet.Automation.Navigation.Walker.FarmingManaKept = 50 -> int
 const D2Dotnet.Automation.Steps.Panels.StashPanel.SharedPages = 3 -> int
 const D2Dotnet.Automation.Town.GoldService.FarmingLeast = 1000 -> int
 static D2Dotnet.Automation.Combat.SkillTableAttack.HurtsWeakOnes(int resistance) -> bool
-static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Migration.ILegacyGoalRunner! legacy, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
-D2Dotnet.Automation.Migration.ILegacyAgent
-D2Dotnet.Automation.Migration.ILegacyAgent.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyAgent.TownPortalHomeAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyAgent.VisitTownAsync(D2Dotnet.Automation.Town.TownVisitProfile! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Diagnostics.ActivityLog
 D2Dotnet.Automation.Diagnostics.ActivityLog.ActivityLog(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.IO.TextWriter! output) -> void
 D2Dotnet.Automation.Diagnostics.ActivityLog.Write(string! message) -> void
@@ -628,7 +605,6 @@ static readonly D2Dotnet.Automation.Items.QuestWeapons.SlotRects -> System.Colle
 D2Dotnet.Automation.Activities.CollectWaypointsActivity.CollectWaypointsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.AreaId>? failed = null) -> void
 D2Dotnet.Automation.Activities.RespecActivity.RespecActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
 D2Dotnet.Automation.Activities.RewardsActivity.RewardsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.QuestId>? failed = null) -> void
-D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Migration.ILegacyAgent? legacy = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null) -> void
 D2Dotnet.Automation.Interaction.ICinematics
 D2Dotnet.Automation.Interaction.ICinematics.SkipArrivalAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Interaction.ICinematics.SkipEndAsync(System.TimeSpan limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -903,3 +879,116 @@ D2Dotnet.Automation.Town.TownVisitEnds.EndVisitAsync(D2Dotnet.Automation.Steps.P
 D2Dotnet.Automation.Town.TownVisitEnds.InTown.get -> bool
 D2Dotnet.Automation.Town.TownVisitEnds.PickUpCorpseInTownAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.TownVisitEnds.TownVisitEnds(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownVisitEnds!>? logger = null) -> void
+D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Town.ITownVisits? visits = null, D2Dotnet.Automation.Town.ITownHealer? healer = null, D2Dotnet.Automation.Town.ITownPortalTrips? portals = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null) -> void
+D2Dotnet.Automation.Goals.ActivityPreparation
+D2Dotnet.Automation.Goals.ActivityPreparation.ActivityPreparation(D2Dotnet.Automation.Goals.ActivityPreparationRoles! roles, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! activities, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.ActivityPreparation!>? logger = null) -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.BeginRun() -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.ClearWalkBlocks() -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.CollectRewardsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.Completed(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.ExitAndRetryAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.Level() -> int
+D2Dotnet.Automation.Goals.ActivityPreparation.LevelUpAsync(int level, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.PrepareAsync(D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.ReadLevel() -> int?
+D2Dotnet.Automation.Goals.ActivityPreparation.RespawnAsync(D2Dotnet.Automation.World.CharacterDiedException! death, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.ActivityPreparation.Screenshot(string! reason) -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.Starting(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.Trying(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Act.get -> D2Dotnet.Automation.World.IActMap!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Act.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.ActivityPreparationRoles() -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Aim.get -> D2Dotnet.Automation.Steps.IAimCalibration!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Aim.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Clock.get -> D2Dotnet.Automation.World.IGameClock!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Clock.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Corpse.get -> D2Dotnet.Automation.Survival.ICorpsePickup!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Corpse.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Death.get -> D2Dotnet.Automation.Survival.DeathRecovery!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Death.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Dialogs.get -> D2Dotnet.Automation.Steps.Panels.INpcDialogOpener!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Dialogs.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Events.get -> D2Dotnet.Automation.Diagnostics.IAutomationEvents!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Events.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.FieldMode.get -> D2Dotnet.Automation.Survival.FieldMode!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.FieldMode.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Grid.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Healer.get -> D2Dotnet.Automation.Town.ITownHealer!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Healer.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hook.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hotkeys.get -> D2Dotnet.Automation.Steps.ISkillHotkeys!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hotkeys.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Inventory.get -> D2Dotnet.Automation.Steps.Panels.InventoryPanel!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Inventory.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.LeaveBelow.get -> System.Func<int>!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.LeaveBelow.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Levelling.get -> D2Dotnet.Automation.Activities.LevellingActivity!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Levelling.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Loot.get -> D2Dotnet.Automation.Interaction.IQuestLoot!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Loot.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Movement.get -> D2Dotnet.Automation.Movement.IMovement!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Movement.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Npcs.get -> D2Dotnet.Automation.Interaction.INpcTalk!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Npcs.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Player.get -> D2Dotnet.Automation.World.HeartbeatPlayer!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Player.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Points.get -> D2Dotnet.Automation.Build.IPointSpender!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Points.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Portals.get -> D2Dotnet.Automation.Town.ITownPortalTrips!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Portals.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Profile.get -> System.Func<D2Dotnet.Automation.Characters.CharacterProfile!>!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Profile.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Proof.get -> D2Dotnet.Automation.Diagnostics.ProofTrail!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Proof.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.QuestLog.get -> D2Dotnet.Automation.Steps.Panels.IQuestLogProof!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.QuestLog.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Reader.get -> D2Dotnet.Memory.GameReader!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Reader.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Retreat.get -> D2Dotnet.Automation.Survival.Retreat!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Retreat.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Screenshots.get -> D2Dotnet.Automation.Diagnostics.IScreenshots!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Screenshots.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Session.get -> D2Dotnet.Automation.Session.GameSessionManager!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Session.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Traveler.get -> D2Dotnet.Automation.Navigation.ITraveler!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Traveler.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Ui.get -> D2Dotnet.Automation.Steps.Panels.GameUi!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Ui.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Visits.get -> D2Dotnet.Automation.Town.ITownVisits!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Visits.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Waypoints.init -> void
+D2Dotnet.Automation.Goals.DangerInterruptHandler.DangerInterruptHandler(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels) -> void
+D2Dotnet.Automation.Goals.GoalRunner.GoalRunner(D2Dotnet.Automation.Goals.IActivitySelector! selector, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>! handlers, D2Dotnet.Automation.Goals.UnexpectedErrorHandler! unexpected, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Goals.IActivityPreparation! preparation, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.GoalRunner!>? logger = null) -> void
+D2Dotnet.Automation.Goals.IActivityPreparation
+D2Dotnet.Automation.Goals.IActivityPreparation.BeginRun() -> void
+D2Dotnet.Automation.Goals.IActivityPreparation.ClearWalkBlocks() -> void
+D2Dotnet.Automation.Goals.IActivityPreparation.CollectRewardsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.Completed(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Goals.IActivityPreparation.ExitAndRetryAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.Level() -> int
+D2Dotnet.Automation.Goals.IActivityPreparation.LevelUpAsync(int level, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.PrepareAsync(D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.ReadLevel() -> int?
+D2Dotnet.Automation.Goals.IActivityPreparation.RespawnAsync(D2Dotnet.Automation.World.CharacterDiedException! death, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.IActivityPreparation.Screenshot(string! reason) -> void
+D2Dotnet.Automation.Goals.IActivityPreparation.Starting(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Goals.IActivityPreparation.Trying(D2Dotnet.Automation.Activities.IActivity! activity) -> void
+D2Dotnet.Automation.Goals.NeedTownInterruptHandler.NeedTownInterruptHandler(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? logger = null) -> void
+D2Dotnet.Automation.Goals.QuestRunner
+D2Dotnet.Automation.Goals.QuestRunner.Activities.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Goals.QuestRunner.Catalog.get -> D2Dotnet.Automation.Quests.QuestCatalog!
+D2Dotnet.Automation.Goals.QuestRunner.Next() -> D2Dotnet.Automation.Activities.IActivity?
+D2Dotnet.Automation.Goals.QuestRunner.QuestRunner(D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Goals.IGoal! goal, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! activities, D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Activities.ActivityContext! context, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.QuestRunner!>? logger = null) -> void
+D2Dotnet.Automation.Goals.QuestRunner.RunAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Goals.StuckInterruptHandler.StuckInterruptHandler(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? logger = null) -> void
+D2Dotnet.Automation.Goals.UnexpectedErrorHandler.UnexpectedErrorHandler(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.UnexpectedErrorHandler!>? logger = null) -> void
+D2Dotnet.Automation.Steps.IAimCalibration
+D2Dotnet.Automation.Steps.IAimCalibration.Calibrate() -> void
+static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
+static D2Dotnet.Automation.Goals.QuestRunner.IdOf(D2Dotnet.Automation.Activities.IActivity! activity) -> string!

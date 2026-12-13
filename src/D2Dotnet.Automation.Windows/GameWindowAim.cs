@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Windows;
 /// Aims at the game's window: a point of the world projected on it (<see cref="GameWindow.ToScreen(Point, Point, int)"/>),
 /// and how far above a monster's feet to aim, found by reading back what the game hovers.
 /// </summary>
-public sealed partial class GameWindowAim : IScreenAim
+public sealed partial class GameWindowAim : IScreenAim, IAimCalibration
 {
     private readonly IGameInput _input;
     private readonly GameWindow _window;

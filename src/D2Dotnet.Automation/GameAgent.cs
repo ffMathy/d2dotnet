@@ -2,8 +2,8 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -13,7 +13,8 @@ namespace D2Dotnet.Automation;
 // is a thin call into what the goal runner uses (the quests' steps, the catalogue's activities, the goals, the runeword
 // crafter), so a script does what the bot does. Departures from section 4.2, and why: (stage 64) each method awaits the
 // step under it, the token looked at first and handed down (the synchronous steps' Step wrappers of stage 59 went); the facade is made round the quests' services (the act quests' seams until stage 69, steps 15 and 16),
-// the ILegacyAgent seam and its GoalRunner, not resolved from a game scope;
+// the town's roles and the goal runner, not resolved from a game scope (the ILegacyAgent seam, the town visit, the portal home
+// and the retreat until stage 69's step 20, is the ITownVisits, the ITownHealer, the ITownPortalTrips and the Retreat);
 // a runeword is asked for by its name in runes.txt ("Insight"), the facts library having no runeword enum; the nouns with
 // nothing under them yet are left out (Npcs.ChooseAsync and Town.PortalBackAsync wait for the dialog's and the portal's
 // services).
@@ -34,11 +35,15 @@ public sealed class GameAgent
     /// <param name="catalog">Every quest and errand, in order.</param>
     /// <param name="runner">The goal runner, with its interrupt handlers.</param>
     /// <param name="context">The activities' context (the reporter).</param>
-    /// <param name="legacy">The town visit and the town portal home; null leaves <see cref="Town"/> without them.</param>
+    /// <param name="visits">The town visit; null leaves <see cref="Town"/> without it.</param>
+    /// <param name="healer">The healer, talked to before a visit; null leaves <see cref="Town"/> without the visit.</param>
+    /// <param name="portals">The town portal home; null leaves <see cref="Town"/> without it.</param>
+    /// <param name="retreat">Her retreat to town; null leaves <see cref="Town"/> without it.</param>
     /// <param name="runewords">The runeword planner; null leaves <see cref="Runewords"/> without plans.</param>
     /// <param name="crafter">The runeword crafter; null leaves <see cref="Runewords"/> unable to make one.</param>
     public GameAgent(QuestServices services, QuestCatalog catalog, GoalRunner runner, ActivityContext context,
-        ILegacyAgent? legacy = null, RunewordPlanner? runewords = null, RunewordCrafter? crafter = null)
+        ITownVisits? visits = null, ITownHealer? healer = null, ITownPortalTrips? portals = null, Retreat? retreat = null,
+        RunewordPlanner? runewords = null, RunewordCrafter? crafter = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -51,7 +56,7 @@ public sealed class GameAgent
         Npcs = new AgentNpcs(bot);
         Combat = new AgentCombat(bot);
         Items = new AgentItems(bot);
-        Town = new AgentTown(legacy);
+        Town = new AgentTown(bot, visits, healer, portals, retreat);
         Runewords = new AgentRunewords(this, bot, runewords, crafter);
         Quests = new AgentQuests(this, catalog);
         Acts = new AgentActs(this, catalog);
@@ -256,9 +261,14 @@ public sealed class AgentItems
 /// <summary>The town visit and the way home.</summary>
 public sealed class AgentTown
 {
-    private readonly ILegacyAgent? _legacy;
+    private readonly QuestServices _bot;
+    private readonly ITownVisits? _visits;
+    private readonly ITownHealer? _healer;
+    private readonly ITownPortalTrips? _portals;
+    private readonly Retreat? _retreat;
 
-    internal AgentTown(ILegacyAgent? legacy) => _legacy = legacy;
+    internal AgentTown(QuestServices bot, ITownVisits? visits, ITownHealer? healer, ITownPortalTrips? portals, Retreat? retreat) =>
+        (_bot, _visits, _healer, _portals, _retreat) = (bot, visits, healer, portals, retreat);
 
     /// <summary>To town when she is out, healed, then the visit of <paramref name="profile"/> (identify, sell, stash, restock...).</summary>
     public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
@@ -270,7 +280,12 @@ public sealed class AgentTown
     private async Task VisitCoreAsync(TownVisitProfile profile, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await Legacy.VisitTownAsync(profile, cancellationToken).ConfigureAwait(false);
+        // (Stage 69, step 20: the SampleBot's ILegacyAgent.VisitTownAsync, as its --town run makes the visit, moved.)
+        var (visits, healer) = (Given(_visits), Given(_healer));
+        if (_bot.Player().Area != _bot.Town)
+            await _bot.TravelToAsync(_bot.Town, cancellationToken).ConfigureAwait(false);
+        await healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await visits.VisitAsync(profile, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>To town by town portal (cast, or one standing); true once in town.</summary>
@@ -278,7 +293,7 @@ public sealed class AgentTown
     public Task<bool> PortalHomeAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Legacy.TownPortalHomeAsync("asked by a script", cancellationToken);
+        return Given(_portals).TownPortalHomeAsync("asked by a script", cancellationToken);
     }
 
     /// <summary>To town by her retreat (a town portal, or the way back) and healed there, for <paramref name="reason"/>.</summary>
@@ -287,10 +302,10 @@ public sealed class AgentTown
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         cancellationToken.ThrowIfCancellationRequested();
-        return Legacy.RetreatAsync(reason, cancellationToken);
+        return Given(_retreat).ToTownAsync(reason, cancellationToken);
     }
 
-    private ILegacyAgent Legacy => _legacy ?? throw new InvalidOperationException("This agent was made without the town visit.");
+    private static T Given<T>(T? role) where T : class => role ?? throw new InvalidOperationException("This agent was made without the town visit.");
 }
 
 /// <summary>Runewords: the best one her runes make, one by name.</summary>

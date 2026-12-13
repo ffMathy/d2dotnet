@@ -1,7 +1,6 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,10 +9,11 @@ namespace D2Dotnet.Automation.Goals;
 
 // Stage 51 of docs/architecture.md, sections 5.6 and 7: the SampleBot's QuestRunner.Run loop and NextAlive (Quests.cs),
 // moved verbatim. The pick is the selector's (QuestRunner.Next), the catch ladder the interrupt handlers' (in its order),
-// the reasons go to the reporter. What the loop did round each try that has not moved yet (the first look at the game,
-// the town chores, the levelling, the proofs, the ways out) is the ILegacyGoalRunner seam's; the end of a difficulty
-// (the rewards, Tyrael's portal, the next difficulty) stays with QuestRunner.Run, which calls this once a difficulty.
-// Stage 64: asynchronous (RunAsync): the seam's steps, the activity, the handlers and the come-back awaited in the same
+// the reasons go to the reporter. What the loop did round each try (the first look at the game,
+// the town chores, the levelling, the proofs, the ways out) was the ILegacyGoalRunner seam's, and is the
+// IActivityPreparation's since stage 69's step 20; the end of a difficulty (the rewards, Tyrael's portal, the next
+// difficulty) is the QuestRunner's, which calls this once a difficulty.
+// Stage 64: asynchronous (RunAsync): the preparation's steps, the activity, the handlers and the come-back awaited in the same
 // order, the token handed to each.
 
 /// <summary>
@@ -27,7 +27,7 @@ public sealed partial class GoalRunner
     private readonly UnexpectedErrorHandler _unexpected;
     private readonly IRequiredLevelPolicy _levels;
     private readonly IActivityReporter _reporter;
-    private readonly ILegacyGoalRunner _legacy;
+    private readonly IActivityPreparation _preparation;
     private readonly ILogger _logger;
 
     /// <summary>A runner picking with <paramref name="selector"/> and handling interrupts with <paramref name="handlers"/>, in order.</summary>
@@ -36,31 +36,31 @@ public sealed partial class GoalRunner
     /// <param name="unexpected">What an error that is no interrupt gets.</param>
     /// <param name="levels">The level an activity needs.</param>
     /// <param name="reporter">Where the reasons go.</param>
-    /// <param name="legacy">What is still done through the SampleBot.</param>
+    /// <param name="preparation">What comes before each try, its proofs and the ways out of it.</param>
     /// <param name="logger">The log lines.</param>
     public GoalRunner(IActivitySelector selector, IReadOnlyList<IInterruptHandler> handlers, UnexpectedErrorHandler unexpected,
-        IRequiredLevelPolicy levels, IActivityReporter reporter, ILegacyGoalRunner legacy, ILogger<GoalRunner>? logger = null)
+        IRequiredLevelPolicy levels, IActivityReporter reporter, IActivityPreparation preparation, ILogger<GoalRunner>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(selector);
         ArgumentNullException.ThrowIfNull(handlers);
         ArgumentNullException.ThrowIfNull(unexpected);
         ArgumentNullException.ThrowIfNull(levels);
         ArgumentNullException.ThrowIfNull(reporter);
-        ArgumentNullException.ThrowIfNull(legacy);
-        (_selector, _handlers, _unexpected, _levels, _reporter, _legacy) = (selector, handlers, unexpected, levels, reporter, legacy);
+        ArgumentNullException.ThrowIfNull(preparation);
+        (_selector, _handlers, _unexpected, _levels, _reporter, _preparation) = (selector, handlers, unexpected, levels, reporter, preparation);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
     /// <summary>
     /// The handlers in QuestRunner.Run's order: low life or too dangerous, an errand in town, a death, stuck, a stop.
     /// </summary>
-    public static IReadOnlyList<IInterruptHandler> DefaultHandlers(ILegacyGoalRunner legacy, IRequiredLevelPolicy levels,
+    public static IReadOnlyList<IInterruptHandler> DefaultHandlers(IActivityPreparation preparation, IRequiredLevelPolicy levels,
         ILogger<NeedTownInterruptHandler>? needTownLogger = null, ILogger<StuckInterruptHandler>? stuckLogger = null) =>
     [
-        new DangerInterruptHandler(legacy, levels),
-        new NeedTownInterruptHandler(legacy, levels, needTownLogger),
+        new DangerInterruptHandler(preparation, levels),
+        new NeedTownInterruptHandler(preparation, levels, needTownLogger),
         new DiedInterruptHandler(levels),
-        new StuckInterruptHandler(legacy, stuckLogger),
+        new StuckInterruptHandler(preparation, stuckLogger),
         new StoppedInterruptHandler(),
     ];
 
@@ -85,7 +85,7 @@ public sealed partial class GoalRunner
             {
                 try
                 {
-                    await _legacy.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
+                    await _preparation.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
                 }
                 catch (CharacterDiedException)
                 {
@@ -116,12 +116,12 @@ public sealed partial class GoalRunner
             last = activity;
             if (tries > 300)
                 throw new AutomationStoppedException($"{activity.LogName} is still not done after {tries - 1} tries.");
-            Log(_logger, $"{activity.Title}: try {tries} at level {_legacy.ReadLevel()}."); // (a death shows in the try below)
-            _legacy.Trying(activity);
+            Log(_logger, $"{activity.Title}: try {tries} at level {_preparation.ReadLevel()}."); // (a death shows in the try below)
+            _preparation.Trying(activity);
 
             try
             {
-                await _legacy.PrepareAsync(activity, choresDone, cancellationToken).ConfigureAwait(false);
+                await _preparation.PrepareAsync(activity, choresDone, cancellationToken).ConfigureAwait(false);
                 choresDone = false;
                 // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
                 // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
@@ -134,19 +134,19 @@ public sealed partial class GoalRunner
                 }
                 // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
                 var wanted = _levels.RequiredLevel(activity, context);
-                if (_legacy.Level() < wanted)
+                if (_preparation.Level() < wanted)
                 {
-                    using (_reporter.Because($"level {_legacy.Level()} is below the {wanted} wanted for {activity.Title}: levelling first"))
-                        await _legacy.LevelUpAsync(wanted, cancellationToken).ConfigureAwait(false);
+                    using (_reporter.Because($"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}: levelling first"))
+                        await _preparation.LevelUpAsync(wanted, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
-                _legacy.Starting(activity);
+                _preparation.Starting(activity);
                 using (_reporter.Because(choice.Reason))
                     await activity.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 state.StuckInRow = 0;
                 if (activity.IsDone(context))
-                    _legacy.Completed(activity);
+                    _preparation.Completed(activity);
             }
             catch (AutomationInterruptedException interrupt)
             {
@@ -174,7 +174,7 @@ public sealed partial class GoalRunner
                     throw new AutomationStoppedException("The character died 30 times; stopping.");
                 try
                 {
-                    await _legacy.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
+                    await _preparation.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
                 }
                 catch (CharacterDiedException again)
                 {
@@ -187,7 +187,7 @@ public sealed partial class GoalRunner
                 catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
                 {
                     // Hurt again after coming back: out of the game; the corpse waits in town.
-                    await _legacy.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
+                    await _preparation.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
                 }
             }
         }

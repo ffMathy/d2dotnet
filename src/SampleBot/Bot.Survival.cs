@@ -16,11 +16,8 @@ internal sealed partial class Bot
     /// </summary>
     public Task<bool> ComeBackFromDeathAsync(CancellationToken cancellationToken = default) => Death.ComeBackAsync(cancellationToken: cancellationToken);
 
-    /// <summary>
-    /// After a death: Esc to come back to life in the act's town, a new game for the corpse to come to town, the corpse
-    /// picked up, and healed (stage 26: <see cref="D2Dotnet.Automation.Survival.DeathRecovery"/>).
-    /// </summary>
-    public Task RespawnAsync(Died death, CancellationToken cancellationToken = default) => Death.RespawnAsync(death, cancellationToken: cancellationToken);
+    // (RespawnAsync, PickUpCorpseAsync and LeaveBelow went at stage 69, step 20, with the QuestRunner and the agent's
+    // seam, their last callers: the DeathRecovery's, the CorpsePickup's and the FieldUpkeep's.)
 
     // Stage 69 (step 5) of docs/architecture.md: PickUpCorpseAsync moved verbatim to the library's Survival.CorpsePickup
     // (SkillBinder.MakeLeftAttack to D2Dotnet.Automation.Windows' SkillSelection, behind Steps.ISkillSelection).
@@ -32,10 +29,6 @@ internal sealed partial class Bot
     public D2Dotnet.Automation.Survival.CorpsePickup CorpsePickup => field ??= new(reader, Grid, Player,
         _services.GetRequiredService<ISkillSelection>(), Walker, Walking, Clock, Clicks, Corpses, Failure,
         new BotLogger<D2Dotnet.Automation.Survival.CorpsePickup>());
-
-    /// <summary>Picks up the character's corpse when one lies near (in town after a new game).</summary>
-    // (Stage 69: the CorpsePickup's; a forwarder while the seams and the SampleBot's files call it.)
-    public Task PickUpCorpseAsync(CancellationToken cancellationToken = default) => CorpsePickup.PickUpCorpseAsync(cancellationToken);
 
     // Stage 69 (step 4) of docs/architecture.md: RefillBeltWhenQuietAsync with its _lastRefill, and the town chores'
     // InventoryPanel.RefillBeltAsync, moved verbatim to the library's Survival.BeltRefiller.
@@ -74,9 +67,6 @@ internal sealed partial class Bot
     /// The healer talked to in town (stage 69: the library's TownHealer, hand-built: the NpcInteractor takes seams).
     /// </summary>
     public D2Dotnet.Automation.Town.TownHealer Healer => field ??= new(Player, Npcs, Failure, new BotLogger<D2Dotnet.Automation.Town.TownHealer>());
-
-    /// <summary>The life (percent) below which she leaves with monsters about, by difficulty (stage 69: the FieldUpkeep's).</summary>
-    public int LeaveBelow => Upkeep.LeaveBelow;
 
     // (DrinkIfNeededAsync went at stage 69, step 13, with the town portals' seam, its last caller: the FieldUpkeep's.)
 

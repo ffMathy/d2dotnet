@@ -5348,6 +5348,37 @@ flowchart TB
     sold" lines as before), the leftovers identified and sold, the mercenary hired with the sale's gold, the potions topped up
     and the extra mana columns drunk; her corpse picked up in town; a Quick visit (its line, the broken item repaired or
     replaced); the panels closed and the cursor empty after each visit; no new Idle or Slow stretch in town.
+    *Step 20, done.* No seam to the SampleBot is left: `ILegacyGoalRunner` and `ILegacyAgent` are deleted with their PublicAPI
+    entries, and with them the `Migration` folder and namespace. The SampleBot's `QuestRunner` is the library's, in three.
+    `Goals.ActivityPreparation` is what it did round each try (the seam's members, verbatim with their comments: the dialog
+    closed and the aim checked once a run, the low life, the start out of town, the corpse in town, the one-time lines, the
+    healer, the points, the keys, the rewards, the books, the Quick or Full visit; the try's title, potions rule and hook line;
+    the proofs and the ways out), over the `ActivityPreparationRoles`. `Goals.IActivityPreparation` is the role the
+    `GoalRunner`, its interrupt handlers and the `UnexpectedErrorHandler` take instead of the seam, with `BeginRun` (the first
+    look taken again at each difficulty) and `CollectRewardsAsync` besides. `Goals.QuestRunner` is the run: the goal, the
+    rewards, the "Every quest the bot knows is done" line, `NextDifficulty` and again; `Next`, `Activities`, `Catalog`, `IdOf`.
+    The `GameAgent` takes the `ITownVisits`, the `ITownHealer`, the `ITownPortalTrips` and the `Retreat`; its `Town.VisitAsync`
+    does what the seam's did (to town when she is out, the healer, the visit). Deleted: Quests.cs, Bot.Agent.cs, and `Bot`'s
+    forwarders whose last callers they were. `LevellingActivity` did not take the seam any more (step 17).
+    `AddD2Automation` registers the `PriorityActivitySelector` (and `IActivitySelector`) and the `ActivityContext`; the
+    `GoalHost` the `QuestCatalog`, the goal, the `LevellingAreaSelector`, the `IActivityPreparation`, the `GoalRunner`, the
+    `QuestRunner` and the `GameAgent`; --plan reads the activities, `IdOf` and the guide's areas from them.
+    Departures, and why: (1) the goal, the runner, the preparation and the agent are made by `Bot` (Bot.Goals.cs) and
+    registered by the `GoalHost`, not by `AddD2Automation` (convention (b)): the quests' services, the farm's roles, the town
+    visits and the session they take are hand-built until step 21. (2) A role `Steps.IAimCalibration` (the `GameWindowAim`'s
+    `Calibrate`, registered by `AddWindowsGameInput`), since the library cannot name the Windows aim. (3) The visits are asked
+    of the `ITownVisits`, which clicks through a `GameUi` of its own (as the town trips' have since step 18), not the
+    preparation's: all a `GameUi` keeps is the window's calibration, read from the same store. (4) The level wanted's and the
+    handlers' loggers, and every line, are as they were; the waits keep their names ("QuestRunner.ReadBooks").
+    Tests: `ActivityPreparationTests` (the first preparation's order and lines, once; the Quick and the Full visit; a start out
+    of town with and without a portal; the low life; the rewards asked once and only in their act's town; a book read; the
+    try's title, potions and hook line; the run over two difficulties; no type in the `Migration` namespace), `GoalRunnerTests`
+    and `GameAgentTests` over the new roles (the agent's retreat now the real `Retreat`); the QuestRunner golden is unchanged.
+    The solution compiles; the D2Dotnet.Automation.Tests pass (built inside the repository) and the
+    SampleBot.Tests. `LayeringTests`' exception for the seams is dead, and goes at step 23.
+    Deferred live check (step 20): a run from a new character: the first preparation's lines (the timings, stats, skills and
+    waypoints missing), the rewards collected from their givers, the books read, the quests in the catalogue's order,
+    `d2dotnet run act 2` through the `GameAgent`, and --plan's list and next pick.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

@@ -1,18 +1,20 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.World;
 
-namespace D2Dotnet.Automation.Migration;
+namespace D2Dotnet.Automation.Goals;
 
-// A migration seam (docs/architecture.md, section 12.1): the goal runner (Goals.GoalRunner) and its interrupt handlers
-// moved at stage 51 out of the SampleBot's QuestRunner.Run, before what the loop does round each try: the first
-// look at the game (calibration, the start out of town, the quest log and timings logged), the town chores before a
-// quest (TownRoutine and the rewards and books, stages 52 to 58), the levelling (stage 52 moved it to Activities.LevellingActivity; it is still called here, after the town chores), the proofs and the overlay
-// (ProofTrail, stage 60), and the ways out (Bot.ExitAndRetry, Retreat, Respawn). The SampleBot's QuestRunner implements
-// it; it goes when the last of these moves.
+// Stage 69 (step 20) of docs/architecture.md: the ILegacyGoalRunner seam, through which the goal runner (Goals.GoalRunner)
+// and its interrupt handlers asked the SampleBot's QuestRunner what its loop did round each try since stage 51, is a role of
+// the library now: the same members, answered by ActivityPreparation over the library's roles. A role of its own so the
+// runner's tests fake it (convention (d)). BeginRun and CollectRewardsAsync joined it: what QuestRunner.Run did before and
+// after the goal.
 
-/// <summary>What the goal runner still borrows from the SampleBot.</summary>
-public interface ILegacyGoalRunner
+/// <summary>What the goal runner does round each try: what comes before it, its proofs, and the ways out of it.</summary>
+public interface IActivityPreparation
 {
+    /// <summary>A run of a goal begins: the first look at the game (the aim, a start out of town) is taken again.</summary>
+    void BeginRun();
+
     /// <summary>Her level as the memory has it (no safe point), or null when she is not read.</summary>
     int? ReadLevel();
 
@@ -37,6 +39,9 @@ public interface ILegacyGoalRunner
 
     /// <summary><paramref name="activity"/> is done after its run (its proof).</summary>
     void Completed(IActivity activity);
+
+    /// <summary>Talks to the givers of the rewards the quest log says are waiting (in town only).</summary>
+    Task CollectRewardsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Out of the game and into a new one, for <paramref name="reason"/>.</summary>
     Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default);

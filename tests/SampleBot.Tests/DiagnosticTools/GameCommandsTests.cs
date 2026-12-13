@@ -83,16 +83,17 @@ public sealed class GameCommandsTests
         public Session(AreaId area)
         {
             Rig = new GameAgentTests.Rig(area);
+            Town = new GameAgentTests.FakeTown(Rig.Bot);
             var data = new GameDatabase(new NoFiles());
             var reader = new GameReader(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = new FakeReads(Rig.Bot) };
-            var agent = new GameAgent(Rig.Services, Rig.Catalog, Rig.Runner, Rig.Context, Town);
+            var agent = Rig.AgentWith(Town);
             Value = new GameSession(agent, reader, Rig.Bot.Clock, GearEvaluator.FromProfiles(data, D2Dotnet.Automation.Characters.CharacterProfileProvider.Default),
                 () => throw new InvalidOperationException("No grid in this test."), _ => null, Output, new EmptyServices());
         }
 
         public GameAgentTests.Rig Rig { get; }
 
-        public GameAgentTests.FakeTown Town { get; } = new();
+        public GameAgentTests.FakeTown Town { get; }
 
         public StringWriter Output { get; } = new();
 
@@ -182,7 +183,7 @@ public sealed class GameCommandsTests
 
         Assert.Equal(0, await session.RunAsync("home"));
 
-        Assert.Equal(["retreat: A probe."], session.Town.Calls);
+        Assert.Equal(["portal home: A probe", "heal below 90"], session.Town.Calls);
     }
 
     [Fact]
@@ -193,7 +194,7 @@ public sealed class GameCommandsTests
         Assert.Equal(0, await session.RunAsync("chores"));
 
         Assert.Equal(["TravelTo RogueEncampment"], session.Rig.Bot.Calls);
-        Assert.Equal(["visit"], session.Town.Calls);
+        Assert.Equal(["heal below 90", "visit Full"], session.Town.Calls);
         Assert.Contains("Mercenary: none", session.Output.ToString(), StringComparison.Ordinal);
     }
 

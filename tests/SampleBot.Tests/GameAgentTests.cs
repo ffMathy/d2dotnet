@@ -2,8 +2,9 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Goals;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Goals;
 using D2Dotnet.Automation.Tests.Quests;
 using D2Dotnet.Automation.World;
@@ -109,16 +110,17 @@ public sealed class GameAgentTests
     }
 
     [Fact]
-    public async Task Town_RetreatAsync_goes_through_the_legacy_retreat_with_its_reason()
+    public async Task Town_RetreatAsync_is_her_retreat_with_its_reason()
     {
         // (Stage 67: `d2dotnet run home`, the bot's own retreat.)
         var rig = new Rig(AreaId.BloodMoor);
-        var town = new FakeTown();
-        var agent = new GameAgent(rig.Services, rig.Catalog, rig.Runner, rig.Context, town);
+        var town = new FakeTown(rig.Bot);
+        var agent = rig.AgentWith(town);
 
         await agent.Town.RetreatAsync("A probe.");
 
-        Assert.Equal(["retreat: A probe."], town.Calls);
+        // (Stage 69, step 20: the real Retreat, home by portal and healed there.)
+        Assert.Equal(["portal home: A probe", "heal below 90"], town.Calls);
         await Assert.ThrowsAsync<ArgumentException>(() => agent.Town.RetreatAsync(" "));
         await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Agent.Town.RetreatAsync("A probe."));
     }
@@ -143,7 +145,7 @@ public sealed class GameAgentTests
 
         Assert.Equal(0, rig.Den.Runs);
         Assert.Equal((1, 1), (rig.Cube.Runs, rig.Staff.Runs));
-        Assert.Equal(["prepare Cube", "start Cube", "done Cube", "prepare Staff", "start Staff", "done Staff"], rig.Legacy.Log);
+        Assert.Equal(["prepare Cube", "start Cube", "done Cube", "prepare Staff", "start Staff", "done Staff"], rig.Preparation.Log);
         await Assert.ThrowsAsync<ArgumentException>(() => rig.Agent.Quests.CompleteAsync(QuestId.Act5EveOfDestruction));
     }
 
@@ -172,7 +174,7 @@ public sealed class GameAgentTests
         Assert.True(await rig.Agent.RunAsync(rig.Den));
 
         Assert.Equal(2, rig.Den.Runs);
-        Assert.Contains(rig.Legacy.Log, l => l.StartsWith("respawn", StringComparison.Ordinal));
+        Assert.Contains(rig.Preparation.Log, l => l.StartsWith("respawn", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -187,55 +189,78 @@ public sealed class GameAgentTests
     }
 
     [Fact]
-    public async Task Town_goes_through_the_legacy_visit_and_the_nouns_made_without_their_services_say_so()
+    public async Task Town_visits_after_the_healer_and_the_nouns_made_without_their_services_say_so()
     {
         var rig = new Rig(AreaId.BloodMoor);
-        var town = new FakeTown();
-        var agent = new GameAgent(rig.Services, rig.Catalog, rig.Runner, rig.Context, town);
+        var town = new FakeTown(rig.Bot);
+        var agent = rig.AgentWith(town);
 
+        // To town when she is out, healed, then the visit; in town already, no travel.
         await agent.Town.VisitAsync(TownVisitProfile.Full);
+        await agent.Town.VisitAsync(TownVisitProfile.Quick);
         Assert.True(await agent.Town.PortalHomeAsync());
 
-        Assert.Equal(["visit", "portal home: asked by a script"], town.Calls);
+        Assert.Equal(["TravelTo RogueEncampment"], rig.Bot.Calls);
+        Assert.Equal(["heal below 90", "visit Full", "heal below 90", "visit Quick", "portal home: asked by a script"], town.Calls);
         await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Agent.Town.VisitAsync(TownVisitProfile.Full));
         Assert.Throws<InvalidOperationException>(() => rig.Agent.Runewords.Best());
         await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Agent.Runewords.ObtainBestAsync());
     }
 
-    internal sealed class FakeTown : ILegacyAgent
+    // (Stage 69, step 20: was the ILegacyAgent seam's fake; the visit, the healer, the portal home and the way there.)
+    internal sealed class FakeTown(FakeQuestBot bot) : ITownVisits, ITownHealer, ITownPortalTrips, ITraveler
     {
         public List<string> Calls { get; } = [];
 
-        public Task VisitTownAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
+        public AreaId Town => AreaId.RogueEncampment;
+
+        public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
         {
-            VisitTown(profile);
+            Calls.Add($"visit {(profile == TownVisitProfile.Full ? "Full" : profile == TownVisitProfile.Quick ? "Quick" : "?")}");
             return Task.CompletedTask;
         }
 
-        public void VisitTown(TownVisitProfile profile) => Calls.Add("visit");
+        public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"heal below {below}");
+            return Task.CompletedTask;
+        }
 
         public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(TownPortalHome(why));
-        }
-
-        public bool TownPortalHome(string why)
-        {
             Calls.Add($"portal home: {why}");
-            return true;
+            bot.MoveTo(Town);
+            return Task.FromResult(true);
         }
 
-        public Task RetreatAsync(string reason, CancellationToken cancellationToken = default)
-        {
-            Calls.Add($"retreat: {reason}");
-            return Task.CompletedTask;
-        }
+        public int ScrollsCarried() => throw new NotSupportedException("No scrolls are counted here.");
+
+        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("No portal back is taken here.");
+
+        public void ForgetPortal() => throw new NotSupportedException("No portal is forgotten here.");
+
+        public bool HasRouteToTown(AreaId from) => throw new NotSupportedException("The portal works here.");
+
+        public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("The portal works here.");
+
+        public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("No walk as a traveller is asked here.");
     }
 
-    // The runner's seam: what it does round each try, logged.
-    internal sealed class RunnerLegacy : ILegacyGoalRunner, IRequiredLevelPolicy
+    // What the runner does round each try, logged.
+    internal sealed class FakePreparation : IActivityPreparation, IRequiredLevelPolicy
     {
         public List<string> Log { get; } = [];
+
+        public void BeginRun() => Log.Add("begin run");
+
+        public Task CollectRewardsAsync(CancellationToken cancellationToken = default)
+        {
+            Log.Add("collect rewards");
+            return Task.CompletedTask;
+        }
 
         public int? ReadLevel() => 30;
 
@@ -309,14 +334,18 @@ public sealed class GameAgentTests
             Catalog = new QuestCatalog([Den, Cube, Staff], Services);
             var reporter = new ActivityReporter();
             Context = new ActivityContext(reporter);
-            Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Legacy, Legacy),
-                new UnexpectedErrorHandler(Legacy), Legacy, reporter, Legacy);
+            Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Preparation, Preparation),
+                new UnexpectedErrorHandler(Preparation), Preparation, reporter, Preparation);
             Agent = new GameAgent(Services, Catalog, Runner, Context);
         }
 
+        /// <summary>The agent with the town's roles, all <paramref name="town"/>'s, and the real retreat over them.</summary>
+        public GameAgent AgentWith(FakeTown town) => new(Services, Catalog, Runner, Context, town, town, town,
+            new Retreat(new RetreatOptions(), Bot.Clock, Services.Player, new Lazy<ITownPortalTrips>(town), new Lazy<ITraveler>(town), new Lazy<ITownHealer>(town)));
+
         public FakeQuestBot Bot { get; }
 
-        public RunnerLegacy Legacy { get; } = new();
+        public FakePreparation Preparation { get; } = new();
 
         public GoalsTests.StepActivity Den { get; } = new("Den", QuestId.Act1DenOfEvil);
 

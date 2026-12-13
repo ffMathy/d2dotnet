@@ -65,6 +65,6 @@ internal sealed partial class Bot
     /// </summary>
     public int AimHeightFor(Monster monster) => ScreenAim.AimHeightFor(monster);
 
-    /// <summary>Checks the screen mapping on a nearby unit, and finds how far above a unit's feet to aim.</summary>
-    public void Calibrate() => ScreenAim.Calibrate();
+    // (Calibrate went at stage 69, step 20, with the QuestRunner and the agent's seam, its last callers: the
+    // GameWindowAim's, behind Steps.IAimCalibration.)
 }
