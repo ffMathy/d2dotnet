@@ -274,6 +274,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // ---- The hire ----
 
     /// <summary>
+    /// Whether a mercenary known to be dead waits for the gold: less of it (<paramref name="gold"/>, carried and stashed)
+    /// than <paramref name="atMost"/>, the most his resurrection can cost.
+    /// </summary>
+    public static bool WaitsForGold(bool hired, bool dead, int gold, int atMost) => !hired && dead && gold < atMost;
+
+    /// <summary>
     /// A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost: the mercenary
     /// is seen to before the sale, which is where her gold comes from (run2612: "Could not resurrect the mercenary at
     /// Kashya (gold 9513)", then 35,846 gold from the sale at Charsi 14 s later, and the ten minutes of no hiring after
@@ -326,6 +332,15 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "a mercenary");
             return mercenaryWantsGold;
         }
+        // Known dead (or, before anything was seen of him, his gear is still there), and less than his resurrection can
+        // cost: not asked again before the gold is there (a walk to the hireling and his menu, 30 s of each farming
+        // round, for "you do not have enough gold").
+        if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, ResurrectionCostAtMost()))
+        {
+            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "the mercenary's resurrection");
+            return true;
+        }
+
         if ((hired && !swap) || UtcNow < NoHireUntil)
             return mercenaryWantsGold;
         if (swap)
@@ -438,7 +453,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // Hired, looked at for up to 5 s (true as soon as he is seen).
     private async Task<bool> HiredSettledAsync(CancellationToken cancellationToken = default)
     {
-        var until = UtcNow.AddSeconds(5);
+        // (Known dead: nobody to wait for. It was 5 s standing at every visit of the farming for his own gold.)
+        var until = UtcNow.AddSeconds(State.MercenaryDead == true ? 0 : 5);
         while (!Hired())
         {
             if (UtcNow >= until)

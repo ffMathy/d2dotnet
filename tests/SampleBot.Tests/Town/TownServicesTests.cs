@@ -194,6 +194,14 @@ public sealed class TownServicesTests
     public void A_purchase_needs_its_cost_and_the_repair_reserve(int potions, bool mana, bool tomes, double durability, int needed) =>
         Assert.Equal(needed, GoldService.NeededForPurchases(potions, mana, tomes, durability, ProfileRestockPlan.SpareMana));
 
+    [Theory]
+    [InlineData(false, true, 3_813, true)]
+    [InlineData(false, true, 25_230, false)]
+    [InlineData(false, false, 3_813, false)]
+    [InlineData(true, true, 3_813, false)]
+    public void A_dead_mercenary_is_not_asked_about_before_the_gold_for_him_is_there(bool hired, bool dead, int gold, bool waits) =>
+        Assert.Equal(waits, MercenaryService.WaitsForGold(hired, dead, gold, 25_230));
+
     // ---- RepairService ----
 
     [Theory]

@@ -96,7 +96,7 @@ public sealed partial class RepairService : IRepairBudget
     {
         ArgumentNullException.ThrowIfNull(ui);
         var lowest = _roles.Carried.LowestDurability();
-        var broken = Equipped().Any(i => i.IsBroken);
+        var broken = Equipped().Any(i => i.IsBroken && !i.IsEthereal);
         var gold = _reader.ReadInventory().Gold + _reader.ReadInventory().StashGold.Sum();
         if (!Wanted(lowest, broken, gold, Now(), NoRepairUntil, FailedWithGold))
             return;

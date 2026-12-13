@@ -16,10 +16,12 @@ public static class InventoryExtensions
 
     /// <summary>
     /// The worn items' lowest durability, as a share of their maximum: 0 when one is broken, 1 when nothing wears out.
+    /// An ethereal item is left out: no smith repairs one, so its wear is no reason to see him (a broken ethereal pair of
+    /// boots sent her to the smith at every visit, and kept every later repair from being seen to have worked).
     /// </summary>
     public static double LowestDurability(this Inventory inventory) =>
-        inventory.Items.Any(i => i.Location == ItemLocation.Equipped && i.IsBroken) ? 0 :
-        inventory.Items.Where(i => i.Location == ItemLocation.Equipped && i.GetStat(StatId.Durability) is not null)
+        inventory.Items.Any(i => i.Location == ItemLocation.Equipped && i.IsBroken && !i.IsEthereal) ? 0 :
+        inventory.Items.Where(i => i.Location == ItemLocation.Equipped && !i.IsEthereal && i.GetStat(StatId.Durability) is not null)
             // (An item whose durability does not read is not counted as broken: heavy gloves read "/8", and the smith
             // then has nothing to repair.)
             .Select(i => (Now: i.GetStat(StatId.Durability) ?? 0, Max: i.GetStat(StatId.MaxDurability) ?? 0))

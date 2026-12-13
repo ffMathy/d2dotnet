@@ -83,4 +83,12 @@ public sealed class PureFactsTests
         Assert.Equal(1, InventoryOf("unread durability").LowestDurability());
         Assert.Equal(1, InventoryOf("empty").LowestDurability());
     }
+
+    [Fact]
+    public void A_broken_ethereal_item_is_no_reason_for_the_smith_who_cannot_repair_it()
+    {
+        var boots = new Item { Class = ItemId.LightPlatedBoots, Location = ItemLocation.Equipped, IsBroken = true, IsEthereal = true, Stats = new StatList([new Stat(StatId.MaxDurability, 10)]) };
+        Assert.Equal(1, new Inventory { Items = [boots] }.LowestDurability());
+        Assert.Equal(0.25, new Inventory { Items = [boots, .. InventoryOf("worn").Items] }.LowestDurability());
+    }
 }
