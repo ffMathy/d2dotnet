@@ -6,13 +6,12 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// <summary>
 /// The layers' one rule (docs/architecture.md, principle 1 and section 3.2): L1 World, L2 Steps, L3 Actions, L4
 /// Activities, L5 Goals. A layer may use only its own layer and the layers below it, plus the cross-cutting namespaces
-/// (<c>Characters</c>, <c>Diagnostics</c>, <c>Persistence</c>), which themselves use nothing above L1. The migration
-/// seams (<c>D2Dotnet.Automation.Migration</c>, section 12.1) are the only exception: anything may use them while they
-/// last. The facts library (the files of <c>src/D2Dotnet</c>, chosen by folder, not by namespace) uses no automation
+/// (<c>Characters</c>, <c>Diagnostics</c>, <c>Persistence</c>), which themselves use nothing above L1. There is no
+/// exception. The facts library (the files of <c>src/D2Dotnet</c>, chosen by folder, not by namespace) uses no automation
 /// namespace at all. The consumers outside <c>D2Dotnet.Automation</c> (the Overlay, the DI extensions) may use any of
 /// it. Checked on the <c>using</c> directives of each file, by the namespace the file declares, as
 /// <c>NoRealInputTests</c> checks the input APIs.
-/// Enforcing from stage 69 (the migration seams stay the exception while the SampleBot's Bot still implements them).
+/// Enforcing from stage 69.
 /// </summary>
 public sealed class LayeringTests(ITestOutputHelper output)
 {
@@ -22,9 +21,6 @@ public sealed class LayeringTests(ITestOutputHelper output)
 
     // Cross-cutting: usable from every layer; they use nothing above L1.
     private const int CrossCutting = 0;
-
-    // The migration seams: usable from every layer, and free themselves until they go.
-    private const int Seam = -1;
 
     // The layer of each namespace under D2Dotnet.Automation, by its first part (Steps.Panels is Steps, Quests.Act1 is
     // Quests). The root namespace holds the facade (GameAgent) over all of them. D2Dotnet.Automation.Windows is the
@@ -51,14 +47,12 @@ public sealed class LayeringTests(ITestOutputHelper output)
         ["Characters"] = CrossCutting,
         ["Diagnostics"] = CrossCutting,
         ["Persistence"] = CrossCutting,
-        ["Migration"] = Seam,
     };
 
     // The facts library's project folder: its files may use no automation namespace.
     private const string FactsProject = "D2Dotnet";
 
-    // The project folders the rule reads. The automation ones appear from stage 7; until then only the facts library
-    // has files to check.
+    // The project folders the rule reads.
     private static readonly string[] Projects =
         [FactsProject, "D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "D2Dotnet.Extensions.DependencyInjection", "D2Dotnet.Overlay"];
 
@@ -128,8 +122,6 @@ public sealed class LayeringTests(ITestOutputHelper output)
             return;
         }
 
-        if (layer == Seam)
-            return;
         foreach (var (name, line) in usings.Where(u => IsAutomation(u.Name)))
         {
             var usedPart = PartOf(name);
@@ -145,10 +137,10 @@ public sealed class LayeringTests(ITestOutputHelper output)
         }
     }
 
-    // A layer may use its own, the layers below, the cross-cutting namespaces and the seams; a cross-cutting namespace
-    // may use L1 World, the others cross-cutting and the seams.
+    // A layer may use its own, the layers below and the cross-cutting namespaces; a cross-cutting namespace may use L1
+    // World and the others cross-cutting.
     private static bool Allowed(int layer, int used) =>
-        used == Seam || used == CrossCutting || (layer == CrossCutting ? used <= 1 : used <= layer);
+        used == CrossCutting || (layer == CrossCutting ? used <= 1 : used <= layer);
 
     private static bool IsAutomation(string ns) =>
         ns == Automation || ns.StartsWith(Automation + ".", StringComparison.Ordinal);
@@ -160,7 +152,6 @@ public sealed class LayeringTests(ITestOutputHelper output)
     private static string Describe(string part, int layer) => layer switch
     {
         CrossCutting => $"cross-cutting {part}",
-        Seam => "a migration seam",
         6 => "the facade",
         _ => $"L{layer} {(part.Length == 0 ? "(root)" : part)}",
     };

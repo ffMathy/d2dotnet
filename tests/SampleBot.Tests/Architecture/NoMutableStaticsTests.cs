@@ -14,8 +14,8 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// that is not readonly (a static auto-property with a setter, a static field-like event, a cache), or a static
 /// readonly field of a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen
 /// collections and the read-only wrappers are fine). Constants, compiler-made fields (lambda caches, state machines) and the code of source
-/// generators are left out. Read over the compiled assemblies: the facts library, the SampleBot (where the automation
-/// code is until it moves) and each automation assembly once it exists. Enforcing from stage 69, with two exemptions,
+/// generators are left out. Read over the compiled assemblies, which are all beside the SampleBot's tests: the facts
+/// library, each assembly of the automation and the SampleBot. Enforcing from stage 69, with two exemptions,
 /// each for a reason: a [ThreadStatic] field (the state of one call on one thread, set and put back around that call:
 /// the clock's "inside a beat" marks and the map generator's per-generation context, pool and tables), and the static
 /// readonly arrays of the map generator's line-for-line port of libd2 (D2Dotnet.Maps.Engine: the C original's constant
@@ -25,9 +25,8 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
 {
     private const bool Enforcing = true;
 
-    // The automation assemblies, from stage 7 on; read when they are beside the tests.
     private static readonly string[] AutomationAssemblies =
-        ["D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "D2Dotnet.Extensions.DependencyInjection", "D2Dotnet.Overlay"];
+        ["D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "D2Dotnet.Extensions.DependencyInjection", "D2Dotnet.Overlay", "D2Dotnet.Tools"];
 
     private static readonly Regex BackingField = new(@"^<(.+)>k__BackingField$");
 
@@ -51,10 +50,7 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
         yield return typeof(GameReader).Assembly;
         yield return typeof(GoalHost).Assembly;
         foreach (var name in AutomationAssemblies)
-        {
-            if (File.Exists(Path.Combine(AppContext.BaseDirectory, name + ".dll")))
-                yield return Assembly.Load(name);
-        }
+            yield return Assembly.Load(name);
     }
 
     // A static field-like event is mutable state (its subscriber list); its backing field has the event's own name and

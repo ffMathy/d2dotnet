@@ -108,6 +108,7 @@ D2Dotnet.Overlay.OverlayImage.Width.init -> void
 D2Dotnet.Overlay.OverlayImageStore
 D2Dotnet.Overlay.OverlayImageStore.Latest.get -> D2Dotnet.Overlay.OverlayImage?
 D2Dotnet.Overlay.OverlayImageStore.Latest.set -> void
+D2Dotnet.Overlay.OverlayImageStore.Layer.get -> D2Dotnet.Automation.Diagnostics.ScreenshotLayer?
 D2Dotnet.Overlay.OverlayImageStore.OverlayImageStore() -> void
 D2Dotnet.Overlay.OverlayRenderer
 D2Dotnet.Overlay.OverlayRenderer.Dispose() -> void
@@ -207,6 +208,9 @@ D2Dotnet.Overlay.Throttled<T>.Get(System.DateTime now, System.Func<T, T>! read) 
 D2Dotnet.Overlay.Throttled<T>.Interval.get -> System.TimeSpan
 D2Dotnet.Overlay.Throttled<T>.Throttled(System.TimeSpan interval, T initial) -> void
 D2Dotnet.Overlay.Throttled<T>.Value.get -> T
+D2Dotnet.Overlay.WalkRouteSource
+D2Dotnet.Overlay.WalkRouteSource.Read() -> D2Dotnet.Overlay.RouteSnapshot!
+D2Dotnet.Overlay.WalkRouteSource.WalkRouteSource(D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.Movement.WalkMobility! walking, D2Dotnet.Automation.Movement.TeleportPlanner! teleports) -> void
 const D2Dotnet.Overlay.Contributors.WorldMarkers.Range = 30 -> int
 override D2Dotnet.Overlay.ActQuestStrip.Equals(object? obj) -> bool
 override D2Dotnet.Overlay.ActQuestStrip.GetHashCode() -> int
