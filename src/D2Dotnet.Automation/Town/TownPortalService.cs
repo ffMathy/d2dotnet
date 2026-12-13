@@ -131,6 +131,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal)))
         {
+            // (Why, for when she had just come by it: run 2636, sold and refused the portal of 40 s before, nothing said.)
+            Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
+                + $"town portals in sight from {Player().Position}: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode}").DefaultIfEmpty("none"))}.");
             _tracker.Forget();
             return false;
         }
