@@ -332,7 +332,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
             mercenaryWantsGold = true;
-            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "a mercenary");
+            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForHire);
             return mercenaryWantsGold;
         }
         // Known dead (or, before anything was seen of him, his gear is still there), and less than his resurrection can
@@ -341,7 +341,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, ResurrectionCostAtMost()))
         {
             State.MercenaryDead = true;
-            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "the mercenary's resurrection");
+            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForResurrection);
             return true;
         }
 
@@ -383,6 +383,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     State.MercenaryDead = false;
                     Log(_logger, $"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
                     _roles.Proof.Proof("resurrected the mercenary");
+                    MercenaryBought();
                     return mercenaryWantsGold;
                 }
 
@@ -396,7 +397,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     (State.MercenaryDead, mercenaryWantsGold) = (true, true);
                     _roles.Proof.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
                     // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
-                    _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "the mercenary's resurrection");
+                    _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForResurrection);
                     NoHireUntil = UtcNow.AddMinutes(10);
                     return mercenaryWantsGold;
                 }
@@ -436,12 +437,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
                 Log(_logger, $"Hired a mercenary at {hirer} (the list's entry {entry + 1}); whether he is {kind} shows out of town.");
                 _roles.Proof.Proof("hired a mercenary");
+                MercenaryBought();
             }
             else
             {
                 _roles.Proof.Failure($"Could not hire a mercenary at {hirer} (gold {_reader.ReadInventory().Gold}).");
                 NoHireUntil = UtcNow.AddMinutes(20);
-                _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "a mercenary");
+                _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForHire);
             }
         }
         finally
@@ -452,6 +454,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         }
 
         return mercenaryWantsGold;
+    }
+
+    // What gold is asked for.
+    private const string ForHire = "a mercenary", ForResurrection = "the mercenary's resurrection";
+
+    // He is there: no gold farmed for him any more.
+    private void MercenaryBought()
+    {
+        _funds.Bought(ForResurrection);
+        _funds.Bought(ForHire);
     }
 
     // Hired, looked at for up to 5 s (true as soon as he is seen).

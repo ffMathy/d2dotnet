@@ -99,6 +99,18 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests
     }
 
     /// <inheritdoc/>
+    // (Run 2638: 26,230 gold asked for the resurrection, the loot sold and the mercenary back 30 s later in the same visit,
+    // and then farmed for all the same.)
+    public void Bought(string forWhat)
+    {
+        if (!(_requested || Farming) || _forWhat != forWhat)
+            return;
+        _requested = false;
+        Target = _floor;
+        Log(_logger, $"No gold farming for {forWhat} any more: bought.");
+    }
+
+    /// <inheritdoc/>
     public void BeginFarming()
     {
         Farming = true;

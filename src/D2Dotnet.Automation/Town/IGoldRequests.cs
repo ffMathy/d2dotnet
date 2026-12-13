@@ -12,4 +12,8 @@ public interface IGoldRequests
     /// <param name="gold">The gold to farm to.</param>
     /// <param name="forWhat">What it is for, as a player says it ("a mercenary").</param>
     void Request(int gold, string forWhat);
+
+    /// <summary>It is bought: gold is not farmed for <paramref name="forWhat"/> any more (nothing when that was not what was asked for).</summary>
+    /// <param name="forWhat">What it was asked for, as in <see cref="Request"/>.</param>
+    void Bought(string forWhat);
 }

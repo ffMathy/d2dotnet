@@ -626,6 +626,25 @@ public sealed class LevellingFundsFarmingTests
     // ---- The funds requests and the selector ----
 
     [Fact]
+    public void What_is_bought_is_not_farmed_for_any_more()
+    {
+        var funds = new FundsRequests(5_000);
+        funds.Request(26_230, "the mercenary's resurrection");
+        funds.Bought("a mercenary");
+        Assert.NotNull(funds.Open);
+        funds.Bought("the mercenary's resurrection");
+        Assert.Null(funds.Open);
+        Assert.Equal(5_000, funds.Target);
+
+        // Bought while it is farmed for: the farming goes on to the usual floor only.
+        funds.Request(26_230, "the mercenary's resurrection");
+        funds.BeginFarming();
+        funds.Bought("the mercenary's resurrection");
+        Assert.True(funds.Farming);
+        Assert.Equal(5_000, funds.Target);
+    }
+
+    [Fact]
     public void A_request_opens_once_raises_the_target_and_ends_when_farmed()
     {
         var logger = new ListLogger<FundsRequests>();
