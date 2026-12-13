@@ -168,8 +168,8 @@
 #7 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: LeaveGame "Life is at 18% with 1 monsters about."
 #7 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #7 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#7 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#7 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#7 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: Continue
+#7 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
 #7 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: LeaveGame "Life is at 33% with 1 monsters about."
 #7 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: LeaveGame "Life is at 33% with 1 monsters about."
 #7 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: LeaveGame "Life is at 18% with 1 monsters about."
@@ -234,12 +234,12 @@
 #10 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Falling: Continue
 #10 fight in TowerCellarLevel1 (level 56) life 100% mana 100% Afflicted: Continue
 #10 fight in TowerCellarLevel1 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#10 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#10 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#10 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#10 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#10 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#10 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#10 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#10 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
+#10 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#10 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1)
+#10 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
+#10 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
 #11 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Steady: Continue
 #11 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4)
 #11 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1)
@@ -256,12 +256,12 @@
 #11 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Falling: Continue
 #11 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Afflicted: Continue
 #11 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#11 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#11 fight in TowerCellarLevel4 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#11 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#11 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#11 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#11 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#11 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#11 fight in TowerCellarLevel4 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
+#11 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#11 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1)
+#11 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
+#11 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
 #12 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #12 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4)
 #12 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1)
@@ -278,8 +278,8 @@
 #12 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: LeaveGame "Life is at 18% with 1 monsters about."
 #12 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #12 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#12 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#12 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#12 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#12 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
 #12 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: LeaveGame "Life is at 33% with 1 monsters about."
 #12 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: LeaveGame "Life is at 33% with 1 monsters about."
 #12 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: LeaveGame "Life is at 18% with 1 monsters about."
@@ -322,12 +322,12 @@
 #14 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: Continue
 #14 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #14 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 3)
-#14 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#14 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#14 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#14 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#14 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#14 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#14 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: Continue
+#14 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 3)
+#14 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: Continue
+#14 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkMana (need Mana, belt column 3)
+#14 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: LeaveGame (need Rejuvenation) "Life is at 18% and the belt has no healing potion left."
+#14 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame (need Rejuvenation) "Life is at 18% and the belt has no healing potion left."
 #15 loot in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #15 loot in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: Continue
 #15 loot in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1)
@@ -520,8 +520,8 @@
 #23 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: LeaveGame "Life is at 18% with 4 monsters about."
 #23 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #23 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#23 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#23 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#23 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 2)
+#23 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: LeaveGame "Life is at 33% with 4 monsters about."
 #23 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: LeaveGame "Life is at 33% with 4 monsters about."
 #23 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: LeaveGame "Life is at 18% with 4 monsters about."
@@ -586,12 +586,12 @@
 #26 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: Continue
 #26 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #26 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#26 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#26 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#26 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#26 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#26 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#26 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#26 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: Continue
+#26 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
+#26 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: Continue
+#26 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
+#26 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: LeaveGame (need Rejuvenation) "Life is at 18% and the belt has no healing potion left."
+#26 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame (need Rejuvenation) "Life is at 18% and the belt has no healing potion left."
 #27 town in RogueEncampment (level 56) life 100% mana 100% Steady: Continue
 #27 town in RogueEncampment (level 56) life 100% mana 3% Steady: Continue
 #27 town in RogueEncampment (level 56) life 55% mana 100% Steady: Continue
@@ -740,8 +740,8 @@
 #33 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #33 fight in TowerCellarLevel1 (level 56) life 100% mana 100% Afflicted: Continue
 #33 fight in TowerCellarLevel1 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#33 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#33 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#33 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#33 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
 #33 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #33 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #33 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
@@ -762,12 +762,12 @@
 #34 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Falling: Continue
 #34 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Afflicted: Continue
 #34 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#34 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#34 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#34 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#34 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#34 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#34 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#34 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#34 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
+#34 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#34 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 3)
+#34 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: DrinkHealing (need Rejuvenation, belt column 3)
+#34 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: DrinkHealing (need Rejuvenation, belt column 3)
 #35 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #35 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2)
 #35 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3)
@@ -828,12 +828,12 @@
 #37 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Falling: Continue
 #37 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Afflicted: Continue
 #37 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#37 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#37 fight in TowerCellarLevel4 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#37 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#37 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#37 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#37 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#37 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Afflicted: Continue
+#37 fight in TowerCellarLevel4 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
+#37 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: Continue
+#37 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
+#37 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (need Rejuvenation, inventory)
+#37 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Afflicted: DrinkRejuvenation (need Rejuvenation, inventory)
 #38 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Steady: Continue
 #38 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2)
 #38 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 3)
@@ -850,8 +850,8 @@
 #38 fight in TowerCellarLevel4 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #38 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Afflicted: Continue
 #38 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#38 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#38 fight in TowerCellarLevel4 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#38 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#38 fight in TowerCellarLevel4 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
 #38 fight in TowerCellarLevel4 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #38 fight in TowerCellarLevel4 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #38 fight in TowerCellarLevel4 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
@@ -916,8 +916,8 @@
 #41 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #41 fight in TowerCellarLevel1 (level 56) life 100% mana 100% Afflicted: Continue
 #41 fight in TowerCellarLevel1 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#41 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#41 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#41 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#41 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
 #41 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #41 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #41 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
@@ -982,8 +982,8 @@
 #44 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #44 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Afflicted: Continue
 #44 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#44 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#44 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#44 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#44 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
 #44 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #44 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #44 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
@@ -1114,8 +1114,8 @@
 #50 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "2 monsters about, instead of leaving"
 #50 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #50 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#50 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#50 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#50 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 3)
+#50 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
 #50 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "2 monsters about, instead of leaving"
 #50 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "2 monsters about, instead of leaving"
 #50 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "2 monsters about, instead of leaving"
@@ -1180,12 +1180,12 @@
 #53 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Falling: Continue
 #53 fight in TowerCellarLevel1 (level 56) life 100% mana 100% Afflicted: Continue
 #53 fight in TowerCellarLevel1 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#53 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#53 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#53 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#53 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#53 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#53 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#53 fight in TowerCellarLevel1 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#53 fight in TowerCellarLevel1 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
+#53 fight in TowerCellarLevel1 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#53 fight in TowerCellarLevel1 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1)
+#53 fight in TowerCellarLevel1 (level 56) life 18% mana 100% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
+#53 fight in TowerCellarLevel1 (level 56) life 18% mana 3% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
 #54 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Steady: Continue
 #54 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 2)
 #54 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1)
@@ -1224,8 +1224,8 @@
 #55 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "3 monsters about, instead of leaving"
 #55 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #55 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#55 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#55 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#55 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#55 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
 #55 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "3 monsters about, instead of leaving"
 #55 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "3 monsters about, instead of leaving"
 #55 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "3 monsters about, instead of leaving"
@@ -1246,8 +1246,8 @@
 #56 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #56 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #56 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#56 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#56 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#56 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#56 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
 #56 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #56 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
 #56 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "1 monsters about, instead of leaving"
@@ -1378,12 +1378,12 @@
 #62 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Falling: Continue
 #62 fight in TowerCellarLevel3 (level 56) life 100% mana 100% Afflicted: Continue
 #62 fight in TowerCellarLevel3 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
-#62 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#62 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#62 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#62 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
-#62 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#62 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#62 fight in TowerCellarLevel3 (level 56) life 55% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#62 fight in TowerCellarLevel3 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 4)
+#62 fight in TowerCellarLevel3 (level 56) life 33% mana 100% Afflicted: DrinkHealing (need Healing, belt column 1)
+#62 fight in TowerCellarLevel3 (level 56) life 33% mana 3% Afflicted: DrinkHealing (need Healing, belt column 1)
+#62 fight in TowerCellarLevel3 (level 56) life 18% mana 100% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
+#62 fight in TowerCellarLevel3 (level 56) life 18% mana 3% Afflicted: DrinkHealing (need Rejuvenation, belt column 1)
 #63 fight in TowerCellarLevel4 (level 56) life 100% mana 100% Steady: Continue
 #63 fight in TowerCellarLevel4 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4)
 #63 fight in TowerCellarLevel4 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 1)
@@ -1488,8 +1488,8 @@
 #67 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Falling: DrinkRejuvenation (inventory, a way out) "6 monsters about, instead of leaving"
 #67 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Afflicted: Continue
 #67 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
-#67 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: DrinkAntidote (inventory) "poisoned"
-#67 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkAntidote (inventory) "poisoned"
+#67 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Afflicted: Continue
+#67 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Afflicted: DrinkMana (need Mana, belt column 2)
 #67 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "6 monsters about, instead of leaving"
 #67 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Afflicted: DrinkRejuvenation (inventory, a way out) "6 monsters about, instead of leaving"
 #67 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Afflicted: DrinkRejuvenation (inventory, a way out) "6 monsters about, instead of leaving"

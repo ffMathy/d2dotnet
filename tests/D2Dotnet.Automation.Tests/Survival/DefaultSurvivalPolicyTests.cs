@@ -238,6 +238,12 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkAntidote, "poisoned") { BeltPotion = antidote }, Policy.Evaluate(poisoned));
         Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(poisoned with { Timers = new() { LastAntidote = Now.AddSeconds(-20) } }).Action);
 
+        // Among monsters: from the belt, a key; not from the inventory, whose panel holds her still under their blows.
+        Assert.Equal(SurvivalAction.DrinkAntidote, Policy.Evaluate(poisoned with { Enemies = [Foe(8)] }).Action);
+        var carried = Context(life: 80) with { States = [StateId.Poison], Carried = [Carried(PotionType.Antidote)] };
+        Assert.Equal(SurvivalAction.DrinkAntidote, Policy.Evaluate(carried).Action);
+        Assert.NotEqual(SurvivalAction.DrinkAntidote, Policy.Evaluate(carried with { Enemies = [Foe(8)] }).Action);
+
         var andariel = Context(life: 89, enemies: [Foe(10, MonsterType.Unique, MonsterId.Andariel)]) with { Carried = [Carried(PotionType.Antidote)] };
         var decision = Policy.Evaluate(andariel);
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkAntidote, "a poisoning boss near"), decision);

@@ -139,7 +139,11 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         // antidote's resistance takes most of the poison before it lands.
         var poisoned = c.States.Contains(StateId.Poison);
         var poisonBoss = life < 90 && c.EnemiesWithin(12).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && poisons(m.Class));
-        if ((poisoned && life < 85 || poisonBoss) && now - c.Timers.LastAntidote > TimeSpan.FromSeconds(30) && HasPotion(c, PotionType.Antidote))
+        // (For poison alone, one in the inventory only with nothing near: the panel opened for it, she stands still for over a
+        // second. Run 2636: 71% beside ten monsters in the Sewers, the panel opened, dead before it closed; in 742 runs' logs
+        // 32 of 148 antidotes were followed by a death or a flight from the game within 8 s. The belt's healing goes on.)
+        var antidoteAtHand = belt.FindPotion(PotionType.Antidote) is not null || !c.EnemiesWithin(AntidoteClearOf).Any();
+        if ((poisoned && life < 85 && antidoteAtHand || poisonBoss) && now - c.Timers.LastAntidote > TimeSpan.FromSeconds(30) && HasPotion(c, PotionType.Antidote))
             return new SurvivalDecision(SurvivalAction.DrinkAntidote, poisoned ? "poisoned" : "a poisoning boss near") { BeltPotion = belt.FindPotion(PotionType.Antidote) };
 
         // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
@@ -266,6 +270,9 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).
     private static bool CanHitAndRun(SurvivalContext c) =>
         c.InHitAndRunLevel && (c.OwnPortalDistance <= 400 || c.TownPortals > 0);
+
+    // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
+    private const int AntidoteClearOf = 25;
 
     // A rejuvenation potion to drink: in the belt's bottom row, else in the inventory.
     private static bool HasRejuvenation(SurvivalContext c) => HasPotion(c, PotionType.Rejuvenation);
