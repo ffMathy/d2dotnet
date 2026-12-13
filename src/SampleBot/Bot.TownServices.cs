@@ -107,4 +107,12 @@ internal sealed partial class Bot
     /// <summary>The loot sold in the open shop (stage 69, step 14: TownChores' SellLootHereAsync and SellInOpenShopAsync, moved).</summary>
     public LootSale LootSale => field ??= new LootSale(reader, Clock, PlayerRead, Selling, Items, Shops, InventoryUi, InventoryKeeper, Heart.Trail,
         new BotLogger<LootSale>());
+
+    /// <summary>Carried upgrades worn, a set's items, the wand on the weapon swap (stage 69, step 19: TownChores' wearing, moved).</summary>
+    public GearWearer GearWearer => field ??= new GearWearer(reader, data, input, Clock, KeyCache, Items, InventoryUi, Stash, WeaponSkills, ProfileProvider,
+        TownServiceRoles, new BotLogger<GearWearer>());
+
+    /// <summary>An empty slot filled from the smith's goods, her bow's arrows (stage 69, step 19: TownChores' BuyMissingGearAsync and SeeToAmmunitionAsync, moved).</summary>
+    public GearShopper GearShopper => field ??= new GearShopper(reader, data, Clock, Items, Shops, Gold, GearWearer, WeaponSkills, TownServiceRoles,
+        new BotLogger<GearShopper>());
 }

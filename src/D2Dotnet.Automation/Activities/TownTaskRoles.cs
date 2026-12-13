@@ -30,9 +30,12 @@ public sealed class TownTaskRoles
     /// <param name="belt">Potions moved from the inventory into the belt.</param>
     /// <param name="dialogs">An NPC's dialog or shop closed.</param>
     /// <param name="quests">The quests' services, for whether the Compelling Orb is smashed.</param>
+    /// <param name="wearer">Carried upgrades worn, a set's items, the wand on the weapon swap.</param>
+    /// <param name="gearShopper">An empty slot filled from the smith's goods, her bow's arrows.</param>
     public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
-        RunewordPlanner runewords, LootCollector loot, QuestWeapons questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests)
+        RunewordPlanner runewords, LootCollector loot, QuestWeapons questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
+        GearWearer wearer, GearShopper gearShopper)
     {
         ArgumentNullException.ThrowIfNull(repairs);
         ArgumentNullException.ThrowIfNull(mercenaries);
@@ -50,9 +53,12 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(belt);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(quests);
+        ArgumentNullException.ThrowIfNull(wearer);
+        ArgumentNullException.ThrowIfNull(gearShopper);
         (Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, stash, cubeUpgrades);
         (RunewordCrafter, Restock, Gold, Corpses, Runewords) = (runewordCrafter, restock, gold, corpses, runewords);
         (Loot, QuestWeapons, Belt, Dialogs, Quests) = (loot, questWeapons, belt, dialogs, quests);
+        (Wearer, GearShopper) = (wearer, gearShopper);
     }
 
     internal RepairService Repairs { get; }
@@ -86,4 +92,8 @@ public sealed class TownTaskRoles
     internal INpcDialogOpener Dialogs { get; }
 
     internal QuestServices Quests { get; }
+
+    internal GearWearer Wearer { get; }
+
+    internal GearShopper GearShopper { get; }
 }

@@ -18,12 +18,6 @@ public interface ITownChores
     /// <summary>What she carries, for seeing why a shop sells her nothing (no room, a full belt...).</summary>
     void LogCarried();
 
-    /// <summary>Wears the carried items that score better than what is worn.</summary>
-    Task WearUpgradesAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>Set items worth wearing together, taken from the stash and worn; true when the group is worn.</summary>
-    Task<bool> WearSetGroupAsync(CancellationToken cancellationToken = default);
-
     /// <summary>The extra mana columns of the belt drunk empty, so healing potions get columns.</summary>
     void FreeBeltForHealing();
 
@@ -32,15 +26,6 @@ public interface ITownChores
 
     /// <summary>Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor.</summary>
     Task SellAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>An empty belt, gloves, boots or helm slot filled from the town's smith; true when something was bought.</summary>
-    Task<bool> BuyMissingGearAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>The ammunition her bow shoots bought and worn; true when one was.</summary>
-    Task<bool> SeeToAmmunitionAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>A carried weapon with charges of a curse her build wants put on the weapon swap; true when worn.</summary>
-    Task<bool> WearOnSwapAsync(CancellationToken cancellationToken = default);
 
     /// <summary>True when items are still unidentified (the tome was empty until the scrolls just bought).</summary>
     bool HasLeftoversToIdentify();
@@ -56,9 +41,6 @@ public interface ITownChores
 
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>
     void AnnounceQuickVisit();
-
-    /// <summary>True when something she wears is broken.</summary>
-    bool WearsBroken();
 
     /// <summary>True when the belt is less than half full, or holds no mana potion the build needs.</summary>
     bool BeltRunsShort();

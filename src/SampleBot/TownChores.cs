@@ -33,8 +33,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     // (Stage 69, step 15: SlotRects, the worn slots on the inventory panel, moved verbatim with QuestEquipment's clicks to the
     // library's Items.QuestWeapons, which reads them too.)
 
-    private static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
-
     // Stage 37 of docs/architecture.md: the visit is the library's Activities.TownRoutine, its steps the town tasks of
     // Activities.TownTasks, in exactly the old Run's order (TownVisitProfile.Full and Quick). The old body's pieces that
     // were no method of their own are below (PickUpCorpseInTown, LogCarried, AnnounceQuickVisit, HasLeftoversToIdentify,
@@ -43,13 +41,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>
     public void AnnounceQuickVisit() =>
         Bot.Log("A quick town visit: the belt refilled, then back to the fight.");
-
-    // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
-    // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
-    // Still broken (the smith would not: ethereal, or "Repair all: 0" for her chain boots at Larzuk): any
-    // other for the slot worn instead, a broken item scoring nothing.
-    /// <summary>True when something she wears is broken.</summary>
-    public bool WearsBroken() => Equipped().Any(i => i.IsBroken);
 
     /// <summary>True when the belt is less than half full, or holds no mana potion the build needs.</summary>
     public bool BeltRunsShort()
@@ -270,61 +261,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     // ---- Buying gear ----
 
-    // The slots worth filling from a shop when empty.
-    private static readonly ImmutableArray<Slot> ShopSlots = [Slot.Belt, Slot.Gloves, Slot.Feet, Slot.Head];
-
-    /// <summary>
-    /// An empty belt, gloves, boots or helm slot: the best item for it she can wear bought from the town's smith (gold
-    /// out of the stash for it if need be). She lost hers with a corpse, and with no belt only four potions fit in it.
-    /// True when something was bought.
-    /// </summary>
-    public async Task<bool> BuyMissingGearAsync(CancellationToken cancellationToken = default)
-    {
-        var player = bot.Player();
-        var empty = ShopSlots.Where(s => !Equipped().Any(e => rules.SlotOf(e) == s)
-            && !Carried().Any(c => rules.SlotOf(c) == s && rules.CanWear(player, c))).ToList();
-        if (empty.Count == 0)
-            return false;
-        if (bot.Reader.ReadInventory().Gold < 5000)
-            await bot.Gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken);
-        var smith = Smith();
-        if (!await bot.Shops.OpenTradeAsync(smith, cancellationToken: cancellationToken))
-        {
-            bot.Failure($"Could not open {smith}'s shop to buy gear.");
-            return false;
-        }
-
-        var bought = false;
-        try
-        {
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.BuyMissingGear", cancellationToken);
-            var goods = bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
-            foreach (var slot in empty)
-            {
-                var best = goods.Where(g => rules.SlotOf(g) == slot && rules.CanWear(player, g)
-                                            && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
-                    .MaxBy(g => rules.Score(g, player.Class) ?? 0);
-                if (best is null)
-                {
-                    Bot.Log($"{smith} sells nothing she can wear for the empty {slot} slot.");
-                    continue;
-                }
-
-                bought |= await bot.Shops.BuyThisAsync(ui, best, cancellationToken: cancellationToken);
-            }
-        }
-        finally
-        {
-            await bot.CloseDialogAsync(cancellationToken: cancellationToken);
-        }
-
-        if (bought)
-            bot.Proof("gear bought");
-        return bought;
-    }
-
-    private MonsterId Smith() => ShopService.SmithIn(bot.Town);
-
     // Who she sells to in the town: a forwarder to TownNpcs (Larzuk out of town, the old switch's default).
     private static MonsterId BuyerIn(AreaId town) => TownNpcs.Of(town)?.Buyer ?? MonsterId.Larzuk;
 
@@ -351,171 +287,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     // ---- Wearing ----
 
-    /// <summary>Wears the carried items that score better than what is worn: picks the item up, clicks its slot, and puts what comes off back in the inventory.</summary>
-    public async Task WearUpgradesAsync(CancellationToken cancellationToken = default)
-    {
-        for (var round = 0; round < 6; round++)
-        {
-            var player = bot.Player();
-            var equipped = Equipped();
-            var upgrade = Carried().Where(i => rules.IsUpgrade(i, player, equipped)).MaxBy(i => rules.Gain(i, player, equipped));
-            if (upgrade is null)
-                return;
-            if (!await WearAsync(upgrade, cancellationToken: cancellationToken))
-                return;
-        }
-    }
-
-    /// <summary>
-    /// Set items worth wearing together (their bonuses), though no one of them is alone: taken from the stash and worn,
-    /// all of the group. True when the group is worn.
-    /// </summary>
-    public async Task<bool> WearSetGroupAsync(CancellationToken cancellationToken = default)
-    {
-        var player = bot.Player();
-        var inventory = bot.Reader.ReadInventory();
-        var equipped = Equipped();
-        var owned = inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
-        var group = rules.SetGroup(player, equipped, owned);
-        if (group.Count == 0)
-            return false;
-        var gain = rules.GainOf(group, player, equipped) ?? 0;
-        Bot.Log($"Set items worth wearing together (the set {gain:+0;-0} with them, with their set bonuses): {string.Join(", ", group.Select(i => bot.Data.SetItems.Find(i.FileIndex)?.Name ?? i.Class.ToString()))}.");
-        var stashed = group.Where(i => i.Location == ItemLocation.Stash).ToList();
-        if (stashed.Count > 0 && !await bot.Stash.TakeAsync(stashed, "to wear with the rest of its set", cancellationToken))
-            return false;
-        foreach (var piece in group)
-        {
-            if (Carried().FirstOrDefault(i => i.Id == piece.Id) is not { } carried || !await WearAsync(carried, cancellationToken: cancellationToken))
-                return false;
-        }
-
-        bot.Proof("set items worn together");
-        return true;
-    }
-
-    /// <summary>Wears the carried item: picks it up, clicks its slot, and puts what comes off back where it was. True when worn.</summary>
-    // (Stage 47: into a slot given, a quiver into the other hand, which the gear rules give no slot.)
-    private async Task<bool> WearAsync(Item upgrade, Slot? into = null, CancellationToken cancellationToken = default)
-    {
-        {
-            var player = bot.Player();
-            var equipped = Equipped();
-            var slot = into ?? rules.SlotOf(upgrade);
-            var replaced = into is null ? rules.Replaces(upgrade, player, equipped) : null;
-            var rect = slot == Slot.Ring ? RingRects[RingIndex(replaced, equipped)] : D2Dotnet.Automation.Items.QuestWeapons.SlotRects[slot];
-            await OpenInventoryAsync(cancellationToken: cancellationToken);
-            ui.ClickRightPanel(CentreOf(upgrade));
-            if (!Wait(() => OnCursor()?.Id == upgrade.Id, 2))
-            {
-                bot.Failure($"Could not pick up {upgrade.Class} to wear it.");
-                return false;
-            }
-
-            ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            if (!Wait(() => Equipped().Any(e => e.Id == upgrade.Id), 2))
-            {
-                bot.Failure($"Could not wear {upgrade.Class}; putting it back.");
-                ui.ClickRightPanel(CentreOf(upgrade));
-                await StowCursorItemAsync(cancellationToken: cancellationToken);
-                return false;
-            }
-
-            // What came off is on the cursor: back into the inventory, where the upgrade was.
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.Wear", cancellationToken);
-            if (OnCursor() is { } off)
-            {
-                ui.ClickRightPanel(CentreOf(upgrade));
-                Wait(() => OnCursor() is null, 2);
-                Bot.Log($"Wearing {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
-            }
-            else
-            {
-                Bot.Log($"Wearing {upgrade.Quality} {upgrade.Class}.");
-            }
-
-            return true;
-        }
-    }
-
     // ---- The bow's arrows and the weapon swap (stage 47 of docs/architecture.md) ----
-
-    /// <summary>
-    /// The ammunition her bow shoots: a stack bought from the town's smith while she carries no spare (WeaponSkills
-    /// .AmmunitionToBuy), and a carried quiver put in her other hand when she wears none or hers runs low. True when one was
-    /// bought or worn.
-    /// </summary>
-    public async Task<bool> SeeToAmmunitionAsync(CancellationToken cancellationToken = default)
-    {
-        var changed = false;
-        if (D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToBuy(bot.Data, bot.Reader.ReadInventory().Items) is { } ammunition
-            && bot.Shops.Purse() >= 500)
-        {
-            var smith = Smith();
-            var what = ammunition == ItemId.Bolts ? "bolts for her crossbow" : "arrows for her bow";
-            if (!await bot.Shops.OpenTradeAsync(smith, cancellationToken: cancellationToken))
-            {
-                bot.Failure($"Could not open {smith}'s shop for {what}.");
-            }
-            else
-            {
-                try
-                {
-                    await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.SeeToAmmunition", cancellationToken);
-                    changed = await bot.Shops.BuyAsync(ui, ammunition, 1, cancellationToken: cancellationToken) > 0;
-                    Bot.Log(changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}.");
-                }
-                finally
-                {
-                    await bot.CloseDialogAsync(cancellationToken: cancellationToken);
-                }
-            }
-        }
-
-        if (D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToWear(bot.Data, bot.Reader.ReadInventory().Items) is { } quiver && await WearAsync(quiver, Slot.Shield, cancellationToken: cancellationToken))
-        {
-            bot.WeaponSkills.Forget();
-            changed = true;
-        }
-
-        return changed;
-    }
-
-    /// <summary>
-    /// A carried weapon with charges of a curse her build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
-    /// put in the swap's weapon hand: the inventory opened, the hands swapped, the wand worn, the hands swapped back. True
-    /// when worn.
-    /// </summary>
-    public async Task<bool> WearOnSwapAsync(CancellationToken cancellationToken = default)
-    {
-        var player = bot.Player();
-        var profile = bot.ProfileProvider.For(player);
-        foreach (var curse in D2Dotnet.Automation.Items.SwapCurses.Wanted(profile, player, bot.Items.Difficulty))
-        {
-            if (D2Dotnet.Automation.Items.SwapCurses.ToWear(bot.Data, bot.Reader.ReadInventory().Items, curse, i => rules.CanWear(player, i)) is not { } wand)
-                continue;
-            await OpenInventoryAsync(cancellationToken: cancellationToken);
-            bot.Press(bot.Keys.SwapWeapons);
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken);
-            var worn = await WearAsync(wand, Slot.Weapon, cancellationToken: cancellationToken);
-            bot.Press(bot.Keys.SwapWeapons);
-            await Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken);
-            bot.WeaponSkills.Forget();
-            if (!worn)
-                return false;
-            Bot.Log($"The {wand.Info?.Name ?? wand.Class.ToString()} with {D2Dotnet.Automation.Items.WeaponSkills.ChargesOf(wand, curse)?.Charges} charges of "
-                    + $"{D2Dotnet.Automation.Combat.SkillWords.Of(curse)} is on her weapon swap.");
-            bot.Proof("a wand put on the weapon swap");
-            return true;
-        }
-
-        return false;
-    }
-
-    // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
-    // as its body location (7 for the left hand), else the first slot.
-    private static int RingIndex(Item? replaced, IReadOnlyList<Item> equipped) =>
-        replaced is null ? (equipped.Count(e => e.Info?.Type == "ring") == 0 ? 0 : 1) : replaced.Position.X == 7 ? 1 : 0;
 
     // ---- Selling ----
 
