@@ -5311,6 +5311,44 @@ flowchart TB
     he is known dead by the shops' menu (the Trade row under Resurrect and Hire) and by the visit alike; no new Idle or Slow
     stretch in town.
 
+    *Step 19, done.* The chores' own work is the library's, in six L3 services, verbatim with its comments, committed by group.
+    Gear: `Items.GearWearer` (the upgrades worn, a set's items, the wand on the weapon swap, whether something worn is broken;
+    the rings' slots) and `Town.GearShopper` (an empty slot filled from the smith's goods, her bow's ammunition). Inventory and
+    belt: `Items.InventoryPacker` (what she carries logged, the packing, the keys merged, the free block made again) and
+    `Town.BeltStocker` (whether the belt runs short, the potions topped up, the extra mana columns drunk). Selling:
+    `Town.TownSeller` (the visit's sale and who buys in each town, the leftovers identified and sold). The visit's ends:
+    `Town.TownVisitEnds` (whether she is in her act's town, her corpse there and its pick-up, the quick visit announced, the
+    close of a visit). They take the library's roles (the `TownServiceRoles` for her, the act's town, the cursor, the panels,
+    the dialog and the pictures), hold nothing between visits and are passed the visit's `GameUi`, as the town's other
+    services are. `TownTasks` calls them through the `TownTaskRoles`; a visit (`TownVisit`) has its panels and whether its hire
+    wants gold, no chores. Deleted: `TownChores.cs`, `Bot.TownVisits.cs` (`VisitTownAsync`: the callers ask `TownTasks`), the
+    temporary `ITownChores`, `Migration.ILegacyTown` with its PublicAPI entries, and `Bot`'s `ClearCursorAsync` and
+    `MakeRoomForAsync` forwarders, whose last caller was TownChores.
+    Departures, and why: (1) the services are not registered in `AddD2Automation` (convention (b)): the inventory keeper, the
+    panels, the gear rules and the stash they take are still hand-built by `Bot`, which makes them too (Bot.TownServices.cs);
+    the `GoalHost` registers the `TownTasks`, its `TownRoutine` and the `ITownVisits` from it, and the --town run resolves
+    them. They are registered at step 21, with the rest. (2) `TownRoutine` takes a small role, `Activities.IVisitedTown` (she is
+    in town, her corpse is, the close), which `TownTasks` gives it over the `TownVisitEnds` and the panels of the visit under
+    way: the routine knows no panels, and its tests and the golden visits close nothing. (3) The waits are awaited on the game's
+    clock under the same names, TownChores' `Wait` loop the town's `TownWaits` (as at step 14), and so is the 700 ms after each
+    potion drunk off the belt (`FreeBeltForHealingAsync`), which slept. (4) The hire, the hire with the sale's gold, the selling
+    visit, the shop's drop point and the worn slots' rectangles had moved already (steps 14, 15 and 18); `PotionReserve` was
+    read by none and is gone.
+    Tests: `TownRoutineTests` and the golden TownVisits close the visit through the `IVisitedTown` (the golden unchanged; its
+    conditions, the corpse, what is broken, the short belt and the leftovers, are asked of the new services), that each visit
+    has panels of its own while it lasts, and the buyers of every town asked of the `TownSeller`. The clicks of the moved
+    chores have no test of their own, as before.
+    The solution compiles; the D2Dotnet.Automation.Tests pass (467, built inside the repository). The SampleBot.Tests pass but
+    for two in the full run, each passing on its own: `DecisionGoldenTests.Teleport_decisions` (the order-dependent Black Marsh
+    line seen since step 1) and, once, `HeartbeatTests.LongClockWait_BeatsWithin_AndLastsWhatWasAsked` (14 beats counted for 15;
+    it passed four times over when its class was run alone, and tests the clock, which this step does not touch).
+    Deferred live check (step 19): a Full town visit with screenshots: the upgrades worn (a set's items together, a ring in the
+    right slot, the wand on the weapon swap, a quiver in the other hand), an empty slot's item and the arrows bought from the
+    smith, the inventory packed, the keys merged and the 2x4 block free, the right items sold and kept (the "Carried, not
+    sold" lines as before), the leftovers identified and sold, the mercenary hired with the sale's gold, the potions topped up
+    and the extra mana columns drunk; her corpse picked up in town; a Quick visit (its line, the broken item repaired or
+    replaced); the panels closed and the cursor empty after each visit; no new Idle or Slow stretch in town.
+
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
     *Verify:* the workflow publishes to GitHub Pages; `--warningsAsErrors` green.
