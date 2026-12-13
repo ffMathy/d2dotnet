@@ -103,13 +103,15 @@ the default selector (available, opt-in).
 |---------|-----|-----------|----------|-------|
 | `src/D2Dotnet` | net10.0 | nothing | yes | **Facts only** (unchanged rule: no third-party deps, AOT-safe). It gains the pure game knowledge now misplaced in the SampleBot: `ItemGrid`, `TownNpcs`, `CubeRecipes`, `SkillTraits`, `MonsterTraits`, `RunewordCatalog`, `TreasureClassOdds`, `QuestStatus.IsGoalMet`, `MapGrid.LargestRegion/ReachableFrom`, `MapLevel.FindPreset`, inventory extensions, `IProcessMemoryWriter`, `IGameOffsetsStore` + `GameOffsets.LoadOrScan`. |
 | `src/D2Dotnet.Automation` | net10.0 | D2Dotnet, Microsoft.Extensions.Logging.Abstractions | yes (0.x preview) | The five layers, every role interface and default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux CI. |
-| `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions (for its `IServiceCollection` extensions: `AddUnitTargeting`, `AddWindowsGameInput`) | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow`, `IsometricProjection`, `GameAttachment` (the game started, attached and hooked; `AddAttachedGame`), `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
-| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation`, `AddCharacterProfiles`, `AddWindowsGameInput` (extension in the Windows project), `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>`, `AddGoal`, `GameScopeFactory`; round a run (stage 69) `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`. Never references Microsoft.Extensions.Hosting. |
+| `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions (for its `IServiceCollection` extensions: `AddWindowsGameInput`, `AddAttachedGame`) | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow` (with its projection), `GameWindowAim`, `UnitClicks`, `SkillSelection`, `GameScreenshots`, `EndKey`, `StallDiagnostics`, `GameAttachment` (the game started, attached and hooked; `AddAttachedGame`), `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
+| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation` (every role of the library, all `TryAdd`), `AddCharacterProfiles`, `AddCharacterProfile`, `GameScopeFactory`, `CurrentGame`; round a run (stage 69) `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`. Not built: `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>` and `AddGoal` (see the note in section 4). Never references Microsoft.Extensions.Hosting. |
 | `src/D2Dotnet.Overlay` | net10.0-windows (WinForms) | D2Dotnet.Automation, D2Dotnet.Automation.Windows (`GameWindow`'s projection; stage 68), M.E.DependencyInjection.Abstractions | yes | `LayeredOverlayWindow` (Overlay.cs:161-437, 809-849), `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`, typed `CharacterPanelModel` instead of pipe strings. |
 | `src/D2Dotnet.Tools` | net10.0-windows | Automation, Automation.Windows | dotnet tool | The ~60 `D2_*` probes of Program.cs as `IDiagnosticCommand`s: `d2dotnet data|map|probe|re|run`. |
-| `src/SampleBot` | net10.0-windows Exe | all of the above + Microsoft.Extensions.Hosting | no | The composition root, `BotOptions`, its goal and two activities. |
+| `src/SampleBot` | net10.0-windows Exe | all of the above + Microsoft.Extensions.Hosting | no | The composition root, `BotOptions`, the `GoalHost`, and its choices (`SampleBotServices`: its goal, the gold farming, the Countess runs). |
 | `tests/D2Dotnet.Tests` | existing | | | Library tests, plus tests of the facts moved in. `NoRealInputTests` keeps scanning all of `src`. |
-| `tests/D2Dotnet.Automation.Tests` | net10.0-windows during migration, net10.0 at the end (stage 69: split, with the Windows-bound tests in `tests/SampleBot.Tests`, net10.0-windows) | | | Golden tests over recorded snapshots, `FakeGameState` + `RecordingGameInput` + `FakeTimeProvider`, architecture tests (`LayeringTests`, `NoMutableStaticsTests`, `NoSwallowedInterruptsTests`), and `StrategyContractTests<T>` that users run against their own roles. |
+| `tests/D2Dotnet.Automation.Tests` | net10.0 (also the Linux CI job) | Automation, Extensions.DependencyInjection | no | Everything that needs no Windows: the roles over `FakeGameState`, `RecordingGameInput`, `FakeQuestBot` and `FakeTimeProvider`, the quests, the goals, the facts' golden tests, `LayeringTests`, `NoSwallowedInterruptsTests`, `OneWaitPrimitiveTests`, `AsyncAllTheWayTests`. It also holds the golden files and the recorded moments of all three projects (`Golden/`). |
+| `tests/D2Dotnet.Automation.Windows.Tests` | net10.0-windows | all the packages, not the SampleBot | no | The golden tests over the whole provider (`GoldenServices`), the class profiles', the input stack and the hook, the overlay, the diagnostic commands. |
+| `tests/SampleBot.Tests` | net10.0-windows | the SampleBot | no | The SampleBot's own: its options, host, choices and size, the golden tests of its goal, its composition root resolved whole; and `NoMutableStaticsTests`, as every assembly is beside it. |
 
 New projects sit beside `src/D2Dotnet`, never inside it, so `PackageTests` (which lists `LICENSE-*` under the
 library folder) stays valid. `docs/design.md` decision 1 becomes: *"One core library with no dependencies, plus
@@ -119,48 +121,64 @@ opt-in automation packages. The repository ships one sample program."*
 
 ```
 D2Dotnet.Automation
-├── World            L1  IGameState (pure reads), IHeartbeat + IHeartbeatGuard, IGameClock, IWorldGrid,
-│                        ActMapCache, IWaypointRegistry, ThreatTracker, TargetBlacklist, MonsterQueries
-├── Steps            L2  IGameInput, IUnitTargeter, IInputHook, ISkillCaster, ISkillHotkeys,
-│   └── Panels           InventoryPanel, StashPanel, VendorPanel, WaypointPanel, ImbuePanel, CubePanel,
-│                        EquipmentPanel, MercenaryPanel, StatsPanel, SkillsPanel, GoldDialog, NpcDialog
-├── Movement         L3  IMobility (Walk, Teleport, BladeWarp, Charge), IMovement, TeleportPlanner, CastTiming
-├── Navigation       L3  Traveler + ITravelLeg, Walker + WalkSession, IInterjection, IStuckHandler,
-│                        WarpTraveler + IWarpObstacleHandler, SeamCrosser, DoorService, LevelExplorer
-├── Interaction      L3  ObjectInteractor, NpcInteractor, LootCollector + IPickupPolicy, ShrineUser, Cinematics
-├── Combat           L3  FightEngine + IFightTactic, IAttackStrategy, ITargetSelector, IPositioning,
-│   └── Bosses           IImmunityPolicy, IBuffStrategy, ISummonStrategy, HazardService, BossFighter + IBossTactic
-├── Survival         L3  ISurvivalPolicy, PotionDrinker, IRetreatPolicy, Retreat, IDeathPolicy, DeathRecovery,
-│                        CorpseRecovery
+├── World            L1  IGameState (pure reads), IHeartbeat + IHeartbeatGuard, HeartbeatPlayer, IGameClock, WorldGrid,
+│                        ActMapCache (IActMap), IWaypointRegistry, ThreatTracker, TargetBlacklist, MonsterQueries
+├── Steps            L2  IGameInput, IUnitTargeter, IUnitClicks, IScreenAim, IInputHook, ISkillCaster, ISkillHotkeys
+│   └── Panels           GameUi, InventoryPanel, StashPanel, VendorPanel, WaypointPanel, ImbuePanel, CubePanel,
+│                        GoldDialog, NpcDialog (+ INpcDialogOpener), PanelCloser, QuestLogProof
+├── Movement         L3  IMobility (WalkMobility, TeleportMobility, BladeWarpMobility, LeapMobility), IMovement,
+│                        IStraightWalk, TeleportPlanner, CastTiming
+├── Navigation       L3  ITraveler (Traveler + ITravelLeg), IWalker (Walker + WalkSession), IInterjection, IStuckHandler,
+│                        WarpTraveler + IWarpObstacleHandler, WaypointTraveler, SeamCrosser, DoorService, LevelExplorer
+├── Interaction      L3  ObjectInteractor (IObjectUse), NpcInteractor (INpcTalk), LootCollector + IPickupPolicy,
+│                        ShrineUser, Cinematics
+├── Combat           L3  FightEngine + IFightTactic (files in Tactics/), IAttackStrategy, ITargetSelector, IPositioning,
+│                        IImmunityPolicy, IBuffStrategy, ISummonStrategy, HazardService, BossFighter + IBossTactic,
+│                        AreaClearer, SkillMana, SkillKeyBinder
+├── Survival         L3  ISurvivalPolicy, SurvivalCheck, PotionDrinker, FieldUpkeep, MercenaryTender, BeltRefiller, Retreat,
+│                        DeathRecovery, CorpseRecovery, CorpsePickup
 ├── Town             L3  TownPortalService, PortalTracker, ShopService, StashService, GoldService, RepairService,
-│                        IdentifyService, MercenaryService, RestockService + IRestockPlan, HoradricCube, RespecService
-├── Items            L3  IItemEvaluator, IKeepPolicy, ISellRule, IStashPolicy, IRunewordPlanner, RunewordCrafter,
-│                        BaseHunter, EquipmentService (+ WieldScope)
-├── Session          L3  GameSessionManager (one NewGame path), GameEntry, ICharacterSelectionPolicy,
-│                        IGameLifecycleHandler
-├── Build            L3  IBuildStrategy, PointSpender
-├── Activities       L4  IActivity, ActivityContext, TownRoutine + ITownTask, LevellingActivity,
-│                        CollectWaypointsActivity, RespecActivity, RewardsActivity
-├── Quests           L4  QuestActivity (template method), QuestSteps (fluent shapes), QuestCatalog,
+│                        IdentifyService, MercenaryService, RestockService + IRestockPlan, HoradricCube, CubeUpgrades,
+│                        TownHealer, TownSeller, GearShopper, BeltStocker, TownTripCheck, TownVisitEnds
+├── Items            L3  IItemEvaluator (GearEvaluator), KeepPolicy, SellPolicy, IStashPolicy, RunewordPlanner, RunewordCrafter,
+│                        BaseHunter, EquipmentService (+ WieldScope), GearWearer, QuestWeapons, InventoryKeeper, InventoryPacker
+├── Session          L3  GameSessionManager (one NewGame path), GameEntrance, GameEntry, IGameLifecycleHandler
+├── Build            L3  CharacterBuild, PointSpender
+├── Activities       L4  IActivity, ActivityContext, TownRoutine + ITownTask, TownTasks (ITownVisits), LevellingActivity,
+│                        CollectWaypointsActivity, RespecActivity, RewardsActivity, ObtainRunewordActivity
+├── Quests           L4  QuestActivity (template method), QuestServices, QuestSteps (fluent shapes), QuestCatalog,
 │   └── Act1..Act5       one class per quest; act-specific IBossTactics live with their act
-├── Farming          L4  IFarmRun, BossRun (Countess preset), GoldFarmRun
-├── Goals            L5  IGoal, GoalRunner, IActivitySelector, IInterruptHandler, IRequiredLevelPolicy,
-│                        IFundsRequests, Goals.CompleteGame/CompleteDifficulty/CompleteAct/ReachLevel/ObtainRuneword
+├── Farming          L4  BossRun (Countess preset), GoldFarmRun, FundsRequests, FarmingMode
+├── Goals            L5  IGoal, PlacedActivity, GoalRunner, QuestRunner, ActivityPreparation, IActivitySelector,
+│                        IInterruptHandler, IRequiredLevelPolicy,
+│                        Goals.CompleteGame/CompleteDifficulty/CompleteAct/ReachLevel/ObtainRuneword
 ├── Characters       x   CharacterProfile, SkillTable, CombatStyle, BuildPlan, MercenaryPlan, BeltLayout,
-│                        GearWeights, Profiles (8 classes + GenericProfile), ICharacterProfileProvider
-├── Diagnostics      x   IAutomationEvents, IActivityReporter, InputStats, Watchdog, HangProbe, IdleMonitor,
-│                        ProofTrail, SceneDescriber, SpotDescriber, Log ([LoggerMessage])
-├── Persistence      x   IPersistentStore, StoreKey, JsonFileStore, typed stores
+│                        Profiles (8 classes + Generic), ICharacterProfileProvider, CharacterContext
+├── Diagnostics      x   IAutomationEvents, IActivityReporter, ActivityLog, InputStats, the GameWatchers (Watchdog,
+│   └── Recording        HangProbe, IdleMonitor, ProofTrailWatcher), ProofTrail, SceneDescriber, SpotDescriber; --record
+├── Persistence      x   IPersistentStore, StoreKey, JsonFileStore, DataFolder, typed stores
 └── GameAgent.cs         the facade (section 4)
 ```
 
+`LayeringTests` enforces the rule with no exception. Where a lower layer must ask for something a higher one does (a panel
+that needs an NPC's dialog opened, the walk that needs a fight), it takes a small role interface of its own layer that the
+higher one implements; stage 69 in section 12.2 lists them.
+
 Encounters stay together. The judges objected that one fight (Duriel, Mephisto's moat) was spread over three
-namespaces. Generic boss tactics (`PlainBossTactic`, `PortalFirstBossTactic`) live in `Combat.Bosses`; an
+namespaces. Generic boss tactics (`PlainBossTactic`, `PortalFirstBossTactic`) live in `Combat`, beside the `BossFighter`; an
 encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTactic`, `AncientsTactic`,
 `BaalWavesTactic`) lives in its act's quest folder beside the quest that uses it. It implements the L3
 `IBossTactic` and registers into L3's chain, so it is a plugin, not an upward call.
 
 ## 4. The public API a bot writer sees
+
+> Built so far (stage 69): `AddD2Automation`, `AddCharacterProfile(s)`, `AddWindowsGameInput` (it takes the hook of an
+> attached game), the `GameAgent`, the quests and every role interface. A role is replaced by registering one's own before
+> `AddD2Automation` (all its registrations are `TryAdd`); a list (the mobilities, the lifecycle handlers) is one
+> `IReadOnlyList<T>` registration; an activity joins the goal as a `PlacedActivity`, and the goal is an `IGoal` registration.
+> The samples below are the aim: the `Add...<T>` helpers of 4.1 and 4.4 and `AddGoal` are not built, the fight tactics and
+> the boss tactics are fixed lists of the registrations, and a host of one's own follows the SampleBot's `GoalHost`
+> (section 9).
 
 ### 4.1 A whole bot for any class
 
@@ -1000,7 +1018,7 @@ map's lists gets one lifetime.
 
 | Today | After |
 |-------|-------|
-| `Bot.Step`, `Why/Because/Reasons`, `Where`, `_lastLog` (Bot.cs:4771-4861) | `ActivityReporter : IActivityReporter`: Volatile fields, the reason stack under its own lock. The static members forward to it from stage 14 until stage 69. |
+| `Bot.Step`, `Why/Because/Reasons`, `Where`, `_lastLog` (Bot.cs:4771-4861) | `ActivityReporter : IActivityReporter`: Volatile fields, the reason stack under its own lock. The statics went at stage 69; the log's lines are `ActivityLog`'s. |
 | `Bot.InputCount`, `LastInputAt` (4829-4830; written by GameInput.cs, read by the hang and idle threads unsynchronised) | `InputStats`, owned by the `InstrumentedGameInput` decorator: Interlocked counters, timestamps from `TimeProvider` |
 | Overlay's static `Quest`, seven `Func`s, `_status/_statusRead`, `Recent`, `Events` (Overlay.cs:14-117) | `IOverlayContributor` singletons that subscribe to `IAutomationEvents` and read `IGameState`, with a shared `Throttled<T>`; the overlay is a hosted service |
 | `ClickTargets.Learned` (ClickTargets.cs:17) + `Shop.TradeHeights` (Shop.cs:15) | one `ILearnedClickStore` (same two files read and written, lock, write-through) |
@@ -1051,87 +1069,58 @@ map's lists gets one lifetime.
 
 ## 9. The SampleBot after
 
-The SampleBot holds its goal, its options and two activities, and nothing about how. (The sketch below was the aim; what was
-built at stage 69's step 22 keeps today's flags and entry order, and differs where that step's notes in section 12.2 say.)
+The SampleBot holds its goal, its options and where its two farming activities come in, and nothing about how: 394 lines in
+four files (`SampleBotServicesTests` and `GenericHostTests` keep it so).
+
+| File | Holds |
+|------|-------|
+| `Program.cs` | The Generic Host: `BotOptions` from the configuration (the old flags, `D2_RUN`, `D2_HANG`), the `GoalHost` as its service, the timer and keep-awake (`ProcessTuning`), the exit code. |
+| `BotOptions.cs` | The options and the flags' names. |
+| `SampleBotServices.cs` | `AddSampleBot`: the SampleBot's choices, then the library's defaults. |
+| `GoalHost.cs` | The run: the game attached, its provider built, she in a game, then what the options ask for (the quests, `--town`, `--new-game`, `--plan`, a command of the tool...). |
 
 ```csharp
-// src/SampleBot/Program.cs: the whole composition root.
-using D2Dotnet;
-using D2Dotnet.Automation;
-using D2Dotnet.Automation.Farming;
-using D2Dotnet.Automation.Goals;
-using D2Dotnet.Automation.Survival;
-using D2Dotnet.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+// src/SampleBot/SampleBotServices.cs, shortened: WHAT.
+public static IServiceCollection AddSampleBot(this IServiceCollection services) => services
+    .AddSingleton(new ClockOptions { BeatOnWait = true })               // every wait a safe point
+    .AddSingleton<ILearnedClickStore>(...)                              // Akara's measured Trade height before any is learned
+    .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(...)))     // broke: gold before anything else
+    .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(..., BossRuns.CountessForRunewordRunes, ...),
+        a => a is RespecActivity))                                      // Countess runs after Akara's respec
+    .AddSingleton(sp => Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(),
+        sp.GetServices<PlacedActivity>()))                              // every quest, side quests included
+    .AddD2Automation()                                                  // L1-L5, every default role (TryAdd)
+    .AddCharacterProfiles();                                            // 8 classes; chosen from the game
 
-var builder = Host.CreateApplicationBuilder(args);
-builder.Configuration.AddCommandLine(args, BotOptions.Switches);       // --trail, --plan, --record keep their names
-var options = builder.Configuration.GetSection("Bot").Get<BotOptions>() ?? new();   // replaces ~40 D2_* reads
-
-builder.Services
-    .AddD2Dotnet(options.InstallPath)                                   // GameInstall, GameDatabase, MapGenerator
-    .AddD2Automation(builder.Configuration.GetSection("Automation"))    // L1-L5, every default role (TryAdd)
-    .AddWindowsGameInput(o => o.LaunchIfNotRunning = true)              // hook, window messages, memory targeting
-    .AddCharacterProfiles()                                             // 8 classes; chosen from the game
-    .AddProofTrail(o => o.Enabled = options.Trail)                      // every 3 s + key moments, 2 days, 1 GB
-    .AddOverlay();
-
-// The SampleBot's taste, over the library defaults.
-builder.Services
-    .AddActivity<GoldFarmRun>(o => { o.StartBelowGold = 1_000; o.FromLevel = 10; o.FarmTo = 10_000; })
-    .AddActivity<BossRun>(BossRuns.CountessForRunewordRunes, o => { o.RunsInARow = 3; o.Between = TimeSpan.FromMinutes(20); })
-    .Configure<RetreatOptions>(o => o.HitAndRunAreas.Add(AreaId.Travincal))
-    .Configure<EngagementOptions>(o => o.SkipLowExperienceWhileTravelling = true);
-
-// WHAT: every quest, side quests included, on Normal, Nightmare and Hell.
-builder.Services.AddGoal(Goals.CompleteGame(upTo: Difficulty.Hell, QuestScope.AllQuests));
-builder.Services.AddHostedService<GoalHost>();                          // enters the game, one scope per game
-
-builder.Services.AddOptions<ServiceProviderOptions>()
-    .Configure(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
-
-using var host = builder.Build();
-await host.RunAsync();
-return host.Services.GetRequiredService<GoalHost>().ExitCode;           // 0 done, 1 stopped, 2 error
+// src/SampleBot/GoalHost.cs, shortened: the game's provider, made once the game is attached.
+using var game = GameInstall.Open(options.InstallPath);
+using var log = new RunLog(Console.Out);
+using var attached = GameAttachment.Attach(new() { InstanceName = "SampleBot", ReadOnly = options.Plan, Record = options.Record }, ...);
+using var provider = new ServiceCollection()
+    .AddRunLog(log).AddD2Dotnet(game).AddSampleBot()
+    .AddAttachedGame(attached)                                          // the window, the hook's input, memory targeting
+    .AddGameEntrance().AddGameWatchers()
+    .AddProofTrail(o => (o.Enabled, o.Seconds) = (options.Trail, options.TrailSeconds))
+    .AddOverlay()
+    .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+if (await provider.GetRequiredService<GameEntrance>().EnterAsync(ct) is not { } context)
+    return 1;
+provider.GetRequiredService<CurrentGame>().OpenGameScope();             // her class read, her profile chosen
+await provider.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: ct);
 ```
 
-The library's top goal, for reference:
+Where it differs from the first sketch, and why: the game's provider is not the host's, since which input is registered
+depends on whether the hook went in; the host gets no raw arguments (`BotOptions` turns the old flags into configuration,
+as a flag after a flag would be taken for its value); and the goal is one difficulty. `QuestRunner` goes on to the next
+difficulty itself (`NextDifficulty`, ready only when every quest of the one played is done) and runs the goal again.
 
-```csharp
-namespace D2Dotnet.Automation.Goals;
-
-public static class Goals
-{
-    public static IGoal CompleteGame(Difficulty upTo, QuestScope scope) => new CompleteGameGoal(upTo, scope);
-}
-
-internal sealed class CompleteGameGoal(Difficulty upTo, QuestScope scope) : IGoal
-{
-    public string Name => scope == QuestScope.AllQuests
-        ? $"Complete every quest up to {upTo}" : $"Complete the required quests up to {upTo}";
-
-    public bool IsAchieved(ActivityContext c) =>
-        c.Difficulty == upTo && c.Catalog.ForDifficulty(upTo, scope).All(q => q.IsDone(c));
-
-    public IEnumerable<IActivity> Candidates(ActivityContext c)
-    {
-        yield return c.Catalog.Respec;                        // ready only when IBuildStrategy.WantsRespec
-        yield return c.Catalog.Rewards;                       // unclaimed Imbue/Socket/books, IRewardPolicy
-        foreach (var activity in c.Extra) yield return activity;   // AddActivity<T>: gold farm, Countess runs
-        foreach (var quest in c.Catalog.ForDifficulty(c.Difficulty, scope))
-            yield return quest;                               // Den of Evil ... Eve of Destruction, today's order
-        yield return c.Catalog.CollectWaypoints(c.Act);
-        if (c.Difficulty < upTo) yield return c.Catalog.NextDifficulty;   // TheEnd.Enter, then a new game
-        // NextDifficulty's Readiness is Ready only when every quest of ForDifficulty(c.Difficulty, scope) is done;
-        // being last is not its guard: a Blocked quest must never let her move on with that quest undone.
-    }
-}
-```
+The library's goals (`Goals`): `CompleteGame(upTo, scope, catalog, extras)`, `CompleteDifficulty(scope, catalog, extras)`,
+`CompleteAct`, `ReachLevel`, `ObtainRuneword` and `Only`. The first two offer the catalogue's activities in order (the respec,
+the rewards and the waypoints among the quests) with the extras (`PlacedActivity`) in their places.
 
 The town routine, levelling and binding skills are not candidates. The selector puts levelling first when the
-level is below `IRequiredLevelPolicy`. `GoalRunner` runs `TownRoutine` (heal, spend points, bind skills, rewards,
-books, visit) before each activity, as `QuestRunner.Run` does today (Quests.cs:914-921).
+level is below `IRequiredLevelPolicy`. `ActivityPreparation` does the rest before each activity (heal, spend
+points, bind skills, rewards, books, the town visit), as the old `QuestRunner.Run` did.
 
 ## 10. The whole system
 
@@ -1139,12 +1128,12 @@ books, visit) before each activity, as `QuestRunner.Run` does today (Quests.cs:9
 flowchart TB
     subgraph SB["SampleBot (WHAT)"]
         P["Program.cs<br/>composition root"]
-        G["Goal: CompleteGame(Hell, AllQuests)"]
+        G["Goal: CompleteDifficulty(AllQuests), each difficulty in turn"]
         O["BotOptions, GoldFarmRun, Countess BossRun"]
     end
 
     subgraph DI["D2Dotnet.Extensions.DependencyInjection"]
-        ADD["AddD2Automation / AddCharacterProfiles<br/>AddActivity / AddFightTactic / AddBossTactic / AddMobility<br/>GameScopeFactory: one scope per game"]
+        ADD["AddD2Automation / AddCharacterProfiles<br/>AddGameEntrance / AddGameWatchers / AddProofTrail<br/>GameScopeFactory: one scope per game"]
     end
 
     subgraph AUTO["D2Dotnet.Automation (HOW)"]
@@ -1162,7 +1151,7 @@ flowchart TB
         end
         subgraph L3["L3 Actions"]
             NAV["Navigation: Traveler, Walker, IInterjection, IStuckHandler, warps"]
-            MOV["Movement: IMobility (Walk, Teleport, BladeWarp...)"]
+            MOV["Movement: IMobility (Walk, Teleport, BladeWarp, Leap)"]
             CMB["Combat: FightEngine + IFightTactic, IAttackStrategy,<br/>ITargetSelector, IPositioning, IBossTactic, buffs, summons"]
             SUR["Survival: ISurvivalPolicy, PotionDrinker, Retreat, Death"]
             TWN["Town + Items: shop, stash, repair, mercenary, cube,<br/>IItemEvaluator, IRunewordPlanner"]
@@ -1177,7 +1166,7 @@ flowchart TB
             GS["IGameState (pure reads)"]
             HB["IHeartbeat + guards"]
             CK["IGameClock (TimeProvider)"]
-            WG["IWorldGrid, ActMapCache, waypoints, threats"]
+            WG["WorldGrid, ActMapCache, waypoints, threats"]
         end
         CH["Characters: CharacterProfile x 8 + Generic"]
         DG["Diagnostics: IAutomationEvents, IActivityReporter, ProofTrail, Watchdog"]
@@ -1256,11 +1245,12 @@ flowchart TB
 - **Swapping while the bot runs.** Build to another folder with `-o` (the `bin` folder is locked while the bot
   runs), never at the same time as a swap build (they share `obj`), then swap through `supervise.sh`'s hold file.
 - **Strangler forwarders.** When code moves, the old member on `Bot` stays as a one-line forwarder, so the quest
-  and town files keep compiling. Forwarders are deleted at stage 69.
+  and town files keep compiling. Forwarders are deleted at stage 69 (done: `Bot` is gone).
 - **Migration seams.** Code that moves into the library before something it calls has moved calls it through a
   seam interface in `D2Dotnet.Automation.Migration` (for example `ILegacyFight { void FightNearby(); }`),
   implemented by `Bot`. A seam lists only the members still needed, is the only exception `LayeringTests` allows,
-  and disappears when its last member moves. No `InternalsVisibleTo` bridge into the SampleBot is used.
+  and disappears when its last member moves. No `InternalsVisibleTo` bridge into the SampleBot is used. (Since stage 69
+  there is no seam and no exception.)
 - **Verbatim first.** A move changes namespaces, turns `Bot` parameters into constructor dependencies and statics
   into instance members. It changes nothing else, and the comments move with the code. A behaviour change is its own
   commit (`behaviour: ...`) with its own live proof. A rewritten decision runs in shadow mode first.
@@ -4484,63 +4474,70 @@ flowchart TB
 69. **Cleanup.** Delete `Bot` and its forwarders, `QuestRunner`, the migration seams, `PLAN.md` and the probes in
     Program.cs. Switch `NoMutableStaticsTests` and `LayeringTests` to enforcing. Move the test project to net10.0
     (the automation tests no longer need SampleBot). Fill `PublicAPI.Shipped.txt` as 0.1.0-preview.
-    *Verify:* SampleBot under 400 lines; a live Normal playthrough with its trail; CI green on Linux and Windows.
-    *Done, in part* (the closest sound subset; what is left is listed below, each with its reason). (1) `PLAN.md` and
-    the probes went: `HostedCommands`' run orifice, `InputCheck` (`--check-input`), `--probe-trade` and its shop probe,
-    `--test-character-selection`; the d2dotnet tool's own commands are the only diagnostics (`GameCommands.All()`).
-    (2) `QuestRunner` no longer holds a list of its own: it runs `Goals.CompleteDifficulty` over the library's
-    `QuestCatalog` (one catalogue, shared with the `GameAgent`), with the gold farming (`GoldFarmRun`) placed first and
-    the Countess runs (`BossRun`, `BossRuns.CountessForRunewordRunes`) after Akara's respec, then the catalogue's
-    `NextDifficulty`. Deleted with it: `IQuest` and every quest forwarder (Quests.cs's, QuestsAct2-5, `RewardsQuest`,
-    `GoldFarmQuest`, `CountessRunesQuest`, `LegacyQuestActivity`, `Boss`, `WaypointsQuest`, `RespecQuest`). What the
-    bot still did through them stayed, verbatim: the anvil and the quest weapon swaps (`QuestEquipment`; the weapon
-    Khalim's Will replaced is the bot's, no longer a static) and the funds requests (`Bot.Funds`, no longer a static).
-    That switch is its own `behaviour:` commit: the panel names the quests as the quest log does ("Den of Evil", not
-    `Act1DenOfEvil`), the gold farming and the Countess runs count under their own names, and the picks are the same
-    at every recorded moment (the QuestRunner golden file, checked against the old one before it was rewritten).
-    (3) `NoMutableStaticsTests` and `LayeringTests` enforce. Every static table is frozen or immutable;
-    `SavedCharacters.Folder` is read only (overloads take a folder); a profile's phase variant is a record copy at each
-    ask rather than a static `ConditionalWeakTable`'s. Two exemptions, each with its reason in the test: a
-    `[ThreadStatic]` field (one call's state on one thread, set and put back around it: the clock's beat marks, the map
-    generator's per-generation context, pool and tables), and the constant arrays of the generator's line-for-line port
-    of libd2 (`D2Dotnet.Maps.Engine`, 120-odd C tables read by index and pointer). The layering rule keeps the
-    migration seams as its exception while `Bot` implements them. (4) The tests are split by OS rather than moved:
-    `D2Dotnet.Automation.Tests` is net10.0 (33 files: the activities, combat, movement, navigation, session, survival
-    and world tests, and the layering, wait and interrupt rules) and runs in a new Linux CI job;
-    `tests/SampleBot.Tests` (net10.0-windows) holds the 57 files that need the SampleBot, the Windows input stack, the
-    overlay or the tools, links the shared helpers and reads the golden files where they were. The premise "the
-    automation tests no longer need SampleBot" does not hold while `Bot` stays (the golden tests replay it, and
-    `FakeGameState` reads the SampleBot's recording types). (5) `PublicAPI.Shipped.txt` holds 0.1.0-preview for
-    D2Dotnet.Automation (3437 entries), .Windows (99), the DI extensions (26) and the Overlay (266); the 439 entries that
-    name a migration seam stay in `PublicAPI.Unshipped.txt`, as they go with the seams.
-    Not done, and why: `Bot` (the hand-wired composition root, about 40 partial files) and its forwarders, the 23
-    migration seams (about 230 members `Bot` implements, `ILegacyActQuests` to `ILegacyWalk`) and `TownChores` (953
-    lines) are still the run's engine: the library's roles take the seams, so removing `Bot` means giving each role its
-    library implementation (the town chores' inventory, stash, cube and gear work above all) and wiring them through
-    `AddD2Automation` in the `GoalHost`. That is a rewrite of the run, not a cleanup; done blind in one sitting, with
-    no live run to check it, it would put the playthrough at risk. Each seam is there for a layering reason (a panel or
-    step calling up into a role above it, the walk calling the fight, the town's chores still the SampleBot's), so
-    retiring one is a design of its own (a role interface in the lower layer, or the code that needs it moved down),
-    not a deletion. (6) A second sitting deleted the static forwarders (`LevellingGuide`, `ItemRules`, `RuneUpgrades`,
-    `ClassCombat`; the `Slot` alias is GlobalUsings.cs's) and the bot's one-line forwarders to the library (the
-    walk, `FollowPath`, `MoveTo`, `ExploreLevel`, `RoomCentre`, `EnterWarp`, `WaitForArea`, `WaitThroughCinematic`,
-    `IgnoreItem`, `LastFlinch`, `GoRepairWhenBroken`, `Shop.FitsColumn`, `SkillBinder.BindAsync`), their callers on the
-    library's members (the Walker, WalkMobility, LevelExplorer, AreaTransitionWaiter, Cinematics, LootCollector,
-    TownTripCheck, InventoryRoom, SkillTableAttack, KeepPolicy, SellPolicy, CubeUpgrades and CubeRecipes); the tests
-    that only compared a forwarder with its target went with them. `DecisionGoldenTests.Teleport_decisions` asks the
-    `TeleportPlanner` (`NextTeleport` with no steps walked, as a fresh bot's `Bot.NextTeleport` did) and passes again.
-    The SampleBot is 7090 lines in 51 files (the goal is under 400). Still left: the forwarders the seams' members and
-    the town files call (`TravelToAsync`, `Town`, `TalkToAsync`, `OpenDialogAsync`, `GuideAreas`, the town tasks'
-    state), the static `Bot.Log`/`Step`/`Why` over `BotDiagnostics` (every town and quest file logs through them), and
-    `ClickTargets`; they go with `Bot`. The Linux CI job has not run yet (no CI run was looked at from here).
-    Deferred live check: under `supervise.sh` with `--trail`, a Normal playthrough from a new character: the quests
-    come in the catalogue's order with the gold farming first while gold is short and the Countess runs after Akara's
-    respec; the panel names each quest as the quest log does ("Den of Evil", "Sisters' Burial Grounds"...); the quest
-    rewards are collected (Akara's respec, Charsi's imbue, the anvil, Khalim's Will smashed and the old weapon worn
-    again); `--plan` prints the list and the next pick; on to Nightmare at the end; the Idle and Slow lines show no new
-    stretch; the walks, the level explores, the potion belt planning and the skill binding behave as before (their
-    callers now on the library's members, no forwarder between); CI green on Linux and Windows (the Linux job's first run).
-    *The rest, in 23 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
+    *Verify:* SampleBot under 400 lines (394); CI green on Linux and Windows; a live Normal playthrough with its trail
+    (deferred, below).
+    *Done*, in two sittings of cleanup, then 23 steps. What each step moved, its departures and tests are in its own note
+    below; this is where it ended.
+    *What went.* `PLAN.md`, the probes (the `d2dotnet` tool's commands are the only diagnostics), the quest classes of the
+    SampleBot (`IQuest`, Quests.cs, QuestsAct2-5) and the static forwarders (`LevellingGuide`, `ItemRules`, `RuneUpgrades`,
+    `ClassCombat`, `Shop`, `StashPanel`, `InventoryPanel`); the 23 migration seams (`ILegacyActQuests` to `ILegacyWalk`, about
+    230 members) with their namespace; `TownChores`; `ClickTargets`, `SkillBinder`, the static log and clock; and `Bot`.
+    *Where it lives now* (D2Dotnet.Automation unless said):
+
+    | Was | Is |
+    |-----|----|
+    | `Bot`, the hand-wired composition root | `AddD2Automation` (the DI extensions, partial files by area): every role a `TryAdd` singleton of the game's provider, the interfaces aliases of the one instance |
+    | `Bot.Player()`, the heartbeat, the act's map and grid | `World.HeartbeatPlayer`, `Heartbeat` and its guards, `ActMapCache`, `WorldGrid`, `PlayerGrid`, `MonsterQueries`, `ThreatTracker`, `WaypointRegistry` |
+    | `Bot`'s walks and travel | `Movement` (`WalkMobility`, `DefaultMovement`, `TeleportPlanner`), `Navigation` (`Walker`, `Traveler`, `LevelExplorer`, `WalkState`) |
+    | `Bot`'s fights, the boss fights | `Combat` (`FightEngine`, `AreaClearer`, `BossFighter`, `SkillTableAttack`, `SkillMana`, `SkillKeyBinder`); an act's own in `Quests.ActN` |
+    | `Bot`'s upkeep, retreat, death and corpse | `Survival` (`FieldUpkeep`, `MercenaryTender`, `BeltRefiller`, `FieldMode`, `Retreat`, `DeathRecovery`, `CorpseRecovery`, `CorpsePickup`) |
+    | `Bot`'s inventory, pick-up, portals, new games | `Items.InventoryKeeper`, `Interaction.LootCollector`, `Town.TownPortalService`, `Session.GameSessionManager` |
+    | `TownChores`, the town tasks | `Activities.TownTasks` over `Items.GearWearer` and `InventoryPacker`, `Town.GearShopper`, `BeltStocker`, `TownSeller`, `TownVisitEnds`, `TownHealer` and the services of stages 37 to 39 |
+    | `QuestRunner` | `Goals.QuestRunner` (the run), `ActivityPreparation` (what comes before each try), over `Quests.QuestCatalog` and `Goals.CompleteDifficulty` |
+    | `QuestEquipment`, the anvil, Khalim's Will | `Items.QuestWeapons`, `Items.EquipmentService` |
+    | `CharacterBuild`, the point spending | `Build.CharacterBuild`, `Build.PointSpender` |
+    | `ClickTargets`, the aim, `SkillBinder`, the screenshots, the hook's counts | D2Dotnet.Automation.Windows: `UnitClicks`, `GameWindowAim`, `SkillSelection`, `GameScreenshots`, `StallDiagnostics` |
+    | `Bot.Log`/`Step`/`Why`, the trail, the panel's words, the watchers, `--record` | `Diagnostics`: `ActivityLog`, `ActivityReporter`, `ProofTrail`, `SpotDescriber`, `SceneDescriber`, the `GameWatcher`s, `Recording` |
+    | GoalHost.Run.cs's start | `GameAttachment` (Windows), `Session.GameEntrance` |
+    | The SampleBot | Program.cs, BotOptions.cs, GoalHost.cs, SampleBotServices.cs (section 9) |
+
+    *The role interfaces added, and why.* Each stands where a layer would otherwise call up, or where two services of one
+    layer need each other and a test must stand in for one. Read by the layers above and below alike: World's `IActMap`,
+    `IPlayerGrid`, `IWalkState`, `IWalkableGround`, `ILevelPresets`, `IHurtCheck` (the monster queries ask the attack whether she
+    can hurt one). Done by L3, asked by the steps: `Steps.Panels.INpcDialogOpener` (the NPC's menu needs her walked up to him).
+    Done by the Windows project, asked by the OS-neutral library: `Steps.IScreenAim`, `IUnitClicks`, `ITargetObserver`,
+    `ISkillSelection`, `IAimCalibration`, `IStallWatch`, `IGameEntryWindows`, `Diagnostics.IScreenshots`, `IScreenshotLayer` (the
+    overlay's). Between the actions: `Movement.IStraightWalk`; `Navigation.ITraveler`, `IWalker`, `ILevelExplorer`,
+    `IWaypointActivation`; `Combat.IMonsterFight`, `INearbyFight`, `IBossFight`; `Interaction.IObjectUse`, `IObjectReach`, `INpcTalk`,
+    `INearbyLoot`, `IPickupReach`, `IQuestLoot`, `INearbyObjects`, `ICinematics`; `Survival.IFieldUpkeep`, `IBeltRefill`, `ICorpsePickup`,
+    `IManaTopUp`; `Items.ICarriedItems`, `IRoomMaker`, `ICursorClearer`, `IWeaponSwap`, `IRewardAnvil`, `ICountessTargets`;
+    `Town.ITownHealer`, `ITownPortalHere`, `ITownVisits`, `ITransmuter`, `INpcMenu`, `IGoldRequests`, `IRepairBudget`,
+    `IMercenaryKindCheck` (the town asks the farming for gold without knowing it); `Session.INewGames`; `Build.IPointSpender`;
+    `Diagnostics.ISpotDescriber`, `Steps.Panels.IQuestLogProof`, `Quests.IQuestPanels`. In the activities and goals:
+    `Activities.ILevellingQuests` (the levelling asks which quests are done, the quests' catalogue answers), `IVisitedTown`, and
+    `Goals.IActivityPreparation`.
+    *The rules, enforced.* `LayeringTests` with no exception; `NoMutableStaticsTests` over every assembly, with two
+    exemptions, each with its reason in the test: a `[ThreadStatic]` field (one call's state on one thread, set and put back
+    around it) and the constant arrays of the map generator's line-for-line port of libd2 (`D2Dotnet.Maps.Engine`). Every
+    static table is frozen or immutable; `SavedCharacters.Folder` is read only.
+    *The public API.* All of it is in `PublicAPI.Shipped.txt` as 0.1.0-preview: D2Dotnet.Automation 4449 entries, .Windows 162,
+    the DI extensions 50, the Overlay 270; the `PublicAPI.Unshipped.txt` files are empty (a new public member goes there).
+    Nothing has been published, so what 0.1.0-preview listed and no longer exists was taken out, not marked removed.
+    *The tests* are split by what they need, not only by OS: D2Dotnet.Automation.Tests (net10.0, also the Linux CI job),
+    D2Dotnet.Automation.Windows.Tests (net10.0-windows, without the SampleBot) and SampleBot.Tests (the SampleBot's own);
+    section 3.1 says what each holds. `GoldenServices` builds the same provider for the last two, each with its own roles (the
+    library's defaults, the SampleBot's choices).
+    *Departures from the plan, and why.* (1) The roles are singletons of the game's provider, one a process, as `Bot` held
+    them; only the class's profile is scoped to the game (section 7.3's scoping of the rest is a later behaviour change).
+    (2) The `Add...<T>` helpers of sections 3.1 and 4 are not built: nothing needed them, and their shape is better chosen with
+    the documentation's samples (stage 70). (3) Construction cycles are closed with `Lazy<T>` and `Func<T>`. (4) The watchers
+    are no hosted services, and the game's provider is not the host's (section 9). (5) The goal is a difficulty at a time.
+    (6) One switch was a `behaviour:` commit: the panel names the quests as the quest log does ("Den of Evil").
+    Deferred live check: under `supervise.sh` with `--trail`, a Normal playthrough from a new character to Nightmare: every
+    quest of each act (side quests included) done in the catalogue's order, town visits, deaths recovered, gold farming and
+    the Countess runs; the panel speaking as before; the Idle and Slow lines with no new stretch over 200 ms against stage
+    1's baseline; CI green on Linux and Windows. (The steps' own lines below name what to look at in it, part by part.)
+    *The 23 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
     step's live check deferred to one run at the end, as the user asked): 1. Foundations I (the log as a service,
     `Lazy<T>`, the act map and the grid, the key bindings; `Bot` gets the provider); 2. Foundations II (aiming,
     `ClickTargets` moved, panels closed, the game scope, skill mana and skill keys); 3. Foundations III (proof,
@@ -5444,6 +5441,18 @@ flowchart TB
     exit code 1; `--plan` beside a running bot (no hook touched, the bot plays on); a second bot refused ("Another SampleBot is
     running; stop it first.", 1); `--record` writing a recording with the clicks' "Target" entries; `--trail`'s pictures, the
     watchdog's, hang probe's and Idle lines as before; Ctrl+C exiting with 1, End with 2.
+    *Step 23, done.* Stage 69 closed. `LayeringTests` lost the seams' entry and constant. `PublicAPI.Shipped.txt` took over every
+    entry of the Unshipped files, sorted; no seam's entry was left. The tests: a new project, D2Dotnet.Automation.Windows.Tests
+    (26 files); 34 files went to D2Dotnet.Automation.Tests, whose Linux job now covers the quests, the goals, the town, the
+    panels, the heartbeat and the stores; SampleBot.Tests keeps 6. Moved with them: the fakes several projects need, out of the
+    tests that held them (`RecordingGameInput`, `Privates`, `GoalFakes`, `GameAgentFakes`) and linked where they are used; the
+    trail's tests out of `ScreenshotTests` (`ProofTrailTests`, no Windows needed); the three QuestRunner golden tests into
+    `QuestRunnerGoldenTests`, over the SampleBot's registrations, as they pin its goal. The checks that the SampleBot keeps no
+    type that moved are one test (`SampleBotServicesTests`) instead of a line in each area's.
+    Departures, and why: (1) the public API is shipped rather than left in Unshipped, as this stage's first line asks. (2)
+    `NoMutableStaticsTests` stays in SampleBot.Tests (the one output with every assembly) and now reads D2Dotnet.Tools too.
+    The golden files are unchanged. Built inside the repository: D2Dotnet.Automation.Tests (971), D2Dotnet.Automation.Windows.Tests
+    (281), SampleBot.Tests (34) and D2Dotnet.Tests without the Maps oracles (704) pass.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

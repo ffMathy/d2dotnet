@@ -93,7 +93,10 @@ src/D2Dotnet.Extensions.DependencyInjection/
 src/SampleBot/                the sample program: the composition root of the packages above
 tests/D2Dotnet.Tests/         library tests (files, data, maps, game, memory), oracles included
 tests/D2Dotnet.Automation.Tests/
-                              golden tests of the bot's decisions and the architecture tests
+                              the automation's tests that need no Windows (Linux CI too), and the golden files
+tests/D2Dotnet.Automation.Windows.Tests/
+                              golden tests over the whole provider, the class profiles, the input, the overlay, the tools
+tests/SampleBot.Tests/        the SampleBot's own options, host, choices and goal
 tests/Fixtures.targets        downloads the pinned libd2 and d2go sources into .cache/ for the oracle tests
 analyzers/D2Dotnet.Analyzers/ bans real input (D2D0001) in every project
 docs/design.md                this file
