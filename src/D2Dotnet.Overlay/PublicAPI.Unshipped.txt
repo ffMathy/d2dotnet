@@ -1,2 +1,5 @@
 #nullable enable
 D2Dotnet.Overlay.OverlayImageStore.Layer.get -> D2Dotnet.Automation.Diagnostics.ScreenshotLayer?
+D2Dotnet.Overlay.WalkRouteSource
+D2Dotnet.Overlay.WalkRouteSource.Read() -> D2Dotnet.Overlay.RouteSnapshot!
+D2Dotnet.Overlay.WalkRouteSource.WalkRouteSource(D2Dotnet.Automation.Navigation.Walker! walker, D2Dotnet.Automation.Movement.WalkMobility! walking, D2Dotnet.Automation.Movement.TeleportPlanner! teleports) -> void

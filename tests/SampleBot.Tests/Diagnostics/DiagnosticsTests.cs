@@ -139,45 +139,31 @@ public sealed class DiagnosticsTests
     }
 
     [Fact]
-    public void Bot_s_statics_forward_to_the_registered_reporter_and_counts()
+    public void The_registered_log_publishes_the_line_and_notes_its_time()
     {
-        var where = $"test {Guid.NewGuid():N}";
-        Bot.Where = where;
-        Assert.Equal(where, BotDiagnostics.Reporter.Where);
-        var before = BotDiagnostics.Inputs.Count;
-        BotDiagnostics.Inputs.Record();
-        Assert.True(Bot.InputCount > before);
-        Assert.Equal(BotDiagnostics.Inputs.LastAt, Bot.LastInputAt);
-    }
-
-    [Fact]
-    public void Bot_Log_publishes_the_line_and_notes_its_time()
-    {
-        var message = $"a line {Guid.NewGuid():N}";
+        // (Stage 69, step 21: the SampleBot's Bot.Log went; its lines are the provider's ActivityLog's.)
+        using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider();
         var seen = new List<string>();
-        using var subscription = BotDiagnostics.Events.Subscribe<LogWritten>(e =>
-        {
-            if (e.Message == message)
-                seen.Add(e.Message);
-        });
+        using var subscription = provider.GetRequiredService<AutomationEventBus>().Subscribe<LogWritten>(e => seen.Add(e.Message));
         var before = DateTime.UtcNow;
-        Bot.Log(message);
-        Assert.Equal([message], seen);
-        Assert.True(BotDiagnostics.Reporter.LastLogAt >= before);
+        provider.GetRequiredService<ActivityLog>().Write("a line");
+        Assert.Equal(["a line"], seen);
+        Assert.True(provider.GetRequiredService<IActivityReporter>().LastLogAt >= before);
     }
 
     [Fact]
     public void AddD2Automation_keeps_what_was_registered_and_adds_the_rest()
     {
         var folder = new DataFolder(Path.Combine(Path.GetTempPath(), "D2Dotnet-di", Guid.NewGuid().ToString("N")));
+        var (reporter, inputs) = (new ActivityReporter(), new InputStats());
         var services = new ServiceCollection()
-            .AddSingleton<IActivityReporter>(BotDiagnostics.Reporter)
-            .AddSingleton(BotDiagnostics.Inputs)
+            .AddSingleton<IActivityReporter>(reporter)
+            .AddSingleton(inputs)
             .AddSingleton(folder)
             .AddD2Automation();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        Assert.Same(BotDiagnostics.Reporter, provider.GetRequiredService<IActivityReporter>());
-        Assert.Same(BotDiagnostics.Inputs, provider.GetRequiredService<InputStats>());
+        Assert.Same(reporter, provider.GetRequiredService<IActivityReporter>());
+        Assert.Same(inputs, provider.GetRequiredService<InputStats>());
         Assert.Same(provider.GetRequiredService<AutomationEventBus>(), provider.GetRequiredService<IAutomationEvents>());
         Assert.Same(TimeProvider.System, provider.GetRequiredService<TimeProvider>());
         Assert.IsType<WaypointFileStore>(provider.GetRequiredService<IWaypointStore>());

@@ -57,7 +57,7 @@ public sealed class GoldenMomentsExtraction(ITestOutputHelper output)
                     // (In the world and alive, with what the bot reads once a game read: not a moment of a game loading.)
                     if (entry is not RecordedRead { Read: "MainPlayer" } || state.Snapshot is not { Player: { } player, Map: { } map } s
                         || player.Area == AreaId.None || map.Area != player.Area || player.Position.X == 0 || (player.GetStat(StatId.Life) ?? 0) == 0
-                        || s.Inventory.Items.Count == 0 || s.KeyBindings is null || Bot.KeyOf(s.KeyBindings.Inventory) is null || s.Quests.Count == 0)
+                        || s.Inventory.Items.Count == 0 || s.KeyBindings is null || s.KeyBindings.Inventory.VirtualKey() is null || s.Quests.Count == 0)
                         continue;
                     var kind = KindOf(s, player);
                     var (most, apart) = Kinds[kind];

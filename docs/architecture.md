@@ -5380,6 +5380,35 @@ flowchart TB
     waypoints missing), the rewards collected from their givers, the books read, the quests in the catalogue's order,
     `d2dotnet run act 2` through the `GameAgent`, and --plan's list and next pick.
 
+    *Step 21, done.* `Bot` is gone: every `Bot.*.cs`, BotClock.cs (the static clock and generation, `BotLogger`), BotDiagnostics.cs,
+    BotFiles.cs, BotHeartbeat.cs, BotRouteSource.cs, BotStores.cs and GlobalUsings.cs (the `Slot` alias; the exceptions' aliases were
+    Bot.Exceptions.cs's). `AddD2Automation` registers every role of the library, in partial files by area
+    (AutomationServiceCollectionExtensions.Character, Navigation, Combat, Survival, Town and Goals.cs), each a factory translated from
+    the property of `Bot` that made it: the tactics, the legs, the interjections, the stuck handlers and the lifecycle handlers in their
+    order, each list one registration; the interfaces aliases of the one instance (`TryAddRole`); what `Bot` passed as a `Lazy` or a `Func`
+    passed as one still. The act cache sets the gear evaluator's difficulty and runeword bases when it generates an act (was
+    `Bot.ActGenerated`). The SampleBot keeps its choices in SampleBotServices.cs (`AddSampleBot`): `BeatOnWait`, Akara's Trade height,
+    the gold farming, the Countess runs and the goal. `GoalHost.Run.cs` makes one provider once the game is attached and the hook is in
+    (the title screen and the character selection use its clock, stores and loggers with windows of their own) and asks it for each
+    role; the log, its reporter and bus are made first, for the hook's installation, and registered as instances. The watchers
+    (BotHostedServices.cs) are started with the provider. D2Dotnet.Tools' `GameSession.From(provider, output)` makes the commands'
+    session. The overlay's paths are `WalkRouteSource` (D2Dotnet.Overlay), which `AddOverlay` uses when no `IRouteSource` is registered.
+    Departures, and why: (1) "every role is registered by now" was not so: about 80 roles were still made by `Bot`, and were registered in
+    this step. (2) The preparation and the point spending share one set of the panels' clicks, as `Bot.RunUi` was, through a
+    private record of the registrations (`RunPanels`), keyed services being out; --spend-points clicks through it too, and --town's
+    visit through the `ITownVisits`' own. (3) `AddWindowsGameInput` reads her position by default as the beat's player, as
+    `Bot.Player()` did, so no host passes it. (4) `AddD2Automation` calls `AddCharacterProfiles`, so a profile registered before or
+    after it is used either way.
+    Tests: `TestBot` is replaced by `GoldenServices` (the SampleBot's own registrations over the replayed reads), from which the golden
+    tests resolve the roles; each has a clock, a log and a bus of its own. New `CompositionRootTests`: every registration resolves
+    (factories are opaque to `ValidateOnBuild`), any role may be the first asked, what `Bot` held once is held once, the lifecycle
+    handlers are one list in order. `NoSwallowedInterruptsTests`' list names the host's three catches by the library's types (the
+    aliases are gone; the same catches). The goldens are unchanged. The SampleBot.Tests (791), the D2Dotnet.Automation.Tests (479)
+    and the D2Dotnet.Tests without the Maps oracles (704) pass, built inside the repository.
+    Deferred live check (step 21): the whole Normal run under `supervise.sh` with `--trail` from a new character (the decisive check
+    that the wiring is faithful): the watchdog, hang probe and idle log fire as before, the overlay's paths draw, `d2dotnet
+    run/visit/home` commands work.
+
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
     *Verify:* the workflow publishes to GitHub Pages; `--warningsAsErrors` green.

@@ -1,4 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Windows;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -15,8 +17,9 @@ public static class OverlayServiceCollectionExtensions
     /// <summary>
     /// Adds the overlay and its five contributors on the game's container: what it needs is the game's
     /// (<see cref="GameReader"/>, <see cref="GameWindow"/>, <see cref="GameDatabase"/>) and the automation's
-    /// (<see cref="IActivityReporter"/>, <see cref="IAutomationEvents"/>); the paths drawn come from an
-    /// <see cref="IRouteSource"/> when one is registered. What was registered first (an <see cref="EventFeed"/> made
+    /// (<see cref="IActivityReporter"/>, <see cref="IAutomationEvents"/>); the paths drawn come from the
+    /// <see cref="IRouteSource"/> registered, else from the automation's walk and teleports (<see cref="WalkRouteSource"/>)
+    /// where those are registered. What was registered first (an <see cref="EventFeed"/> made
     /// early, to keep the lines logged before the game) is kept. Start it with <see cref="OverlayHost.Start"/>.
     /// </summary>
     public static IServiceCollection AddOverlay(this IServiceCollection services)
@@ -34,7 +37,7 @@ public static class OverlayServiceCollectionExtensions
         services.TryAddSingleton(sp => new ActQuests(sp.GetRequiredService<GameDatabase>()));
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<CharacterPanel>());
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<WorldMarkers>());
-        services.AddSingleton<IOverlayContributor>(sp => sp.GetService<IRouteSource>() is { } routes
+        services.AddSingleton<IOverlayContributor>(sp => Routes(sp) is { } routes
             ? new MovementTrace(routes, sp.GetRequiredService<IOverlayProjection>())
             : NoContribution.Instance);
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<ActQuests>());
@@ -45,6 +48,12 @@ public static class OverlayServiceCollectionExtensions
             sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()));
         return services;
     }
+
+    // The paths drawn: the host's source, else the automation's movement's; null without either.
+    private static IRouteSource? Routes(IServiceProvider sp) => sp.GetService<IRouteSource>()
+        ?? (sp.GetService<Walker>() is { } walker
+            ? new WalkRouteSource(walker, sp.GetRequiredService<WalkMobility>(), sp.GetRequiredService<TeleportPlanner>())
+            : null);
 
     // (No paths registered: nothing drawn of them.)
     private sealed class NoContribution : IOverlayContributor

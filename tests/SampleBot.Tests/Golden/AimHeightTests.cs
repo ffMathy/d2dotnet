@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.World;
+
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
@@ -13,16 +15,16 @@ public sealed class AimHeightTests
     {
         // A recorded fight with a monster that is not the hovered unit then: no height puts it under the cursor.
         var (moment, target) = GoldenMoments.All.Where(m => m.Kind == "fight")
-            .SelectMany(m => TestBot.At(m).Bot.Enemies(m.Player.Position, 30).Where(t => m.Snapshot.Hover?.Id != t.Id).Select(t => (m, t)))
+            .SelectMany(m => GoldenServices.At(m).Get<MonsterQueries>().Enemies(m.Player.Position, 30).Where(t => m.Snapshot.Hover?.Id != t.Id).Select(t => (m, t)))
             .First();
-        var test = TestBot.At(moment);
+        var test = GoldenServices.At(moment);
         int Peeks() => test.Input.Sent.Count(i => i.Input == "Peek");
 
         var searched = new List<int>();
         for (var attack = 0; attack < 4; attack++)
         {
             var before = Peeks();
-            Assert.Equal(15, test.Bot.ScreenAim.AimHeightFor(target));
+            Assert.Equal(15, test.Get<IScreenAim>().AimHeightFor(target));
             searched.Add(Peeks() - before);
         }
 

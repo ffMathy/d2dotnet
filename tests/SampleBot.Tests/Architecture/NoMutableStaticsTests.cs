@@ -49,7 +49,7 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
     private static IEnumerable<Assembly> Assemblies()
     {
         yield return typeof(GameReader).Assembly;
-        yield return typeof(Bot).Assembly;
+        yield return typeof(GoalHost).Assembly;
         foreach (var name in AutomationAssemblies)
         {
             if (File.Exists(Path.Combine(AppContext.BaseDirectory, name + ".dll")))

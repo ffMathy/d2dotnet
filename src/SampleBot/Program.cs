@@ -31,7 +31,7 @@ using var tuning = new ProcessTuning();
 
 // No raw arguments to the host: AddCommandLine alone would take the word after a flag as its value (BotOptions.Arguments).
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [] });
-// The bot's lines are its own (Bot.Log: the console and the overlay); the host's ("Application started...") are not shown.
+// The bot's lines are its own (the ActivityLog: the console and the overlay); the host's ("Application started...") are not shown.
 builder.Logging.ClearProviders();
 builder.Configuration
     .AddInMemoryCollection(BotOptions.FromEnvironment(Environment.GetEnvironmentVariable))
@@ -43,12 +43,12 @@ builder.Services
     .AddSingleton<RunningBot>()
     // The run's exception is the process's (GoalHost.ExitCodeAsync throws it again), not the host's to log and swallow.
     .Configure<HostOptions>(o => o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore)
-    // The watchers first: each is ready (RunningBot.OnStarted) before the GoalHost makes the bot.
+    // The watchers first: each is ready (RunningBot.OnStarted) before the GoalHost plays.
     .AddHostedService<Watchdog>()
     .AddHostedService<HangProbe>()
     .AddHostedService<IdleMonitor>()
     .AddHostedService<ProofTrailService>()
-    // Enters the game and plays (the game's own provider, its bot and quests, are made there once she is in a game).
+    // Enters the game and plays (the game's own provider is made there once the game is attached).
     .AddSingleton<GoalHost>()
     .AddHostedService(sp => sp.GetRequiredService<GoalHost>());
 builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }));

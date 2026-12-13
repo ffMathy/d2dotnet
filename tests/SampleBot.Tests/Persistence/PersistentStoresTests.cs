@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Automation.Tests.Persistence;
 
@@ -282,9 +283,17 @@ public sealed class PersistentStoresTests : IDisposable
     public void The_bots_stores_are_in_its_folder()
     {
         // (The test run's folder: BotDataFolder points D2DOTNET_DATA at it before any test.)
-        Assert.Equal(BotFiles.Folder, BotStores.Folder.Path);
-        Assert.Equal(BotDataFolder.Folder, BotStores.Folder.Path);
-        Assert.Equal(DataFolder.DefaultPath(), BotStores.Folder.Path);
+        using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider();
+        Assert.Equal(BotDataFolder.Folder, provider.GetRequiredService<DataFolder>().Path);
+        Assert.Equal(BotDataFolder.Folder, DataFolder.DefaultPath());
+    }
+
+    [Fact]
+    public void The_SampleBot_s_click_points_start_with_Akara_s_Trade_height()
+    {
+        using var provider = new ServiceCollection().AddSingleton(new DataFolder(Path.Combine(_folder, "nothing-learned"))).AddSampleBot().BuildServiceProvider();
+        Assert.True(provider.GetRequiredService<ILearnedClickStore>().TryGetTradeHeight(MonsterId.Akara, out var height));
+        Assert.Equal(166, height);
     }
 
     // ---- The old code's reading, verbatim (Bot.Waypoints, ClickTargets, Shop, Runewords, QuestRunner) ----

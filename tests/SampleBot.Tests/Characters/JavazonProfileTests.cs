@@ -280,8 +280,8 @@ public sealed class JavazonProfileTests
     [GoldenFact]
     public void The_skill_points_go_as_the_guide_levels_her_with_arrows_then_javelins()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var data = bot.Data;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Zon.Plan!);
         var after = CharacterBuild.From(Zon.Plan!.AfterRespec!);
         var her = Her(1);
@@ -300,7 +300,7 @@ public sealed class JavazonProfileTests
             }
 
             var build = level >= 38 ? after : before;
-            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
@@ -351,7 +351,7 @@ public sealed class JavazonProfileTests
     [GoldenFact]
     public void Her_stats_go_to_dexterity_and_strength_at_12_energy_at_14_then_strength_dexterity_and_vitality_after_the_respec()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Zon.Plan!);
         MainPlayer With(int level, int strength, int dexterity, int energy = 15) => Her(level) with
         {
@@ -360,18 +360,18 @@ public sealed class JavazonProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(11, 160, 25)));
-        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(before, With(12, 160, 25)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(12, 20, 28)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(13, 160, 28)));
-        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, With(14, 160, 28)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(17, 160, 28, energy: 30)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(11, 160, 25)));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(12, 160, 25)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 20, 28)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(13, 160, 28)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(14, 160, 28)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(17, 160, 28, energy: 30)));
 
         var after = CharacterBuild.From(Zon.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, With(38, 30, 25)));
-        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(after, With(38, 160, 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(38, 160, 110)));
-        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(after, With(44, 160, 110)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30, 25)));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(38, 160, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160, 110)));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(44, 160, 110)));
     }
 
     private sealed class NoTactic : IFightTactic

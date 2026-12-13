@@ -2,7 +2,7 @@ using Microsoft.Extensions.Hosting;
 
 /// <summary>
 /// The bot's run as the Generic Host's background service (stage 65 of docs/architecture.md, sections 7.3 and 9): it
-/// enters the game (title screen, offline character, game), makes the bot and plays the run the options ask for
+/// makes the game's provider, enters the game (title screen, offline character, game) and plays the run the options ask for
 /// (<see cref="RunAsync"/>, Program.cs's run moved verbatim), then stops the host. Its <see cref="ExitCodeAsync"/> is the
 /// process's exit code, as Program.cs returned it: 0 done, 1 not started (no game, another bot running, no hook) or
 /// stopped by the host (Ctrl+C), 2 stopped or fled. An exception the run does not handle is thrown again from

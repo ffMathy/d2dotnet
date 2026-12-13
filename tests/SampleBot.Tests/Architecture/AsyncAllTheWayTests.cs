@@ -19,7 +19,7 @@ public sealed class AsyncAllTheWayTests
     public void The_bridge_is_gone()
     {
         Assert.DoesNotContain(typeof(IActivity).Assembly.GetTypes(), t => t.Name == "SyncBridge");
-        Assert.DoesNotContain(typeof(Bot).Assembly.GetTypes(), t => t.Name == "SyncBridge");
+        Assert.DoesNotContain(typeof(GoalHost).Assembly.GetTypes(), t => t.Name == "SyncBridge");
         var call = new Regex(@"\bSyncBridge\s*\.\s*Run\b");
         var offences = new List<string>();
         foreach (var file in ArchitectureRule.SourcesOf(Projects))
@@ -66,7 +66,7 @@ public sealed class AsyncAllTheWayTests
     {
         // (Stage 69: the SampleBot's IQuest went; its quests are the library's activities, run by the QuestRunner's goal. Step 20: the
         // QuestRunner is the library's.)
-        Assert.Null(typeof(Bot).Assembly.GetType("IQuest"));
+        Assert.Null(typeof(GoalHost).Assembly.GetType("IQuest"));
         var run = typeof(QuestRunner).GetMethod("RunAsync");
         Assert.NotNull(run);
         Assert.Equal(typeof(Task), run!.ReturnType);

@@ -207,8 +207,8 @@ public sealed class TrapsinProfileTests
     [GoldenFact]
     public void The_skill_points_go_as_the_guide_levels_her_with_fire_blast_and_wake_of_fire_then_the_sentries()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var data = bot.Data;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Assassin.Plan!);
         var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
         var her = Her(1);
@@ -227,7 +227,7 @@ public sealed class TrapsinProfileTests
             }
 
             var build = level >= 38 ? after : before;
-            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
@@ -283,7 +283,7 @@ public sealed class TrapsinProfileTests
     [GoldenFact]
     public void Her_stats_go_to_energy_at_2_and_3_strength_at_11_22_and_26_the_rest_vitality_and_strength_again_after_the_respec()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Assassin.Plan!);
         MainPlayer With(int level, int strength, int energy = 35) => Her(level) with
         {
@@ -292,16 +292,16 @@ public sealed class TrapsinProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, With(2, 160, energy: 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(4, 160)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(11, 20)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(22, 30)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(26, 45)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(30, 160)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(2, 160, energy: 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(4, 160)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(11, 20)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(22, 30)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160)));
 
         var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, With(38, 30, energy: 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(38, 160, energy: 25)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30, energy: 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160, energy: 25)));
     }
 
     // ---- Fakes ----

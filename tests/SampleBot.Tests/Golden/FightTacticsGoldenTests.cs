@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
@@ -38,14 +39,14 @@ public sealed class FightTacticsGoldenTests
                          ("cursed", moment.Player with { States = [.. moment.Player.States, StateId.AmplifyDamage] }),
                      })
             {
-                var test = TestBot.At(moment);
+                var test = GoldenServices.At(moment);
                 test.Source.Player = player;
-                var bot = test.Bot;
+                var bot = test;
                 lines.Add($"{moment}, {variant}: life {player.LifePercent}%, mana {player.GetStat(StatId.Mana)}");
-                foreach (var target in bot.Enemies(player.Position, 30).Take(4).ToList())
+                foreach (var target in bot.Get<MonsterQueries>().Enemies(player.Position, 30).Take(4).ToList())
                 {
                     var kept = new Kept(bot);
-                    var engine = kept.Engine(bot, bot.Reader);
+                    var engine = kept.Engine(bot, bot.Get<GameReader>());
                     var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
                     var (by, result) = await engine.TickAsync(new FightContext(session, player, target, bot.GridHere));
@@ -73,14 +74,14 @@ public sealed class FightTacticsGoldenTests
                          ("cursed", moment.Player with { States = [.. moment.Player.States, StateId.AmplifyDamage] }),
                      })
             {
-                var test = TestBot.At(moment);
+                var test = GoldenServices.At(moment);
                 test.Source.Player = player;
-                var bot = test.Bot;
+                var bot = test;
                 lines.Add($"{moment}, {variant}: life {player.LifePercent}%, mana {player.GetStat(StatId.Mana)}");
-                foreach (var target in bot.Enemies(player.Position, 30).Take(4).ToList())
+                foreach (var target in bot.Get<MonsterQueries>().Enemies(player.Position, 30).Take(4).ToList())
                 {
                     var kept = new Kept(bot);
-                    var engine = kept.WholeEngine(bot, bot.Reader);
+                    var engine = kept.WholeEngine(bot, bot.Get<GameReader>());
                     var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
                     var (by, result) = await engine.TickAsync(new FightContext(session, player, target, bot.GridHere));
@@ -129,9 +130,9 @@ public sealed class FightTacticsGoldenTests
     // ProofTrail), the survival check and the mercenary's kind the fight asks of the roles, the casts' mana the bot's SkillMana.)
     private sealed class Kept : IStraightWalk, IFieldUpkeep, IMercenaryKindCheck, IScreenshots, IMovement, IAttackStrategy
     {
-        private readonly Bot bot;
+        private readonly GoldenServices bot;
 
-        public Kept(Bot bot)
+        public Kept(GoldenServices bot)
         {
             this.bot = bot;
             var events = new AutomationEventBus();
@@ -149,20 +150,20 @@ public sealed class FightTacticsGoldenTests
         public List<string> Moves { get; } = [];
 
         /// <summary>The tactics as Bot.Fights builds them, in the same order, with the rest last.</summary>
-        public FightEngine Engine(Bot of, GameReader reader)
+        public FightEngine Engine(GoldenServices of, GameReader reader)
         {
-            var monsters = of.MonsterQueries;
+            var monsters = of.Get<MonsterQueries>();
             var blacklist = new TargetBlacklist(Clock);
-            var hazards = new HazardService(reader, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock);
-            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, Proof, this, new Lazy<IFieldUpkeep>(() => this),
+            var hazards = new HazardService(reader, of.Get<HeartbeatPlayer>(), of.Get<IPlayerGrid>(), this, Reporter, Clock);
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.Get<HeartbeatPlayer>(), of.Get<IPlayerGrid>(), Proof, this, new Lazy<IFieldUpkeep>(() => this),
                 new Lazy<IMercenaryKindCheck>(() => this), this, Reporter, Clock,
             [
                 new LightningDodge(hazards),
                 new FireStep(hazards),
                 new ImmuneTarget(monsters),
-                new CurseEvasion(monsters, hazards, of.ActMap, this, Reporter, Clock),
+                new CurseEvasion(monsters, hazards, of.Get<IActMap>(), this, Reporter, Clock),
                 new SummonerPriority(monsters, blacklist),
-                new BossKite(monsters, this, of.PlayerRead, Reporter),
+                new BossKite(monsters, this, of.Get<HeartbeatPlayer>(), Reporter),
                 new DiabloBeamDodge(hazards, new VitalsHistory(), Proof, this, Reporter, Clock),
                 new AvoidRetaliation(monsters, this, Reporter),
                 new Rest(),
@@ -170,54 +171,54 @@ public sealed class FightTacticsGoldenTests
         }
 
         /// <summary>The whole chain as Bot.Fights builds it, the attacks and a door's opening kept.</summary>
-        public FightEngine WholeEngine(Bot of, GameReader reader)
+        public FightEngine WholeEngine(GoldenServices of, GameReader reader)
         {
-            var monsters = of.MonsterQueries;
+            var monsters = of.Get<MonsterQueries>();
             var blacklist = new TargetBlacklist(Clock);
-            var hazards = new HazardService(reader, of.PlayerRead, of.PlayerGrid, this, Reporter, Clock);
-            var positioning = new RangedPositioning(hazards, of.PlayerRead, of.ActMap);
-            var hop = of.TeleportPaths.Options.Hop;
-            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.PlayerRead, of.PlayerGrid, Proof, this, new Lazy<IFieldUpkeep>(() => this),
+            var hazards = new HazardService(reader, of.Get<HeartbeatPlayer>(), of.Get<IPlayerGrid>(), this, Reporter, Clock);
+            var positioning = new RangedPositioning(hazards, of.Get<HeartbeatPlayer>(), of.Get<IActMap>());
+            var hop = of.Get<TeleportPlanner>().Options.Hop;
+            return new FightEngine(reader, GoldenGame.Install!.Data, monsters, blacklist, of.Get<HeartbeatPlayer>(), of.Get<IPlayerGrid>(), Proof, this, new Lazy<IFieldUpkeep>(() => this),
                 new Lazy<IMercenaryKindCheck>(() => this), this, Reporter, Clock,
             [
                 new LightningDodge(hazards),
                 new FireStep(hazards),
                 new ImmuneTarget(monsters),
-                new CurseEvasion(monsters, hazards, of.ActMap, this, Reporter, Clock),
+                new CurseEvasion(monsters, hazards, of.Get<IActMap>(), this, Reporter, Clock),
                 new SummonerPriority(monsters, blacklist),
-                new BossKite(monsters, this, of.PlayerRead, Reporter),
+                new BossKite(monsters, this, of.Get<HeartbeatPlayer>(), Reporter),
                 new DiabloBeamDodge(hazards, new VitalsHistory(), Proof, this, Reporter, Clock),
                 // (Stage 43: a ranged build's tactics gated by her style, MoveIntoReach and LayTraps beside them, as Bot.Fights
                 // has them; for the Fire Sorceress each gate lets its tactic through and the new ones pass.)
                 new ForCombatKinds(new AvoidRetaliation(monsters, this, Reporter), null, ForCombatKinds.RangedKinds),
                 new PressingAttacker(monsters, this, Clock),
-                new KeptDoor(new DoorOnLine(reader, of.Doors), of.Doors, Moves),
+                new KeptDoor(new DoorOnLine(reader, of.Get<DoorService>()), of.Get<DoorService>(), Moves),
                 new ForCombatKinds(new LineOfSight(monsters, positioning, this, Reporter, hop), null, ForCombatKinds.RangedKinds),
-                new Approach(monsters, of.PlayerRead, this, this, Reporter, hop),
-                new MoveIntoReach(this, of.PlayerRead, Reporter),
-                new ForCombatKinds(new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of.ActMap, Reporter, Clock), null, ForCombatKinds.RangedKinds),
+                new Approach(monsters, of.Get<HeartbeatPlayer>(), this, this, Reporter, hop),
+                new MoveIntoReach(this, of.Get<HeartbeatPlayer>(), Reporter),
+                new ForCombatKinds(new Kite(monsters, hazards, new FlinchWatch(Clock.Time), this, of.Get<IActMap>(), Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new ArmsLengthAttacker(monsters, this, Clock),
                 new ForCombatKinds(new ClearLine(monsters, positioning, this, this, Reporter, Clock), null, ForCombatKinds.RangedKinds),
                 new NoDamageReposition(monsters, this, Reporter, Clock),
-                new CasterMeleeGiveUp(monsters, this, of.ActMap),
-                new LayTraps(reader, bot.Mana, new SkillCast(new NoKeys(), bot.ScreenAim, bot.Targeter, bot.SkillKeys, new RecordingGameInput(), Clock), Clock, Reporter),
+                new CasterMeleeGiveUp(monsters, this, of.Get<IActMap>()),
+                new LayTraps(reader, bot.Get<SkillMana>(), new SkillCast(new NoKeys(), bot.Get<IScreenAim>(), bot.Get<IUnitTargeter>(), bot.Get<SkillKeyBinder>(), new RecordingGameInput(), Clock), Clock, Reporter),
                 new AttackTarget(this, Reporter, Clock),
             ]);
         }
 
         // ---- IAttackStrategy (the bot's choice, the attack kept) ----
 
-        public IReadOnlyList<SkillId> RequiredSkills => bot.Combat.RequiredSkills;
+        public IReadOnlyList<SkillId> RequiredSkills => bot.Get<IAttackStrategy>().RequiredSkills;
 
-        public SkillId? Choose(MainPlayer player, Monster? target = null) => bot.Combat.Choose(player, target);
+        public SkillId? Choose(MainPlayer player, Monster? target = null) => bot.Get<IAttackStrategy>().Choose(player, target);
 
-        public bool StopsAtFirstHit(MainPlayer player) => bot.Combat.StopsAtFirstHit(player);
+        public bool StopsAtFirstHit(MainPlayer player) => bot.Get<IAttackStrategy>().StopsAtFirstHit(player);
 
-        public StatId? ResistanceAgainst(MainPlayer player) => bot.Combat.ResistanceAgainst(player);
+        public StatId? ResistanceAgainst(MainPlayer player) => bot.Get<IAttackStrategy>().ResistanceAgainst(player);
 
-        public bool CanHurt(MainPlayer player, Monster target) => bot.Combat.CanHurt(player, target);
+        public bool CanHurt(MainPlayer player, Monster target) => bot.Get<IAttackStrategy>().CanHurt(player, target);
 
-        public bool Melees(MainPlayer player, Monster target) => bot.Combat.Melees(player, target);
+        public bool Melees(MainPlayer player, Monster target) => bot.Get<IAttackStrategy>().Melees(player, target);
 
         public Task AttackAsync(MainPlayer player, Monster target, CancellationToken cancellationToken = default)
         {
@@ -226,7 +227,7 @@ public sealed class FightTacticsGoldenTests
         }
 
         public void Attack(MainPlayer player, Monster target) =>
-            Moves.Add($"attack {target.Class} {target.Id.Value} with {bot.Combat.Choose(player, target)?.ToString() ?? "the left skill"}");
+            Moves.Add($"attack {target.Class} {target.Id.Value} with {bot.Get<IAttackStrategy>().Choose(player, target)?.ToString() ?? "the left skill"}");
 
         public SkillId? Selected => null;
 
@@ -283,7 +284,7 @@ public sealed class FightTacticsGoldenTests
 
         // (Stage 41: a blink as the gates asked Teleport of the bot before, her as the caller read her.)
         public bool Can(MobilityKind kind, MoveContext context) =>
-            kind != MobilityKind.Blink || bot.Mana.CanCast(context.Player, SkillId.Teleport, context.Fleeing);
+            kind != MobilityKind.Blink || bot.Get<SkillMana>().CanCast(context.Player, SkillId.Teleport, context.Fleeing);
 
         public bool Has(MobilityKind kind) => true;
 

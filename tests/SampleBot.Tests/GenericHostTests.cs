@@ -1,5 +1,5 @@
-using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Automation.Tests;
 
@@ -104,21 +104,21 @@ public sealed class GenericHostTests
         running.OnStarted(_ => started.Add("hang probe"));
         Assert.Empty(started);
 
-        var bot = (Bot)RuntimeHelpers.GetUninitializedObject(typeof(Bot));
+        var bot = new ServiceCollection().BuildServiceProvider();
         running.Started(bot);
 
         Assert.Equal(["watchdog", "hang probe"], started);
-        Assert.Same(bot, running.Bot);
+        Assert.Same(bot, running.Services);
     }
 
     [Fact]
     public void A_watcher_registered_once_the_bot_plays_starts_at_once_on_the_callers_thread()
     {
         var running = new RunningBot();
-        var bot = (Bot)RuntimeHelpers.GetUninitializedObject(typeof(Bot));
+        var bot = new ServiceCollection().BuildServiceProvider();
         running.Started(bot);
 
-        Bot? seen = null;
+        IServiceProvider? seen = null;
         var thread = -1;
         running.OnStarted(b => (seen, thread) = (b, Environment.CurrentManagedThreadId));
 
@@ -138,7 +138,7 @@ public sealed class GenericHostTests
         var starter = new Thread(() =>
         {
             caller = Environment.CurrentManagedThreadId;
-            running.Started((Bot)RuntimeHelpers.GetUninitializedObject(typeof(Bot)));
+            running.Started(new ServiceCollection().BuildServiceProvider());
         });
         starter.Start();
         starter.Join();

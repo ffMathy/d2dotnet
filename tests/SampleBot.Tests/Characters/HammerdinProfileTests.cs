@@ -1,3 +1,4 @@
+using D2Dotnet.Data;
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
@@ -190,8 +191,8 @@ public sealed class HammerdinProfileTests
     [GoldenFact]
     public void The_skill_points_go_as_the_guides_level_her()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var data = bot.Data;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Hammerdin.Plan!);
         var after = CharacterBuild.From(Hammerdin.Plan!.AfterRespec!);
         var her = Her(1);
@@ -209,7 +210,7 @@ public sealed class HammerdinProfileTests
             }
 
             var build = level >= 19 ? after : before;
-            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // The game's limit: a skill's level is at most her level less its own, plus one.
@@ -256,7 +257,7 @@ public sealed class HammerdinProfileTests
     [GoldenFact]
     public void Her_stats_go_to_the_gear_s_strength_energy_at_12_and_13_then_vitality()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Hammerdin.Plan!);
         // Strength past what any gear asks (the cap), so only the plan's own targets are read.
         MainPlayer At(int level, int energy) => Her(level) with
@@ -264,10 +265,10 @@ public sealed class HammerdinProfileTests
             BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160), new Stat(StatId.Energy, energy), new Stat(StatId.Vitality, 25)]),
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 160)]),
         };
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, At(11, 15)));
-        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, At(12, 15)));
-        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, At(13, 24)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, At(14, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, At(11, 15)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, At(12, 15)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, At(13, 24)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, At(14, 25)));
 
         var after = CharacterBuild.From(Hammerdin.Plan!.AfterRespec!);
         var respecced = At(19, 15) with
@@ -276,7 +277,7 @@ public sealed class HammerdinProfileTests
             Stats = new StatList([new Stat(StatId.Level, 19), new Stat(StatId.Strength, 25)]),
         };
         // 18 points of Strength at the reset (43).
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, respecced));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, respecced));
     }
 
     // ---- The gear ----

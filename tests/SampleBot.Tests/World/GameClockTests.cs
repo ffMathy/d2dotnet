@@ -255,15 +255,11 @@ public sealed class GameClockTests
     }
 
     [Fact]
-    public void The_composition_root_and_AddD2Automation_share_the_bots_clock()
+    public void AddD2Automation_shares_one_clock()
     {
-        var services = new ServiceCollection()
-            .AddSingleton(BotClock.Clock)
-            .AddSingleton<IGameClock>(BotClock.Clock)
-            .AddD2Automation();
-        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-        Assert.Same(BotClock.Clock, provider.GetRequiredService<IGameClock>());
-        Assert.Same(TimeProvider.System, BotClock.Clock.Time);
+        using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        Assert.Same(provider.GetRequiredService<GameClock>(), provider.GetRequiredService<IGameClock>());
+        Assert.Same(TimeProvider.System, provider.GetRequiredService<GameClock>().Time);
 
         using var plain = new ServiceCollection().AddD2Automation().BuildServiceProvider();
         var clock = plain.GetRequiredService<IGameClock>();

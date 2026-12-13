@@ -152,7 +152,7 @@ public sealed class TownNpcsTests
     {
         Assert.Equal(OldCains.Order(), TownNpcs.DeckardCains.Order());
         // (Stage 38: the Cains moved with Identify to the library's Town.IdentifyService.)
-        Assert.Equal(OldCains.Order(), TestBot.Field<IReadOnlySet<MonsterId>>(typeof(D2Dotnet.Automation.Town.IdentifyService), "Cains").Order());
+        Assert.Equal(OldCains.Order(), GoldenServices.Field<IReadOnlySet<MonsterId>>(typeof(D2Dotnet.Automation.Town.IdentifyService), "Cains").Order());
         foreach (var area in AllAreas)
             foreach (var freed in new[] { false, true })
             {
@@ -170,7 +170,7 @@ public sealed class TownNpcsTests
             // (Stage 39: the gear vendors moved with the base hunt to the library's BaseHunter, the hireling with the
             // mercenary to its MercenaryService; the buyer, at stage 69, with the sale to its TownSeller.)
             Assert.Equal(OldGearVendors(area), D2Dotnet.Automation.Items.BaseHunter.GearVendorsIn(area));
-            Assert.Equal(OldHireling(area), TestBot.Call<MonsterId?>(typeof(D2Dotnet.Automation.Town.MercenaryService), "Hireling", area));
+            Assert.Equal(OldHireling(area), GoldenServices.Call<MonsterId?>(typeof(D2Dotnet.Automation.Town.MercenaryService), "Hireling", area));
             Assert.Equal(OldPotionVendor(area), D2Dotnet.Automation.Town.ShopService.PotionVendor(area));
             Assert.Equal(OldScrollVendor(area), D2Dotnet.Automation.Town.ShopService.ScrollVendor(area));
             Assert.Equal(OldKeyVendor(area), D2Dotnet.Automation.Town.ShopService.KeyVendor(area));

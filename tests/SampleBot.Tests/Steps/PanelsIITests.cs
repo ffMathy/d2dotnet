@@ -162,16 +162,10 @@ public sealed partial class PanelsTests
             Assert.Equal("D2Dotnet.Automation", type.Assembly.GetName().Name);
         }
 
-        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
-        foreach (var (type, field) in new[]
-                 {
-                     // (Stage 69: the SampleBot's HoradricCube, Shop and StashPanel forwarders went; they are the library's.)
-                     (typeof(global::Bot), "WaypointTabX"), (typeof(global::Bot), "WaypointRowX"),
-                 })
-            Assert.Null(type.GetField(field, all));
+        // (Stage 69: the SampleBot's HoradricCube, Shop, StashPanel and, at step 21, Bot went; what is left of it has none.)
+        Assert.DoesNotContain(typeof(GoalHost).Assembly.GetTypes(), t => t.Name is "Bot" or "WaypointPanel" or "Shop" or "StashPanel" or "HoradricCube");
         // (Stage 69, step 6: the NPC menu opens and closes the dialog through the NpcInteractor, its INpcDialogOpener; the
         // bot no longer stands between them.)
         Assert.True(typeof(INpcDialogOpener).IsAssignableFrom(typeof(D2Dotnet.Automation.Interaction.NpcInteractor)));
-        Assert.False(typeof(INpcDialogOpener).IsAssignableFrom(typeof(global::Bot)));
     }
 }

@@ -206,7 +206,7 @@ public sealed class ActivityPreparationTests
     public void No_seam_to_the_SampleBot_is_left_and_the_run_is_the_library_s()
     {
         Assert.DoesNotContain(typeof(QuestRunner).Assembly.GetTypes(), t => t.Namespace == "D2Dotnet.Automation.Migration");
-        Assert.Null(typeof(Bot).Assembly.GetType("QuestRunner"));
+        Assert.Null(typeof(GoalHost).Assembly.GetType("QuestRunner"));
     }
 
     // ---- Fakes ----

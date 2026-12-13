@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The tests that need Windows (stage 69 of docs/architecture.md split them from D2Dotnet.Automation.Tests, which is
-    net10.0 and runs anywhere): the golden tests of the SampleBot's decisions (over its Bot, whose internals they see
+    net10.0 and runs anywhere): the golden tests of the SampleBot's decisions (over its provider, Golden/GoldenServices.cs, whose internals they see
     through a test-only InternalsVisibleTo grant in SampleBot.csproj), the input stack and the hook
     (D2Dotnet.Automation.Windows), the overlay (WinForms), the diagnostic commands (D2Dotnet.Tools), and the
     architecture tests that read the SampleBot's assembly. The golden files stay in D2Dotnet.Automation.Tests/Golden,

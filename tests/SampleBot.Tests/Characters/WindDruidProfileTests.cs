@@ -180,10 +180,10 @@ public sealed class WindDruidProfileTests
     [GoldenFact]
     public void The_bot_casts_the_fight_buffs_first_before_an_attack()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var chain = Assert.IsType<AttackTacticsChain>(Assert.IsType<SkillTableAttack>(bot.Combat).Tactics);
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var chain = Assert.IsType<AttackTacticsChain>(Assert.IsType<SkillTableAttack>(bot.Get<IAttackStrategy>()).Tactics);
         Assert.IsType<FightBuffs>(chain.Tactics[0]);
-        Assert.Same(bot.FightBuffs, chain.Tactics[0]);
+        Assert.Same(bot.Get<FightBuffs>(), chain.Tactics[0]);
     }
 
     // ---- The respec ----
@@ -226,8 +226,8 @@ public sealed class WindDruidProfileTests
     [GoldenFact]
     public void The_skill_points_go_as_the_guide_levels_her_with_firestorm_and_fissure_then_the_wind()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var data = bot.Data;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Druid.Plan!);
         var after = CharacterBuild.From(Druid.Plan!.AfterRespec!);
         var her = Her(1);
@@ -246,7 +246,7 @@ public sealed class WindDruidProfileTests
             }
 
             var build = level >= 38 ? after : before;
-            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
@@ -298,7 +298,7 @@ public sealed class WindDruidProfileTests
     [GoldenFact]
     public void Her_stats_go_to_strength_at_12_22_and_26_the_rest_vitality_and_strength_again_after_the_respec()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Druid.Plan!);
         MainPlayer With(int level, int strength) => Her(level) with
         {
@@ -307,15 +307,15 @@ public sealed class WindDruidProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(11, 160)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(12, 15)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(22, 30)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(26, 45)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(30, 160)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(11, 160)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 15)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(22, 30)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160)));
 
         var after = CharacterBuild.From(Druid.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, With(38, 30)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(38, 160)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160)));
     }
 
     // ---- Fakes ----

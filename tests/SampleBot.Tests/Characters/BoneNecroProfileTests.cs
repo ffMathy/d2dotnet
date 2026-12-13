@@ -1,3 +1,4 @@
+using D2Dotnet.Data;
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
@@ -287,8 +288,8 @@ public sealed class BoneNecroProfileTests
     [GoldenFact]
     public void The_skill_points_go_as_the_guides_level_her()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var data = bot.Data;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Necro.Plan!);
         var after = CharacterBuild.From(Necro.Plan!.AfterRespec!);
         var her = Her(1);
@@ -306,7 +307,7 @@ public sealed class BoneNecroProfileTests
             }
 
             var build = level >= 26 ? after : before;
-            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // The game's limit: a skill's level is at most her level less its own, plus one.
@@ -355,7 +356,7 @@ public sealed class BoneNecroProfileTests
     [GoldenFact]
     public void Her_stats_go_to_energy_at_2_and_3_strength_at_12_and_from_17_then_vitality()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Necro.Plan!);
         MainPlayer With(int level, int strength, int energy) => Her(level) with
         {
@@ -363,16 +364,16 @@ public sealed class BoneNecroProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength)]),
         };
         // Strength past what any gear asks (the cap), so only the plan's own targets are read.
-        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, With(2, 160, 25)));
-        Assert.Equal(StatId.Energy, TestBot.Points(bot).NextStat(before, With(3, 160, 34)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(4, 160, 35)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(16, 160, 35)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(2, 160, 25)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(before, With(3, 160, 34)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(4, 160, 35)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(16, 160, 35)));
         // The bursts: to 25 from 12, to 47 from 17.
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(12, 20, 35)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(17, 40, 35)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(12, 20, 35)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(17, 40, 35)));
 
         var after = CharacterBuild.From(Necro.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(26, 160, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(26, 160, 25)));
     }
 
     // ---- The gear ----

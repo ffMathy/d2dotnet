@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using D2Dotnet;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
@@ -27,9 +29,8 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     /// <summary>The most the recordings may take on disk: 1 GB, a rolling window (as the screenshots).</summary>
     public const long Budget = 1L << 30;
 
-    /// <summary>Where the recordings go.</summary>
-    public static string Folder { get; } =
-        System.IO.Path.Combine(BotFiles.Folder, "recordings");
+    /// <summary>Where the recordings go, in the bot's folder.</summary>
+    public static string FolderIn(DataFolder data) => System.IO.Path.Combine(data.Path, "recordings");
 
     // A read or an input handed over, with when and on which thread.
     private readonly record struct Entry(long Timestamp, int Thread, string? Read, object? Value, RecordedInput? Input);
@@ -49,15 +50,20 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     private readonly ArrayBufferWriter<byte> _buffer = new(64 * 1024);
     private readonly Utf8JsonWriter _json;
     private readonly long _budget;
+    private readonly ActivityLog? _log;
     private long _dropped, _droppedWritten, _written, _lines, _unchanged;
     private bool _full;
 
     /// <summary>The file written.</summary>
     public string Path { get; }
 
-    /// <summary>A recorder writing to <paramref name="path"/>, at most <paramref name="budget"/> bytes.</summary>
-    public SnapshotRecorder(string path, long budget = Budget, int capacity = 16384)
+    /// <summary>
+    /// A recorder writing to <paramref name="path"/>, at most <paramref name="budget"/> bytes (<paramref name="log"/> told
+    /// when they are reached).
+    /// </summary>
+    public SnapshotRecorder(string path, long budget = Budget, int capacity = 16384, ActivityLog? log = null)
     {
+        _log = log;
         Path = path;
         _budget = budget;
         _capacity = capacity;
@@ -73,23 +79,24 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
     }
 
     /// <summary>
-    /// Starts recording what <paramref name="reader"/> reads, in a new file of <see cref="Folder"/> (old recordings
+    /// Starts recording what <paramref name="reader"/> reads, in a new file of <see cref="FolderIn"/> (old recordings
     /// deleted first, see the remarks).
     /// </summary>
-    public static SnapshotRecorder Start(GameReader reader)
+    public static SnapshotRecorder Start(GameReader reader, DataFolder data, ActivityLog log)
     {
-        Directory.CreateDirectory(Folder);
-        var kept = Tidy();
-        var recorder = new SnapshotRecorder(System.IO.Path.Combine(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}.jsonl"), Budget - kept);
+        var folder = FolderIn(data);
+        Directory.CreateDirectory(folder);
+        var kept = Tidy(folder);
+        var recorder = new SnapshotRecorder(System.IO.Path.Combine(folder, $"{DateTime.Now:yyyyMMdd-HHmmss}.jsonl"), Budget - kept, log: log);
         reader.Observer = recorder;
         return recorder;
     }
 
     // Recordings older than two days go, then the oldest until the rest are within half the budget; returns what the
     // rest take (the new one gets what is left of the budget, at least half).
-    private static long Tidy()
+    private static long Tidy(string folder)
     {
-        var files = new DirectoryInfo(Folder).GetFiles("*.jsonl").OrderBy(f => f.LastWriteTimeUtc).ToList();
+        var files = new DirectoryInfo(folder).GetFiles("*.jsonl").OrderBy(f => f.LastWriteTimeUtc).ToList();
         var total = files.Sum(f => f.Length);
         foreach (var file in files)
         {
@@ -257,7 +264,7 @@ internal sealed class SnapshotRecorder : IGameReadObserver, IDisposable
         if (_written + line.WrittenCount + 1 > _budget)
         {
             _full = true;
-            Bot.Log($"The recording {Path} reached {_budget / (1 << 20)} MB: nothing more is written to it.");
+            _log?.Write($"The recording {Path} reached {_budget / (1 << 20)} MB: nothing more is written to it.");
             return;
         }
 

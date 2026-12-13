@@ -143,9 +143,8 @@ public sealed partial class PanelsTests
     [Fact]
     public void The_SampleBot_keeps_no_GameUi_of_its_own()
     {
-        var sampleBot = typeof(Bot).Assembly;
+        var sampleBot = typeof(GoalHost).Assembly;
         Assert.Null(sampleBot.GetType("GameUi"));
-        Assert.Equal(typeof(GameUi), typeof(Bot).GetProperty(nameof(Bot.Ui))!.PropertyType);
         foreach (var type in new[] { typeof(GameUi), typeof(InventoryPanel), typeof(StashPanel), typeof(GoldDialog), typeof(HdLayout), typeof(StashLayout) })
         {
             Assert.Equal("D2Dotnet.Automation.Steps.Panels", type.Namespace);

@@ -1,0 +1,59 @@
+using D2Dotnet;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+/// <summary>
+/// The library as the SampleBot plays with it (stage 69, step 21, of docs/architecture.md: was its Bot, the roles wired by
+/// hand): every role is <c>AddD2Automation</c>'s; what is registered here is the SampleBot's choice, its goal (every quest of
+/// the difficulty), gold farmed when she is broke, the Countess runs for a runeword's runes, and the few settings it
+/// starts from.
+/// </summary>
+internal static class SampleBotServices
+{
+    // Broke (below 1,000 gold past level 10): gold farmed to 5,000 before anything else (quests, rewards, waypoints, the Leaf
+    // staff); then played on until it falls below that again. (5,000, not 50,000: the user's call; the Leaf staff costs
+    // about 1,000.) (Stage 69: GoldFarmQuest's constants.)
+    private const int GoldStartBelow = 1_000, GoldFromLevel = 11;
+
+    /// <summary>
+    /// Adds the library's roles and the SampleBot's choices over them. The game's reader, window, input and data are the
+    /// caller's to register, before the provider is used.
+    /// </summary>
+    public static IServiceCollection AddSampleBot(this IServiceCollection services) => services
+        // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
+        // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
+        .AddSingleton(new ClockOptions { BeatOnWait = true })
+        // The click points of each kind of unit and the Trade heights of each NPC's menu, with Akara's measured 166 before any
+        // is learned (Cancel or Akara below 130, Talk at 142 to 154).
+        .AddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>(),
+            new Dictionary<MonsterId, int> { [MonsterId.Akara] = 166 }))
+        // Broke: gold farmed before anything else. Countess runs (three at a time) for a runeword worth having whose missing
+        // runes she drops often, right after Akara's respec.
+        .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<HeartbeatPlayer>(),
+            sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<ITownVisits>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
+            sp.GetRequiredService<IFundsRequests>(),
+            new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>())))
+        .AddSingleton(new BossRunState())
+        .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
+            sp.GetRequiredService<RunewordPlanner>(), sp.GetRequiredService<IBossFight>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
+            sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()), a => a is RespecActivity))
+        // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
+        .AddSingleton(sp => Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>()))
+        // Everything else: the library's defaults (TryAdd: what is registered above is kept).
+        .AddD2Automation()
+        // The class profiles (stage 40): the one played chosen by the class read in the game, one scope per game.
+        .AddCharacterProfiles();
+}

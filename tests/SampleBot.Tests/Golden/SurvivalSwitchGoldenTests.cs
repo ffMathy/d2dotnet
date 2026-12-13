@@ -39,8 +39,8 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
             {
                 if (mode == Mode.Falling && life > 70)
                     continue;
-                var test = TestBot.At(moment);
-                var bot = test.Bot;
+                var test = GoldenServices.At(moment);
+                var bot = test;
                 if (mode == Mode.Falling)
                 {
                     // Seen at 90% a moment before (what that check did is not looked at).
@@ -50,8 +50,8 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
                 var player = With(moment.Player, life, mana, mode);
                 test.Source.Player = player;
-                var context = bot.SurvivalContextOf(player);
-                var predicted = bot.SurvivalPolicy.Evaluate(context);
+                var context = bot.Get<SurvivalCheck>().ContextOf(player);
+                var predicted = bot.Get<ISurvivalPolicy>().Evaluate(context);
                 var name = $"{moment} life {player.LifePercent}% mana {player.ManaPercent}% {mode}";
                 lines.Add($"{name}: {predicted}");
                 if (predicted.Action is SurvivalAction.WaitForMana)
@@ -62,17 +62,17 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
                 if (predicted is { BeltPotion: null } && IsDrink(predicted.Action))
                     test.Source.Menus = moment.Snapshot.Menus with { Inventory = true };
-                var checks = bot.SurvivalCheck.Checks;
+                var checks = bot.Get<SurvivalCheck>().Checks;
                 var sent = test.Input.Sent.Count;
                 var thrown = await RunAsync(bot, player);
-                if (bot.SurvivalCheck.Checks == checks)
+                if (bot.Get<SurvivalCheck>().Checks == checks)
                 {
                     cutShort++;
                     continue;
                 }
 
                 run++;
-                var acted = bot.SurvivalCheck.LastDecision;
+                var acted = bot.Get<SurvivalCheck>().LastDecision;
                 if (acted is null || Key(acted) != Key(predicted))
                 {
                     wrong.Add($"{name}: decided {predicted}, acted on {acted?.ToString() ?? "nothing"}");
@@ -87,7 +87,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                 };
                 if (thrown?.GetType() != expected || (expected is not null && thrown!.Message != predicted.Reason))
                     wrong.Add($"{name}: {predicted}, thrown {thrown?.GetType().Name ?? "nothing"} \"{thrown?.Message}\"");
-                if (IsDrink(predicted.Action) && !Drunk(test, bot, context, predicted, sent))
+                if (IsDrink(predicted.Action) && !Drunk(test, context, predicted, sent))
                     wrong.Add($"{name}: {predicted}, sent [{string.Join(", ", test.Input.Sent.Skip(sent))}]");
             }
         }
@@ -108,7 +108,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
     // Whether the drink went as decided: the belt potion's key, a rejuvenation, antidote or thawing potion from its belt
     // column else the inventory, a plain potion with no belt potion from the inventory (a right click).
-    private static bool Drunk(TestBot test, Bot bot, SurvivalContext context, SurvivalDecision decision, int sentBefore)
+    private static bool Drunk(GoldenServices test, SurvivalContext context, SurvivalDecision decision, int sentBefore)
     {
         var sent = test.Input.Sent.Skip(sentBefore).ToList();
         var special = decision.Emergency || decision.Action is SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing;
@@ -123,17 +123,17 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
         var fromBelt = special ? context.Belt.FindPotion(kind) : decision.BeltPotion;
         if (fromBelt is null)
             return sent.Any(i => i.Input == nameof(RecordingGameInput.RightClick));
-        var key = bot.Keys.UseBelt[fromBelt.Position.X].VirtualKey();
+        var key = test.Get<KeyBindingsCache>().Keys.UseBelt[fromBelt.Position.X].VirtualKey();
         return sent.Any(i => i.Input == nameof(RecordingGameInput.PressKey) && i.Key == key);
     }
 
     // Runs the check; the interrupt it threw, or null.
-    private static async Task<Exception?> RunAsync(Bot bot, MainPlayer player)
+    private static async Task<Exception?> RunAsync(GoldenServices bot, MainPlayer player)
     {
         try
         {
             // (Stage 69, step 5: the library's FieldUpkeep, which the bot's DrinkIfNeededAsync forwards to.)
-            await bot.Upkeep.DrinkIfNeededAsync(player);
+            await bot.Get<FieldUpkeep>().DrinkIfNeededAsync(player);
             return null;
         }
         catch (LowLifeException e)

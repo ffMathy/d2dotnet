@@ -27,7 +27,7 @@ public sealed class NoHookLeakTests
     [Fact]
     public void No_input_has_a_hook()
     {
-        var inputs = new[] { typeof(IGameInput).Assembly, typeof(WindowMessageInput).Assembly, typeof(Bot).Assembly }
+        var inputs = new[] { typeof(IGameInput).Assembly, typeof(WindowMessageInput).Assembly, typeof(GoalHost).Assembly }
             .SelectMany(a => a.GetTypes())
             .Where(t => typeof(IGameInput).IsAssignableFrom(t))
             .ToList();

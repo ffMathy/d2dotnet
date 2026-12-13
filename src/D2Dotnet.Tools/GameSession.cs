@@ -1,8 +1,10 @@
 using D2Dotnet.Automation;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Tools;
 
@@ -10,7 +12,8 @@ namespace D2Dotnet.Tools;
 /// What a command that plays the game works with (stage 67 of docs/architecture.md): the <see cref="GameAgent"/> of the
 /// game she is in (L4: travel, the NPCs, fights, the town, the quests), the reader, the clock every wait goes through,
 /// her level's walkable grid, the gear's judgements, the screenshot, and the game's services (the input, the window,
-/// the process). It is made by whoever plays the game: the SampleBot until stage 69, round its bot.
+/// the process). It is made from the game's provider (<see cref="From"/>; until stage 69's step 21 round the
+/// SampleBot's bot).
 /// </summary>
 public sealed class GameSession
 {
@@ -39,6 +42,17 @@ public sealed class GameSession
         ArgumentNullException.ThrowIfNull(services);
         (Agent, Reader, Clock, Gear, Output, Services) = (agent, reader, clock, gear, output, services);
         (_gridHere, _screenshot) = (gridHere, screenshot);
+    }
+
+    /// <summary>A session over the roles of <paramref name="services"/> (the library's, as <c>AddD2Automation</c> registers them).</summary>
+    /// <param name="services">The game's provider.</param>
+    /// <param name="output">Where the command's findings go.</param>
+    public static GameSession From(IServiceProvider services, TextWriter output)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var (grid, screenshots) = (services.GetRequiredService<IPlayerGrid>(), services.GetRequiredService<IScreenshots>());
+        return new GameSession(services.GetRequiredService<GameAgent>(), services.GetRequiredService<GameReader>(), services.GetRequiredService<IGameClock>(),
+            services.GetRequiredService<GearEvaluator>(), grid.GridHere, moment => screenshots.Screenshot(moment), output, services);
     }
 
     /// <summary>The agent of the game she is in.</summary>

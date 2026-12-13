@@ -227,8 +227,8 @@ public sealed class AbyssWarlockProfileTests
     [GoldenFact]
     public void The_skill_points_go_as_the_guide_levels_her_with_miasma_then_abyss_then_the_demons_and_sigils()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
-        var data = bot.Data;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        var data = bot.Get<GameDatabase>();
         var before = CharacterBuild.From(Warlock.Plan!);
         var after = CharacterBuild.From(Warlock.Plan!.AfterRespec!);
         var her = Her(1);
@@ -249,7 +249,7 @@ public sealed class AbyssWarlockProfileTests
             }
 
             var build = level >= 40 ? after : before;
-            while (unspent > 0 && TestBot.Points(bot).NextSkill(build, her) is { } skill)
+            while (unspent > 0 && bot.Points.NextSkill(build, her) is { } skill)
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
@@ -310,7 +310,7 @@ public sealed class AbyssWarlockProfileTests
     [GoldenFact]
     public void Her_stats_go_to_dexterity_at_6_strength_at_7_and_8_and_from_19_the_rest_vitality_and_48_strength_35_dexterity_after_the_respec()
     {
-        var bot = TestBot.At(GoldenMoments.All[0]).Bot;
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Warlock.Plan!);
         MainPlayer With(int level, int strength, int dexterity) => Her(level) with
         {
@@ -319,17 +319,17 @@ public sealed class AbyssWarlockProfileTests
             Stats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, dexterity)]),
         };
         // Strength past what any gear asks where only the plan's own targets are read.
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(2, 160, 20)));
-        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(before, With(6, 160, 20)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(7, 15, 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(9, 160, 25)));
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(before, With(19, 25, 25)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(before, With(23, 160, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(2, 160, 20)));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(before, With(6, 160, 20)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(7, 15, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(9, 160, 25)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(19, 25, 25)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(23, 160, 25)));
 
         var after = CharacterBuild.From(Warlock.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, TestBot.Points(bot).NextStat(after, With(40, 15, 20)));
-        Assert.Equal(StatId.Dexterity, TestBot.Points(bot).NextStat(after, With(40, 160, 20)));
-        Assert.Equal(StatId.Vitality, TestBot.Points(bot).NextStat(after, With(40, 160, 160)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(40, 15, 20)));
+        Assert.Equal(StatId.Dexterity, bot.Points.NextStat(after, With(40, 160, 20)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(40, 160, 160)));
     }
 
     // ---- Fakes ----

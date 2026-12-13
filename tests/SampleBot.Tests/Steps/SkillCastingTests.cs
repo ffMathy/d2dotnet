@@ -56,7 +56,7 @@ public sealed class SkillCastingTests
         Assert.Equal(0x71, new KeyBinding(new Key(0xFF, 1), new Key(0x71, 0)).VirtualKey());
         Assert.Null(new KeyBinding(default, default).VirtualKey());
         Assert.Null(new KeyBinding(new Key(0, 1), new Key(0xFF, 0)).VirtualKey());
-        Assert.Equal(0x71, Bot.KeyOf(new KeyBinding(default, new Key(0x71, 0))));
+        Assert.Equal(0x71, new KeyBinding(default, new Key(0x71, 0)).VirtualKey());
     }
 
     [Fact]

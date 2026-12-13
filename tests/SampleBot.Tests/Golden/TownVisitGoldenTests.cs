@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Game;
@@ -68,18 +69,18 @@ public sealed class TownVisitGoldenTests
                 {
                     foreach (var mode in modes)
                     {
-                        var test = TestBot.At(moment);
+                        var test = GoldenServices.At(moment);
                         if (variant == "her corpse in town")
                             test.Source.Players = [.. moment.Snapshot.Players, .. corpse];
                         if (variant == "out of town")
                             test.Source.Player = moment.Player with { Area = AreaId.BloodMoor };
-                        var bot = test.Bot;
+                        var bot = test;
                         var reporter = new ActivityReporter();
                         var reasons = new List<string>();
-                        var tasks = bot.TownTasks.All.Select(t => new DryRun(t, mode, reporter, reasons));
+                        var tasks = bot.Get<TownTasks>().All.Select(t => new DryRun(t, mode, reporter, reasons));
                         TownContext visit;
-                        using (bot.TownTasks.Begin(bot.Ui))
-                            visit = await new TownRoutine(tasks, new KeptTown(bot.TownVisitEnds), reporter).RunAsync(profile);
+                        using (bot.Get<TownTasks>().Begin(bot.Get<GameUi>()))
+                            visit = await new TownRoutine(tasks, new KeptTown(bot.Get<TownVisitEnds>()), reporter).RunAsync(profile);
                         var steps = new List<string>();
                         var ran = 0;
                         foreach (var step in visit.Ran)
@@ -110,14 +111,14 @@ public sealed class TownVisitGoldenTests
     [GoldenFact]
     public void A_visit_has_panels_of_its_own_while_it_lasts()
     {
-        var bot = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town")).Bot;
-        var tasks = bot.TownTasks;
+        var bot = GoldenServices.At(GoldenMoments.All.First(m => m.Kind == "town"));
+        var tasks = bot.Get<TownTasks>();
         Assert.Throws<InvalidOperationException>(() => tasks.Current);
-        using (tasks.Begin(bot.Ui))
+        using (tasks.Begin(bot.Get<GameUi>()))
         {
             var first = tasks.Current;
-            Assert.Same(bot.Ui, first.Ui);
-            var other = bot.NewUi();
+            Assert.Same(bot.Get<GameUi>(), first.Ui);
+            var other = bot.Get<Func<GameUi>>()();
             using (tasks.Begin(other))
             {
                 Assert.Same(other, tasks.Current.Ui);
@@ -128,6 +129,6 @@ public sealed class TownVisitGoldenTests
         }
 
         Assert.Throws<InvalidOperationException>(() => tasks.Current);
-        Assert.Same(tasks.Routine.State, bot.Mercenaries.State);
+        Assert.Same(tasks.Routine.State, bot.Get<MercenaryService>().State);
     }
 }

@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -123,7 +124,7 @@ public sealed class PureFactsGoldenTests
             Assert.True(OldLowestDurability(inventory) == inventory.LowestDurability(), $"{moment}: durability");
             foreach (var monster in moment.Snapshot.Monsters)
             {
-                Assert.True(OldShocksWhenHit(monster) == Bot.ShocksWhenHit(monster), $"{moment}: {monster.Class} [{string.Join(", ", monster.Mods)}]");
+                Assert.True(OldShocksWhenHit(monster) == MonsterQueries.ShocksWhenHit(monster), $"{moment}: {monster.Class} [{string.Join(", ", monster.Mods)}]");
                 checkedMonsters++;
             }
 

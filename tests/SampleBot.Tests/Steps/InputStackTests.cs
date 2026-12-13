@@ -39,7 +39,7 @@ public sealed class InputStackTests
     [Fact]
     public void The_SampleBot_keeps_none_of_the_old_input_types()
     {
-        var names = typeof(Bot).Assembly.GetTypes().Select(t => t.FullName).ToHashSet();
+        var names = typeof(GoalHost).Assembly.GetTypes().Select(t => t.FullName).ToHashSet();
         foreach (var old in new[] { "IGameInput", "NoInput", "BackgroundInput", "InputHook", "HoverOverride", "Native", "GameWindow", "InstrumentedGameInput" })
             Assert.DoesNotContain(old, names);
     }

@@ -1,4 +1,10 @@
+using D2Dotnet.Automation;
 using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
 using System.Collections.Frozen;
 using System.Globalization;
 using D2Dotnet;
@@ -52,13 +58,13 @@ public sealed class DecisionGoldenTests
         {
             foreach (var (variant, player) in new[] { ("as recorded", moment.Player), ("no mana", moment.Player with { Stats = With(moment.Player.Stats, StatId.Mana, 0) }) })
             {
-                var test = TestBot.At(moment);
+                var test = GoldenServices.At(moment);
                 test.Source.Player = player;
-                var bot = test.Bot;
-                var combat = bot.Combat;
+                var bot = test;
+                var combat = bot.Get<IAttackStrategy>();
                 lines.Add($"{moment}, {variant}: right skill {player.RightSkill}, no target {combat.Choose(player, null)?.ToString() ?? "left"}, "
                           + $"stops at the first hit {combat.StopsAtFirstHit(player)}, resistance against {combat.ResistanceAgainst(player)?.ToString() ?? "none"}");
-                foreach (var target in bot.Enemies(player.Position, 30).Take(8).ToList())
+                foreach (var target in bot.Get<MonsterQueries>().Enemies(player.Position, 30).Take(8).ToList())
                 {
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%: "
                               + $"{combat.Choose(player, target)?.ToString() ?? "left"}, can hurt {combat.CanHurt(player, target)}, "
@@ -86,15 +92,15 @@ public sealed class DecisionGoldenTests
                      string.Join(",", m.Player.Skills.OrderBy(s => s.Key).Select(s => $"{s.Key}{s.Value.Level}")),
                      string.Join(",", Equipped(m.Snapshot.Inventory).Select(i => i.Id.Value).Order()))))
         {
-            var bot = TestBot.At(moment).Bot;
-            lines.Add($"{moment}: next stat {TestBot.Points(bot).NextStat(build, moment.Player)}, next skill {TestBot.Points(bot).NextSkill(build, moment.Player)?.ToString() ?? "none"}");
+            var bot = GoldenServices.At(moment);
+            lines.Add($"{moment}: next stat {bot.Points.NextStat(build, moment.Player)}, next skill {bot.Points.NextSkill(build, moment.Player)?.ToString() ?? "none"}");
         }
 
         var first = GoldenMoments.All[0];
         foreach (var level in new[] { 1, 6, 12, 18, 24, 30, 40, 55, 75 })
         {
-            var test = TestBot.At(first);
-            var bot = test.Bot;
+            var test = GoldenServices.At(first);
+            var bot = test;
             var player = first.Player with
             {
                 Stats = With(first.Player.Stats, StatId.Level, level),
@@ -104,7 +110,7 @@ public sealed class DecisionGoldenTests
             var skills = new List<string>();
             for (var point = 0; point < Math.Min(level, 30); point++)
             {
-                if (TestBot.Points(bot).NextSkill(build, player) is not { } skill)
+                if (bot.Points.NextSkill(build, player) is not { } skill)
                     break;
                 skills.Add(skill.ToString());
                 var points = player.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
@@ -114,7 +120,7 @@ public sealed class DecisionGoldenTests
             var stats = new List<string>();
             for (var point = 0; point < 80; point++)
             {
-                var stat = TestBot.Points(bot).NextStat(build, player);
+                var stat = bot.Points.NextStat(build, player);
                 stats.Add(stat.ToString());
                 var value = (player.BaseStats.GetValue(stat) ?? 0) + 1;
                 player = player with { BaseStats = With(player.BaseStats, stat, value), Stats = With(player.Stats, stat, value) };
@@ -149,7 +155,7 @@ public sealed class DecisionGoldenTests
     {
         var lines = new List<string>();
         // (Stage 69, step 8: the TeleportPlanner is registered by AddD2Automation, resolved from the bot's provider.)
-        var any = TestBot.At(GoldenMoments.All[0]).Services.GetRequiredService<TeleportPlanner>();
+        var any = GoldenServices.At(GoldenMoments.All[0]).Services.GetRequiredService<TeleportPlanner>();
         foreach (var halfWidth in new[] { 640.0, 480.0 })
         {
             lines.Add($"CanTeleportBy, half width {F(halfWidth)} (dy down, dx across, every 2 subtiles from -44 to 44):");
@@ -165,8 +171,8 @@ public sealed class DecisionGoldenTests
                 .Take(4).ToList();
             foreach (var target in targets)
             {
-                var test = TestBot.At(moment);
-                var grid = test.Bot.GridHere();
+                var test = GoldenServices.At(moment);
+                var grid = test.GridHere();
                 var planner = test.Services.GetRequiredService<TeleportPlanner>();
                 // (Bot.NextTeleport went to the Walker at stage 30; a fresh bot had no walk path, so 0 steps walked.)
                 var next = planner.NextTeleport(grid, target, 0, out _);
@@ -184,10 +190,10 @@ public sealed class DecisionGoldenTests
     {
         // (Windows destroys a window with the thread that made it: made on a pool thread that ended in a long run, its
         // client area read 0 by 0, the bottom panel was no longer in the way, and Teleport_decisions failed now and then.)
-        var asks = new Thread(() => TestBot.WindowArea());
+        var asks = new Thread(() => GoldenServices.WindowArea());
         asks.Start();
         asks.Join();
-        var (_, _, width, height) = TestBot.WindowArea();
+        var (_, _, width, height) = GoldenServices.WindowArea();
         Assert.Equal((1280, 720), (width, height));
     }
 
@@ -216,9 +222,9 @@ public sealed class DecisionGoldenTests
                     continue;
                 }
 
-                var test = TestBot.At(moment);
-                var bot = test.Bot;
-                var inventoryKey = Bot.KeyOf(bot.Keys.Inventory);
+                var test = GoldenServices.At(moment);
+                var bot = test;
+                var inventoryKey = bot.Get<KeyBindingsCache>().Keys.Inventory.VirtualKey();
                 test.Source.Menus = moment.Snapshot.Menus with { Inventory = false };
                 test.Input.OnSent = input =>
                 {
@@ -230,9 +236,9 @@ public sealed class DecisionGoldenTests
                             Items = moment.Snapshot.Inventory.Items.Select(i => i.Location == ItemLocation.Inventory ? i with { Location = ItemLocation.Cursor } : i).ToList(),
                         };
                 };
-                var givenUp = bot.InventoryKeeper.GivenUpFor(width, height, dropKept); // (what is sold for the room in town)
-                await bot.InventoryKeeper.MakeRoomForAsync(width, height, dropKept); // (stage 69: the library's InventoryKeeper)
-                var dropped = bot.Loot.Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
+                var givenUp = bot.Get<InventoryKeeper>().GivenUpFor(width, height, dropKept); // (what is sold for the room in town)
+                await bot.Get<InventoryKeeper>().MakeRoomForAsync(width, height, dropKept); // (stage 69: the library's InventoryKeeper)
+                var dropped = bot.Get<LootCollector>().Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
                 Assert.Equal(givenUp is null ? [] : [givenUp.Id], dropped.Take(1));
                 lines.Add($"{label}: {(dropped.Count == 0 ? "nothing it may drop" : string.Join(", ", dropped.Select(id => Describe(carried.Single(i => i.Id == id)))))}");
             }
@@ -257,8 +263,8 @@ public sealed class DecisionGoldenTests
             var ground = moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(moment.Player.Position) <= 30).ToList();
             if (ground.Count == 0)
                 continue;
-            var bot = TestBot.At(moment).Bot;
-            TestBot.Field(bot.TownTrips, "_nextSellingTrip").SetValue(bot.TownTrips, DateTime.MaxValue); // (stage 33: the TownTripCheck's)
+            var bot = GoldenServices.At(moment);
+            GoldenServices.Field(bot.Get<TownTripCheck>(), "_nextSellingTrip").SetValue(bot.Get<TownTripCheck>(), DateTime.MaxValue); // (stage 33: the TownTripCheck's)
             lines.Add($"{moment}: {InventoryRoom.FreeCellsOf(moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free");
             foreach (var item in ground)
                 lines.Add($"  {Describe(item)}: {(await IsWantedAsync(bot, item, moment.Player, moment.Snapshot.Inventory) ? "picked up" : "left")}");
@@ -268,8 +274,8 @@ public sealed class DecisionGoldenTests
         // recorded): how many she carries besides the belt decides.
         foreach (var moment in Field.DistinctBy(m => string.Join(",", m.Snapshot.Inventory.Items.Where(i => i.IsPotion).Select(i => $"{i.Class}{i.Location}").Order())).Take(6))
         {
-            var bot = TestBot.At(moment).Bot;
-            TestBot.Field(bot.TownTrips, "_nextSellingTrip").SetValue(bot.TownTrips, DateTime.MaxValue); // (stage 33: the TownTripCheck's)
+            var bot = GoldenServices.At(moment);
+            GoldenServices.Field(bot.Get<TownTripCheck>(), "_nextSellingTrip").SetValue(bot.Get<TownTripCheck>(), DateTime.MaxValue); // (stage 33: the TownTripCheck's)
             var inventory = moment.Snapshot.Inventory;
             var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && i.IsPotion).ToList();
             lines.Add($"{moment}: {carried.Count} potions carried, {inventory.Belt.Items.Count} in the belt of {inventory.Belt.Rows} rows");
@@ -290,8 +296,8 @@ public sealed class DecisionGoldenTests
     }
 
     // The bot's IsWanted, awaited (stage 64: the selling trip it may take is asynchronous).
-    private static Task<bool> IsWantedAsync(Bot bot, Item item, MainPlayer player, Inventory inventory) =>
-        TestBot.Call<Task<bool>>(bot, "IsWantedAsync", item, player, inventory, CancellationToken.None);
+    private static Task<bool> IsWantedAsync(GoldenServices bot, Item item, MainPlayer player, Inventory inventory) =>
+        bot.Get<LootCollector>().IsWantedAsync(item, player, inventory);
 
     // ---- ItemRules ----
 
@@ -306,22 +312,22 @@ public sealed class DecisionGoldenTests
         var seen = new HashSet<(uint, ItemLocation)>();
         foreach (var moment in GoldenMoments.All)
         {
-            var bot = TestBot.At(moment).Bot;
+            var bot = GoldenServices.At(moment);
             var equipped = Equipped(moment.Snapshot.Inventory);
             foreach (var item in moment.Snapshot.Inventory.Items.Where(i => seen.Add((i.Id.Value, i.Location))))
             {
                 var carried = item with { Location = ItemLocation.Inventory };
-                lines.Add($"{Describe(item)} (seen at {moment.Index}): score {(bot.Items.Score(item, moment.Player.Class) is { } score ? F(score) : "none")}, "
-                          + $"gain {(bot.Items.Gain(item, moment.Player, equipped) is { } gain ? F(gain) : "none")}, "
-                          + $"upgrade {bot.Items.IsUpgrade(item, moment.Player, equipped)}, to sell {bot.Selling.IsToSell(item, moment.Player, equipped)}, "
-                          + $"carried to sell {bot.Selling.IsToSell(carried, moment.Player, equipped)}");
+                lines.Add($"{Describe(item)} (seen at {moment.Index}): score {(bot.Get<GearEvaluator>().Score(item, moment.Player.Class) is { } score ? F(score) : "none")}, "
+                          + $"gain {(bot.Get<GearEvaluator>().Gain(item, moment.Player, equipped) is { } gain ? F(gain) : "none")}, "
+                          + $"upgrade {bot.Get<GearEvaluator>().IsUpgrade(item, moment.Player, equipped)}, to sell {bot.Get<SellPolicy>().IsToSell(item, moment.Player, equipped)}, "
+                          + $"carried to sell {bot.Get<SellPolicy>().IsToSell(carried, moment.Player, equipped)}");
             }
         }
 
         // What she wears with a few points of Vitality more, then of Fire Resistance: from how much more an item is an
         // upgrade (and so is kept, not sold).
         var first = GoldenMoments.All[0];
-        var firstBot = TestBot.At(first).Bot;
+        var firstBot = GoldenServices.At(first);
         var worn = Equipped(first.Snapshot.Inventory);
         foreach (var item in worn)
         {
@@ -330,8 +336,8 @@ public sealed class DecisionGoldenTests
                 var answers = new[] { 1, 2, 3, 4, 5, 6, 8, 10, 15 }.Select(more =>
                 {
                     var better = item with { Id = new UnitId(0xFFFF_0002), Location = ItemLocation.Inventory, Stats = With(item.Stats, stat, (item.GetStat(stat) ?? 0) + more) };
-                    return $"+{more} gains {(firstBot.Items.Gain(better, first.Player, worn) is { } gain ? F(gain) : "none")}: "
-                           + $"{(firstBot.Items.IsUpgrade(better, first.Player, worn) ? "upgrade" : firstBot.Selling.IsToSell(better, first.Player, worn) ? "sold" : "kept")}";
+                    return $"+{more} gains {(firstBot.Get<GearEvaluator>().Gain(better, first.Player, worn) is { } gain ? F(gain) : "none")}: "
+                           + $"{(firstBot.Get<GearEvaluator>().IsUpgrade(better, first.Player, worn) ? "upgrade" : firstBot.Get<SellPolicy>().IsToSell(better, first.Player, worn) ? "sold" : "kept")}";
                 });
                 lines.Add($"worn {Describe(item)} with more {stat}: {string.Join(", ", answers)}");
             }
@@ -357,18 +363,18 @@ public sealed class DecisionGoldenTests
                 .Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && i.IsSocketed && seen.Add(i.Id.Value)).ToList();
             if (bases.Count == 0)
                 continue;
-            var bot = TestBot.At(moment).Bot;
+            var bot = GoldenServices.At(moment);
             foreach (var item in bases)
-                lines.Add($"{Describe(item)} (seen at {moment.Index}): {bot.Runewords.BestFor(item)?.ToString() ?? "nothing worth making"}");
+                lines.Add($"{Describe(item)} (seen at {moment.Index}): {bot.Get<RunewordPlanner>().BestFor(item)?.ToString() ?? "nothing worth making"}");
         }
 
         foreach (var moment in GoldenMoments.All.DistinctBy(m => (m.Player.Level,
                      string.Join(",", m.Snapshot.Inventory.Items.Where(D2Dotnet.Automation.Items.KeepPolicy.IsRune).Select(i => i.Class).Order()),
                      string.Join(",", Equipped(m.Snapshot.Inventory).Select(i => i.Id.Value).Order()))))
         {
-            var bot = TestBot.At(moment).Bot;
-            var owned = bot.Runewords.OwnedRunes();
-            lines.Add($"{moment}, runes {string.Join(" ", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}x{r.Value}"))}: wanted {string.Join("; ", bot.Runewords.Wanted())}");
+            var bot = GoldenServices.At(moment);
+            var owned = bot.Get<RunewordPlanner>().OwnedRunes();
+            lines.Add($"{moment}, runes {string.Join(" ", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}x{r.Value}"))}: wanted {string.Join("; ", bot.Get<RunewordPlanner>().Wanted())}");
         }
 
         GoldenFile.Verify("Runewords", lines);
@@ -396,11 +402,11 @@ public sealed class DecisionGoldenTests
     [GoldenFact]
     public void QuestRunner_is_made_without_a_read_of_the_game()
     {
-        var test = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town"));
+        var test = GoldenServices.At(GoldenMoments.All.First(m => m.Kind == "town"));
         test.Source.Reads.Clear();
 
-        _ = test.Bot.Agent;
-        _ = test.Bot.Quests;
+        _ = test.Get<GameAgent>();
+        _ = test.Get<QuestRunner>();
 
         Assert.Empty(test.Source.Reads);
         Assert.Empty(test.Input.Sent);
@@ -416,30 +422,30 @@ public sealed class DecisionGoldenTests
         // (Stage 69: the list as the goal runner's activities, by what it reads of each: the quest it counts by (an IQuestActivity's,
         // else its log name), the title, the level, the reward givers and whether it waits for the guide's level.)
         var context = new ActivityContext(new ActivityReporter());
-        var lines = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town")).Bot.Quests.Activities
+        var lines = GoldenServices.At(GoldenMoments.All.First(m => m.Kind == "town")).Get<QuestRunner>().Activities
             .Select((a, i) => $"{i}: {(a is IQuestActivity q ? q.Quest.ToString() : a.LogName)}, \"{a.Title}\", from level {a.MinimumLevel(context)}, "
                               + $"givers [{string.Join(", ", a.RewardGivers)}]{(a is IQuestActivity { WaitsForGuideLevel: true } ? "" : ", not waiting for the guide's level")}")
             .ToList();
         // The Countess runs keep when they are due next and their target (worked out again every 5 minutes): each question
         // starts from a quest list as a new run has it, the runs due or waiting for their next round. (Stage 69: their
         // state is the bot's, one a run. Step 20: the run is the library's QuestRunner, the bot's Quests.)
-        string Next(TestBot test, bool countessWaiting)
+        string Next(GoldenServices test, bool countessWaiting)
         {
             // (Stage 52: the runs' state is the library BossRun's BossRunState.)
-            var runner = test.Bot.Quests;
-            test.Bot.CountessState.TargetAt = DateTimeOffset.MinValue;
-            test.Bot.CountessState.Target = null;
-            test.Bot.CountessState.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
+            var runner = test.Get<QuestRunner>();
+            test.Get<BossRunState>().TargetAt = DateTimeOffset.MinValue;
+            test.Get<BossRunState>().Target = null;
+            test.Get<BossRunState>().NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
             return runner.Next()?.Title ?? "none";
         }
 
         foreach (var moment in GoldenMoments.All.Where(m => m.Kind == "town"))
-            lines.Add($"{moment}: next {Next(TestBot.At(moment), false)}; with the Countess runs waiting {Next(TestBot.At(moment), true)}");
+            lines.Add($"{moment}: next {Next(GoldenServices.At(moment), false)}; with the Countess runs waiting {Next(GoldenServices.At(moment), true)}");
 
         var town = GoldenMoments.All.First(m => m.Kind == "town");
         foreach (var (name, quests) in QuestStates())
         {
-            var test = TestBot.At(town);
+            var test = GoldenServices.At(town);
             test.Source.Quests = quests;
             var due = Next(test, false);
             lines.Add($"{town}, {name}: next {due}; with the Countess runs waiting {Next(test, true)}");
@@ -458,22 +464,22 @@ public sealed class DecisionGoldenTests
     [GoldenFact]
     public void GoalRunner_picks_in_QuestRunner_order()
     {
-        QuestRunner Runner(TestBot test, bool countessWaiting)
+        QuestRunner Runner(GoldenServices test, bool countessWaiting)
         {
-            var runner = test.Bot.Quests;
-            test.Bot.CountessState.TargetAt = DateTimeOffset.MinValue;
-            test.Bot.CountessState.Target = null;
-            test.Bot.CountessState.NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
+            var runner = test.Get<QuestRunner>();
+            test.Get<BossRunState>().TargetAt = DateTimeOffset.MinValue;
+            test.Get<BossRunState>().Target = null;
+            test.Get<BossRunState>().NextRound = countessWaiting ? DateTimeOffset.MaxValue : DateTimeOffset.MinValue;
             return runner;
         }
 
-        string Next(TestBot test, bool countessWaiting) => Runner(test, countessWaiting).Next()?.Title ?? "none";
+        string Next(GoldenServices test, bool countessWaiting) => Runner(test, countessWaiting).Next()?.Title ?? "none";
 
-        string Now(TestBot test, bool countessWaiting)
+        string Now(GoldenServices test, bool countessWaiting)
         {
             var runner = Runner(test, countessWaiting);
             var context = new ActivityContext(new ActivityReporter());
-            var choice = new PriorityActivitySelector(test.Bot.Funds).Next(runner.Activities, context);
+            var choice = new PriorityActivitySelector(test.Get<FundsRequests>()).Next(runner.Activities, context);
             if (choice is not null)
                 Assert.Equal($"the next quest not done: {choice.Activity.Title}", choice.Reason);
             return choice?.Activity.Title ?? "none";
@@ -484,7 +490,7 @@ public sealed class DecisionGoldenTests
         {
             foreach (var waiting in new[] { false, true })
             {
-                Assert.Equal(Next(TestBot.At(moment), waiting), Now(TestBot.At(moment), waiting));
+                Assert.Equal(Next(GoldenServices.At(moment), waiting), Now(GoldenServices.At(moment), waiting));
                 asked++;
             }
         }
@@ -495,9 +501,9 @@ public sealed class DecisionGoldenTests
         {
             foreach (var waiting in new[] { false, true })
             {
-                var before = TestBot.At(town);
+                var before = GoldenServices.At(town);
                 before.Source.Quests = quests;
-                var now = TestBot.At(town);
+                var now = GoldenServices.At(town);
                 now.Source.Quests = quests;
                 var expected = Next(before, waiting);
                 Assert.Equal(expected, Now(now, waiting));
@@ -538,11 +544,11 @@ public sealed class DecisionGoldenTests
         {
             foreach (var (name, status) in states)
             {
-                var test = TestBot.At(moment);
+                var test = GoldenServices.At(moment);
                 test.Source.Map = map with { Area = town };
                 test.Source.Player = moment.Player with { Area = town };
                 test.Source.Quests = Enum.GetValues<QuestId>().Where(q => q <= QuestId.Act5EveOfDestruction).ToDictionary(q => q, status);
-                lines.Add($"{town}, {name}: {string.Join(" ", test.Bot.RestockPlan.BeltLayout())}"); // (the library's ProfileRestockPlan)
+                lines.Add($"{town}, {name}: {string.Join(" ", test.Get<IRestockPlan>().BeltLayout())}"); // (the library's ProfileRestockPlan)
             }
         }
 

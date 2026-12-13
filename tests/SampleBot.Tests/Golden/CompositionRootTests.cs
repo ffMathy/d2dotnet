@@ -1,0 +1,95 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Extensions.DependencyInjection;
+using D2Dotnet.Overlay;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace D2Dotnet.Automation.Tests.Golden;
+
+/// <summary>
+/// The composition root of stage 69's step 21 (docs/architecture.md): the registrations are factories, which
+/// <c>ValidateOnBuild</c> does not look into, so each is resolved here; and what the Bot held once is held once still.
+/// </summary>
+public sealed class CompositionRootTests
+{
+    [GoldenFact]
+    public void Every_registration_resolves()
+    {
+        var services = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddOverlay();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        var failed = new List<string>();
+        // (The scoped ones, the class's profile, from the scope of the game she is in.)
+        var current = provider.GetRequiredService<CurrentGame>();
+        current.OpenGameScope();
+        Assert.NotNull(current.Profile);
+        foreach (var service in services.Where(s => s.Lifetime == ServiceLifetime.Singleton && !s.ServiceType.IsGenericTypeDefinition))
+        {
+            try
+            {
+                Assert.NotNull(provider.GetRequiredService(service.ServiceType));
+            }
+            catch (Exception e)
+            {
+                failed.Add($"{service.ServiceType.Name}: {e.Message}");
+            }
+        }
+
+        Assert.True(failed.Count == 0, string.Join('\n', failed));
+    }
+
+    /// <summary>Each role first alone in a provider of its own: no construction cycle, whatever is asked first.</summary>
+    [GoldenFact]
+    public void Any_role_may_be_the_first_resolved()
+    {
+        foreach (var type in GoldenServices.RegistrationsAt(GoldenMoments.All[0]).Where(s => s.Lifetime == ServiceLifetime.Singleton && !s.ServiceType.IsGenericTypeDefinition)
+                     .Select(s => s.ServiceType).Distinct())
+        {
+            using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).BuildServiceProvider();
+            // A cycle of factories is a stack overflow or a hang on the container's lock, not an exception: on a thread, with a limit.
+            var asked = Task.Run(() => provider.GetRequiredService(type));
+            if (!asked.Wait(TimeSpan.FromSeconds(30)))
+                Assert.Fail($"{type.Name}: not made within 30 s (a construction cycle).");
+        }
+    }
+
+    [GoldenFact]
+    public void What_the_bot_held_once_is_held_once()
+    {
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        Assert.Same(bot.Get<InventoryKeeper>(), bot.Get<ICarriedItems>());
+        Assert.Same(bot.Get<InventoryKeeper>(), bot.Get<IRoomMaker>());
+        Assert.Same(bot.Get<SkillTableAttack>(), bot.Get<IAttackStrategy>());
+        Assert.Same(bot.Get<SkillTableAttack>(), bot.Get<IHurtCheck>());
+        Assert.Same(bot.Get<Walker>(), bot.Get<IWalker>());
+        Assert.Same(bot.Get<LootCollector>(), bot.Get<IQuestLoot>());
+        Assert.Same(bot.Get<TownPortalService>(), bot.Get<ITownPortalTrips>());
+        Assert.Same(bot.Get<FieldUpkeep>(), bot.Get<IFieldUpkeep>());
+        Assert.Same(bot.Get<TownTasks>(), bot.Get<ITownVisits>());
+        Assert.Same(bot.Get<GameClock>(), bot.Get<IGameClock>());
+        Assert.Same(bot.Get<ActivityReporter>(), bot.Get<IActivityReporter>());
+        Assert.Same(bot.Get<AutomationEventBus>(), bot.Get<IAutomationEvents>());
+        Assert.Same(bot.Get<VendorPanel>(), bot.Get<Func<GameUi, VendorPanel>>()(bot.Get<GameUi>()));
+        Assert.NotSame(bot.Get<GameUi>(), bot.Get<Func<GameUi>>()());
+        Assert.Same(bot.Get<FundsRequests>(), bot.Get<IFundsRequests>());
+    }
+
+    [GoldenFact]
+    public void The_lifecycle_handlers_are_one_list_in_the_bot_s_order()
+    {
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        Assert.Equal([typeof(GameScopeOnEntry), typeof(PortalTracker), typeof(MercenaryService), typeof(RunewordPlanner), typeof(SellPolicy), typeof(SkillKeyBinder), typeof(CorpsePickupHandler)],
+            bot.Get<IReadOnlyList<IGameLifecycleHandler>>().Select(h => h.GetType()));
+        Assert.Same(bot.Get<MercenaryService>(), bot.Get<IReadOnlyList<IGameLifecycleHandler>>()[2]);
+    }
+}
