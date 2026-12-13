@@ -209,6 +209,13 @@ public sealed class TownServicesTests
     public void A_dead_mercenary_is_not_asked_about_before_the_gold_for_him_is_there(bool hired, bool dead, int gold, bool waits) =>
         Assert.Equal(waits, MercenaryService.WaitsForGold(hired, dead, gold, 25_230));
 
+    [Theory]
+    [InlineData(11_021, true, false)]
+    [InlineData(11_021, false, true)]
+    [InlineData(9_999, false, false)]
+    public void The_shops_are_not_looked_over_while_she_saves_up(int gold, bool savingUp, bool looks) =>
+        Assert.Equal(looks, BaseHunter.WorthALook(gold, savingUp));
+
     // ---- RepairService ----
 
     [Theory]

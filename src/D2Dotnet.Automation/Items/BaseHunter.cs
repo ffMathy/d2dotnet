@@ -93,6 +93,16 @@ public sealed partial class BaseHunter
     public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
 
     /// <summary>
+    /// Whether the shops are looked over with this much gold (carried and stashed): from <see cref="InspectFromGold"/>, and
+    /// not while she saves up for something (<paramref name="savingUp"/>). Run 2629: 11,021 gold on the way to the 26,230
+    /// of her mercenary's resurrection, six minutes round every town's shops with 1,653 of it to spend.
+    /// </summary>
+    public static bool WorthALook(int gold, bool savingUp) => !savingUp && gold >= InspectFromGold;
+
+    // Gold farmed for something, or a dead mercenary waiting for his gold (before the farming for it has begun).
+    private bool SavingUp() => _roles.Field.Farming || _mercenary.WaitsForGold();
+
+    /// <summary>
     /// With 10,000 gold or more (at most every ten minutes): the smith's and the potion seller's goods (staves, wands
     /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
     /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
@@ -103,7 +113,7 @@ public sealed partial class BaseHunter
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
         // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
         // takes a minute or more.
-        if ((!now && LookedOverIn == _roles.Act.Act.Seed) || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+        if ((!now && LookedOverIn == _roles.Act.Act.Seed) || !WorthALook(inventory.Gold + inventory.StashGold.Sum(), SavingUp()))
             return false;
         LookedOverIn = _roles.Act.Act.Seed;
         // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
@@ -220,7 +230,7 @@ public sealed partial class BaseHunter
     public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        if (UtcNow < NextHunt || inventory.Gold + inventory.StashGold.Sum() < InspectFromGold)
+        if (UtcNow < NextHunt || !WorthALook(inventory.Gold + inventory.StashGold.Sum(), SavingUp()))
             return false;
         NextHunt = UtcNow.AddMinutes(30);
         var weighing = System.Diagnostics.Stopwatch.StartNew();

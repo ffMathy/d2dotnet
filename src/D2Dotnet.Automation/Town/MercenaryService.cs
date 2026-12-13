@@ -273,6 +273,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     // ---- The hire ----
 
+    /// <summary>Whether her mercenary, known to be dead, waits for more gold than she has.</summary>
+    public bool WaitsForGold() => State.MercenaryDead == true && WaitsForGold(Hired(), true, _shops.Purse(), ResurrectionCostAtMost());
+
     /// <summary>
     /// Whether a mercenary known to be dead waits for the gold: less of it (<paramref name="gold"/>, carried and stashed)
     /// than <paramref name="atMost"/>, the most his resurrection can cost.
@@ -337,6 +340,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // round, for "you do not have enough gold").
         if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, ResurrectionCostAtMost()))
         {
+            State.MercenaryDead = true;
             _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), "the mercenary's resurrection");
             return true;
         }
