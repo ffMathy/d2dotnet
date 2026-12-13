@@ -179,6 +179,18 @@ public sealed class DecisionGoldenTests
         GoldenFile.Verify("Teleport", lines);
     }
 
+    [GoldenFact]
+    public void The_hidden_window_outlives_the_thread_that_asked_for_it_first()
+    {
+        // (Windows destroys a window with the thread that made it: made on a pool thread that ended in a long run, its
+        // client area read 0 by 0, the bottom panel was no longer in the way, and Teleport_decisions failed now and then.)
+        var asks = new Thread(() => TestBot.WindowArea());
+        asks.Start();
+        asks.Join();
+        var (_, _, width, height) = TestBot.WindowArea();
+        Assert.Equal((1280, 720), (width, height));
+    }
+
     // ---- MakeRoomFor ----
 
     /// <summary>

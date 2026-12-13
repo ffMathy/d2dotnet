@@ -204,13 +204,26 @@ internal sealed class TestBot
         }
     }
 
+    /// <summary>The hidden window's client area, as the bot reads it.</summary>
+    public static (int Left, int Top, int Width, int Height) WindowArea() => _window.Value.ClientArea();
+
     private static GameWindow HiddenWindow()
     {
         // A borderless window that is never shown: its client area is 1280 by 720 (where the bot aims, how wide the
-        // bottom panel is), whatever the screen.
-        var window = new NativeWindow();
-        window.CreateHandle(new CreateParams { Style = unchecked((int)0x80000000), Width = 1280, Height = 720, Caption = "golden" });
-        return GameWindow.FromHandle(window.Handle, BotClock.Clock);
+        // bottom panel is), whatever the screen. On a thread of its own that lasts as long as the tests: Windows destroys a
+        // window with the thread that made it, and a pool thread ends.
+        var made = new TaskCompletionSource<nint>();
+        var thread = new Thread(() =>
+        {
+            var window = new NativeWindow();
+            window.CreateHandle(new CreateParams { Style = unchecked((int)0x80000000), Width = 1280, Height = 720, Caption = "golden" });
+            made.SetResult(window.Handle);
+            Application.Run();
+            GC.KeepAlive(window);
+        }) { IsBackground = true, Name = "The golden tests' window" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return GameWindow.FromHandle(made.Task.GetAwaiter().GetResult(), BotClock.Clock);
     }
 
     // A process with nothing in it: the reader answers from its source and reads none of it.
