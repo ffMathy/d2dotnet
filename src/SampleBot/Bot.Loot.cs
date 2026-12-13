@@ -10,22 +10,14 @@ internal sealed partial class Bot
 {
     // Stage 69 (step 4) of docs/architecture.md: ClearCursorAsync, SwapPlace, MakeRoomForAsync (its cost table),
     // LowestDurability and HasItem moved verbatim to the library's Items.InventoryKeeper (with Bot.Portals' KeysCarried
-    // and TownPortals). Forwarders while the seams and the SampleBot's files call them.
+    // and TownPortals).
 
     /// <summary>What she carries and the room for more (stage 69: the library's InventoryKeeper, hand-built: it takes the pick-up and the sell policy).</summary>
     public D2Dotnet.Automation.Items.InventoryKeeper InventoryKeeper => field ??= new(reader, data, input, Clock, InventoryUi, Ui, Player, ScreenAim,
         new Lazy<D2Dotnet.Automation.Interaction.LootCollector>(() => Loot), Selling, new BotLogger<D2Dotnet.Automation.Items.InventoryKeeper>());
 
-    /// <summary>
-    /// Puts an item held on the cursor back in the inventory (the first free place it fits), or drops it when none
-    /// (the InventoryKeeper's).
-    /// </summary>
-    public Task ClearCursorAsync(CancellationToken cancellationToken = default) => InventoryKeeper.ClearCursorAsync(cancellationToken: cancellationToken);
-
-    /// <summary>Drops carried items at her feet until an item of the size fits (the InventoryKeeper's).</summary>
-    public Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default) =>
-        InventoryKeeper.MakeRoomForAsync(width, height, dropKept, keepPotions, cancellationToken: cancellationToken);
-
+    // (ClearCursorAsync and MakeRoomForAsync went at stage 69, step 19, with TownChores, their last caller: the
+    // InventoryKeeper's.)
     // (LowestDurability went at stage 69, step 18, with TownChores', its last caller: the InventoryKeeper's.)
     // (HasItem and PickUpNearbyAsync went at stage 69, step 17, with the farm runs' seam, their last caller: the
     // InventoryKeeper's and the LootCollector's.)

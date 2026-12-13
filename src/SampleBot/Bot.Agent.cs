@@ -13,7 +13,7 @@ internal sealed partial class Bot : ILegacyAgent
         if (Player().Area != Town)
             await TravelToAsync(Town, cancellationToken: cancellationToken);
         await HealInTownAsync(cancellationToken: cancellationToken);
-        await VisitTownAsync(profile, ui, cancellationToken: cancellationToken);
+        await TownTasks.VisitAsync(profile, ui, cancellationToken: cancellationToken);
     }
 
     // (Stage 63: the town portal is asynchronous, awaited by the agent.)

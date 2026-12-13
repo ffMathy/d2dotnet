@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 
 namespace D2Dotnet.Automation.Tests.Activities;
 
@@ -15,7 +14,7 @@ namespace D2Dotnet.Automation.Tests.Activities;
 /// </summary>
 public sealed class TownRoutineTests
 {
-    private sealed class FakeTown : ILegacyTown
+    private sealed class FakeTown : IVisitedTown
     {
         public bool InTown { get; set; } = true;
 

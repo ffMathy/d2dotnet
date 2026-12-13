@@ -251,7 +251,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner
         await CollectRewardsAsync(cancellationToken: cancellationToken);
         await ReadBooksAsync(cancellationToken: cancellationToken);
         if (bot.Player().Area == bot.Town && !choresDone)
-            await bot.VisitTownAsync(bot.QuickReturn ? D2Dotnet.Automation.Town.TownVisitProfile.Quick : D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
+            await bot.TownTasks.VisitAsync(bot.QuickReturn ? D2Dotnet.Automation.Town.TownVisitProfile.Quick : D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
         bot.QuickReturn = false;
     }
 

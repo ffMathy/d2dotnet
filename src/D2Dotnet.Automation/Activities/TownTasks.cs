@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Quests.Act3;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
@@ -21,17 +20,15 @@ namespace D2Dotnet.Automation.Activities;
 // Stage 39: the runewords are made by the library's RunewordCrafter (Bot.RunewordCrafter); the HireMercenary,
 // InspectShops and HuntBases tasks' state is the MercenaryService's and the BaseHunter's (the tasks forward to it).
 // Stage 69 (step 18): moved from the SampleBot, verbatim but for whom the tasks call: the services (TownTaskRoles), not the
-// Bot, and the chores still the SampleBot's through the temporary ITownChores, one made a visit by the factory given. The
+// Bot. Step 19: the chores TownChores still held are services too (Items.GearWearer and InventoryPacker, Town.GearShopper,
+// BeltStocker, TownSeller and TownVisitEnds), so a visit has no chores of its own, only the panels it clicks through. The
 // tasks' own views of the services' state (NoRepairUntil, FailedWithGold, NoHireUntil, LookedOverIn, NextHunt) were read by
 // none and are gone; whether the visit's hire went without for want of gold is the TownVisit's (was TownChores').
 
-/// <summary>One visit to town under way: its chores and the panels it clicks through.</summary>
+/// <summary>One visit to town under way: the panels it clicks through.</summary>
 public sealed class TownVisit
 {
-    internal TownVisit(ITownChores chores, GameUi ui) => (Chores, Ui) = (chores, ui);
-
-    /// <summary>The visit's chores that are still the host's.</summary>
-    public ITownChores Chores { get; }
+    internal TownVisit(GameUi ui) => Ui = ui;
 
     /// <summary>The panels the visit clicks through.</summary>
     public GameUi Ui { get; }
@@ -129,28 +126,23 @@ internal sealed class HuntBasesTask(TownTasks town, Items.BaseHunter shops)
 // (Stage 69, step 13: the town's ITownVisits, the visit the town trips ask.)
 public sealed class TownTasks : ITownVisits
 {
-    private readonly Func<GameUi, ITownChores> _chores;
     private readonly Func<GameUi> _newUi;
     private TownVisit? _visit;
 
     /// <summary>The town visit's tasks over <paramref name="roles"/>.</summary>
     /// <param name="roles">The services the tasks call.</param>
-    /// <param name="chores">Makes a visit's chores that are still the host's, clicking through the panels given (one a visit).</param>
     /// <param name="newUi">Makes the panels' clicks of a visit asked without its own (<see cref="ITownVisits"/>).</param>
-    /// <param name="town">Where she is, and the close of a visit.</param>
     /// <param name="reporter">Shows each step's reason while it runs.</param>
     /// <param name="state">What the visits keep between them (the mercenary's kind, whether he is dead).</param>
-    public TownTasks(TownTaskRoles roles, Func<GameUi, ITownChores> chores, Func<GameUi> newUi, ILegacyTown town, IActivityReporter reporter,
-        TownVisitState state)
+    public TownTasks(TownTaskRoles roles, Func<GameUi> newUi, IActivityReporter reporter, TownVisitState state)
     {
         ArgumentNullException.ThrowIfNull(roles);
-        ArgumentNullException.ThrowIfNull(chores);
         ArgumentNullException.ThrowIfNull(newUi);
         ArgumentNullException.ThrowIfNull(state);
-        (_chores, _newUi) = (chores, newUi);
+        _newUi = newUi;
         All =
         [
-            new ChoresTask(this, Names.PickUpCorpse, Do((v, cancellationToken) => v.Chores.PickUpCorpseInTownAsync(cancellationToken: cancellationToken)), v => v.Chores.CorpseInTown(),
+            new ChoresTask(this, Names.PickUpCorpse, Do((_, cancellationToken) => roles.Ends.PickUpCorpseInTownAsync(cancellationToken: cancellationToken)), _ => roles.Ends.CorpseInTown,
                 "her corpse lies in town", "no corpse of hers in town"),
             new ChoresTask(this, Names.LogCarried, Do(_ => roles.Packer.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do((_, cancellationToken) => roles.Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken))),
@@ -190,7 +182,7 @@ public sealed class TownTasks : ITownVisits
             new ChoresTask(this, Names.KeepReserve, Do((_, cancellationToken) => roles.Packer.KeepReserveAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.RememberGear, Do(_ => roles.Corpses.RememberGear())),
             new ChoresTask(this, Names.StashGold, Do((v, cancellationToken) => roles.Gold.StashGoldAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.AnnounceQuickVisit, Do(v => v.Chores.AnnounceQuickVisit())),
+            new ChoresTask(this, Names.AnnounceQuickVisit, Do(_ => roles.Ends.AnnounceQuickVisit())),
             new ChoresTask(this, Names.RepairBroken, Do((v, cancellationToken) => roles.Repairs.RepairAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Wearer.WearsBroken(),
                 "something she wears is broken", "nothing she wears is broken"),
             new ChoresTask(this, Names.ReplaceBroken, Do((v, cancellationToken) => roles.Wearer.WearUpgradesAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Wearer.WearsBroken(),
@@ -198,7 +190,7 @@ public sealed class TownTasks : ITownVisits
             new ChoresTask(this, Names.TopUpPotions, Do((v, cancellationToken) => roles.BeltStocker.TopUpPotionsAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.BeltStocker.BeltRunsShort(),
                 "the belt runs short of potions", "the belt is full enough"),
         ];
-        Routine = new TownRoutine(All, town, reporter, state);
+        Routine = new TownRoutine(All, new VisitedTown(this, roles.Ends), reporter, state);
     }
 
     /// <summary>Every task, as the profiles name them.</summary>
@@ -223,13 +215,23 @@ public sealed class TownTasks : ITownVisits
     async Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
         await VisitAsync(profile, _newUi(), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>A visit under way (its chores made for it) until the scope is disposed; the one before it after that.</summary>
+    /// <summary>A visit under way, clicking through <paramref name="ui"/>, until the scope is disposed; the one before it after that.</summary>
     public IDisposable Begin(GameUi ui)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var previous = _visit;
-        _visit = new TownVisit(_chores(ui), ui);
+        _visit = new TownVisit(ui);
         return new Scope(() => _visit = previous);
+    }
+
+    // The town's ends for the routine, closed through the panels of the visit under way.
+    private sealed class VisitedTown(TownTasks tasks, TownVisitEnds ends) : IVisitedTown
+    {
+        public bool InTown => ends.InTown;
+
+        public bool CorpseInTown => ends.CorpseInTown;
+
+        public Task EndVisitAsync(CancellationToken cancellationToken = default) => ends.EndVisitAsync(tasks.Current.Ui, cancellationToken: cancellationToken);
     }
 
     private sealed class Scope(Action end) : IDisposable

@@ -35,12 +35,14 @@ public sealed class TownTaskRoles
     /// <param name="packer">What she carries logged, packed, its keys merged, a block kept free.</param>
     /// <param name="beltStocker">The belt's potions bought when it runs short, its mana columns drunk empty.</param>
     /// <param name="seller">The visit's sale, and what is still unidentified identified and sold.</param>
+    /// <param name="ends">Where she is, her corpse in town, the close of a visit.</param>
     public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
         RunewordPlanner runewords, LootCollector loot, QuestWeapons questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
         GearWearer wearer, GearShopper gearShopper,
         InventoryPacker packer, BeltStocker beltStocker,
-        TownSeller seller)
+        TownSeller seller,
+        TownVisitEnds ends)
     {
         ArgumentNullException.ThrowIfNull(repairs);
         ArgumentNullException.ThrowIfNull(mercenaries);
@@ -63,12 +65,14 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(packer);
         ArgumentNullException.ThrowIfNull(beltStocker);
         ArgumentNullException.ThrowIfNull(seller);
+        ArgumentNullException.ThrowIfNull(ends);
         (Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, stash, cubeUpgrades);
         (RunewordCrafter, Restock, Gold, Corpses, Runewords) = (runewordCrafter, restock, gold, corpses, runewords);
         (Loot, QuestWeapons, Belt, Dialogs, Quests) = (loot, questWeapons, belt, dialogs, quests);
         (Wearer, GearShopper) = (wearer, gearShopper);
         (Packer, BeltStocker) = (packer, beltStocker);
         Seller = seller;
+        Ends = ends;
     }
 
     internal RepairService Repairs { get; }
@@ -112,4 +116,6 @@ public sealed class TownTaskRoles
     internal BeltStocker BeltStocker { get; }
 
     internal TownSeller Seller { get; }
+
+    internal TownVisitEnds Ends { get; }
 }

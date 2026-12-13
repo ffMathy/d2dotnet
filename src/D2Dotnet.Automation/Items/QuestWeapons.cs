@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Items;
 
 // Stage 69 (step 15) of docs/architecture.md: the SampleBot's QuestEquipment (what was left of the quest forwarders when
 // they went: RewardsQuest.Anvil, Act3's WearInHand and WearOldWeapon), moved verbatim with its wait names, its drop region
-// and accept button, and TownChores.SlotRects (the worn slots on the inventory panel), which the town chores still read
+// and accept button, and TownChores.SlotRects (the worn slots on the inventory panel), which the GearWearer reads
 // from here. The bot's static-free OldWeapon (stage 69: was Act3.OldWeapon) is this role's. What the bot gave it are the
 // roles it forwarded to: her (the heartbeat's read), the reader, the gear rules (Bot.Items, the GearEvaluator), the room
 // made (the InventoryKeeper's MakeRoomForAsync and ClearCursorAsync), the panels closed, the inventory panel and the game's

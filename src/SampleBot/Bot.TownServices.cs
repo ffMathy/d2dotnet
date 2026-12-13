@@ -1,7 +1,9 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Activities;
 using D2Dotnet.Game;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Town;
+using Microsoft.Extensions.DependencyInjection;
 
 // Stage 38 of docs/architecture.md: the town's services are the library's (Town.ShopService, RestockService with the
 // ProfileRestockPlan, StashService, GoldService, RepairService, IdentifyService, HoradricCube and CubeUpgrades), built here
@@ -125,4 +127,19 @@ internal sealed partial class Bot
     /// <summary>The visit's sale, the leftovers identified and sold (stage 69, step 19: TownChores' SellAsync and IdentifyLeftoversAsync, moved).</summary>
     public TownSeller TownSeller => field ??= new TownSeller(reader, Clock, Items, Selling, Runewords, RestockPlan, Stash, StashUi, Shops, LootSale, Identifier,
         TownServiceRoles, new BotLogger<TownSeller>());
+
+    /// <summary>What a town visit begins and ends with (stage 69, step 19: TownChores' ends and the ILegacyTown seam's, moved).</summary>
+    public TownVisitEnds TownVisitEnds => field ??= new TownVisitEnds(reader, Corpses, TownServiceRoles, new BotLogger<TownVisitEnds>());
+
+    /// <summary>
+    /// The town visits: the tasks and the routine that runs them (stage 69, step 18: the library's; step 19: no chore left
+    /// here, a visit asked of it directly, Bot.VisitTownAsync gone).
+    /// </summary>
+    public TownTasks TownTasks => field ??= new TownTasks(
+        new TownTaskRoles(Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades, RunewordCrafter, Restock, Gold, Corpses, Runewords, Loot,
+            QuestWeapons, BeltRefiller, Npcs, QuestServices, GearWearer, GearShopper, InventoryPacker, BeltStocker, TownSeller, TownVisitEnds),
+        NewUi, BotDiagnostics.Reporter, TownVisitState);
+
+    /// <summary>What the town visits keep between them: the mercenary's kind, whether he is dead (stage 69, step 18: the provider's).</summary>
+    public TownVisitState TownVisitState => field ??= _services.GetRequiredService<TownVisitState>();
 }

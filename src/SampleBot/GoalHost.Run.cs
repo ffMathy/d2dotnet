@@ -282,8 +282,10 @@ internal sealed partial class GoalHost
                 sp.GetRequiredService<GameScopeFactory>(), sp)))
             .AddSingleton(sp => new QuestRunner(sp.GetRequiredService<Bot>()))
             // The town visit the town's roles ask (stage 69, step 13: the town trips' selling visit): the library's
-            // TownTasks since step 18, made by the bot from its hand-built services.
-            .AddSingleton<D2Dotnet.Automation.Town.ITownVisits>(sp => sp.GetRequiredService<Bot>().TownTasks)
+            // TownTasks since step 18, made by the bot from its hand-built services; step 19: registered with its routine.
+            .AddSingleton(sp => sp.GetRequiredService<Bot>().TownTasks)
+            .AddSingleton(sp => sp.GetRequiredService<D2Dotnet.Automation.Activities.TownTasks>().Routine)
+            .AddSingleton<D2Dotnet.Automation.Town.ITownVisits>(sp => sp.GetRequiredService<D2Dotnet.Automation.Activities.TownTasks>())
             // (The bot's game state and heartbeat, the instances Bot.Player() goes through, are AddD2Automation's since stage
             // 69's step 3: IGameState and IHeartbeat with them.)
             // The overlay (stage 68): the paths it draws are the bot's walk and teleports.
@@ -380,7 +382,7 @@ internal sealed partial class GoalHost
                 if (bot.Player().Area != bot.Town)
                     await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken);
                 await bot.HealInTownAsync(cancellationToken: cancellationToken);
-                await bot.VisitTownAsync(D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
+                await provider.GetRequiredService<D2Dotnet.Automation.Activities.TownTasks>().VisitAsync(D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
             }
             else if (newGame)
             {

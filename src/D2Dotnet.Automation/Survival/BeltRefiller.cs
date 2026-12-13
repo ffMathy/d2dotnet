@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Survival;
 // Moved verbatim at stage 69 (step 4) of docs/architecture.md: the SampleBot's InventoryPanel.RefillBeltAsync
 // (TownChores.cs) and Bot.Survival's RefillBeltWhenQuietAsync with its _lastRefill. What they asked of the bot is given
 // to it: the reader, the input and the key bindings (the belt's keys), the clock, the inventory panel, the panels' clicks
-// (the town chores still pass their own), the belt's layout (the restock plan: Shop.BeltLayout and Shop.Surplus were its
+// (a town visit passes its own), the belt's layout (the restock plan: Shop.BeltLayout and Shop.Surplus were its
 // forwarders), her (the bot's Player), the monsters near her and the failure picture. Its lines go through ILogger in the
 // same words; the times read the clock's (the system's in the bot, as DateTime.UtcNow was).
 

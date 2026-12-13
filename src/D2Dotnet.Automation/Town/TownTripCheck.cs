@@ -102,9 +102,9 @@ public sealed partial class TownTripCheck
     }
 
     /// <summary>
-    /// By town portal to town, the loot sold (see TownChores.SellingVisit), and back through the same portal. True when
-    /// she is back where she was; false when she did not get to town (nothing changed). Stuck in town (the portal back
-    /// failed): a town errand, so the quest goes on from town.
+    /// By town portal to town, the loot sold (see <see cref="TownVisitProfile.Selling"/>), and back through the same portal.
+    /// True when she is back where she was; false when she did not get to town (nothing changed). Stuck in town (the portal
+    /// back failed): a town errand, so the quest goes on from town.
     /// </summary>
     public async Task<bool> SellingTripAsync(string why, CancellationToken cancellationToken = default)
     {

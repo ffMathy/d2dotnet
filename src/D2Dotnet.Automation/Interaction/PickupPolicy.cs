@@ -105,7 +105,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         if (KeepPolicy.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
             return PickupDecision.Leave;
         // Always a free 2 by 4 block left for a really big item; only such an item (2 by 3 or more) may take it (the
-        // next town visit makes it again, see TownChores.KeepReserve).
+        // next town visit makes it again, see InventoryPacker.KeepReserveAsync).
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // (A small one, 2 cells or fewer, such as a charm: also when the block is already gone; it would not have been
         // free for the next big item anyway. A small charm with 8 cells free sent her to town mid-Countess.)

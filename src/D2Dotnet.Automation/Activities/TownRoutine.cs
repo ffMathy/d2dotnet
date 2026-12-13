@@ -1,22 +1,21 @@
-using D2Dotnet.Automation.Town;
-
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 37 of docs/architecture.md, section 5.4: the SampleBot's TownChores.Run and SellingVisit as a pipeline. The
 // profile's steps run in order, each within its reason (Bot.Because, the reporter's); a step whose task changed something
-// runs its follow-ups; the visit ends, whatever happened, with the seam's EndVisit (the old finally: the dialog, the
+// runs its follow-ups; the visit ends, whatever happened, with the town's EndVisit (the old finally: the dialog, the
 // panels and the cursor). What happens only in town (the full and quick visits; the selling one wherever she is) and the
 // full visit in place of the quick one with her corpse in town are TownChores.Run's first two checks, as they were.
-// Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited.
+// Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited. Stage 69 (step 19): where
+// she is and the visit's end are the IVisitedTown's (the Town.TownVisitEnds), not the ILegacyTown seam's.
 
 /// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
 public sealed class TownRoutine
 {
     private readonly Dictionary<string, ITownTask> _tasks;
-    private readonly ILegacyTown _town;
+    private readonly IVisitedTown _town;
     private readonly IActivityReporter _reporter;
 
     /// <summary>A routine that runs <paramref name="tasks"/> (by name; a later one of the same name replaces an earlier one).</summary>
@@ -24,7 +23,7 @@ public sealed class TownRoutine
     /// <param name="town">Where she is, and the close of a visit.</param>
     /// <param name="reporter">Shows each step's reason while it runs.</param>
     /// <param name="state">What the visits keep between them; a new one when null.</param>
-    public TownRoutine(IEnumerable<ITownTask> tasks, ILegacyTown town, IActivityReporter reporter, TownVisitState? state = null)
+    public TownRoutine(IEnumerable<ITownTask> tasks, IVisitedTown town, IActivityReporter reporter, TownVisitState? state = null)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(town);

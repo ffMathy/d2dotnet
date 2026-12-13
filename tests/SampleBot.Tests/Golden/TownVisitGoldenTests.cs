@@ -1,7 +1,6 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Golden;
@@ -16,12 +15,12 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// </summary>
 public sealed class TownVisitGoldenTests
 {
-    // The bot's seam, but the visit's close kept rather than made.
-    private sealed class KeptTown(ILegacyTown bot) : ILegacyTown
+    // The town's ends (stage 69, step 19: the library's TownVisitEnds), but the visit's close kept rather than made.
+    private sealed class KeptTown(TownVisitEnds ends) : IVisitedTown
     {
-        public bool InTown => bot.InTown;
+        public bool InTown => ends.InTown;
 
-        public bool CorpseInTown => bot.CorpseInTown;
+        public bool CorpseInTown => ends.CorpseInTown;
 
         public Task EndVisitAsync(CancellationToken cancellationToken = default)
         {
@@ -80,7 +79,7 @@ public sealed class TownVisitGoldenTests
                         var tasks = bot.TownTasks.All.Select(t => new DryRun(t, mode, reporter, reasons));
                         TownContext visit;
                         using (bot.TownTasks.Begin(bot.Ui))
-                            visit = await new TownRoutine(tasks, new KeptTown(bot), reporter).RunAsync(profile);
+                            visit = await new TownRoutine(tasks, new KeptTown(bot.TownVisitEnds), reporter).RunAsync(profile);
                         var steps = new List<string>();
                         var ran = 0;
                         foreach (var step in visit.Ran)
@@ -107,9 +106,9 @@ public sealed class TownVisitGoldenTests
         GoldenFile.Verify("TownVisits", lines);
     }
 
-    // Stage 69 (step 18): the tasks are the library's, the chores left made one a visit by the factory.
+    // Stage 69 (step 18): the tasks are the library's; step 19: so are the chores, which a visit gives its panels.
     [GoldenFact]
-    public void A_visit_has_chores_and_panels_of_its_own_while_it_lasts()
+    public void A_visit_has_panels_of_its_own_while_it_lasts()
     {
         var bot = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town")).Bot;
         var tasks = bot.TownTasks;
@@ -122,7 +121,7 @@ public sealed class TownVisitGoldenTests
             using (tasks.Begin(other))
             {
                 Assert.Same(other, tasks.Current.Ui);
-                Assert.NotSame(first.Chores, tasks.Current.Chores);
+                Assert.NotSame(first, tasks.Current);
             }
 
             Assert.Same(first, tasks.Current);

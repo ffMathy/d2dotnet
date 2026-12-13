@@ -279,7 +279,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// Kashya (gold 9513)", then 35,846 gold from the sale at Charsi 14 s later, and the ten minutes of no hiring after
     /// the failure ahead of her). Measured against the resurrection's top price (<see cref="ResurrectionCostAtMost()"/>,
     /// above any hire's), not against the gold at the failure: any gain over that sent her back for a try that failed
-    /// the same way. Asked only when this visit's hire went without for want of gold (the visit's TownChores keeps that).
+    /// the same way. Asked only when this visit's hire went without for want of gold (the town visit, Activities.TownVisit, keeps that).
     /// </summary>
     /// <returns>Whether the hire went without for want of gold again (the visit's flag).</returns>
     public async Task<bool> HireWithSaleGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
