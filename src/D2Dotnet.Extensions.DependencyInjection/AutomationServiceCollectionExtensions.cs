@@ -110,6 +110,12 @@ public static class AutomationServiceCollectionExtensions
         // The areas that drove her out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
         services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()));
 
+        // What the town visits and the field keep of the mercenary (stage 69, step 18: was the bot's TownRoutine's own): one a
+        // process, shared by the visit, the mercenary's hire, the shops' menu and the mercenary's potions. The town visit
+        // itself (TownTasks) takes the town's services, still hand-built, and is registered with them.
+        services.TryAddSingleton<TownVisitState>();
+        services.TryAddSingleton<MercenaryState>(sp => sp.GetRequiredService<TownVisitState>());
+
         // Her life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
         services.TryAddSingleton<VitalsHistory>();
 

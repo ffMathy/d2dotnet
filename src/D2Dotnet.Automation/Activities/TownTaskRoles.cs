@@ -1,0 +1,89 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 69 (step 18) of docs/architecture.md: the services the town visit's tasks call, which they reached through the
+// SampleBot's Bot, handed to them together (as TownServiceRoles are to the town's services).
+
+/// <summary>The services the tasks of a town visit call: the town's, the items', the belt, her corpse's gear, the quests' weapons.</summary>
+public sealed class TownTaskRoles
+{
+    /// <summary>The services the tasks of a town visit call.</summary>
+    /// <param name="repairs">The repairs at the smith, and what the last failed one left.</param>
+    /// <param name="mercenaries">The mercenary: the hire, the resurrection, his gear.</param>
+    /// <param name="baseHunter">The look over the shops and the hunt for runeword bases.</param>
+    /// <param name="identifier">Identifying at Cain or with the tome.</param>
+    /// <param name="stash">The stash: treasures, runes and gems in, upgrades out.</param>
+    /// <param name="cubeUpgrades">Runes and gems combined in the cube with the stash full.</param>
+    /// <param name="runewordCrafter">The runewords made in the bases carried.</param>
+    /// <param name="restock">The town's purchases: potions, scrolls, keys, the cube's rejuvenations.</param>
+    /// <param name="gold">Gold at the stash.</param>
+    /// <param name="corpses">Her corpse, and the gear remembered for it.</param>
+    /// <param name="runewords">The runewords her runes make.</param>
+    /// <param name="loot">The quest items lying about picked up again.</param>
+    /// <param name="questWeapons">The weapon a quest's replaced, worn again.</param>
+    /// <param name="belt">Potions moved from the inventory into the belt.</param>
+    /// <param name="dialogs">An NPC's dialog or shop closed.</param>
+    /// <param name="quests">The quests' services, for whether the Compelling Orb is smashed.</param>
+    public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
+        CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
+        RunewordPlanner runewords, LootCollector loot, QuestWeapons questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests)
+    {
+        ArgumentNullException.ThrowIfNull(repairs);
+        ArgumentNullException.ThrowIfNull(mercenaries);
+        ArgumentNullException.ThrowIfNull(baseHunter);
+        ArgumentNullException.ThrowIfNull(identifier);
+        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(cubeUpgrades);
+        ArgumentNullException.ThrowIfNull(runewordCrafter);
+        ArgumentNullException.ThrowIfNull(restock);
+        ArgumentNullException.ThrowIfNull(gold);
+        ArgumentNullException.ThrowIfNull(corpses);
+        ArgumentNullException.ThrowIfNull(runewords);
+        ArgumentNullException.ThrowIfNull(loot);
+        ArgumentNullException.ThrowIfNull(questWeapons);
+        ArgumentNullException.ThrowIfNull(belt);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(quests);
+        (Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, stash, cubeUpgrades);
+        (RunewordCrafter, Restock, Gold, Corpses, Runewords) = (runewordCrafter, restock, gold, corpses, runewords);
+        (Loot, QuestWeapons, Belt, Dialogs, Quests) = (loot, questWeapons, belt, dialogs, quests);
+    }
+
+    internal RepairService Repairs { get; }
+
+    internal MercenaryService Mercenaries { get; }
+
+    internal BaseHunter BaseHunter { get; }
+
+    internal IdentifyService Identifier { get; }
+
+    internal StashService Stash { get; }
+
+    internal CubeUpgrades CubeUpgrades { get; }
+
+    internal RunewordCrafter RunewordCrafter { get; }
+
+    internal RestockService Restock { get; }
+
+    internal GoldService Gold { get; }
+
+    internal CorpseRecovery Corpses { get; }
+
+    internal RunewordPlanner Runewords { get; }
+
+    internal LootCollector Loot { get; }
+
+    internal QuestWeapons QuestWeapons { get; }
+
+    internal BeltRefiller Belt { get; }
+
+    internal INpcDialogOpener Dialogs { get; }
+
+    internal QuestServices Quests { get; }
+}

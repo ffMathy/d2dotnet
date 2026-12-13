@@ -1,19 +1,22 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Migration;
+using Microsoft.Extensions.DependencyInjection;
 
-// Stage 37 of docs/architecture.md: the town visit is the library's TownRoutine over the bot's town tasks (TownTasks.cs);
+// Stage 37 of docs/architecture.md: the town visit is the library's TownRoutine over its town tasks
+// (Activities.TownTasks, the library's since stage 69's step 18, hand-built here as the services they take are);
 // what the routine still borrows from the bot (whether she is in town, her corpse there, the close of a visit) is the seam
 // ILegacyTown, implemented here.
 internal sealed partial class Bot : ILegacyTown
 {
-    private TownTasks? _townTasks;
+    /// <summary>The town tasks and the visit's routine (stage 69, step 18: the library's, the chores left here made one a visit).</summary>
+    public TownTasks TownTasks => field ??= new TownTasks(
+        new TownTaskRoles(Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades, RunewordCrafter, Restock, Gold, Corpses, Runewords, Loot,
+            QuestWeapons, BeltRefiller, Npcs, QuestServices),
+        ui => new TownChores(this, ui, Items), NewUi, this, BotDiagnostics.Reporter, TownVisitState);
 
-    /// <summary>The town tasks, their state and the visit's routine.</summary>
-    public TownTasks TownTasks => _townTasks ??= new TownTasks(this);
-
-    /// <summary>The town visit: the steps of a profile in order (TownChores.Run, moved).</summary>
-    public TownRoutine TownRoutine => TownTasks.Routine;
+    /// <summary>What the town visits keep between them: the mercenary's kind, whether he is dead (stage 69, step 18: the provider's).</summary>
+    public TownVisitState TownVisitState => field ??= _services.GetRequiredService<TownVisitState>();
 
     /// <summary>A town visit of <paramref name="profile"/>, clicking through <paramref name="ui"/> (the bot's when null).</summary>
     public async Task<TownContext> VisitTownAsync(TownVisitProfile profile, GameUi? ui = null, CancellationToken cancellationToken = default) => await TownTasks.VisitAsync(profile, ui ?? Ui, cancellationToken: cancellationToken);

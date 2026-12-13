@@ -1,9 +1,10 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Steps.Panels;
 
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
-/// The row of Trade in an NPC's menu (<c>Shop.TradeOption</c>): under Talk, but under Hire for a hireling who trades
+/// The row of Trade in an NPC's menu (<see cref="VendorPanel.TradeOption"/>): under Talk, but under Hire for a hireling who trades
 /// (Asheara), and under Resurrect and Hire when her mercenary is dead (run2611: Talk, Resurrect Alhizeer, Hire, Trade).
 /// </summary>
 public sealed class ShopMenuTests
@@ -17,5 +18,5 @@ public sealed class ShopMenuTests
     [InlineData(MonsterId.Elzix, false, 1)]
     [InlineData(MonsterId.Jamella, true, 1)]
     public void Trade_is_under_Talk_or_under_the_hireling_rows(MonsterId npc, bool mercenaryDead, int row) =>
-        Assert.Equal(row, Shop.TradeOption(npc, mercenaryDead));
+        Assert.Equal(row, VendorPanel.TradeOption(npc, mercenaryDead));
 }

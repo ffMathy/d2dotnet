@@ -5,8 +5,8 @@ using D2Dotnet.Automation.Town;
 
 // Stage 38 of docs/architecture.md: the town's services are the library's (Town.ShopService, RestockService with the
 // ProfileRestockPlan, StashService, GoldService, RepairService, IdentifyService, HoradricCube and CubeUpgrades), built here
-// over the bot's panels; Shop, StashPanel, RuneUpgrades, HoradricCube and TownChores' gold, repair and identify members
-// forward to them until stage 69. What the services still borrowed from the bot was the seam ILegacyTownServices,
+// over the bot's panels (Shop, StashPanel, RuneUpgrades, HoradricCube and TownChores' gold, repair and identify members,
+// which forwarded to them, went at stage 69). What the services still borrowed from the bot was the seam ILegacyTownServices,
 // implemented here until stage 69 (step 14). Stage 39: the items and the mercenary are the library's too (Items.GearEvaluator, SellPolicy,
 // GearStashPolicy for the stash, RunewordPlanner, RunewordCrafter, BaseHunter; Town.MercenaryService), built here; what
 // the mercenary and the base hunt still borrowed was the seam ILegacyMercenary (the seam ILegacyItems went: the stash asks
@@ -49,7 +49,7 @@ internal sealed partial class Bot
 
     /// <summary>The mercenary: his kind, the hire, his gear (TownChores' mercenary, moved).</summary>
     public MercenaryService Mercenaries => _mercenaries ??= new MercenaryService(reader, Clock, input, () => Keys, Shops, Gold, InventoryUi, Items,
-        TownRoutine.State, TownServiceRoles, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(() => Traveler), Waypoints, Funds,
+        TownVisitState, TownServiceRoles, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(() => Traveler), Waypoints, Funds,
         new BotLogger<MercenaryService>(), ProfileProvider);
 
     /// <summary>The look over the shops and the hunt for runeword bases (TownChores.InspectShops and HuntBases, moved).</summary>
@@ -61,7 +61,7 @@ internal sealed partial class Bot
         new BotLogger<RunewordCrafter>());
 
     /// <summary>The shops: the purse, the trade opened, the buys (Shop.cs, moved).</summary>
-    public ShopService Shops => _shops ??= new ShopService(DialogUi, VendorUi, VendorOn, reader, TownRoutine.State);
+    public ShopService Shops => _shops ??= new ShopService(DialogUi, VendorUi, VendorOn, reader, TownVisitState);
 
     /// <summary>What to buy (Shop.cs's decisions, moved).</summary>
     public IRestockPlan RestockPlan => _restockPlan ??= new ProfileRestockPlan(reader, PlayerRead, ActMap, FieldMode, InventoryKeeper, ProfileProvider);

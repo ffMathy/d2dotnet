@@ -318,7 +318,6 @@ public sealed class ItemsTests
     public void A_look_over_the_shops_spends_15_percent_of_her_gold_at_most_25000(int gold, int budget)
     {
         Assert.Equal(budget, BaseHunter.ShopBudget(gold));
-        Assert.Equal(budget, TownChores.ShopBudget(gold));
     }
 
     [Fact]
@@ -327,8 +326,6 @@ public sealed class ItemsTests
         Assert.Equal([MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix], BaseHunter.GearVendorsIn(AreaId.LutGholein));
         Assert.Equal([MonsterId.Charsi, MonsterId.Akara], BaseHunter.GearVendorsIn(AreaId.RogueEncampment));
         Assert.Equal([MonsterId.Larzuk, MonsterId.Akara], BaseHunter.GearVendorsIn(AreaId.BloodMoor));
-        Assert.Equal(BaseHunter.InspectFromGold, TownChores.InspectFromGold);
-        Assert.Equal(BaseHunter.ShopGain, TownChores.ShopGain);
     }
 
     // ---- The seams ----

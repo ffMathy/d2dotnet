@@ -216,8 +216,8 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     public D2Dotnet.Automation.Steps.Panels.InventoryPanel InventoryUi => _inventoryUi ??= new(reader, input, () => Keys, Clock, HdLayout.Default);
 
     /// <summary>
-    /// The stash's panel: its tabs, grid and stacking slots (stage 21: the library's; the SampleBot's static StashPanel
-    /// keeps what goes in and out, and forwards its geometry here). The slots are the install's (Program.cs), none for the
+    /// The stash's panel: its tabs, grid and stacking slots (stage 21: the library's; what goes in and out is the
+    /// StashService's). The slots are the install's (Program.cs), none for the
     /// bots made without them.
     /// </summary>
     public D2Dotnet.Automation.Steps.Panels.StashPanel StashUi => _stashUi ??= new(Ui, Clock, stashLayout ?? StashLayout.Empty, HdLayout.Default);
@@ -226,14 +226,14 @@ internal sealed partial class Bot(GameReader reader, GameDatabase data, GameWind
     public GoldDialog GoldUi => _goldUi ??= new GoldDialog(Ui, input, Clock, HdLayout.Default);
 
     // Stage 22 of docs/architecture.md: the NPC menu, the shops, the waypoint panel, the orifice's panel and the cube's
-    // panel are the library's (Steps.Panels); Shop, UseWaypoint, PlaceStaff and HoradricCube call them through these.
+    // panel are the library's (Steps.Panels); the ShopService, UseWaypoint, PlaceStaff and the HoradricCube are given these.
     private NpcDialog? _dialogUi;
     private VendorPanel? _vendorUi;
     private WaypointPanel? _waypointUi;
     private ImbuePanel? _imbueUi;
     private CubePanel? _cubeUi;
 
-    /// <summary>An NPC's dialog menu (stage 22: Shop.ChooseOption and ChooseOptionByKeys forward to it).</summary>
+    /// <summary>An NPC's dialog menu (stage 22).</summary>
     // (Stage 69, step 6: the dialog opened and closed by the NpcInteractor, through Lazy as it travels; the aim the
     // GameWindowAim's, which Bot.Aim forwarded to.)
     public NpcDialog DialogUi => _dialogUi ??= new NpcDialog(reader, input, Player, Clock, BotStores.Clicks,

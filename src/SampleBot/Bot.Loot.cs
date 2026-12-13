@@ -26,9 +26,7 @@ internal sealed partial class Bot
     public Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default) =>
         InventoryKeeper.MakeRoomForAsync(width, height, dropKept, keepPotions, cancellationToken: cancellationToken);
 
-    /// <summary>The worn items' lowest durability, as a share of their maximum (the InventoryKeeper's).</summary>
-    public double LowestDurability() => InventoryKeeper.LowestDurability();
-
+    // (LowestDurability went at stage 69, step 18, with TownChores', its last caller: the InventoryKeeper's.)
     // (HasItem and PickUpNearbyAsync went at stage 69, step 17, with the farm runs' seam, their last caller: the
     // InventoryKeeper's and the LootCollector's.)
 
@@ -45,9 +43,5 @@ internal sealed partial class Bot
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems => Loot.QuestItems;
 
-    /// <summary>
-    /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
-    /// up: a quest item left lying is lost with the game.
-    /// </summary>
-    public Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default) => Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken);
+    // (RecoverQuestItemsAsync went at stage 69, step 18, with the town tasks, its last caller: the LootCollector's.)
 }

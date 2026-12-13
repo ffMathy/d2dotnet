@@ -1,3 +1,5 @@
+using D2Dotnet.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Diagnostics;
@@ -273,5 +275,13 @@ public sealed class TownRoutineTests
         var h = Harness.ForDefaults();
         await h.Routine().RunAsync(TownVisitProfile.Quick);
         Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "RefillBelt", "TopUpPotions"], h.Log);
+    }
+
+    // Stage 69 (step 18): the state was the bot's routine's own, and the services read it there.
+    [Fact]
+    public void The_mercenary_s_state_is_the_provider_s_one_shared_by_the_visits_and_the_services()
+    {
+        using var services = new ServiceCollection().AddD2Automation().BuildServiceProvider();
+        Assert.Same(services.GetRequiredService<TownVisitState>(), services.GetRequiredService<MercenaryState>());
     }
 }

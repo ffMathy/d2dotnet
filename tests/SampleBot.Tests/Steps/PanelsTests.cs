@@ -9,7 +9,6 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
-// Inside the namespace, so the library's panels come before the SampleBot's forwarders of the same name (global::).
 using D2Dotnet.Automation.Steps.Panels;
 
 /// <summary>
@@ -49,14 +48,6 @@ public sealed partial class PanelsTests
         // TownChores.cs:23 and 475.
         Assert.Equal((459, 1377), layout.GoldButton);
         Assert.Equal((454, 1386), layout.WithdrawButton);
-    }
-
-    [Fact]
-    public void The_SampleBot_s_forwarders_give_the_library_s_geometry()
-    {
-        // (Stage 69, step 4: the SampleBot's static InventoryPanel is gone; its callers ask the library's.)
-        Assert.Equal((0, 0), global::StashPanel.FreePlace([], 2, 4));
-        Assert.Equal(StashPanel.GemsTab, global::StashPanel.GemsTab);
     }
 
     [Fact]

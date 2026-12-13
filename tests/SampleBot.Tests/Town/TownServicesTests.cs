@@ -158,9 +158,9 @@ public sealed class TownServicesTests
     {
         IRestockPlan plan = Plan(CharacterClass.Sorceress, AreaId.KurastDocks).Plan;
         Assert.Equal((6, 14, 4, 6, 3), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
-        Assert.Equal((6, 14, 4, 6, 3, 3000, 12), (Shop.SpareHealing, Shop.SpareMana, Shop.MinimumSpareMana, Shop.MinKeys, Shop.Rejuvenations,
-            Shop.RepairReserve, Shop.LootRoom));
-        Assert.Equal(12_000, TownChores.CarryFloat);
+        Assert.Equal((6, 14, 4, 6, 3, 3000, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
+            ProfileRestockPlan.MinKeys, ProfileRestockPlan.Rejuvenations, ShopService.RepairReserve, InventoryRoom.LootRoom));
+        Assert.Equal(12_000, GoldService.CarryFloat);
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
     }
 
@@ -262,7 +262,7 @@ public sealed class TownServicesTests
         Assert.Equal((0, 0), StashService.FreePlace([], 2, 3));
         var full = Enumerable.Range(0, 10).Select(x => Stashed(ItemId.Cap, "helm", 1, 10, ItemLocation.Stash) with { Position = new Point(x, 0) }).ToList();
         Assert.Null(StashService.FreePlace(full, 1, 1));
-        Assert.Equal(StashPanel.FreePlace(full.Take(3).ToList(), 2, 2), StashService.FreePlace(full.Take(3).ToList(), 2, 2));
+        Assert.Equal((3, 0), StashService.FreePlace(full.Take(3).ToList(), 2, 2));
     }
 
     // ---- IdentifyService ----
@@ -292,13 +292,11 @@ public sealed class TownServicesTests
     // ---- ShopService ----
 
     [Fact]
-    public void The_sellers_are_the_town_s_and_the_old_shop_forwards_to_them()
+    public void The_sellers_are_the_town_s()
     {
         foreach (var town in new[] { AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath, AreaId.BloodMoor })
         {
-            Assert.Equal(Shop.PotionVendor(town), ShopService.PotionVendor(town));
-            Assert.Equal(Shop.ScrollVendor(town), ShopService.ScrollVendor(town));
-            Assert.Equal(Shop.KeyVendor(town), ShopService.KeyVendor(town));
+            Assert.Equal(TownNpcs.Of(town)?.Potions ?? MonsterId.Akara, ShopService.PotionVendor(town));
             Assert.Equal(TownNpcs.Of(town)?.Smith ?? MonsterId.Larzuk, ShopService.SmithIn(town));
         }
 

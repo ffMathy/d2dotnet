@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using D2Dotnet;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 
 /// <summary>
@@ -16,7 +18,11 @@ using D2Dotnet.Automation.World;
 /// (860, 232, 196x392), rings (344, 770) and (718, 770) (98x98), belt (483, 769, 196x98), feet (859, 672, 196x196),
 /// gloves (107, 672, 196x196). A shop's goods (vendorpanellayouthd, a left panel) are from (91, 233).
 /// </remarks>
-internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.GearEvaluator rules)
+// Stage 69 (step 18) of docs/architecture.md: the town tasks are the library's (Activities.TownTasks), which reach what is left
+// here through the temporary ITownChores until step 19 moves it too. The members that only forwarded to a service (the gold,
+// the identify, the repair, the shops looked over, the base hunt, the mercenary, the grid's questions) are gone, with Shop
+// and StashPanel; their callers call the service.
+internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.GearEvaluator rules) : D2Dotnet.Automation.Activities.ITownChores
 {
     // (Stage 69, step 14: the grid's GridX, GridY and Cell, and the shop's ShopDropPoint, went with StowCursorItemAsync and
     // SellInOpenShopAsync to the library's CursorStower and LootSale, their only users; Columns and Rows were used by none.)
@@ -30,13 +36,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     private static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
 
     // Stage 37 of docs/architecture.md: the visit is the library's Activities.TownRoutine, its steps the town tasks of
-    // TownTasks.cs, in exactly this method's old order (TownVisitProfile.Full and Quick); this stays a forwarder until
-    // stage 69. The old body's pieces that were no method of their own are below (PickUpCorpseInTown, LogCarried,
-    // AnnounceQuickVisit, HasLeftoversToIdentify, BeltRunsShort, EndVisit), moved verbatim.
-
-    /// <summary>Everything, in order: identify, wear upgrades, sell, buy potions, potions from the inventory to the belt, the gold left to the stash.</summary>
-    public async Task RunAsync(bool quick = false, CancellationToken cancellationToken = default) =>
-        await bot.TownTasks.VisitAsync(quick ? D2Dotnet.Automation.Town.TownVisitProfile.Quick : D2Dotnet.Automation.Town.TownVisitProfile.Full, ui, cancellationToken: cancellationToken);
+    // Activities.TownTasks, in exactly the old Run's order (TownVisitProfile.Full and Quick). The old body's pieces that
+    // were no method of their own are below (PickUpCorpseInTown, LogCarried, AnnounceQuickVisit, HasLeftoversToIdentify,
+    // BeltRunsShort, EndVisit), moved verbatim.
 
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>
     public void AnnounceQuickVisit() =>
@@ -54,14 +56,14 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     {
         var belt = bot.Reader.ReadInventory().Belt;
         // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
-        return belt.Items.Count < belt.Rows * 4 / 2 || Shop.ManaMissing(bot);
+        return belt.Items.Count < belt.Rows * 4 / 2 || bot.RestockPlan.ManaMissing();
     }
 
     /// <summary>Potions bought (paid from the stash's gold too: no trip to the stash for it), then the belt refilled.</summary>
     public async Task TopUpPotionsAsync(CancellationToken cancellationToken = default)
     {
         // (Paid from the stash's gold too: no trip to the stash for it.)
-        await Shop.BuyPotionsAsync(bot, ui, cancellationToken: cancellationToken);
+        await bot.Restock.BuyPotionsAsync(ui, cancellationToken: cancellationToken);
         await bot.BeltRefiller.RefillBeltAsync(ui, cancellationToken: cancellationToken);
     }
 
@@ -81,7 +83,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     {
         var carried = Carried();
         var belt = bot.Reader.ReadInventory().Belt;
-        Bot.Log($"Carrying ({FreeCells()} cells free, a 2x4 block {(HasReserve(carried) ? "free" : "not free")}): "
+        Bot.Log($"Carrying ({FreeCells()} cells free, a 2x4 block {(InventoryRoom.HasReserve(carried) ? "free" : "not free")}): "
                 + string.Join(", ", carried.GroupBy(i => $"{i.Quality} {i.Class}").Select(g => g.Count() > 1 ? $"{g.Count()} {g.Key}" : g.Key))
                 + $"; belt {belt.Items.Count}/{belt.Rows * 4}: {string.Join(", ", belt.Items.GroupBy(i => i.Class).Select(g => $"{g.Count()} {g.Key}"))}.");
     }
@@ -96,7 +98,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// <summary>The leftovers identified and sold.</summary>
     public async Task IdentifyLeftoversAsync(CancellationToken cancellationToken = default)
     {
-        await IdentifyAsync(cancellationToken: cancellationToken);
+        await bot.Identifier.IdentifyAsync(ui, cancellationToken: cancellationToken);
         await SellAsync(cancellationToken: cancellationToken);
         await bot.CloseDialogAsync(cancellationToken: cancellationToken);
     }
@@ -158,7 +160,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
             }
 
             if (opened)
-                Bot.Log($"Inventory packed: {FreeCells()} cells free, a 2x4 block {(HasReserve(Carried()) ? "free" : "not free")}.");
+                Bot.Log($"Inventory packed: {FreeCells()} cells free, a 2x4 block {(InventoryRoom.HasReserve(Carried()) ? "free" : "not free")}.");
         }
         finally
         {
@@ -166,13 +168,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
                 await ClosePanelsAsync(cancellationToken: cancellationToken);
         }
     }
-
-    /// <summary>
-    /// A short visit for a selling trip (no room left for loot): identified, sold, packed, the gold stashed; then back
-    /// through the portal to the loot.
-    /// </summary>
-    // (Stage 37: TownVisitProfile.Selling run by the TownRoutine; a forwarder until stage 69.)
-    public async Task SellingVisitAsync(CancellationToken cancellationToken = default) => await bot.TownTasks.VisitAsync(D2Dotnet.Automation.Town.TownVisitProfile.Selling, ui, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Key stacks put together (three stacks of a few keys took three cells): the smallest stack dropped on another,
@@ -230,24 +225,21 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         }
     }
 
-    // True when an item of the size fits with its top-left cell at (x, y) among the items.
-    private static bool FitsAt(IReadOnlyList<Item> items, int x, int y, int width, int height) => ItemGrid.Inventory(items).FitsAt(x, y, width, height);
-
     /// <summary>
     /// The free block for a really big item made again before leaving town (a big item picked up into it, potions bought
     /// round it): the cheapest carried items given up (see <see cref="Bot.MakeRoomForAsync"/>).
     /// </summary>
     public async Task KeepReserveAsync(CancellationToken cancellationToken = default)
     {
-        if (HasReserve(Carried()))
+        if (InventoryRoom.HasReserve(Carried()))
             return;
-        Bot.Log($"No free {ReserveWidth}x{ReserveHeight} block for a big item: making room.");
+        Bot.Log($"No free {InventoryRoom.ReserveWidth}x{InventoryRoom.ReserveHeight} block for a big item: making room.");
         bot.ClosePanels();
         // (Not the potions just bought: two greater mana potions were bought and dropped again at once, and she ran
         // dry in the desert.)
-        await bot.MakeRoomForAsync(ReserveWidth, ReserveHeight, keepPotions: true, cancellationToken: cancellationToken);
-        if (!HasReserve(Carried()))
-            Bot.Log($"Still no free {ReserveWidth}x{ReserveHeight} block (only kept items left).");
+        await bot.MakeRoomForAsync(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, keepPotions: true, cancellationToken: cancellationToken);
+        if (!InventoryRoom.HasReserve(Carried()))
+            Bot.Log($"Still no free {InventoryRoom.ReserveWidth}x{InventoryRoom.ReserveHeight} block (only kept items left).");
     }
 
     // ---- The inventory ----
@@ -258,26 +250,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     /// <summary>The free cells of the 10 by 4 inventory.</summary>
     public int FreeCells() => ItemGrid.Inventory(Carried()).FreeCells;
-
-    /// <summary>The free cells of the 10 by 4 inventory with these items carried.</summary>
-    // (Stage 33: these four and the reserve's size are the library's Items.InventoryRoom; forwarders until stage 69.)
-    public static int FreeCellsOf(IReadOnlyList<Item> carried) => D2Dotnet.Automation.Items.InventoryRoom.FreeCellsOf(carried);
-
-    /// <summary>The block kept free in the inventory for a really big item (a two-handed weapon or a body armour is 2 by 4 or 2 by 3).</summary>
-    public const int ReserveWidth = D2Dotnet.Automation.Items.InventoryRoom.ReserveWidth, ReserveHeight = D2Dotnet.Automation.Items.InventoryRoom.ReserveHeight;
-
-    /// <summary>True when the inventory has the free <see cref="ReserveWidth"/> by <see cref="ReserveHeight"/> block.</summary>
-    public static bool HasReserve(IReadOnlyList<Item> carried) => D2Dotnet.Automation.Items.InventoryRoom.HasReserve(carried);
-
-    /// <summary>
-    /// True when an item of the size fits somewhere among the carried items and leaves the free block for a really big
-    /// item (<see cref="ReserveWidth"/> by <see cref="ReserveHeight"/>).
-    /// </summary>
-    public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height) =>
-        D2Dotnet.Automation.Items.InventoryRoom.FitsKeepingReserve(carried, width, height);
-
-    /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
-    public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => D2Dotnet.Automation.Items.InventoryRoom.Fits(carried, width, height);
 
     private (int X, int Y) CentreOf(Item item) => bot.InventoryUi.CentreOf(item);
 
@@ -296,26 +268,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
 
     private Item? OnCursor() => bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
-    // ---- Gold ----
+    // ---- Buying gear ----
 
-    /// <summary>Puts the carried gold in the stash: opens the stash, clicks the inventory's gold button, and confirms with Enter.</summary>
-    /// <summary>
-    /// Gold kept carried for the town's purchases (potions about 100 each, repairs, the reserve): a visit then needs no
-    /// trip to the stash to pay, and a death costs a share of this, not of all of it.
-    /// </summary>
-    public const int CarryFloat = D2Dotnet.Automation.Town.GoldService.CarryFloat;
-
-    /// <summary>
-    /// At the stash (only on a visit that goes there anyway): what she carries over <see cref="CarryFloat"/> into it, or
-    /// what she lacks of it taken out.
-    /// </summary>
-    // (Stage 38: the library's Town.GoldService, Bot.Gold; a forwarder until stage 69.)
-    public Task StashGoldAsync(CancellationToken cancellationToken = default) => bot.Gold.StashGoldAsync(ui, cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button offers all of
-    /// it (as much as can be carried), confirmed with Enter. The rest goes back with <see cref="StashGoldAsync"/>.
-    /// </summary>
     // The slots worth filling from a shop when empty.
     private static readonly ImmutableArray<Slot> ShopSlots = [Slot.Belt, Slot.Gloves, Slot.Feet, Slot.Head];
 
@@ -332,9 +286,9 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         if (empty.Count == 0)
             return false;
         if (bot.Reader.ReadInventory().Gold < 5000)
-            await WithdrawGoldAsync(cancellationToken: cancellationToken);
+            await bot.Gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken);
         var smith = Smith();
-        if (!await Shop.OpenTradeAsync(bot, smith, cancellationToken: cancellationToken))
+        if (!await bot.Shops.OpenTradeAsync(smith, cancellationToken: cancellationToken))
         {
             bot.Failure($"Could not open {smith}'s shop to buy gear.");
             return false;
@@ -348,7 +302,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
             foreach (var slot in empty)
             {
                 var best = goods.Where(g => rules.SlotOf(g) == slot && rules.CanWear(player, g)
-                                            && Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                                            && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
                     .MaxBy(g => rules.Score(g, player.Class) ?? 0);
                 if (best is null)
                 {
@@ -356,7 +310,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
                     continue;
                 }
 
-                bought |= await Shop.BuyThisAsync(bot, ui, best, cancellationToken: cancellationToken);
+                bought |= await bot.Shops.BuyThisAsync(ui, best, cancellationToken: cancellationToken);
             }
         }
         finally
@@ -369,48 +323,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         return bought;
     }
 
-    // Stage 39 of docs/architecture.md: the look over the shops and the hunt for runeword bases are the library's
-    // Items.BaseHunter (Bot.BaseHunter), with the tasks' state (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt);
-    // these stay as one-line forwarders until stage 69.
-
-    /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
-    public const int InspectFromGold = D2Dotnet.Automation.Items.BaseHunter.InspectFromGold;
-
-    /// <summary>
-    /// With 10,000 gold or more (once a game): the town's shops looked over for what she or the mercenary would wear
-    /// instead of theirs, clearly better, and for runeword bases. True when bought.
-    /// </summary>
-    public Task<bool> InspectShopsAsync(bool now = false, CancellationToken cancellationToken = default) => bot.BaseHunter.InspectShopsAsync(ui, now, cancellationToken: cancellationToken);
-
-    /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
-    public static int ShopBudget(int totalGold) => D2Dotnet.Automation.Items.BaseHunter.ShopBudget(totalGold);
-
-    /// <summary>What the worn set must gain from an item bought (about this much life's worth).</summary>
-    public const double ShopGain = D2Dotnet.Automation.Items.BaseHunter.ShopGain;
-
-    /// <summary>
-    /// The runeword bases worth having looked for in the shops of every other town she has reached, at most every 30
-    /// minutes; then back to this town. True when something was bought.
-    /// </summary>
-    public Task<bool> HuntBasesAsync(CancellationToken cancellationToken = default) => bot.BaseHunter.HuntBasesAsync(ui, cancellationToken: cancellationToken);
-
-    private MonsterId Smith() => SmithIn(bot.Town);
-
-    // The town's smith: a forwarder to TownNpcs (Larzuk out of town, the old switch's default).
-    private static MonsterId SmithIn(AreaId town) => TownNpcs.Of(town)?.Smith ?? MonsterId.Larzuk;
+    private MonsterId Smith() => ShopService.SmithIn(bot.Town);
 
     // Who she sells to in the town: a forwarder to TownNpcs (Larzuk out of town, the old switch's default).
     private static MonsterId BuyerIn(AreaId town) => TownNpcs.Of(town)?.Buyer ?? MonsterId.Larzuk;
-
-    /// <summary>All the stash's gold into the inventory (stashed again at the end of the visit).</summary>
-    /// <summary>
-    /// Takes gold out of the stash: all of it, or <paramref name="amount"/> (typed over the dialog's amount, which is all
-    /// of it), for a purchase that must not cost more than that.
-    /// </summary>
-    // (Stage 38: the library's Town.GoldService, Bot.Gold; forwarders until stage 69.)
-    public Task WithdrawGoldAsync(int? amount = null, CancellationToken cancellationToken = default) => bot.Gold.WithdrawGoldAsync(ui, amount, cancellationToken: cancellationToken);
-
-    public Task WithdrawForPotionsAsync(CancellationToken cancellationToken = default) => bot.Gold.WithdrawForPotionsAsync(ui, cancellationToken: cancellationToken);
 
     /// <summary>
     /// A belt with more than two columns of mana potions has too little room for healing ones: in town, the extra mana
@@ -432,15 +348,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
             Clock.Sleep(TimeSpan.FromMilliseconds(700), "TownChores.FreeBeltForHealing");
         }
     }
-
-    // ---- Identifying ----
-
-    /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
-    // (Stage 38: the library's Town.IdentifyService, Bot.Identifier, with the town's Cain; forwarders until stage 69.)
-    // A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.
-    private static MonsterId? CainIn(AreaId town, bool cainFreed) => D2Dotnet.Automation.Town.IdentifyService.CainIn(town, cainFreed);
-
-    public Task IdentifyAsync(CancellationToken cancellationToken = default) => bot.Identifier.IdentifyAsync(ui, cancellationToken: cancellationToken);
 
     // ---- Wearing ----
 
@@ -475,7 +382,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         var gain = rules.GainOf(group, player, equipped) ?? 0;
         Bot.Log($"Set items worth wearing together (the set {gain:+0;-0} with them, with their set bonuses): {string.Join(", ", group.Select(i => bot.Data.SetItems.Find(i.FileIndex)?.Name ?? i.Class.ToString()))}.");
         var stashed = group.Where(i => i.Location == ItemLocation.Stash).ToList();
-        if (stashed.Count > 0 && !await StashPanel.TakeAsync(bot, stashed, "to wear with the rest of its set", cancellationToken))
+        if (stashed.Count > 0 && !await bot.Stash.TakeAsync(stashed, "to wear with the rest of its set", cancellationToken))
             return false;
         foreach (var piece in group)
         {
@@ -542,11 +449,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     {
         var changed = false;
         if (D2Dotnet.Automation.Items.WeaponSkills.AmmunitionToBuy(bot.Data, bot.Reader.ReadInventory().Items) is { } ammunition
-            && Shop.Purse(bot) >= 500)
+            && bot.Shops.Purse() >= 500)
         {
             var smith = Smith();
             var what = ammunition == ItemId.Bolts ? "bolts for her crossbow" : "arrows for her bow";
-            if (!await Shop.OpenTradeAsync(bot, smith, cancellationToken: cancellationToken))
+            if (!await bot.Shops.OpenTradeAsync(smith, cancellationToken: cancellationToken))
             {
                 bot.Failure($"Could not open {smith}'s shop for {what}.");
             }
@@ -555,7 +462,7 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
                 try
                 {
                     await Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.SeeToAmmunition", cancellationToken);
-                    changed = await Shop.BuyAsync(bot, ui, ammunition, 1, cancellationToken: cancellationToken) > 0;
+                    changed = await bot.Shops.BuyAsync(ui, ammunition, 1, cancellationToken: cancellationToken) > 0;
                     Bot.Log(changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}.");
                 }
                 finally
@@ -605,61 +512,10 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         return false;
     }
 
-    // Stage 39: the mercenary's gear is the library's Town.MercenaryService (Bot.Mercenaries), with the items he refused
-    // (once the statics _refusedByMercenary and _refusedKinds); a forwarder until stage 69.
-
-    /// <summary>
-    /// Gives the mercenary the carried items it would do better with than with its own (a polearm, a helm, armour no use
-    /// to the player).
-    /// </summary>
-    public Task GearMercenaryAsync(CancellationToken cancellationToken = default) => bot.Mercenaries.GearMercenaryAsync(ui, cancellationToken: cancellationToken);
-
     // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
     // as its body location (7 for the left hand), else the first slot.
     private static int RingIndex(Item? replaced, IReadOnlyList<Item> equipped) =>
         replaced is null ? (equipped.Count(e => e.Info?.Type == "ring") == 0 ? 0 : 1) : replaced.Position.X == 7 ? 1 : 0;
-
-    // ---- Repairing ----
-
-    /// <summary>The worn items' lowest durability, as a share of their maximum (1 when nothing wears out).</summary>
-    public double LowestDurability() => bot.LowestDurability();
-
-    // (Stage 37: no repair until a time after one failed, and the gold she had when the smith last did not repair, are
-    // the Repair task's state; stage 38: the library's Town.RepairService's, Bot.Repairs, the repair itself too.)
-
-    /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
-    // (A forwarder until stage 69.)
-    public Task RepairAsync(CancellationToken cancellationToken = default) => bot.Repairs.RepairAsync(ui, cancellationToken: cancellationToken);
-
-    // (Stage 69, step 14: SellLootHereAsync, the repair's sale of loot to the smith when short of gold, moved verbatim to
-    // the library's Town.LootSale, Bot.LootSale, which the RepairService takes.)
-
-    // ---- The mercenary ----
-
-    // Stage 39 of docs/architecture.md: the mercenary is the library's Town.MercenaryService (Bot.Mercenaries): KindFor,
-    // IsKind, CheckMercenaryKind, the hire with its resurrection and Greiz's list, the HireMercenary task's NoHireUntil.
-    // What stays here is the visit's: whether this visit's hire went without for want of gold (one TownChores a visit).
-    // These are one-line forwarders until stage 69.
-
-    // This visit's HireMercenary left her without a mercenary for want of gold (too little for any, or the resurrection
-    // not paid for): the visit's sale may bring it.
-    private bool _mercenaryWantsGold;
-
-    /// <summary>A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost.</summary>
-    public async Task HireWithSaleGoldAsync(CancellationToken cancellationToken = default)
-    {
-        if (!_mercenaryWantsGold)
-            return;
-        _mercenaryWantsGold = false;
-        _mercenaryWantsGold = await bot.Mercenaries.HireWithSaleGoldAsync(ui, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>Out of town, with the mercenary beside her for two seconds: whether he is of the class's kind.</summary>
-    public static void CheckMercenaryKind(Bot bot) => bot.Mercenaries.CheckMercenaryKind();
-
-    /// <summary>A mercenary when none follows her (resurrected, or hired), of one kind all game long.</summary>
-    public async Task HireMercenaryAsync(CancellationToken cancellationToken = default) => _mercenaryWantsGold = await bot.Mercenaries.HireMercenaryAsync(ui, cancellationToken: cancellationToken);
-
 
     // ---- Selling ----
 
@@ -698,8 +554,8 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         // (Not with the stash's gems tab: there they stack, put there at the next full town visit; a quick selling
         // visit sold a Chipped Ruby.)
         var clutter = Carried().Where(i => bot.StashUi.Stash.Slots.Count == 0 && (i.IsChippedGem || i.IsStandardGem)).OrderByDescending(i => i.IsStandardGem).Skip(2)
-            .Concat(Carried().Where(i => i.IsThawingPotion).Skip(Shop.Thawings(bot)))
-            .Concat(Carried().Where(i => i.IsAntidotePotion).Skip(Shop.Antidotes(bot)))
+            .Concat(Carried().Where(i => i.IsThawingPotion).Skip(bot.RestockPlan.Thawings()))
+            .Concat(Carried().Where(i => i.IsAntidotePotion).Skip(bot.RestockPlan.Antidotes()))
             // Keys beyond a full stack's worth (three stacks, 34 keys, took three cells). Kept until twelve are, not the
             // first stack only: two single keys picked up, unmerged, one was sold, and with it the next locked chest.
             .Concat(Carried().Where(i => i.Class == ItemId.Key).OrderByDescending(i => i.GetStat(StatId.Quantity) ?? 1)
@@ -724,11 +580,11 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
         // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the
         // block was free at the selling, and the potions bought after it filled it.)
-        if (toSell.Count == 0 || (total >= D2Dotnet.Automation.Items.SellPolicy.SellingBelowGold && FreeCells() > 8 && HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0 && useless.Count == 0))
+        if (toSell.Count == 0 || (total >= D2Dotnet.Automation.Items.SellPolicy.SellingBelowGold && FreeCells() > 8 && InventoryRoom.HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && looseScrolls.Count == 0 && clutter.Count == 0 && swapped.Count == 0 && useless.Count == 0))
             return;
 
         var vendor = BuyerIn(bot.Town);
-        if (!await Shop.OpenTradeAsync(bot, vendor, cancellationToken: cancellationToken))
+        if (!await bot.Shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken))
         {
             bot.Failure($"Could not open {vendor}'s shop to sell.");
             return;

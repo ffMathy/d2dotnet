@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// Stage 37 of docs/architecture.md: which town tasks a visit runs. At each recorded town moment (as recorded, with her
-/// corpse lying in town, and out of town), each visit (full, quick, selling) runs the bot's own town tasks (TownTasks.cs,
+/// corpse lying in town, and out of town), each visit (full, quick, selling) runs the town tasks (the library's TownTasks,
 /// their conditions asked of the replayed game) through a <see cref="TownRoutine"/>, the tasks' work not done: each
 /// run returns what the mode says (nothing changing, or everything changing, which runs the follow-ups). The golden file
 /// <c>TownVisits.txt</c> holds the steps in order, with the reason shown while each runs and why a skipped one was
@@ -105,5 +105,30 @@ public sealed class TownVisitGoldenTests
         }
 
         GoldenFile.Verify("TownVisits", lines);
+    }
+
+    // Stage 69 (step 18): the tasks are the library's, the chores left made one a visit by the factory.
+    [GoldenFact]
+    public void A_visit_has_chores_and_panels_of_its_own_while_it_lasts()
+    {
+        var bot = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town")).Bot;
+        var tasks = bot.TownTasks;
+        Assert.Throws<InvalidOperationException>(() => tasks.Current);
+        using (tasks.Begin(bot.Ui))
+        {
+            var first = tasks.Current;
+            Assert.Same(bot.Ui, first.Ui);
+            var other = bot.NewUi();
+            using (tasks.Begin(other))
+            {
+                Assert.Same(other, tasks.Current.Ui);
+                Assert.NotSame(first.Chores, tasks.Current.Chores);
+            }
+
+            Assert.Same(first, tasks.Current);
+        }
+
+        Assert.Throws<InvalidOperationException>(() => tasks.Current);
+        Assert.Same(tasks.Routine.State, bot.Mercenaries.State);
     }
 }

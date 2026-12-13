@@ -1,0 +1,239 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Migration;
+using D2Dotnet.Automation.Quests.Act3;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using static D2Dotnet.Automation.Activities.ChoresTask;
+using Names = D2Dotnet.Automation.Town.TownTaskNames;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 37 of docs/architecture.md: the town visit is the library's Activities.TownRoutine, and its tasks are these, each
+// wrapping today's TownChores method (or the call TownChores.Run made: the stash's, the cube's, the shop's), with the
+// conditions the old Run asked before a call as the task's ShouldRun. TownChores' statics are the tasks' state: when no
+// repair is tried again and the gold she had when one last failed (RepairTask), when no hire is tried again
+// (HireMercenaryTask), the game the shops were last looked over in (InspectShopsTask) and when the next base hunt may be
+// (HuntBasesTask), all as long-lived as the bot (the statics' process); the mercenary's kind and death are the routine's
+// TownVisitState. One TownChores is made per visit (its _mercenaryWantsGold is the visit's, as it was), with the GameUi
+// the caller gave, as the six callers of new TownChores(...).Run() did; the tasks reach it through Current.
+// Stage 38: the tasks of the town's services call them (Bot.Shops, Restock, Stash, Gold, Repairs, Identifier, Cube and
+// CubeUpgrades, the library's Town), clicking through the visit's GameUi where the old methods clicked through theirs.
+// Stage 39: the runewords are made by the library's RunewordCrafter (Bot.RunewordCrafter); the HireMercenary,
+// InspectShops and HuntBases tasks' state is the MercenaryService's and the BaseHunter's (the tasks forward to it).
+// Stage 69 (step 18): moved from the SampleBot, verbatim but for whom the tasks call: the services (TownTaskRoles), not the
+// Bot, and the chores still the SampleBot's through the temporary ITownChores, one made a visit by the factory given. The
+// tasks' own views of the services' state (NoRepairUntil, FailedWithGold, NoHireUntil, LookedOverIn, NextHunt) were read by
+// none and are gone; whether the visit's hire went without for want of gold is the TownVisit's (was TownChores').
+
+/// <summary>One visit to town under way: its chores and the panels it clicks through.</summary>
+public sealed class TownVisit
+{
+    internal TownVisit(ITownChores chores, GameUi ui) => (Chores, Ui) = (chores, ui);
+
+    /// <summary>The visit's chores that are still the host's.</summary>
+    public ITownChores Chores { get; }
+
+    /// <summary>The panels the visit clicks through.</summary>
+    public GameUi Ui { get; }
+
+    // This visit's HireMercenary left her without a mercenary for want of gold (too little for any, or the resurrection
+    // not paid for): the visit's sale may bring it.
+    internal bool MercenaryWantsGold { get; set; }
+}
+
+/// <summary>A town task that runs a TownChores call (or one TownChores.Run made) of the visit under way.</summary>
+internal class ChoresTask(TownTasks town, string name, Func<TownVisit, CancellationToken, Task<TownTaskResult>> run, Func<TownVisit, bool>? when = null,
+    string? why = null, string? whyNot = null) : ITownTask
+{
+    public string Name => name;
+
+    public bool ShouldRun(TownContext context, out string reason)
+    {
+        if (when is null)
+        {
+            reason = why ?? "every visit";
+            return true;
+        }
+
+        var runs = when(town.Current);
+        reason = runs ? why ?? "needed" : whyNot ?? "not needed";
+        return runs;
+    }
+
+    // (Stage 64: asynchronous, as the library's ITownTask is; the chores that click are awaited.)
+    public Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default) => run(town.Current, cancellationToken);
+
+    /// <summary>A run that changes nothing the steps after it look at.</summary>
+    public static Func<TownVisit, CancellationToken, Task<TownTaskResult>> Do(Action<TownVisit> action) => (v, _) =>
+    {
+        action(v);
+        return Task.FromResult(TownTaskResult.Done);
+    };
+
+    /// <summary>A run that changes nothing the steps after it look at, awaited.</summary>
+    public static Func<TownVisit, CancellationToken, Task<TownTaskResult>> Do(Func<TownVisit, CancellationToken, Task> action) => async (v, cancellationToken) =>
+    {
+        await action(v, cancellationToken).ConfigureAwait(false);
+        return TownTaskResult.Done;
+    };
+
+    /// <summary>A run that changed something when <paramref name="action"/> says so (bought, worn, made).</summary>
+    public static Func<TownVisit, CancellationToken, Task<TownTaskResult>> Changes(Func<TownVisit, bool> action) =>
+        (v, _) => Task.FromResult(action(v) ? TownTaskResult.Changed : TownTaskResult.Done);
+
+    /// <summary>A run that changed something when <paramref name="action"/> says so, awaited.</summary>
+    public static Func<TownVisit, CancellationToken, Task<TownTaskResult>> Changes(Func<TownVisit, CancellationToken, Task<bool>> action) =>
+        async (v, cancellationToken) => await action(v, cancellationToken).ConfigureAwait(false) ? TownTaskResult.Changed : TownTaskResult.Done;
+}
+
+/// <summary>Repairs at the town's smith (TownChores.Repair); what the last failure left is the <see cref="RepairService"/>'s.</summary>
+internal sealed class RepairTask(TownTasks town, RepairService repairs)
+    : ChoresTask(town, Names.Repair, Do((v, cancellationToken) => repairs.RepairAsync(v.Ui, cancellationToken: cancellationToken)));
+
+/// <summary>
+/// The mercenary hired, or brought back (TownChores.HireMercenary): one when none follows her, of one kind all game long.
+/// When a failed hire is tried again is the <see cref="MercenaryService"/>'s.
+/// </summary>
+internal sealed class HireMercenaryTask(TownTasks town, MercenaryService mercenaries)
+    : ChoresTask(town, Names.HireMercenary, Do(async (v, cancellationToken) =>
+        v.MercenaryWantsGold = await mercenaries.HireMercenaryAsync(v.Ui, cancellationToken: cancellationToken).ConfigureAwait(false)));
+
+/// <summary>A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost (TownChores.HireWithSaleGold).</summary>
+internal sealed class HireWithSaleGoldTask(TownTasks town, MercenaryService mercenaries)
+    : ChoresTask(town, Names.HireWithSaleGold, Do(async (v, cancellationToken) =>
+    {
+        if (!v.MercenaryWantsGold)
+            return;
+        v.MercenaryWantsGold = false;
+        v.MercenaryWantsGold = await mercenaries.HireWithSaleGoldAsync(v.Ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }));
+
+/// <summary>
+/// The shops looked over for something better to wear (TownChores.InspectShops), once a game (which game is the
+/// <see cref="Items.BaseHunter"/>'s).
+/// </summary>
+internal sealed class InspectShopsTask(TownTasks town, Items.BaseHunter shops)
+    : ChoresTask(town, Names.InspectShops, Changes((v, cancellationToken) => shops.InspectShopsAsync(v.Ui, cancellationToken: cancellationToken)));
+
+/// <summary>
+/// Every reached town's shops looked over for a runeword's base (TownChores.HuntBases), every 30 minutes (since when is the
+/// <see cref="Items.BaseHunter"/>'s).
+/// </summary>
+internal sealed class HuntBasesTask(TownTasks town, Items.BaseHunter shops)
+    : ChoresTask(town, Names.HuntBases, Changes((v, cancellationToken) => shops.HuntBasesAsync(v.Ui, cancellationToken: cancellationToken)));
+
+/// <summary>
+/// The tasks of a town visit, in the order the profiles were made for, and the <see cref="TownRoutine"/> that runs them; a
+/// visit is made through <see cref="VisitAsync"/>.
+/// </summary>
+// (Stage 69, step 13: the town's ITownVisits, the visit the town trips ask.)
+public sealed class TownTasks : ITownVisits
+{
+    private readonly Func<GameUi, ITownChores> _chores;
+    private readonly Func<GameUi> _newUi;
+    private TownVisit? _visit;
+
+    /// <summary>The town visit's tasks over <paramref name="roles"/>.</summary>
+    /// <param name="roles">The services the tasks call.</param>
+    /// <param name="chores">Makes a visit's chores that are still the host's, clicking through the panels given (one a visit).</param>
+    /// <param name="newUi">Makes the panels' clicks of a visit asked without its own (<see cref="ITownVisits"/>).</param>
+    /// <param name="town">Where she is, and the close of a visit.</param>
+    /// <param name="reporter">Shows each step's reason while it runs.</param>
+    /// <param name="state">What the visits keep between them (the mercenary's kind, whether he is dead).</param>
+    public TownTasks(TownTaskRoles roles, Func<GameUi, ITownChores> chores, Func<GameUi> newUi, ILegacyTown town, IActivityReporter reporter,
+        TownVisitState state)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(chores);
+        ArgumentNullException.ThrowIfNull(newUi);
+        ArgumentNullException.ThrowIfNull(state);
+        (_chores, _newUi) = (chores, newUi);
+        All =
+        [
+            new ChoresTask(this, Names.PickUpCorpse, Do((v, cancellationToken) => v.Chores.PickUpCorpseInTownAsync(cancellationToken: cancellationToken)), v => v.Chores.CorpseInTown(),
+                "her corpse lies in town", "no corpse of hers in town"),
+            new ChoresTask(this, Names.LogCarried, Do(v => v.Chores.LogCarried())),
+            new ChoresTask(this, Names.RecoverQuestItems, Do((_, cancellationToken) => roles.Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.LogMakeableRunewords, Do(_ => roles.Runewords.LogMakeable())),
+            new ChoresTask(this, Names.Identify, Do((v, cancellationToken) => roles.Identifier.IdentifyAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => roles.Stash.TakeUpgradesAsync(cancellationToken: cancellationToken))),
+            // (Khalim's Will still in hand once the orb is smashed: her own weapon back; stage 69, step 15: the library's QuestWeapons.)
+            new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => roles.QuestWeapons.WearOldWeaponAsync(cancellationToken: cancellationToken)), _ => KhalimsWillProgress.OrbSmashed(roles.Quests),
+                "the Compelling Orb is smashed: Khalim's Will is done with", "the Compelling Orb still stands"),
+            new RepairTask(this, roles.Repairs),
+            new ChoresTask(this, Names.WearUpgrades, Do((v, cancellationToken) => v.Chores.WearUpgradesAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.WearSetGroup, Changes((v, cancellationToken) => v.Chores.WearSetGroupAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.GearMercenary, Do((v, cancellationToken) => roles.Mercenaries.GearMercenaryAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.CubeUpgrades, Do((_, cancellationToken) => roles.CubeUpgrades.RunAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.StoreTreasures, Do((_, cancellationToken) => roles.Stash.StoreTreasuresAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.FreeBeltForHealing, Do(v => v.Chores.FreeBeltForHealing())),
+            new HireMercenaryTask(this, roles.Mercenaries),
+            new ChoresTask(this, Names.RefillBelt, Do((v, cancellationToken) => roles.Belt.RefillBeltAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.MergeKeys, Do((v, cancellationToken) => v.Chores.MergeKeysAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.Sell, Do((v, cancellationToken) => v.Chores.SellAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.CloseDialog, Do((_, cancellationToken) => roles.Dialogs.CloseDialogAsync(cancellationToken: cancellationToken))),
+            new HireWithSaleGoldTask(this, roles.Mercenaries),
+            new ChoresTask(this, Names.BuyMissingGear, Changes((v, cancellationToken) => v.Chores.BuyMissingGearAsync(cancellationToken: cancellationToken))),
+            // (Stage 47: the bow's arrows; the wand for the weapon swap.)
+            new ChoresTask(this, Names.Ammunition, Changes((v, cancellationToken) => v.Chores.SeeToAmmunitionAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.WearOnSwap, Changes((v, cancellationToken) => v.Chores.WearOnSwapAsync(cancellationToken: cancellationToken))),
+            new InspectShopsTask(this, roles.BaseHunter),
+            new HuntBasesTask(this, roles.BaseHunter),
+            // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
+            new ChoresTask(this, Names.MakeRunewords, Changes((_, cancellationToken) => roles.RunewordCrafter.MakeAllAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.BuyPotions, Do((v, cancellationToken) => roles.Restock.BuyPotionsAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.BuyKeys, Do((v, cancellationToken) => roles.Restock.BuyKeysAtKeyVendorAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.IdentifyLeftovers, Do((v, cancellationToken) => v.Chores.IdentifyLeftoversAsync(cancellationToken: cancellationToken)), v => v.Chores.HasLeftoversToIdentify(),
+                "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
+            new ChoresTask(this, Names.CubeRejuvenations, Do((_, cancellationToken) => roles.Restock.CubeRejuvenationsAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.PackInventory, Do((v, cancellationToken) => v.Chores.PackInventoryAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.KeepReserve, Do((v, cancellationToken) => v.Chores.KeepReserveAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.RememberGear, Do(_ => roles.Corpses.RememberGear())),
+            new ChoresTask(this, Names.StashGold, Do((v, cancellationToken) => roles.Gold.StashGoldAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.AnnounceQuickVisit, Do(v => v.Chores.AnnounceQuickVisit())),
+            new ChoresTask(this, Names.RepairBroken, Do((v, cancellationToken) => roles.Repairs.RepairAsync(v.Ui, cancellationToken: cancellationToken)), v => v.Chores.WearsBroken(),
+                "something she wears is broken", "nothing she wears is broken"),
+            new ChoresTask(this, Names.ReplaceBroken, Do((v, cancellationToken) => v.Chores.WearUpgradesAsync(cancellationToken: cancellationToken)), v => v.Chores.WearsBroken(),
+                "something she wears is still broken: another for the slot", "nothing she wears is broken"),
+            new ChoresTask(this, Names.TopUpPotions, Do((v, cancellationToken) => v.Chores.TopUpPotionsAsync(cancellationToken: cancellationToken)), v => v.Chores.BeltRunsShort(),
+                "the belt runs short of potions", "the belt is full enough"),
+        ];
+        Routine = new TownRoutine(All, town, reporter, state);
+    }
+
+    /// <summary>Every task, as the profiles name them.</summary>
+    public IReadOnlyList<ITownTask> All { get; }
+
+    /// <summary>The visit's pipeline.</summary>
+    public TownRoutine Routine { get; }
+
+    /// <summary>The visit under way.</summary>
+    /// <exception cref="InvalidOperationException">No visit is under way.</exception>
+    public TownVisit Current => _visit ?? throw new InvalidOperationException("A town task run outside a town visit.");
+
+    /// <summary>A visit of <paramref name="profile"/>, clicking through <paramref name="ui"/>.</summary>
+    public async Task<TownContext> VisitAsync(TownVisitProfile profile, GameUi ui, CancellationToken cancellationToken = default)
+    {
+        using (Begin(ui))
+            return await Routine.RunAsync(profile, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // The visit as the town's roles ask it: through a new GameUi, as the bot's selling visit made it (ILegacyInteraction's
+    // SellingVisitAsync: VisitTownAsync(profile, NewUi()), stage 69's step 13).
+    async Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
+        await VisitAsync(profile, _newUi(), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    /// <summary>A visit under way (its chores made for it) until the scope is disposed; the one before it after that.</summary>
+    public IDisposable Begin(GameUi ui)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var previous = _visit;
+        _visit = new TownVisit(_chores(ui), ui);
+        return new Scope(() => _visit = previous);
+    }
+
+    private sealed class Scope(Action end) : IDisposable
+    {
+        public void Dispose() => end();
+    }
+}

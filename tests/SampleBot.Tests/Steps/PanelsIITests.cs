@@ -2,7 +2,6 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
-// Inside the namespace, so the library's panels come before the SampleBot's forwarders of the same name (global::).
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 
@@ -149,10 +148,9 @@ public sealed partial class PanelsTests
     [InlineData(MonsterId.Asheara, false, 2)]
     [InlineData(MonsterId.Asheara, true, 3)]
     [InlineData(MonsterId.Akara, true, 1)]
-    public void The_shop_s_Trade_row_is_the_SampleBot_s(MonsterId npc, bool mercenaryDead, int row)
+    public void The_shop_s_Trade_row_is_under_Talk_or_the_hireling_s_rows(MonsterId npc, bool mercenaryDead, int row)
     {
         Assert.Equal(row, VendorPanel.TradeOption(npc, mercenaryDead));
-        Assert.Equal(global::Shop.TradeOption(npc, mercenaryDead), VendorPanel.TradeOption(npc, mercenaryDead));
     }
 
     [Fact]
@@ -167,8 +165,7 @@ public sealed partial class PanelsTests
         const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
         foreach (var (type, field) in new[]
                  {
-                     (typeof(global::Shop), "TabX"), (typeof(global::Shop), "GridX"), (typeof(global::Shop), "VkHome"),
-                     // (Stage 69: the SampleBot's HoradricCube forwarder went; the cube is the library's Town.HoradricCube.)
+                     // (Stage 69: the SampleBot's HoradricCube, Shop and StashPanel forwarders went; they are the library's.)
                      (typeof(global::Bot), "WaypointTabX"), (typeof(global::Bot), "WaypointRowX"),
                  })
             Assert.Null(type.GetField(field, all));

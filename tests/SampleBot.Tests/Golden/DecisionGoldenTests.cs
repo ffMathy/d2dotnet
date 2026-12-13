@@ -5,6 +5,7 @@ using D2Dotnet;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -193,11 +194,11 @@ public sealed class DecisionGoldenTests
         foreach (var moment in GoldenMoments.All.DistinctBy(m => string.Join(",", m.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id.Value).Order())))
         {
             var carried = moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-            lines.Add($"{moment}: {carried.Count} items carried, {TownChores.FreeCellsOf(carried)} cells free");
+            lines.Add($"{moment}: {carried.Count} items carried, {InventoryRoom.FreeCellsOf(carried)} cells free");
             foreach (var (width, height, dropKept) in sizes)
             {
                 var label = $"  {width}x{height}{(dropKept ? " (kept items too)" : "")}";
-                if (TownChores.Fits(carried, width, height))
+                if (InventoryRoom.Fits(carried, width, height))
                 {
                     lines.Add($"{label}: fits");
                     continue;
@@ -244,7 +245,7 @@ public sealed class DecisionGoldenTests
                 continue;
             var bot = TestBot.At(moment).Bot;
             TestBot.Field(bot.TownTrips, "_nextSellingTrip").SetValue(bot.TownTrips, DateTime.MaxValue); // (stage 33: the TownTripCheck's)
-            lines.Add($"{moment}: {TownChores.FreeCellsOf(moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free");
+            lines.Add($"{moment}: {InventoryRoom.FreeCellsOf(moment.Snapshot.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList())} cells free");
             foreach (var item in ground)
                 lines.Add($"  {Describe(item)}: {(await IsWantedAsync(bot, item, moment.Player, moment.Snapshot.Inventory) ? "picked up" : "left")}");
         }
@@ -526,7 +527,7 @@ public sealed class DecisionGoldenTests
                 test.Source.Map = map with { Area = town };
                 test.Source.Player = moment.Player with { Area = town };
                 test.Source.Quests = Enum.GetValues<QuestId>().Where(q => q <= QuestId.Act5EveOfDestruction).ToDictionary(q => q, status);
-                lines.Add($"{town}, {name}: {string.Join(" ", test.Bot.RestockPlan.BeltLayout())}"); // (the library's ProfileRestockPlan; Shop.BeltLayout forwarded to it)
+                lines.Add($"{town}, {name}: {string.Join(" ", test.Bot.RestockPlan.BeltLayout())}"); // (the library's ProfileRestockPlan)
             }
         }
 

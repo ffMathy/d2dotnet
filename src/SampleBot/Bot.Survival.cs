@@ -67,7 +67,7 @@ internal sealed partial class Bot
         MonsterQueries, SurvivalCheck, Drinker, () => Clearer, Player, ActMap, new BotLogger<D2Dotnet.Automation.Survival.FieldUpkeep>());
 
     /// <summary>The mercenary kept alive with her belt's potions (stage 69: the library's, the FieldUpkeep's part).</summary>
-    public D2Dotnet.Automation.Survival.MercenaryTender MercenaryTender => field ??= new(reader, input, () => Keys, Clock, TownRoutine.State,
+    public D2Dotnet.Automation.Survival.MercenaryTender MercenaryTender => field ??= new(reader, input, () => Keys, Clock, TownVisitState,
         MonsterQueries, moment => Proof(moment), RestockPlan, new BotLogger<D2Dotnet.Automation.Survival.MercenaryTender>());
 
     /// <summary>
