@@ -15,15 +15,6 @@ public interface ITownChores
     /// <summary>Her corpse lying in town picked up.</summary>
     Task PickUpCorpseInTownAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>What she carries, for seeing why a shop sells her nothing (no room, a full belt...).</summary>
-    void LogCarried();
-
-    /// <summary>The extra mana columns of the belt drunk empty, so healing potions get columns.</summary>
-    void FreeBeltForHealing();
-
-    /// <summary>Key stacks put together, while that saves a cell.</summary>
-    Task MergeKeysAsync(CancellationToken cancellationToken = default);
-
     /// <summary>Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor.</summary>
     Task SellAsync(CancellationToken cancellationToken = default);
 
@@ -33,20 +24,8 @@ public interface ITownChores
     /// <summary>The leftovers identified and sold.</summary>
     Task IdentifyLeftoversAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The inventory packed for the most room.</summary>
-    Task PackInventoryAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>The free block for a really big item made again before leaving town.</summary>
-    Task KeepReserveAsync(CancellationToken cancellationToken = default);
-
     /// <summary>The quick visit announced in the log (back from a hit-and-run fight, healed already).</summary>
     void AnnounceQuickVisit();
-
-    /// <summary>True when the belt is less than half full, or holds no mana potion the build needs.</summary>
-    bool BeltRunsShort();
-
-    /// <summary>Potions bought, then the belt refilled.</summary>
-    Task TopUpPotionsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The end of a visit, whatever happened in it: the dialog, the panels, the cursor.</summary>
     Task EndVisitAsync(CancellationToken cancellationToken = default);

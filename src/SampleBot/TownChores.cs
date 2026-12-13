@@ -42,22 +42,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     public void AnnounceQuickVisit() =>
         Bot.Log("A quick town visit: the belt refilled, then back to the fight.");
 
-    /// <summary>True when the belt is less than half full, or holds no mana potion the build needs.</summary>
-    public bool BeltRunsShort()
-    {
-        var belt = bot.Reader.ReadInventory().Belt;
-        // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
-        return belt.Items.Count < belt.Rows * 4 / 2 || bot.RestockPlan.ManaMissing();
-    }
-
-    /// <summary>Potions bought (paid from the stash's gold too: no trip to the stash for it), then the belt refilled.</summary>
-    public async Task TopUpPotionsAsync(CancellationToken cancellationToken = default)
-    {
-        // (Paid from the stash's gold too: no trip to the stash for it.)
-        await bot.Restock.BuyPotionsAsync(ui, cancellationToken: cancellationToken);
-        await bot.BeltRefiller.RefillBeltAsync(ui, cancellationToken: cancellationToken);
-    }
-
     /// <summary>True when her corpse lies in town (a run stopped while she was dead: the next one played on naked).</summary>
     public bool CorpseInTown() => bot.Reader.ReadPlayers().Any(p => p.IsCorpse);
 
@@ -67,16 +51,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         // Her corpse lying in town (a run stopped while she was dead: the next one played on naked) picked up first.
         Bot.Log("Her corpse lies in town: picking it up.");
         await bot.PickUpCorpseAsync(cancellationToken: cancellationToken);
-    }
-
-    /// <summary>What she carries, for seeing why a shop sells her nothing (no room, a full belt...).</summary>
-    public void LogCarried()
-    {
-        var carried = Carried();
-        var belt = bot.Reader.ReadInventory().Belt;
-        Bot.Log($"Carrying ({FreeCells()} cells free, a 2x4 block {(InventoryRoom.HasReserve(carried) ? "free" : "not free")}): "
-                + string.Join(", ", carried.GroupBy(i => $"{i.Quality} {i.Class}").Select(g => g.Count() > 1 ? $"{g.Count()} {g.Key}" : g.Key))
-                + $"; belt {belt.Items.Count}/{belt.Rows * 4}: {string.Join(", ", belt.Items.GroupBy(i => i.Class).Select(g => $"{g.Count()} {g.Key}"))}.");
     }
 
     /// <summary>
@@ -102,137 +76,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
         await bot.ClearCursorAsync(cancellationToken: cancellationToken);
     }
 
-    /// <summary>
-    /// The inventory packed for the most room: the items moved to the right, the biggest first, each to the rightmost
-    /// (then lowest) place it fits, so the free cells make one block on the left (scattered cells hold no 2 by 4 item).
-    /// Moves an item only when it goes further right; at most 24 moves.
-    /// </summary>
-    public async Task PackInventoryAsync(CancellationToken cancellationToken = default)
-    {
-        var opened = false;
-        try
-        {
-            for (var move = 0; move < 24; move++)
-            {
-                var carried = Carried();
-                (Item Item, (int X, int Y) To)? best = null;
-                foreach (var item in carried.OrderByDescending(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1)).ThenBy(i => i.Position.X))
-                {
-                    int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-                    var others = carried.Where(i => i.Id != item.Id).ToList();
-                    var places = ItemGrid.Inventory(others).Places(width, height)
-                        .OrderByDescending(p => p.X).ThenByDescending(p => p.Y).ToList();
-                    if (places.Count > 0 && places[0].X > item.Position.X)
-                    {
-                        best = (item, places[0]);
-                        break;
-                    }
-                }
-
-                if (best is not { } m)
-                    break;
-                if (!opened)
-                {
-                    bot.ClosePanels();
-                    await OpenInventoryAsync(cancellationToken: cancellationToken);
-                    opened = true;
-                }
-
-                int w = m.Item.Info?.InventoryWidth ?? 1, h = m.Item.Info?.InventoryHeight ?? 1;
-                ui.ClickRightPanel(CentreOf(m.Item));
-                if (!Wait(() => OnCursor()?.Id == m.Item.Id, 1.5))
-                    break;
-                ui.ClickRightPanel(bot.InventoryUi.CentreOfCells(m.To, w, h));
-                if (!Wait(() => OnCursor() is null, 1.5))
-                {
-                    await bot.ClearCursorAsync(cancellationToken: cancellationToken);
-                    break;
-                }
-            }
-
-            if (opened)
-                Bot.Log($"Inventory packed: {FreeCells()} cells free, a 2x4 block {(InventoryRoom.HasReserve(Carried()) ? "free" : "not free")}.");
-        }
-        finally
-        {
-            if (opened)
-                await ClosePanelsAsync(cancellationToken: cancellationToken);
-        }
-    }
-
-    /// <summary>
-    /// Key stacks put together (three stacks of a few keys took three cells): the smallest stack dropped on another,
-    /// which the game merges up to 12, while that saves a cell.
-    /// </summary>
-    public async Task MergeKeysAsync(CancellationToken cancellationToken = default)
-    {
-        static int Count(Item i) => i.GetStat(StatId.Quantity) ?? 1;
-        var opened = false;
-        try
-        {
-            for (var round = 0; round < 6; round++)
-            {
-                var keys = Carried().Where(i => i.Class == ItemId.Key).OrderBy(Count).ToList();
-                if (round == 0 && keys.Count >= 2)
-                    Bot.Log($"Keys: {keys.Count} stacks ({string.Join(", ", keys.Select(Count))}).");
-                // Fewer stacks possible only while the keys fit in one stack fewer (12 a stack).
-                if (keys.Count < 2 || keys.Sum(Count) > 12 * (keys.Count - 1))
-                    break;
-                var from = keys[0];
-                var onto = keys.Skip(1).First(k => Count(k) < 12);
-                if (!opened)
-                {
-                    bot.ClosePanels();
-                    await OpenInventoryAsync(cancellationToken: cancellationToken);
-                    opened = true;
-                }
-
-                ui.ClickRightPanel(CentreOf(from));
-                if (!Wait(() => OnCursor()?.Id == from.Id, 1.5))
-                {
-                    bot.Failure($"Keys: could not pick up the stack at {from.Position} (on the cursor: {OnCursor()?.Class.ToString() ?? "nothing"}).");
-                    await bot.ClearCursorAsync(cancellationToken: cancellationToken);
-                    break;
-                }
-
-                ui.ClickRightPanel(CentreOf(onto));
-                Wait(() => OnCursor() is null, 1.5);
-                if (OnCursor() is not null)
-                {
-                    // (The other stack full after all: the rest back where it was.)
-                    ui.ClickRightPanel(CentreOf(from));
-                    Wait(() => OnCursor() is null, 1.5);
-                    await bot.ClearCursorAsync(cancellationToken: cancellationToken);
-                    break;
-                }
-
-                Bot.Log($"Keys: {Count(from)} put onto a stack of {Count(onto)}.");
-            }
-        }
-        finally
-        {
-            if (opened)
-                await ClosePanelsAsync(cancellationToken: cancellationToken);
-        }
-    }
-
-    /// <summary>
-    /// The free block for a really big item made again before leaving town (a big item picked up into it, potions bought
-    /// round it): the cheapest carried items given up (see <see cref="Bot.MakeRoomForAsync"/>).
-    /// </summary>
-    public async Task KeepReserveAsync(CancellationToken cancellationToken = default)
-    {
-        if (InventoryRoom.HasReserve(Carried()))
-            return;
-        Bot.Log($"No free {InventoryRoom.ReserveWidth}x{InventoryRoom.ReserveHeight} block for a big item: making room.");
-        bot.ClosePanels();
-        // (Not the potions just bought: two greater mana potions were bought and dropped again at once, and she ran
-        // dry in the desert.)
-        await bot.MakeRoomForAsync(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, keepPotions: true, cancellationToken: cancellationToken);
-        if (!InventoryRoom.HasReserve(Carried()))
-            Bot.Log($"Still no free {InventoryRoom.ReserveWidth}x{InventoryRoom.ReserveHeight} block (only kept items left).");
-    }
-
     // ---- The inventory ----
 
     private IReadOnlyList<Item> Carried() => bot.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
@@ -242,48 +85,15 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     /// <summary>The free cells of the 10 by 4 inventory.</summary>
     public int FreeCells() => ItemGrid.Inventory(Carried()).FreeCells;
 
-    private (int X, int Y) CentreOf(Item item) => bot.InventoryUi.CentreOf(item);
-
-    private async Task OpenInventoryAsync(CancellationToken cancellationToken) => await bot.InventoryUi.OpenAsync(cancellationToken: cancellationToken);
-
     // Stage 69 (step 14) of docs/architecture.md: ClosePanelsAsync (the cursor's item stowed first, then the panels
     // closed) and StowCursorItemAsync moved verbatim to the library's Items.CursorStower (Bot.CursorStower), which the town
     // services and the mercenary take; these forward to it, clicking through this visit's panels.
     private Task ClosePanelsAsync(CancellationToken cancellationToken) => bot.CursorStower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken);
 
-    /// <summary>
-    /// Puts the item on the cursor (if any) into the inventory: into the first free place it fits, with the inventory
-    /// open; where none is free, dropped on the ground rather than left on the cursor. True when the cursor is empty.
-    /// </summary>
-    public Task<bool> StowCursorItemAsync(CancellationToken cancellationToken = default) => bot.CursorStower.StowCursorItemAsync(ui, cancellationToken: cancellationToken);
-
-    private Item? OnCursor() => bot.Reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
-
     // ---- Buying gear ----
 
     // Who she sells to in the town: a forwarder to TownNpcs (Larzuk out of town, the old switch's default).
     private static MonsterId BuyerIn(AreaId town) => TownNpcs.Of(town)?.Buyer ?? MonsterId.Larzuk;
-
-    /// <summary>
-    /// A belt with more than two columns of mana potions has too little room for healing ones: in town, the extra mana
-    /// columns are drunk empty (mana potions are cheap), so healing potions get columns.
-    /// </summary>
-    public void FreeBeltForHealing()
-    {
-        for (var round = 0; round < 8; round++)
-        {
-            var belt = bot.Reader.ReadInventory().Belt;
-            var manaColumns = belt.Items.Where(i => i.IsManaPotion).Select(i => i.Position.X % 4).Distinct().ToList();
-            if (manaColumns.Count <= 2)
-                return;
-            // The mana column with the fewest potions goes first; its bottom potion is drunk with its belt key.
-            var column = manaColumns.OrderBy(c => belt.Items.Count(i => i.Position.X % 4 == c)).First();
-            if (round == 0)
-                Bot.Log($"The belt has {manaColumns.Count} columns of mana potions: drinking one empty for healing potions.");
-            bot.Press(bot.Keys.UseBelt[column]);
-            Clock.Sleep(TimeSpan.FromMilliseconds(700), "TownChores.FreeBeltForHealing");
-        }
-    }
 
     // ---- Wearing ----
 
@@ -370,19 +180,6 @@ internal sealed class TownChores(Bot bot, GameUi ui, D2Dotnet.Automation.Items.G
     // library's Town.LootSale, Bot.LootSale; this forwards to it, clicking through this visit's panels.)
     private Task SellInOpenShopAsync(IReadOnlyList<Item> toSell, CancellationToken cancellationToken) =>
         bot.LootSale.SellInOpenShopAsync(ui, toSell, cancellationToken: cancellationToken);
-
-    private static bool Wait(Func<bool> condition, double seconds)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(seconds);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (condition())
-                return true;
-            Clock.Sleep(TimeSpan.FromMilliseconds(100), "TownChores.Wait");
-        }
-
-        return condition();
-    }
 }
 
 // Stage 69 (step 4) of docs/architecture.md: the static InventoryPanel that stood here is gone. Its geometry, Open and

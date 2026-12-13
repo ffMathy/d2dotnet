@@ -115,4 +115,10 @@ internal sealed partial class Bot
     /// <summary>An empty slot filled from the smith's goods, her bow's arrows (stage 69, step 19: TownChores' BuyMissingGearAsync and SeeToAmmunitionAsync, moved).</summary>
     public GearShopper GearShopper => field ??= new GearShopper(reader, data, Clock, Items, Shops, Gold, GearWearer, WeaponSkills, TownServiceRoles,
         new BotLogger<GearShopper>());
+
+    /// <summary>The inventory in order: packed, the keys merged, a block kept free (stage 69, step 19: TownChores', moved).</summary>
+    public InventoryPacker InventoryPacker => field ??= new InventoryPacker(reader, Clock, InventoryUi, TownServiceRoles, new BotLogger<InventoryPacker>());
+
+    /// <summary>The belt's potions in town (stage 69, step 19: TownChores' BeltRunsShort, TopUpPotionsAsync and FreeBeltForHealing, moved).</summary>
+    public BeltStocker BeltStocker => field ??= new BeltStocker(reader, input, Clock, KeyCache, RestockPlan, Restock, BeltRefiller, new BotLogger<BeltStocker>());
 }

@@ -32,10 +32,13 @@ public sealed class TownTaskRoles
     /// <param name="quests">The quests' services, for whether the Compelling Orb is smashed.</param>
     /// <param name="wearer">Carried upgrades worn, a set's items, the wand on the weapon swap.</param>
     /// <param name="gearShopper">An empty slot filled from the smith's goods, her bow's arrows.</param>
+    /// <param name="packer">What she carries logged, packed, its keys merged, a block kept free.</param>
+    /// <param name="beltStocker">The belt's potions bought when it runs short, its mana columns drunk empty.</param>
     public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
         RunewordPlanner runewords, LootCollector loot, QuestWeapons questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
-        GearWearer wearer, GearShopper gearShopper)
+        GearWearer wearer, GearShopper gearShopper,
+        InventoryPacker packer, BeltStocker beltStocker)
     {
         ArgumentNullException.ThrowIfNull(repairs);
         ArgumentNullException.ThrowIfNull(mercenaries);
@@ -55,10 +58,13 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(wearer);
         ArgumentNullException.ThrowIfNull(gearShopper);
+        ArgumentNullException.ThrowIfNull(packer);
+        ArgumentNullException.ThrowIfNull(beltStocker);
         (Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, stash, cubeUpgrades);
         (RunewordCrafter, Restock, Gold, Corpses, Runewords) = (runewordCrafter, restock, gold, corpses, runewords);
         (Loot, QuestWeapons, Belt, Dialogs, Quests) = (loot, questWeapons, belt, dialogs, quests);
         (Wearer, GearShopper) = (wearer, gearShopper);
+        (Packer, BeltStocker) = (packer, beltStocker);
     }
 
     internal RepairService Repairs { get; }
@@ -96,4 +102,8 @@ public sealed class TownTaskRoles
     internal GearWearer Wearer { get; }
 
     internal GearShopper GearShopper { get; }
+
+    internal InventoryPacker Packer { get; }
+
+    internal BeltStocker BeltStocker { get; }
 }
