@@ -82,7 +82,8 @@ public static partial class AutomationServiceCollectionExtensions
         // The fight of one monster: the tactics in order each tick, the attack on the target last.
         services.TryAddSingleton(sp => new FightEngine(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<ProofTrail>(), sp.Get<IScreenshots>(), sp.Late<IFieldUpkeep>(), sp.Late<IMercenaryKindCheck>(), sp.Get<IAttackStrategy>(),
-            sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), FightTactics(sp), sp.Log<FightEngine>()));
+            sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), FightTactics(sp), sp.Log<FightEngine>(), sp.Get<FightLeave>()));
+        services.TryAddSingleton<FightLeave>();
         services.TryAddRole<IMonsterFight, FightEngine>();
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.

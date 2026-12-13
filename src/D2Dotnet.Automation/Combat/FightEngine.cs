@@ -42,6 +42,7 @@ public sealed class FightEngine : IMonsterFight
     private readonly IGameClock _clock;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly FightLeave? _leave;
 
     /// <summary>A fight run by <paramref name="tactics"/>, in their order.</summary>
     /// <param name="reader">The target's reads, and its corpse.</param>
@@ -59,9 +60,10 @@ public sealed class FightEngine : IMonsterFight
     /// <param name="clock">The fight's times.</param>
     /// <param name="tactics">The rules of the loop, run lowest <see cref="IFightTactic.Order"/> first.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="leave">When a fight on the way is left unfinished (null: never).</param>
     public FightEngine(GameReader reader, GameDatabase data, MonsterQueries monsters, TargetBlacklist blacklist, HeartbeatPlayer player, IPlayerGrid grid,
         ProofTrail proof, IScreenshots screenshots, Lazy<IFieldUpkeep> upkeep, Lazy<IMercenaryKindCheck> mercenary, IAttackStrategy attack,
-        IActivityReporter reporter, IGameClock clock, IEnumerable<IFightTactic> tactics, ILogger? logger = null)
+        IActivityReporter reporter, IGameClock clock, IEnumerable<IFightTactic> tactics, ILogger? logger = null, FightLeave? leave = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
@@ -82,6 +84,7 @@ public sealed class FightEngine : IMonsterFight
         // (A stable sort: two of the same order keep the order they were given in.)
         Tactics = tactics.OrderBy(t => t.Order).ToList();
         _logger = logger ?? NullLogger.Instance;
+        _leave = leave;
     }
 
     /// <summary>The tactics, in the order they are asked.</summary>
@@ -146,6 +149,12 @@ public sealed class FightEngine : IMonsterFight
             {
                 _proof.Proof($"fighting {name}", log: false);
                 nextPicture = Now().AddSeconds(5);
+            }
+
+            if (_leave?.Now == true)
+            {
+                outcome = "left, with the mana to hop on";
+                break;
             }
 
             if (Now() >= session.Deadline)

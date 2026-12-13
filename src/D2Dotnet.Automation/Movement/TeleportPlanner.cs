@@ -154,6 +154,32 @@ public sealed partial class TeleportPlanner
     }
 
     /// <summary>
+    /// A landing short of <paramref name="target"/>, where one hop from <paramref name="at"/> reaches: from
+    /// <paramref name="least"/> to <paramref name="most"/> off it, in sight of it, with the fewest of
+    /// <paramref name="monsters"/> within 10, then the farthest from them; null when there is none.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she stands.</param>
+    /// <param name="target">Where a monster she comes for stands.</param>
+    /// <param name="least">The nearest to it she lands.</param>
+    /// <param name="most">The farthest from it she lands.</param>
+    /// <param name="monsters">Where the monsters stand.</param>
+    public Point? LandingShortOf(MapGrid grid, Point at, Point target, int least, int most, IReadOnlyList<Point> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        var (_, _, width, height) = _window.ClientArea();
+        var halfWidth = 360.0 * width / Math.Max(1, height);
+        var area = _player.Player().Area;
+        return Enumerable.Range(-most / 2, most + 1).SelectMany(x => Enumerable.Range(-most / 2, most + 1).Select(y => new Point(target.X + 2 * x, target.Y + 2 * y)))
+            .Where(p => p.DistanceTo(target) >= least && p.DistanceTo(target) <= most && p.DistanceTo(at) <= _options.Reach
+                && CanTeleportBy(p.X - at.X, p.Y - at.Y, halfWidth) && !_badLandings.Contains((area, p)) && grid.IsWalkable(p) && grid.IsLineClear(p, target))
+            .OrderBy(p => monsters.Count(m => m.DistanceTo(p) <= 10))
+            .ThenByDescending(p => monsters.Count == 0 ? -p.DistanceTo(at) : monsters.Min(m => m.DistanceTo(p)))
+            .Select(p => (Point?)p).FirstOrDefault();
+    }
+
+    /// <summary>
     /// The teleport path she follows worked out again so that no landing is within <paramref name="clearance"/> of
     /// <paramref name="monsters"/> (those in sight); false, the path as it was, when there is none or it takes over
     /// <paramref name="atMostMore"/> hops more.

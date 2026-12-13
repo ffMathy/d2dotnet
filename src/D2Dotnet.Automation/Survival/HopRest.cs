@@ -73,12 +73,13 @@ public sealed partial class HopRest : IHopRest
 
     /// <summary>
     /// True when she is to fill up before she hops on: less life than <see cref="LifeToHopOn"/>, or mana for this hop but
-    /// not for another from where it lands.
+    /// not for two more out of where it lands.
     /// </summary>
     /// <param name="life">Her life, percent.</param>
     /// <param name="mana">Her mana, in points.</param>
     /// <param name="hopCost">What a hop costs, in points.</param>
-    public static bool Wanted(int life, double mana, double hopCost) => life < LifeToHopOn || mana < 2 * hopCost;
+    /// <param name="reserve">The mana no hop is cast with: kept for the fight.</param>
+    public static bool Wanted(int life, double mana, double hopCost, double reserve) => life < LifeToHopOn || mana < reserve + 3 * hopCost;
 
     /// <inheritdoc/>
     public async Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default)
@@ -91,11 +92,12 @@ public sealed partial class HopRest : IHopRest
         while (Short(me, hop) && !Near(me) && _clock.Time.GetUtcNow().UtcDateTime is var now && now < deadline)
         {
             await _upkeep.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
-            if ((me.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(me, hop) && now - _drinker.LastMana >= TimeSpan.FromSeconds(3)
+            if ((me.GetStat(StatId.Mana) ?? 0) is var mana && Wanted(100, mana, _mana.ManaCostOf(me, hop), _mana.MobilityReserveOf(me)) && now - _drinker.LastMana >= TimeSpan.FromSeconds(3)
                 && _reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is { } potion)
             {
                 _drinker.ManaAsked(now);
                 _drinker.DrinkFromBelt(potion);
+                Log(_logger, $"Mana {me.ManaPercent}%: drinking from belt column {potion.Position.X + 1} before the next hop, nothing near.");
             }
 
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HopRest", cancellationToken).ConfigureAwait(false);
@@ -110,7 +112,7 @@ public sealed partial class HopRest : IHopRest
         return !Short(me, hop);
     }
 
-    private bool Short(MainPlayer me, SkillId hop) => Wanted(me.LifePercent ?? 100, me.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(me, hop));
+    private bool Short(MainPlayer me, SkillId hop) => Wanted(me.LifePercent ?? 100, me.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(me, hop), _mana.MobilityReserveOf(me));
 
     private bool Near(MainPlayer me) => _monsters.Enemies(me.Position, ClearOf).Any();
 

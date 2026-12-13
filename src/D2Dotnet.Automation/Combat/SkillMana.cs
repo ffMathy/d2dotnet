@@ -28,6 +28,14 @@ public sealed class SkillMana
         (_data, _mobilities, _profileOf) = (data, mobilities, profileOf);
     }
 
+    /// <summary>The mana a hop leaves for the fight: what her profile's reserved spells cost (see <see cref="CanCast"/>).</summary>
+    /// <param name="player">Her.</param>
+    public double MobilityReserveOf(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return _profileOf(player).MobilityManaReserve.Sum(s => ManaCostOf(player, s));
+    }
+
     /// <summary>The skill's mana cost at her level of it (0 when unknown).</summary>
     /// <param name="player">Her.</param>
     /// <param name="skill">The skill.</param>

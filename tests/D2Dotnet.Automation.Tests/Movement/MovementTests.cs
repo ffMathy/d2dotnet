@@ -141,13 +141,25 @@ public sealed class MovementTests
         Assert.Same(path, planner.Path);
     }
 
+    [Fact]
+    public void Up_to_a_monster_the_hop_lands_short_of_it_away_from_the_others()
+    {
+        var (planner, legacy, _, _) = Planner();
+        legacy.At = new Point(100, 100);
+        Point boss = new(130, 100);
+        var spot = planner.LandingShortOf(Open(), legacy.At, boss, 15, 20, [boss, new Point(112, 100)])!.Value;
+        Assert.InRange(spot.DistanceTo(boss), 15, 20);
+        Assert.True(spot.DistanceTo(new Point(112, 100)) > 10);
+        Assert.Null(planner.LandingShortOf(Open(), legacy.At, new Point(190, 100), 15, 20, []));
+    }
+
     [Theory]
-    [InlineData(100, 48, false)] // this hop and one out of where it lands
-    [InlineData(100, 47, true)] // this hop only
+    [InlineData(100, 112, false)] // this hop and two out of where it lands, the fight's 40 kept
+    [InlineData(100, 111, true)]
     [InlineData(64, 200, true)] // hurt
     [InlineData(65, 200, false)]
     public void She_fills_up_before_a_hop_she_could_not_leave_again(int life, int mana, bool wanted) =>
-        Assert.Equal(wanted, Automation.Survival.HopRest.Wanted(life, mana, hopCost: 24));
+        Assert.Equal(wanted, Automation.Survival.HopRest.Wanted(life, mana, hopCost: 24, reserve: 40));
 
     [Fact]
     public void A_landing_that_did_not_move_her_is_left_out()

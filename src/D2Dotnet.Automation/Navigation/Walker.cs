@@ -396,6 +396,13 @@ public sealed class Walker : IWalker
                 CastBlinkMobility? blink = null;
                 if (TeleportTravel(Player()) && (blink = Hopper()).CanCrossHiddenWalls && path.Count > 8 && NextTeleport(grid, session) is { } landing)
                 {
+                    // Up to a monster she comes to fight (arrived within 15 or more of it): short of it, never onto it, the
+                    // hop that would land within half of that. (Twice in a night the last hop put her at Izual's feet, and
+                    // his blows and cold kept every cast of hers from going off: out at 37% and at 32% within 3 s.)
+                    if (fight && arriveWithin >= 15 && landing.DistanceTo(target) < arriveWithin / 2
+                        && _planner.LandingShortOf(grid, Player().Position, target, arriveWithin * 3 / 4, arriveWithin,
+                            Enemies(target, 40).Select(m => m.Position).ToList()) is { } shortOf)
+                        landing = shortOf;
                     hopper = blink;
                     if (await blink.TimedHopAsync(landing, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
                     {

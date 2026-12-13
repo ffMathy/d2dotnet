@@ -25,6 +25,7 @@ public sealed class OncomingThreatInterjection : IInterjection
     private readonly Lazy<INearbyFight> _fight;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly FightLeave? _leave;
 
     /// <summary>Fights through <paramref name="fight"/>.</summary>
     /// <param name="player">Her, read afresh.</param>
@@ -35,8 +36,9 @@ public sealed class OncomingThreatInterjection : IInterjection
     /// <param name="fight">The fight on the way.</param>
     /// <param name="clock">The Slow line's time.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="leave">Where the fight under way is told to end once she can hop on (null: each fight runs its course).</param>
     public OncomingThreatInterjection(HeartbeatPlayer player, MonsterQueries monsters, ThreatTracker threats, TargetBlacklist blacklist, IWalkState walk,
-        Lazy<INearbyFight> fight, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null)
+        Lazy<INearbyFight> fight, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null, FightLeave? leave = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
@@ -48,6 +50,7 @@ public sealed class OncomingThreatInterjection : IInterjection
         (_player, _threats, _blacklist, _walk, _fight, _time) = (player, threats, blacklist, walk, fight, clock.Time);
         _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
+        _leave = leave;
     }
 
     /// <inheritdoc/>
@@ -72,9 +75,10 @@ public sealed class OncomingThreatInterjection : IInterjection
         if (walker.HitWhileWalking)
             NavigationLog.Line(_logger, $"Hit while walking (life {me.LifePercent}%): fighting back.");
         walker.HitWhileWalking = false;
-        // (Fought for want of the mana to hop, what is on the way is left as soon as there is mana again: no next fight
-        // begins. In the Plains of Despair a potion filled her mana in 3 s, and she fought on for 8 more until she died.)
+        // (Fought for want of the mana to hop, what is on the way is left as soon as there is mana again: the one under way
+        // ends (FightLeave), no next one begins. In the Plains of Despair a potion filled her mana in 3 s, and she fought on for 8 more until she died.)
         bool HopsAgain() => _walk.Travelling && walker.TeleportTravel(_player.Player());
+        using var left = _walk.Travelling ? _leave?.When(HopsAgain) : null;
         using (new SlowTimer(_time, _logger, "looking for a fight on the way"))
         {
             // Monsters coming at her from where she is going: fought first and at once, whatever their

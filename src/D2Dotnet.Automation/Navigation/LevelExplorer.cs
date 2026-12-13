@@ -87,15 +87,21 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
     public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
+        // (What is looked for in sight already: nothing to explore, and no search of the level first.)
+        if (until?.Invoke() == true)
+            return;
         var level = _act.Act[Player().Area];
         var grid = new MapGrid(level);
         if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
             throw new AutomationStoppedException($"The player at {Player().Position} is not on the generated {level.Id}: the map does not match the game.");
 
+        // (The rooms she can get to, by one flood from where she stands. A path searched to each took 11 s in the Plains of
+        // Despair, which she stood among Izual's guards: the level's 60-odd rooms, 0.1 to 0.4 s apiece.)
+        var reachable = grid.NearestWalkable(Player().Position) is { } standing ? grid.ReachableFrom(standing) : [];
         var rooms = level.Rooms
             .Select(r => grid.NearestWalkable(level.ToWorld(RoomCentre(level, r)), 25))
             .OfType<Point>()
-            .Where(p => grid.FindPath(Player().Position, p) is not null)
+            .Where(reachable.Contains)
             .ToList();
         var visited = new HashSet<int>();
         _passed = [];
