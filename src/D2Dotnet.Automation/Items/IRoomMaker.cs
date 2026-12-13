@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Items;
 
 // Stage 69 (step 13) of docs/architecture.md: the room made in the inventory for an item, as the pick-up asks it for a
