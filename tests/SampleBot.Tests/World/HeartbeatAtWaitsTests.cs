@@ -266,6 +266,13 @@ public sealed partial class HeartbeatTests
     private static async Task Drive(TimerCountingTime time, Task wait)
     {
         var took = Stopwatch.StartNew();
+        // (The first timer armed before any is moved on to: armed between the two reads below, its time was moved on twice.)
+        while (!wait.IsCompleted && time.Armed == 0)
+        {
+            Assert.True(took.Elapsed < TimeSpan.FromSeconds(30), "The wait armed no timer.");
+            await Task.Yield();
+        }
+
         while (!wait.IsCompleted)
         {
             var armed = time.Armed;
