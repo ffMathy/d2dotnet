@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -32,10 +33,13 @@ public sealed partial class RepairService : IRepairBudget
     private readonly FieldMode _fieldMode;
     private readonly GearEvaluator _gear;
     private readonly InventoryPanel _inventory;
+    private readonly IGameInput _input;
     private readonly ILogger _logger;
 
     // The button that repairs one item clicked next, worn or carried (button_repair).
     private static readonly (int X, int Y) RepairOneButton = (169 + 40, 1277 + 40);
+
+    private const int VkUp = 0x26;
 
     // The carried items the smith did not repair, with the gold she had: not tried again with no more.
     private readonly Dictionary<string, int> _notRepaired = [];
@@ -50,13 +54,15 @@ public sealed partial class RepairService : IRepairBudget
     /// <param name="fieldMode">Whether gold is being farmed (no repairs trip after a failed one until the round ends).</param>
     /// <param name="gear">Which broken items she carries are worth repairing.</param>
     /// <param name="inventory">Where a carried item is clicked.</param>
+    /// <param name="input">The keys that answer the game's question ("Repair ...? Gold: 474").</param>
     /// <param name="logger">The log lines.</param>
     public RepairService(GameReader reader, IGameClock clock, ShopService shops, GoldService gold, TownServiceRoles roles,
-        LootSale sale, FieldMode fieldMode, GearEvaluator gear, InventoryPanel inventory, ILogger<RepairService>? logger = null)
+        LootSale sale, FieldMode fieldMode, GearEvaluator gear, InventoryPanel inventory, IGameInput input, ILogger<RepairService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(gear);
         ArgumentNullException.ThrowIfNull(inventory);
-        (_gear, _inventory) = (gear, inventory);
+        ArgumentNullException.ThrowIfNull(input);
+        (_gear, _inventory, _input) = (gear, inventory, input);
         ArgumentNullException.ThrowIfNull(fieldMode);
         _fieldMode = fieldMode;
         ArgumentNullException.ThrowIfNull(reader);
@@ -154,11 +160,31 @@ public sealed partial class RepairService : IRepairBudget
         foreach (var item in CarriedToRepair(Purse()))
         {
             var gold = Purse();
-            ui.ClickLeftPanel(RepairOneButton);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
-            ui.ClickRightPanel(_inventory.CentreOf(item));
-            if (await WaitAsync(() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) is { } now && !KeepPolicy.IsBroken(now), 2, cancellationToken).ConfigureAwait(false))
+            bool Whole() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) is { } now && !KeepPolicy.IsBroken(now);
+            // The game asks first: "Repair Hard Leather Armor, Gold: 474, Yes, No", Yes the row lit (seen at Halbu's); with
+            // No lit instead, as in the hirelings' list, Up and Return.
+            var whole = false;
+            for (var up = 0; up < 2 && !whole; up++)
             {
+                ui.ClickLeftPanel(RepairOneButton);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                ui.ClickRightPanel(_inventory.CentreOf(item));
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (up > 0)
+                {
+                    _input.PressKey(VkUp);
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
+                _roles.Proof.Proof("the smith's question about a carried item");
+                _input.PressKey(VirtualKeys.Return);
+                whole = await WaitAsync(Whole, 1, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (whole)
+            {
+                // (The item reads whole a moment before the gold is taken.)
+                await WaitAsync(() => Purse() != gold, 1, cancellationToken).ConfigureAwait(false);
                 Log(_logger, $"Repaired the broken {item.Info?.Name ?? item.Class.ToString()} she carried at {smith}, for {gold - Purse()} gold.");
                 _roles.Proof.Proof("a carried item repaired");
             }

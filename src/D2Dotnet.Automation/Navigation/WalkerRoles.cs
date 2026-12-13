@@ -26,9 +26,10 @@ public sealed class WalkerRoles
     /// <param name="fight">The fight on the way (the AreaClearer).</param>
     /// <param name="packs">The Meteor where a hop lands.</param>
     /// <param name="fieldMode">Whether gold is being farmed, when the mana is kept for the fights (null: never).</param>
+    /// <param name="rest">Life and mana filled up before a hop (null: never).</param>
     public WalkerRoles(ISpotDescriber spots, ICursorClearer cursor, Lazy<LevelExplorer> explorer, IWalkState walkState, Lazy<IMovement> movement,
         TargetBlacklist blacklist, ThreatTracker threats, Lazy<INearbyFight> fight, Lazy<IPackOpener> packs,
-        FieldMode? fieldMode = null)
+        FieldMode? fieldMode = null, Lazy<IHopRest>? rest = null)
     {
         ArgumentNullException.ThrowIfNull(spots);
         ArgumentNullException.ThrowIfNull(cursor);
@@ -41,7 +42,7 @@ public sealed class WalkerRoles
         ArgumentNullException.ThrowIfNull(packs);
         (Spots, Cursor, Explorer, WalkState, Movement, Blacklist, Threats, Fight, Packs) =
             (spots, cursor, explorer, walkState, movement, blacklist, threats, fight, packs);
-        FieldMode = fieldMode;
+        (FieldMode, Rest) = (fieldMode, rest);
     }
 
     /// <summary>The spot's name, for the panel.</summary>
@@ -73,4 +74,7 @@ public sealed class WalkerRoles
 
     /// <summary>Whether gold is being farmed (null: never).</summary>
     public FieldMode? FieldMode { get; }
+
+    /// <summary>Life and mana filled up before a hop (null: never).</summary>
+    public Lazy<IHopRest>? Rest { get; }
 }

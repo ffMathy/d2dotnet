@@ -154,6 +154,37 @@ public sealed partial class TeleportPlanner
     }
 
     /// <summary>
+    /// The teleport path she follows worked out again so that no landing is within <paramref name="clearance"/> of
+    /// <paramref name="monsters"/> (those in sight); false, the path as it was, when there is none or it takes over
+    /// <paramref name="atMostMore"/> hops more.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="target">Where she is going.</param>
+    /// <param name="monsters">Where the monsters stand.</param>
+    /// <param name="clearance">How far from each a landing has to be.</param>
+    /// <param name="atMostMore">How many hops longer the way round may be.</param>
+    public bool RouteRound(MapGrid grid, Point target, IReadOnlyList<Point> monsters, int clearance = 12, int atMostMore = 4)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        var me = _player.Player();
+        if (_teleportPath is not { } plan || _teleportTarget != target || _teleportArea != me.Area)
+            return false;
+        var at = me.Position;
+        var left = plan.Count - 1 - Enumerable.Range(0, plan.Count).Where(i => at.DistanceTo(plan[i]) <= _options.AtLandingWithin).DefaultIfEmpty(-1).Max();
+        var (_, _, width, height) = _window.ClientArea();
+        var halfWidth = 360.0 * width / Math.Max(1, height);
+        var watch = _clock.Time.GetTimestamp();
+        var found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth),
+            p => !_badLandings.Contains((me.Area, p)) && monsters.All(m => p.DistanceTo(m) > clearance));
+        if (found is not { Count: > 0 } || found.Count > left + atMostMore)
+            return false;
+        Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
+        (_teleportPath, _teleportFrom) = (found, at);
+        return true;
+    }
+
+    /// <summary>
     /// A hop to <paramref name="landing"/> that did not move her: that landing is left out of the teleport path in
     /// <paramref name="area"/> (never looked at again, as before), and the path is worked out again.
     /// </summary>

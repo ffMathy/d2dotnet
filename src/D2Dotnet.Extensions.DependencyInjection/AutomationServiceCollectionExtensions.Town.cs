@@ -78,7 +78,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LootSale(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<SellPolicy>(), sp.Get<GearEvaluator>(),
             sp.Get<ShopService>(), sp.Get<InventoryPanel>(), sp.Get<ICursorClearer>(), sp.Get<ProofTrail>(), sp.Log<LootSale>()));
         services.TryAddSingleton(sp => new RepairService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<GoldService>(), sp.Get<TownServiceRoles>(),
-            sp.Get<LootSale>(), sp.Get<FieldMode>(), sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Log<RepairService>()));
+            sp.Get<LootSale>(), sp.Get<FieldMode>(), sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<IGameInput>(), sp.Log<RepairService>()));
         services.TryAddRole<IRepairBudget, RepairService>();
         services.TryAddSingleton(sp => new IdentifyService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<IdentifyService>()));

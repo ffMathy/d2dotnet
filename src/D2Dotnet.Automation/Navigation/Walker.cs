@@ -69,6 +69,7 @@ public sealed class Walker : IWalker
     private readonly Lazy<INearbyFight> _fight;
     private readonly Lazy<IPackOpener> _packs;
     private readonly Survival.FieldMode? _fieldMode;
+    private readonly Lazy<Survival.IHopRest>? _rest;
 
     /// <summary>A walker that moves through <paramref name="walk"/> and <paramref name="teleport"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
@@ -96,6 +97,7 @@ public sealed class Walker : IWalker
         (_spots, _cursor, _explorer, _walkState, _movement, _blacklist, _threats, _fight, _packs) =
             (roles.Spots, roles.Cursor, roles.Explorer, roles.WalkState, roles.Movement, roles.Blacklist, roles.Threats, roles.Fight, roles.Packs);
         _fieldMode = roles.FieldMode;
+        _rest = roles.Rest;
         ArgumentNullException.ThrowIfNull(doors);
         ArgumentNullException.ThrowIfNull(stuck);
         (_doors, _stuck) = (doors, stuck);
@@ -149,6 +151,9 @@ public sealed class Walker : IWalker
 
     /// <summary>True when the mana left is for fighting, not for travelling: gold farming with less than <see cref="FarmingManaKept"/>.</summary>
     public static bool KeepsManaToFight(bool goldFarming, int? manaPercent) => goldFarming && manaPercent < FarmingManaKept;
+
+    // The ways round packs looked for on one walk at most (each search takes up to 0.3 s).
+    private const int MostRoundPacks = 8;
 
     // (Stage 50: the blink to hop with now: the first she can use, else the first.)
     private CastBlinkMobility Hopper() =>
@@ -246,6 +251,7 @@ public sealed class Walker : IWalker
         // Fights from here at a pack where the next hop lands that thinned it out not at all (monsters out of reach of
         // her bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
+        var roundPacks = 0;
         var lastPack = (Landing: default(Point), Count: int.MaxValue);
         // (The spots she teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
         // session's OverWalls, stage 31.)
@@ -350,6 +356,16 @@ public sealed class Walker : IWalker
                         .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= 8)) is var waiting && waiting >= 4
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
+                    // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
+                    // hopped past, not fought through. (In the Plains of Despair she fought from where she stood, between
+                    // three packs, and died there three times in two hours.)
+                    if (Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                        && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
+                    {
+                        roundPacks++;
+                        continue;
+                    }
+
                     // (The same landing, no fewer there after a fight: one that does nothing; three, and on.)
                     packsAhead = reach[^1] == lastPack.Landing && waiting >= lastPack.Count ? packsAhead + 1 : 0;
                     lastPack = (reach[^1], waiting);
@@ -363,6 +379,15 @@ public sealed class Walker : IWalker
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     await _fight.Value.FightNearbyAsync(TeleportHop + 12, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
+                }
+
+                // Never hopped into a landing she could not hop out of again, nor on at low life: filled up here, while
+                // nothing is near. (Five hops to the Plains of Despair and three in it left 21% mana among three packs.)
+                if (fight && path.Count > TeleportHop && TeleportTravel(Player()) && _rest?.Value is { } rest)
+                {
+                    Step = $"{session.Words} (filling up before the next hop)";
+                    if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
+                        continue;
                 }
 
                 // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that

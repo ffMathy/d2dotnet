@@ -72,6 +72,9 @@ public sealed class OncomingThreatInterjection : IInterjection
         if (walker.HitWhileWalking)
             NavigationLog.Line(_logger, $"Hit while walking (life {me.LifePercent}%): fighting back.");
         walker.HitWhileWalking = false;
+        // (Fought for want of the mana to hop, what is on the way is left as soon as there is mana again: no next fight
+        // begins. In the Plains of Despair a potion filled her mana in 3 s, and she fought on for 8 more until she died.)
+        bool HopsAgain() => _walk.Travelling && walker.TeleportTravel(_player.Player());
         using (new SlowTimer(_time, _logger, "looking for a fight on the way"))
         {
             // Monsters coming at her from where she is going: fought first and at once, whatever their
@@ -82,14 +85,14 @@ public sealed class OncomingThreatInterjection : IInterjection
             if (oncoming.Count > 0)
             {
                 NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
-                await _fight.Value.FightNearbyAsync(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _fight.Value.FightNearbyAsync(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 me = _player.Player();
             }
 
             if (!_walk.Travelling || hemmed)
-                await _fight.Value.FightNearbyAsync(_walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _fight.Value.FightNearbyAsync(_walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, _walk.Travelling ? _ => !HopsAgain() : null, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (!walker.TeleportTravel(me))
-                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 }

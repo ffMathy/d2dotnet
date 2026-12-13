@@ -71,7 +71,7 @@ public static partial class AutomationServiceCollectionExtensions
             ]),
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),
-                sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Late<INearbyFight>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>()),
+                sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Late<INearbyFight>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>(), sp.Late<IHopRest>()),
             sp.Log<Walker>(), [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>()]));
         services.TryAddRole<IWalker, Walker>();
 

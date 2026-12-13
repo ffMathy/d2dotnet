@@ -153,7 +153,7 @@ public sealed class WalkerTests
         legacy.Calls.Clear();
         session.Failures = 1;
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, session, () => false));
-        Assert.Equal(["fight 8 worth=False"], legacy.Calls);
+        Assert.Equal(["fight 8 worth=True"], legacy.Calls);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class WalkerTests
         walker.Walker.NoteHitWhileWalking();
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
         Assert.Equal(["Hit while walking (life 100%): fighting back."], log.Lines);
-        Assert.Equal(["fight 8 worth=False"], legacy.Calls);
+        Assert.Equal(["fight 8 worth=True"], legacy.Calls);
         Assert.False(walker.Walker.HitWhileWalking);
     }
 

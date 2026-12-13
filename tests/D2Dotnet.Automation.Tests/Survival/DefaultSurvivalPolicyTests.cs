@@ -90,6 +90,17 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
+    public void Shot_at_from_off_the_screen_she_leaves_as_with_monsters_beside_her()
+    {
+        // The Burning Souls of the Plains of Despair: life falling, none within 15.
+        var hit = Context(life: 12, enemies: [Foe(30)]) with { LifeSeen = [new LifeReading(Now.AddSeconds(-1), 40), new LifeReading(Now, 12)] };
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hit).Action);
+        // Not falling, or nothing in reach of a shot: the potions' turn.
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(Context(life: 12, enemies: [Foe(30)], belt: BeltOf(Potion(PotionType.Healing, 0)))).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hit with { Enemies = [Foe(60)], Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
+    }
+
+    [Fact]
     public void A_healing_potion_from_the_inventory_when_the_belt_has_none()
     {
         var decision = Policy.Evaluate(Context(life: 60) with { Carried = [Carried(PotionType.Healing)] });

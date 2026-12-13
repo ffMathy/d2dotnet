@@ -325,6 +325,17 @@ public sealed class CombatTests
     }
 
     [GoldenFact]
+    public void A_summoner_behind_a_wall_waits_for_those_she_can_shoot()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var shaman = Foe(1, new Point(108, 100), kind: MonsterId.FallenShaman);
+        var zombie = Foe(2, new Point(100, 112));
+        var selector = new SummonersFirstSelector(f.Monsters);
+        Assert.Equal(1u, selector.Next(f.Player, Open(), [zombie, shaman])?.Id.Value);
+        Assert.Equal(2u, selector.Next(f.Player, Walled(102, 103, 95, 106), [zombie, shaman])?.Id.Value);
+    }
+
+    [GoldenFact]
     public async Task Given_up_hopeless_immune_and_unworthy_monsters_are_not_fought()
     {
         var f = new Fixture(GoldenGame.Install!.Data);

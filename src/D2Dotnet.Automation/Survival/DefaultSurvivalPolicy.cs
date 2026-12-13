@@ -85,7 +85,12 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
             return Rejuvenate("a boss near, instead of the way to town");
         if (bossNear)
             return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with a boss near; to town through her standing portal.");
-        if (!c.Retreating && !isTown && c.EnemiesWithin(15).ToList() is { Count: > 0 } about)
+        // (Hit from further off, life falling: the Burning Souls' lightning reaches from off the screen. In the Plains of
+        // Despair she was at 2% with none within 15, hopped on, and died 10 s later.)
+        var around = c.EnemiesWithin(15).ToList();
+        if (around.Count == 0 && fall >= ShotAtFallBy)
+            around = c.EnemiesWithin(ShotFrom).ToList();
+        if (!c.Retreating && !isTown && around is { Count: > 0 } about)
         {
             var bossClose = about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion && c.Position.DistanceTo(m.Position) <= 5);
             // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
@@ -270,6 +275,10 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).
     private static bool CanHitAndRun(SurvivalContext c) =>
         c.InHitAndRunLevel && (c.OwnPortalDistance <= 400 || c.TownPortals > 0);
+
+    // How far off what shoots at her may be, and how much life (percent) lost in two seconds says that something does.
+    private const int ShotFrom = 45;
+    private const int ShotAtFallBy = 10;
 
     // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
     private const int AntidoteClearOf = 25;

@@ -123,6 +123,33 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public void The_hops_go_round_the_monsters_in_sight_when_few_more_take_her_past()
+    {
+        var (planner, legacy, _, _) = Planner();
+        legacy.At = new Point(10, 100);
+        Point target = new(150, 100);
+        var first = planner.NextTeleport(Open(), target, 0, out _)!.Value;
+        var hops = planner.Path!.Count;
+        Assert.True(planner.RouteRound(Open(), target, [first]));
+        Assert.All(planner.Path!, p => Assert.True(p.DistanceTo(first) > 12));
+        Assert.True(planner.Path!.Count <= hops + 4);
+        Assert.Equal(planner.Path![0], planner.NextTeleport(Open(), target, 0, out _));
+        // None when it takes too many hops more, nor for another target: the path as it was.
+        var path = planner.Path;
+        Assert.False(planner.RouteRound(Open(), target, [planner.Path![0]], atMostMore: -1));
+        Assert.False(planner.RouteRound(Open(), new Point(60, 60), [first]));
+        Assert.Same(path, planner.Path);
+    }
+
+    [Theory]
+    [InlineData(100, 48, false)] // this hop and one out of where it lands
+    [InlineData(100, 47, true)] // this hop only
+    [InlineData(64, 200, true)] // hurt
+    [InlineData(65, 200, false)]
+    public void She_fills_up_before_a_hop_she_could_not_leave_again(int life, int mana, bool wanted) =>
+        Assert.Equal(wanted, Automation.Survival.HopRest.Wanted(life, mana, hopCost: 24));
+
+    [Fact]
     public void A_landing_that_did_not_move_her_is_left_out()
     {
         var (planner, legacy, _, _) = Planner();
