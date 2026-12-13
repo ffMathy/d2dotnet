@@ -40,6 +40,9 @@ public sealed partial class TownTripCheck
     private readonly ILogger _logger;
 
     private DateTime _nextSellingTrip = DateTime.MinValue;
+
+    // What she still carried after the last selling trip: kept, not for sale.
+    private HashSet<UnitId> _keptAtLastTrip = [];
     private DateTime _nextRepairTrip = DateTime.MinValue;
     private DateTime _nextBrokenCheck = DateTime.MinValue;
     private readonly HashSet<UnitId> _brokenSentToTown = [];
@@ -86,7 +89,10 @@ public sealed partial class TownTripCheck
         ArgumentNullException.ThrowIfNull(item);
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
-        if (!_walk.Retreating && (Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0)
+        // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
+        // five minutes are kept between the trips: to town and back again and again for one Magic Crossbow.)
+        if (!_walk.Retreating && (Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0
+            && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)))
         {
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
@@ -113,11 +119,15 @@ public sealed partial class TownTripCheck
         if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
         await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
+        _keptAtLastTrip = CarriedIds();
         if (!await _portals.TakePortalBackAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
         return true;
     }
+
+    private HashSet<UnitId> CarriedIds() =>
+        [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id)];
 
     /// <summary>To town for repairs when her gear is nearly broken and the gold is there (throws the NeedTown).</summary>
     public void RepairTripIfDue()

@@ -209,6 +209,7 @@ public sealed class InteractionTests
     public async Task A_selling_trip_that_cannot_go_or_come_back_is_a_town_errand()
     {
         var f = new Fixture();
+        f.Scene.Inventory = new Inventory { Items = Fill() };
         f.Portals.Home = false;
         var e = await Assert.ThrowsAsync<NeedTownException>(async () => await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         Assert.Equal("No room for the Rare Ring: to town to sell.", e.Message);
@@ -225,9 +226,30 @@ public sealed class InteractionTests
         var f = new Fixture();
         f.Rules.NoPotions = true;
         f.Portals.Back = true;
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
         Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         // (At once again: no five minutes between the trips while gold farming.)
+        f.Scene.Inventory = new Inventory { Items = Fill() };
         Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Equal(4, f.Portals.Calls.Count);
+    }
+
+    [Fact]
+    public async Task Gold_farming_makes_no_second_trip_with_only_what_the_first_could_not_sell()
+    {
+        var f = new Fixture();
+        f.Rules.NoPotions = true;
+        f.Portals.Back = true;
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare);
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        Assert.False(await f.Trips.NoRoomForAsync(ring)); // (there and back, nothing sold)
+        Assert.Equal(2, f.Portals.Calls.Count);
+        Assert.False(await f.Trips.NoRoomForAsync(ring));
+        Assert.Equal(2, f.Portals.Calls.Count);
+        // Something new picked up since: it may sell.
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Skip(1), Carried(ItemId.ChippedRuby, "gem", 0, 0) with { Id = new UnitId(4000) }] };
+        Assert.False(await f.Trips.NoRoomForAsync(ring));
         Assert.Equal(4, f.Portals.Calls.Count);
     }
 
