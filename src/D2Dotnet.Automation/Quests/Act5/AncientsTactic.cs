@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -22,14 +21,11 @@ namespace D2Dotnet.Automation.Quests.Act5;
 public sealed class AncientsTactic : IBossTactic
 {
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The altar and the Ancients through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public AncientsTactic(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The altar and the Ancients through <paramref name="services"/>.</summary>
+    public AncientsTactic(QuestServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
-        (_services, _acts) = (services, acts);
+        _services = services;
     }
 
     /// <inheritdoc/>
@@ -64,7 +60,7 @@ public sealed class AncientsTactic : IBossTactic
             var until = clock.Time.GetUtcNow().AddSeconds(20);
             while (!Awake() && clock.Time.GetUtcNow() < until)
             {
-                await _acts.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
@@ -84,7 +80,7 @@ public sealed class AncientsTactic : IBossTactic
                 idleSince = clock.Time.GetUtcNow();
             else
             {
-                await _acts.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }

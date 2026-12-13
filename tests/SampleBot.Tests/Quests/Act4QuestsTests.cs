@@ -28,7 +28,7 @@ public sealed class Act4QuestsTests
         bot.MonsterPresets[MonsterId.Izual] = new Point(1300, 1200);
         bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Izual, new Point(1305, 1200)) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act4TheFallenAngel, npc == MonsterId.Tyrael2 ? QuestStatus.RewardPending : QuestStatus.None);
-        var quest = new TheFallenAngel(services, bot);
+        var quest = new TheFallenAngel(services);
 
         Assert.Equal(1, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Tyrael2], quest.RewardGivers);
@@ -147,7 +147,7 @@ public sealed class Act4QuestsTests
         var (bot, services, log) = World();
         SealsWorld(bot);
         bot.OnTopUpMana = _ => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) });
-        var quest = new TerrorsEnd(services, new DiabloSealsTactic(services, bot));
+        var quest = new TerrorsEnd(services, new DiabloSealsTactic(services));
 
         Assert.Equal(QuestId.Act4TerrorsEnd, quest.Quest);
         await quest.RunAsync(Context);
@@ -180,7 +180,7 @@ public sealed class Act4QuestsTests
             // (Lord De Seis comes out late, by the far seal; Diablo only once he is dead.)
             ? new List<Monster> { Unit(MonsterId.VenomLord, new Point(1310, 1000), MonsterType.SuperUnique, id: 77, superUnique: 37) }
             : new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
-        var tactic = new DiabloSealsTactic(services, bot);
+        var tactic = new DiabloSealsTactic(services);
 
         Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
@@ -197,7 +197,7 @@ public sealed class Act4QuestsTests
     {
         var (bot, services, _) = World();
         SealsWorld(bot);
-        var tactic = new DiabloSealsTactic(services, bot);
+        var tactic = new DiabloSealsTactic(services);
 
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
@@ -211,7 +211,7 @@ public sealed class Act4QuestsTests
     {
         var (bot, services, _) = World();
 
-        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TerrorsEnd(services, new DiabloSealsTactic(services, bot)).RunAsync(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TerrorsEnd(services, new DiabloSealsTactic(services)).RunAsync(Context));
 
         Assert.Equal("The Chaos Sanctuary places no seals.", stuck.Message);
         Assert.Equal(["TravelTo ChaosSanctuary"], bot.Calls);
@@ -221,7 +221,7 @@ public sealed class Act4QuestsTests
     public void The_seals_tactic_holds_in_the_Chaos_Sanctuary_and_tells_Diablo()
     {
         var (bot, services, _) = World();
-        var tactic = new DiabloSealsTactic(services, bot);
+        var tactic = new DiabloSealsTactic(services);
         var diablo = TerrorsEnd.Diablo(bot.Player() with { Area = AreaId.ChaosSanctuary });
 
         Assert.True(tactic.CanUse(diablo));
@@ -237,7 +237,7 @@ public sealed class Act4QuestsTests
     {
         var (bot, services, _) = World();
 
-        var all = Act4Quests.All(services, bot, new Wearable());
+        var all = Act4Quests.All(services, new Wearable());
 
         Assert.Equal(
         [
@@ -248,16 +248,16 @@ public sealed class Act4QuestsTests
         Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
-    private static (FakeActBot Bot, QuestServices Services, ListLogger Log) World()
+    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()
     {
-        var bot = new FakeActBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 };
+        var bot = new FakeQuestBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 };
         var log = new ListLogger();
         return (bot, bot.Services(log), log);
     }
 
     // The Hellforge and Hephasto by it; his fight drops the hammer at her feet; the forge takes the stone, and (with
     // smashes) the strike with the hammer in hand.
-    private static void ForgeWorld(FakeActBot bot, bool smashes = true)
+    private static void ForgeWorld(FakeQuestBot bot, bool smashes = true)
     {
         bot.Presets[ObjectId.HellForge] = Forge;
         bot.Wear(new UnitId(7), ItemId.ShortSword);
@@ -279,7 +279,7 @@ public sealed class Act4QuestsTests
     }
 
     // Three of the five seals placed (and in sight, idle), the star; each seal opened calls its boss beside it.
-    private static void SealsWorld(FakeActBot bot)
+    private static void SealsWorld(FakeQuestBot bot)
     {
         bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
         bot.Presets[ObjectId.DiabloSeal2] = new Point(1300, 1000);

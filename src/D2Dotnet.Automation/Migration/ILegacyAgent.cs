@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Town;
 namespace D2Dotnet.Automation.Migration;
 
 // A migration seam (docs/architecture.md, section 12.1): what the GameAgent of stage 59 borrows beyond the quests' seams
-// (ILegacyQuestSteps, ILegacyActQuests): the town visit as the SampleBot's --town run makes it (to town, the healer, the
+// (ILegacyQuestSteps, ILegacyActQuests, retired at stage 69, steps 15 and 16): the town visit as the SampleBot's --town run makes it (to town, the healer, the
 // visit with the bot's own panels) and her town portal home; and (stage 67, for `d2dotnet run home` and `run visit`) her
 // retreat to town and healing there. The SampleBot's Bot implements it; it goes when the town visit's composition, the
 // town portal and the retreat are the host's (stage 69).

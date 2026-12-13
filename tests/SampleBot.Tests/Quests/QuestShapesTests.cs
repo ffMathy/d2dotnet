@@ -1,7 +1,6 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Tests.Session;
@@ -378,6 +377,82 @@ public sealed class QuestShapesTests
         Assert.True(typeof(global::D2Dotnet.Automation.Interaction.INpcTalk).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Interaction.NpcInteractor)));
         Assert.True(typeof(global::D2Dotnet.Automation.Town.ITransmuter).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Town.HoradricCube)));
         Assert.True(typeof(IWeaponSwap).IsAssignableFrom(typeof(QuestWeapons)));
+    }
+
+    [Fact]
+    public void The_act_quests_seam_is_retired_and_the_library_s_roles_do_its_steps()
+    {
+        // (Stage 69, step 16: what the acts' quests asked the SampleBot's bot for is the ActQuestRoles'.)
+        Assert.Null(typeof(QuestServices).Assembly.GetType("D2Dotnet.Automation.Migration.ILegacyActQuests"));
+        Assert.True(typeof(global::D2Dotnet.Automation.World.IActMap).IsAssignableFrom(typeof(global::D2Dotnet.Automation.World.ActMapCache)));
+        Assert.True(typeof(global::D2Dotnet.Automation.World.IWalkableGround).IsAssignableFrom(typeof(global::D2Dotnet.Automation.World.WorldGrid)));
+        Assert.True(typeof(global::D2Dotnet.Automation.World.IWaypointRegistry).IsAssignableFrom(typeof(global::D2Dotnet.Automation.World.WaypointRegistry)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Session.INewGames).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Session.GameSessionManager)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Interaction.ICinematics).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Interaction.Cinematics)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Town.INpcMenu).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Town.ShopService)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Steps.Panels.INpcDialogOpener).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Interaction.NpcInteractor)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Steps.Panels.IQuestLogProof).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Steps.Panels.QuestLogProof)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Items.IRewardAnvil).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Items.QuestWeapons)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Combat.IMonsterFight).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Combat.FightEngine)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Town.ITownPortalHere).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Town.TownPortalService)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Quests.IQuestPanels).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Quests.QuestPanels)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Items.ICursorClearer).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Items.InventoryKeeper)));
+        Assert.True(typeof(global::D2Dotnet.Automation.Survival.IManaTopUp).IsAssignableFrom(typeof(global::D2Dotnet.Automation.Survival.FieldUpkeep)));
+    }
+
+    [Fact]
+    public async Task The_act_quests_steps_go_through_the_act_roles()
+    {
+        var bot = new FakeQuestBot(AreaId.LutGholein) { PortalBackTo = AreaId.DurielsLair, On = Difficulty.Nightmare };
+        bot.Inputs.Record();
+        bot.Waypoints[ActId.Act2] = [AreaId.CanyonOfTheMagi];
+        bot.Put("Monsters", new List<Monster>
+        {
+            new() { Id = new UnitId(8), Class = MonsterId.POW, Position = new Point(1001, 1000), Mode = 1 },
+        });
+        var services = bot.Services();
+        var potion = new Item { Id = new UnitId(5), Class = ItemId.PotionOfLife, Location = ItemLocation.Inventory };
+
+        Assert.Equal((ActId.Act2, Difficulty.Nightmare, 1), (services.CurrentAct, services.Difficulty, services.InputCount));
+        Assert.Same(bot.Database, services.Data);
+        Assert.True(services.IsInGame());
+        Assert.False(services.IsInCharacterSelection());
+        // (A barbarian freed from his cage is no enemy: the monster reads' rule.)
+        Assert.Empty(services.Enemies(FakeQuestBot.Start, 80));
+        Assert.Equal([AreaId.CanyonOfTheMagi], services.WaypointsOf(ActId.Act2));
+        Assert.False(services.HasWaypoint(services.Player(), AreaId.CanyonOfTheMagi));
+
+        await services.WalkWithoutFightingAsync(new Point(1010, 1000), arriveWithin: 2);
+        await services.UseObjectUnitAsync(ObjectId.CagedWussie, new UnitId(9));
+        await services.FightAsync(new UnitId(7), seconds: 60);
+        await services.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone);
+        await services.FightNearbyAsync(40);
+        await services.ActivateWaypointAsync(force: true);
+        await services.OpenPortalHereAsync();
+        await services.OpenInventoryAsync();
+        services.RightClickInInventory(potion);
+        services.ClosePanels();
+        await services.ClearCursorAsync();
+        await services.TopUpManaAsync(80);
+        services.PressKey(13);
+        await services.CloseDialogAsync();
+        services.ProofQuestLog("after Duriel");
+        services.Failure("It went wrong.");
+        await services.SkipArrivalAsync();
+        await services.SkipEndCinematicAsync(TimeSpan.FromMinutes(6));
+        await services.NewGameAsync();
+        Assert.True(await services.ReturnThroughPortalAsync(AreaId.DurielsLair));
+        Assert.True(await services.WaitThroughCinematicAsync(AreaId.DurielsLair, seconds: 3));
+        Assert.True(await services.NewGameOnAsync(Difficulty.Hell));
+        Assert.Equal(Difficulty.Hell, services.Difficulty);
+
+        Assert.Equal(
+        [
+            "WalkWithoutFighting (1010, 1000) within 2", "UseObjectUnit CagedWussie 9", "Fight 7 60", "FightNearbyWorth 40", "FightNearby 40",
+            "ActivateWaypoint", "OpenPortalHere", "OpenInventory", "RightClickInInventory PotionOfLife", "ClosePanels", "ClearCursor", "TopUpMana 80",
+            "PressKey 13", "CloseDialog", "ProofQuestLog after Duriel", "Failure It went wrong.", "SkipArrival", "SkipEndCinematic 6", "NewGame",
+            "ReturnThroughPortal DurielsLair", "WaitThroughCinematic DurielsLair 3", "NewGameOn Hell",
+        ], bot.Calls);
     }
 
     [Fact]

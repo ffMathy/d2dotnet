@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -21,14 +20,11 @@ namespace D2Dotnet.Automation.Quests.Act3;
 public sealed class CouncilTactic : IBossTactic
 {
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The council fought through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public CouncilTactic(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The council fought through <paramref name="services"/>.</summary>
+    public CouncilTactic(QuestServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
-        (_services, _acts) = (services, acts);
+        _services = services;
     }
 
     /// <inheritdoc/>
@@ -64,7 +60,7 @@ public sealed class CouncilTactic : IBossTactic
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
         await bot.WalkToAsync(orb, arriveWithin: 10, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (CouncilNear() && await _acts.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
         await bot.WalkToAsync(orb, arriveWithin: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         for (var round = 0; round < 6 && !until(); round++)
@@ -87,16 +83,14 @@ public sealed class CouncilTactic : IBossTactic
 /// </summary>
 public sealed class BlackenedTemple : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
     private readonly CouncilTactic _council;
 
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>, the council fought by <paramref name="council"/>.</summary>
-    public BlackenedTemple(QuestServices services, ILegacyActQuests acts, CouncilTactic council)
+    /// <summary>The quest through <paramref name="services"/>, the council fought by <paramref name="council"/>.</summary>
+    public BlackenedTemple(QuestServices services, CouncilTactic council)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(council);
-        (_acts, _council) = (acts, council);
+        _council = council;
     }
 
     /// <inheritdoc/>
@@ -119,6 +113,6 @@ public sealed class BlackenedTemple : QuestActivity
             await bot.TalkToAsync(MonsterId.DeckardCain3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        _acts.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }

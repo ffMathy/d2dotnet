@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Town;
 // bridged); nothing else changed.
 
 /// <summary>Buying from the act's vendors: the purse, the shops opened, and the buys.</summary>
-public sealed class ShopService
+public sealed class ShopService : INpcMenu
 {
     /// <summary>Gold kept back from potions for repairs.</summary>
     public const int RepairReserve = 3000;

@@ -65,7 +65,7 @@ public sealed class Act3QuestsTests
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
         Assert.False(new FetchKhalimsBrain(services).IsDone(Context));
-        Assert.False(new KhalimsFlail(services, new CouncilTactic(services, bot)).IsDone(Context));
+        Assert.False(new KhalimsFlail(services, new CouncilTactic(services)).IsDone(Context));
 
         bot.Carry(ItemId.KhalimsBrain);
         Assert.True(new FetchKhalimsBrain(services).IsDone(Context));
@@ -77,14 +77,14 @@ public sealed class Act3QuestsTests
         Assert.False(KhalimsWillProgress.OrbSmashed(madeServices));
         Assert.True(new FetchKhalimsHeart(madeServices).IsDone(Context));
         Assert.True(new TransmuteKhalimsWill(madeServices).IsDone(Context));
-        Assert.False(new CompellingOrb(madeServices, made).IsDone(Context));
+        Assert.False(new CompellingOrb(madeServices).IsDone(Context));
 
         var (smashed, smashedServices, _) = World(AreaId.KurastDocks);
         smashed.SetQuest(QuestId.Act3KhalimsWill, QuestStatus.RewardGranted);
         Assert.True(KhalimsWillProgress.OrbSmashed(smashedServices));
         Assert.True(new FetchKhalimsEye(smashedServices).IsDone(Context));
-        Assert.True(new KhalimsFlail(smashedServices, new CouncilTactic(smashedServices, smashed)).IsDone(Context));
-        Assert.True(new CompellingOrb(smashedServices, smashed).IsDone(Context));
+        Assert.True(new KhalimsFlail(smashedServices, new CouncilTactic(smashedServices)).IsDone(Context));
+        Assert.True(new CompellingOrb(smashedServices).IsDone(Context));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class Act3QuestsTests
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
         CouncilWorld(bot);
-        var quest = new KhalimsFlail(services, new CouncilTactic(services, bot));
+        var quest = new KhalimsFlail(services, new CouncilTactic(services));
 
         await quest.RunAsync(Context);
 
@@ -118,7 +118,7 @@ public sealed class Act3QuestsTests
         // (One wandered off: never dies, nothing drops.)
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.CouncilMember, new Point(1400, 1400), MonsterType.SuperUnique) });
 
-        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new KhalimsFlail(services, new CouncilTactic(services, bot)).RunAsync(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new KhalimsFlail(services, new CouncilTactic(services)).RunAsync(Context));
 
         Assert.Equal("No Khalim's Flail after the council.", stuck.Message);
         // (Not near at first: no portal; six rounds, each after the nearest member.)
@@ -132,7 +132,7 @@ public sealed class Act3QuestsTests
     {
         var (bot, services, _) = World(AreaId.Travincal);
 
-        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new CouncilTactic(services, bot).FightUntilAsync(() => false));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new CouncilTactic(services).FightUntilAsync(() => false));
 
         Assert.Equal("Travincal has no Compelling Orb.", stuck.Message);
     }
@@ -142,7 +142,7 @@ public sealed class Act3QuestsTests
     {
         var (bot, services, _) = World(AreaId.Travincal);
         CouncilWorld(bot);
-        var tactic = new CouncilTactic(services, bot);
+        var tactic = new CouncilTactic(services);
         var ismail = new BossContext(m => m.Class == MonsterId.CouncilMember, "Ismail Vilehand", bot.Player());
 
         Assert.Equal(20, tactic.Priority);
@@ -157,7 +157,7 @@ public sealed class Act3QuestsTests
         var (bot, services, log) = World(AreaId.KurastDocks);
         CouncilWorld(bot);
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3TheBlackenedTemple, npc == MonsterId.DeckardCain3 ? QuestStatus.RewardPending : QuestStatus.None);
-        var quest = new BlackenedTemple(services, bot, new CouncilTactic(services, bot));
+        var quest = new BlackenedTemple(services, new CouncilTactic(services));
 
         Assert.Equal([MonsterId.DeckardCain3], quest.RewardGivers);
         await quest.RunAsync(Context);
@@ -178,7 +178,7 @@ public sealed class Act3QuestsTests
             bot.SetQuest(QuestId.Act3TheBlackenedTemple, QuestStatus.PrimaryGoalCompleted);
         };
 
-        await new BlackenedTemple(services, bot, new CouncilTactic(services, bot)).RunAsync(Context);
+        await new BlackenedTemple(services, new CouncilTactic(services)).RunAsync(Context);
 
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TalkTo", StringComparison.Ordinal));
         Assert.Equal("ProofQuestLog Act3TheBlackenedTemple (PrimaryGoalCompleted)", bot.Calls[^1]);
@@ -214,7 +214,7 @@ public sealed class Act3QuestsTests
             if (used == ObjectId.CompellingOrb && bot.Worn() == ItemId.KhalimsWill)
                 bot.SetQuest(QuestId.Act3KhalimsWill, QuestStatus.PrimaryGoalCompleted);
         };
-        var quest = new CompellingOrb(services, bot);
+        var quest = new CompellingOrb(services);
 
         Assert.False(quest.IsDone(Context));
         await quest.RunAsync(Context);
@@ -238,7 +238,7 @@ public sealed class Act3QuestsTests
         bot.Wear(new UnitId(7), ItemId.ShortSword);
         bot.Carry(ItemId.KhalimsWill);
 
-        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new CompellingOrb(services, bot).RunAsync(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new CompellingOrb(services).RunAsync(Context));
 
         Assert.Equal("The Compelling Orb is not smashed.", stuck.Message);
         Assert.Equal(ItemId.KhalimsWill, bot.Worn());
@@ -247,7 +247,7 @@ public sealed class Act3QuestsTests
 
         var (none, noneServices, _) = World(AreaId.KurastDocks);
         Assert.Equal("Travincal has no Compelling Orb.",
-            (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new CompellingOrb(noneServices, none).RunAsync(Context))).Message);
+            (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new CompellingOrb(noneServices).RunAsync(Context))).Message);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class Act3QuestsTests
         var (bot, services, log) = World(AreaId.KurastDocks);
         bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(1100, 1100)) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3TheGuardian, npc == MonsterId.DeckardCain3 ? QuestStatus.RewardPending : QuestStatus.None);
-        var quest = new TheGuardian(services, bot, Moat(services, bot, new Blink(MobilityKind.Blink, walls: false, has: true)));
+        var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: false, has: true)));
 
         Assert.Equal([MonsterId.DeckardCain3], quest.RewardGivers);
         await quest.RunAsync(Context);
@@ -293,7 +293,7 @@ public sealed class Act3QuestsTests
         // He waits by the water, within reach of the far side, out of reach of the near end.
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(17600, 8100), id: 30) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3TheGuardian, QuestStatus.RewardPending);
-        var quest = new TheGuardian(services, bot, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
+        var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
 
         await quest.RunAsync(Context);
 
@@ -332,7 +332,7 @@ public sealed class Act3QuestsTests
         var (bot, services, log) = World(AreaId.KurastDocks);
         // (Far from the water: he never follows.)
         bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Mephisto, new Point(17400, 7900), id: 30) });
-        var quest = new TheGuardian(services, bot, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
+        var quest = new TheGuardian(services, Moat(services, bot, new Blink(MobilityKind.Blink, walls: true, has: true)));
 
         await quest.RunAsync(Context);
 
@@ -363,7 +363,7 @@ public sealed class Act3QuestsTests
         var (bot, services, log) = World(AreaId.KurastDocks);
         bot.Presets[ObjectId.HellGate] = new Point(1400, 1400);
         bot.PortalsTo[ObjectId.HellGate] = AreaId.PandemoniumFortress;
-        var quest = new HellGate(services, bot);
+        var quest = new HellGate(services);
 
         Assert.False(quest.IsDone(Context));
         Assert.False(quest.WaitsForGuideLevel);
@@ -386,7 +386,7 @@ public sealed class Act3QuestsTests
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
 
-        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellGate(services, bot).RunAsync(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellGate(services).RunAsync(Context));
 
         Assert.Equal("Could not take the Hell Gate.", stuck.Message);
         // (No gate placed: no walk, the click tried.)
@@ -400,7 +400,7 @@ public sealed class Act3QuestsTests
         bot.Presets[ObjectId.LamEsensTome] = new Point(1250, 1250);
         bot.Drops[ObjectId.LamEsensTome] = ItemId.LamEsensTome;
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3LamEsensTome, npc == MonsterId.Alkor ? QuestStatus.RewardPending : QuestStatus.None);
-        var quest = new LamEsensTome(services, bot);
+        var quest = new LamEsensTome(services);
 
         Assert.Equal([MonsterId.Alkor], quest.RewardGivers);
         await quest.RunAsync(Context);
@@ -423,12 +423,12 @@ public sealed class Act3QuestsTests
     public async Task No_temple_placing_Lam_Esen_s_Tome_stops_and_a_tome_carried_goes_straight_to_Alkor()
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
-        var stopped = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new LamEsensTome(services, bot).RunAsync(Context));
+        var stopped = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new LamEsensTome(services).RunAsync(Context));
         Assert.Equal("No Kurast temple places Lam Esen's Tome.", stopped.Message);
 
         var (carried, carriedServices, _) = World(AreaId.KurastDocks);
         carried.Carry(ItemId.LamEsensTome);
-        await new LamEsensTome(carriedServices, carried).RunAsync(Context);
+        await new LamEsensTome(carriedServices).RunAsync(Context);
         Assert.Equal(["TravelTo KurastDocks", "TalkTo Alkor 6", "ProofQuestLog Act3LamEsensTome (None)"], carried.Calls);
     }
 
@@ -445,7 +445,7 @@ public sealed class Act3QuestsTests
             MonsterId.Asheara when bot.QuestState(QuestId.Act3BladeOfTheOldReligion) == QuestStatus.InProgress1 => QuestStatus.RewardGranted,
             _ => bot.QuestState(QuestId.Act3BladeOfTheOldReligion),
         });
-        var quest = new BladeOfTheOldReligion(services, bot);
+        var quest = new BladeOfTheOldReligion(services);
 
         Assert.Equal([MonsterId.Ormus], quest.RewardGivers);
         await quest.RunAsync(Context);
@@ -473,7 +473,7 @@ public sealed class Act3QuestsTests
         bot.SetQuest(QuestId.Act3BladeOfTheOldReligion, QuestStatus.InProgress1);
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act3BladeOfTheOldReligion, QuestStatus.RewardGranted);
 
-        await new BladeOfTheOldReligion(services, bot).RunAsync(Context);
+        await new BladeOfTheOldReligion(services).RunAsync(Context);
 
         Assert.Equal(["TalkTo Asheara 4", "ProofQuestLog Act3BladeOfTheOldReligion (RewardGranted)"], bot.Calls);
     }
@@ -495,7 +495,7 @@ public sealed class Act3QuestsTests
             bot.SetItemsTo(bot.ReadItems().Where(i => i.Id != potion.Id).ToList());
             bot.SetQuest(QuestId.Act3TheGoldenBird, QuestStatus.RewardGranted);
         };
-        var quest = new GoldenBird(services, bot);
+        var quest = new GoldenBird(services);
 
         Assert.False(quest.IsDone(Context));
         await quest.RunAsync(Context);
@@ -519,7 +519,7 @@ public sealed class Act3QuestsTests
     public async Task No_Jade_Figurine_in_the_four_wildernesses_is_stuck_and_a_potion_carried_is_not_done()
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
-        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new GoldenBird(services, bot).RunAsync(Context));
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new GoldenBird(services).RunAsync(Context));
         Assert.Equal("No Jade Figurine yet.", stuck.Message);
         Assert.Equal(["TravelTo SpiderForest", "TravelTo GreatMarsh", "TravelTo FlayerJungle", "TravelTo LowerKurast"],
             bot.Calls.Where(c => c.StartsWith("TravelTo", StringComparison.Ordinal)));
@@ -527,14 +527,14 @@ public sealed class Act3QuestsTests
         var (carried, carriedServices, _) = World(AreaId.KurastDocks);
         carried.SetQuest(QuestId.Act3TheGoldenBird, QuestStatus.RewardGranted);
         carried.Carry(ItemId.PotionOfLife);
-        Assert.False(new GoldenBird(carriedServices, carried).IsDone(Context));
+        Assert.False(new GoldenBird(carriedServices).IsDone(Context));
     }
 
     [Fact]
     public void Act3Quests_All_is_the_act_s_part_of_the_list_in_its_order()
     {
         var (bot, services, _) = World(AreaId.KurastDocks);
-        var all = Act3Quests.All(services, bot, new Wearable(), new Mover(bot), [new Blink(MobilityKind.Blink, walls: true, has: true)]);
+        var all = Act3Quests.All(services, new Wearable(), new Mover(bot), [new Blink(MobilityKind.Blink, walls: true, has: true)]);
 
         Assert.Equal(
         [
@@ -552,19 +552,19 @@ public sealed class Act3QuestsTests
         Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
-    private static (FakeActBot Bot, QuestServices Services, ListLogger Log) World(AreaId area)
+    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area)
     {
-        var bot = new FakeActBot(area) { Act = ActId.Act3 };
+        var bot = new FakeQuestBot(area) { Act = ActId.Act3 };
         var log = new ListLogger();
         return (bot, bot.Services(log), log);
     }
 
-    private static MephistoMoatTactic Moat(QuestServices services, FakeActBot bot, params IMobility[] mobilities) =>
-        new(services, bot, new Mover(bot), mobilities);
+    private static MephistoMoatTactic Moat(QuestServices services, FakeQuestBot bot, params IMobility[] mobilities) =>
+        new(services, new Mover(bot), mobilities);
 
     // The Compelling Orb's temple; the High Council round it, near her once she is there; their fight kills them and one
     // drops the flail at her feet.
-    private static void CouncilWorld(FakeActBot bot)
+    private static void CouncilWorld(FakeQuestBot bot)
     {
         bot.Presets[ObjectId.CompellingOrb] = new Point(1300, 1300);
         bot.Put("Monsters", new List<Monster>
@@ -580,7 +580,7 @@ public sealed class Act3QuestsTests
     }
 
     // An NPC that takes one quest item and gives another.
-    private static void Swap(FakeActBot bot, ItemId taken, ItemId given)
+    private static void Swap(FakeQuestBot bot, ItemId taken, ItemId given)
     {
         if (!bot.HasItem(taken))
             return;
@@ -598,7 +598,7 @@ public sealed class Act3QuestsTests
     };
 
     // Her moves: kept in the calls, and she stands there.
-    private sealed class Mover(FakeActBot bot) : IMovement
+    private sealed class Mover(FakeQuestBot bot) : IMovement
     {
         public IReadOnlyList<SkillId> RequiredSkills => [];
 

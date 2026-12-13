@@ -32,7 +32,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
         this.bot = bot;
         ui = bot.NewUi();
         _context = new ActivityContext(BotDiagnostics.Reporter);
-        Catalog = QuestCatalog.Build(bot.QuestServices, bot, BotStores.QuestProgress, bot.Items, bot.Movement, bot.Mobilities);
+        Catalog = QuestCatalog.Build(bot.QuestServices, BotStores.QuestProgress, bot.Items, bot.Movement, bot.Mobilities);
         // Broke (below 1,000 gold past level 10): gold farmed before anything else. Countess runs (three at a time) for a
         // runeword worth having whose missing runes she drops often, right after Akara's respec.
         var goldFarm = new GoldFarmRun(bot, bot.Data, bot.Funds,
@@ -60,7 +60,7 @@ internal sealed class QuestRunner : ILegacyGoalRunner, ILegacyLevelling
     /// the agent), run by this runner, so a script's activity gets the town chores before it and the same interrupt handlers.
     /// </summary>
     // (Stage 69: the catalogue is the run's own, made once.)
-    public D2Dotnet.Automation.GameAgent Agent => _agent ??= new D2Dotnet.Automation.GameAgent(bot.QuestServices, bot, Catalog,
+    public D2Dotnet.Automation.GameAgent Agent => _agent ??= new D2Dotnet.Automation.GameAgent(bot.QuestServices, Catalog,
         _runner, _context, bot, bot.Runewords, bot.RunewordCrafter);
 
     /// <summary>

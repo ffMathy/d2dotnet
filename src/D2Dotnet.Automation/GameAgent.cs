@@ -12,8 +12,8 @@ namespace D2Dotnet.Automation;
 // Stage 59 of docs/architecture.md, section 4.2: the facade a bot writer types "agent." into, grouped by noun. Each method
 // is a thin call into what the goal runner uses (the quests' steps, the catalogue's activities, the goals, the runeword
 // crafter), so a script does what the bot does. Departures from section 4.2, and why: (stage 64) each method awaits the
-// step under it, the token looked at first and handed down (the synchronous steps' Step wrappers of stage 59 went); the facade is made round the SampleBot's seams (ILegacyQuestSteps,
-// ILegacyActQuests, ILegacyAgent) and its GoalRunner, not resolved from a game scope, until the host of stage 65 builds it;
+// step under it, the token looked at first and handed down (the synchronous steps' Step wrappers of stage 59 went); the facade is made round the quests' services (the act quests' seams until stage 69, steps 15 and 16),
+// the ILegacyAgent seam and its GoalRunner, not resolved from a game scope;
 // a runeword is asked for by its name in runes.txt ("Insight"), the facts library having no runeword enum; the nouns with
 // nothing under them yet are left out (Npcs.ChooseAsync and Town.PortalBackAsync wait for the dialog's and the portal's
 // services).
@@ -29,35 +29,33 @@ public sealed class GameAgent
     private readonly GoalRunner _runner;
     private readonly ActivityContext _context;
 
-    /// <summary>An agent whose steps are <paramref name="services"/>' and <paramref name="acts"/>', whose activities are <paramref name="catalog"/>'s, run by <paramref name="runner"/>.</summary>
-    /// <param name="services">The quests' steps (travel, walk, fight, talk...).</param>
-    /// <param name="acts">What the act quests borrow besides (the difficulty, a new game...).</param>
+    /// <summary>An agent whose steps are <paramref name="services"/>', whose activities are <paramref name="catalog"/>'s, run by <paramref name="runner"/>.</summary>
+    /// <param name="services">The quests' steps (travel, walk, fight, talk, a new game...).</param>
     /// <param name="catalog">Every quest and errand, in order.</param>
     /// <param name="runner">The goal runner, with its interrupt handlers.</param>
     /// <param name="context">The activities' context (the reporter).</param>
     /// <param name="legacy">The town visit and the town portal home; null leaves <see cref="Town"/> without them.</param>
     /// <param name="runewords">The runeword planner; null leaves <see cref="Runewords"/> without plans.</param>
     /// <param name="crafter">The runeword crafter; null leaves <see cref="Runewords"/> unable to make one.</param>
-    public GameAgent(QuestServices services, ILegacyActQuests acts, QuestCatalog catalog, GoalRunner runner, ActivityContext context,
+    public GameAgent(QuestServices services, QuestCatalog catalog, GoalRunner runner, ActivityContext context,
         ILegacyAgent? legacy = null, RunewordPlanner? runewords = null, RunewordCrafter? crafter = null)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(context);
         (_runner, _context, Catalog) = (runner, context, catalog);
         var bot = services;
-        State = new AgentState(bot, acts);
+        State = new AgentState(bot);
         Travel = new AgentTravel(bot);
         Npcs = new AgentNpcs(bot);
         Combat = new AgentCombat(bot);
         Items = new AgentItems(bot);
         Town = new AgentTown(legacy);
-        Runewords = new AgentRunewords(this, bot, acts, runewords, crafter);
+        Runewords = new AgentRunewords(this, bot, runewords, crafter);
         Quests = new AgentQuests(this, catalog);
         Acts = new AgentActs(this, catalog);
-        Session = new AgentSession(acts);
+        Session = new AgentSession(bot);
     }
 
     /// <summary>Every quest and errand the agent knows, in order.</summary>
@@ -132,9 +130,8 @@ public sealed class GameAgent
 public sealed class AgentState
 {
     private readonly QuestServices _bot;
-    private readonly ILegacyActQuests _acts;
 
-    internal AgentState(QuestServices bot, ILegacyActQuests acts) => (_bot, _acts) = (bot, acts);
+    internal AgentState(QuestServices bot) => _bot = bot;
 
     /// <summary>Her, read now.</summary>
     public MainPlayer Player => _bot.Player();
@@ -143,10 +140,10 @@ public sealed class AgentState
     public AreaId Town => _bot.Town;
 
     /// <summary>The act she is in.</summary>
-    public ActId Act => _acts.CurrentAct;
+    public ActId Act => _bot.CurrentAct;
 
     /// <summary>The difficulty she plays.</summary>
-    public Difficulty Difficulty => _acts.Difficulty;
+    public Difficulty Difficulty => _bot.Difficulty;
 
     /// <summary>Everything she owns: carried, worn, stashed, in the cube, and what the mercenary wears.</summary>
     public IReadOnlyList<Item> Items => _bot.ReadItems();
@@ -227,7 +224,7 @@ public sealed class AgentCombat
     public async Task ClearAreaAsync(int radius, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await _bot.FightNearbyAsync(radius, cancellationToken).ConfigureAwait(false);
+        await _bot.FightNearbyAsync(radius, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -301,12 +298,11 @@ public sealed class AgentRunewords
 {
     private readonly GameAgent _agent;
     private readonly QuestServices _bot;
-    private readonly ILegacyActQuests _acts;
     private readonly RunewordPlanner? _planner;
     private readonly RunewordCrafter? _crafter;
 
-    internal AgentRunewords(GameAgent agent, QuestServices bot, ILegacyActQuests acts, RunewordPlanner? planner, RunewordCrafter? crafter) =>
-        (_agent, _bot, _acts, _planner, _crafter) = (agent, bot, acts, planner, crafter);
+    internal AgentRunewords(GameAgent agent, QuestServices bot, RunewordPlanner? planner, RunewordCrafter? crafter) =>
+        (_agent, _bot, _planner, _crafter) = (agent, bot, planner, crafter);
 
     /// <summary>
     /// The runeword worth most that her runes make, in the best base kind she can use (for her or the mercenary), or null
@@ -332,7 +328,7 @@ public sealed class AgentRunewords
     /// <summary>The activity that makes the runeword called <paramref name="name"/> (null: the best), for a goal of one's own.</summary>
     public ObtainRunewordActivity Activity(string? name, bool forMercenary) =>
         new(name, forMercenary, Planner, _crafter ?? throw new InvalidOperationException("This agent was made without the runeword crafter."),
-            _bot, _acts.Data);
+            _bot, _bot.Data);
 
     private RunewordPlanner Planner => _planner ?? throw new InvalidOperationException("This agent was made without the runeword planner.");
 }
@@ -378,14 +374,14 @@ public sealed class AgentActs
 /// <summary>The game.</summary>
 public sealed class AgentSession
 {
-    private readonly ILegacyActQuests _acts;
+    private readonly QuestServices _bot;
 
-    internal AgentSession(ILegacyActQuests acts) => _acts = acts;
+    internal AgentSession(QuestServices bot) => _bot = bot;
 
     /// <summary>Out of this game and into a new one on <paramref name="difficulty"/>; true once it has begun.</summary>
     public async Task<bool> NewGameAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return await _acts.NewGameOnAsync(difficulty, cancellationToken).ConfigureAwait(false);
+        return await _bot.NewGameOnAsync(difficulty, cancellationToken).ConfigureAwait(false);
     }
 }

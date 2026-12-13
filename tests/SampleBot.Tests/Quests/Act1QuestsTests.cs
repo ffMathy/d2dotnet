@@ -2,7 +2,6 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act1;
@@ -29,7 +28,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, log) = World();
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.RewardPending);
-        var den = new DenOfEvil(services, bot);
+        var den = new DenOfEvil(services);
 
         Assert.False(den.IsDone(Context));
         Assert.Equal(3, den.MinimumLevel(Context));
@@ -55,7 +54,7 @@ public sealed class Act1QuestsTests
         var (bot, services, log) = World();
         bot.OnExplore = () => bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.PrimaryGoalCompleted);
 
-        await new DenOfEvil(services, bot).RunAsync(Context);
+        await new DenOfEvil(services).RunAsync(Context);
 
         Assert.Equal(["TravelTo DenOfEvil", "ExploreLevel", "Proof Act1DenOfEvil goal met"], bot.Calls);
         Assert.Equal("Act1DenOfEvil: the goal is met.", log.Lines[^1]);
@@ -68,7 +67,7 @@ public sealed class Act1QuestsTests
         bot.MonsterPresets[MonsterId.BloodRaven] = new Point(1300, 1200);
         bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { Boss(MonsterId.BloodRaven, new Point(1310, 1200)) });
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act1SistersBurialGrounds, npc == MonsterId.Kashya ? QuestStatus.RewardPending : QuestStatus.None);
-        var quest = new SistersBurialGrounds(services, bot);
+        var quest = new SistersBurialGrounds(services);
 
         Assert.Equal(7, quest.MinimumLevel(Context));
         await quest.RunAsync(Context);
@@ -87,7 +86,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, log) = World();
 
-        await new SistersToTheSlaughter(services, bot).RunAsync(Context);
+        await new SistersToTheSlaughter(services).RunAsync(Context);
 
         Assert.Equal("Act1SistersToTheSlaughter: the quest log has not moved on.", log.Lines[^1]);
         Assert.Equal("Proof Act1SistersToTheSlaughter not done", bot.Calls[^1]);
@@ -97,13 +96,12 @@ public sealed class Act1QuestsTests
     [GoldenFact]
     public async Task Forgotten_Tower_goes_where_the_map_places_the_Countess()
     {
-        var (bot, services, log) = World();
-        bot.Database = Data;
+        var (bot, services, log) = World(data: Data);
         var countess = Data.SuperUniques.First(s => s.Code.Replace(" ", "") == "TheCountess");
         bot.Npcs.Add((Data.Monsters.Count + countess.Index, new Point(1500, 1400)));
         bot.Npcs.Add((12, new Point(1200, 1200)));
         bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { SuperUnique(countess.Index, new Point(1505, 1400)) });
-        var quest = new ForgottenTower(services, bot);
+        var quest = new ForgottenTower(services);
 
         Assert.Equal(10, quest.MinimumLevel(Context));
         await quest.RunAsync(Context);
@@ -116,11 +114,10 @@ public sealed class Act1QuestsTests
     [GoldenFact]
     public async Task A_super_unique_no_preset_places_is_explored_for_and_the_presets_named()
     {
-        var (bot, services, log) = World();
-        bot.Database = Data;
+        var (bot, services, log) = World(data: Data);
         bot.Npcs.Add((Data.Monsters.Count + 3, new Point(1500, 1400)));
 
-        await new ForgottenTower(services, bot).RunAsync(Context);
+        await new ForgottenTower(services).RunAsync(Context);
 
         Assert.Equal(["TravelTo TowerCellarLevel5", "ExploreLevel", "FightBoss TheCountess"], bot.Calls.Take(3));
         Assert.Contains("TheCountess: no preset places it (super unique presets here: 3).", log.Lines);
@@ -129,10 +126,9 @@ public sealed class Act1QuestsTests
     [GoldenFact]
     public async Task An_unknown_super_unique_warns_and_takes_any()
     {
-        var (bot, services, log) = World();
-        bot.Database = Data;
+        var (bot, services, log) = World(data: Data);
 
-        await new D2Dotnet.Automation.Quests.ClearAreaQuest(services, bot, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, 1, MonsterId.Larzuk, superUnique: "Nobody Here").RunAsync(Context);
+        await new D2Dotnet.Automation.Quests.ClearAreaQuest(services, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, 1, MonsterId.Larzuk, superUnique: "Nobody Here").RunAsync(Context);
 
         Assert.Contains("Warning: no super unique named Nobody Here in superuniques.txt: any super unique counts as the boss.", log.Lines);
     }
@@ -144,7 +140,7 @@ public sealed class Act1QuestsTests
         var progress = new MemoryQuestProgress();
         CairnWorld(bot);
         bot.Carry(ItemId.ScrollOfInifuss);
-        var quest = new SearchForCain(services, bot, progress);
+        var quest = new SearchForCain(services, progress);
 
         Assert.Equal(MonsterQueries.DeadlyBelowLevel, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Akara], quest.RewardGivers);
@@ -174,7 +170,7 @@ public sealed class Act1QuestsTests
         // The tree gives nothing in this game; in the next it gives the scroll.
         bot.OnNewGame = () => bot.Drops[ObjectId.InifussTree] = ItemId.ScrollOfInifuss;
 
-        await new SearchForCain(services, bot, progress).RunAsync(Context);
+        await new SearchForCain(services, progress).RunAsync(Context);
 
         Assert.Contains("Neither the scroll nor the key: trying the Cairn Stones without them first.", log.Lines);
         Assert.Contains("Touched the Cairn Stones, but no portal opened. The scroll, then.", log.Lines);
@@ -194,7 +190,7 @@ public sealed class Act1QuestsTests
         CairnWorld(bot);
         bot.Presets[ObjectId.InifussTree] = new Point(900, 900);
 
-        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SearchForCain(services, bot, new MemoryQuestProgress()).RunAsync(Context));
+        var stop = await Assert.ThrowsAsync<AutomationStoppedException>(async () => await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context));
 
         Assert.Equal("Could not use the Tree of Inifuss, in a new game too.", stop.Message);
     }
@@ -207,13 +203,13 @@ public sealed class Act1QuestsTests
         progress.MarkCairnStonesOpened("Her", Difficulty.Normal, "");
         CairnWorld(bot, openWithoutKey: true);
 
-        await new SearchForCain(services, bot, progress).RunAsync(Context);
+        await new SearchForCain(services, progress).RunAsync(Context);
 
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "TravelTo StonyField"], bot.Calls.Take(2));
 
         var (inTristram, tristramServices, _) = World(AreaId.Tristram);
         CairnWorld(inTristram);
-        await new SearchForCain(tristramServices, inTristram, progress).RunAsync(Context);
+        await new SearchForCain(tristramServices, progress).RunAsync(Context);
         Assert.Equal(["KeepQuestItem ScrollOfInifuss", "WalkTo (1400, 1400) within 8", "FightNearby 25", "UseObject CainGibbet", "TravelTo RogueEncampment"],
             inTristram.Calls);
     }
@@ -262,7 +258,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, log) = World(AreaId.RogueEncampment);
         bot.OnChoose = (npc, option) => bot.MoveTo(AreaId.LutGholein);
-        var east = new TravelEast(services, bot, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein);
+        var east = new TravelEast(services, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein);
 
         Assert.Equal("To LutGholein with Warriv", east.Title);
         Assert.Equal(QuestId.Act1SistersToTheSlaughter, east.Quest);
@@ -286,7 +282,7 @@ public sealed class Act1QuestsTests
             new GameObject { Id = new UnitId(78), Class = ObjectId.TownPortal, Position = new Point(1012, 1000) });
         bot.OnWalkWithoutFighting = () => bot.MoveTo(AreaId.Harrogath);
 
-        await new TravelEast(services, bot, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath).RunAsync(Context);
+        await new TravelEast(services, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath).RunAsync(Context);
 
         Assert.Equal(
         [
@@ -302,7 +298,7 @@ public sealed class Act1QuestsTests
         var (bot, services, _) = World(AreaId.RogueEncampment);
 
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
-            await new TravelEast(services, bot, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein).RunAsync(Context));
+            await new TravelEast(services, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein).RunAsync(Context));
 
         Assert.Equal("Could not pick Warriv's way to LutGholein.", stuck.Message);
     }
@@ -310,9 +306,8 @@ public sealed class Act1QuestsTests
     [GoldenFact]
     public void Travel_East_is_done_once_she_has_been_in_the_next_act()
     {
-        var (bot, services, _) = World();
-        bot.Database = Data;
-        var east = new TravelEast(services, bot, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein);
+        var (bot, services, _) = World(data: Data);
+        var east = new TravelEast(services, QuestId.Act1SistersToTheSlaughter, MonsterId.Warriv, AreaId.LutGholein);
 
         Assert.False(east.IsDone(Context));
         bot.ActsBeen.Add(ActId.Act2);
@@ -327,7 +322,7 @@ public sealed class Act1QuestsTests
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.UpdateQuestLogCompleted);
         bot.SetStats(energy: 60, statPoints: 0);
         bot.OnKey = key => bot.SetStats(energy: 10, statPoints: 140);
-        var respec = new RespecActivity(services, bot, progress);
+        var respec = new RespecActivity(services, progress);
 
         Assert.Equal("Respec at Akara", respec.Title);
         Assert.False(respec.IsDone(Context));
@@ -347,7 +342,7 @@ public sealed class Act1QuestsTests
         var progress = new MemoryQuestProgress();
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.UpdateQuestLogCompleted);
         bot.SetStats(energy: 60, statPoints: 0);
-        var respec = new RespecActivity(services, bot, progress);
+        var respec = new RespecActivity(services, progress);
 
         await respec.RunAsync(Context);
 
@@ -362,24 +357,23 @@ public sealed class Act1QuestsTests
         var (bot, services, _) = World();
         bot.SetStats(energy: 30, statPoints: 0);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.UpdateQuestLogCompleted);
-        Assert.True(new RespecActivity(services, bot, new MemoryQuestProgress()).IsDone(Context));
+        Assert.True(new RespecActivity(services, new MemoryQuestProgress()).IsDone(Context));
 
         bot.SetStats(energy: 60, statPoints: 0);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.None);
-        Assert.True(new RespecActivity(services, bot, new MemoryQuestProgress()).IsDone(Context));
+        Assert.True(new RespecActivity(services, new MemoryQuestProgress()).IsDone(Context));
     }
 
     [GoldenFact]
     public async Task Rewards_talk_to_each_giver_in_the_acts_town_and_take_Charsis_imbue_on_the_anvil()
     {
-        var (bot, services, log) = World(AreaId.LutGholein);
-        bot.Database = Data;
+        var (bot, services, log) = World(AreaId.LutGholein, Data);
         bot.SetQuest(QuestId.Act1SistersBurialGrounds, QuestStatus.RewardPending);
         bot.SetQuest(QuestId.Act1ToolsOfTheTrade, QuestStatus.RewardPending);
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act1SistersBurialGrounds, QuestStatus.RewardGranted);
         bot.CarryItem(new Item { Id = new UnitId(500), Class = ItemId.HardLeatherArmor, Quality = ItemQuality.Normal, Location = ItemLocation.Inventory });
         bot.AnvilWorks = true;
-        var rewards = new RewardsActivity(services, bot, new Wearable(), ActId.Act1);
+        var rewards = new RewardsActivity(services, new Wearable(), ActId.Act1);
 
         Assert.Equal("Act1: every reward", rewards.Title);
         Assert.Equal(QuestId.Act1SistersToTheSlaughter, rewards.Quest);
@@ -399,19 +393,18 @@ public sealed class Act1QuestsTests
     [GoldenFact]
     public async Task A_reward_not_collected_is_a_failure_not_tried_again_and_the_imbue_waits_for_an_item()
     {
-        var (bot, services, _) = World();
-        bot.Database = Data;
+        var (bot, services, _) = World(data: Data);
         bot.SetQuest(QuestId.Act1DenOfEvil, QuestStatus.RewardPending);
         bot.SetQuest(QuestId.Act1ToolsOfTheTrade, QuestStatus.RewardPending);
         var failed = new HashSet<QuestId>();
-        var rewards = new RewardsActivity(services, bot, new Wearable(), ActId.Act1, failed);
+        var rewards = new RewardsActivity(services, new Wearable(), ActId.Act1, failed);
 
         await rewards.RunAsync(Context);
 
         Assert.Equal(["TravelTo RogueEncampment", "TalkTo Akara 5", "Failure The Act1DenOfEvil reward could not be collected (RewardPending)."], bot.Calls);
         Assert.Equal([QuestId.Act1DenOfEvil], failed);
         Assert.True(rewards.IsDone(Context));
-        Assert.True(new RewardsActivity(services, bot, new Wearable(), ActId.Act1, failed).IsDone(Context));
+        Assert.True(new RewardsActivity(services, new Wearable(), ActId.Act1, failed).IsDone(Context));
     }
 
     [Fact]
@@ -435,7 +428,7 @@ public sealed class Act1QuestsTests
         bot.Have.Add(AreaId.StonyField);
         bot.FailWaypoint = AreaId.DarkWood;
         var failed = new HashSet<AreaId>();
-        var waypoints = new CollectWaypointsActivity(services, bot, ActId.Act1, failed);
+        var waypoints = new CollectWaypointsActivity(services, ActId.Act1, failed);
 
         Assert.Equal("Act1: every waypoint", waypoints.Title);
         Assert.False(waypoints.IsDone(Context));
@@ -455,7 +448,7 @@ public sealed class Act1QuestsTests
     public void Act1_quests_are_listed_in_the_bots_order()
     {
         var (bot, services, _) = World();
-        var all = Act1Quests.All(services, bot, new MemoryQuestProgress(), new Wearable());
+        var all = Act1Quests.All(services, new MemoryQuestProgress(), new Wearable());
 
         Assert.Equal(
         [
@@ -474,16 +467,18 @@ public sealed class Act1QuestsTests
 
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
-    private static (FakeActBot Bot, QuestServices Services, ListLogger Log) World(AreaId area = AreaId.BloodMoor)
+    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area = AreaId.BloodMoor, D2Dotnet.Data.GameDatabase? data = null)
     {
-        var bot = new FakeActBot(area);
+        var bot = new FakeQuestBot(area);
+        if (data is not null)
+            bot.Database = data;
         var log = new ListLogger();
         return (bot, bot.Services(log), log);
     }
 
     // The Cairn Stones by the Stony Field's preset, lit by a touch while the key is carried (or always); the red portal once
     // all are lit, to Tristram; Cain's cage there, the quest moved on by its click; Akara reading the scroll into the key.
-    private static void CairnWorld(FakeActBot bot, bool openWithoutKey = false)
+    private static void CairnWorld(FakeQuestBot bot, bool openWithoutKey = false)
     {
         ObjectId[] stones =
         [

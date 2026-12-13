@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -24,18 +23,16 @@ namespace D2Dotnet.Automation.Quests.Act5;
 public sealed class BaalWavesTactic : IBossTactic
 {
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
 
     // When a wave's leader was last seen: the waves are begun. (Kept over a trip to town and back, within a quarter of an
     // hour: the same game's waves.)
     private DateTimeOffset _wavesBegunAt = DateTimeOffset.MinValue;
 
-    /// <summary>The waves and Baal through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public BaalWavesTactic(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The waves and Baal through <paramref name="services"/>.</summary>
+    public BaalWavesTactic(QuestServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
-        (_services, _acts) = (services, acts);
+        _services = services;
     }
 
     /// <inheritdoc/>
@@ -107,7 +104,7 @@ public sealed class BaalWavesTactic : IBossTactic
         // The waves come out before the throne: fought there until Baal has gone through his portal.
         var until = Now().AddMinutes(12);
         var lastFight = Now();
-        var lastInputs = _acts.InputCount;
+        var lastInputs = _services.InputCount;
         // (Kept over a trip to town and back, within a quarter of an hour: the same game's waves.)
         var wavesBegun = Now() - _wavesBegunAt < TimeSpan.FromMinutes(15);
         while (!PortalOpen() && Now() < until)
@@ -117,7 +114,7 @@ public sealed class BaalWavesTactic : IBossTactic
             // 11 in front of it, the fourth wave came out on top of her and killed her.
             // (The spot itself is off the platform's edge: walked to forever. The nearest open ground to it, and
             // near it is near enough.)
-            if (throne is { } at && _acts.NearestWalkable(new Point(at.X + 26, at.Y + 15), 10) is { } aside
+            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 26, at.Y + 15), 10) is { } aside
                 && bot.Player().Position.DistanceTo(aside) > 12)
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                 await bot.WalkToAsync(aside, arriveWithin: 10, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -128,19 +125,19 @@ public sealed class BaalWavesTactic : IBossTactic
                 wavesBegun = true;
                 _wavesBegunAt = Now();
             }
-            await _acts.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _services.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
             var spot = throne ?? throneSeen;
             if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 25
-                && !_acts.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
+                && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
                 && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
             {
                 Log($"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {seat}.");
                 await bot.WalkToAsync(seat, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 throneSeen ??= seat;
             }
-            if (!_acts.Enemies(bot.Player().Position, 30).Any())
+            if (!_services.Enemies(bot.Player().Position, 30).Any())
             {
                 // (Before the waves only: between them the loot lies before the throne, where the next comes
                 // out; she went for it after Baal Subject 4 and wave 5's minions killed her there in a second.)
@@ -153,38 +150,38 @@ public sealed class BaalWavesTactic : IBossTactic
                 {
                     Log("Eve of Destruction: no wave yet; clearing the throne room.");
                     await bot.WalkToAsync(new Point(room.X, room.Y + 18), arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _acts.FightNearbyAsync(45, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _services.FightNearbyAsync(45, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
                     lastFight = Now();
                 }
                 // Begun, and quiet for 20 s: the wave's stragglers are elsewhere (wave 5's minions followed her to
                 // her portal by the entrance and stayed there, and she waited beside the throne with the wave never
                 // over): the nearest of them sought out.
                 else if (wavesBegun && Now() - lastFight > TimeSpan.FromSeconds(20)
-                         && _acts.Enemies(bot.Player().Position, 200).Where(m => m.Class != MonsterId.BaalThrone)
+                         && _services.Enemies(bot.Player().Position, 200).Where(m => m.Class != MonsterId.BaalThrone)
                              .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is { } straggler)
                 {
                     Log($"Eve of Destruction: no wave for 20 s; after a straggler, {straggler.Class} at {straggler.Position}.");
                     await bot.WalkToAsync(straggler.Position, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _acts.FightNearbyAsync(30, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _services.FightNearbyAsync(30, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
                     lastFight = Now();
                 }
             }
             // Monsters near: a fight going on only while she does something (any input). None for 8 s, they are
             // out of her reach from here (Baal Subject 1 and his Fallen behind a pillar, given up on: she stood 90 s
             // beside them, then died to them with no input at all; their life, which comes back, said a fight went on).
-            else if (_acts.InputCount != lastInputs)
+            else if (_services.InputCount != lastInputs)
             {
-                lastInputs = _acts.InputCount;
+                lastInputs = _services.InputCount;
                 lastFight = Now();
             }
             else if (Now() - lastFight > TimeSpan.FromSeconds(8)
-                     && _acts.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone)
+                     && _services.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone)
                          .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
                          .ThenBy(m => bot.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
             {
                 Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position}; up to it.");
                 await bot.WalkToAsync(untouched.Position, arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _acts.FightNearbyAsync(20, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _services.FightNearbyAsync(20, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
                 lastFight = Now();
             }
 

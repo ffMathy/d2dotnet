@@ -1,7 +1,6 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests.Act1;
@@ -49,40 +48,38 @@ public sealed class QuestCatalog
     ]).ToFrozenSet();
 
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
     private readonly Dictionary<QuestScope, NextDifficulty> _next = [];
 
     /// <summary>
     /// A catalogue of <paramref name="activities"/>, in the order she does them; the next difficulty through
-    /// <paramref name="services"/> and <paramref name="acts"/>.
+    /// <paramref name="services"/>.
     /// </summary>
-    public QuestCatalog(IReadOnlyList<IActivity> activities, QuestServices services, ILegacyActQuests acts)
+    public QuestCatalog(IReadOnlyList<IActivity> activities, QuestServices services)
     {
         ArgumentNullException.ThrowIfNull(activities);
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
-        (All, _services, _acts) = (activities, services, acts);
+        (All, _services) = (activities, services);
     }
 
     /// <summary>
     /// The library's catalogue: the five acts' lists (<see cref="Act1Quests.All"/> to <see cref="Act5Quests.All"/>) one after
     /// another, each quest made once (what one keeps between its tries, the Baal waves begun, stays with it).
     /// </summary>
-    public static QuestCatalog Build(QuestServices services, ILegacyActQuests acts, IQuestProgressStore progress, IItemEvaluator items,
+    public static QuestCatalog Build(QuestServices services, IQuestProgressStore progress, IItemEvaluator items,
         IMovement movement, IReadOnlyList<IMobility> mobilities) =>
         new([
-            .. Act1Quests.All(services, acts, progress, items),
-            .. Act2Quests.All(services, acts, items),
-            .. Act3Quests.All(services, acts, items, movement, mobilities),
-            .. Act4Quests.All(services, acts, items),
-            .. Act5Quests.All(services, acts, items),
-        ], services, acts);
+            .. Act1Quests.All(services, progress, items),
+            .. Act2Quests.All(services, items),
+            .. Act3Quests.All(services, items, movement, mobilities),
+            .. Act4Quests.All(services, items),
+            .. Act5Quests.All(services, items),
+        ], services);
 
     /// <summary>Every quest and errand, in the order she does them.</summary>
     public IReadOnlyList<IActivity> All { get; }
 
     /// <summary>The difficulty she plays now.</summary>
-    public Difficulty Difficulty => _acts.Difficulty;
+    public Difficulty Difficulty => _services.Difficulty;
 
     /// <summary>True for a quest that opens the way on (an act boss, or what leads to one).</summary>
     public static bool IsRequired(QuestId quest) => Required.Contains(quest);
@@ -123,7 +120,7 @@ public sealed class QuestCatalog
     public NextDifficulty NextDifficulty(QuestScope scope)
     {
         if (!_next.TryGetValue(scope, out var next))
-            _next[scope] = next = new NextDifficulty(_services, _acts, ForDifficulty(Difficulty, scope));
+            _next[scope] = next = new NextDifficulty(_services, ForDifficulty(Difficulty, scope));
         return next;
     }
 }

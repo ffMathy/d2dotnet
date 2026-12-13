@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
@@ -8,5 +7,5 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// <summary>Siege on Harrogath: Shenk the Overseer killed in the Bloody Foothills, then Larzuk (a socketing).</summary>
 // Shenk the Overseer is "Siege Boss" in superuniques.txt (by "Shenk the Overseer" the name matched none, and Dac Farren,
 // the level's other super unique, was taken for him).
-public sealed class SiegeOnHarrogath(QuestServices services, ILegacyActQuests acts)
-    : ClearAreaQuest(services, acts, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Siege Boss");
+public sealed class SiegeOnHarrogath(QuestServices services)
+    : ClearAreaQuest(services, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, minimumLevel: 1, MonsterId.Larzuk, superUnique: "Siege Boss");

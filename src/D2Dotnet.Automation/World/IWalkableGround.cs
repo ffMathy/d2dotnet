@@ -1,0 +1,13 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.World;
+
+// Stage 69 (step 16) of docs/architecture.md: a role of its own so the act quests' tests fake it (convention (d), as at
+// step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
+
+/// <summary>The open ground of a level.</summary>
+public interface IWalkableGround
+{
+    /// <summary>The open ground of <paramref name="here"/> nearest <paramref name="target"/>, within <paramref name="within"/>; null when none.</summary>
+    Point? NearestWalkable(AreaId here, Point target, int within);
+}

@@ -28,13 +28,8 @@ internal static class Shop
     /// <summary>The row of Trade in the NPC's menu (see <see cref="VendorPanel.TradeOption"/>).</summary>
     public static int TradeOption(MonsterId npc, bool mercenaryDead) => VendorPanel.TradeOption(npc, mercenaryDead);
 
-    /// <summary>Picks an option of the NPC's dialog menu, by the keys, else by clicks up the NPC (see <see cref="NpcDialog.ChooseOptionAsync"/>).</summary>
-    public static Task<bool> ChooseOptionAsync(Bot bot, MonsterId npc, Func<bool> done, double settle, int option = 1, CancellationToken cancellationToken = default) =>
-        bot.Shops.ChooseOptionAsync(npc, done, settle, option, cancellationToken: cancellationToken);
-
-    /// <summary>Picks the menu's option at <paramref name="option"/> (0 is the first) with the keys (see <see cref="NpcDialog.ChooseOptionByKeysAsync"/>).</summary>
-    internal static Task<bool> ChooseOptionByKeysAsync(Bot bot, MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) =>
-        bot.Shops.ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken: cancellationToken);
+    // (ChooseOptionAsync and ChooseOptionByKeysAsync went at stage 69, step 16, with the act quests' seam, the last caller: the
+    // ShopService's.)
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
     public static Task<bool> BuyThisAsync(Bot bot, GameUi ui, Item goods, CancellationToken cancellationToken = default) => bot.Shops.BuyThisAsync(ui, goods, cancellationToken: cancellationToken);

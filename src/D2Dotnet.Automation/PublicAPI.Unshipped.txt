@@ -101,97 +101,10 @@ D2Dotnet.Automation.Migration.ILegacyLevelling.RetreatAsync(string! reason, Syst
 D2Dotnet.Automation.Migration.ILegacyLevelling.ReadPlayer() -> D2Dotnet.Game.MainPlayer?
 D2Dotnet.Automation.Migration.ILegacyLevelling.Town.get -> D2Dotnet.AreaId
 D2Dotnet.Automation.Migration.ILegacyLevelling.TravelToAsync(D2Dotnet.AreaId area, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Activities.CollectWaypointsActivity.CollectWaypointsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.AreaId>? failed = null) -> void
-D2Dotnet.Automation.Activities.RespecActivity.RespecActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
-D2Dotnet.Automation.Activities.RewardsActivity.RewardsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.QuestId>? failed = null) -> void
-D2Dotnet.Automation.Migration.ILegacyActQuests
-D2Dotnet.Automation.Migration.ILegacyActQuests.Data.get -> D2Dotnet.Data.GameDatabase!
-D2Dotnet.Automation.Migration.ILegacyActQuests.UseObjectUnitAsync(D2Dotnet.ObjectId objectClass, D2Dotnet.Game.UnitId only, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.TopUpManaAsync(int percent, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.SkipArrivalAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.StartFromCharacterSelectionAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.SkipEndCinematicAsync(System.TimeSpan limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.OpenInventoryAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.OpenPortalHereAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ActivateWaypointAsync(bool force, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.AnvilAsync(D2Dotnet.QuestId quest, D2Dotnet.MonsterId giver, string! what, System.Func<D2Dotnet.Game.Item!, bool>! fits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.Difficulty.get -> D2Dotnet.Difficulty
-D2Dotnet.Automation.Migration.ILegacyActQuests.Failure(string! message) -> void
-D2Dotnet.Automation.Migration.ILegacyActQuests.FightAsync(D2Dotnet.Game.UnitId monster, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.FightNearbyAsync(int range, System.Func<D2Dotnet.Game.Monster!, bool>! worth, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.HasBeenInAct(D2Dotnet.ActId act) -> bool
-D2Dotnet.Automation.Migration.ILegacyActQuests.HasWaypoint(D2Dotnet.Game.MainPlayer! player, D2Dotnet.AreaId area) -> bool
-D2Dotnet.Automation.Migration.ILegacyActQuests.NpcPresets() -> System.Collections.Generic.IReadOnlyList<(int ClassId, D2Dotnet.Point Position)>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.PressKey(int virtualKey) -> void
-D2Dotnet.Automation.Migration.ILegacyActQuests.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ProofQuestLog(string! moment) -> void
-D2Dotnet.Automation.Migration.ILegacyActQuests.ReadMenus() -> D2Dotnet.Game.OpenMenus
-D2Dotnet.Automation.Migration.ILegacyActQuests.ReturnThroughPortalAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.WaypointsOf(D2Dotnet.ActId act) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.WalkWithoutFightingAsync(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.WaitThroughCinematicAsync(D2Dotnet.AreaId area, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Quests.Act1.DenOfEvil.DenOfEvil(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act1.ForgottenTower.ForgottenTower(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act1.SearchForCain.SearchForCain(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
-D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds.SistersBurialGrounds(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter.SistersToTheSlaughter(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.ClearAreaQuest.ClearAreaQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, int minimumLevel, D2Dotnet.MonsterId giver, D2Dotnet.MonsterId? boss = null, string? superUnique = null) -> void
-D2Dotnet.Automation.Quests.TravelEast.TravelEast(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.QuestId after, D2Dotnet.MonsterId guide, D2Dotnet.AreaId nextTown) -> void
-static D2Dotnet.Automation.Quests.Act1.Act1Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ClosePanels() -> void
-D2Dotnet.Automation.Migration.ILegacyActQuests.CloseDialogAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ClearCursorAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ChooseOptionAsync(D2Dotnet.MonsterId npc, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! done, double settle, int option, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ChooseOptionByKeysAsync(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.CurrentAct.get -> D2Dotnet.ActId
-D2Dotnet.Automation.Migration.ILegacyActQuests.ImbuePanelOpen() -> bool
-D2Dotnet.Automation.Migration.ILegacyActQuests.ImbuePickUpAsync(D2Dotnet.Game.Item! item, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ImbueDropAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.ImbueAcceptAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.LevelPlaces(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> bool
-D2Dotnet.Automation.Quests.Act2.RadamentsLair.RadamentsLair(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act2.SevenTombs.SevenTombs(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act2.TheSummoner.TheSummoner(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-static D2Dotnet.Automation.Quests.Act2.Act2Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
-static D2Dotnet.Automation.Quests.Act2.ArcaneSanctuary.ToCanyonAsync(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, string! name, bool killSummoner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static D2Dotnet.Automation.Quests.Act2.SevenTombs.TrueTomb(D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> D2Dotnet.AreaId?
-D2Dotnet.Automation.Migration.ILegacyActQuests.RightClickInInventory(D2Dotnet.Game.Item! item) -> void
-D2Dotnet.Automation.Quests.Act3.BlackenedTemple.BlackenedTemple(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Quests.Act3.CouncilTactic! council) -> void
-D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion.BladeOfTheOldReligion(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act3.CompellingOrb.CompellingOrb(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act3.CouncilTactic.CouncilTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act3.GoldenBird.GoldenBird(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act3.LamEsensTome.LamEsensTome(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.MephistoMoatTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> void
-D2Dotnet.Automation.Quests.Act3.TheGuardian.TheGuardian(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic! moat) -> void
-static D2Dotnet.Automation.Quests.Act3.Act3Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
-D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.DiabloSealsTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act4.TheFallenAngel.TheFallenAngel(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-static D2Dotnet.Automation.Quests.Act4.Act4Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.Enemies(D2Dotnet.Point from, int range) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.InputCount.get -> int
-D2Dotnet.Automation.Migration.ILegacyActQuests.IsInCharacterSelection() -> bool
-D2Dotnet.Automation.Migration.ILegacyActQuests.IsInGame() -> bool
-D2Dotnet.Automation.Migration.ILegacyActQuests.NearestWalkable(D2Dotnet.Point target, int within) -> D2Dotnet.Point?
-D2Dotnet.Automation.Migration.ILegacyActQuests.NewGameAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Migration.ILegacyActQuests.NewGameOnAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Migration.ILegacyActQuests.PresetPositions(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
-D2Dotnet.Automation.Quests.Act5.AncientsTactic.AncientsTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.BaalWavesTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act5.NextDifficulty.NextDifficulty(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! quests) -> void
-D2Dotnet.Automation.Quests.Act5.PrisonOfIce.PrisonOfIce(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat.RescueOnMountArreat(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath.SiegeOnHarrogath(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-D2Dotnet.Automation.Quests.Act5.TheEnd.TheEnd(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-static D2Dotnet.Automation.Quests.Act5.Act5Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
-D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Migration.ILegacyAgent? legacy = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null) -> void
 D2Dotnet.Automation.Migration.ILegacyAgent
 D2Dotnet.Automation.Migration.ILegacyAgent.RetreatAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Migration.ILegacyAgent.TownPortalHomeAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Migration.ILegacyAgent.VisitTownAsync(D2Dotnet.Automation.Town.TownVisitProfile! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Quests.QuestCatalog.QuestCatalog(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! activities, D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts) -> void
-static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Migration.ILegacyActQuests! acts, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> D2Dotnet.Automation.Quests.QuestCatalog!
 D2Dotnet.Automation.Diagnostics.ActivityLog
 D2Dotnet.Automation.Diagnostics.ActivityLog.ActivityLog(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.IO.TextWriter! output) -> void
 D2Dotnet.Automation.Diagnostics.ActivityLog.Write(string! message) -> void
@@ -689,7 +602,6 @@ D2Dotnet.Automation.Quests.QuestServices.ExploreLevelAsync(System.Func<bool>? un
 D2Dotnet.Automation.Quests.QuestServices.Explorer.get -> D2Dotnet.Automation.Navigation.ILevelExplorer!
 D2Dotnet.Automation.Quests.QuestServices.Fight.get -> D2Dotnet.Automation.Combat.INearbyFight!
 D2Dotnet.Automation.Quests.QuestServices.FightBossAsync(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Quests.QuestServices.FightNearbyAsync(int range, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Quests.QuestServices.GoToAsync(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Quests.QuestServices.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid!
 D2Dotnet.Automation.Quests.QuestServices.HasItem(D2Dotnet.ItemId item) -> bool
@@ -704,7 +616,6 @@ D2Dotnet.Automation.Quests.QuestServices.PresetMonster(D2Dotnet.MonsterId monste
 D2Dotnet.Automation.Quests.QuestServices.PresetPosition(D2Dotnet.ObjectId objectClass, D2Dotnet.AreaId? area = null) -> D2Dotnet.Point?
 D2Dotnet.Automation.Quests.QuestServices.Presets.get -> D2Dotnet.Automation.World.ILevelPresets!
 D2Dotnet.Automation.Quests.QuestServices.Proof(string! moment) -> void
-D2Dotnet.Automation.Quests.QuestServices.QuestServices(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, D2Dotnet.Automation.Combat.INearbyFight! fight, D2Dotnet.Automation.Combat.IBossFight! bosses, D2Dotnet.Automation.Interaction.IObjectUse! objects, D2Dotnet.Automation.World.ILevelPresets! presets, D2Dotnet.Automation.Interaction.IQuestLoot! loot, D2Dotnet.Automation.Items.ICarriedItems! carried, D2Dotnet.Automation.Interaction.INpcTalk! npcs, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Navigation.IWaypointActivation! waypoints, D2Dotnet.Automation.Town.ITransmuter! cube, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.EquipmentService? equipment = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Quests.QuestServices.QuestState(D2Dotnet.QuestId quest) -> D2Dotnet.Game.QuestStatus
 D2Dotnet.Automation.Quests.QuestServices.ReadItems() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
 D2Dotnet.Automation.Quests.QuestServices.ReadMonsters() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
@@ -734,3 +645,155 @@ static D2Dotnet.Automation.Quests.Act2.StaffProgress.StaffPlaced(D2Dotnet.Automa
 static D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.OrbSmashed(D2Dotnet.Automation.Quests.QuestServices! bot) -> bool
 static D2Dotnet.Automation.Quests.Act3.KhalimsWillProgress.WillMade(D2Dotnet.Automation.Quests.QuestServices! bot) -> bool
 static readonly D2Dotnet.Automation.Items.QuestWeapons.SlotRects -> System.Collections.Frozen.FrozenDictionary<D2Dotnet.Automation.Items.GearSlot, (int X, int Y, int Width, int Height)>!
+D2Dotnet.Automation.Activities.CollectWaypointsActivity.CollectWaypointsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.AreaId>? failed = null) -> void
+D2Dotnet.Automation.Activities.RespecActivity.RespecActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
+D2Dotnet.Automation.Activities.RewardsActivity.RewardsActivity(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.ActId act, System.Collections.Generic.ISet<D2Dotnet.QuestId>? failed = null) -> void
+D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Migration.ILegacyAgent? legacy = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null) -> void
+D2Dotnet.Automation.Interaction.ICinematics
+D2Dotnet.Automation.Interaction.ICinematics.SkipArrivalAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Interaction.ICinematics.SkipEndAsync(System.TimeSpan limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Interaction.ICinematics.WaitThroughCinematicAsync(D2Dotnet.AreaId area, int seconds = 300, System.Func<bool>? done = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.IRewardAnvil
+D2Dotnet.Automation.Items.IRewardAnvil.AnvilAsync(D2Dotnet.QuestId quest, D2Dotnet.MonsterId giver, string! what, System.Func<D2Dotnet.Game.Item!, bool>! fits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.IWaypointActivation.ActivateWaypointAsync(bool force, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.Act1.DenOfEvil.DenOfEvil(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act1.ForgottenTower.ForgottenTower(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act1.SearchForCain.SearchForCain(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress) -> void
+D2Dotnet.Automation.Quests.Act1.SistersBurialGrounds.SistersBurialGrounds(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act1.SistersToTheSlaughter.SistersToTheSlaughter(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act2.RadamentsLair.RadamentsLair(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act2.SevenTombs.SevenTombs(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act2.TheSummoner.TheSummoner(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.BlackenedTemple.BlackenedTemple(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act3.CouncilTactic! council) -> void
+D2Dotnet.Automation.Quests.Act3.BladeOfTheOldReligion.BladeOfTheOldReligion(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.CompellingOrb.CompellingOrb(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.CouncilTactic(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.GoldenBird.GoldenBird(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.LamEsensTome.LamEsensTome(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.MephistoMoatTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> void
+D2Dotnet.Automation.Quests.Act3.TheGuardian.TheGuardian(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic! moat) -> void
+D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.DiabloSealsTactic(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act4.TheFallenAngel.TheFallenAngel(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.AncientsTactic.AncientsTactic(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.BaalWavesTactic(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.NextDifficulty.NextDifficulty(D2Dotnet.Automation.Quests.QuestServices! services, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! quests) -> void
+D2Dotnet.Automation.Quests.Act5.PrisonOfIce.PrisonOfIce(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.RescueOnMountArreat.RescueOnMountArreat(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.SiegeOnHarrogath.SiegeOnHarrogath(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.Act5.TheEnd.TheEnd(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.ActQuestRoles
+D2Dotnet.Automation.Quests.ActQuestRoles.Act.get -> D2Dotnet.Automation.World.IActMap!
+D2Dotnet.Automation.Quests.ActQuestRoles.ActQuestRoles(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IActMap! act, System.Func<D2Dotnet.Automation.Characters.CharacterProfile!>! profile, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IWalkableGround! ground, D2Dotnet.Automation.World.IWaypointRegistry! waypoints, D2Dotnet.Automation.Session.INewGames! newGames, D2Dotnet.Automation.Interaction.ICinematics! cinematics, D2Dotnet.Automation.Town.INpcMenu! menu, D2Dotnet.Automation.Steps.Panels.INpcDialogOpener! dialog, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Diagnostics.InputStats! inputs, D2Dotnet.Automation.Steps.Panels.IQuestLogProof! questLog, D2Dotnet.Automation.Items.IRewardAnvil! anvil, D2Dotnet.Automation.Combat.IMonsterFight! monsterFight, D2Dotnet.Automation.Town.ITownPortalHere! portal, D2Dotnet.Automation.Quests.IQuestPanels! panels, D2Dotnet.Automation.Items.ICursorClearer! cursor, D2Dotnet.Automation.Survival.IManaTopUp! mana) -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Anvil.get -> D2Dotnet.Automation.Items.IRewardAnvil!
+D2Dotnet.Automation.Quests.ActQuestRoles.Cinematics.get -> D2Dotnet.Automation.Interaction.ICinematics!
+D2Dotnet.Automation.Quests.ActQuestRoles.Cursor.get -> D2Dotnet.Automation.Items.ICursorClearer!
+D2Dotnet.Automation.Quests.ActQuestRoles.Data.get -> D2Dotnet.Data.GameDatabase!
+D2Dotnet.Automation.Quests.ActQuestRoles.Dialog.get -> D2Dotnet.Automation.Steps.Panels.INpcDialogOpener!
+D2Dotnet.Automation.Quests.ActQuestRoles.Ground.get -> D2Dotnet.Automation.World.IWalkableGround!
+D2Dotnet.Automation.Quests.ActQuestRoles.Input.get -> D2Dotnet.Automation.Steps.IGameInput!
+D2Dotnet.Automation.Quests.ActQuestRoles.Inputs.get -> D2Dotnet.Automation.Diagnostics.InputStats!
+D2Dotnet.Automation.Quests.ActQuestRoles.Mana.get -> D2Dotnet.Automation.Survival.IManaTopUp!
+D2Dotnet.Automation.Quests.ActQuestRoles.Menu.get -> D2Dotnet.Automation.Town.INpcMenu!
+D2Dotnet.Automation.Quests.ActQuestRoles.MonsterFight.get -> D2Dotnet.Automation.Combat.IMonsterFight!
+D2Dotnet.Automation.Quests.ActQuestRoles.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries!
+D2Dotnet.Automation.Quests.ActQuestRoles.NewGames.get -> D2Dotnet.Automation.Session.INewGames!
+D2Dotnet.Automation.Quests.ActQuestRoles.Panels.get -> D2Dotnet.Automation.Quests.IQuestPanels!
+D2Dotnet.Automation.Quests.ActQuestRoles.Portal.get -> D2Dotnet.Automation.Town.ITownPortalHere!
+D2Dotnet.Automation.Quests.ActQuestRoles.Profile.get -> System.Func<D2Dotnet.Automation.Characters.CharacterProfile!>!
+D2Dotnet.Automation.Quests.ActQuestRoles.QuestLog.get -> D2Dotnet.Automation.Steps.Panels.IQuestLogProof!
+D2Dotnet.Automation.Quests.ActQuestRoles.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry!
+D2Dotnet.Automation.Quests.ClearAreaQuest.ClearAreaQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, int minimumLevel, D2Dotnet.MonsterId giver, D2Dotnet.MonsterId? boss = null, string? superUnique = null) -> void
+D2Dotnet.Automation.Quests.IQuestPanels
+D2Dotnet.Automation.Quests.IQuestPanels.ClosePanels() -> void
+D2Dotnet.Automation.Quests.IQuestPanels.ImbueAcceptAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.IQuestPanels.ImbueDropAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.IQuestPanels.ImbuePanelOpen() -> bool
+D2Dotnet.Automation.Quests.IQuestPanels.ImbuePickUpAsync(D2Dotnet.Game.Item! item, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.IQuestPanels.OpenInventoryAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.IQuestPanels.RightClickInInventory(D2Dotnet.Game.Item! item) -> void
+D2Dotnet.Automation.Quests.QuestCatalog.QuestCatalog(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>! activities, D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.QuestPanels
+D2Dotnet.Automation.Quests.QuestPanels.ClosePanels() -> void
+D2Dotnet.Automation.Quests.QuestPanels.ImbueAcceptAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestPanels.ImbueDropAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestPanels.ImbuePanelOpen() -> bool
+D2Dotnet.Automation.Quests.QuestPanels.ImbuePickUpAsync(D2Dotnet.Game.Item! item, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestPanels.OpenInventoryAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestPanels.QuestPanels(D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.Steps.Panels.ImbuePanel! imbue) -> void
+D2Dotnet.Automation.Quests.QuestPanels.RightClickInInventory(D2Dotnet.Game.Item! item) -> void
+D2Dotnet.Automation.Quests.QuestServices.ActivateWaypointAsync(bool force, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.Acts.get -> D2Dotnet.Automation.Quests.ActQuestRoles!
+D2Dotnet.Automation.Quests.QuestServices.AnvilAsync(D2Dotnet.QuestId quest, D2Dotnet.MonsterId giver, string! what, System.Func<D2Dotnet.Game.Item!, bool>! fits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.ChooseOptionAsync(D2Dotnet.MonsterId npc, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! done, double settle, int option, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.ChooseOptionByKeysAsync(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.ClearCursorAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.CloseDialogAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.ClosePanels() -> void
+D2Dotnet.Automation.Quests.QuestServices.CurrentAct.get -> D2Dotnet.ActId
+D2Dotnet.Automation.Quests.QuestServices.Data.get -> D2Dotnet.Data.GameDatabase!
+D2Dotnet.Automation.Quests.QuestServices.Difficulty.get -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Quests.QuestServices.Enemies(D2Dotnet.Point from, int range) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Quests.QuestServices.Failure(string! message) -> void
+D2Dotnet.Automation.Quests.QuestServices.FightAsync(D2Dotnet.Game.UnitId monster, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.FightNearbyAsync(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.HasBeenInAct(D2Dotnet.ActId act) -> bool
+D2Dotnet.Automation.Quests.QuestServices.HasWaypoint(D2Dotnet.Game.MainPlayer! player, D2Dotnet.AreaId area) -> bool
+D2Dotnet.Automation.Quests.QuestServices.ImbueAcceptAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.ImbueDropAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.ImbuePanelOpen() -> bool
+D2Dotnet.Automation.Quests.QuestServices.ImbuePickUpAsync(D2Dotnet.Game.Item! item, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.InputCount.get -> int
+D2Dotnet.Automation.Quests.QuestServices.IsInCharacterSelection() -> bool
+D2Dotnet.Automation.Quests.QuestServices.IsInGame() -> bool
+D2Dotnet.Automation.Quests.QuestServices.LevelPlaces(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> bool
+D2Dotnet.Automation.Quests.QuestServices.NearestWalkable(D2Dotnet.Point target, int within) -> D2Dotnet.Point?
+D2Dotnet.Automation.Quests.QuestServices.NewGameAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.NewGameOnAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.NpcPresets() -> System.Collections.Generic.IReadOnlyList<(int ClassId, D2Dotnet.Point Position)>!
+D2Dotnet.Automation.Quests.QuestServices.OpenInventoryAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.OpenPortalHereAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.PresetPositions(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.Quests.QuestServices.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Quests.QuestServices.Profile.get -> D2Dotnet.Automation.Characters.CharacterProfile!
+D2Dotnet.Automation.Quests.QuestServices.ProofQuestLog(string! moment) -> void
+D2Dotnet.Automation.Quests.QuestServices.QuestServices(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, D2Dotnet.Automation.Combat.INearbyFight! fight, D2Dotnet.Automation.Combat.IBossFight! bosses, D2Dotnet.Automation.Interaction.IObjectUse! objects, D2Dotnet.Automation.World.ILevelPresets! presets, D2Dotnet.Automation.Interaction.IQuestLoot! loot, D2Dotnet.Automation.Items.ICarriedItems! carried, D2Dotnet.Automation.Interaction.INpcTalk! npcs, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Navigation.IWaypointActivation! waypoints, D2Dotnet.Automation.Town.ITransmuter! cube, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Quests.ActQuestRoles! acts, D2Dotnet.Automation.Items.EquipmentService? equipment = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Quests.QuestServices.ReadMenus() -> D2Dotnet.Game.OpenMenus
+D2Dotnet.Automation.Quests.QuestServices.ReturnThroughPortalAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.RightClickInInventory(D2Dotnet.Game.Item! item) -> void
+D2Dotnet.Automation.Quests.QuestServices.SkipArrivalAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.SkipEndCinematicAsync(System.TimeSpan limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.StartFromCharacterSelectionAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.TopUpManaAsync(int percent, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.UseObjectUnitAsync(D2Dotnet.ObjectId objectClass, D2Dotnet.Game.UnitId only, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.WaitThroughCinematicAsync(D2Dotnet.AreaId area, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.WalkWithoutFightingAsync(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.WaypointsOf(D2Dotnet.ActId act) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Quests.TravelEast.TravelEast(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId after, D2Dotnet.MonsterId guide, D2Dotnet.AreaId nextTown) -> void
+D2Dotnet.Automation.Session.INewGames
+D2Dotnet.Automation.Session.INewGames.NewGameAsync(D2Dotnet.Difficulty? difficulty = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Session.INewGames.NewGameOnAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Session.INewGames.StartFromCharacterSelectionAsync(D2Dotnet.Difficulty difficulty, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Steps.Panels.IQuestLogProof
+D2Dotnet.Automation.Steps.Panels.IQuestLogProof.Take(string! moment) -> void
+D2Dotnet.Automation.Survival.IManaTopUp
+D2Dotnet.Automation.Survival.IManaTopUp.TopUpManaAsync(int percent, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.INpcMenu
+D2Dotnet.Automation.Town.INpcMenu.ChooseOptionByKeysAsync(D2Dotnet.MonsterId npc, System.Func<bool>! done, double settle, int option, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.INpcMenu.ChooseOptionUntilAsync(D2Dotnet.MonsterId npc, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>!>! done, double settle, int option, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.ITownPortalHere
+D2Dotnet.Automation.Town.ITownPortalHere.OpenPortalHereAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.ITownPortalHere.ReturnThroughPortalAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.World.ILevelPresets.LevelPlaces(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> bool
+D2Dotnet.Automation.World.ILevelPresets.NpcPresets(D2Dotnet.AreaId area) -> System.Collections.Generic.IReadOnlyList<(int ClassId, D2Dotnet.Point Position)>!
+D2Dotnet.Automation.World.ILevelPresets.PresetPositions(D2Dotnet.AreaId area, D2Dotnet.ObjectId objectClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.World.IWalkableGround
+D2Dotnet.Automation.World.IWalkableGround.NearestWalkable(D2Dotnet.AreaId here, D2Dotnet.Point target, int within) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Quests.Act1.Act1Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act2.Act2Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act2.ArcaneSanctuary.ToCanyonAsync(D2Dotnet.Automation.Quests.QuestServices! services, string! name, bool killSummoner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Quests.Act2.SevenTombs.TrueTomb(D2Dotnet.Automation.Quests.QuestServices! services) -> D2Dotnet.AreaId?
+static D2Dotnet.Automation.Quests.Act3.Act3Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act4.Act4Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.Act5.Act5Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+static D2Dotnet.Automation.Quests.QuestCatalog.Build(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.IQuestProgressStore! progress, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement! movement, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Movement.IMobility!>! mobilities) -> D2Dotnet.Automation.Quests.QuestCatalog!

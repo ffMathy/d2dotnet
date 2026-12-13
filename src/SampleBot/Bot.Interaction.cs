@@ -1,5 +1,8 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +49,31 @@ internal sealed partial class Bot
 
     /// <summary>The chests and shrines near her.</summary>
     public ShrineUser Shrines => _shrines ??= new ShrineUser(PlayerRead, MonsterQueries, WalkState, ActMap, Objects, Loot, reader, Clock, new BotLogger<ShrineUser>());
+
+    // ---- The quests ----
+
+    // Stage 69 (step 15): ILegacyQuestSteps and ILegacyEquipment are retired: the QuestServices hold the library's roles the
+    // seam forwarded to (the reader, her read, the Traveler with its GoToAsync, the Walker, the grid, the LevelExplorer, the
+    // AreaClearer, the BossFighter, the ObjectInteractor, the act's map for the presets, the LootCollector, the
+    // InventoryKeeper, the NpcInteractor, the AreaTransitionWaiter, the WaypointTraveler, the HoradricCube and the trail), the
+    // EquipmentService her read and the library's QuestWeapons. Step 16: so is ILegacyActQuests (Bot.Quests.cs went with it):
+    // the ActQuestRoles hold the roles the acts' quests asked the bot for. They stay hand-built here: the walk, the fights,
+    // the objects, the NPCs, the pick-up, the cube, the session, the town portal and the panels are the bot's hand-built
+    // roles still.
+
+    /// <summary>What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.</summary>
+    public QuestServices QuestServices => field ??= new QuestServices(reader, PlayerRead, Traveler, Walker, PlayerGrid, Explorer, Clearer,
+        Bosses, Objects, ActMap, Loot, InventoryKeeper, Npcs, Transitions, WaypointTravel, Cube, Heart.Trail, Clock,
+        new ActQuestRoles(Data, ActMap, () => Profile, MonsterQueries, Grid, Waypoints, Session, Cinematics, Shops, Npcs, Input, BotDiagnostics.Inputs,
+            QuestLog, QuestWeapons, Fights, TownPortal, new QuestPanels(InventoryUi, Ui, PanelCloser, ImbueUi), InventoryKeeper, Upkeep),
+        new EquipmentService(PlayerRead, QuestWeapons, new WieldFileStore(BotStores.Folder), new BotLogger<EquipmentService>()), new BotLogger<QuestActivity>());
+
+    /// <summary>
+    /// The quests' equipment clicks: an item onto a reward giver's anvil, a quest weapon worn for a moment and the one it
+    /// replaced worn again (stage 69, step 15: the SampleBot's QuestEquipment, moved to the library).
+    /// </summary>
+    public QuestWeapons QuestWeapons => field ??= new QuestWeapons(PlayerRead, reader, Clock, Items, InventoryKeeper, InventoryKeeper, PanelCloser,
+        InventoryUi, Ui, new Lazy<ShopService>(() => Shops), Heart.Trail, new Lazy<LootCollector>(() => Loot), new BotLogger<QuestWeapons>());
 
     // (Stage 69, step 13: the ILegacyInteraction seam's implementation is deleted; its members were forwarders to the
     // library's: the GearEvaluator (IsWorthPickingUp, SlotOf), KeepPolicy.IsLooseScroll, the restock plan's BeltLayout, the

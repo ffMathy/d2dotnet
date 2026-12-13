@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -26,14 +25,10 @@ public sealed class LamEsensTome : QuestActivity
         AreaId.RuinedTemple, AreaId.DisusedFane, AreaId.ForgottenReliquary, AreaId.ForgottenTemple, AreaId.RuinedFane, AreaId.DisusedReliquary,
     ];
 
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public LamEsensTome(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The quest through <paramref name="services"/>.</summary>
+    public LamEsensTome(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -62,7 +57,7 @@ public sealed class LamEsensTome : QuestActivity
 
         await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Alkor, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        _acts.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }
 
@@ -72,14 +67,10 @@ public sealed class LamEsensTome : QuestActivity
 /// </summary>
 public sealed class BladeOfTheOldReligion : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public BladeOfTheOldReligion(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The quest through <paramref name="services"/>.</summary>
+    public BladeOfTheOldReligion(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -100,7 +91,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
             await bot.TalkToAsync(MonsterId.Asheara, speech: 4, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (IsDone(q.Context))
             {
-                _acts.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+                Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
                 return;
             }
         }
@@ -129,7 +120,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
         await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Ormus, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.TalkToAsync(MonsterId.Asheara, speech: 4, cancellationToken: cancellationToken).ConfigureAwait(false);
-        _acts.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }
 
@@ -141,14 +132,10 @@ public sealed class GoldenBird : QuestActivity
 {
     private static readonly ImmutableArray<AreaId> Hunting = [AreaId.SpiderForest, AreaId.GreatMarsh, AreaId.FlayerJungle, AreaId.LowerKurast];
 
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public GoldenBird(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The quest through <paramref name="services"/>.</summary>
+    public GoldenBird(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -191,13 +178,13 @@ public sealed class GoldenBird : QuestActivity
             await bot.TalkToAsync(MonsterId.Alkor, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.ReadItems().FirstOrDefault(i => i.Class == ItemId.PotionOfLife && i.Location == ItemLocation.Inventory) is { } potion)
         {
-            await _acts.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            _acts.RightClickInInventory(potion);
+            await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            Services.RightClickInInventory(potion);
             await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "GoldenBirdQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-            _acts.ClosePanels();
+            Services.ClosePanels();
             q.Log("Drank the Potion of Life.");
         }
 
-        _acts.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
+        Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }

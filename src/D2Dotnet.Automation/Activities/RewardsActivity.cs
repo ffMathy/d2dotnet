@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -22,7 +21,6 @@ public sealed class RewardsActivity : QuestActivity
     // Who gives each quest's reward (in quest order: the order the rewards are collected in).
     private static readonly IReadOnlyDictionary<QuestId, MonsterId> Givers = TownNpcs.RewardGivers;
 
-    private readonly ILegacyActQuests _acts;
     private readonly IItemEvaluator _items;
     private readonly ActId _act;
 
@@ -33,12 +31,11 @@ public sealed class RewardsActivity : QuestActivity
     /// The rewards of <paramref name="act"/>, the items for an anvil judged by <paramref name="items"/>; those that could
     /// not be collected kept in <paramref name="failed"/>.
     /// </summary>
-    public RewardsActivity(QuestServices services, ILegacyActQuests acts, IItemEvaluator items, ActId act, ISet<QuestId>? failed = null)
+    public RewardsActivity(QuestServices services, IItemEvaluator items, ActId act, ISet<QuestId>? failed = null)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(items);
-        (_acts, _items, _act, _failed) = (acts, items, act, failed ?? new HashSet<QuestId>());
+        (_items, _act, _failed) = (items, act, failed ?? new HashSet<QuestId>());
     }
 
     /// <inheritdoc/>
@@ -64,7 +61,7 @@ public sealed class RewardsActivity : QuestActivity
         var bot = Services;
         var pending = Pending();
         q.Log($"{_act}'s rewards waiting: {string.Join(", ", pending)}.");
-        var town = _acts.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
+        var town = Services.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
             or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
         await bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
         foreach (var quest in pending)
@@ -75,25 +72,25 @@ public sealed class RewardsActivity : QuestActivity
             {
                 // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
                 // came back as it was, the reward still waiting, at every restart.)
-                QuestId.Act1ToolsOfTheTrade => await _acts.AnvilAsync(quest, Givers[quest], "Charsi's imbue", Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue", Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
                 // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
                 // gets one or two.)
                 // (Weapons and armour only: an amulet was handed over, and refused.)
-                QuestId.Act5SiegeOnHarrogath => await _acts.AnvilAsync(quest, Givers[quest], "Larzuk's sockets",
+                QuestId.Act5SiegeOnHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets",
                     i => !i.IsSocketed && _items.SlotOf(i) is GearSlot.Head or GearSlot.Torso or GearSlot.Weapon or GearSlot.Shield, cancellationToken: cancellationToken).ConfigureAwait(false),
-                QuestId.Act5BetrayalOfHarrogath => await _acts.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
+                QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
                     i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique, cancellationToken: cancellationToken).ConfigureAwait(false),
                 _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),
             };
             if (!collected)
             {
                 _failed.Add(quest);
-                _acts.Failure($"The {quest} reward could not be collected ({bot.QuestState(quest)}).");
+                Services.Failure($"The {quest} reward could not be collected ({bot.QuestState(quest)}).");
                 continue;
             }
 
             q.Log($"The {quest} reward is collected.");
-            _acts.ProofQuestLog($"{quest} reward");
+            Services.ProofQuestLog($"{quest} reward");
         }
     }
 

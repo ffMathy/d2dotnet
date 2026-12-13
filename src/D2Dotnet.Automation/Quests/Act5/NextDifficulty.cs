@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -23,23 +22,21 @@ namespace D2Dotnet.Automation.Quests.Act5;
 public sealed class NextDifficulty : IActivity
 {
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
     private readonly IReadOnlyList<IActivity> _quests;
 
     /// <summary>
-    /// The next difficulty through <paramref name="services"/> and <paramref name="acts"/>, once every one of
+    /// The next difficulty through <paramref name="services"/>, once every one of
     /// <paramref name="quests"/> is done.
     /// </summary>
-    public NextDifficulty(QuestServices services, ILegacyActQuests acts, IReadOnlyList<IActivity> quests)
+    public NextDifficulty(QuestServices services, IReadOnlyList<IActivity> quests)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(quests);
-        (_services, _acts, _quests) = (services, acts, quests);
+        (_services, _quests) = (services, quests);
     }
 
     /// <summary>What it is, as a player says it: "On to Nightmare", or "Hell is done".</summary>
-    public string Title => _acts.Difficulty == Difficulty.Hell ? "Hell is done" : $"On to {_acts.Difficulty + 1}";
+    public string Title => _services.Difficulty == Difficulty.Hell ? "Hell is done" : $"On to {_services.Difficulty + 1}";
 
     /// <inheritdoc/>
     public string LogName => nameof(NextDifficulty);
@@ -48,14 +45,14 @@ public sealed class NextDifficulty : IActivity
     public IReadOnlyList<MonsterId> RewardGivers => [];
 
     /// <summary>True in Hell: there is no difficulty beyond it.</summary>
-    public bool IsDone(ActivityContext context) => _acts.Difficulty == Difficulty.Hell;
+    public bool IsDone(ActivityContext context) => _services.Difficulty == Difficulty.Hell;
 
     /// <summary>Ready once every quest it was given is done.</summary>
     public Readiness Readiness(ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         return _quests.FirstOrDefault(q => !q.IsDone(context)) is { } left
-            ? Activities.Readiness.NotYet($"{left.Title} is not done yet on {_acts.Difficulty}")
+            ? Activities.Readiness.NotYet($"{left.Title} is not done yet on {_services.Difficulty}")
             : Activities.Readiness.Ready;
     }
 
@@ -71,7 +68,7 @@ public sealed class NextDifficulty : IActivity
     /// </summary>
     public async Task<bool> AdvanceAsync(CancellationToken cancellationToken = default)
     {
-        var done = _acts.Difficulty;
+        var done = _services.Difficulty;
         if (done == Difficulty.Hell)
         {
             Log("Hell is done: there is no difficulty beyond it.");
@@ -80,11 +77,11 @@ public sealed class NextDifficulty : IActivity
 
         var next = done + 1;
         Log($"{done} is done: on to {next}.");
-        var started = await new TheEnd(_services, _acts).EnterAsync(cancellationToken).ConfigureAwait(false)
-            ? await _acts.StartFromCharacterSelectionAsync(next, cancellationToken).ConfigureAwait(false)
-            : await _acts.NewGameOnAsync(next, cancellationToken).ConfigureAwait(false);
-        if (!started || _acts.Difficulty != next)
-            throw new AutomationStoppedException($"Could not start a game on {next}: in a game on {_acts.Difficulty}.");
+        var started = await new TheEnd(_services).EnterAsync(cancellationToken).ConfigureAwait(false)
+            ? await _services.StartFromCharacterSelectionAsync(next, cancellationToken).ConfigureAwait(false)
+            : await _services.NewGameOnAsync(next, cancellationToken).ConfigureAwait(false);
+        if (!started || _services.Difficulty != next)
+            throw new AutomationStoppedException($"Could not start a game on {next}: in a game on {_services.Difficulty}.");
         _services.Proof($"{next} begun");
         return true;
     }

@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -17,14 +16,10 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// </summary>
 public sealed class PrisonOfIce : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public PrisonOfIce(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The quest through <paramref name="services"/>.</summary>
+    public PrisonOfIce(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -73,7 +68,7 @@ public sealed class PrisonOfIce : QuestActivity
 
         if (!bot.HasItem(ItemId.ScrollOfResistance))
             await bot.TalkToAsync(MonsterId.Malah, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
-        _acts.ProofQuestLog($"{Quest} ({q.Status})");
+        Services.ProofQuestLog($"{Quest} ({q.Status})");
     }
 
     private async Task GoToAnyaAsync(QuestContext q, CancellationToken cancellationToken)

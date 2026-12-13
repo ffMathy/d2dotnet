@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 
 namespace D2Dotnet.Automation.Quests.Act4;
 
@@ -14,15 +13,15 @@ public static class Act4Quests
 {
     /// <summary>
     /// The Fallen Angel, Hell's Forge, Terror's End, the act's rewards and waypoints, and Tyrael's way east, each through
-    /// <paramref name="services"/> and <paramref name="acts"/>.
+    /// <paramref name="services"/>.
     /// </summary>
-    public static IReadOnlyList<QuestActivity> All(QuestServices services, ILegacyActQuests acts, IItemEvaluator items) =>
+    public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items) =>
     [
-        new TheFallenAngel(services, acts),
+        new TheFallenAngel(services),
         new HellsForge(services),
-        new TerrorsEnd(services, new DiabloSealsTactic(services, acts)),
-        new RewardsActivity(services, acts, items, ActId.Act4),
-        new CollectWaypointsActivity(services, acts, ActId.Act4),
-        new TravelEast(services, acts, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
+        new TerrorsEnd(services, new DiabloSealsTactic(services)),
+        new RewardsActivity(services, items, ActId.Act4),
+        new CollectWaypointsActivity(services, ActId.Act4),
+        new TravelEast(services, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
     ];
 }

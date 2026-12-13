@@ -73,7 +73,7 @@ public sealed class GoalsTests
                 Assert.Equal((i, title), (i, now.Title));
         }
 
-        Assert.Equal(Difficulty.Normal, bot.Difficulty);
+        Assert.Equal(Difficulty.Normal, bot.On);
     }
 
     [Fact]
@@ -93,10 +93,10 @@ public sealed class GoalsTests
     [Fact]
     public void CompleteGame_is_achieved_on_the_last_difficulty_with_every_quest_done()
     {
-        var bot = new FakeActBot(AreaId.RogueEncampment);
+        var bot = new FakeQuestBot(AreaId.RogueEncampment);
         var services = Services(bot);
         var quest = new StepActivity("Andariel", QuestId.Act1SistersToTheSlaughter);
-        var catalog = new QuestCatalog([quest], services, bot);
+        var catalog = new QuestCatalog([quest], services);
         var goal = AllGoals.CompleteGame(Difficulty.Nightmare, QuestScope.AllQuests, catalog);
 
         Assert.Equal("Complete every quest up to Nightmare", goal.Name);
@@ -271,12 +271,12 @@ public sealed class GoalsTests
         ("EveOfDestructionQuest", QuestId.Act5EveOfDestruction, "Act5EveOfDestruction"),
     ];
 
-    internal static QuestServices Services(FakeActBot bot) => bot.Services(new ListLogger());
+    internal static QuestServices Services(FakeQuestBot bot) => bot.Services(new ListLogger());
 
-    internal static (FakeActBot Bot, QuestCatalog Catalog) Catalog()
+    internal static (FakeQuestBot Bot, QuestCatalog Catalog) Catalog()
     {
-        var bot = new FakeActBot(AreaId.RogueEncampment);
-        return (bot, QuestCatalog.Build(Services(bot), bot, new NoProgress(), new Wearable(), new StillMovement(), []));
+        var bot = new FakeQuestBot(AreaId.RogueEncampment);
+        return (bot, QuestCatalog.Build(Services(bot), new NoProgress(), new Wearable(), new StillMovement(), []));
     }
 
     /// <summary>A quest step that does nothing; done when told.</summary>

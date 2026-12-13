@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -129,14 +128,10 @@ public sealed class KhalimsFlail : QuestActivity
 /// </summary>
 public sealed class CompellingOrb : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The orb through <paramref name="services"/> (its EquipmentService wears the will) and <paramref name="acts"/>.</summary>
-    public CompellingOrb(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The orb through <paramref name="services"/> (its EquipmentService wears the will).</summary>
+    public CompellingOrb(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -168,7 +163,7 @@ public sealed class CompellingOrb : QuestActivity
             {
                 await bot.UseObjectAsync(ObjectId.CompellingOrb, until: () => KhalimsWillProgress.OrbSmashed(bot), cancellationToken: cancellationToken).ConfigureAwait(false);
                 await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "CompellingOrbQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-                _acts.ProofQuestLog($"after the orb ({bot.QuestState(QuestId.Act3KhalimsWill)})");
+                Services.ProofQuestLog($"after the orb ({bot.QuestState(QuestId.Act3KhalimsWill)})");
                 // (A throw here leaves the will worn, as before: the town's WearOldWeapon chore puts the weapon back.)
                 if (!KhalimsWillProgress.OrbSmashed(bot))
                     throw new NavigationStuckException("The Compelling Orb is not smashed.");

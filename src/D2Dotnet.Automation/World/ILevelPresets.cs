@@ -14,4 +14,16 @@ public interface ILevelPresets
 
     /// <summary>Where <paramref name="area"/> places <paramref name="monster"/>, or null.</summary>
     Point? PresetMonster(AreaId area, MonsterId monster);
+
+    // (Stage 69, step 16: the ActMapCache's NpcPresets, LevelPlaces and PresetPositions, which the act quests took from the
+    // SampleBot's bot through ILegacyActQuests over the same act map.)
+
+    /// <summary>The NPCs <paramref name="area"/> places (monstats.txt's row, or its row count plus a super unique's, and where, in the world).</summary>
+    IReadOnlyList<(int ClassId, Point Position)> NpcPresets(AreaId area);
+
+    /// <summary>True when <paramref name="area"/>, a level of the act she is in, places an object of <paramref name="objectClass"/>.</summary>
+    bool LevelPlaces(AreaId area, ObjectId objectClass);
+
+    /// <summary>Every place <paramref name="area"/> (a level of the act she is in) puts an object of <paramref name="objectClass"/>, in the world.</summary>
+    IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass);
 }

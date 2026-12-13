@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Quests;
 
 namespace D2Dotnet.Automation.Activities;
@@ -14,18 +13,16 @@ namespace D2Dotnet.Automation.Activities;
 /// </summary>
 public sealed class CollectWaypointsActivity : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
     private readonly ActId _act;
 
     // A waypoint that could not be activated in this run: not tried again (the quest would never end).
     private readonly ISet<AreaId> _failed;
 
     /// <summary>The waypoints of <paramref name="act"/>; those that could not be activated kept in <paramref name="failed"/>.</summary>
-    public CollectWaypointsActivity(QuestServices services, ILegacyActQuests acts, ActId act, ISet<AreaId>? failed = null)
+    public CollectWaypointsActivity(QuestServices services, ActId act, ISet<AreaId>? failed = null)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        (_acts, _act, _failed) = (acts, act, failed ?? new HashSet<AreaId>());
+        (_act, _failed) = (act, failed ?? new HashSet<AreaId>());
     }
 
     /// <inheritdoc/>
@@ -39,7 +36,7 @@ public sealed class CollectWaypointsActivity : QuestActivity
     public override bool IsDone(ActivityContext context) => Missing().Count == 0;
 
     private List<AreaId> Missing() =>
-        _acts.WaypointsOf(_act).Where(w => !_acts.HasWaypoint(Services.Player(), w) && !_failed.Contains(w)).ToList();
+        Services.WaypointsOf(_act).Where(w => !Services.HasWaypoint(Services.Player(), w) && !_failed.Contains(w)).ToList();
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
@@ -51,10 +48,10 @@ public sealed class CollectWaypointsActivity : QuestActivity
         foreach (var area in missing)
         {
             await Services.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!await _acts.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (!await Services.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _failed.Add(area);
-                _acts.Failure($"The {area} waypoint could not be activated.");
+                Services.Failure($"The {area} waypoint could not be activated.");
                 continue;
             }
 

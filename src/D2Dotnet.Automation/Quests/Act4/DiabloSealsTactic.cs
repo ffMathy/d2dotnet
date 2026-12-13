@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -33,14 +32,11 @@ public sealed class DiabloSealsTactic : IBossTactic
     private static readonly ImmutableArray<int> SealBosses = [36, 37, 38];
 
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The seals and Diablo through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public DiabloSealsTactic(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The seals and Diablo through <paramref name="services"/>.</summary>
+    public DiabloSealsTactic(QuestServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
-        (_services, _acts) = (services, acts);
+        _services = services;
     }
 
     /// <inheritdoc/>
@@ -78,7 +74,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         async Task<bool> WaitForDiabloAsync()
         {
             // Mana up before he comes (she met him at 2%, after the teleports round the seals: one cast, then running).
-            await _acts.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _services.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.WalkToAsync(star, arriveWithin: 10, until: DiabloNear, cancellationToken: cancellationToken).ConfigureAwait(false);
             var waitUntil = clock.Time.GetUtcNow().AddSeconds(20);
             while (!DiabloNear() && clock.Time.GetUtcNow() < waitUntil)

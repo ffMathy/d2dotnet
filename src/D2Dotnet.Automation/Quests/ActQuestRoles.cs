@@ -1,0 +1,133 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+
+namespace D2Dotnet.Automation.Quests;
+
+// Stage 69 (step 16) of docs/architecture.md: what the acts' quests borrowed from the SampleBot's bot through the
+// ILegacyActQuests seam beyond the quests' services, now the roles that do it, handed to the QuestServices together (as
+// WalkerRoles are to the walk and TownPortalRoles to the town portals). Each of the seam's members is a one-line member
+// of QuestServices by the same name over its role.
+
+/// <summary>
+/// The roles the acts' quests ask beyond the steps every quest shares: the act's map, the game's data, her profile, the
+/// waypoints on record, a new game, the cinematics, the NPC's menu, the keys, the quest log pictured, the anvil, a fight
+/// by its monster, her town portal, the panels, the cursor and her mana.
+/// </summary>
+public sealed class ActQuestRoles
+{
+    /// <summary>The roles the acts' quests ask.</summary>
+    /// <param name="data">The game's data (was the seam's Data).</param>
+    /// <param name="act">The act's map: its difficulty and which act it is (was the seam's Difficulty and CurrentAct).</param>
+    /// <param name="profile">The profile she plays with (the game scope's, else her class's: the CurrentGame's Profile).</param>
+    /// <param name="monsters">The enemies about a spot (was the seam's Enemies).</param>
+    /// <param name="ground">The open ground nearest a spot (the WorldGrid's).</param>
+    /// <param name="waypoints">The waypoints on record and the acts she has been in (the WaypointRegistry's).</param>
+    /// <param name="newGames">A new game started (the GameSessionManager's).</param>
+    /// <param name="cinematics">The cinematics skipped.</param>
+    /// <param name="menu">A row of an NPC's menu picked (the ShopService's).</param>
+    /// <param name="dialog">An NPC's dialog closed (the NpcInteractor's).</param>
+    /// <param name="input">The keys.</param>
+    /// <param name="inputs">The inputs sent so far.</param>
+    /// <param name="questLog">The quest log pictured.</param>
+    /// <param name="anvil">An item handed to a reward giver's anvil (the QuestWeapons').</param>
+    /// <param name="monsterFight">One monster fought by its unit (the FightEngine's).</param>
+    /// <param name="portal">Her town portal opened where she stands, and taken back (the TownPortalService's).</param>
+    /// <param name="panels">The inventory, the panels closed and the panel an object opens to take an item.</param>
+    /// <param name="cursor">The item held on the cursor put down (the InventoryKeeper's).</param>
+    /// <param name="mana">Her mana topped up (the FieldUpkeep's).</param>
+    public ActQuestRoles(GameDatabase data, IActMap act, Func<CharacterProfile> profile, MonsterQueries monsters, IWalkableGround ground,
+        IWaypointRegistry waypoints, INewGames newGames, ICinematics cinematics, INpcMenu menu, INpcDialogOpener dialog, IGameInput input,
+        InputStats inputs, IQuestLogProof questLog, IRewardAnvil anvil, IMonsterFight monsterFight, ITownPortalHere portal, IQuestPanels panels,
+        ICursorClearer cursor, IManaTopUp mana)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(ground);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        ArgumentNullException.ThrowIfNull(newGames);
+        ArgumentNullException.ThrowIfNull(cinematics);
+        ArgumentNullException.ThrowIfNull(menu);
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(questLog);
+        ArgumentNullException.ThrowIfNull(anvil);
+        ArgumentNullException.ThrowIfNull(monsterFight);
+        ArgumentNullException.ThrowIfNull(portal);
+        ArgumentNullException.ThrowIfNull(panels);
+        ArgumentNullException.ThrowIfNull(cursor);
+        ArgumentNullException.ThrowIfNull(mana);
+        (Data, Act, Profile, Monsters, Ground, Waypoints, NewGames, Cinematics) = (data, act, profile, monsters, ground, waypoints, newGames, cinematics);
+        (Menu, Dialog, Input, Inputs, QuestLog, Anvil, MonsterFight) = (menu, dialog, input, inputs, questLog, anvil, monsterFight);
+        (Portal, Panels, Cursor, Mana) = (portal, panels, cursor, mana);
+    }
+
+    /// <summary>The game's data.</summary>
+    public GameDatabase Data { get; }
+
+    /// <summary>The act's map: its difficulty and which act it is.</summary>
+    public IActMap Act { get; }
+
+    /// <summary>The profile she plays with.</summary>
+    public Func<CharacterProfile> Profile { get; }
+
+    /// <summary>The enemies about a spot.</summary>
+    public MonsterQueries Monsters { get; }
+
+    /// <summary>The open ground nearest a spot.</summary>
+    public IWalkableGround Ground { get; }
+
+    /// <summary>The waypoints on record and the acts she has been in.</summary>
+    public IWaypointRegistry Waypoints { get; }
+
+    /// <summary>A new game started.</summary>
+    public INewGames NewGames { get; }
+
+    /// <summary>The cinematics skipped.</summary>
+    public ICinematics Cinematics { get; }
+
+    /// <summary>A row of an NPC's menu picked.</summary>
+    public INpcMenu Menu { get; }
+
+    /// <summary>An NPC's dialog closed.</summary>
+    public INpcDialogOpener Dialog { get; }
+
+    /// <summary>The keys.</summary>
+    public IGameInput Input { get; }
+
+    /// <summary>The inputs sent so far.</summary>
+    public InputStats Inputs { get; }
+
+    /// <summary>The quest log pictured.</summary>
+    public IQuestLogProof QuestLog { get; }
+
+    /// <summary>An item handed to a reward giver's anvil.</summary>
+    public IRewardAnvil Anvil { get; }
+
+    /// <summary>One monster fought by its unit.</summary>
+    public IMonsterFight MonsterFight { get; }
+
+    /// <summary>Her town portal opened where she stands, and taken back.</summary>
+    public ITownPortalHere Portal { get; }
+
+    /// <summary>The inventory, the panels closed and the panel an object opens to take an item.</summary>
+    public IQuestPanels Panels { get; }
+
+    /// <summary>The item held on the cursor put down.</summary>
+    public ICursorClearer Cursor { get; }
+
+    /// <summary>Her mana topped up.</summary>
+    public IManaTopUp Mana { get; }
+}

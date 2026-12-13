@@ -42,7 +42,7 @@ public interface IWeaponSwap
 /// The clicks of the quests' equipment: an item onto a reward giver's anvil (Charsi's imbue, Larzuk's sockets, Anya's
 /// personalizing) and a quest weapon worn for a moment (Khalim's Will, the Hellforge Hammer).
 /// </summary>
-public sealed partial class QuestWeapons : IWeaponSwap
+public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
 {
     /// <summary>Where each worn slot is on the inventory panel (the rings' two aside), in the game window's pixels.</summary>
     // (TownChores.SlotRects, moved verbatim.)

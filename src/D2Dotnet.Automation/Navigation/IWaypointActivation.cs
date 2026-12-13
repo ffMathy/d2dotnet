@@ -8,4 +8,10 @@ public interface IWaypointActivation
 {
     /// <summary>The waypoint where she stands taken (activated), when there is one.</summary>
     Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The waypoint where she stands activated (<paramref name="force"/>: even when it is on record); false when it could
+    /// not be (stage 69, step 16: the WaypointTraveler's, which the act quests took through ILegacyActQuests).
+    /// </summary>
+    Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default);
 }

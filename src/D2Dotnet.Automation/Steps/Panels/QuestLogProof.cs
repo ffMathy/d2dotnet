@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // step over the panels, taking its pictures through the screenshots and the trail.
 
 /// <summary>The quest log pictured: proof of a quest's state.</summary>
-public sealed class QuestLogProof
+public sealed class QuestLogProof : IQuestLogProof
 {
     private readonly PanelCloser _panels;
     private readonly IGameInput _input;

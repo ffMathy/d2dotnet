@@ -114,7 +114,7 @@ public sealed class GameAgentTests
         // (Stage 67: `d2dotnet run home`, the bot's own retreat.)
         var rig = new Rig(AreaId.BloodMoor);
         var town = new FakeTown();
-        var agent = new GameAgent(rig.Services, rig.Bot, rig.Catalog, rig.Runner, rig.Context, town);
+        var agent = new GameAgent(rig.Services, rig.Catalog, rig.Runner, rig.Context, town);
 
         await agent.Town.RetreatAsync("A probe.");
 
@@ -191,7 +191,7 @@ public sealed class GameAgentTests
     {
         var rig = new Rig(AreaId.BloodMoor);
         var town = new FakeTown();
-        var agent = new GameAgent(rig.Services, rig.Bot, rig.Catalog, rig.Runner, rig.Context, town);
+        var agent = new GameAgent(rig.Services, rig.Catalog, rig.Runner, rig.Context, town);
 
         await agent.Town.VisitAsync(TownVisitProfile.Full);
         Assert.True(await agent.Town.PortalHomeAsync());
@@ -304,17 +304,17 @@ public sealed class GameAgentTests
     {
         public Rig(AreaId area)
         {
-            Bot = new FakeActBot(area);
+            Bot = new FakeQuestBot(area);
             Services = GoalsTests.Services(Bot);
-            Catalog = new QuestCatalog([Den, Cube, Staff], Services, Bot);
+            Catalog = new QuestCatalog([Den, Cube, Staff], Services);
             var reporter = new ActivityReporter();
             Context = new ActivityContext(reporter);
             Runner = new GoalRunner(new PriorityActivitySelector(), GoalRunner.DefaultHandlers(Legacy, Legacy),
                 new UnexpectedErrorHandler(Legacy), Legacy, reporter, Legacy);
-            Agent = new GameAgent(Services, Bot, Catalog, Runner, Context);
+            Agent = new GameAgent(Services, Catalog, Runner, Context);
         }
 
-        public FakeActBot Bot { get; }
+        public FakeQuestBot Bot { get; }
 
         public RunnerLegacy Legacy { get; } = new();
 

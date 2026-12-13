@@ -85,7 +85,7 @@ public sealed class GameCommandsTests
             Rig = new GameAgentTests.Rig(area);
             var data = new GameDatabase(new NoFiles());
             var reader = new GameReader(new GameProcess(new NoMemory()), data, default(GameOffsets)) { Source = new FakeReads(Rig.Bot) };
-            var agent = new GameAgent(Rig.Services, Rig.Bot, Rig.Catalog, Rig.Runner, Rig.Context, Town);
+            var agent = new GameAgent(Rig.Services, Rig.Catalog, Rig.Runner, Rig.Context, Town);
             Value = new GameSession(agent, reader, Rig.Bot.Clock, GearEvaluator.FromProfiles(data, D2Dotnet.Automation.Characters.CharacterProfileProvider.Default),
                 () => throw new InvalidOperationException("No grid in this test."), _ => null, Output, new EmptyServices());
         }

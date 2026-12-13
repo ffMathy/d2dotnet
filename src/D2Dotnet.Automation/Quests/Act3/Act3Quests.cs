@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Movement;
 
 namespace D2Dotnet.Automation.Quests.Act3;
@@ -17,29 +16,29 @@ public static class Act3Quests
     /// <summary>
     /// Khalim's Eye, Brain and Heart, the Blade of the Old Religion, Lam Esen's Tome, the Golden Bird, Khalim's Flail, the
     /// Blackened Temple, Khalim's Will, the Compelling Orb, the Guardian, the act's rewards and waypoints, and the Hell Gate,
-    /// each through <paramref name="services"/> and <paramref name="acts"/>; the moat trick moving by
+    /// each through <paramref name="services"/>; the moat trick moving by
     /// <paramref name="movement"/> with <paramref name="mobilities"/>.
     /// </summary>
-    public static IReadOnlyList<QuestActivity> All(QuestServices services, ILegacyActQuests acts, IItemEvaluator items, IMovement movement,
+    public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items, IMovement movement,
         IReadOnlyList<IMobility> mobilities)
     {
-        var council = new CouncilTactic(services, acts);
+        var council = new CouncilTactic(services);
         return
         [
             new FetchKhalimsEye(services),
             new FetchKhalimsBrain(services),
             new FetchKhalimsHeart(services),
-            new BladeOfTheOldReligion(services, acts),
-            new LamEsensTome(services, acts),
-            new GoldenBird(services, acts),
+            new BladeOfTheOldReligion(services),
+            new LamEsensTome(services),
+            new GoldenBird(services),
             new KhalimsFlail(services, council),
-            new BlackenedTemple(services, acts, council),
+            new BlackenedTemple(services, council),
             new TransmuteKhalimsWill(services),
-            new CompellingOrb(services, acts),
-            new TheGuardian(services, acts, new MephistoMoatTactic(services, acts, movement, mobilities)),
-            new RewardsActivity(services, acts, items, ActId.Act3),
-            new CollectWaypointsActivity(services, acts, ActId.Act3),
-            new HellGate(services, acts),
+            new CompellingOrb(services),
+            new TheGuardian(services, new MephistoMoatTactic(services, movement, mobilities)),
+            new RewardsActivity(services, items, ActId.Act3),
+            new CollectWaypointsActivity(services, ActId.Act3),
+            new HellGate(services),
         ];
     }
 }

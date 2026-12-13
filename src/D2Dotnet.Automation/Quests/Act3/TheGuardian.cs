@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -21,13 +20,13 @@ public sealed class TheGuardian : QuestActivity
     private readonly MephistoMoatTactic _moat;
     private readonly ClearAreaQuest _plain;
 
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>, the moat trick by <paramref name="moat"/>.</summary>
-    public TheGuardian(QuestServices services, ILegacyActQuests acts, MephistoMoatTactic moat)
+    /// <summary>The quest through <paramref name="services"/>, the moat trick by <paramref name="moat"/>.</summary>
+    public TheGuardian(QuestServices services, MephistoMoatTactic moat)
         : base(services)
     {
         ArgumentNullException.ThrowIfNull(moat);
         _moat = moat;
-        _plain = new ClearAreaQuest(services, acts, QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3,
+        _plain = new ClearAreaQuest(services, QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3,
             MonsterId.Mephisto);
     }
 
@@ -78,14 +77,10 @@ public sealed class TheGuardian : QuestActivity
 /// <summary>To Act 4 through the Hell Gate that opens by Mephisto's bridge once he is dead.</summary>
 public sealed class HellGate : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The way through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public HellGate(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The way through <paramref name="services"/>.</summary>
+    public HellGate(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -98,7 +93,7 @@ public sealed class HellGate : QuestActivity
     public override bool WaitsForGuideLevel => false;
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => _acts.HasBeenInAct(ActId.Act4);
+    public override bool IsDone(ActivityContext context) => Services.HasBeenInAct(ActId.Act4);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
@@ -107,14 +102,14 @@ public sealed class HellGate : QuestActivity
         var bot = Services;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
         await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
-        bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || _acts.ReadMenus().LoadingScreen;
+        bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen;
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
             await bot.WalkToAsync(gate, arriveWithin: 8,
                 until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!Through())
             await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!await _acts.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await Services.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("Could not take the Hell Gate.");
         await bot.WaitForAreaAsync(AreaId.PandemoniumFortress, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof("in the Pandemonium Fortress");

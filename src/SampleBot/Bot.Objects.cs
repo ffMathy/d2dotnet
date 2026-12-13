@@ -23,14 +23,9 @@ internal sealed partial class Bot
     /// <summary>Where the player's level places an object (its first preset of that class), in world subtiles; null when it has none.</summary>
     public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => Objects.PresetPosition(objectClass, area);
 
-    /// <summary>
-    /// Walks up to the nearest object of the class (it must be in sight), and clicks it once the game says it is under
-    /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
-    /// could not be clicked.
-    /// </summary>
     // (Stage 63: the ObjectInteractor's and NpcInteractor's members are asynchronous; stage 64: the bot's own callers
     // await them.)
-    public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default) => Objects.UseObjectAsync(objectClass, until, only, cancellationToken: cancellationToken);
+    // (UseObjectAsync went at stage 69, step 16, with the act quests' seam, its last caller: the ObjectInteractor's.)
 
     /// <summary>
     /// Walks up to the NPC and talks to them: opens their dialog, lets any quest speech run for up to

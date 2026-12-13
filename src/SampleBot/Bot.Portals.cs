@@ -50,11 +50,8 @@ internal sealed partial class Bot
     // Her own town portal in this level within reach, if one stands.
     private GameObject? OwnPortalHere(MainPlayer player, int reach) => TownPortal.OwnPortalHere(player, reach);
 
-    /// <summary>Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight.</summary>
-    public Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default) => TownPortal.OpenPortalHereAsync(cancellationToken: cancellationToken);
-
-    /// <summary>In town with her portal to <paramref name="area"/> standing: through it (true once there).</summary>
-    public Task<bool> ReturnThroughPortalAsync(AreaId area, CancellationToken cancellationToken = default) => TownPortal.ReturnThroughPortalAsync(area, cancellationToken: cancellationToken);
+    // (OpenPortalHereAsync and ReturnThroughPortalAsync went at stage 69, step 16, with the act quests' seam, their last
+    // caller: the TownPortalService's.)
 
     // (Stage 69, step 13: the ILegacyTownPortal seam's implementation is deleted; its members were forwarders to the
     // library's, which the TownPortalRoles above hand the service: PlayerRead, ActMap (the town, the route's length), Objects,

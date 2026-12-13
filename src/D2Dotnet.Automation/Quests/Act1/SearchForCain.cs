@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -27,16 +26,14 @@ public sealed class SearchForCain : QuestActivity
     // (Bot.FightRange: monsters nearer than this are fought.)
     private const int FightRange = 18;
 
-    private readonly ILegacyActQuests _acts;
     private readonly IQuestProgressStore _progress;
 
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>, the stones' opening kept in <paramref name="progress"/>.</summary>
-    public SearchForCain(QuestServices services, ILegacyActQuests acts, IQuestProgressStore progress)
+    /// <summary>The quest through <paramref name="services"/>, the stones' opening kept in <paramref name="progress"/>.</summary>
+    public SearchForCain(QuestServices services, IQuestProgressStore progress)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(progress);
-        (_acts, _progress) = (acts, progress);
+        _progress = progress;
     }
 
     /// <inheritdoc/>
@@ -119,7 +116,7 @@ public sealed class SearchForCain : QuestActivity
             if (retried)
                 throw new AutomationStoppedException("Could not use the Tree of Inifuss, in a new game too.");
             Log("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.");
-            await _acts.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Services.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             await FetchTheScrollAsync(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
@@ -132,10 +129,10 @@ public sealed class SearchForCain : QuestActivity
     // The character opened the Cairn Stones once: a file per character and difficulty, as the quest status bits for it are
     // not known. (Per difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal.)
     // (cairn-stones-<character>[-<difficulty>].txt, BotStores.QuestProgress.)
-    private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, _acts.Difficulty);
+    private bool StonesOpened() => _progress.CairnStonesOpened(Services.Player().Name, Services.Difficulty);
 
     private void MarkStonesOpened() =>
-        _progress.MarkCairnStonesOpened(Services.Player().Name, _acts.Difficulty,
+        _progress.MarkCairnStonesOpened(Services.Player().Name, Services.Difficulty,
             $"{Services.QuestState(QuestId.Act1TheSearchForCain)}");
 
     /// <summary>Goes to Tristram through the Cairn Stones' portal (opening it when it is not open): for Tristram runs.</summary>

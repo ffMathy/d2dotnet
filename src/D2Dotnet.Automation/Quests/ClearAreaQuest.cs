@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
@@ -17,7 +16,6 @@ namespace D2Dotnet.Automation.Quests;
 /// </summary>
 public class ClearAreaQuest : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
     private readonly QuestId _quest;
     private readonly AreaId _area;
     private readonly int _minimumLevel;
@@ -30,12 +28,11 @@ public class ClearAreaQuest : QuestActivity
     /// <paramref name="boss"/> (or the super unique named <paramref name="superUnique"/>, by superuniques.txt) killed in
     /// it; then back to <paramref name="giver"/>.
     /// </summary>
-    public ClearAreaQuest(QuestServices services, ILegacyActQuests acts, QuestId quest, AreaId area, int minimumLevel, MonsterId giver,
+    public ClearAreaQuest(QuestServices services, QuestId quest, AreaId area, int minimumLevel, MonsterId giver,
         MonsterId? boss = null, string? superUnique = null)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        (_acts, _quest, _area, _minimumLevel, _giver, _boss, _superUnique) = (acts, quest, area, minimumLevel, giver, boss, superUnique);
+        (_quest, _area, _minimumLevel, _giver, _boss, _superUnique) = (quest, area, minimumLevel, giver, boss, superUnique);
     }
 
     /// <inheritdoc/>
@@ -73,7 +70,7 @@ public class ClearAreaQuest : QuestActivity
             // Stalker) is the level's only super unique.
             // A super unique named: that one, by its superuniques.txt name (Shenk, not Dac Farren in the same level);
             // else, or when the table does not know the name, the level's super unique.
-            var data = _acts.Data;
+            var data = Services.Data;
             bool Named(Monster m) => m.SuperUniqueId is { } su && data.SuperUniques.Find(su) is { } info
                 && string.Equals(info.Code.Replace(" ", ""), superUnique!.Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
             var known = superUnique is not null && data.SuperUniques.Any(s => string.Equals(s.Code.Replace(" ", ""),
@@ -92,7 +89,7 @@ public class ClearAreaQuest : QuestActivity
             // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of
             // all its rooms): straight there too. Presets name one as monstats.txt's row count plus its row.
             // (The map's NPC presets come from the seam in the world already: here.ToWorld(spot.Position) was.)
-            var presets = superUnique is not null ? _acts.NpcPresets() : [];
+            var presets = superUnique is not null ? Services.NpcPresets() : [];
             if (superUnique is not null && known
                 && data.SuperUniques.FirstOrDefault(s => string.Equals(s.Code.Replace(" ", ""), superUnique.Replace(" ", ""), StringComparison.OrdinalIgnoreCase)) is { } su
                 && presets.Where(p => p.ClassId == data.Monsters.Count + su.Index).Select(p => (Point?)p.Position).FirstOrDefault() is { } at)

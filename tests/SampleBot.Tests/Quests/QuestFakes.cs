@@ -3,10 +3,13 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -25,7 +28,8 @@ namespace D2Dotnet.Automation.Tests.Quests;
 // roles the real QuestServices takes (the travel, the walk, the grid, the explore, the fights, the objects, the presets,
 // the pick-up, what she carries, the NPCs, the area waits, the waypoint, the cube and the quest weapons' clicks), the
 // game's reads a GameReader over the fake game, her read through a heartbeat, and the trail a real ProofTrail whose
-// moments are noted as before ("Proof ..."). Services makes the real QuestServices over them.)
+// moments are noted as before ("Proof ..."). Services makes the real QuestServices over them. Step 16: the ILegacyActQuests
+// seam is retired too; the act quests' fake, FakeActBot, is this one, with fakes of the ActQuestRoles' roles.)
 
 internal sealed class ListLogger : ILogger
 {
@@ -44,8 +48,10 @@ internal sealed class ListLogger : ILogger
 /// in <see cref="Calls"/> and answered in the state as the game would (a container clicked drops its item, a pick-up
 /// carries what lies within reach, a portal takes her, the cube makes its output).
 /// </summary>
-internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, ILevelExplorer, INearbyFight, IBossFight, IObjectUse,
-    ILevelPresets, IQuestLoot, ICarriedItems, INpcTalk, IAreaTransitionWaiter, IWaypointActivation, ITransmuter, IWeaponSwap, IScreenshots
+internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, ILevelExplorer, INearbyFight, IBossFight, IObjectUse,
+    ILevelPresets, IQuestLoot, ICarriedItems, INpcTalk, IAreaTransitionWaiter, IWaypointActivation, ITransmuter, IWeaponSwap, IScreenshots,
+    IActMap, IWalkableGround, IWaypointRegistry, INewGames, ICinematics, INpcMenu, INpcDialogOpener, IGameInput, IQuestLogProof, IRewardAnvil, IMonsterFight,
+    ITownPortalHere, IQuestPanels, ICursorClearer, IManaTopUp
 {
     /// <summary>Where she stands at first.</summary>
     public static readonly Point Start = new(1000, 1000);
@@ -117,13 +123,16 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
     // (Each act's areas are numbered from its town on.)
     public AreaId Town => TownNpcs.All.Last(t => t.Town <= Her.Area).Town;
 
-    protected MainPlayer Her => Game.Snapshot.Player!;
+    private MainPlayer Her => Game.Snapshot.Player!;
 
-    protected List<Item> Items => Game.Snapshot.Inventory.Items.ToList();
+    private List<Item> Items => Game.Snapshot.Inventory.Items.ToList();
 
     /// <summary>The real quests' services over this fake's roles (with the quest weapons unless <paramref name="equipment"/> is false).</summary>
     public QuestServices Services(ILogger? logger = null, bool equipment = true) =>
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
+            new ActQuestRoles(Database, this, () => Profiles.FireSorceress,
+                new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => throw new NotSupportedException("The quests ask not what hurts a monster."))),
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this),
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     public T Read<T>(string read) => (T)(read switch
@@ -133,6 +142,10 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
         "Objects" => Game.Snapshot.Objects,
         "Monsters" => Game.Snapshot.Monsters,
         "Quests" => (object)Game.Snapshot.Quests,
+        "Menus" => default(OpenMenus),
+        "IsInGame" => InGame,
+        "Widgets" => AtCharacterSelection
+            ? new Dictionary<string, Widget> { ["CharacterSelectPanel"] = new("CharacterSelectPanel", IsActive: true, IsVisible: true) } : new Dictionary<string, Widget>(),
         _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
     })!;
 
@@ -277,7 +290,7 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
             : i.Class == instead && i.Location == ItemLocation.Equipped ? i with { Location = ItemLocation.Inventory } : i).ToList());
     }
 
-    protected void SetItems(List<Item> items) => Put("Inventory", Game.Snapshot.Inventory with { Items = items });
+    private void SetItems(List<Item> items) => Put("Inventory", Game.Snapshot.Inventory with { Items = items });
 
     // ---- The roles the QuestServices take, each step noted as the seam's fake noted it ----
 
@@ -297,7 +310,10 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
 
     Task IWalker.WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until, string? what, CancellationToken cancellationToken)
     {
-        WalkTo(target, arriveWithin, until);
+        if (fight)
+            WalkTo(target, arriveWithin, until);
+        else
+            WalkWithoutFighting(target, arriveWithin, until);
         return Task.CompletedTask;
     }
 
@@ -317,19 +333,16 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
     Task INearbyFight.FightNearbyAsync(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
     {
         if (worth is not null)
-            throw new NotSupportedException("The quests' services fight all about her.");
-        FightNearby(range);
+            FightNearby(range, worth);
+        else
+            FightNearby(range);
         return Task.CompletedTask;
     }
 
     Task<bool> IBossFight.FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken) => Task.FromResult(FightBoss(isBoss, name));
 
-    Task<bool> IObjectUse.UseObjectAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, CancellationToken cancellationToken)
-    {
-        if (only is not null)
-            throw new NotSupportedException("The quests' services click the nearest of a class.");
-        return Task.FromResult(UseObject(objectClass, until));
-    }
+    Task<bool> IObjectUse.UseObjectAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, CancellationToken cancellationToken) =>
+        Task.FromResult(only is { } unit ? UseObjectUnit(objectClass, unit, until) : UseObject(objectClass, until));
 
     Point? ILevelPresets.PresetPosition(AreaId area, ObjectId objectClass) => Presets.TryGetValue(objectClass, out var at) ? at : null;
 
@@ -377,11 +390,16 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
         return Task.CompletedTask;
     }
 
-    // ---- IScreenshots (the ProofTrail's pictures: none taken) ----
+    // ---- IScreenshots (the ProofTrail's pictures: only a failure's asked, none taken) ----
 
     string IScreenshots.Folder => "";
 
-    string? IScreenshots.Screenshot(string reason) => null;
+    string? IScreenshots.Screenshot(string reason)
+    {
+        // (No trail runs: a failure is pictured here, noted as the seam's Failure was.)
+        Calls.Add($"Failure {reason}");
+        return null;
+    }
 
     string? IScreenshots.Save(string folder, string prefix, string reason, bool log) => null;
 
@@ -393,52 +411,10 @@ internal class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, 
     {
     }
 
-    private sealed class NoFiles : IGameFileProvider
-    {
-        public bool Exists(string path) => false;
+    // ---- What the acts' quests ask beyond the shared steps (the ActQuestRoles) ----
 
-        public byte[]? ReadFile(string path) => null;
-
-        public IEnumerable<string> EnumerateFiles(string directory) => [];
-    }
-
-    private sealed class NoMemory : IProcessMemory
-    {
-        public uint ProcessId => 0;
-
-        public nuint ModuleBaseAddress => 0;
-
-        public uint ModuleSize => 0;
-
-        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
-
-        public void Dispose()
-        {
-        }
-    }
-}
-
-/// <summary>Every item but potions has a slot and can be worn.</summary>
-internal sealed class Wearable : IItemEvaluator
-{
-    public GearSlot SlotOf(Item item) => GearSlot.Torso;
-
-    public bool CanWear(MainPlayer player, Item item) => true;
-
-    public double? Score(Item item, CharacterClass characterClass) => 1;
-
-    public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => 0;
-
-    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1) => false;
-
-    public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
-        IReadOnlyList<Item>? mercenaryWears = null) => throw new InvalidOperationException("No pick-up asked of the quests' gear rules.");
-}
-
-/// <summary>The quest steps' fake with what the moved act quests borrow besides (<see cref="ILegacyActQuests"/>).</summary>
-internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQuests
-{
-    public GameDatabase? Database { get; set; }
+    /// <summary>The game's data the act quests ask (none of a game's files, so empty, unless set before <see cref="Services"/>).</summary>
+    public GameDatabase Database { get; set; } = new(new NoFiles());
 
     public List<(int ClassId, Point Position)> Npcs { get; } = [];
 
@@ -460,13 +436,6 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public Action<int>? OnKey { get; set; }
 
-    // (Read by the boss quests before they need it, as bot.Data was: null where a test needs none.)
-    public GameDatabase Data => Database!;
-
-    public Difficulty Difficulty => On;
-
-    public CharacterProfile Profile => Profiles.FireSorceress;
-
     public void SetQuest(QuestId quest, QuestStatus status) =>
         Put("Quests", new Dictionary<QuestId, QuestStatus>(Game.Snapshot.Quests) { [quest] = status });
 
@@ -483,15 +452,7 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     public void ReadTheScroll() =>
         SetItems([.. Items.Select(i => i.Class == ItemId.ScrollOfInifuss ? i with { Class = ItemId.KeyToTheCairnStones } : i)]);
 
-    public OpenMenus ReadMenus() => default;
-
-    public IReadOnlyList<(int ClassId, Point Position)> NpcPresets() => Npcs;
-
-    public Task WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
-    {
-        WalkWithoutFighting(target, arriveWithin, until);
-        return Task.CompletedTask;
-    }
+    public IReadOnlyList<(int ClassId, Point Position)> NpcPresets(AreaId area) => Npcs;
 
     public void WalkWithoutFighting(Point target, int arriveWithin, Func<bool>? until = null)
     {
@@ -499,15 +460,13 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         OnWalkWithoutFighting?.Invoke();
     }
 
-    public Task<bool> UseObjectUnitAsync(ObjectId objectClass, UnitId only, Func<bool>? until = null, CancellationToken cancellationToken = default) => Task.FromResult(UseObjectUnit(objectClass, only, until));
-
     public bool UseObjectUnit(ObjectId objectClass, UnitId only, Func<bool>? until = null)
     {
         Calls.Add($"UseObjectUnit {objectClass} {only}");
         return until?.Invoke() ?? true;
     }
 
-    public Task NewGameAsync(CancellationToken cancellationToken = default)
+    public Task NewGameAsync(Difficulty? difficulty = null, CancellationToken cancellationToken = default)
     {
         NewGame();
         return Task.CompletedTask;
@@ -519,9 +478,9 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         OnNewGame?.Invoke();
     }
 
-    public bool HasBeenInAct(ActId act) => ActsBeen.Contains(act);
+    public bool HasBeenInAct(ActId act, ActId current) => ActsBeen.Contains(act);
 
-    public Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) => Task.FromResult(WaitThroughCinematic(area, seconds));
+    public Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds = 300, Func<bool>? done = null, CancellationToken cancellationToken = default) => Task.FromResult(WaitThroughCinematic(area, seconds));
 
     public bool WaitThroughCinematic(AreaId area, int seconds)
     {
@@ -538,7 +497,7 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     public void SkipArrival() => Calls.Add("SkipArrival");
 
     // (Stage 64: the seam's check is awaited, TravelEast's waiting through the closing cinematic.)
-    public async Task<bool> ChooseOptionAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option, CancellationToken cancellationToken = default)
+    public async Task<bool> ChooseOptionUntilAsync(MonsterId npc, Func<CancellationToken, Task<bool>> done, double settle, int option, CancellationToken cancellationToken)
     {
         Calls.Add($"ChooseOption {npc} {option} settle {settle}");
         OnChoose?.Invoke(npc, option);
@@ -574,6 +533,9 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         OnKey?.Invoke(virtualKey);
     }
 
+    Task<bool> INpcDialogOpener.OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("The quests talk to an NPC; they leave no dialog open.");
+
     public Task CloseDialogAsync(CancellationToken cancellationToken = default)
     {
         CloseDialog();
@@ -582,13 +544,17 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public void CloseDialog() => Calls.Add("CloseDialog");
 
-    public void Failure(string message) => Calls.Add($"Failure {message}");
-
-    public void ProofQuestLog(string moment) => Calls.Add($"ProofQuestLog {moment}");
+    public void Take(string moment) => Calls.Add($"ProofQuestLog {moment}");
 
     public IReadOnlyList<AreaId> WaypointsOf(ActId act) => Waypoints.GetValueOrDefault(act, []);
 
-    public bool HasWaypoint(MainPlayer player, AreaId area) => Have.Contains(area);
+    public bool Has(MainPlayer player, AreaId area) => Have.Contains(area);
+
+    IReadOnlySet<AreaId> IWaypointRegistry.Known(MainPlayer player) => Have;
+
+    void IWaypointRegistry.Remember(AreaId area) => throw new NotSupportedException("The quests record no waypoint themselves.");
+
+    bool IWaypointRegistry.Forget(AreaId area) => throw new NotSupportedException("The quests forget no waypoint.");
 
     public Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) => Task.FromResult(ActivateWaypoint(force));
 
@@ -630,7 +596,9 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     /// <summary>Where her town portal takes her back to from town (none when she has no portal).</summary>
     public AreaId? PortalBackTo { get; set; }
 
-    public ActId CurrentAct => Act;
+    GeneratedAct IActMap.Act => new() { Act = Act, Difficulty = On };
+
+    GeneratedAct? IActMap.KnownAct => null;
 
     public void SetItemsTo(List<Item> items) => SetItems(items);
 
@@ -762,7 +730,7 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
     public Action<int>? OnFightWorth { get; set; }
 
     /// <summary>The inputs sent so far.</summary>
-    public int Inputs { get; set; }
+    public InputStats Inputs { get; } = new();
 
     public bool InGame { get; set; } = true;
 
@@ -775,30 +743,15 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
 
     public IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass) => Placements.GetValueOrDefault((area, objectClass), []);
 
-    public Task FightNearbyAsync(int range, Func<Monster, bool> worth, CancellationToken cancellationToken = default)
-    {
-        FightNearby(range, worth);
-        return Task.CompletedTask;
-    }
-
     public void FightNearby(int range, Func<Monster, bool> worth)
     {
         Calls.Add($"FightNearbyWorth {range}");
         OnFightWorth?.Invoke(range);
     }
 
-    public IReadOnlyList<Monster> Enemies(Point from, int range) =>
-        ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position)).ToList();
+    public Point? NearestWalkable(AreaId here, Point target, int within) => target;
 
-    public Point? NearestWalkable(Point target, int within) => target;
-
-    public int InputCount => Inputs;
-
-    public bool IsInGame() => InGame;
-
-    public bool IsInCharacterSelection() => AtCharacterSelection;
-
-    public Task SkipEndCinematicAsync(TimeSpan limit, CancellationToken cancellationToken = default)
+    public Task SkipEndAsync(TimeSpan limit, CancellationToken cancellationToken = default)
     {
         SkipEndCinematic(limit);
         return Task.CompletedTask;
@@ -829,4 +782,65 @@ internal sealed class FakeActBot(AreaId area) : FakeQuestBot(area), ILegacyActQu
         On = difficulty;
         return true;
     }
+
+    // ---- IGameInput (the confirmation's Enter) ----
+
+    void IGameInput.AimAt((int X, int Y) screen) => throw NoClicks();
+
+    void IGameInput.LeftClick() => throw NoClicks();
+
+    void IGameInput.RightClick() => throw NoClicks();
+
+    void IGameInput.ShiftLeftClick() => throw NoClicks();
+
+    void IGameInput.RightClickStandingStill() => throw NoClicks();
+
+    void IGameInput.ShiftPressKey(int virtualKey) => throw NoClicks();
+
+    void IGameInput.TypeText(string text) => throw NoClicks();
+
+    T IGameInput.Peek<T>((int X, int Y) screen, Func<T> read) => throw NoClicks();
+
+    private static NotSupportedException NoClicks() => new("The quests press keys only; their clicks are the roles'.");
+
+    private sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    private sealed class NoMemory : IProcessMemory
+    {
+        public uint ProcessId => 0;
+
+        public nuint ModuleBaseAddress => 0;
+
+        public uint ModuleSize => 0;
+
+        public bool TryRead(nuint address, Span<byte> buffer) => throw new InvalidOperationException($"A read of the process at {address:X}.");
+
+        public void Dispose()
+        {
+        }
+    }
+}
+
+/// <summary>Every item but potions has a slot and can be worn.</summary>
+internal sealed class Wearable : IItemEvaluator
+{
+    public GearSlot SlotOf(Item item) => GearSlot.Torso;
+
+    public bool CanWear(MainPlayer player, Item item) => true;
+
+    public double? Score(Item item, CharacterClass characterClass) => 1;
+
+    public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => 0;
+
+    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1) => false;
+
+    public bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
+        IReadOnlyList<Item>? mercenaryWears = null) => throw new InvalidOperationException("No pick-up asked of the quests' gear rules.");
 }

@@ -21,11 +21,7 @@ internal sealed partial class Bot
     /// </summary>
     public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default) => WaypointTravel.ActivateWaypointHereAsync(cancellationToken: cancellationToken);
 
-    /// <summary>
-    /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
-    /// record yet. True when it is on record afterwards.
-    /// </summary>
-    public Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) => WaypointTravel.ActivateWaypointAsync(force, cancellationToken: cancellationToken);
+    // (ActivateWaypointAsync went at stage 69, step 16, with the act quests' seam, its last caller: the WaypointTraveler's.)
 
     /// <summary>True when the character has the waypoint: in memory's list, or activated or used by the bot before.</summary>
     public bool HasWaypoint(MainPlayer player, AreaId area) => Waypoints.Has(player, area);

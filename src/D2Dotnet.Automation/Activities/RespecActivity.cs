@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Characters;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Steps;
@@ -18,16 +17,14 @@ namespace D2Dotnet.Automation.Activities;
 /// </summary>
 public sealed class RespecActivity : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
     private readonly IQuestProgressStore _progress;
 
-    /// <summary>The respec through <paramref name="services"/> and <paramref name="acts"/>, its use kept in <paramref name="progress"/>.</summary>
-    public RespecActivity(QuestServices services, ILegacyActQuests acts, IQuestProgressStore progress)
+    /// <summary>The respec through <paramref name="services"/>, its use kept in <paramref name="progress"/>.</summary>
+    public RespecActivity(QuestServices services, IQuestProgressStore progress)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(progress);
-        (_acts, _progress) = (acts, progress);
+        _progress = progress;
     }
 
     /// <inheritdoc/>
@@ -35,7 +32,7 @@ public sealed class RespecActivity : QuestActivity
 
     // One per difficulty (Akara's reset after the Den of Evil is the difficulty's own). Normal's was used.
     // (respec-used[-<difficulty>].txt, BotStores.QuestProgress.)
-    private bool Used() => _progress.RespecUsed(_acts.Difficulty);
+    private bool Used() => _progress.RespecUsed(Services.Difficulty);
 
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act1DenOfEvil;
@@ -46,7 +43,7 @@ public sealed class RespecActivity : QuestActivity
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
         Used() || Services.Player() is not { } player
-        || !Wanted(_acts.Profile, player, _acts.Difficulty, reward => Services.QuestState(reward).IsCompleted());
+        || !Wanted(Services.Profile, player, Services.Difficulty, reward => Services.QuestState(reward).IsCompleted());
 
     /// <summary>
     /// True when her build asks for the reset now: its trigger is the Den of Evil's reward, its rules hold on
@@ -81,7 +78,7 @@ public sealed class RespecActivity : QuestActivity
             // menu open never pressed it).
             if (time.GetUtcNow() >= nextEnter)
             {
-                _acts.PressKey(VirtualKeys.Return);
+                Services.PressKey(VirtualKeys.Return);
                 nextEnter = time.GetUtcNow().AddSeconds(1);
             }
 
@@ -89,12 +86,12 @@ public sealed class RespecActivity : QuestActivity
         }
 
         // Talk, Trade, Reset Stat/Skill Points (seen in the game).
-        var done = await _acts.ChooseOptionByKeysAsync(MonsterId.Akara, Reset, settle: 5, option: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _acts.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        _progress.MarkRespecUsed(_acts.Difficulty, $"{time.GetLocalNow():yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
+        var done = await Services.ChooseOptionByKeysAsync(MonsterId.Akara, Reset, settle: 5, option: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _progress.MarkRespecUsed(Services.Difficulty, $"{time.GetLocalNow():yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
         if (!done)
         {
-            _acts.Failure("Akara's respec did not reset the points.");
+            Services.Failure("Akara's respec did not reset the points.");
             return;
         }
 

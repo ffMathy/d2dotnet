@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -17,17 +16,15 @@ namespace D2Dotnet.Automation.Quests;
 /// </summary>
 public sealed class TravelEast : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
     private readonly QuestId _after;
     private readonly MonsterId _guide;
     private readonly AreaId _nextTown;
 
     /// <summary>To <paramref name="nextTown"/> with <paramref name="guide"/> once <paramref name="after"/> is done.</summary>
-    public TravelEast(QuestServices services, ILegacyActQuests acts, QuestId after, MonsterId guide, AreaId nextTown)
+    public TravelEast(QuestServices services, QuestId after, MonsterId guide, AreaId nextTown)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        (_acts, _after, _guide, _nextTown) = (acts, after, guide, nextTown);
+        (_after, _guide, _nextTown) = (after, guide, nextTown);
     }
 
     /// <inheritdoc/>
@@ -42,7 +39,7 @@ public sealed class TravelEast : QuestActivity
     public override bool WaitsForGuideLevel => false;
 
     /// <inheritdoc/>
-    public override bool IsDone(ActivityContext context) => _acts.Data.Levels.Find(_nextTown)?.Act is { } act && _acts.HasBeenInAct(act);
+    public override bool IsDone(ActivityContext context) => Services.Data.Levels.Find(_nextTown)?.Act is { } act && Services.HasBeenInAct(act);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
@@ -54,8 +51,8 @@ public sealed class TravelEast : QuestActivity
         await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
         // The act's closing cinematic plays once the way is picked (three and a half minutes for Act 1's): skipped with
         // Space every 3 seconds while no menu is open (Space only closes panels in the game; Escape would open its menu).
-        async Task<bool> ArrivedAsync(CancellationToken cancellationToken) => bot.ReadPlayer()?.Area == nextTown || _acts.ReadMenus().LoadingScreen
-                          || await _acts.WaitThroughCinematicAsync(nextTown, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
+        async Task<bool> ArrivedAsync(CancellationToken cancellationToken) => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen
+                          || await Services.WaitThroughCinematicAsync(nextTown, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Diablo dead, Tyrael opens a red portal beside him to Harrogath, and his menu offers no way east: through the
         // portal (3.5 minutes of menu tries got nowhere). Any portal but a town portal near the guide.
         if (bot.ReadMonsters().FirstOrDefault(m => m.Class == guide) is { } npc
@@ -65,20 +62,20 @@ public sealed class TravelEast : QuestActivity
             q.Log($"{guide}'s {portal.Class} ({(int)portal.Class}) at {portal.Position}: through it to {nextTown}.");
             // Walking onto it takes her through; the walk stops the moment the area changes (inside UseObject's walk the
             // closing cinematic played out all 7.5 minutes, the area already Harrogath, nothing skipping it).
-            bool Through() => bot.ReadPlayer()?.Area == nextTown || _acts.ReadMenus().LoadingScreen;
-            await _acts.WalkWithoutFightingAsync(portal.Position, arriveWithin: 2, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+            bool Through() => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen;
+            await Services.WalkWithoutFightingAsync(portal.Position, arriveWithin: 2, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!Through())
-                await _acts.UseObjectUnitAsync(portal.Class, portal.Id, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Services.UseObjectUnitAsync(portal.Class, portal.Id, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (Through())
             {
                 // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the
                 // game Space only closes panels). (Stage 33: the library's Interaction.Cinematics.)
-                await _acts.SkipArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Services.SkipArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
-        if (bot.ReadPlayer()?.Area != nextTown && !await ArrivedAsync(cancellationToken).ConfigureAwait(false) && !await _acts.ChooseOptionAsync(guide, ArrivedAsync, settle: 3, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (bot.ReadPlayer()?.Area != nextTown && !await ArrivedAsync(cancellationToken).ConfigureAwait(false) && !await Services.ChooseOptionAsync(guide, ArrivedAsync, settle: 3, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException($"Could not pick {guide}'s way to {nextTown}.");
-        await _acts.WaitThroughCinematicAsync(nextTown, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Services.WaitThroughCinematicAsync(nextTown, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.WaitForAreaAsync(nextTown, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof($"in {nextTown}");
     }

@@ -31,7 +31,7 @@ namespace D2Dotnet.Automation.Session;
 /// pauselayouthd.json: the buttons are a table at the window's centre from 340 above it, rows 140 high: Options, Save and
 /// Exit Game (130 above the centre), Return to Game.
 /// </remarks>
-public sealed partial class GameSessionManager
+public sealed partial class GameSessionManager : INewGames
 {
     private readonly GameEntry _entry;
     private readonly GameReader _reader;

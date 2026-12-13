@@ -16,12 +16,7 @@ internal sealed partial class Bot
     // CastRange and MissileHalfWidth its RangedPositioning's, the monsters given up on its World.TargetBlacklist
     // (Bot.Combat.cs), moved verbatim; these forward to them.
 
-    /// <summary>
-    /// Fights the enemies within <paramref name="range"/> until none is left: summoners first, from a little further;
-    /// then those a missile can reach in a straight line, then the others the player can walk to within twice the range.
-    /// </summary>
-    // (Stage 62: the clear is asynchronous; stage 64: the bot's callers await it.)
-    public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default) => Clearer.FightNearbyAsync(range, worth, cancellationToken: cancellationToken);
+    // (FightNearbyAsync went at stage 69, step 16, with the act quests' seam, its last caller: the AreaClearer's.)
 
     // How far a bolt is cast from, in subtiles.
     private const int CastRange = RangedPositioning.CastRange;
@@ -50,13 +45,12 @@ internal sealed partial class Bot
     public IReadOnlyList<Point>? WayToClearShot(MapGrid grid, Monster target, IReadOnlyList<Monster> enemies, int castRange = CastRange - 1) =>
         Positioning.WayToClearShot(grid, target, enemies, castRange);
 
-    /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     // (Stage 35 of docs/architecture.md: the loop is the library's Combat.FightEngine, its rules the tactics in the old
     // order (Bot.Combat.cs); stage 36 split the rest of the loop, the LegacyFightTail that was here, into PressingAttacker,
     // DoorOnLine, LineOfSight, Approach, Kite, ArmsLengthAttacker, ClearLine, NoDamageReposition, CasterMeleeGiveUp and
     // AttackTarget.)
     // (Stage 62: the engine's fight is asynchronous; stage 64: the bot's callers await it.)
-    public Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) => Fights.FightAsync(id, seconds, cancellationToken: cancellationToken);
+    // (FightAsync went at stage 69, step 16, with the act quests' seam, its last caller: the FightEngine's.)
 
     /// <summary>
     /// What is round a spot (stage 69, step 3: the library's SceneDescriber, moved verbatim; hand-built, it reads the

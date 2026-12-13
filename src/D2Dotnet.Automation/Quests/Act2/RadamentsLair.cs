@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 
 namespace D2Dotnet.Automation.Quests.Act2;
 
@@ -6,5 +5,5 @@ namespace D2Dotnet.Automation.Quests.Act2;
 // (Quests.cs).
 
 /// <summary>Radament's Lair: Radament killed in the sewers' third level, then Atma (a skill point: his Book of Skill read).</summary>
-public sealed class RadamentsLair(QuestServices services, ILegacyActQuests acts)
-    : ClearAreaQuest(services, acts, QuestId.Act2RadamentsLair, AreaId.SewersLevel3Act2, minimumLevel: 1, MonsterId.Atma, MonsterId.Radament);
+public sealed class RadamentsLair(QuestServices services)
+    : ClearAreaQuest(services, QuestId.Act2RadamentsLair, AreaId.SewersLevel3Act2, minimumLevel: 1, MonsterId.Atma, MonsterId.Radament);

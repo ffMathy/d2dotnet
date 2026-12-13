@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.World;
 /// The walkable grid of the player's level, made once per level, with the game's own collision of the rooms loaded
 /// round her laid over it.
 /// </summary>
-public sealed partial class WorldGrid
+public sealed partial class WorldGrid : IWalkableGround
 {
     private readonly ActMapCache _maps;
     private readonly GameReader _reader;

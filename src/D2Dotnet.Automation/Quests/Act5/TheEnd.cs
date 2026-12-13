@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -16,14 +15,11 @@ namespace D2Dotnet.Automation.Quests.Act5;
 public sealed class TheEnd
 {
     private readonly QuestServices _services;
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The end through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public TheEnd(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The end through <paramref name="services"/>.</summary>
+    public TheEnd(QuestServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
-        (_services, _acts) = (services, acts);
+        _services = services;
     }
 
     /// <summary>True when the red portal took her out of the game to the character selection.</summary>
@@ -58,7 +54,7 @@ public sealed class TheEnd
         bot.Proof("the red portal");
         try
         {
-            await _acts.UseObjectUnitAsync(portal.Class, portal.Id, until: () => !_acts.IsInGame(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _services.UseObjectUnitAsync(portal.Class, portal.Id, until: () => !_services.IsInGame(), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         catch (AutomationStoppedException)
         {
@@ -68,11 +64,11 @@ public sealed class TheEnd
         // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu). The portal leads to
         // Harrogath (measured: in town 4 s after the click), or to the character selection.
         // (Stage 33: the library's Interaction.Cinematics.)
-        await _acts.SkipEndCinematicAsync(TimeSpan.FromMinutes(6), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _services.SkipEndCinematicAsync(TimeSpan.FromMinutes(6), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        var selection = _acts.IsInCharacterSelection();
+        var selection = _services.IsInCharacterSelection();
         Log(selection ? "The end: at the character selection."
-            : _acts.IsInGame() ? $"The end: through the red portal, in {bot.ReadPlayer()?.Area}."
+            : _services.IsInGame() ? $"The end: through the red portal, in {bot.ReadPlayer()?.Area}."
             : "The end: neither in a game nor at the character selection after 6 minutes.");
         return selection;
     }

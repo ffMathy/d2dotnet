@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Activities;
-using D2Dotnet.Automation.Migration;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -23,10 +22,9 @@ public static class ArcaneSanctuary
     /// To the Canyon of the Magi through the Arcane Sanctuary, the Summoner killed on the way with
     /// <paramref name="killSummoner"/>; the sanctuary's and the canyon's waypoints taken. Lines start with <paramref name="name"/>.
     /// </summary>
-    public static async Task ToCanyonAsync(QuestServices services, ILegacyActQuests acts, string name, bool killSummoner, CancellationToken cancellationToken = default)
+    public static async Task ToCanyonAsync(QuestServices services, string name, bool killSummoner, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(acts);
         var bot = services;
         if (bot.Player().Area != AreaId.ArcaneSanctuary)
         {
@@ -46,7 +44,7 @@ public static class ArcaneSanctuary
         {
             QuestSteps.Log(services.Logger, "The Summoner found.");
             bot.Proof("the Summoner found");
-            await acts.FightAsync(summoner.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await services.FightAsync(summoner.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -66,14 +64,10 @@ public static class ArcaneSanctuary
 /// </summary>
 public sealed class TheSummoner : QuestActivity
 {
-    private readonly ILegacyActQuests _acts;
-
-    /// <summary>The quest through <paramref name="services"/> and <paramref name="acts"/>.</summary>
-    public TheSummoner(QuestServices services, ILegacyActQuests acts)
+    /// <summary>The quest through <paramref name="services"/>.</summary>
+    public TheSummoner(QuestServices services)
         : base(services)
     {
-        ArgumentNullException.ThrowIfNull(acts);
-        _acts = acts;
     }
 
     /// <inheritdoc/>
@@ -83,13 +77,13 @@ public sealed class TheSummoner : QuestActivity
     public override bool IsDone(ActivityContext context) =>
         Services.QuestState(QuestId.Act2TheSummoner) is var status
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0)
-        && _acts.HasWaypoint(Services.Player(), AreaId.CanyonOfTheMagi);
+        && Services.HasWaypoint(Services.Player(), AreaId.CanyonOfTheMagi);
 
     /// <inheritdoc/>
     protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await ArcaneSanctuary.ToCanyonAsync(Services, _acts, LogName, killSummoner: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await ArcaneSanctuary.ToCanyonAsync(Services, LogName, killSummoner: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.Proof("in the Canyon of the Magi");
     }
 }

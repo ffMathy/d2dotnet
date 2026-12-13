@@ -33,7 +33,7 @@ namespace D2Dotnet.Automation.Town;
 /// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
 /// by, clear of what waits at it.
 /// </summary>
-public sealed partial class TownPortalService : ITownPortalTrips
+public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHere
 {
     private readonly GameReader _reader;
     private readonly IGameClock _clock;

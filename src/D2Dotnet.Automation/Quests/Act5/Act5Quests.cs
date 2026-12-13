@@ -1,6 +1,5 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
-using D2Dotnet.Automation.Migration;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
@@ -14,18 +13,17 @@ public static class Act5Quests
 {
     /// <summary>
     /// The Siege on Harrogath, the Rescue on Mount Arreat, the Prison of Ice, the Betrayal of Harrogath, the Rite of
-    /// Passage, the act's rewards and waypoints, and the Eve of Destruction, each through <paramref name="services"/> and
-    /// <paramref name="acts"/>.
+    /// Passage, the act's rewards and waypoints, and the Eve of Destruction, each through <paramref name="services"/>.
     /// </summary>
-    public static IReadOnlyList<QuestActivity> All(QuestServices services, ILegacyActQuests acts, IItemEvaluator items) =>
+    public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items) =>
     [
-        new SiegeOnHarrogath(services, acts),
-        new RescueOnMountArreat(services, acts),
-        new PrisonOfIce(services, acts),
+        new SiegeOnHarrogath(services),
+        new RescueOnMountArreat(services),
+        new PrisonOfIce(services),
         new BetrayalOfHarrogath(services),
-        new RiteOfPassage(services, new AncientsTactic(services, acts)),
-        new RewardsActivity(services, acts, items, ActId.Act5),
-        new CollectWaypointsActivity(services, acts, ActId.Act5),
-        new EveOfDestruction(services, new BaalWavesTactic(services, acts)),
+        new RiteOfPassage(services, new AncientsTactic(services)),
+        new RewardsActivity(services, items, ActId.Act5),
+        new CollectWaypointsActivity(services, ActId.Act5),
+        new EveOfDestruction(services, new BaalWavesTactic(services)),
     ];
 }

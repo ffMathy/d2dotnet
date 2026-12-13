@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Interaction;
 // bot, so the same as DateTime.UtcNow).
 
 /// <summary>The game's cinematics (an act's close, the end), skipped while she waits to be where they lead.</summary>
-public sealed class Cinematics
+public sealed class Cinematics : ICinematics
 {
     private const int Space = 0x20;
 
