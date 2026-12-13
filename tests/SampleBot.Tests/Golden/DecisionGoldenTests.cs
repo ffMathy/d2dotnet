@@ -373,6 +373,23 @@ public sealed class DecisionGoldenTests
     }
 
     /// <summary>
+    /// The quest runner is made before a game is entered (GoalHost resolves it before the game's scope is opened), and since
+    /// stage 69, step 16, the quests' services hold the roles the acts' quests ask from then on, not at each call: making
+    /// them reads nothing of the game and sends it no input.
+    /// </summary>
+    [GoldenFact]
+    public void QuestRunner_is_made_without_a_read_of_the_game()
+    {
+        var test = TestBot.At(GoldenMoments.All.First(m => m.Kind == "town"));
+        test.Source.Reads.Clear();
+
+        _ = new QuestRunner(test.Bot).Agent;
+
+        Assert.Empty(test.Source.Reads);
+        Assert.Empty(test.Input.Sent);
+    }
+
+    /// <summary>
     /// <c>QuestRunner.Next</c>: the quests in their order, the next one at each recorded town moment, and at a recorded
     /// moment with the quests done up to each quest of the game in turn.
     /// </summary>

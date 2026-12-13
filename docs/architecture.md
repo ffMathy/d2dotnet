@@ -5233,6 +5233,10 @@ flowchart TB
     repository, the architecture and golden tests among them, QuestRunner's included) pass. `Teleport_decisions` failed in one
     of two full runs (a first landing 15609,5265 in the golden's 15603,5259's place) and passed in the other and twice alone;
     nothing this step changed is in it, and its cause was not looked for.
+    Reviewed: each member of `QuestServices` against the seam's and the bot's forwarder it replaced, and each quest's body with
+    the rename undone: no defect found in what runs. One thing did change: the roles are made with the `QuestServices` (the
+    `QuestRunner` is, before a game is entered), no longer at the first call; `QuestRunner_is_made_without_a_read_of_the_game`
+    pins that making them reads nothing of the game and sends it no input.
     Deferred live check (step 16): under `supervise.sh` with `--trail`, one quest of each act plays as before: the Den of Evil;
     Radament's Lair, the Summoner and Duriel (the true tomb found, the staff put in the orifice, the portal left standing and
     taken back after a death or a trip to town); Mephisto's moat trick (the mana topped up, the portal opened), the council, the
