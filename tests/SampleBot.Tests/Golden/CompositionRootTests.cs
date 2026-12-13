@@ -26,7 +26,8 @@ public sealed class CompositionRootTests
     [GoldenFact]
     public void Every_registration_resolves()
     {
-        var services = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddOverlay();
+        // (What the GoalHost registers; the attached game's entrance is AttachedGameTests'.)
+        var services = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddGameWatchers().AddProofTrail(_ => { }).AddOverlay();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         var failed = new List<string>();
         // (The scoped ones, the class's profile, from the scope of the game she is in.)
@@ -91,5 +92,15 @@ public sealed class CompositionRootTests
         Assert.Equal([typeof(GameScopeOnEntry), typeof(PortalTracker), typeof(MercenaryService), typeof(RunewordPlanner), typeof(SellPolicy), typeof(SkillKeyBinder), typeof(CorpsePickupHandler)],
             bot.Get<IReadOnlyList<IGameLifecycleHandler>>().Select(h => h.GetType()));
         Assert.Same(bot.Get<MercenaryService>(), bot.Get<IReadOnlyList<IGameLifecycleHandler>>()[2]);
+    }
+
+    [GoldenFact]
+    public void The_watchers_are_the_watchdog_the_hang_probe_the_idle_log_and_the_trail()
+    {
+        using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddGameWatchers().AddProofTrail(o => o.Enabled = true).BuildServiceProvider();
+        Assert.Equal([typeof(Watchdog), typeof(HangProbe), typeof(IdleMonitor), typeof(ProofTrailWatcher)],
+            provider.GetRequiredService<GameWatchers>().Watchers.Select(w => w.GetType()));
+        var options = provider.GetRequiredService<ProofTrailOptions>();
+        Assert.Equal((true, 3), (options.Enabled, options.Seconds));
     }
 }

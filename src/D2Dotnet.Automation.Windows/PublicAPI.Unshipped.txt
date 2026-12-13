@@ -36,3 +36,33 @@ D2Dotnet.Automation.Windows.SkillSelection.MakeLeftAttack() -> bool
 D2Dotnet.Automation.Windows.SkillSelection.OpenRight() -> bool
 D2Dotnet.Automation.Windows.SkillSelection.SkillSelection(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.SkillSelection!>? logger = null) -> void
 static D2Dotnet.Automation.Windows.SkillSelection.FindIcons(D2Dotnet.Screen.Screenshot! before, D2Dotnet.Screen.Screenshot! after, (int X, int Y, int Width, int Height) client, bool leftHalf = false) -> System.Collections.Generic.IReadOnlyList<(int X, int Y)>!
+D2Dotnet.Automation.Windows.GameAttachment
+D2Dotnet.Automation.Windows.GameAttachment.Dispose() -> void
+D2Dotnet.Automation.Windows.GameAttachment.GameAttachment(D2Dotnet.Memory.GameProcess! process, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Windows.InputHook? hook = null, D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder? recorder = null) -> void
+D2Dotnet.Automation.Windows.GameAttachment.Hook.get -> D2Dotnet.Automation.Windows.InputHook?
+D2Dotnet.Automation.Windows.GameAttachment.IsReadOnly.get -> bool
+D2Dotnet.Automation.Windows.GameAttachment.Process.get -> D2Dotnet.Memory.GameProcess!
+D2Dotnet.Automation.Windows.GameAttachment.Reader.get -> D2Dotnet.Memory.GameReader!
+D2Dotnet.Automation.Windows.GameAttachment.Recorder.get -> D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder?
+D2Dotnet.Automation.Windows.GameAttachmentOptions
+D2Dotnet.Automation.Windows.GameAttachmentOptions.<Clone>$() -> D2Dotnet.Automation.Windows.GameAttachmentOptions!
+D2Dotnet.Automation.Windows.GameAttachmentOptions.Equals(D2Dotnet.Automation.Windows.GameAttachmentOptions? other) -> bool
+D2Dotnet.Automation.Windows.GameAttachmentOptions.GameAttachmentOptions() -> void
+D2Dotnet.Automation.Windows.GameAttachmentOptions.InstanceName.get -> string!
+D2Dotnet.Automation.Windows.GameAttachmentOptions.InstanceName.init -> void
+D2Dotnet.Automation.Windows.GameAttachmentOptions.LaunchIfNotRunning.get -> bool
+D2Dotnet.Automation.Windows.GameAttachmentOptions.LaunchIfNotRunning.init -> void
+D2Dotnet.Automation.Windows.GameAttachmentOptions.LaunchTimeout.get -> System.TimeSpan
+D2Dotnet.Automation.Windows.GameAttachmentOptions.LaunchTimeout.init -> void
+D2Dotnet.Automation.Windows.GameAttachmentOptions.ReadOnly.get -> bool
+D2Dotnet.Automation.Windows.GameAttachmentOptions.ReadOnly.init -> void
+D2Dotnet.Automation.Windows.GameAttachmentOptions.Record.get -> bool
+D2Dotnet.Automation.Windows.GameAttachmentOptions.Record.init -> void
+D2Dotnet.Automation.Windows.GameAttachmentServiceCollectionExtensions
+override D2Dotnet.Automation.Windows.GameAttachmentOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Windows.GameAttachmentOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Windows.GameAttachmentOptions.ToString() -> string!
+static D2Dotnet.Automation.Windows.GameAttachment.Attach(D2Dotnet.Automation.Windows.GameAttachmentOptions! options, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Persistence.DataFolder! folder, D2Dotnet.Automation.Diagnostics.ActivityLog! log, Microsoft.Extensions.Logging.ILoggerFactory! logs) -> D2Dotnet.Automation.Windows.GameAttachment?
+static D2Dotnet.Automation.Windows.GameAttachmentOptions.operator !=(D2Dotnet.Automation.Windows.GameAttachmentOptions? left, D2Dotnet.Automation.Windows.GameAttachmentOptions? right) -> bool
+static D2Dotnet.Automation.Windows.GameAttachmentOptions.operator ==(D2Dotnet.Automation.Windows.GameAttachmentOptions? left, D2Dotnet.Automation.Windows.GameAttachmentOptions? right) -> bool
+static D2Dotnet.Automation.Windows.GameAttachmentServiceCollectionExtensions.AddAttachedGame(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, D2Dotnet.Automation.Windows.GameAttachment! attached) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

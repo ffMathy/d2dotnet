@@ -1,23 +1,13 @@
 // A bot that plays the game's quests, offline, from the character's current state: every quest of the five acts, each
-// difficulty in turn (docs/architecture.md). Usage: dotnet run [-- [--plan] [<D2R folder>]].
-//   --plan         prints the quests the bot knows and their state, and sends no input.
-//   --spend-points spends the unspent stat and skill points by the class's build, and stops.
-//   --new-game     saves and exits, and starts a new game on Normal with the same character.
-//   --town         goes to town and does the town chores: stash gold, identify, wear upgrades, sell, buy potions.
-//   --screenshot   saves a picture of the game window (also taken when the bot is stuck, gives up, dies or stops).
-//   --record       writes down what the bot reads of the game and the input it sends, as JSON lines under
-//                  %LOCALAPPDATA%\D2Dotnet\recordings, for replaying in tests (SnapshotRecorder).
-//   --trail        a screenshot every 3 seconds and at each key moment, under screenshots\trail.
+// difficulty in turn (docs/architecture.md). Usage: dotnet run [-- [<flag>] [<D2R folder>]]; the flags are BotOptions'.
 // The clicks and keys are sent to the game window, so the game can be in the background and unfocused, and the game is
 // told the aim and Shift by hooks of GetCursorPos and GetKeyState in it: the mouse pointer is never moved.
 // Press End to stop the bot (Ctrl+C stops the host, and the run with it).
 //
-// Stage 65 of docs/architecture.md, section 9: the composition root is the Generic Host. The options come from the
-// configuration (the command line by its old flag names, D2_RUN and D2_HANG); the GoalHost plays the run (Program.cs's,
-// moved verbatim into GoalHost.Run.cs) and the watchdogs and the screenshot trail are hosted services started with the
-// bot. The exit codes are kept: 0 done, 1 not started or stopped by the host, 2 stopped or fled.
+// The composition root of section 9: the options from the configuration (the command line by its old flag names, D2_RUN
+// and D2_HANG), the GoalHost as the Generic Host's service, the SampleBot's choices in SampleBotServices; how it is all
+// done is the library's. The exit codes: 0 done, 1 not started or stopped by the host, 2 stopped or fled.
 using System.Runtime.Versioning;
-using D2Dotnet.Automation.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -36,18 +26,10 @@ builder.Logging.ClearProviders();
 builder.Configuration
     .AddInMemoryCollection(BotOptions.FromEnvironment(Environment.GetEnvironmentVariable))
     .AddCommandLine(BotOptions.Arguments(args), BotOptions.Switches);   // --trail, --plan, --record keep their names
-var options = builder.Configuration.GetSection(BotOptions.Section).Get<BotOptions>() ?? new();
-
 builder.Services
-    .AddSingleton(options)
-    .AddSingleton<RunningBot>()
+    .AddSingleton(builder.Configuration.GetSection(BotOptions.Section).Get<BotOptions>() ?? new())
     // The run's exception is the process's (GoalHost.ExitCodeAsync throws it again), not the host's to log and swallow.
     .Configure<HostOptions>(o => o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore)
-    // The watchers first: each is ready (RunningBot.OnStarted) before the GoalHost plays.
-    .AddHostedService<Watchdog>()
-    .AddHostedService<HangProbe>()
-    .AddHostedService<IdleMonitor>()
-    .AddHostedService<ProofTrailService>()
     // Enters the game and plays (the game's own provider is made there once the game is attached).
     .AddSingleton<GoalHost>()
     .AddHostedService(sp => sp.GetRequiredService<GoalHost>());

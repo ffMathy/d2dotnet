@@ -11,11 +11,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <!-- The input stack moved into the library at stage 17 of docs/architecture.md (IGameInput in Steps; the window,
-           the hook, the window-message input and Interop in Windows). -->
+      <!-- The input and the game's window (Steps, Windows) and the panels (Steps.Panels). -->
       <Using Include="D2Dotnet.Automation.Steps" />
       <Using Include="D2Dotnet.Automation.Windows" />
-      <!-- The panels moved at stage 21 (GameUi, the layouts, the gold dialog, the inventory, the stash...). -->
       <Using Include="D2Dotnet.Automation.Steps.Panels" />
     </ItemGroup>
 
@@ -27,7 +25,7 @@
     <ItemGroup>
       <!-- The composition root (Program.cs, stage 14 of docs/architecture.md; the Generic Host from stage 65). -->
       <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
-      <!-- The Generic Host (stage 65): BotOptions from the configuration, the GoalHost and the watchers as hosted services. -->
+      <!-- The Generic Host (stage 65): BotOptions from the configuration, the GoalHost as its service. -->
       <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     </ItemGroup>
 

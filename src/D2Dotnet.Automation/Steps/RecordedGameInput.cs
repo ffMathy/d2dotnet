@@ -1,10 +1,13 @@
+using D2Dotnet.Automation.Diagnostics.Recording;
 using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Steps;
 
 /// <summary>
 /// The bot's input, written down as it is sent (<c>--record</c>): each member forwards to the input that sends it, and
-/// hands the recorder what was sent, where it aimed, the key and the text.
+/// hands the recorder what was sent, where it aimed, the key and the text. (The SampleBot's until stage 69, step 22.)
 /// </summary>
-internal sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recorder) : IGameInput, ITargetObserver
+public sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recorder) : IGameInput, ITargetObserver
 {
     private (int X, int Y) _aim;
 

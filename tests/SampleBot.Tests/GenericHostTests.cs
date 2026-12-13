@@ -1,11 +1,14 @@
+using D2Dotnet.Automation.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
 /// The Generic Host of stage 65 (docs/architecture.md, section 9): the SampleBot's options are bound from the
-/// configuration with the old flag names, and the watchers start with the bot in the order the host started them.
+/// configuration with the old flag names, the run's exit codes, and (the library's since stage 69, step 22) the watchers
+/// started with the bot in their order. And its size.
 /// </summary>
 public sealed class GenericHostTests
 {
@@ -95,54 +98,96 @@ public sealed class GenericHostTests
         Assert.Null(options.Run);
     }
 
-    [Fact]
-    public void The_watchers_start_with_the_bot_in_the_order_they_were_registered()
+    private sealed class FakeWatcher(string name, List<string> seen) : GameWatcher
     {
-        var running = new RunningBot();
-        var started = new List<string>();
-        running.OnStarted(_ => started.Add("watchdog"));
-        running.OnStarted(_ => started.Add("hang probe"));
-        Assert.Empty(started);
+        public CancellationToken Token => Stopping;
 
-        var bot = new ServiceCollection().BuildServiceProvider();
-        running.Started(bot);
+        public int Thread { get; private set; }
 
-        Assert.Equal(["watchdog", "hang probe"], started);
-        Assert.Same(bot, running.Services);
-    }
-
-    [Fact]
-    public void A_watcher_registered_once_the_bot_plays_starts_at_once_on_the_callers_thread()
-    {
-        var running = new RunningBot();
-        var bot = new ServiceCollection().BuildServiceProvider();
-        running.Started(bot);
-
-        IServiceProvider? seen = null;
-        var thread = -1;
-        running.OnStarted(b => (seen, thread) = (b, Environment.CurrentManagedThreadId));
-
-        Assert.Same(bot, seen);
-        Assert.Equal(Environment.CurrentManagedThreadId, thread);
-    }
-
-    [Fact]
-    public void The_idle_monitor_takes_the_thread_that_starts_the_bot_as_the_bots()
-    {
-        // RunningBot.Started runs each start on the caller's flow, so the idle log's "bot thread" is the GoalHost's,
-        // where the bot's clock waits are its safe points (Clock.BeatOn on the same thread just before).
-        var running = new RunningBot();
-        var thread = -1;
-        running.OnStarted(_ => thread = Environment.CurrentManagedThreadId);
-        var caller = -2;
-        var starter = new Thread(() =>
+        public override void Start()
         {
-            caller = Environment.CurrentManagedThreadId;
-            running.Started(new ServiceCollection().BuildServiceProvider());
-        });
-        starter.Start();
-        starter.Join();
+            Thread = Environment.CurrentManagedThreadId;
+            seen.Add(name);
+        }
+    }
 
-        Assert.Equal(caller, thread);
+    [Fact]
+    public void The_watchers_start_in_the_order_they_were_registered_on_the_callers_thread()
+    {
+        // (The idle log takes the thread that starts it for the bot's: the GoalHost's flow, where the bot's clock waits are its
+        // safe points, GameClock.BeatOn on the same thread just before.)
+        var seen = new List<string>();
+        var (first, second) = (new FakeWatcher("watchdog", seen), new FakeWatcher("hang probe", seen));
+        var watchers = new GameWatchers([first, second]);
+        Assert.Empty(seen);
+
+        watchers.Start();
+
+        Assert.Equal(["watchdog", "hang probe"], seen);
+        Assert.Equal(Environment.CurrentManagedThreadId, first.Thread);
+        Assert.Equal(Environment.CurrentManagedThreadId, second.Thread);
+    }
+
+    [Fact]
+    public void The_watchers_stop_as_the_games_provider_is_disposed()
+    {
+        var watcher = (FakeWatcher?)null;
+        var provider = new ServiceCollection().AddSingleton<GameWatcher>(_ => watcher = new FakeWatcher("watchdog", []))
+            .AddSingleton<GameWatchers>().BuildServiceProvider();
+        provider.GetRequiredService<GameWatchers>().Start();
+        Assert.False(watcher!.Token.IsCancellationRequested);
+
+        provider.Dispose();
+
+        Assert.True(watcher.Token.IsCancellationRequested);
+    }
+
+    private sealed class FakeLifetime : IHostApplicationLifetime
+    {
+        public bool Stopped { get; private set; }
+
+        public CancellationToken ApplicationStarted => default;
+
+        public CancellationToken ApplicationStopping => default;
+
+        public CancellationToken ApplicationStopped => default;
+
+        public void StopApplication() => Stopped = true;
+    }
+
+    [Fact]
+    public async Task A_host_stopped_before_the_run_began_exits_with_1()
+    {
+        using var host = new GoalHost(new BotOptions(), new FakeLifetime());
+        Assert.Equal(1, await host.ExitCodeAsync());
+    }
+
+    [Fact]
+    public async Task A_run_that_fails_stops_the_host_and_its_exception_is_the_processs()
+    {
+        // No game in that folder: the run fails as it opens the install, before it looks for a game's process.
+        var lifetime = new FakeLifetime();
+        using var host = new GoalHost(new BotOptions { InstallPath = Path.Combine(Path.GetTempPath(), $"no-game-{Guid.NewGuid():N}") }, lifetime);
+        await host.StartAsync(default);
+        await Assert.ThrowsAnyAsync<IOException>(() => host.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(30)));
+
+        Assert.True(lifetime.Stopped);
+        await Assert.ThrowsAnyAsync<IOException>(host.ExitCodeAsync);
+    }
+
+    /// <summary>The SampleBot holds what it wants, and nothing about how (section 9): stage 69's goal.</summary>
+    [Fact]
+    public void The_SampleBot_is_under_400_lines()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "D2Dotnet.slnx")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var files = new DirectoryInfo(Path.Combine(root.FullName, "src", "SampleBot")).EnumerateFiles("*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(f => (f.Name, Lines: File.ReadAllLines(f.FullName).Length)).OrderBy(f => f.Name, StringComparer.Ordinal).ToList();
+        Assert.Equal(["BotOptions.cs", "GoalHost.cs", "Program.cs", "SampleBotServices.cs"], files.Select(f => f.Name));
+        Assert.True(files.Sum(f => f.Lines) < 400, string.Join(", ", files.Select(f => $"{f.Name}: {f.Lines}")));
     }
 }

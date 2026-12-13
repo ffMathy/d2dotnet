@@ -1,4 +1,5 @@
 using D2Dotnet;
+using D2Dotnet.Automation.Diagnostics.Recording;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;

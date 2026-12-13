@@ -103,8 +103,8 @@ the default selector (available, opt-in).
 |---------|-----|-----------|----------|-------|
 | `src/D2Dotnet` | net10.0 | nothing | yes | **Facts only** (unchanged rule: no third-party deps, AOT-safe). It gains the pure game knowledge now misplaced in the SampleBot: `ItemGrid`, `TownNpcs`, `CubeRecipes`, `SkillTraits`, `MonsterTraits`, `RunewordCatalog`, `TreasureClassOdds`, `QuestStatus.IsGoalMet`, `MapGrid.LargestRegion/ReachableFrom`, `MapLevel.FindPreset`, inventory extensions, `IProcessMemoryWriter`, `IGameOffsetsStore` + `GameOffsets.LoadOrScan`. |
 | `src/D2Dotnet.Automation` | net10.0 | D2Dotnet, Microsoft.Extensions.Logging.Abstractions | yes (0.x preview) | The five layers, every role interface and default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux CI. |
-| `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions (for its `IServiceCollection` extensions: `AddUnitTargeting`, `AddWindowsGameInput`) | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow`, `IsometricProjection`, `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
-| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation`, `AddCharacterProfiles`, `AddWindowsGameInput` (extension in the Windows project), `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>`, `AddGoal`, `GameScopeFactory`. Never references Microsoft.Extensions.Hosting. |
+| `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions (for its `IServiceCollection` extensions: `AddUnitTargeting`, `AddWindowsGameInput`) | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow`, `IsometricProjection`, `GameAttachment` (the game started, attached and hooked; `AddAttachedGame`), `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
+| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation`, `AddCharacterProfiles`, `AddWindowsGameInput` (extension in the Windows project), `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>`, `AddGoal`, `GameScopeFactory`; round a run (stage 69) `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`. Never references Microsoft.Extensions.Hosting. |
 | `src/D2Dotnet.Overlay` | net10.0-windows (WinForms) | D2Dotnet.Automation, D2Dotnet.Automation.Windows (`GameWindow`'s projection; stage 68), M.E.DependencyInjection.Abstractions | yes | `LayeredOverlayWindow` (Overlay.cs:161-437, 809-849), `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`, typed `CharacterPanelModel` instead of pipe strings. |
 | `src/D2Dotnet.Tools` | net10.0-windows | Automation, Automation.Windows | dotnet tool | The ~60 `D2_*` probes of Program.cs as `IDiagnosticCommand`s: `d2dotnet data|map|probe|re|run`. |
 | `src/SampleBot` | net10.0-windows Exe | all of the above + Microsoft.Extensions.Hosting | no | The composition root, `BotOptions`, its goal and two activities. |
@@ -1051,7 +1051,8 @@ map's lists gets one lifetime.
 
 ## 9. The SampleBot after
 
-The SampleBot holds its goal, its options and two activities, and nothing about how.
+The SampleBot holds its goal, its options and two activities, and nothing about how. (The sketch below was the aim; what was
+built at stage 69's step 22 keeps today's flags and entry order, and differs where that step's notes in section 12.2 say.)
 
 ```csharp
 // src/SampleBot/Program.cs: the whole composition root.
@@ -5408,6 +5409,41 @@ flowchart TB
     Deferred live check (step 21): the whole Normal run under `supervise.sh` with `--trail` from a new character (the decisive check
     that the wiring is faithful): the watchdog, hang probe and idle log fire as before, the overlay's paths draw, `d2dotnet
     run/visit/home` commands work.
+    *Step 22, done.* The SampleBot is its composition root: Program.cs, BotOptions.cs, GoalHost.cs (the run modes, --plan's printout
+    and the exit codes) and SampleBotServices.cs (the goal, the gold farm and the Countess runs, Akara's click seed,
+    `BeatOnWait`), 394 lines in all. Moved, verbatim with their comments: the recording into `D2Dotnet.Automation.Diagnostics.Recording`
+    (`SnapshotRecorder`, `SnapshotRecording`, `RecordedInput`, `RecordedEntry`... public; the JSON context and its converters
+    internal) and its input decorator into Steps (`RecordedGameInput`, beside `InstrumentedGameInput`); the watchers into
+    `D2Dotnet.Automation.Diagnostics` (`Watchdog`, `HangProbe`, `IdleMonitor`, `ProofTrailWatcher`, each a `GameWatcher`);
+    GoalHost.Run.cs's entry into `GameAttachment.Attach` (D2Dotnet.Automation.Windows, `GameAttachmentOptions`: the program's name
+    for the mutex, read only, the launch, `Record` for --record; in the old order: the mutex, the launcher, the process, the
+    offsets, the recording, the missing offsets' warnings, the hook) and `AddAttachedGame` (the window, the input over window
+    messages or every send refused, the clicks), and `Session.GameEntrance` (the title screen, the offline character selected with
+    its pictures, the start, the not-in-a-game and the online checks). The DI extensions add `AddD2Dotnet(install)`, `RunLog` and
+    `AddRunLog` (the log made before the provider), `AddGameEntrance`, `AddGameWatchers` and `AddProofTrail`.
+    Departures, and why: (1) the watchers are no hosted services: no package references Microsoft.Extensions.Hosting (section 3.1,
+    `PackageTests`), so they are services of the game's provider, started together by `GameWatchers.Start()` where
+    `RunningBot.Started` was called (the same flow, the same order), and stopped as that provider is disposed, at the run's end,
+    rather than by the host a moment later. `RunningBot` and `BotWatcher` are gone. (2) `GameEntrance` is in Session (L3), not in the
+    Windows project (L2, which may not use `GameEntry`): it reaches the window through a Steps role, `IGameEntryWindows`, which
+    `AddAttachedGame` registers, and so is OS-neutral and tested without a game. (3) `--new-game`, `--town` and the other modes
+    are the GoalHost's switch, in the same order of precedence. (4) Against section 9's sketch, today's behaviour is kept: the
+    host gets no raw arguments and no section of it binds the automation's options (BotOptions turns the old flags into
+    configuration); the game's provider is one of its own, built in the GoalHost once the game is attached, since which input is
+    registered depends on the hook; `AddWindowsGameInput` takes the hook, and what the sketch gave it as options
+    (`LaunchIfNotRunning`) is `GameAttachmentOptions`'; the gold farm and the Countess runs are `PlacedActivity` registrations, and
+    the goal is `CompleteDifficulty`.
+    Tests: `GameEntranceTests` (a game already, the title screen's keys, an online character and an online game refused, no
+    offline character to select, a look only, the pictures and the lines), `AttachedGameTests` (a second program of the name
+    refused; without a hook every send refused, and written down when recorded), `GenericHostTests` (the watchers' order, thread and
+    stop; exit code 1 before the run, a failed run's exception; the SampleBot's four files under 400 lines),
+    `CompositionRootTests` (the watchers resolve, in their order). `NoSwallowedInterruptsTests`' list follows the moved catch. The
+    SampleBot.Tests (796), the D2Dotnet.Automation.Tests (490), `PackageTests` and `NoRealInputTests` pass.
+    Deferred live check (step 22): a start from the title screen, and one from the character selection with another character
+    selected (the offline character played last chosen, "offline-character-selected" pictured); an online character refused with
+    exit code 1; `--plan` beside a running bot (no hook touched, the bot plays on); a second bot refused ("Another SampleBot is
+    running; stop it first.", 1); `--record` writing a recording with the clicks' "Target" entries; `--trail`'s pictures, the
+    watchdog's, hang probe's and Idle lines as before; Ctrl+C exiting with 1, End with 2.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

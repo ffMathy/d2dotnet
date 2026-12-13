@@ -993,3 +993,159 @@ D2Dotnet.Automation.Steps.IAimCalibration
 D2Dotnet.Automation.Steps.IAimCalibration.Calibrate() -> void
 static D2Dotnet.Automation.Goals.GoalRunner.DefaultHandlers(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Goals.IRequiredLevelPolicy! levels, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.NeedTownInterruptHandler!>? needTownLogger = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.StuckInterruptHandler!>? stuckLogger = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Goals.IInterruptHandler!>!
 static D2Dotnet.Automation.Goals.QuestRunner.IdOf(D2Dotnet.Automation.Activities.IActivity! activity) -> string!
+D2Dotnet.Automation.Diagnostics.GameWatcher
+D2Dotnet.Automation.Diagnostics.GameWatcher.Dispose() -> void
+D2Dotnet.Automation.Diagnostics.GameWatcher.GameWatcher() -> void
+D2Dotnet.Automation.Diagnostics.GameWatcher.Stopping.get -> System.Threading.CancellationToken
+D2Dotnet.Automation.Diagnostics.GameWatchers
+D2Dotnet.Automation.Diagnostics.GameWatchers.GameWatchers(System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Diagnostics.GameWatcher!>! watchers) -> void
+D2Dotnet.Automation.Diagnostics.GameWatchers.Start() -> void
+D2Dotnet.Automation.Diagnostics.GameWatchers.Watchers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Diagnostics.GameWatcher!>!
+D2Dotnet.Automation.Diagnostics.HangProbe
+D2Dotnet.Automation.Diagnostics.HangProbe.HangProbe(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.InputStats! inputs, D2Dotnet.Automation.Diagnostics.ActivityLog! log, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Diagnostics.IScreenshots! screenshots, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Diagnostics.IdleMonitor
+D2Dotnet.Automation.Diagnostics.IdleMonitor.IdleMonitor(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.InputStats! inputs, D2Dotnet.Automation.Diagnostics.ActivityLog! log, D2Dotnet.Automation.World.GameClock! clock) -> void
+D2Dotnet.Automation.Diagnostics.ProofTrailOptions
+D2Dotnet.Automation.Diagnostics.ProofTrailOptions.Enabled.get -> bool
+D2Dotnet.Automation.Diagnostics.ProofTrailOptions.Enabled.set -> void
+D2Dotnet.Automation.Diagnostics.ProofTrailOptions.ProofTrailOptions() -> void
+D2Dotnet.Automation.Diagnostics.ProofTrailOptions.Seconds.get -> int
+D2Dotnet.Automation.Diagnostics.ProofTrailOptions.Seconds.set -> void
+D2Dotnet.Automation.Diagnostics.ProofTrailWatcher
+D2Dotnet.Automation.Diagnostics.ProofTrailWatcher.ProofTrailWatcher(D2Dotnet.Automation.Diagnostics.ProofTrail! trail, D2Dotnet.Automation.Diagnostics.ProofTrailOptions! options) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop
+D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.Count.get -> long
+D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.Count.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.Deconstruct(out double Seconds, out long Count) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop? other) -> bool
+D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.RecordedDrop(double Seconds, long Count) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Deconstruct(out double Seconds, out int Thread) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.RecordedEntry(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry! original) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.RecordedEntry(double Seconds, int Thread) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Seconds.get -> double
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Seconds.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Thread.get -> int
+D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Thread.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.<Clone>$() -> D2Dotnet.Automation.Diagnostics.Recording.RecordedInput!
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.At.get -> (int X, int Y)?
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.At.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Deconstruct(out string! Input, out (int X, int Y)? At, out int? Key, out string? Text, out D2Dotnet.Game.HoveredUnit? Unit) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedInput? other) -> bool
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Input.get -> string!
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Input.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Key.get -> int?
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Key.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.RecordedInput(string! Input, (int X, int Y)? At = null, int? Key = null, string? Text = null, D2Dotnet.Game.HoveredUnit? Unit = null) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Text.get -> string?
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Text.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Unit.get -> D2Dotnet.Game.HoveredUnit?
+D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Unit.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Deconstruct(out double Seconds, out int Thread, out string! Read, out object? Value) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedRead? other) -> bool
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Read.get -> string!
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Read.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.RecordedRead(double Seconds, int Thread, string! Read, object? Value) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Value.get -> object?
+D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Value.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedSend
+D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.Deconstruct(out double Seconds, out int Thread, out D2Dotnet.Automation.Diagnostics.Recording.RecordedInput! Input) -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedSend? other) -> bool
+D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.Input.get -> D2Dotnet.Automation.Diagnostics.Recording.RecordedInput!
+D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.Input.init -> void
+D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.RecordedSend(double Seconds, int Thread, D2Dotnet.Automation.Diagnostics.Recording.RecordedInput! Input) -> void
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Counts.get -> (long Lines, long Unchanged, long Dropped)
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Dispose() -> void
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Observed(string! read, object? value) -> void
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Path.get -> string!
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Sent(D2Dotnet.Automation.Diagnostics.Recording.RecordedInput! input) -> void
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.SnapshotRecorder(string! path, long budget = 1073741824, int capacity = 16384, D2Dotnet.Automation.Diagnostics.ActivityLog? log = null) -> void
+D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecording
+D2Dotnet.Automation.Diagnostics.Watchdog
+D2Dotnet.Automation.Diagnostics.Watchdog.Watchdog(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.ActivityLog! log, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.World.Heartbeat! heartbeat, D2Dotnet.Automation.Diagnostics.ProofTrail! trail) -> void
+D2Dotnet.Automation.Session.GameEntrance
+D2Dotnet.Automation.Session.GameEntrance.EnterAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Maps.MapContext?>!
+D2Dotnet.Automation.Session.GameEntrance.GameEntrance(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameEntryWindows! windows, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Persistence.IChosenDifficultyStore! difficulties, D2Dotnet.Automation.Diagnostics.ActivityLog! log, D2Dotnet.Automation.Persistence.DataFolder! data, System.IO.TextWriter! output, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Session.GameEntry!>? logger = null, string? characters = null) -> void
+D2Dotnet.Automation.Steps.GameEntryWindow
+D2Dotnet.Automation.Steps.GameEntryWindow.<Clone>$() -> D2Dotnet.Automation.Steps.GameEntryWindow!
+D2Dotnet.Automation.Steps.GameEntryWindow.Area.get -> D2Dotnet.Automation.Steps.IClientArea!
+D2Dotnet.Automation.Steps.GameEntryWindow.Area.init -> void
+D2Dotnet.Automation.Steps.GameEntryWindow.Capture.get -> System.Func<D2Dotnet.Screen.Screenshot!>!
+D2Dotnet.Automation.Steps.GameEntryWindow.Capture.init -> void
+D2Dotnet.Automation.Steps.GameEntryWindow.Deconstruct(out D2Dotnet.Automation.Steps.IClientArea! Area, out D2Dotnet.Automation.Steps.IGameInput! Input, out System.Func<D2Dotnet.Screen.Screenshot!>! Capture) -> void
+D2Dotnet.Automation.Steps.GameEntryWindow.Equals(D2Dotnet.Automation.Steps.GameEntryWindow? other) -> bool
+D2Dotnet.Automation.Steps.GameEntryWindow.GameEntryWindow(D2Dotnet.Automation.Steps.IClientArea! Area, D2Dotnet.Automation.Steps.IGameInput! Input, System.Func<D2Dotnet.Screen.Screenshot!>! Capture) -> void
+D2Dotnet.Automation.Steps.GameEntryWindow.Input.get -> D2Dotnet.Automation.Steps.IGameInput!
+D2Dotnet.Automation.Steps.GameEntryWindow.Input.init -> void
+D2Dotnet.Automation.Steps.IGameEntryWindows
+D2Dotnet.Automation.Steps.IGameEntryWindows.Capture() -> D2Dotnet.Screen.Screenshot!
+D2Dotnet.Automation.Steps.IGameEntryWindows.IsReadOnly.get -> bool
+D2Dotnet.Automation.Steps.IGameEntryWindows.Open() -> D2Dotnet.Automation.Steps.GameEntryWindow!
+D2Dotnet.Automation.Steps.RecordedGameInput
+D2Dotnet.Automation.Steps.RecordedGameInput.AimAt((int X, int Y) screen) -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.LeftClick() -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.Peek<T>((int X, int Y) screen, System.Func<T>! read) -> T
+D2Dotnet.Automation.Steps.RecordedGameInput.PressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.RecordedGameInput(D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder! recorder) -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.RightClick() -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.RightClickStandingStill() -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.ShiftLeftClick() -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.ShiftPressKey(int virtualKey) -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.Targeted(D2Dotnet.Game.UnitType type, D2Dotnet.Game.UnitId id) -> void
+D2Dotnet.Automation.Steps.RecordedGameInput.TypeText(string! text) -> void
+abstract D2Dotnet.Automation.Diagnostics.GameWatcher.Start() -> void
+abstract D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.<Clone>$() -> D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry!
+const D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Budget = 1073741824 -> long
+const D2Dotnet.Automation.Diagnostics.Watchdog.Seconds = 45 -> int
+override D2Dotnet.Automation.Diagnostics.HangProbe.Start() -> void
+override D2Dotnet.Automation.Diagnostics.IdleMonitor.Start() -> void
+override D2Dotnet.Automation.Diagnostics.ProofTrailWatcher.Start() -> void
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.<Clone>$() -> D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.ToString() -> string!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.ToString() -> string!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.ToString() -> string!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.<Clone>$() -> D2Dotnet.Automation.Diagnostics.Recording.RecordedRead!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.ToString() -> string!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.<Clone>$() -> D2Dotnet.Automation.Diagnostics.Recording.RecordedSend!
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.ToString() -> string!
+override D2Dotnet.Automation.Diagnostics.Watchdog.Start() -> void
+override D2Dotnet.Automation.Steps.GameEntryWindow.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Steps.GameEntryWindow.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.GameEntryWindow.ToString() -> string!
+override sealed D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? other) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? other) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? other) -> bool
+static D2Dotnet.Automation.Diagnostics.IdleMonitor.IdleWaits(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Automation.World.ClockWait!>! waits) -> string!
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.operator !=(D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop.operator ==(D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedDrop? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.operator !=(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.operator ==(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.operator !=(D2Dotnet.Automation.Diagnostics.Recording.RecordedInput? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedInput? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedInput.operator ==(D2Dotnet.Automation.Diagnostics.Recording.RecordedInput? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedInput? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.operator !=(D2Dotnet.Automation.Diagnostics.Recording.RecordedRead? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedRead? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedRead.operator ==(D2Dotnet.Automation.Diagnostics.Recording.RecordedRead? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedRead? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.operator !=(D2Dotnet.Automation.Diagnostics.Recording.RecordedSend? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedSend? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.RecordedSend.operator ==(D2Dotnet.Automation.Diagnostics.Recording.RecordedSend? left, D2Dotnet.Automation.Diagnostics.Recording.RecordedSend? right) -> bool
+static D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.FolderIn(D2Dotnet.Automation.Persistence.DataFolder! data) -> string!
+static D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder.Start(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Persistence.DataFolder! data, D2Dotnet.Automation.Diagnostics.ActivityLog! log) -> D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecorder!
+static D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecording.Read(string! path) -> System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry!>!
+static D2Dotnet.Automation.Diagnostics.Recording.SnapshotRecording.Types.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Serialization.Metadata.JsonTypeInfo!>!
+static D2Dotnet.Automation.Steps.GameEntryWindow.operator !=(D2Dotnet.Automation.Steps.GameEntryWindow? left, D2Dotnet.Automation.Steps.GameEntryWindow? right) -> bool
+static D2Dotnet.Automation.Steps.GameEntryWindow.operator ==(D2Dotnet.Automation.Steps.GameEntryWindow? left, D2Dotnet.Automation.Steps.GameEntryWindow? right) -> bool
+virtual D2Dotnet.Automation.Diagnostics.GameWatcher.Dispose(bool disposing) -> void
+virtual D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.EqualityContract.get -> System.Type!
+virtual D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? other) -> bool
+virtual D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.PrintMembers(System.Text.StringBuilder! builder) -> bool

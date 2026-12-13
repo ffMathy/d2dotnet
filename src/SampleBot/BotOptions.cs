@@ -1,13 +1,10 @@
 using System.Collections.Frozen;
 
 /// <summary>
-/// The SampleBot's options (stage 65 of docs/architecture.md, section 9), bound from the host's configuration section
-/// <see cref="Section"/>. The command line keeps its old names (<c>--plan</c>, <c>--trail</c>, <c>--record</c>... and
-/// the game's folder as the first word that is no flag); <see cref="Arguments"/> turns them into configuration, as
-/// <c>AddCommandLine</c> alone would take the word after a flag for its value (<c>--plan --trail</c> set Plan to
-/// "--trail"). The run's two environment variables (D2_RUN, D2_HANG) come in through <see cref="FromEnvironment"/>; the
-/// probes' D2_* variables are the d2dotnet tool's commands (stages 66 and 67), and --walls and --ui-flags its
-/// <c>re walls</c> and <c>re ui-flags</c>.
+/// The SampleBot's options, bound from the host's configuration section <see cref="Section"/>. The command line keeps its
+/// old names (the flags below, and the game's folder as the first word that is no flag); <see cref="Arguments"/> turns them
+/// into configuration, as <c>AddCommandLine</c> alone would take the word after a flag for its value (<c>--plan --trail</c>
+/// set Plan to "--trail"). D2_RUN and D2_HANG come in through <see cref="FromEnvironment"/>.
 /// </summary>
 internal sealed class BotOptions
 {
@@ -44,19 +41,15 @@ internal sealed class BotOptions
     /// <summary><c>--quest-log</c>: pictures the quest log, and stops.</summary>
     public bool QuestLog { get; set; }
 
-    /// <summary><c>--record</c>: writes down what the bot reads of the game and the input it sends.</summary>
+    /// <summary><c>--record</c>: writes down what the bot reads and the input it sends, as JSON lines for replaying in tests.</summary>
     public bool Record { get; set; }
 
-    /// <summary>
-    /// D2_RUN: a script over the library's GameAgent ("act 2", "quest Den of Evil"...) or a command that plays the game
-    /// (stage 67: "run goto ...", as <c>d2dotnet run</c> sets it), or null.
-    /// </summary>
+    /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>
     public string? Run { get; set; }
 
     /// <summary>D2_HANG: seconds the bot stands sending and logging nothing before it plays, or null.</summary>
     public int? HangSeconds { get; set; }
 
-    // The flags of the command line, by their old names, and the option each sets.
     private static readonly FrozenDictionary<string, string> Flags = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["--plan"] = nameof(Plan),
@@ -71,19 +64,14 @@ internal sealed class BotOptions
 
     private const string InstallSwitch = "--install";
 
-    /// <summary>
-    /// The switch mappings of <c>AddCommandLine</c>: each old flag (and <c>--install</c>, the game's folder) to its key
-    /// in <see cref="Section"/>.
-    /// </summary>
-    // (Stage 69: made anew at each ask, as AddCommandLine takes a mutable dictionary and no static may hold one.)
+    /// <summary>The switch mappings of <c>AddCommandLine</c>: each flag to its key in <see cref="Section"/> (made anew: it takes a mutable one).</summary>
     public static IDictionary<string, string> Switches =>
         Flags.Append(new(InstallSwitch, nameof(InstallPath)))
             .ToDictionary(f => f.Key, f => $"{Section}:{f.Value}", StringComparer.Ordinal);
 
     /// <summary>
-    /// The command line as <c>AddCommandLine</c> takes it with <see cref="Switches"/>: each old flag as
-    /// <c>--flag=true</c>, the first word that is no flag as <c>--install=&lt;folder&gt;</c>; any other word is left out,
-    /// as the old parsing ignored it.
+    /// The command line as <c>AddCommandLine</c> takes it with <see cref="Switches"/>: each flag as <c>--flag=true</c>, the
+    /// first word that is no flag as <c>--install=&lt;folder&gt;</c>; any other word is left out.
     /// </summary>
     public static string[] Arguments(IEnumerable<string> args)
     {
@@ -103,10 +91,7 @@ internal sealed class BotOptions
         return [.. arguments];
     }
 
-    /// <summary>
-    /// The run's environment variables as configuration: D2_RUN (a script, when not empty) and D2_HANG (seconds, when a
-    /// whole number; anything else was ignored before and still is).
-    /// </summary>
+    /// <summary>The environment's D2_RUN (a script, when not empty) and D2_HANG (seconds, when a whole number) as configuration.</summary>
     public static IEnumerable<KeyValuePair<string, string?>> FromEnvironment(Func<string, string?> variable)
     {
         ArgumentNullException.ThrowIfNull(variable);

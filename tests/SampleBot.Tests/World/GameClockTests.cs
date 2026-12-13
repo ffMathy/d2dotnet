@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;

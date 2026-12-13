@@ -16,22 +16,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 /// <summary>
-/// The library as the SampleBot plays with it (stage 69, step 21, of docs/architecture.md: was its Bot, the roles wired by
-/// hand): every role is <c>AddD2Automation</c>'s; what is registered here is the SampleBot's choice, its goal (every quest of
-/// the difficulty), gold farmed when she is broke, the Countess runs for a runeword's runes, and the few settings it
-/// starts from.
+/// The library as the SampleBot plays with it: every role is <c>AddD2Automation</c>'s; what is registered here is the
+/// SampleBot's choice, its goal (every quest of the difficulty), gold farmed when she is broke, the Countess runs for a
+/// runeword's runes, and the few settings it starts from.
 /// </summary>
 internal static class SampleBotServices
 {
     // Broke (below 1,000 gold past level 10): gold farmed to 5,000 before anything else (quests, rewards, waypoints, the Leaf
-    // staff); then played on until it falls below that again. (5,000, not 50,000: the user's call; the Leaf staff costs
-    // about 1,000.) (Stage 69: GoldFarmQuest's constants.)
+    // staff); then played on until it falls below that again. (5,000, not 50,000: the user's call; the Leaf staff costs 1,000.)
     private const int GoldStartBelow = 1_000, GoldFromLevel = 11;
 
-    /// <summary>
-    /// Adds the library's roles and the SampleBot's choices over them. The game's reader, window, input and data are the
-    /// caller's to register, before the provider is used.
-    /// </summary>
+    /// <summary>Adds the library's roles and the SampleBot's choices; the attached game and its data are the caller's.</summary>
     public static IServiceCollection AddSampleBot(this IServiceCollection services) => services
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
