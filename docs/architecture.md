@@ -5280,6 +5280,36 @@ flowchart TB
     out, also after a restart; below 1,000 gold from level 11 she farms gold first (no potions bought or drunk, chests and
     drops gone for from farther off), sells in town, and the usual ways are back after; the Countess runs come after Akara's
     respec, from level 12, for a runeword worth having; no new Idle or Slow stretch.
+    *Step 18, done.* The town visit is the library's. `Activities.TownTasks` (the SampleBot's TownTasks.cs, moved) holds the
+    ordered list of tasks, the names, conditions, why and why-not strings verbatim, the `TownRoutine` over it and the visit
+    under way (`TownVisit`: its chores and its `GameUi`), and implements `ITownVisits` (a visit asked without panels of its own
+    gets a new `GameUi`, as before). The tasks take the services through `Activities.TownTaskRoles` (the repairs, the
+    mercenary, the base hunt, the identify, the stash, the cube's upgrades, the runewords made, the restock, the gold, the
+    corpse's gear, the runewords, the pick-up, the quest weapons, the belt, the dialog's close and the quests' services, for the
+    Compelling Orb), not the `Bot`. The chores still the SampleBot's are reached through `Activities.ITownChores`, TEMPORARY
+    scaffolding deleted at step 19 (public, so listed in PublicAPI.Unshipped until then), one made a visit by the factory `Bot`
+    gives. `Shop.cs` and `StashPanel.cs` are deleted, and every `TownChores` member that only forwarded to a service (the gold,
+    the identify, the repair, the shops looked over, the base hunt, the mercenary, the grid's questions, the smith, Cain, the
+    whole visit), with `Bot.LowestDurability` and `Bot.RecoverQuestItemsAsync`, whose last callers those were; their callers
+    call the service.
+    Departures, and why: (1) `TownTasks` and the `TownRoutine` are not registered (convention (b)): the services they take are
+    still hand-built by `Bot`, which makes `TownTasks`; the `GoalHost` registers it as `ITownVisits`, as before. (2) The
+    `TownVisitState` is registered (also as `MercenaryState`): the roles now hold the mercenary's service, which read the state
+    off the routine, a construction cycle otherwise. (3) Whether the visit's hire went without for want of gold (TownChores'
+    `_mercenaryWantsGold`) is the `TownVisit`'s, so the hire and the hire with the sale's gold need no chore. (4) The tasks' own
+    views of the services' state (`RepairTask.NoRepairUntil` and the like) were read by none and are gone; the task classes are
+    internal, a task of one's own implements `ITownTask`.
+    Tests: the golden TownVisits asks the library's `TownTasks` (the golden unchanged), and that each visit has chores and
+    panels of its own while it lasts; `TownRoutineTests` that the mercenary's state is one a process; the inventory, stash and
+    vendor goldens and the shop's numbers ask the library's members (the goldens unchanged); the tests that only compared a
+    forwarder with its target went.
+    The solution compiles; the D2Dotnet.Automation.Tests and the SampleBot.Tests (built inside the repository, the
+    architecture and golden tests among them) pass, but for `DecisionGoldenTests.Teleport_decisions` in the full run: the
+    order-dependent Black Marsh line seen at steps 1 and 2; the DecisionGoldenTests pass when run on their own.
+    Deferred live check (step 18): the panel lists the town visit's tasks and reasons as before; a Full, a Quick and a Selling
+    visit run the same tasks in the same order; a mercenary the gold did not reach is hired after the sale of the same visit;
+    he is known dead by the shops' menu (the Trade row under Resurrect and Hire) and by the visit alike; no new Idle or Slow
+    stretch in town.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
