@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
