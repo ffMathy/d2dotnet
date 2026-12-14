@@ -353,7 +353,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             {
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: clearing the way.");
-                await _roles.Fight.Value.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Fight.Value.FightNearbyAsync(12, _roles.Threats is null ? null : static _ => true, cancellationToken).ConfigureAwait(false);
                 deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
                 clicks = 0;
                 lastDistance = double.MaxValue;
@@ -425,7 +425,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         var player = Player();
         if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
-            || _roles.Monsters.Enemies(player.Position, ClearToOpen).Any() || ScrollsCarried() <= ScrollsKept)
+            || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
             return;
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
@@ -494,7 +494,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var player = Player();
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)).ToList();
         var pack = _roles.Monsters.Enemies(player.Position, _options.PackRange).ToList();
-        if (!_options.NeedsClearing(bosses.Count, pack.Count))
+        // (A pack is what it can do to her while she looks round, where that is known, not its number.)
+        var beset = _roles.Threats is { } assess
+            ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
+            : pack.Count;
+        if (!_options.NeedsClearing(bosses.Count, beset))
             return;
         var threats = _roles.Monsters.Enemies(player.Position, _options.ThreatRange).ToList();
         var grid = _roles.Grid.GridHere();

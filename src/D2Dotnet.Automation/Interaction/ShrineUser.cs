@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -58,14 +60,30 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What the monsters near a chest are to her: none is opened beside those that are a danger (null: only the distances count).</summary>
-    public IThreatAssessment? Threats { get; init; }
-
     /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
     public int ObjectReach { get; set; } = 12;
 
     /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
     public int ShrineReach { get; set; } = 30;
+
+    /// <summary>
+    /// What the monsters near are to her (null: none at all may be within 8, nor 15 for a chest). With it, a chest is opened
+    /// beside those that are no danger to her while she does.
+    /// </summary>
+    public Engagement? Engagement { get; init; }
+
+    /// <summary>The hunt for gold its chests are told to (null: none).</summary>
+    public GoldHunt? Hunt { get; init; }
+
+    /// <summary>
+    /// How many times <see cref="ObjectReach"/> a sparkling chest is gone for on a hunt for gold: its drop is several
+    /// items, magic ones among them, where a plain one's is mostly gold or nothing (maxroll, "Lower Kurast"; the
+    /// sparkling chests' study on the Blizzard forums).
+    /// </summary>
+    public const int SuperChestReach = 2;
+
+    private bool Beset(MainPlayer player, Point spot, int range) =>
+        Engagement is { } e ? e.At(player, spot, 15, ThreatStay.Working).IsDanger : _monsters.Enemies(spot, range).Any();
 
     /// <summary>A new game: its unit ids are other chests and shrines, none of them used.</summary>
     public void ForgetGame() => _usedObjects.Clear();
@@ -118,9 +136,9 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying. Stage 30: the walk's InterjectionRunner never starts the
         // ShrineAndChest interjection while it runs, which was the _usingObject flag here.)
-        if (_walk.Retreating || player.Area.IsTown() || _monsters.Enemies(player.Position, 8).Any())
+        if (_walk.Retreating || player.Area.IsTown() || Beset(player, player.Position, 8))
             return;
-        var chests = !shrinesOnly && !_monsters.Enemies(player.Position, 15).Any();
+        var chests = !shrinesOnly && !Beset(player, player.Position, 15);
         // (The shrines that help: Helps, above.)
 
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
@@ -135,15 +153,17 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
                         && (o.Shrine is { } shrine
                             ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine, player)
-                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach
+                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach * (o.IsSuperChest && Hunt is { On: true } ? SuperChestReach : 1)
                               && (hasKey || (o.InteractType & InteractType.Locked) == 0)
-                              && Threats.TooHotFor(_monsters, player, o.Position) is null))
+                              && (Engagement is null || !Beset(player, o.Position, 15))))
             // An experience shrine before anything else.
-            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
+            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1)
+            .ThenBy(o => o.IsSuperChest && Hunt is { On: true } ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
             .FirstOrDefault();
         if (target is null)
             return;
         _usedObjects.Add(target.Id);
+        using var atChest = target.Shrine is null ? Hunt?.Doing(HuntWork.Chests) : null;
         Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}."
             : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
         // That one object (not the nearest of its class), clicked until the game has it open: a click alone was taken for an
@@ -155,6 +175,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             return;
         if (target.IsChest || target.IsSuperChest)
         {
+            Hunt?.Opened();
             var (open, last) = (Now(), (DateTime?)null);
             var dropped = new List<Item>();
             while (last is { } since ? Now() - since < DropOver : Now() - open < DropBegins)

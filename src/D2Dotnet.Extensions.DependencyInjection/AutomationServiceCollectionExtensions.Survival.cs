@@ -28,7 +28,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new PotionDrinker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>()));
         services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()));
+            sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()) { Threats = sp.Get<IThreatAssessment>() });
         services.TryAddRole<IBeltRefill, BeltRefiller>();
 
         // The survival check: the policy's decision, acted on, over the context read at each check.
@@ -36,7 +36,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
             { HeldUp = sp.Get<HeldUpWatch>() });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
-            sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()));
+            sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>() });
 
         // The upkeep at each step (the repairs, the mercenary kept alive with her belt's potions, the survival check) and the
         // mana top-up.
@@ -49,6 +49,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
             sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<INearbyFight>, sp.ReadHer(), sp.Log<FieldUpkeep>())
         {
+            Threats = sp.Get<IThreatAssessment>(),
             Hazards = sp.Get<HazardService>,
         });
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
@@ -56,6 +57,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IHopRest>(sp => new HopRest(sp.Get<HeartbeatPlayer>().Player, sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<GameReader>(),
             sp.Get<PotionDrinker>(), sp.Get<IFieldUpkeep>(), sp.Get<IActMap>(), sp.Get<FieldMode>(), sp.Get<IGameClock>(), sp.Log<HopRest>(), sp.Get<IBeltRefill>())
         {
+            Threats = sp.Get<IThreatAssessment>(),
             BeforeHopInClearing = ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct),
         });
 
@@ -79,7 +81,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<IActivityReporter>(), sp.Get<PortalTracker>(), sp.Get<ArrivalOptions>(), sp.Get<Retreat>(), sp.Get<IMovement>(),
             new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
                 sp.Get<PanelCloser>(), sp.Get<MonsterQueries>(), sp.Late<INearbyFight>(), sp.Get<IPlayerGrid>(), sp.Get<HazardService>(), sp.Late<TeleportMobility>(),
-                sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing,
+                sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
             sp.Log<TownPortalService>()));

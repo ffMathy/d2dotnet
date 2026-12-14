@@ -866,8 +866,8 @@ public sealed class LevellingFundsFarmingTests
 
         private FarmRoles Roles => new(_game.Reader, this, this, this, this, this);
 
-        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null) =>
-            new(Roles, FakeGame.Heart(() => Me), this, this, new FarmingMode(_field, this, this), data, funds, logger: logger);
+        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null) =>
+            new(Roles, FakeGame.Heart(() => Me), this, this, new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null) =>
             new(Roles, this, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
@@ -900,10 +900,15 @@ public sealed class LevellingFundsFarmingTests
         Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
         {
             Log.Add($"explore{(until?.Invoke() == true ? " (found)" : "")}");
+            OnExplore?.Invoke();
             return CutShort ? throw new InvalidOperationException("low life") : Task.CompletedTask;
         }
 
         void IQuestLoot.KeepQuestItem(ItemId item) => throw new NotSupportedException("The farm runs keep no quest item.");
+
+        public FieldMode Field => _field;
+
+        public Action? OnExplore { get; set; }
 
         /// <summary>The level left in the middle, as a low life does.</summary>
         public bool CutShort { get; set; }
@@ -1038,9 +1043,30 @@ public sealed class LevellingFundsFarmingTests
         // A new level: the tombs tried again.
         bot.Me = Her(62);
         Assert.Equal("travel TalRashasTomb1", await CutShort());
-        // At 58 the tombs are no spot for her at all: the Sewers (43).
+        // At 58 the tombs are no spot for her at all: the Jail (41), three levels of it with more leaders than the Sewers (43).
         bot.Me = Her(58);
-        Assert.Equal("travel SewersLevel1Act2", await CutShort());
+        Assert.Equal("travel JailLevel1", await CutShort());
+    }
+
+    [GoldenFact]
+    public async Task A_hunt_for_gold_passes_the_rest_by_and_tells_what_it_brought()
+    {
+        var clock = new Session.FakeClock();
+        var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
+        var hunt = new GoldHunt(clock);
+        bot.OnExplore = () =>
+        {
+            Assert.NotNull(bot.Field.OnlyWorth);
+            hunt.Opened();
+            clock.Fake.Advance(TimeSpan.FromSeconds(60));
+            bot.GoldHeld += 1_000;
+        };
+        var log = new ListLogger<GoldFarmRun>();
+        await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests(), log, hunt).RunAsync(Context());
+        Assert.Null(bot.Field.OnlyWorth);
+        Assert.False(hunt.On);
+        Assert.StartsWith($"Gold hunt in PitLevel1: {2_000:N0} gold in {2.0:F1} minutes, {1_000:N0} a minute: 0 champions, 0 uniques and 2 chests taken,", log.Lines[^1]);
     }
 
     // ---- The Countess runs (BossRun) ----

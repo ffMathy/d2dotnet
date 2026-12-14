@@ -91,6 +91,9 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         _reporter.Where = outer;
     }
 
+    /// <summary>What the monsters near are to her (null: any near is fought before mana is waited for).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>The dangerous ground stepped out of at each step (made on first use: it moves her, and a move comes back here); null: not looked at.</summary>
     public Func<HazardService>? Hazards { get; init; }
 
@@ -113,8 +116,8 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
             // 12:05:37: 4 s stood for mana five steps from fifteen Doom Knights, immune to fire in Nightmare, not a shot fired;
             // the mercenary dead, then she at 33%.)
             var stays = StaysForMana(near, m => _monsters.IsImmune(player, m));
-            if (stays && near.Count > 0)
-                await _clearer().FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (stays && Threats.Disturbed(_monsters, player, 15))
+                await _clearer().FightNearbyAsync(15, Threats is null ? null : static _ => true, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
                 _drinker.ManaAsked(DateTime.UtcNow);

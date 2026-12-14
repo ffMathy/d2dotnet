@@ -62,6 +62,9 @@ public sealed partial class BeltRefiller : IBeltRefill
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>What the monsters near are to her (null: any near keeps the inventory shut).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>
     /// Moves potions from the inventory to the belt when the belt has room and no monster is near (every 8 s at most).
     /// </summary>
@@ -82,7 +85,7 @@ public sealed partial class BeltRefiller : IBeltRefill
         // (A potion at a time cost 1.5 s standing with the inventory open, every 8 s: a row's worth of room at once.)
         if (!noHealing && inventory.Belt.Rows * 4 - inventory.Belt.Items.Count < 4)
             return;
-        if (_monsters.Enemies(_player().Position, noHealing ? 12 : 25).Any())
+        if (Threats.Disturbed(_monsters, _player(), noHealing ? 12 : 25))
             return;
         await RefillBeltAsync(_ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }

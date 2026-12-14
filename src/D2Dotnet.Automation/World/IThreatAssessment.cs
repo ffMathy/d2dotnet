@@ -64,20 +64,6 @@ public sealed record AreaThreat(ThreatReport Packs, ThreatReport Encounter)
 /// <summary>Short questions over an <see cref="IThreatAssessment"/>.</summary>
 internal static class ThreatQuestions
 {
-    // Who is at her in the moment she works there: a screen's width round it.
-    private const int Round = 25;
-
-    /// <summary>
-    /// What those round <paramref name="spot"/> are to her while she does a moment's work there (an item, a chest), when that is
-    /// more than may be shrugged off; null when they are not, and without an assessment.
-    /// </summary>
-    /// <remarks>
-    /// (14 December 2026, Nightmare's Durance of Hate level 2: an item fetched and a chest opened with 13 about, none of them
-    /// within the 10 and 15 that were looked at: from 100% to 30% life, and home.)
-    /// </remarks>
-    public static ThreatReport? TooHotFor(this IThreatAssessment? threats, MonsterQueries monsters, MainPlayer her, Point spot) =>
-        threats?.Assess(her, spot, [.. monsters.Enemies(spot, Round)], ThreatStay.Working) is { IsDanger: true } danger ? danger : null;
-
     /// <summary>
     /// True when monsters within <paramref name="range"/> of her are more than harmless to her standing still (any at all
     /// without an assessment).
