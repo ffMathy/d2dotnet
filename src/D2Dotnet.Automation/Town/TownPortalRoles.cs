@@ -106,6 +106,9 @@ public sealed class TownPortalRoles
     /// <summary>True while the level she is in is cleared from its entrance on (the FieldMode's Clearing); never when not given.</summary>
     public Func<bool> Clearing { get; init; } = static () => false;
 
+    /// <summary>True when a waypoint she has is in the level or in one next to it: the way back over the ground is short; never when not given.</summary>
+    public Func<AreaId, bool> WaypointNear { get; init; } = static _ => false;
+
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 }

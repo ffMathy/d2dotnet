@@ -143,8 +143,10 @@ public sealed partial class MercenaryTender
             return;
         var belt = _reader.ReadInventory().Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
+        // (A rejuvenation of those beyond the two kept for her own life: in the Chaos Sanctuary he drank both she had within 14
+        // seconds, and she left the game at 38% with none a minute later.)
         var potion = life < 25
-            ? belt.FindPotion(PotionType.Rejuvenation) ?? belt.FindPotion(PotionType.Healing)
+            ? (belt.Items.Count(i => i.IsRejuvenationPotion) > DefaultSurvivalPolicy.KeptForHerLife ? belt.FindPotion(PotionType.Rejuvenation) : null) ?? belt.FindPotion(PotionType.Healing)
             : healing > 2 ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null;
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
             return;

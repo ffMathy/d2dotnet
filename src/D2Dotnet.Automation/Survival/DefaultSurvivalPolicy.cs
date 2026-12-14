@@ -427,8 +427,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // Below half her life a rejuvenation (35% at the least) fits whole.
     private const double RejuvenateBelow = 50;
 
-    // The rejuvenations in the belt never drunk for mana alone.
-    private const int KeptForHerLife = 2;
+    // The rejuvenations in the belt never drunk for mana alone, nor given to the mercenary.
+    internal const int KeptForHerLife = 2;
 
     // A caster with less mana than this cannot fight.
     private const int ManaFirstBelow = 15;

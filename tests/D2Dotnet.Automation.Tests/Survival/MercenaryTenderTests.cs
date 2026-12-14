@@ -95,6 +95,20 @@ public sealed class MercenaryTenderTests
         Assert.DoesNotContain(f.Lines, l => l.Contains("still reads", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(2, BeltKey)] // the last two are kept for her: a healing potion
+    [InlineData(3, BeltKey + 2)]
+    public void Nearly_dead_he_gets_a_rejuvenation_only_beyond_the_two_kept_for_her(int rejuvenations, int key)
+    {
+        var f = new Fixture();
+        f.Rejuvenations(rejuvenations);
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Mercenary(life: 20);
+        f.Tend();
+        Assert.Equal(key, Assert.Single(f.Input.Keys));
+    }
+
     [Fact]
     public void A_reading_never_seen_at_half_or_more_gets_no_potion()
     {
@@ -153,7 +167,7 @@ public sealed class MercenaryTenderTests
         };
 
         // Two healing potions in her belt (not more: the surplus rule is not asked).
-        private Inventory Inventory { get; } = new()
+        private Inventory Inventory { get; set; } = new()
         {
             Belt = new Belt
             {
@@ -170,6 +184,19 @@ public sealed class MercenaryTenderTests
                         Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "Super Healing Potion", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
                     },
                 ],
+            },
+        };
+
+        /// <summary>So many rejuvenations in her belt's third column.</summary>
+        public void Rejuvenations(int count) => Inventory = Inventory with
+        {
+            Belt = Inventory.Belt with
+            {
+                Items = [.. Inventory.Belt.Items, .. Enumerable.Range(0, count).Select(i => new Item
+                {
+                    Id = new UnitId((uint)(2100 + i)), Class = ItemId.RejuvenationPotion, Location = ItemLocation.Belt, Position = new Point(2 + 4 * i, 0),
+                    Info = new ItemInfo(ItemId.RejuvenationPotion, ItemKind.Misc, "Rejuvenation Potion", "", "", "", "", "", ItemTypeCode.RejuvPotion, 1, 1, 0, 0),
+                })],
             },
         };
 

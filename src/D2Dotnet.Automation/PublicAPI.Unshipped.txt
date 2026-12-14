@@ -787,3 +787,5 @@ static D2Dotnet.Automation.Town.ProfileRestockPlan.WithRejuvenations(System.Coll
 static D2Dotnet.Automation.Town.ProfileRestockPlan.RejuvenationGems(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items, D2Dotnet.Automation.Items.ISocketBases? sockets) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
 D2Dotnet.Automation.Town.RestockService.Stash.get -> System.Lazy<D2Dotnet.Automation.Town.StashService!>?
 D2Dotnet.Automation.Town.RestockService.Stash.init -> void
+D2Dotnet.Automation.Town.TownPortalRoles.WaypointNear.get -> System.Func<D2Dotnet.AreaId, bool>!
+D2Dotnet.Automation.Town.TownPortalRoles.WaypointNear.init -> void
