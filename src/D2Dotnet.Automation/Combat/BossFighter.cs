@@ -121,6 +121,24 @@ public sealed class PlainBossTactic : IBossTactic
         ProofTrail proof, IWalker walker, ILogger? logger = null) =>
         _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
 
+    /// <summary>
+    /// The guard to fight before <paramref name="boss"/>: the nearest to her at <paramref name="me"/>, while three or more
+    /// (not the ones <paramref name="leftOut"/>) are within 30 of her and within 20 of her or of the boss; null when not.
+    /// </summary>
+    /// <param name="me">Where she stands.</param>
+    /// <param name="boss">The boss.</param>
+    /// <param name="monsters">The monsters about.</param>
+    /// <param name="leftOut">True for one not to be fought (immune, given up on).</param>
+    public static Monster? GuardToFight(Point me, Monster boss, IEnumerable<Monster> monsters, Func<Monster, bool> leftOut)
+    {
+        ArgumentNullException.ThrowIfNull(boss);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(leftOut);
+        var guards = monsters.Where(m => m.IsEnemy && m.Id != boss.Id && m.Position.DistanceTo(me) <= 30
+            && (m.Position.DistanceTo(me) <= 20 || m.Position.DistanceTo(boss.Position) <= 20) && !leftOut(m)).ToList();
+        return guards.Count >= 3 ? guards.MinBy(m => m.Position.DistanceTo(me)) : null;
+    }
+
     /// <inheritdoc/>
     public int Priority => 0;
 
@@ -228,6 +246,7 @@ internal sealed class BossRounds
         var name = context.Name;
         bool IsBoss(Monster m) => context.IsBoss(m);
         Point? lastSeen = null;
+        var guardFights = new Dictionary<UnitId, int>();
         for (var round = 0; round < 12; round++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
@@ -244,6 +263,18 @@ internal sealed class BossRounds
                 // Far off, the game holds the boss without its life (it reads 0%, Andariel seen from the stairs):
                 // up to it first, fighting on the way; only close does 0% mean dead.
                 lastSeen = found.Position;
+                // His guards first, the nearest to her, while three or more of them are about. (Izual was shot at past
+                // twelve of them, who stopped the bolts and closed in: no hurt done to him in 36 s, and out at 29%.)
+                if (PlainBossTactic.GuardToFight(_player.Player().Position, found, _reader.ReadMonsters(), m => _monsters.IsImmune(_player.Player(), m) || guardFights.GetValueOrDefault(m.Id) >= 8) is { } guard)
+                {
+                    if (guardFights.Count == 0)
+                        Log($"{name} has guards about him: those first.");
+                    guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
+                    await _monsterFight.FightAsync(guard.Id, seconds: 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    round = Math.Max(0, round - 1); // (not one of the boss's rounds)
+                    continue;
+                }
+
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
                 {
                     await _walker.WalkToAsync(_grid.GridHere(), found.Position, arriveWithin: 20, fight: true,

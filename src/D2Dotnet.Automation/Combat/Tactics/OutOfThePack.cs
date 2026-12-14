@@ -1,0 +1,102 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// Four or more within 8 of her, with a boss about or her life going: a hop right out of them, the farthest landing from
+/// them all, and the fight over, so that the next target is the first that comes after her.
+/// </summary>
+// (Izual's twelve guards in the Plains of Despair, 01:22:24 to 01:23:01 on 2026-12-14: sixteen off Izual at each hop and
+// among his guards every time, her casts aimed past them at him: out at 29%, her mercenary dead, a potion a second.)
+public sealed class OutOfThePack : IFightTactic
+{
+    /// <summary>How near an enemy counts.</summary>
+    public const int Close = 8;
+
+    /// <summary>How many that near are a pack she gets out of.</summary>
+    public const int Pack = 4;
+
+    /// <summary>How far she hops at most, and how far from every enemy the landing is at least.</summary>
+    public const int Reach = 24, Clear = 13;
+
+    private const int MostHops = 25;
+
+    private readonly MonsterQueries _monsters;
+    private readonly IMovement _movement;
+    private readonly IActivityReporter _reporter;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private DateTime _last = DateTime.MinValue;
+
+    /// <summary>Hops out through <paramref name="movement"/>.</summary>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="movement">The hop (no walk: they are faster).</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="clock">The time between two hops.</param>
+    /// <param name="logger">The log lines.</param>
+    public OutOfThePack(MonsterQueries monsters, IMovement movement, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_monsters, _movement, _reporter, _time) = (monsters, movement, reporter, clock.Time);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 550;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = context.Player;
+        var now = _time.GetUtcNow().UtcDateTime;
+        if (context.Session.PackHops >= MostHops || now - _last < TimeSpan.FromSeconds(1) || _monsters.Enemies(player.Position, Close).Count() < Pack)
+            return TacticResult.Pass;
+        var near = _monsters.Enemies(player.Position, 45).ToList();
+        var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
+        if (!boss && player.LifePercent >= 70 || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+            || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList()) is not { } to)
+            return TacticResult.Pass;
+        _last = now;
+        context.Session.PackHops++;
+        _reporter.Step = $"hopping out of {near.Count(m => m.Position.DistanceTo(player.Position) <= Close)} monsters round her";
+        if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
+            return TacticResult.Pass;
+        CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");
+        return TacticResult.End("out of the pack");
+    }
+
+    /// <summary>
+    /// The walkable landing within a hop of <paramref name="at"/> that is the farthest from every one of
+    /// <paramref name="enemies"/>, one in sight of the nearest of them before one that is not; null when none is
+    /// <see cref="Clear"/> from them all.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she stands.</param>
+    /// <param name="enemies">Where they stand.</param>
+    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(enemies);
+        if (enemies.Count == 0)
+            return null;
+        var steps = Enumerable.Range(-Reach / 2, Reach + 1);
+        var landings = steps.SelectMany(x => steps.Select(y => new Point(at.X + 2 * x, at.Y + 2 * y)))
+            .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p))
+            .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
+            .Where(l => l.Off >= Clear).OrderByDescending(l => l.Off).Take(40).ToList();
+        if (landings.Count == 0)
+            return null;
+        bool Sees(Point p) => grid.IsLineClear(p, enemies.MinBy(e => e.DistanceTo(p)));
+        return (landings.Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault()) ?? landings[0].At;
+    }
+}

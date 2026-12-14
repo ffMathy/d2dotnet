@@ -123,6 +123,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>()),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()),
+            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>()),
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()),
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()), profiles, ForCombatKinds.RangedKinds),

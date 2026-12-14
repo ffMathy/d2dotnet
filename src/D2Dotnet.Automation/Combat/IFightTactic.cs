@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>One rule of the fight loop.</summary>
 /// <remarks>
 /// Defaults, in Bot.Fight's order: <c>LightningDodge</c> (100), <c>FireStep</c> (200), <c>ImmuneTarget</c> (300),
-/// <c>CurseEvasion</c> (400), <c>SummonerPriority</c> (500), <c>BossKite</c> (600), <c>DiabloBeamDodge</c> (700),
+/// <c>CurseEvasion</c> (400), <c>SummonerPriority</c> (500), <c>OutOfThePack</c> (550), <c>BossKite</c> (600), <c>DiabloBeamDodge</c> (700),
 /// <c>AvoidRetaliation</c> (800); stage 36's split of the rest of the old loop: <c>PressingAttacker</c> (900),
 /// <c>DoorOnLine</c> (1000), <c>LineOfSight</c> (1100), <c>Approach</c> (1200), <c>Kite</c> (1300),
 /// <c>ArmsLengthAttacker</c> (1350), <c>ClearLine</c> (1400), <c>NoDamageReposition</c> (1500), <c>CasterMeleeGiveUp</c>
@@ -130,6 +130,9 @@ public sealed class FightSession
 
     /// <summary>When she last stepped back.</summary>
     public DateTime LastKite { get; set; } = DateTime.MinValue;
+
+    /// <summary>Hops out of a pack round her.</summary>
+    public int PackHops { get; set; }
 
     /// <summary>Moves away from a boss within 7.</summary>
     public int BossKites { get; set; }

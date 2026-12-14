@@ -281,6 +281,36 @@ public sealed partial class FightEngineTests
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: teleported to", StringComparison.Ordinal));
     }
 
+    // ---- OutOfThePack, and a boss's guards first ----
+
+    [Fact]
+    public async Task A_pack_round_her_with_a_boss_about_is_hopped_out_of_and_the_fight_ended()
+    {
+        var f = new Fixture();
+        var boss = Foe(1, new Point(106, 100), type: MonsterType.Unique);
+        f.World.Monsters.AddRange([boss, Foe(2, new Point(103, 100)), Foe(3, new Point(100, 103)), Foe(4, new Point(103, 103))]);
+        f.Movement.Kind = MobilityKind.Blink;
+        var tactic = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines);
+        var context = f.Context(boss);
+        Assert.Equal(TacticVerdict.End, (await tactic.TryAsync(context)).Verdict);
+        var move = Assert.Single(f.Movement.Blinks).Item1;
+        Assert.All(f.World.Monsters, m => Assert.True(move.DistanceTo(m.Position) >= OutOfThePack.Clear));
+        Assert.True(move.DistanceTo(new Point(100, 100)) <= OutOfThePack.Reach);
+        // Not again at once, and not for three.
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        f.World.Monsters.RemoveAt(3);
+        Assert.Equal(TacticResult.Pass, await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(context));
+    }
+
+    [Fact]
+    public void A_boss_with_three_guards_about_is_fought_after_them()
+    {
+        var boss = Foe(1, new Point(110, 100), type: MonsterType.Unique);
+        var guards = new[] { Foe(2, new Point(108, 100)), Foe(3, new Point(105, 100)), Foe(4, new Point(112, 100)), Foe(5, new Point(160, 100)) };
+        Assert.Equal(guards[1], PlainBossTactic.GuardToFight(new Point(100, 100), boss, [boss, .. guards], _ => false));
+        Assert.Null(PlainBossTactic.GuardToFight(new Point(100, 100), boss, [boss, .. guards], m => m.Id == guards[0].Id));
+    }
+
     // ---- DiabloBeamDodge ----
 
     [Fact]
