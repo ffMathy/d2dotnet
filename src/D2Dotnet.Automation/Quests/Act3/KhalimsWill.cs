@@ -161,8 +161,9 @@ public sealed class CompellingOrb : QuestActivity
             .Wield(ItemId.KhalimsWill)
             .Do(async _ =>
             {
-                await bot.UseObjectAsync(ObjectId.CompellingOrb, until: () => KhalimsWillProgress.OrbSmashed(bot), cancellationToken: cancellationToken).ConfigureAwait(false);
-                await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "CompellingOrbQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (It takes two blows. One click and a wait of four seconds for the orb to break, a walk to its other side, and
+                // again: eleven seconds in run 2617.)
+                await bot.StrikeObjectAsync(ObjectId.CompellingOrb, () => KhalimsWillProgress.OrbSmashed(bot), cancellationToken).ConfigureAwait(false);
                 Services.ProofQuestLog($"after the orb ({bot.QuestState(QuestId.Act3KhalimsWill)})");
                 // (A throw here leaves the will worn, as before: the town's WearOldWeapon chore puts the weapon back.)
                 if (!KhalimsWillProgress.OrbSmashed(bot))

@@ -230,12 +230,12 @@ public sealed class Act3QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo Travincal", "WalkTo (1300, 1300) within 6", "FightNearby 25", "WearInHand KhalimsWill", "UseObject CompellingOrb",
+            "TravelTo Travincal", "WalkTo (1300, 1300) within 6", "FightNearby 25", "WearInHand KhalimsWill", "StrikeObject CompellingOrb",
             "ProofQuestLog after the orb (PrimaryGoalCompleted)", "WearOldWeapon KhalimsWill 7",
         ], bot.Calls);
         Assert.Equal(["Khalim's Will: to the Compelling Orb.", "The Compelling Orb is smashed."], log.Lines);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
-        Assert.Equal(["CompellingOrbQuest.Run"], bot.Clock.Waits);
+        Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
 

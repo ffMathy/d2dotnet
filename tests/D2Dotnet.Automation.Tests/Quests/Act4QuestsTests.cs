@@ -67,7 +67,7 @@ public sealed class Act4QuestsTests
             "KeepQuestItem MephistosSoulstone", "KeepQuestItem HellforgeHammer", "TravelTo PandemoniumFortress", "TalkTo DeckardCain4 6",
             "TravelTo RiverOfFlame", "WalkTo (1300, 1300) within 8", "FightBoss Hephasto", "FightNearby 30", "PickUpNearby 30",
             "Proof got the Hellforge Hammer", "WalkTo (1300, 1300) within 6", "FightNearby 20", "UseObject HellForge",
-            "WearInHand HellforgeHammer", "UseObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
+            "WearInHand HellforgeHammer", "StrikeObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
             "FightNearby 20", "PickUpNearby 30", "Proof the forge's reward",
         ], bot.Calls);
         Assert.Equal(
@@ -78,7 +78,7 @@ public sealed class Act4QuestsTests
         Assert.True(bot.HasItem(ItemId.LemRune));
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.Null(bot.Store.OldWeapon("Her"));
-        Assert.Equal(["HellForgeQuest.Run"], bot.Clock.Waits);
+        Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
 
@@ -120,6 +120,36 @@ public sealed class Act4QuestsTests
         Assert.Equal(3, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Reward"));
         Assert.Contains(log.Lines, l => l.StartsWith("Hell's Forge: the forge gave its rune after", StringComparison.Ordinal));
         Assert.True(bot.HasItem(ItemId.LemRune));
+    }
+
+    [Fact]
+    public async Task The_forge_is_struck_only_once_the_stone_is_set_on_it()
+    {
+        var (bot, services, _) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+        bot.Show(new GameObject { Id = new UnitId(80), Class = ObjectId.HellForge, Position = Forge });
+        uint? mode = null;
+        var strike = bot.OnUse!;
+        bot.OnUse = used =>
+        {
+            var setsTheStone = bot.HasItem(ItemId.MephistosSoulstone);
+            strike(used);
+            if (setsTheStone) // (Opening: the game takes no blow until it is open.)
+                bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 1 }).ToList());
+            else
+                mode ??= bot.ReadObjects().Single(o => o.Class == ObjectId.HellForge).Mode;
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens") == 4)
+                bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 2 }).ToList());
+        };
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.Equal(2u, mode);
+        Assert.Equal(4, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens"));
     }
 
     [Fact]
@@ -174,9 +204,7 @@ public sealed class Act4QuestsTests
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context));
 
         Assert.Equal("The Hellforge did not take the strike.", stuck.Message);
-        // (The stone set, then four strikes.)
-        Assert.Equal(5, bot.Calls.Count(c => c == "UseObject HellForge"));
-        Assert.Equal(4, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Run"));
+        Assert.Equal(["UseObject HellForge", "StrikeObject HellForge"], bot.Calls.Where(c => c.EndsWith("Object HellForge", StringComparison.Ordinal)));
         Assert.Contains("Proof the soulstone not smashed", bot.Calls);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.True(bot.Calls.IndexOf("WearOldWeapon HellforgeHammer 7") < bot.Calls.IndexOf("Proof the soulstone not smashed"));

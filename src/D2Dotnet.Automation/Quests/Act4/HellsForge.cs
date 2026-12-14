@@ -69,11 +69,11 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
             .Wield(ItemId.HellforgeHammer)
             .Do(async _ =>
             {
-                for (var strike = 0; strike < 4 && !IsDone(q.Context); strike++)
-                {
-                    await bot.UseObjectAsync(ObjectId.HellForge, until: () => IsDone(q.Context), cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "HellForgeQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
+                // (The forge takes blows only once the stone is set: opened, not while it opens. Then three, as the orb takes two.)
+                var set = Services.Clock.Time.GetUtcNow();
+                while (bot.ReadObjects().Any(o => o.Class == ObjectId.HellForge && o.Mode != Opened) && Services.Clock.Time.GetUtcNow() - set < Opens)
+                    await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "HellForgeQuest.Opens", cancellationToken).ConfigureAwait(false);
+                await bot.StrikeObjectAsync(ObjectId.HellForge, () => IsDone(q.Context), cancellationToken).ConfigureAwait(false);
             })
             // (Act3.WearOldWeapon.)
             .PutBackWeapon()
@@ -97,6 +97,11 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof("the forge's reward");
     }
+
+    // The forge's mode once the stone lies on it (objects.txt's modes: 0 neutral, 1 operating, 2 opened, 3 to 7 its own).
+    private const uint Opened = 2;
+
+    private static readonly TimeSpan Opens = TimeSpan.FromSeconds(5);
 
     private static readonly TimeSpan RewardWait = TimeSpan.FromSeconds(20);
 

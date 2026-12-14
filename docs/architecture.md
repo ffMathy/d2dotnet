@@ -5759,6 +5759,14 @@ levels 59 to 61, each cause read in the log before it was changed:
   whatever is in hand; the goal runner's preparation wears it before anything else is begun, in the field too; the town's
   chore asks the `EquipmentService`, so it is the one remembered, after the forge as after the orb; and a new game forgets it
   (its unit id is another item's there). The will or the hammer is left lying only once its quest is done.
+- *An object that takes more than one blow is struck blow after blow* (`IObjectUse.StrikeObjectAsync`). The orb gives way at the
+  second hit and the forge at the third once the stone is set and it stands open (D2MOO, the classic game rebuilt:
+  [A3Q5.cpp](https://github.com/ThePhrozenKeep/D2MOO/blob/master/source/D2Game/src/QUESTS/ACT3/A3Q5.cpp) `nHits < 2`,
+  [A4Q3.cpp](https://github.com/ThePhrozenKeep/D2MOO/blob/master/source/D2Game/src/QUESTS/ACT4/A4Q3.cpp) `nHits <= 2`; Reign
+  of the Warlock's logs agree with the counts). `UseObjectAsync` waited four seconds after each click for what only the
+  last does and then walked to another side, and the quests waited 1.5 s more: 11 s at the forge in run 2662, 13 s at the orb
+  in run 2617. Now the next click goes as soon as her own blow is over, from the same spot; only a click that did not land
+  moves her; each blow is logged with its time, her mode and the object's.
 
 ### 12.3 Order and parallel work
 

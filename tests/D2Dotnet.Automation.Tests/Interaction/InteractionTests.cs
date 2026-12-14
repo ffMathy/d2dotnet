@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Tests.Interaction;
 /// DefaultPickupPolicy, ShrineUser; Town.TownTripCheck; Items.InventoryRoom), over a game read from settable parts, a
 /// clock whose waits move a fake time on and the seams recorded. Nothing walks: what is used stands beside her.
 /// </summary>
-public sealed class InteractionTests
+public sealed partial class InteractionTests
 {
     private static readonly Point Here = new(100, 100);
 

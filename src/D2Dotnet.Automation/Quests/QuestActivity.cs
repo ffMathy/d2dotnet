@@ -203,6 +203,13 @@ public sealed class QuestServices
     public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
         Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// Strikes the nearest object of <paramref name="objectClass"/> with the weapon in hand, blow after blow, until
+    /// <paramref name="done"/> holds; false when it never did.
+    /// </summary>
+    public Task<bool> StrikeObjectAsync(ObjectId objectClass, Func<bool> done, CancellationToken cancellationToken = default) =>
+        Objects.StrikeObjectAsync(objectClass, done, cancellationToken: cancellationToken);
+
     /// <summary>Picks up what is worth it (the quest items kept among it) within <paramref name="range"/>.</summary>
     public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default) => Loot.PickUpNearbyAsync(range, cancellationToken);
 
