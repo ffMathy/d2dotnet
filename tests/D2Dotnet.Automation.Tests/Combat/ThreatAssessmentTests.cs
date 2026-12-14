@@ -152,7 +152,8 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
 
     private AreaThreat Area(MainPlayer her, AreaId area)
     {
-        var threat = Threat(Difficulty.Nightmare).AssessArea(her, area);
+        // (31: "the best she can drink heals 31 a second", run 2699.)
+        var threat = Threat(Difficulty.Nightmare, healing: 31).AssessArea(her, area);
         output.WriteLine($"{her.Class} {her.Level} in {area}:");
         Say(threat.Packs);
         Say(threat.Encounter);
@@ -165,11 +166,11 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
 
     private void Say(ThreatReport report) => output.WriteLine($"{report.Grade}: {report.Reason} ({report.LifePerSecond:F0}/s)");
 
-    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null)
+    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0)
     {
         data ??= GoldenGame.Install!.Data;
         var acts = new Acts(difficulty);
-        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default);
+        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default, _ => healing);
     }
 
     internal static Monster One(uint id, MonsterId kind, Point at) => new() { Id = new UnitId(id), Class = kind, Position = at };
