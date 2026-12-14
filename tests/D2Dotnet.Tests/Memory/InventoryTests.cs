@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Memory;
 
 namespace D2Dotnet.Tests.Memory;
 

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using D2Dotnet.Game;
 
@@ -13,7 +14,7 @@ internal readonly record struct ItemMove(Item Item, (int X, int Y) To);
 internal static class ItemPacking
 {
     // (The right edge, out of the way of every find; the cube highest, the tomes under it.)
-    private static readonly (ItemId Item, int X, int Y)[] Homes =
+    private static readonly ImmutableArray<(ItemId Item, int X, int Y)> Homes =
         [(ItemId.HoradricCube, 8, 0), (ItemId.TomeOfTownPortal, 8, 2), (ItemId.TomeOfIdentify, 9, 2)];
 
     /// <summary>The bag's packer.</summary>
@@ -79,7 +80,7 @@ internal static class ItemPacking
         .. items.Where(i => !bag || i.Location == ItemLocation.Inventory).Select(i =>
         {
             var (width, height) = ItemGrid.SizeOf(i);
-            return new PackedItem(i.Id.Value, i.Position.X, i.Position.Y, width, height, bag && Array.Exists(Homes, h => h == (i.Class, i.Position.X, i.Position.Y)));
+            return new PackedItem(i.Id.Value, i.Position.X, i.Position.Y, width, height, bag && Homes.Contains((i.Class, i.Position.X, i.Position.Y)));
         }),
     ];
 

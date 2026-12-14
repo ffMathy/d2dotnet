@@ -80,8 +80,7 @@ public sealed class StashPackingTests
         var bank = new Bank(characterClass, [Carry(ItemId.HoradricCube, 1, 0, 0), Carry(ItemId.TomeOfTownPortal, 2, 2, 0), Carry(ItemId.TirRune, 3, 3, 0), Carry(ItemId.RalRune, 4, 4, 0),
             Carry(ItemId.TirRune, 5, 5, 0), Unique("cap", 7, 0, 2, ItemLocation.Inventory)]);
         await bank.Get<StashService>().ClearBagAsync();
-        Assert.Equal([ItemId.HoradricCube, ItemId.TomeOfTownPortal], bank.Game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Class).OrderBy(c => c == ItemId.HoradricCube ? 0 : 1).ToArray(),
-            (a, b) => a == b);
+        Assert.Equal([ItemId.HoradricCube, ItemId.TomeOfTownPortal], bank.Game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Class).OrderBy(c => c == ItemId.HoradricCube ? 0 : 1));
     }
 
     [GoldenFact]

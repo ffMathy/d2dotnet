@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace D2Dotnet.Automation.Items.Packing;
 
 /// <summary>An item picked up from one place and put down in another.</summary>
@@ -189,7 +191,7 @@ internal sealed class GridPacker(PackingGrid grid, FindSizes finds, PackingOptio
     }
 
     // The orders the items are laid out in: by size, height, width or longest side, the biggest first.
-    private static readonly Func<PackedItem, (int, int)>[] Orders =
+    private static readonly ImmutableArray<Func<PackedItem, (int, int)>> Orders =
     [
         i => (i.Width * i.Height, i.Height), i => (i.Height, i.Width), i => (i.Width, i.Height), i => (Math.Max(i.Width, i.Height), i.Width * i.Height),
     ];
