@@ -118,9 +118,9 @@ public sealed partial class FightEngineTests
 
     // ---- Two elements ----
 
-    private static SkillTableAttack TwoElements(Fixture f)
+    private static SkillTableAttack TwoElements(Fixture f, int coldMastery = 10)
     {
-        f.Roles.Her = With(f, (SkillId.FrozenOrb, 20), (SkillId.ColdMastery, 10), (SkillId.FireBall, 20), (SkillId.FireBolt, 12), (SkillId.FireMastery, 1), (SkillId.IceBolt, 1));
+        f.Roles.Her = With(f, (SkillId.FrozenOrb, 20), (SkillId.ColdMastery, coldMastery), (SkillId.FireBall, 20), (SkillId.FireBolt, 12), (SkillId.FireMastery, 1), (SkillId.IceBolt, 1));
         return new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
             f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.OrbFireSorceress]))
         { Damage = new(() => new SkillDamage(f.Data)) };
@@ -130,10 +130,11 @@ public sealed partial class FightEngineTests
     [InlineData(100, 20, SkillId.FrozenOrb)] // a Doom Knight
     [InlineData(80, 0, SkillId.FrozenOrb)] // a Venom Lord: hurt by both, far more by the cold
     [InlineData(60, 180, SkillId.FireBall)] // Lord De Seis in Hell
-    public void Of_two_elements_she_casts_the_one_that_does_more_to_the_target(int fire, int cold, SkillId cast)
+    [InlineData(-100, 94, SkillId.FireBall, 1)] // hurt by both, and little pierced yet: far more by the fire, though the Orb is first in the table
+    public void Of_two_elements_she_casts_the_one_that_does_more_to_the_target(int fire, int cold, SkillId cast, int coldMastery = 10)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
-        var attack = TwoElements(f);
+        var attack = TwoElements(f, coldMastery);
         var target = Resisting(1, new Point(112, 100), fire, cold, type: MonsterType.Champion);
         Assert.Equal(cast, attack.Choose(f.Roles.Her, target));
         Assert.True(attack.CanHurt(f.Roles.Her, target));

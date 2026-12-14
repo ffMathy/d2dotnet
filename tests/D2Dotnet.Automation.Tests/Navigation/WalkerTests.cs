@@ -360,9 +360,18 @@ public sealed class WalkerTests
             Assert.True(landings.Count < 40, $"She hops for ever: {string.Join(' ', landings.TakeLast(12))}.");
             landings.Add(movement.At = new Point(int.Parse(at[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(at[1], System.Globalization.CultureInfo.InvariantCulture)));
         };
+        var looks = 0;
         var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets))
         {
-            Source = new Reads(movement) { Monsters = () => pack },
+            Source = new Reads(movement)
+            {
+                Monsters = () =>
+                {
+                    // (The pack is never killed: a walk that stops for it would go on for ever.)
+                    Assert.True(++looks < 2_000, "She stops for the pack.");
+                    return pack;
+                },
+            },
         };
         var monsters = new MonsterQueries(reader, new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
             new Lazy<IHurtCheck>(() => new Resists(resisted)));
