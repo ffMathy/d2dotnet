@@ -115,8 +115,8 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
             }
 
             // Hemmed in, six or more on her and her life going: the next two seconds take the rest, and their blows break
-            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.) A rejuvenation first: it heals at once. With her portal a few steps off in a boss's level, into
-            // it, as above. For a build that fights from afar only: the others stand in the pack they fight.
+            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.)
+            // A rejuvenation first: it heals at once. With her portal a few steps off in a boss's level, into it, as above. For a build that fights from afar only: the others stand in the pack they fight.
             if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
                 return CanRejuvenate() ? Rejuvenate($"hemmed in by {about.Count} monsters")
                     : c.InHitAndRunLevel && c.OwnPortalDistance <= 15 ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through her portal (the boss stays hurt).")
