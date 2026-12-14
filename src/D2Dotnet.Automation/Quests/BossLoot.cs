@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
@@ -81,17 +80,19 @@ public sealed class BossLoot(QuestServices services)
             return true;
         }
 
+        var ended = false;
         try
         {
-            if (!await fight(Watched).ConfigureAwait(false))
+            var dead = await fight(Watched).ConfigureAwait(false);
+            ended = true;
+            if (!dead)
                 return false;
         }
-        catch (AutomationInterruptedException)
+        finally
         {
-            // (Out of there at the moment he fell: his drop lies there all the same.)
-            if (last is { } hurt && Body(hurt.Id) is { } down)
+            // (Interrupted at the moment he fell: his drop lies there all the same.)
+            if (!ended && last is { } hurt && Body(hurt.Id) is { } down)
                 Owed.Owe(new OwedDrop(name, area, down.Position));
-            throw;
         }
 
         Log($"{char.ToUpperInvariant(name[0])}{name[1..]} killed.");
