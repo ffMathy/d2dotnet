@@ -57,7 +57,16 @@ public sealed partial class IdentifyService
     private MonsterId? CainOf() =>
         CainIn(_roles.Town, _roles.Town == AreaId.RogueEncampment && _reader.ReadQuests().GetValueOrDefault(QuestId.Act1TheSearchForCain).IsCompleted());
 
-    /// <summary>Identifies the carried magic items with the Tome of Identify: right click on the tome, left click on the item.</summary>
+    /// <summary>The most items read with the tome where Cain is not beside her: half a second each, his walk and menu five and more.</summary>
+    public const int MostByTome = 6;
+
+    /// <summary>
+    /// Whether the tome does it rather than Cain: it has a scroll for each of the <paramref name="unknown"/> items, they are
+    /// <see cref="MostByTome"/> at most, and he is not a few steps away (<paramref name="toCain"/>, null when out of sight).
+    /// </summary>
+    public static bool ByTome(int unknown, int scrolls, double? toCain) => unknown <= Math.Min(scrolls, MostByTome) && toCain is not <= 8;
+
+    /// <summary>Identifies the carried magic items: with the Tome of Identify (right click on it, left click on the item), or at Deckard Cain.</summary>
     public async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
@@ -66,9 +75,13 @@ public sealed partial class IdentifyService
             return;
 
         // Deckard Cain in town identifies everything at once, for nothing: his menu's second row (Talk, Identify Items).
-        // The tome only when he is not there (Act 1 before he is freed).
+        // The tome when he is not there (Act 1 before he is freed), and for a few items with him some way off (every visit
+        // walked to him for one or two: ByTome).
         // (Out of sight too: the dialog walks to where the town's map places him, as for the vendors.)
-        if ((_reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class))?.Class ?? CainOf()) is { } cain)
+        var inSight = _reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class));
+        var scrolls = Carried().Where(i => i.Class == ItemId.TomeOfIdentify).Sum(i => i.GetStat(StatId.Quantity) ?? 0);
+        if (!ByTome(unknown.Count, scrolls, inSight is null ? null : _roles.Player.Player().Position.DistanceTo(inSight.Position))
+            && (inSight?.Class ?? CainOf()) is { } cain)
         {
             bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
             await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);

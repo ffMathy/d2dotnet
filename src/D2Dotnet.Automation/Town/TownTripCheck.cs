@@ -79,6 +79,32 @@ public sealed partial class TownTripCheck
     // (2026-12-14, 09:10:19: out of the Chaos Sanctuary to sell for a plain shield's sake, 23 monsters about, and back among them.)
     public IReadOnlySet<AreaId> BossLevels { get; init; } = new HashSet<AreaId>();
 
+    /// <summary>
+    /// The least the loot she carries should bring (<see cref="SellPolicy.WorthSelling"/>) for a trip to sell it: half a
+    /// minute there and back. Of the 82 trips of runs 25 to 2676, one in five brought nothing at all: what she carried was
+    /// all kept, and the item she went for lay there still.
+    /// </summary>
+    public const int WorthATrip = 1_300;
+
+    /// <summary>What the loot she carries would bring; null: each trip is taken to pay.</summary>
+    public SellPolicy? Selling { get; init; }
+
+    private readonly HashSet<UnitId> _leftFor = [];
+
+    // What she carries is worth the trip; for a runeword's base, anything that makes room for it is.
+    private bool Pays(Item item)
+    {
+        if (Selling is not { } selling)
+            return true;
+        var items = _reader.ReadInventory().Items;
+        var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
+        if (worth >= (selling.IsBase(item) ? 1 : WorthATrip))
+            return true;
+        if (_leftFor.Add(item.Id))
+            Log(_logger, $"No room for the {item.Quality} {item.Class}, and the loot she carries would bring only about {worth:N0} gold: left lying, no trip to sell.");
+        return false;
+    }
+
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     private AreaId Town => _act.Act.Levels.First(l => l.Id.IsTown()).Id;
@@ -98,7 +124,7 @@ public sealed partial class TownTripCheck
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no
         // five minutes are kept between the trips: to town and back again and again for one Magic Crossbow.)
         if (!_walk.Retreating && (Now() > _nextSellingTrip || _field.NoPotions) && _portals.ScrollsCarried() > 0
-            && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)))
+            && CarriedIds().Any(id => !_keptAtLastTrip.Contains(id)) && Pays(item))
         {
             _nextSellingTrip = Now().AddMinutes(5);
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
@@ -136,6 +162,7 @@ public sealed partial class TownTripCheck
     public void ForgetGame()
     {
         _keptAtLastTrip.Clear();
+        _leftFor.Clear();
         _brokenSentToTown.Clear();
     }
 

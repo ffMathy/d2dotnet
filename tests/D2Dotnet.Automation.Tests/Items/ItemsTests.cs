@@ -231,6 +231,19 @@ public sealed class ItemsTests
         Assert.True(sell.ExplainOnce(new UnitId(7)));
     }
 
+    [GoldenFact]
+    public void The_loot_carried_is_worth_the_middle_price_of_its_quality_and_nothing_where_it_is_kept()
+    {
+        var sell = new SellPolicy(Data, Gear());
+        var her = Her(CharacterClass.Sorceress, level: 30, strength: 200);
+        Item[] worn = [Of("crn") with { Location = ItemLocation.Equipped, Quality = ItemQuality.Unique, IsIdentified = true }];
+        Assert.Equal(0, sell.WorthSelling([Carried(ItemId.Key), Carried(ItemId.TomeOfIdentify)], her, worn));
+        // A plain club, and a magic one not identified yet (it is sold once it is).
+        var club = Of("clb") with { Location = ItemLocation.Inventory, Quality = ItemQuality.Normal, IsIdentified = true };
+        Assert.Equal(125, sell.WorthSelling([club], her, [.. worn, Of("crs") with { Location = ItemLocation.Equipped }]));
+        Assert.Equal(1_625, sell.WorthSelling([club, club with { Quality = ItemQuality.Magic, IsIdentified = false }], her, [.. worn, Of("crs") with { Location = ItemLocation.Equipped }]));
+    }
+
     // ---- The stash's policy ----
 
     [GoldenFact]

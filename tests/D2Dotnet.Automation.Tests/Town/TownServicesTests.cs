@@ -196,6 +196,17 @@ public sealed class TownServicesTests
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
     }
 
+    // ---- IdentifyService ----
+
+    [Theory]
+    [InlineData(2, 20, null, true)]
+    [InlineData(2, 20, 25.0, true)]
+    [InlineData(2, 20, 5.0, false)] // Cain beside her: for nothing
+    [InlineData(2, 1, 25.0, false)]
+    [InlineData(9, 20, 25.0, false)] // many: he does them all at once
+    public void A_few_finds_are_read_with_the_tome_when_Cain_is_some_way_off(int unknown, int scrolls, double? toCain, bool byTome) =>
+        Assert.Equal(byTome, IdentifyService.ByTome(unknown, scrolls, toCain));
+
     // ---- GoldService ----
 
     [Theory]

@@ -385,3 +385,10 @@ D2Dotnet.Automation.Town.MercenaryService.Deaths.get -> D2Dotnet.Automation.Town
 D2Dotnet.Automation.Town.MercenaryDeathRecord.MercenaryDeathRecord(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
 D2Dotnet.Automation.Town.MercenaryDeathRecord.WasDead(string! character, D2Dotnet.Difficulty difficulty) -> bool?
 D2Dotnet.Automation.Town.MercenaryDeathRecord
+const D2Dotnet.Automation.Town.IdentifyService.MostByTome = 6 -> int
+D2Dotnet.Automation.Town.TownTripCheck.Selling.get -> D2Dotnet.Automation.Items.SellPolicy?
+D2Dotnet.Automation.Items.SellPolicy.IsBase(D2Dotnet.Game.Item! item) -> bool
+const D2Dotnet.Automation.Town.TownTripCheck.WorthATrip = 1300 -> int
+D2Dotnet.Automation.Items.SellPolicy.WorthSelling(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> int
+D2Dotnet.Automation.Town.TownTripCheck.Selling.init -> void
+static D2Dotnet.Automation.Town.IdentifyService.ByTome(int unknown, int scrolls, double? toCain) -> bool
