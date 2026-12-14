@@ -86,6 +86,27 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
     /// <remarks>Meteor only where it fits (<see cref="MeteorFits"/>); every other skill is allowed.</remarks>
     public bool Allows(SkillId skill, Monster? target) => skill != SkillId.Meteor || MeteorFits(target);
 
+    /// <summary>One that has not moved for longer than this gets a Meteor before a Fire Ball or Fire Bolt.</summary>
+    public static readonly TimeSpan LongStill = TimeSpan.FromSeconds(2);
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Meteor at one that has stood still for more than two seconds (it stands there a second later too, when the Meteor
+    /// falls), and at one that raises the others, standing, with one of them in the line to it: a Meteor falls on it over
+    /// their heads, a bolt or a ball bursts on the first of them.
+    /// </remarks>
+    public SkillId? Prefers(MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        if (_motion.StillFor(target) > LongStill)
+            return SkillId.Meteor;
+        return _monsters.IsSummoner(target) && _motion.StillFor(target) > TimeSpan.FromMilliseconds(400)
+               && MonsterQueries.InTheWay(player.Position, target, _monsters.Enemies(player.Position, RangedPositioning.CastRange + 5)) is not null
+            ? SkillId.Meteor
+            : null;
+    }
+
     /// <summary>
     /// Meteor only at a pack standing still: three or more monsters within 5 of the target (it included), none of them
     /// moving much, or at a boss standing still. (It falls a second after the cast, where they were: monsters on the move walk out of it, and one

@@ -22,6 +22,9 @@ public sealed class SummonerPriority : IFightTactic
         (_monsters, _blacklist) = (monsters, blacklist);
     }
 
+    /// <summary>Which summoners she can shoot, from here or from a hop away (null: those with a free line).</summary>
+    public RaiserReach? Reach { get; init; }
+
     /// <inheritdoc/>
     public int Order => 500;
 
@@ -42,8 +45,10 @@ public sealed class SummonerPriority : IFightTactic
         if (!_monsters.IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
             && nearSummoners.Any(m => _monsters.IsSummoner(m) && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
-                                      && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
-                                      && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))
+                                      && !_blacklist.Hopeless(player, m)
+                                      && (Reach?.Reaches(player, m, context.Grid)
+                                          ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
+                                              && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
             return TacticResult.End("left for a summoner");
 
         return TacticResult.Pass;

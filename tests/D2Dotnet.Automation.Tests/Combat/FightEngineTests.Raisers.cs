@@ -1,0 +1,124 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+// Those that raise the others, shot from where a hop takes her, and the Meteor at one that stands still.
+public sealed partial class FightEngineTests
+{
+    private static RaiserReach Raisers(Fixture f, bool hops = true) => new(f.Monsters, f.Hazards, _ => hops, (_, _) => true);
+
+    // An Unraveler 14 away, with its Burning Dead between.
+    private static Monster UnravelerBehindItsPack(Fixture f)
+    {
+        var raiser = Foe(1, new Point(114, 100), kind: MonsterId.Unraveler);
+        f.World.Monsters.AddRange([raiser, Foe(2, new Point(107, 100), kind: MonsterId.BurningDead), Foe(3, new Point(107, 102), kind: MonsterId.BurningDead),
+            Foe(4, new Point(106, 98), kind: MonsterId.BurningDead)]);
+        return raiser;
+    }
+
+    [GoldenFact]
+    public async Task One_that_raises_the_others_is_hopped_to_where_it_can_be_shot_clear_of_its_pack()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var raiser = UnravelerBehindItsPack(f);
+        var tactic = new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack { StopsAtFirst = true }, f.Movement, f.Reporter, f.Lines);
+        f.Movement.Blink = true;
+
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(raiser)));
+
+        var to = Assert.Single(f.Movement.Blinks).Point;
+        Assert.True(to.DistanceTo(raiser.Position) is >= 9 and <= 18);
+        Assert.All(f.World.Monsters.Skip(1), m => Assert.True(m.Position.DistanceTo(to) >= 7));
+        Assert.Null(D2Dotnet.Automation.World.MonsterQueries.InTheWay(to, raiser, f.World.Monsters));
+        // Not for one that raises nobody, nor with a Meteor to fall on it over their heads.
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
+        Assert.Equal(TacticResult.Pass, await new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack(), f.Movement, f.Reporter).TryAsync(f.Context(raiser)));
+    }
+
+    [GoldenFact]
+    public async Task Another_fight_is_left_for_a_raiser_only_when_she_can_shoot_it_from_somewhere()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        UnravelerBehindItsPack(f);
+        var other = f.Context(f.World.Monsters[1]);
+        Assert.Equal(TacticResult.End("left for a summoner"), await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f) }.TryAsync(other));
+        Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) }.TryAsync(other));
+    }
+
+    [Fact]
+    public void How_long_one_stands_still_is_counted_from_its_last_step_and_forgotten_with_the_game()
+    {
+        var clock = new FakeClock();
+        var motion = new MonsterMotionTracker(clock.Time);
+        var foe = Foe(1, new Point(110, 100));
+        Assert.Equal(TimeSpan.Zero, motion.StillFor(foe));
+        for (var i = 0; i <= 4; i++)
+        {
+            motion.Read([foe]);
+            if (i < 4)
+                clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(TimeSpan.FromSeconds(4), motion.StillFor(foe));
+        motion.Read([foe with { Position = new Point(111, 100) }]);
+        Assert.Equal(TimeSpan.Zero, motion.StillFor(foe with { Position = new Point(111, 100) }));
+        motion.ForgetGame();
+        Assert.Equal(TimeSpan.Zero, motion.StillFor(foe with { Position = new Point(111, 100) }));
+    }
+
+    [GoldenFact]
+    public void One_that_stood_still_for_more_than_two_seconds_gets_a_Meteor_before_a_ball_or_bolt()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = Fiery(f, mana: 1000);
+        var (attack, _) = AttackOf(f);
+        var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
+        SkillId? After(double seconds, Monster at)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(seconds));
+            attack.Motion.Read([at]);
+            return attack.Choose(f.Roles.Her, at);
+        }
+
+        Assert.Equal(SkillId.FireBall, After(0, foe));
+        Assert.Equal(SkillId.FireBall, After(1, foe));
+        Assert.Equal(SkillId.FireBall, After(1, foe)); // two seconds, not over
+        Assert.Equal(SkillId.Meteor, After(0.1, foe));
+        Assert.False(attack.StopsAtFirstHit(f.Roles.Her, foe));
+        Assert.Equal(SkillId.FireBall, After(0.1, foe with { Position = new Point(113, 100) })); // it moved
+        Assert.Equal(SkillId.Meteor, After(2.1, foe with { Position = new Point(113, 100) }));
+        // Not the mana for one: the others, as before.
+        f.Roles.Her = Fiery(f, mana: 20);
+        Assert.NotEqual(SkillId.Meteor, After(0.1, foe with { Position = new Point(113, 100) }));
+    }
+
+    [GoldenFact]
+    public async Task A_Meteor_is_not_chosen_again_before_the_game_casts_another()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = Fiery(f, mana: 1000);
+        var (attack, _) = AttackOf(f);
+        var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
+        f.World.Monsters.Add(foe);
+        attack.Motion.Read([foe]);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
+        attack.Motion.Read([foe]);
+        await attack.AttackAsync(f.Roles.Her, foe);
+        Assert.Equal(SkillId.Meteor, attack.Selected);
+        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Her, foe));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        attack.Motion.Read([foe]);
+        Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Her, foe));
+    }
+
+    private static MainPlayer Fiery(Fixture f, int mana) => f.Roles.Her with
+    {
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, mana)]),
+        Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FireBolt] = new(10, 0, 0), [SkillId.FireBall] = new(20, 0, 0), [SkillId.Meteor] = new(20, 0, 0) }.ToFrozenDictionary(),
+    };
+}

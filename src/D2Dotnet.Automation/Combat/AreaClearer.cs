@@ -62,6 +62,7 @@ public sealed class AreaClearer : INearbyFight
     public async Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
     {
         var skipped = new HashSet<UnitId>();
+        var raisers = new Dictionary<UnitId, int>(); // the fights with each that raises the others
         var outer = Step;
         while (true)
         {
@@ -92,6 +93,17 @@ public sealed class AreaClearer : INearbyFight
             }
 
             await _fight.FightAsync(target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // One that raises the others stays the first to fight: a hop out of the pack ended her fight with an Unraveler,
+            // it was not picked again, and every other fight was left for it at once, ten of them in a second. After three
+            // it is let be for a while, by the fights with the others too.
+            if (_monsters.IsSummoner(target) && !_blacklist.GivenUp(target.Id))
+            {
+                raisers[target.Id] = raisers.GetValueOrDefault(target.Id) + 1;
+                if (raisers[target.Id] < 3)
+                    continue;
+                _blacklist.GiveUp(target.Id, TimeSpan.FromSeconds(10));
+            }
+
             skipped.Add(target.Id); // one fight each per round: one that ended at once ("no way to it") is not picked again
         }
     }

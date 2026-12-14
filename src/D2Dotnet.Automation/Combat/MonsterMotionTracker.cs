@@ -18,7 +18,37 @@ public sealed class MonsterMotionTracker
     public MonsterMotionTracker(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
 
     /// <summary>A new game: its unit ids are other monsters.</summary>
-    public void ForgetGame() => _seen.Clear();
+    public void ForgetGame()
+    {
+        _seen.Clear();
+        _since.Clear();
+    }
+
+    // Where each monster stands, since when, and when it was last read there.
+    private readonly Dictionary<UnitId, (Point At, DateTime Since, DateTime Read)> _since = [];
+
+    // Not read for this long, it may have been anywhere meanwhile: what it stood before is forgotten.
+    private static readonly TimeSpan Unseen = TimeSpan.FromSeconds(3);
+
+    /// <summary>Notes where every one of <paramref name="monsters"/> stands at each read of them, for <see cref="StillFor"/>.</summary>
+    public void Read(IEnumerable<Monster> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        var now = Now();
+        foreach (var monster in monsters)
+            _since[monster.Id] = (monster.Position, _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && now - was.Read <= Unseen ? was.Since : now, now);
+        if (_since.Count <= 500)
+            return;
+        foreach (var gone in _since.Where(kv => now - kv.Value.Read > Unseen).Select(kv => kv.Key).ToList())
+            _since.Remove(gone);
+    }
+
+    /// <summary>How long the monster has stood on the very spot it is on, as far as it was read; zero for one not read there.</summary>
+    public TimeSpan StillFor(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && Now() - was.Read <= Unseen ? Now() - was.Since : TimeSpan.Zero;
+    }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 

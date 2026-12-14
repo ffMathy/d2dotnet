@@ -30,6 +30,9 @@ public interface IAttackStrategy
     /// </summary>
     bool StopsAtFirstHit(MainPlayer player);
 
+    /// <summary>The same of the attack it would make at <paramref name="target"/> now (a Meteor falls on one behind its pack).</summary>
+    bool StopsAtFirstHit(MainPlayer player, Monster target) => StopsAtFirstHit(player);
+
     /// <summary>
     /// The resistance stat against the attack it would make now (fire for Fire Bolt...), or null for a physical
     /// attack. A monster with 100 or more there is immune to it.
@@ -84,6 +87,9 @@ public interface IAttackTactics
 {
     /// <summary>False when <paramref name="skill"/> is held back at <paramref name="target"/> (it is not chosen).</summary>
     bool Allows(SkillId skill, Monster? target);
+
+    /// <summary>The skill wanted at <paramref name="target"/> before all others, when it can be cast now; null: none.</summary>
+    SkillId? Prefers(MainPlayer player, Monster target) => null;
 
     /// <summary>Before the aim of an attack: a cast of its own (true), or nothing (false).</summary>
     Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default);

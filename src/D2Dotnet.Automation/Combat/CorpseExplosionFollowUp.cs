@@ -193,6 +193,9 @@ public sealed class AttackTacticsChain : IAttackTactics
     public bool Allows(SkillId skill, Monster? target) => _tactics.All(t => t.Allows(skill, target));
 
     /// <inheritdoc/>
+    public SkillId? Prefers(MainPlayer player, Monster target) => _tactics.Select(t => t.Prefers(player, target)).FirstOrDefault(s => s is not null);
+
+    /// <inheritdoc/>
     /// <remarks>(Stage 62: awaited in turn, the first that casts ending it, as Any did.)</remarks>
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {

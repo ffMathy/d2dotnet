@@ -72,10 +72,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, f.Blacklist.NoteUnhurt(AreaId.BloodMoor, MonsterId.Zombie)); // (the count started again)
     }
 
-    [Fact]
+    [GoldenFact]
     public async Task A_fight_with_no_attack_four_seconds_in_ends_as_no_shot_and_the_target_is_given_up()
     {
-        var f = new Fixture();
+        var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion));
         var wait = new Stub("wait", 100, [], TacticResult.Handled) { OnTry = _ => f.Clock.Fake.Advance(TimeSpan.FromSeconds(1)) };
         await f.Engine([wait]).FightAsync(new UnitId(1));

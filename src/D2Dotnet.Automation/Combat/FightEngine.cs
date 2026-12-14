@@ -199,9 +199,11 @@ public sealed class FightEngine : IMonsterFight
         if (outcome is "gave up" or "no shot")
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
-            _blacklist.GiveUp(id, TimeSpan.FromMinutes(1));
+            // (One that raises the others, not shot at: a few seconds only, she may reach it from the next place.)
+            var unreached = session.Attacks == 0 && first is not null && _monsters.IsSummoner(first);
+            _blacklist.GiveUp(id, unreached ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1));
             _screenshots.Screenshot($"gave up on {name}");
-            if (first is not null && endLife >= (startLife ?? 100))
+            if (first is not null && !unreached && endLife >= (startLife ?? 100))
             {
                 var key = (_player.Player().Area, first.Class);
                 if (_blacklist.NoteUnhurt(key.Area, key.Class) == 3)

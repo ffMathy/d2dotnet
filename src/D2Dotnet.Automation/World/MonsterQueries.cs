@@ -35,9 +35,16 @@ public sealed class MonsterQueries
     }
 
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
-    public IEnumerable<Monster> Enemies(Point from, int range) =>
+    public IEnumerable<Monster> Enemies(Point from, int range)
+    {
+        var read = _reader.ReadMonsters();
+        Motion?.Read(read);
         // (Not the barbarians freed from their cages in the Frigid Highlands, POW: she stepped back from one as from a monster.)
-        _reader.ReadMonsters().Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
+        return read.Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
+    }
+
+    /// <summary>Told of every read of the monsters, so it knows how long each has stood still (none: nobody is told).</summary>
+    public Combat.MonsterMotionTracker? Motion { get; init; }
 
     /// <summary>
     /// Monster levels this far below the character's give little experience (the game cuts it once the character is

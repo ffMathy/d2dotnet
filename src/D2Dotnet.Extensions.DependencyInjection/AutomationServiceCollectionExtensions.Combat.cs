@@ -27,6 +27,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MonsterQueries(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Late<IHurtCheck>())
         {
             Curses = sp.Get<CurseMarks>(),
+            Motion = sp.Get<MonsterMotionTracker>(),
         });
         // What is round a spot, for the lines of a death or a big blow.
         services.TryAddSingleton(sp => new SceneDescriber(sp.Get<GameReader>(), sp.Get<MonsterQueries>()));
@@ -38,7 +39,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>()));
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
         // The clear of the enemies near her, the summoners first.
-        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()));
+        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()));
         services.TryAddRole<INearbyFight, AreaClearer>();
@@ -93,6 +94,11 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IPlayerGrid>(), sp.Get<ProofTrail>(), sp.Get<IScreenshots>(), sp.Late<IFieldUpkeep>(), sp.Late<IMercenaryKindCheck>(), sp.Get<IAttackStrategy>(),
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), FightTactics(sp), sp.Log<FightEngine>(), sp.Get<FightLeave>()));
         services.TryAddSingleton<FightLeave>();
+        services.TryAddSingleton(sp =>
+        {
+            var (planner, movement) = (sp.Get<TeleportPlanner>(), sp.Get<IMovement>());
+            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), her => movement.Can(MobilityKind.Blink, new MoveContext(her)), planner.Reaches);
+        });
         services.TryAddRole<IMonsterFight, FightEngine>();
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.
@@ -117,6 +123,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<ICharacterProfileProvider>());
         var (walking, acts, attack, positioning, mana, cast) = (sp.Get<IStraightWalk>(), sp.Get<IActMap>(), sp.Get<IAttackStrategy>(), sp.Get<RangedPositioning>(),
             sp.Get<SkillMana>(), sp.Get<SkillCast>());
+        var raisers = sp.Get<RaiserReach>();
         var (swap, hop) = (sp.Get<WeaponSwapCast>(), sp.Get<TeleportPlanner>().Options.Hop);
         return
         [
@@ -124,12 +131,13 @@ public static partial class AutomationServiceCollectionExtensions
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()),
-            new SummonerPriority(monsters, sp.Get<TargetBlacklist>()),
+            new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers },
             new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Walked = sp.Get<WalkedGround>() },
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()),
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()), profiles, ForCombatKinds.RangedKinds),
             new PressingAttacker(monsters, attack, clock),
+            new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()), profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()),
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()), profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()),

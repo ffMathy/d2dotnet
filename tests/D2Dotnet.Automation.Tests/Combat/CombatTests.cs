@@ -292,7 +292,7 @@ public sealed class CombatTests
     }
 
     [GoldenFact]
-    public async Task Each_monster_is_fought_once_a_round_summoners_first_and_bosses_longer()
+    public async Task Each_monster_is_fought_once_a_round_summoners_first_and_up_to_three_times_and_bosses_longer()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.AddRange(
@@ -306,7 +306,8 @@ public sealed class CombatTests
         f.Roles.OnFight = (_, _) => { }; // none dies: each is fought once a round
         f.Reporter.Step = "clearing the Den";
         await f.Clearer(new SummonersFirstSelector(f.Monsters)).FightNearbyAsync(20);
-        Assert.Equal([(2u, 30), (5u, 30), (1u, 12), (3u, 30)], f.Roles.Fights.Select(x => (x.Id.Value, x.Seconds)));
+        // (A fight with one that raises the others can end short, with a hop out of the pack: it stays the first to fight.)
+        Assert.Equal([(2u, 30), (2u, 30), (2u, 30), (5u, 30), (5u, 30), (5u, 30), (1u, 12), (3u, 30)], f.Roles.Fights.Select(x => (x.Id.Value, x.Seconds)));
         Assert.Equal("clearing the Den", f.Reporter.Step);
     }
 
