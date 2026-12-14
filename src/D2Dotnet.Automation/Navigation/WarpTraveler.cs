@@ -211,8 +211,9 @@ public sealed class WarpTraveler
                 : warps.MinBy(w => w.Position.DistanceTo(around));
             // To 5 to 7 of it, not onto it: a click within 3 of a warp took her nowhere (42 first clicks of 139 in a day,
             // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took her in).
-            if (Player().Position.DistanceTo(warp.Position) > 7
-                && (grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) is >= 5 and <= 7, maxLength: 300)
+            // And with a straight walk to it (WarpStand): the game's own walk to what is clicked goes round no corner.
+            if ((Player().Position.DistanceTo(warp.Position) > 7 || !WarpStand.Reaches(grid, Player().Position, warp.Position))
+                && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300)
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
                 _reporter.Step = $"walking to the way into {destination}";
@@ -286,6 +287,61 @@ public sealed class WarpTraveler
     // "That warp led to X, not Y.": a warp (or what was over it) that took her elsewhere.
     internal static void LogOther(ILogger logger, AreaId now, AreaId destination) =>
         NavigationLog.Line(logger, $"That warp led to {now}, not {destination}.");
+}
+
+/// <summary>
+/// Where she stands to click a warp: with a straight walk to it. The game walks her to what is clicked in a straight line,
+/// round no corner: at the stairs down from the City of the Damned she stood 8 from them, behind the brazier at the pit's
+/// back, their label up under the cursor, and 35 clicks in 7 visits did not move her a step.
+/// </summary>
+public static class WarpStand
+{
+    // The last steps are the warp's own cells, in a wall or a pit's edge.
+    private const double OwnCells = 2;
+
+    /// <summary>Whether nothing blocks walking on the straight line from <paramref name="from"/> up to the warp's own cells.</summary>
+    /// <param name="grid">The map here.</param>
+    /// <param name="from">Where she would stand.</param>
+    /// <param name="warp">Where the warp is.</param>
+    public static bool Reaches(MapGrid grid, Point from, Point warp)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var distance = from.DistanceTo(warp);
+        if (distance <= OwnCells)
+            return true;
+        var part = (distance - OwnCells) / distance;
+        var edge = new Point(from.X + (int)Math.Round((warp.X - from.X) * part), from.Y + (int)Math.Round((warp.Y - from.Y) * part));
+        return grid.IsWalkable(edge) && grid.IsLineClear(from, edge, CollisionMap.BlockWalking);
+    }
+
+    /// <summary>
+    /// The way to a spot <paramref name="near"/> to <paramref name="far"/> off the warp with a straight walk to it, the spots
+    /// round it too (a walk ends a step off); else to any spot so far off; null when there is none.
+    /// </summary>
+    /// <param name="grid">The map here.</param>
+    /// <param name="me">Where she stands.</param>
+    /// <param name="warp">Where the warp is.</param>
+    /// <param name="near">The least distance.</param>
+    /// <param name="far">The greatest.</param>
+    /// <param name="maxLength">The longest way.</param>
+    /// <param name="also">What the spot must be besides, if anything.</param>
+    public static IReadOnlyList<Point>? PathTo(MapGrid grid, Point me, Point warp, double near, double far, int maxLength, Func<Point, bool>? also = null)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        bool Far(Point p) => p.DistanceTo(warp) >= near && p.DistanceTo(warp) <= far;
+        bool RoundReaches(Point p)
+        {
+            for (var y = -1; y <= 1; y++)
+                for (var x = -1; x <= 1; x++)
+                    if (new Point(p.X + x, p.Y + y) is var q && grid.IsWalkable(q) && !Reaches(grid, q, warp))
+                        return false;
+            return true;
+        }
+
+        return grid.FindPathTo(me, p => Far(p) && (also?.Invoke(p) ?? true) && RoundReaches(p), maxLength: maxLength)
+            ?? grid.FindPathTo(me, p => Far(p) && RoundReaches(p), maxLength: maxLength)
+            ?? grid.FindPathTo(me, p => Far(p) && (also?.Invoke(p) ?? true), maxLength: maxLength);
+    }
 }
 
 /// <summary>
@@ -385,7 +441,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     public static IReadOnlyList<Point>? StepsOff(MapGrid grid, Point me, Point cover)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return me.DistanceTo(cover) < TooNear && grid.FindPathTo(me, p => p.DistanceTo(cover) is >= 5 and <= 7, maxLength: 60) is { Count: > 1 } off ? off : null;
+        return me.DistanceTo(cover) < TooNear && WarpStand.PathTo(grid, me, cover, 5, 7, maxLength: 60) is { Count: > 1 } off ? off : null;
     }
 
     /// <summary>Of <paramref name="objects"/>, what covers <paramref name="warp"/>, if anything.</summary>
@@ -493,12 +549,12 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     {
         var warp = context.Warp;
         var me = _player.Player().Position;
-        if (me.DistanceTo(warp.Position) < NearerThan(context.Attempt)
-            && _grid.GridHere() is var offGrid
-            && offGrid.FindPathTo(me, p => p.DistanceTo(warp.Position) >= 6 + Math.Min(2, context.Attempt) && p.DistanceTo(warp.Position) <= 9 + Math.Min(2, context.Attempt)
-                && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
-            return (offGrid, off);
-        return null;
+        if (me.DistanceTo(warp.Position) >= NearerThan(context.Attempt))
+            return null;
+        var further = Math.Min(2, context.Attempt);
+        var offGrid = _grid.GridHere();
+        bool Below(Point p) => p.X + p.Y > warp.Position.X + warp.Position.Y + 4;
+        return WarpStand.PathTo(offGrid, me, warp.Position, 6 + further, 9 + further, maxLength: 40, Below) is { Count: > 1 } off ? (offGrid, off) : null;
     }
 
     /// <inheritdoc />

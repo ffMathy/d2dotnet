@@ -53,3 +53,6 @@ static D2Dotnet.Automation.Persistence.HardTries.operator !=(D2Dotnet.Automation
 static D2Dotnet.Automation.Persistence.HardTries.operator ==(D2Dotnet.Automation.Persistence.HardTries? left, D2Dotnet.Automation.Persistence.HardTries? right) -> bool
 static D2Dotnet.Automation.Town.HoradricCube.Missing(System.Collections.Generic.IEnumerable<D2Dotnet.ItemId>! inputs, System.Collections.Generic.IEnumerable<D2Dotnet.ItemId>! inCube) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>?
 static D2Dotnet.Automation.Items.BaseHunter.WorthTheRound(int gold, bool savingUp) -> bool
+D2Dotnet.Automation.Navigation.WarpStand
+static D2Dotnet.Automation.Navigation.WarpStand.PathTo(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point me, D2Dotnet.Point warp, double near, double far, int maxLength, System.Func<D2Dotnet.Point, bool>? also = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+static D2Dotnet.Automation.Navigation.WarpStand.Reaches(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point warp) -> bool

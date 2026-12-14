@@ -273,6 +273,51 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
+    public void A_warp_is_clicked_from_where_a_straight_walk_leads_to_it()
+    {
+        // (The stairs down from the City of the Damned, as the game's own collision had them, the warp at W: from @, 8 off
+        // behind the pit's edge, no click of 35 moved her.)
+        string[] rows =
+        [
+            "......................",
+            "...................@..",
+            "...................#..",
+            "..................###.",
+            "...............#######",
+            "...............#######",
+            "..............########",
+            "..............########",
+            "................W#####",
+            "................######",
+            "...............#######",
+            "...............#######",
+            "................######",
+            "......................",
+            "......................",
+        ];
+        var cells = new ushort[200 * 200];
+        Point me = default, warp = default;
+        for (var y = 0; y < rows.Length; y++)
+        {
+            for (var x = 0; x < rows[y].Length; x++)
+            {
+                if (rows[y][x] == '#')
+                    cells[(y + 50) * 200 + x + 50] = CollisionMap.BlockPlayer;
+                if (rows[y][x] == '@')
+                    me = new Point(x + 50, y + 50);
+                if (rows[y][x] == 'W')
+                    warp = new Point(x + 50, y + 50);
+            }
+        }
+
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        Assert.False(WarpStand.Reaches(grid, me, warp));
+        var stand = WarpStand.PathTo(grid, me, warp, 5, 7, maxLength: 300)![^1];
+        Assert.InRange(stand.DistanceTo(warp), 5, 7);
+        Assert.True(WarpStand.Reaches(grid, stand, warp));
+    }
+
+    [Fact]
     public async Task Her_life_is_looked_at_before_every_hop()
     {
         // (The hops went on from 100% life to none, not a potion drunk: the check was the walk on foot's alone.)
