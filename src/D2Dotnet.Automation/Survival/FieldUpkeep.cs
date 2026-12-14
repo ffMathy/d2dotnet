@@ -103,7 +103,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
             var player = _player();
             await DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (Threats.Disturbed(_monsters, player, 15))
-                await _clearer().FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _clearer().FightNearbyAsync(15, Threats is null ? null : static _ => true, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
                 _drinker.ManaAsked(DateTime.UtcNow);

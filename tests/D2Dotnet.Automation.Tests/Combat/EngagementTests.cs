@@ -87,6 +87,6 @@ public class EngagementTests
     {
         public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = grade() };
 
-        public ThreatReport AssessArea(MainPlayer her, AreaId area) => ThreatReport.None with { Grade = grade() };
+        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None with { Grade = grade() }, ThreatReport.None);
     }
 }
