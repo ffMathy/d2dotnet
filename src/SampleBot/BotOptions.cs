@@ -44,6 +44,9 @@ internal sealed class BotOptions
     /// <summary><c>--record</c>: writes down what the bot reads and the input it sends, as JSON lines for replaying in tests.</summary>
     public bool Record { get; set; }
 
+    /// <summary><c>--hell-respec</c>: the Sorceress reset for good to Frozen Orb and Fire Ball at Hell's Den of Evil; kept on from then.</summary>
+    public bool HellRespec { get; set; }
+
     /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>
     public string? Run { get; set; }
 
@@ -60,6 +63,7 @@ internal sealed class BotOptions
         ["--trail"] = nameof(Trail),
         ["--quest-log"] = nameof(QuestLog),
         ["--record"] = nameof(Record),
+        ["--hell-respec"] = nameof(HellRespec),
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private const string InstallSwitch = "--install";
