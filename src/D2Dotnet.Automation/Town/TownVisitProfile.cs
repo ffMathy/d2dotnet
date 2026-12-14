@@ -205,16 +205,17 @@ public sealed class TownVisitProfile
         new(TownTaskNames.Sell, "loot of no use to her: sold for gold, room made"),
         // (While she stands there: what she lacks is bought in the shop she sold in, not on a second walk back to it after the
         // round of the others. What the rest of the visit uses up is bought after it.)
+        // (And that shop left open for the look over the shops, which begins there: closed first, it was opened again for 3 s.)
         new(TownTaskNames.BuyPotions),
-        new(TownTaskNames.CloseDialog),
         new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at her side: brought back with the sale's gold"),
-        new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [WearUpgradesStep] },
+        new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep] },
         // (Stage 47: a bow shoots from a quiver in the other hand.)
         new(TownTaskNames.Ammunition, "her bow's arrows: a spare quiver carried, a full one in her other hand"),
         new(TownTaskNames.InspectShops, "gold to spare: the shops looked over for something better to wear")
         {
-            IfChanged = [WearUpgradesStep, GearMercenaryStep],
+            IfChanged = [new(TownTaskNames.CloseDialog), WearUpgradesStep, GearMercenaryStep],
         },
+        new(TownTaskNames.CloseDialog),
         new(TownTaskNames.HuntBases, "a runeword whose runes she has wants a base: every town's shops looked over")
         {
             IfChanged = [WearUpgradesStep, GearMercenaryStep],

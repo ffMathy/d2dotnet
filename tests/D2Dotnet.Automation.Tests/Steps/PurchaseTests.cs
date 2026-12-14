@@ -101,9 +101,40 @@ public sealed class PurchaseTests
         return (BeltFill.Slots(belt, layout, PotionType.Healing), BeltFill.Slots(belt, layout, PotionType.Mana));
     }
 
-    private VendorPanel Shop() => new(_scene.Game.Reader, _scene.Ui,
+    [Fact]
+    public async Task The_shop_she_stands_in_is_not_opened_again_and_another_s_is_closed_before_she_walks_on()
+    {
+        var opener = new Opener(() => _scene.Game.Inventory = new Inventory());
+        _scene.Game.Inventory = new Inventory { Items = [Good(1, Healing, 0)] };
+        _scene.Game.Menus = new OpenMenus { NpcShop = true };
+        _pace.OpenWith = MonsterId.Ormus;
+        Assert.True(await Shop(opener).OpenTradeAsync(MonsterId.Ormus, () => false));
+        Assert.Empty(opener.Told);
+        await Assert.ThrowsAsync<TimeoutException>(() => Shop(opener).OpenTradeAsync(MonsterId.Hratli, () => false));
+        Assert.Equal(["close", "open"], opener.Told);
+    }
+
+    private sealed class Opener(Action closed) : INpcDialogOpener
+    {
+        public List<string> Told { get; } = [];
+
+        public Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default)
+        {
+            Told.Add("open");
+            throw new TimeoutException("No town to walk in.");
+        }
+
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+        {
+            Told.Add("close");
+            closed();
+            return Task.CompletedTask;
+        }
+    }
+
+    private VendorPanel Shop(INpcDialogOpener? opener = null) => new(_scene.Game.Reader, _scene.Ui,
         new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, TestHost.Stand<ILearnedClickStore>(),
-            new Lazy<INpcDialogOpener>(TestHost.Stand<INpcDialogOpener>), TestHost.Stand<IScreenAim>()), _scene.Clock, HdLayout.Default)
+            new Lazy<INpcDialogOpener>(() => opener ?? TestHost.Stand<INpcDialogOpener>()), TestHost.Stand<IScreenAim>()), _scene.Clock, HdLayout.Default)
     {
         Pace = _pace,
         ReadTooltip = () => $"{_scene.Now:O}\nCost: 500",

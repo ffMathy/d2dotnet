@@ -117,10 +117,18 @@ public sealed partial class LootSale
             phases.Ended("picked up");
             // (Clicked again while it is still in hand: the second sale of a visit, right after the first, did not take in five of
             // five, 2026-12-14, and a Reflex Bow of 11,386 gold went out of the shop again, for a trip of its own.)
+            // (The game's half second, as between two purchases: the shop does not take a sale sooner after the last one's click. Of 52
+            // sales after another, 14 December 2026, the 3 clicked 331 to 464 ms after it were refused and cost 1.4 s each, the 49
+            // at 500 ms and more were all taken.)
+            if (_soldWith is { } last && BetweenSales - _clock.Time.GetElapsedTime(last) is var pause && pause > TimeSpan.Zero)
+                await _clock.DelayAsync(pause, "LootSale.BetweenSales", cancellationToken: cancellationToken).ConfigureAwait(false);
             var (clicks, sold, started) = (0, false, _clock.Time.GetTimestamp());
+            var afterLast = _soldWith is { } with ? $", {_clock.Time.GetElapsedTime(with, started).TotalMilliseconds:0} ms after the last sale's click" : "";
+            var clicked = started;
             while (!sold && clicks < DropClicks && (clicks == 0 || OnCursor()?.Id == item.Id))
             {
                 clicks++;
+                clicked = _clock.Time.GetTimestamp();
                 ui.ClickLeftPanel(ShopDropPoint);
                 sold = await WaitAsync(() => OnCursor() is null && (_reader.ReadInventory().Gold > gold || Full(gold)), 0.7, cancellationToken).ConfigureAwait(false);
             }
@@ -129,11 +137,12 @@ public sealed partial class LootSale
             string Took()
             {
                 phases.Ended("dropped on the shop");
-                return $" ({phases})";
+                return $" ({phases}{afterLast})";
             }
 
             if (sold)
             {
+                _soldWith = clicked;
                 Log(_logger, $"Sold {item.Quality} {item.Class} for {_reader.ReadInventory().Gold - gold} gold"
                     + Took()
                     + (clicks > 1 ? $", at click {clicks}, {_clock.Time.GetElapsedTime(started).TotalMilliseconds:0} ms after the first." : "."));
@@ -146,6 +155,11 @@ public sealed partial class LootSale
             }
         }
     }
+
+    // The click the last sale was taken with, and the time the shop wants between two.
+    private long? _soldWith;
+
+    private static readonly TimeSpan BetweenSales = TimeSpan.FromMilliseconds(550);
 
     // The clicks on the shop with one item in hand.
     private const int DropClicks = 4;

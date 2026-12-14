@@ -20,8 +20,7 @@ public sealed partial class GoldService
 {
     /// <summary>
     /// Gold kept within the shops' reach (carried, or on the stash's personal tab, which the game's shops draw on by
-    /// themselves) for the town's purchases (potions about 100 each, repairs, the reserve), and what is left carried of
-    /// more than <see cref="DepositOver"/>.
+    /// themselves) for the town's purchases (potions about 100 each, repairs, the reserve).
     /// </summary>
     public const int CarryFloat = 12_000;
 
@@ -70,12 +69,13 @@ public sealed partial class GoldService
     }
 
     /// <summary>
-    /// The gold to move at the stash: positive to deposit, what she carries over <see cref="CarryFloat"/> once it is more
-    /// than <see cref="DepositOver"/>; negative to take out of the <paramref name="shared"/> pages, which the game's shops
+    /// The gold to move at the stash: positive to deposit, all she carries once it is more than
+    /// <see cref="DepositOver"/> (the shops take the personal tab's by themselves, and all of it is what the dialog offers: no
+    /// amount to type, a second less); negative to take out of the <paramref name="shared"/> pages, which the game's shops
     /// do not draw on, what she carries and has on the <paramref name="personal"/> tab lacks of the float; 0 for nothing.
     /// </summary>
     public static int Movement(int carried, int personal, int shared) =>
-        carried > DepositOver ? carried - CarryFloat
+        carried > DepositOver ? carried
         : -Math.Clamp(CarryFloat - carried - personal, 0, Math.Max(shared, 0));
 
     /// <summary>
@@ -112,7 +112,7 @@ public sealed partial class GoldService
     }
 
     /// <summary>
-    /// What she carries over <see cref="CarryFloat"/> into the stash, or what she lacks of it taken out of its shared pages
+    /// All she carries into the stash once it is much, or what she lacks of <see cref="CarryFloat"/> taken out of its shared pages
     /// (see <see cref="Movement(int, int, int)"/>).
     /// </summary>
     public async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
@@ -127,7 +127,6 @@ public sealed partial class GoldService
 
         if (movement == 0)
             return;
-        var deposit = movement;
         if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not open the stash.");
@@ -139,9 +138,8 @@ public sealed partial class GoldService
         await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var gold = _reader.ReadInventory().Gold;
-        // (The gold dialog of stage 21: its button, the amount typed over the one it offers, all of it, and Enter.)
+        // (The gold dialog of stage 21: its button, and Enter for what it offers, which is all of it.)
         await _gold.OpenDepositAsync("TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _gold.TypeAmountAsync(deposit, "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         _gold.Confirm();
         if (await WaitAsync(() => _reader.ReadInventory().Gold < gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Stashed {gold - _reader.ReadInventory().Gold} gold (stash: {_reader.ReadInventory().StashGold.Sum()}).");

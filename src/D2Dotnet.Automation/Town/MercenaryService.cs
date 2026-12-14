@@ -312,6 +312,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (_shops.Purse() < GoldForHim() || Hired())
             return false;
         NoHireUntil = DateTime.MinValue;
+        // (The shop she sold in may still be open.)
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return await HireMercenaryAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 

@@ -235,7 +235,8 @@ public sealed partial class TeleportPlanner
         var watch = _clock.Time.GetTimestamp();
         var found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth),
             p => !_badLandings.Contains((me.Area, p)) && monsters.All(m => p.DistanceTo(m) > clearance));
-        if (found is not { Count: > 0 } || found.Count > left + atMostMore)
+        // (The next landing the same is no way round: eight times over in half a second before twelve in Upper Kurast, run 2717.)
+        if (found is not { Count: > 0 } || found.Count > left + atMostMore || left > 0 && found[0] == plan[^left])
             return false;
         Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
         (_teleportPath, _teleportFrom) = (found, at);

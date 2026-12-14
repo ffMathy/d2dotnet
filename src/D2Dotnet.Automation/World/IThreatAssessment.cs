@@ -45,9 +45,23 @@ public sealed record ThreatReport(ThreatGrade Grade, double LifeShare, double Li
     /// <summary>True when they are to be avoided or fought, not passed by: <see cref="ThreatGrade.Danger"/> or worse.</summary>
     public bool IsDanger => Grade >= ThreatGrade.Danger;
 
+    /// <summary>What the answer is made of, to be held against what a fight really took; null where it was not worked out.</summary>
+    public ThreatParts? Parts { get; init; }
+
     /// <summary>Nothing there.</summary>
     public static ThreatReport None { get; } = new(ThreatGrade.Harmless, 0, 0, 0, "no monster near");
 }
+
+/// <summary>The parts of a <see cref="ThreatReport"/>.</summary>
+/// <param name="AtOnce">How many are taken to strike at her.</param>
+/// <param name="HitsPerSecond">How many of their blows hit her a second, all of them at her.</param>
+/// <param name="KillSeconds">How long she is taken to need for all of them, one after the other (0 when she does not fight them).</param>
+/// <param name="Held">The share of the time their blows hold her where she stands.</param>
+/// <param name="Striking">The share of her stay each is taken to strike for: they die one by one.</param>
+/// <param name="Blasts">What those that blow up as they die take, in points.</param>
+/// <param name="Healed">What her potions give back meanwhile, in points.</param>
+/// <param name="PerSecond">What they take a second by what it is made of ("Physical" and the elements), in points; what misses her is not in it.</param>
+public sealed record ThreatParts(int AtOnce, double HitsPerSecond, double KillSeconds, double Held, double Striking, double Blasts, double Healed, IReadOnlyDictionary<string, double> PerSecond);
 
 /// <summary>What an area is to her.</summary>
 /// <param name="Packs">Its ordinary packs, the worst kind of them: what travelling through it has to do with.</param>

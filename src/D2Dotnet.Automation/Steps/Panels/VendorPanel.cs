@@ -93,6 +93,9 @@ public sealed partial class VendorPanel
         ArgumentNullException.ThrowIfNull(mercenaryDead);
         if (Pace.OpenWith == npc && IsOpen() && _reader.ReadMenus().NpcShop)
             return true;
+        // (Another's shop still open is closed before she walks: a click on the way would land in its panel.)
+        if (IsOpen() && _reader.ReadMenus().NpcShop && Pace.OpenWith != npc)
+            await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);
         var open = await _dialog.ChooseOptionAsync(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()), cancellationToken).ConfigureAwait(false);
         Pace.OpenWith = open ? npc : null;
         return open;

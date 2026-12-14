@@ -318,7 +318,7 @@ public static partial class AutomationServiceCollectionExtensions
         var input = new Lazy<InstrumentedGameInput?>(() => services.GetService<IGameInput>() as InstrumentedGameInput);
         // (Her potions and her flight at every wait: the survival check needs the game's tables, which a host that only reads the
         // game does not register.)
-        IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true)];
+        IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true), new PackLedger(services.Late<IThreatAssessment>(), services.GetRequiredService<ILogger<PackLedger>>())];
         var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>(), .. survival], state);
         if (services.GetService<IScreenshots>() is not null)
         {

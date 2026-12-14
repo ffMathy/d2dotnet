@@ -1,0 +1,215 @@
+using System.Globalization;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// What each pack was said to take of her (<see cref="IThreatAssessment"/>, a fight to the end) beside what it took, one line a
+/// pack in the log: her life is read at every heartbeat and each fall of it added up, so what a potion, leech or regeneration
+/// gives back is not taken off. It only reads and tells; nothing asks it.
+/// </summary>
+/// <remarks>
+/// A pack is those that were near her together (within <see cref="ThreatTracker.FightRange"/>), as many as there were at the most
+/// while one of them still was: it is over when others alone are there, when nobody has been for <see cref="Quiet"/>, when she
+/// leaves the level, and when she dies. (Counted until nobody was near, one "pack" was 148 monsters in 79 s of hopping, and
+/// what was said of it was said of 16, 14 December 2026, 22:54:58.) Who hit her the
+/// game does not say: a fall is shared among those that were seen striking within <see cref="StruckWithin"/> before it. Between
+/// two beats a gain and a loss are seen as one, so what is added up is the least she lost; the longest such gap is told.
+/// </remarks>
+/// <param name="threats">What the pack is said to take, asked late (it reads her through the heartbeat this guard is in).</param>
+/// <param name="logger">The line a pack.</param>
+public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedger>? logger = null) : IHeartbeatGuard
+{
+    /// <summary>How long nobody is near her before a pack is over.</summary>
+    public static readonly TimeSpan Quiet = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>How long after a strike was seen a fall of her life is laid to who struck (a shot flies about a second).</summary>
+    public static readonly TimeSpan StruckWithin = TimeSpan.FromSeconds(1);
+
+    // The monsters are looked at this often, and whenever her life fell.
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(100);
+
+    // A beat later than this after the last belongs to another stretch (a load, a new game).
+    private static readonly TimeSpan Lost = TimeSpan.FromSeconds(5);
+
+    // Farther than anybody runs between two beats: a hop. An arm's length. How far off a living monster is read for certain. The share of her life from which a fall is a blow, not a trickle (poison, burning ground).
+    private const int Hop = 7, Arm = 4, Loaded = 25;
+    private const double Blow = 0.01;
+
+    private readonly Lock _gate = new();
+    private readonly ILogger _logger = logger ?? (ILogger)NullLogger.Instance;
+    private Pack? _pack;
+
+    /// <summary>After the stop key, before the death (which ends the beat): the blow that killed her belongs to the pack.</summary>
+    public int Order => DeathGuard.DefaultOrder - 10;
+
+    /// <inheritdoc/>
+    public void Check(HeartbeatContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        Note(context.Now, context.Player, () => context.State.Monsters);
+    }
+
+    /// <summary>She is <paramref name="her"/> at <paramref name="now"/>, with <paramref name="monsters"/> about.</summary>
+    /// <param name="now">When she was read.</param>
+    /// <param name="her">Her, as read.</param>
+    /// <param name="monsters">The monsters, read only when they are looked at.</param>
+    public void Note(DateTimeOffset now, MainPlayer her, Func<IReadOnlyList<Monster>> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(her);
+        ArgumentNullException.ThrowIfNull(monsters);
+        lock (_gate)
+        {
+            if (_pack is { } old && (old.Area != her.Area || now - old.LastBeat > Lost))
+                End("left");
+            if (her.Area == AreaId.None || her.Area.IsTown())
+                return;
+            var dead = DeathGuard.IsDead(her);
+            if (_pack is null && dead)
+                return;
+            var fell = _pack?.Beat(now, her) ?? 0;
+            if (fell > 0 || now - _looked >= Look || now < _looked)
+            {
+                _looked = now;
+                var all = monsters();
+                var near = all.Where(m => m.IsEnemy && m.Position.DistanceTo(her.Position) <= ThreatTracker.FightRange).ToList();
+                // (What she lost in this beat is the old pack's still.)
+                if (_pack is { } last && near.Count > 0 && !last.Has(near))
+                {
+                    last.Fallen(her, all);
+                    last.Seen(now, her, [], fell, null);
+                    End("others came");
+                    fell = 0;
+                }
+
+                if (_pack is null && near.Count > 0)
+                    _pack = new Pack(now, her);
+                _pack?.Fallen(her, all);
+                _pack?.Seen(now, her, near, fell, dead ? null : threats);
+            }
+
+            if (dead)
+                End("she died");
+            else if (_pack is { } pack && now - pack.LastNear > Quiet)
+                End("over");
+        }
+    }
+
+    private DateTimeOffset _looked = DateTimeOffset.MinValue;
+
+    private void End(string how)
+    {
+        if (_pack is { Said: not null } pack)
+            _logger.Log(LogLevel.Information, "{Line}", pack.Told(how));
+        _pack = null;
+    }
+
+    // One pack, from the first of them near her to the last.
+    private sealed class Pack(DateTimeOffset began, MainPlayer her)
+    {
+        private readonly double _most = Math.Max(1, her.GetStat(StatId.MaxLife) ?? 1), _first = her.GetStat(StatId.Life) ?? 0;
+        private readonly Dictionary<UnitId, (MonsterId Class, DateTimeOffset Struck)> _met = [];
+        private readonly Dictionary<string, double> _by = [];
+        private readonly HashSet<UnitId> _killed = [];
+        private HashSet<UnitId> _of = [];
+        private Dictionary<UnitId, Point> _near = [];
+        private double _life = her.GetStat(StatId.Life) ?? 0, _lowest = her.GetStat(StatId.Life) ?? 0;
+        private double _lost, _trickled, _hardest, _seconds, _nearSeconds, _armSeconds, _strikingSeconds;
+        private int _blows, _hops, _largest;
+        private Point _at = her.Position;
+        private TimeSpan _gap;
+        private DateTimeOffset _sampled = began;
+        private (int Near, int Arm, int Striking) _sample;
+
+        public AreaId Area { get; } = her.Area;
+
+        public DateTimeOffset LastBeat { get; private set; } = began;
+
+        public DateTimeOffset LastNear { get; private set; } = began;
+
+        // What was said when the pack was at its largest, and the life she had then.
+        public (ThreatReport Report, double Life)? Said { get; private set; }
+
+        // Whether one of those it was said of is among them.
+        public bool Has(List<Monster> near) => _of.Count == 0 || near.Exists(m => _of.Contains(m.Id));
+
+        public double Beat(DateTimeOffset now, MainPlayer her)
+        {
+            var since = now - LastBeat;
+            (_gap, LastBeat) = (since > _gap ? since : _gap, now);
+            if (since < TimeSpan.FromMilliseconds(500) && _at.DistanceTo(her.Position) >= Hop)
+                _hops++;
+            _at = her.Position;
+            var life = (double)(her.GetStat(StatId.Life) ?? 0);
+            var fell = _life - life;
+            (_life, _lowest) = (life, Math.Min(_lowest, life));
+            if (fell <= 0)
+                return 0;
+            _lost += fell;
+            _hardest = Math.Max(_hardest, fell);
+            if (fell >= _most * Blow)
+                _blows++;
+            else
+                _trickled += fell;
+            return fell;
+        }
+
+        public void Seen(DateTimeOffset now, MainPlayer her, List<Monster> near, double fell, Lazy<IThreatAssessment>? threats)
+        {
+            // (What was there at the last look held until this one.)
+            var since = (now - _sampled).TotalSeconds;
+            _seconds += since;
+            _nearSeconds += since * _sample.Near;
+            _armSeconds += since * _sample.Arm;
+            _strikingSeconds += since * _sample.Striking;
+            _sampled = now;
+            _sample = (near.Count, near.Count(m => m.Position.DistanceTo(her.Position) <= Arm), near.Count(Strikes));
+            foreach (var monster in near)
+                _met[monster.Id] = (monster.Class, Strikes(monster) ? now : _met.TryGetValue(monster.Id, out var was) ? was.Struck : DateTimeOffset.MinValue);
+            if (fell > 0)
+            {
+                var struck = _met.Values.Where(m => now - m.Struck <= StruckWithin).ToList();
+                foreach (var one in struck)
+                    _by[one.Class.ToString()] = _by.GetValueOrDefault(one.Class.ToString()) + fell / struck.Count;
+                if (struck.Count == 0)
+                    _by["nobody seen striking"] = _by.GetValueOrDefault("nobody seen striking") + fell;
+            }
+
+            _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => m.Position);
+            if (near.Count > 0)
+                LastNear = now;
+            if (near.Count > _largest && threats is not null)
+            {
+                _largest = near.Count;
+                _of = [.. near.Select(m => m.Id)];
+                Said = (threats.Value.Assess(her, her.Position, near, ThreatStay.Fighting), her.GetStat(StatId.Life) ?? 0);
+            }
+        }
+
+        // Those near her at the last look and no longer among the living, where she would still see them: a pack passed by has
+        // none, one fought to the end all. (The game's list of monsters has the living alone.)
+        public void Fallen(MainPlayer her, IReadOnlyList<Monster> living) =>
+            _killed.UnionWith(_near.Where(n => n.Value.DistanceTo(her.Position) <= Loaded && living.All(m => m.Id != n.Key)).Select(n => n.Key));
+
+        // Their blows, shots and spells: A1, A2, the cast, S1 to S4 and a sequence of them.
+        private static bool Strikes(Monster monster) => monster.Mode is 4 or 5 or 7 or 8 or 9 or 10 or 11 or 14;
+
+        public string Told(string how)
+        {
+            var (report, life) = Said!.Value;
+            var parts = report.Parts;
+            var seconds = Math.Max(0.1, _seconds);
+            string Of(IEnumerable<KeyValuePair<string, double>> all) => string.Join(", ", all.Where(p => p.Value >= 0.5).OrderByDescending(p => p.Value).Select(p => F($"{p.Key} {p.Value:0}")));
+            return F($"Pack measured in {Area}, {how}: met {_met.Count}, killed {_killed.Count}, most near {_largest}, still near {_near.Count}.")
+                + F($" Said: {report.LifeShare * life:0} life ({report.LifeShare * 100:0}%) in {report.Seconds:0.0} s")
+                + (parts is null ? "" : F($", at once {parts.AtOnce}, hits a second {parts.HitsPerSecond:0.0}, to kill {parts.KillSeconds:0.0} s, held {parts.Held * 100:0}%, striking {parts.Striking * 100:0}%, blasts {parts.Blasts:0}, healed {parts.Healed:0}, a second: {Of(parts.PerSecond)}"))
+                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms, by who struck: {Of(_by)}.");
+        }
+
+        private static string F(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+    }
+}
