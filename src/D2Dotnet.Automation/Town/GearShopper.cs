@@ -76,8 +76,7 @@ public sealed partial class GearShopper
             && !Carried().Any(c => _rules.SlotOf(c) == s && _rules.CanWear(player, c))).ToList();
         if (empty.Count == 0)
             return false;
-        if (_reader.ReadInventory().Gold < 5000)
-            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _gold.BringWithinReachAsync(ui, 5000, cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {

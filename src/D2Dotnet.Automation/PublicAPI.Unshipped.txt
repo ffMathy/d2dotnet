@@ -372,3 +372,10 @@ static D2Dotnet.Automation.Town.TownTaskWords.Doing(string! task) -> string?
 D2Dotnet.Automation.Town.TownStep.Doing.get -> string?
 D2Dotnet.Automation.Town.TownTaskWords
 D2Dotnet.Automation.Steps.Panels.VendorPanel.ShownAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const D2Dotnet.Automation.Town.GoldService.DepositOver = 25000 -> int
+*REMOVED*static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int stashed) -> int
+static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int personal, int shared, bool farming) -> int
+*REMOVED*static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int stashed, bool farming) -> int
+static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int personal, int shared) -> int
+static D2Dotnet.Automation.Town.GoldService.WithinReach(D2Dotnet.Game.Inventory! inventory) -> int
+D2Dotnet.Automation.Town.GoldService.BringWithinReachAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int wanted, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
