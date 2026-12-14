@@ -79,7 +79,7 @@ public sealed class ResistNeeds
         {
             worth = Work(player, key.Id, key.Difficulty);
         }
-        catch (Exception e) when (e is not OutOfMemoryException)
+        catch (Exception e) when (e is not AutomationInterruptedException)
         {
             _logger.LogError(e, "What this act's monsters do to her could not be worked out: her resistances count as usual.");
         }
