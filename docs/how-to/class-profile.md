@@ -35,5 +35,5 @@ A profile is a record, so `with` changes one thing:
 
 A mechanic no table can say (hammers that spiral, a Meteor that lands late) is a role of its own: see
 [an attack strategy](attack-strategy.md). The built-in profiles in
-[`Profiles.cs`](https://github.com/ffMathy/d2dotnet/blob/main/src/D2Dotnet.Automation/Characters/Profiles.cs) say where each
-number comes from.
+[`Profiles`](https://github.com/ffMathy/d2dotnet/tree/main/src/D2Dotnet.Automation/Characters/Profiles), a file per class, say
+where each number comes from.

@@ -1,0 +1,86 @@
+using System.Collections.Frozen;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Characters;
+
+// The Sorceress's build (Profiles.cs tells where the tables came from).
+public static partial class Profiles
+{
+    // (Stage 41 of docs/architecture.md: HazardService's OwnFire, the same names, matched ignoring case as before.
+    // First: the profiles below are built from it, and statics are set in the order they are written.)
+    private static readonly IReadOnlyList<string> SorceressGroundFire = ["firewall", "firewallmaker", "blaze", "meteorfire"];
+
+    /// <summary>
+    /// A Fire Ball Sorceress with Teleport, as the guides have it (read 2026-12-10: Icy Veins' Fireball Sorceress, its
+    /// stats table "Strength: enough for gear, Dexterity: enough for gear, Vitality: everything else, Energy: none";
+    /// Maxroll's Meteor Sorceress, "enough Stat Points into Strength to equip your gear", the rest into Vitality).
+    /// </summary>
+    public static CharacterProfile FireSorceress { get; } = new()
+    {
+        Class = CharacterClass.Sorceress,
+        Build = "Fire Sorceress",
+        // (RangedPositioning's CastRange and MissileHalfWidth; the staff only without a castable skill.)
+        Style = new CombatStyle(CombatKind.Ranged, CastRange: 20, MissileHalfWidth: 0.75, MeleeIsFallback: true),
+        // The attack skills, strongest first.
+        Skills = new SkillTable(
+        [
+            SkillId.FrozenOrb, SkillId.Blizzard, SkillId.Meteor, SkillId.ChainLightning, SkillId.GlacialSpike,
+            SkillId.FireBall, SkillId.Lightning, SkillId.IceBlast, SkillId.ChargedBolt, SkillId.IceBolt, SkillId.FireBolt,
+        ]),
+        // Strength follows the gear (see Build.PointSpender.StrengthFor); no Energy (mana from gear, Warmth,
+        // potions). Skills: one point each in Warmth, Frozen Armor, Teleport (Telekinesis before it) and Static Field (a
+        // quarter of a boss's life a cast); then Fire Ball and Meteor to 20, each the other's synergy, then Fire Mastery,
+        // and Fire Bolt last: with the two at 20 a level of Fire Mastery adds about 5% to both, one of Fire Bolt 3% to
+        // Fire Ball and 2% to Meteor (maxroll's Meteor Sorceress has Fire Mastery before Fire Bolt too, read
+        // 2026-12-14; Fire Bolt stood before it here until then). The skills each needs first
+        // (Inferno, Blaze, Fire Wall for Meteor; Charged Bolt for Static Field) get their point on the way.
+        Plan = new BuildPlan(
+            Stats: [new StatTarget(StatId.Strength, 35)],
+            RestOfTheStats: StatId.Vitality,
+            Skills:
+            [
+                new(SkillId.FireBolt, 4), new(SkillId.Warmth, 1), new(SkillId.FrozenArmor, 1), new(SkillId.FireBolt, 7),
+                new(SkillId.FireBall, 1), new(SkillId.FireBall, 8),
+                new(SkillId.Teleport, 1), new(SkillId.StaticField, 1), new(SkillId.Meteor, 1), new(SkillId.FireMastery, 1),
+                new(SkillId.FireBall, 20), new(SkillId.Meteor, 20), new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
+            ])
+        {
+            // The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's
+            // (Icy Veins' Sorceress pages: "enough for gear", the Monarch the most of it); before that what the shields
+            // and armour of the difficulty ask: Normal's light ones (a Large Shield 34, Light Plate 41), Nightmare's
+            // exceptional ones (a Grim Shield 58, a Mage Plate 55, a Spirit in a Kite Shield's 47 or a Crown Shield's 89
+            // at most), and Hell's elite, from the Monarch's level (54) on. Rising with her level inside each, so a few
+            // points go there every level.
+            StrengthGoal =
+            [
+                new StrengthRamp(Difficulty.Normal, 35, 50, 15, 40),
+                new StrengthRamp(Difficulty.Nightmare, 50, 90, 40, 65),
+                new StrengthRamp(Difficulty.Hell, 90, 156, 65, 80),
+            ],
+            GearStrengthCap = 156,
+            // Points the build no longer spends: Energy past a Sorceress's 35 (the guides put none there; 80 went in
+            // before): the Den of Evil's reset, once per difficulty.
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, StatId.Energy, 45),
+        },
+        // The guides (icy-veins fireball sorceress, gameslikefinder's mercenary guide, maxroll; read 2026-11-30): the Act
+        // 2 mercenary for nearly every build; Holy Freeze (Defensive, Nightmare) the safe choice for a caster who stays
+        // back.
+        Mercenary = new MercenaryPlan(MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, MercenaryKind.Act2Defensive, AreaId.LutGholein),
+        // Healing in the first two columns, mana in the last two (a caster lives on it).
+        Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
+        UsesMana = true,
+        // (GearEvaluator.NeedsOf's numbers for a Sorceress: 2 life a point of Vitality, 2 mana a point of Energy.)
+        LifePerVitality = 2,
+        ManaPerEnergy = 2,
+        // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
+        // Diablo at 2%.
+        MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
+        // Her own fire on the ground, which does not hurt her (a sorceress's Fire Wall, Blaze, Meteor's flames).
+        OwnGroundFire = SorceressGroundFire,
+        // (Stage 43's behaviour: commit.) Frozen Armor kept up: her plan puts a point in it early (the third step), and
+        // the guides keep it on every Sorceress (Maxroll's Sorceress leveling and Blizzard guides: Frozen Armor 1); a
+        // melee monster that hits her is frozen, and her defense is raised. Put on when she arrives in an area, before a
+        // boss, and when it wears off on the way.
+        Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)],
+    };
+}
