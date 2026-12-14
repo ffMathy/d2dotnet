@@ -224,6 +224,9 @@ public sealed record ItemInfo(
     /// <summary>The <c>gemsockets</c> column: the most sockets the item can have (fewer at low item levels; 0 for misc items).</summary>
     public int MaxSockets { get; init; }
 
+    /// <summary>The <c>cost</c> column: the item's plain worth in gold, which its price in a shop starts from.</summary>
+    public int Cost { get; init; }
+
     /// <summary>
     /// The <c>maxstack</c> column: the most a stack of it holds (a quiver's arrows, a javelin's throws); 0 for an item
     /// that does not stack. (Stage 47 of docs/architecture.md.)

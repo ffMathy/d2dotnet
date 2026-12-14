@@ -192,8 +192,9 @@ public sealed class SocketRoutesTests
         var hunter = provider.GetRequiredService<BaseHunter>();
         MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
 
-        // A four-socket sword in a shop is a chance: only with the gold of a round, and only where swords of the kind are sold.
-        Assert.Empty(hunter.Round(vendors, gold: 12_000).Asked);
+        // A four-socket sword in a shop is a chance: with the gold for its price, and only where swords of the kind are sold.
+        Assert.Empty(hunter.Round(vendors, gold: 6_000).Asked);
+        Assert.Contains(hunter.Round(vendors, gold: 12_000).Asked.Values.SelectMany(k => k), k => k == "Broad Sword for Spirit");
         var chance = hunter.Round(vendors, gold: 100_000);
         Assert.Contains(chance.All, p => p.Runeword.Name == "Spirit");
         Assert.All(chance.Asked.Keys, v => Assert.Contains(Data.ShopSupply.SoldBy(v, Difficulty.Nightmare), k => k.MaxSockets >= 4));
