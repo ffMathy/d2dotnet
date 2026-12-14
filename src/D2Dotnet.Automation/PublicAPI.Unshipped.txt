@@ -677,3 +677,6 @@ D2Dotnet.Automation.Diagnostics.PhaseTimes
 D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.AreaTransitionWaiter!>? logger = null) -> void
 *REMOVED*D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Diagnostics.PhaseTimes.PhaseTimes(System.TimeProvider! time) -> void
+D2Dotnet.Automation.Items.GearEvaluator.NeedsOf(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.GearNeeds!
+D2Dotnet.Automation.Items.GearWearer.Former.init -> void
+D2Dotnet.Automation.Town.StashService.Former.init -> void

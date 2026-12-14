@@ -21,7 +21,7 @@ namespace D2Dotnet.Data;
 /// <see cref="InvalidDataException"/> for a missing column or a malformed number) are thrown again on every later use.
 /// </para>
 /// </remarks>
-public sealed class GameDatabase
+public sealed partial class GameDatabase
 {
     /// <summary>Where the excel tables are, relative to the game's data root.</summary>
     public const string ExcelDirectory = "data/global/excel/";
@@ -220,52 +220,6 @@ public sealed class GameDatabase
 
     /// <summary>itemtypes.txt by <see cref="ItemTypeInfo.Code"/> (see <see cref="ItemTypeCode"/>); the unused rows without a code are only in the list.</summary>
     public GameTable<string, ItemTypeInfo> ItemTypes => _itemTypes.Value;
-
-    /// <summary>
-    /// True when item type <paramref name="type"/> is <paramref name="ancestor"/> or one of its kinds: the
-    /// <c>Equiv1</c> and <c>Equiv2</c> columns of itemtypes.txt, followed up (a staff is a weapon, a circlet a helm and
-    /// armor). Codes compare exactly; an unknown type is no kind of anything but itself.
-    /// </summary>
-    public bool IsItemType(string type, string ancestor)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(ancestor);
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var pending = new Stack<string>([type]);
-        while (pending.TryPop(out var code))
-        {
-            if (code == ancestor)
-                return true;
-            if (code.Length == 0 || !seen.Add(code) || ItemTypes.Find(code) is not { } info)
-                continue;
-            pending.Push(info.Equiv1);
-            pending.Push(info.Equiv2);
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// The class that alone can use an item type: its own <see cref="ItemTypeInfo.Class"/> or one of the types it is
-    /// a kind of (a Wolf Head is a pelt, a druid item); empty when any class can.
-    /// </summary>
-    public string ClassOf(string type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var pending = new Stack<string>([type]);
-        while (pending.TryPop(out var code))
-        {
-            if (code.Length == 0 || !seen.Add(code) || ItemTypes.Find(code) is not { } info)
-                continue;
-            if (info.Class.Length > 0)
-                return info.Class;
-            pending.Push(info.Equiv1);
-            pending.Push(info.Equiv2);
-        }
-
-        return "";
-    }
 
     /// <summary>skills.txt by <see cref="SkillId"/>.</summary>
     public GameTable<SkillId, SkillInfo> Skills => _skills.Value;
@@ -740,6 +694,7 @@ public sealed class GameDatabase
         var records = GameRows(t, index).Select(r => new SetItemInfo(id >= 0 ? t.ParseInt32(r, id) : row++, t.GetString(r, index),
             set < 0 ? "" : t.GetString(r, set), item < 0 ? "" : t.GetString(r, item))
         {
+            RequiredLevel = t.GetInt32(r, "lvl req"),
             Properties = Group(t, r, Enumerable.Range(1, 9).Select(i => ($"prop{i}", $"par{i}", $"min{i}", $"max{i}"))),
             // aprop1 with two of the set worn, aprop2 with three...
             Bonuses = Enumerable.Range(1, 5).SelectMany(n => new[] { "a", "b" }.SelectMany(x =>
@@ -780,7 +735,7 @@ public sealed class GameDatabase
         int index = t.GetRequiredColumnIndex("index"), id = t.FindColumn("*ID", "ID"), code = t.GetColumnIndex("code");
         var row = 0;
         var records = GameRows(t, index).Select(r => new UniqueItemInfo(id >= 0 ? t.ParseInt32(r, id) : row++, t.GetString(r, index),
-            code < 0 ? "" : t.GetString(r, code))).ToArray();
+            code < 0 ? "" : t.GetString(r, code)) { RequiredLevel = t.GetInt32(r, "lvl req") }).ToArray();
         return new GameTable<int, UniqueItemInfo>(records, u => u.Index);
     }
 

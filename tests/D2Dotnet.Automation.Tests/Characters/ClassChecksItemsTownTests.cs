@@ -59,9 +59,10 @@ public sealed class ClassChecksItemsTownTests
     public void The_fire_sorceress_s_element_skills_count_her_whole_fire_page()
     {
         var needs = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Sorceress);
-        // Fire Ball and Meteor maxed (12 each) and Fire Mastery (6), all on her fire page (tab 3). (42 until Fire Bolt, maxed
-        // last for its synergy, was weighed as one: the game counts its points only.)
-        Assert.Equal(30, needs.ElementSkills);
+        // Fire Ball and Meteor maxed and Fire Mastery, all on her fire page (tab 3), each by the damage its level adds.
+        // (Fire Bolt, maxed last for its synergy, is not among them: the game counts its points only.)
+        Assert.Equal(needs.Skills[SkillId.FireBall] + needs.Skills[SkillId.Meteor] + needs.Skills[SkillId.FireMastery], needs.ElementSkills, 6);
+        Assert.InRange(needs.ElementSkills, 55, 70);
         Assert.Equal(Element.Fire, needs.SpellElement);
     }
 

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Data;
@@ -66,15 +68,27 @@ public sealed class RunewordCatalog(GameDatabase data)
     /// </summary>
     public Item Simulate(RunewordInfo runeword, Item @base, GemSlot slot)
     {
-        var bonuses = runeword.Runes.SelectMany(r => data.Gems.TryGetValue(r, out var gem)
+        // (The same in every base: worked out once.)
+        var added = _added.GetOrAdd((runeword, slot), _ => [.. data.StatsOf(runeword.Properties.Concat(runeword.Runes.SelectMany(r => data.Gems.TryGetValue(r, out var gem)
             ? slot == GemSlot.Weapon ? gem.Weapon : slot == GemSlot.Shield ? gem.Shield : gem.Helm
-            : []);
-        var added = data.StatsOf(runeword.Properties.Concat(bonuses));
+            : [])))]);
         var stats = @base.Stats.Where(s => s.Id != StatId.NumSockets).Concat(added)
             .GroupBy(s => (s.Id, s.Layer)).Select(g => new Stat(g.Key.Id, g.Sum(s => s.Value), g.Key.Layer)).ToList();
         // Enhanced defense on the base's defense (ac%: Stealth has none, Ancients' Pledge 50).
         if (stats.FirstOrDefault(s => s.Id == StatId.EnhancedDefense) is { Value: > 0 } more && stats.FirstOrDefault(s => s.Id == StatId.Defense) is { } defense)
             stats[stats.IndexOf(defense)] = defense with { Value = defense.Value * (100 + more.Value) / 100 };
         return @base with { IsRuneword = true, IsIdentified = true, Stats = new StatList(stats) };
+    }
+
+    private readonly ConcurrentDictionary<(RunewordInfo, GemSlot), IReadOnlyList<Stat>> _added = new(OfRunewords.Same);
+
+    // (By the very runeword of the tables: comparing records compares all they hold.)
+    private sealed class OfRunewords : IEqualityComparer<(RunewordInfo Runeword, GemSlot Slot)>
+    {
+        public static OfRunewords Same => new();
+
+        public bool Equals((RunewordInfo Runeword, GemSlot Slot) x, (RunewordInfo Runeword, GemSlot Slot) y) => ReferenceEquals(x.Runeword, y.Runeword) && x.Slot == y.Slot;
+
+        public int GetHashCode((RunewordInfo Runeword, GemSlot Slot) of) => HashCode.Combine(RuntimeHelpers.GetHashCode(of.Runeword), of.Slot);
     }
 }

@@ -273,21 +273,25 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
 
     private (string Of, Monster Mercenary, List<Item> Wears)? _lastMercenary;
 
-    private RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
+    private RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn, IReadOnlyList<RunewordInfo>? makeable = null)
     {
         // (A base that took no rune: left alone, else it is picked up, tried and dropped every town visit.)
         if (_refused.Contains(@base.Id))
             return null;
-        return Sockets(@base) == 0 ? BestForPlain(@base, owned, worn) : BestSocketed(@base, @base, owned, worn);
+        return Sockets(@base) == 0 ? BestForPlain(@base, owned, worn) : BestSocketed(@base, @base, owned, worn, makeable);
     }
 
     // The best runeword in the base as it is once it has its sockets (the base itself, or one made up with them).
-    private RunewordPlan? BestSocketed(Item @base, Item socketed, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
+    private RunewordPlan? BestSocketed(Item @base, Item socketed, IReadOnlyDictionary<ItemId, int> owned, Worn worn, IReadOnlyList<RunewordInfo>? makeable = null)
     {
         var (player, equipped, mercenary, wears, hands) = worn;
         RunewordPlan? best = null;
-        foreach (var runeword in Makeable(owned).Where(r => Fits(r, socketed)))
+        foreach (var runeword in (makeable ?? Makeable(owned)).Where(r => Fits(r, socketed)))
         {
+            // (Made up only when one of the two could use it: most kinds are for neither.)
+            var his = mercenary is not null && _gear.MercenarySlotOf(socketed, mercenary.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(mercenary, socketed);
+            if (!his && !_gear.CanWear(player, socketed) && !GearStrengthGoal.WithinReach(player, socketed))
+                continue;
             var made = Made(runeword, socketed);
             // (A runeword asks for the highest level of its base and its runes: a Spirit's Amn is level 25.)
             var level = _data.RunewordCatalog.RequiredLevel(runeword, @base);
@@ -298,11 +302,11 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             // (Or with what she has for the other hand, the two in place of her staff.)
             else if (player.Level >= level && hands.Count > 0 && Paired(made, @base.Id, player, equipped, hands) is { } pair && pair.Gain > (best?.Gain ?? WorthMaking))
                 best = new RunewordPlan(runeword, @base, pair.Gain, ForMercenary: false) { Partner = pair.Partner };
-            if (mercenary is not null && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= level && _gear.IsMercenaryUpgrade(made, mercenary, wears))
+            if (his && mercenary is not null && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= level && _gear.IsMercenaryUpgrade(made, mercenary, wears))
             {
                 var slot = _gear.MercenarySlotOf(made, mercenary.Class);
-                var his = wears.Where(w => _gear.MercenarySlotOf(w, mercenary.Class) == slot).Select(w => _gear.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
-                var mercenaryGain = (_gear.MercenaryScore(made) ?? 0) - his;
+                var before = wears.Where(w => _gear.MercenarySlotOf(w, mercenary.Class) == slot).Select(w => _gear.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
+                var mercenaryGain = (_gear.MercenaryScore(made) ?? 0) - before;
                 if (mercenaryGain > (best?.Gain ?? WorthMaking))
                     best = new RunewordPlan(runeword, @base, mercenaryGain, ForMercenary: true);
             }
@@ -340,17 +344,13 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var worn = ReadWorn();
         var level = KindsLevel(worn);
         var kinds = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
-        var wanted = new List<RunewordPlan>();
-        foreach (var runeword in Makeable(owned))
-        {
-            var plans = kinds.Where(i => i.MaxSockets >= runeword.Runes.Count)
-                .Select(i => Planned(i, runeword.Runes.Count))
-                .Where(b => Fits(runeword, b)).Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().Where(p => p.Runeword == runeword);
-            if (plans.MaxBy(p => p.Gain) is { } best)
-                wanted.Add(best);
-        }
-
-        (_wanted, _wantedKey, _wantedAt) = (wanted.OrderByDescending(p => p.Gain).ToList(), key, UtcNow);
+        // (Each base weighed once, for the runeword that is best in it. It was weighed for every runeword, against every other
+        // one, each time: 5 s the first time, half a second after.)
+        var makeable = Makeable(owned);
+        var wanted = makeable.Select(r => r.Runes.Count).Distinct()
+            .SelectMany(sockets => kinds.Where(i => i.MaxSockets >= sockets).Select(i => BestFor(Planned(i, sockets), owned, worn, makeable)))
+            .OfType<RunewordPlan>().GroupBy(p => p.Runeword.Key).Select(g => g.MaxBy(p => p.Gain)!);
+        (_wanted, _wantedKey, _wantedAt) = ([.. wanted.OrderByDescending(p => p.Gain)], key, UtcNow);
         return _wanted;
     }
 
