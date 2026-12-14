@@ -113,26 +113,28 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // Act 4 and the Durance of Hate came off the list at 58 in half an hour, several at full life with the mana gone.)
         if (outcome == TryOutcome.OutOfMana && _levelling.Levelling)
             return;
-        // Healed in town and back through the portal, with something gained since the last try: progress, as each round is
-        // that wears a boss down. Leaving the game (it brings all back) and a death count whatever they gave.
-        // (Terror's End in Nightmare asked for five levels more after 17 tries: three were deaths, a third of them trips to
-        // town she came back from, the killed still dead.)
-        var worthIt = GainedSinceLastTry(activity) >= AreaDifficultyMemory.WorthAFlight && outcome == TryOutcome.HealedInTown;
+        // Tries that level her are what she would be sent away to do: no sign that she is too weak. Only a death counts
+        // whatever she gained, as for a levelling area.
+        // (Terror's End in Nightmare asked for five levels more after 17 tries: three were deaths, the rest trips to town to
+        // heal and games left early, and she had gained four levels by them.)
+        var worthIt = GaveEnough(activity) && outcome != TryOutcome.Died;
         CountBossBeating(activity, outcome == TryOutcome.Died, worthIt);
     }
 
-    // Her as she was at the end of each activity's last try.
-    private readonly Dictionary<string, MainPlayer> _atLastTry = [];
+    // Her as she was when the tries of each activity last gave enough (at first: at the end of its first try).
+    private readonly Dictionary<string, MainPlayer> _gainsFrom = [];
 
-    // The part of a level she gained since the last try of it ended; 0 at the first.
-    private double GainedSinceLastTry(IActivity activity)
+    // Whether the tries of it gave a twentieth of a level since they last did (several short ones add up).
+    private bool GaveEnough(IActivity activity)
     {
         var key = KeyOf(activity);
         if (_reader.ReadMainPlayer() is not { } now)
-            return 0;
-        var share = Activities.LevellingActivity.GainOf(_atLastTry.GetValueOrDefault(key), now).LevelShare;
-        _atLastTry[key] = now;
-        return share;
+            return false;
+        var enough = _gainsFrom.TryGetValue(key, out var from)
+            && Activities.LevellingActivity.GainOf(from, now).LevelShare >= AreaDifficultyMemory.WorthAFlight;
+        if (enough || from is null)
+            _gainsFrom[key] = now;
+        return enough;
     }
 
     // The level the hard tries ask for (0 when none).
@@ -192,7 +194,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         LoadHardTries(player);
         if (worthIt)
         {
-            Log(_logger, $"{NameOf(quest)}: healed in town after a try that gave enough: not counted as driven out.");
+            Log(_logger, $"{NameOf(quest)}: driven out, but the tries level her: not counted as too hard.");
             return;
         }
 

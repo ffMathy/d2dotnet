@@ -19,8 +19,8 @@ public enum TryOutcome
     Died,
 
     /// <summary>
-    /// To town to heal and back through the portal: what she killed stays dead. Counted as <see cref="DrivenOut"/> only when
-    /// the try gave her next to nothing.
+    /// To town to heal and back through the portal: what she killed stays dead. The default counts it as
+    /// <see cref="DrivenOut"/>.
     /// </summary>
     HealedInTown,
 }

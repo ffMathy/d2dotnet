@@ -440,7 +440,7 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void Healed_in_town_counts_as_a_hard_try_only_when_the_try_gave_next_to_nothing()
+    public void Driven_out_counts_as_a_hard_try_only_while_the_tries_give_next_to_nothing()
     {
         var rig = new PolicyRig();
         var den = new QuestStep(QuestId.Act1DenOfEvil);
@@ -455,11 +455,12 @@ public sealed class LevellingFundsFarmingTests
         }
 
         Ends(TryOutcome.DrivenOut, 1000);
-        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level: what she killed stays dead
-        Ends(TryOutcome.HealedInTown, 1200);
-        Ends(TryOutcome.HealedInTown, 1201); // next to nothing: the second
+        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level
+        Ends(TryOutcome.DrivenOut, 1200);
+        Ends(TryOutcome.DrivenOut, 1230); // next to nothing: the second
+        Ends(TryOutcome.DrivenOut, 1260); // (a twentieth since 1200, the two together)
         Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
-        Ends(TryOutcome.DrivenOut, 1400); // the game left: all is back, whatever it gave
+        Ends(TryOutcome.Died, 1400); // a death, whatever it gave
         Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
     }
 
