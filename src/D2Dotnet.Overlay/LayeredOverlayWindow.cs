@@ -25,6 +25,8 @@ internal sealed class LayeredOverlayWindow : Form
     private readonly TimeProvider _time;
     // About 30 frames a second: the trail moves with her (at 4 a second it lagged behind every step).
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 33 };
+    // (Twice as often, so what the user's pointer is on is told at once: it costs a look at where the pointer is.)
+    private readonly System.Windows.Forms.Timer _pointer = new() { Interval = 15 };
     private OverlayScene? _scene;
 
     public LayeredOverlayWindow(nint game, Func<OverlayScene> compose, OverlayRenderer renderer, OverlayImageStore images, TimeProvider time)
@@ -38,6 +40,8 @@ internal sealed class LayeredOverlayWindow : Form
         DoubleBuffered = true;
         _timer.Tick += (_, _) => Follow();
         _timer.Start();
+        _pointer.Tick += (_, _) => FollowPointer();
+        _pointer.Start();
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -94,6 +98,14 @@ internal sealed class LayeredOverlayWindow : Form
         }
     }
 
+    // The frame drawn again when the user's pointer came to or left something there is a tooltip of. Only read, never moved.
+    private void FollowPointer()
+    {
+        if (!Visible || _scene is null || !IsWindow(_game) || !_renderer.IsElsewhere(UserPointer.Over(_game)))
+            return;
+        Render();
+    }
+
     // One with the game in the z-order: topmost while the game has the focus (focused, the game covered its owned
     // overlay), else just above the game window (under whatever covers the game).
     private void Layer()
@@ -131,6 +143,7 @@ internal sealed class LayeredOverlayWindow : Form
         var size = ClientSize;
         if (size.Width <= 0 || size.Height <= 0 || _scene is null)
             return;
+        _renderer.Pointer = UserPointer.Over(_game);
         // One DIB section of the window's size, drawn into in place (a new bitmap and its copy at each of 30 frames
         // a second took most of a core).
         var screen = GetDC(0);
@@ -197,6 +210,7 @@ internal sealed class LayeredOverlayWindow : Form
         if (disposing)
         {
             _timer.Dispose();
+            _pointer.Dispose();
             _surface?.Dispose();
             _renderer.Dispose();
         }

@@ -167,22 +167,47 @@ internal sealed class OverlayLayout
     }
 
     /// <summary>
-    /// The free stretches of the window in columns <paramref name="width"/> wide with <paramref name="gap"/> between them,
-    /// each at least <paramref name="least"/> high: the right side's from the edge inwards, then the left's, each column from
-    /// the top. The middle of the window, <paramref name="middle"/> of its width, is left free: it is where she plays; in a
-    /// narrow window each side still has the one column at its edge, under the other cards there.
+    /// A place for each of <paramref name="sizes"/> in turn, whole: the right side from the edge inwards, then the left, the
+    /// topmost room in each column. The middle of the window, <paramref name="middle"/> of its width, is left free (it is
+    /// where she plays); in a narrow window each side still has the one column at its edge. Null when there is not room for
+    /// all; with <paramref name="orSome"/> those without are null instead.
     /// </summary>
-    public IReadOnlyList<Rectangle> Columns(int width, int gap, int least, double middle)
+    public IReadOnlyList<Rectangle?>? PlaceAll(IReadOnlyList<Size> sizes, double middle, bool orSome)
     {
-        var columns = new List<Rectangle>();
-        void Add(int x) => columns.AddRange(Free(x, width).Where(f => f.Bottom - f.Top >= least).Select(f => new Rectangle(x, f.Top, width, f.Bottom - f.Top)));
+        var (before, places) = (_taken.Count, new List<Rectangle?>());
+        foreach (var size in sizes)
+        {
+            Rectangle? place = null;
+            foreach (var x in Across(size.Width, middle))
+            {
+                if (Free(x, size.Width).Where(f => f.Bottom - f.Top >= size.Height).Select(f => (int?)f.Top).FirstOrDefault() is not { } top)
+                    continue;
+                place = new Rectangle(new System.Drawing.Point(x, top), size);
+                _taken.Add(place.Value);
+                break;
+            }
+
+            if (place is null && !orSome)
+            {
+                _taken.RemoveRange(before, _taken.Count - before);
+                return null;
+            }
+
+            places.Add(place);
+        }
+
+        return places;
+    }
+
+    // The columns this wide, beside the middle that is kept free.
+    private IEnumerable<int> Across(int width, double middle)
+    {
         var edge = Width - Gap - width;
-        for (var x = edge; x == edge || x >= Width * (1 + middle) / 2; x -= width + gap)
-            Add(x);
+        for (var x = edge; x == edge || x >= Width * (1 + middle) / 2; x -= width + Gap)
+            yield return x;
         edge = Math.Min(Portraits.Right + 2 * Gap, Width - Gap - width);
-        for (var x = edge; x == edge || x + width <= Width * (1 - middle) / 2; x += width + gap)
-            Add(x);
-        return columns;
+        for (var x = edge; x == edge || x + width <= Width * (1 - middle) / 2; x += width + Gap)
+            yield return x;
     }
 
     // The free stretches of the column a card at x would stand in, from the top.
