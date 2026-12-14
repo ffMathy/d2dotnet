@@ -105,6 +105,20 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public void A_fire_fallen_on_a_landing_ahead_has_the_path_looked_for_again_once()
+    {
+        var (planner, legacy, _, log) = Planner();
+        legacy.At = new Point(10, 100);
+        var first = planner.NextTeleport(Open(), new Point(150, 100), 0, out _)!.Value;
+        var burns = GroundCosts.Of([new DearPatch("the fire", planner.Path![1], 4, 20)])!;
+        legacy.At = first;
+        planner.NextTeleport(Open().With(burns), new Point(150, 100), 0, out _);
+        Assert.Equal(0, burns.Sum(planner.Path!));
+        planner.NextTeleport(Open().With(burns), new Point(150, 100), 0, out _);
+        Assert.Equal(2, log.Lines.Count);
+    }
+
+    [Fact]
     public void The_next_landing_is_one_a_cast_reaches_from_where_she_is_now()
     {
         // (Run 2658, 04:16:56: the path worked out on the run, two steps on its first landing lay under the bottom panel.)

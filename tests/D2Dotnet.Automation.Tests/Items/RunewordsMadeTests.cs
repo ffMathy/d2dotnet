@@ -130,6 +130,6 @@ public sealed class RunewordsMadeTests
         };
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         gear.Difficulty = Difficulty.Nightmare;
-        return (new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, TimeProvider.System), game);
+        return (new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, new EverLater()), game);
     }
 }

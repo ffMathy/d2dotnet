@@ -551,6 +551,6 @@ public sealed class ItemsTests
         var game = new ItemsGame { Player = Her(CharacterClass.Sorceress, level: 30, strength: 100), Inventory = new Inventory { Items = owned } };
         var store = new MemorySockets();
         var gear = new GearEvaluator(Data, c => c == CharacterClass.Sorceress ? [(SkillId.FireBall, 20), (SkillId.FireBolt, 20)] : null);
-        return (new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, TimeProvider.System), store, game);
+        return (new RunewordPlanner(game.Reader, Data, gear, store, () => game.Player!, new EverLater()), store, game);
     }
 }

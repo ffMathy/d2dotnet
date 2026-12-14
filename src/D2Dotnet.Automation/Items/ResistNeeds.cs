@@ -27,7 +27,9 @@ public sealed class ResistNeeds
     private readonly IThreatAssessment _threats;
     private readonly IActMap _acts;
     private readonly ILogger _logger;
-    private ((ActId Act, Difficulty Difficulty, CharacterClass Class, int Level) For, ResistWorth Worth)? _known;
+    private readonly Lock _lock = new();
+    private Known? _known;
+    private Act? _asked;
 
     /// <summary>The resistances' worth by <paramref name="threats"/>.</summary>
     /// <param name="data">The areas of each act.</param>
@@ -43,19 +45,56 @@ public sealed class ResistNeeds
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>What a point of each resistance is worth to her in the act she is in; the usual where that is not known.</summary>
+    /// <summary>Where it is worked out: beside her play (a whole act's packs are weighed, five times over), unless told otherwise.</summary>
+    public TaskScheduler Scheduler { get; init; } = TaskScheduler.Default;
+
+    /// <summary>
+    /// What a point of each resistance is worth to her in the act she is in; the usual where that is not known, and while it is
+    /// still worked out what it was before.
+    /// </summary>
     public ResistWorth For(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
         if (_acts.KnownAct?.Difficulty is not { } difficulty || _data.Levels.Find(player.Area) is not { } here)
             return ResistWorth.Usual;
-        var key = (here.Act, difficulty, player.Class, player.Level / LevelsAlike);
-        if (_known is { } known && known.For == key)
+        var key = new Act(here.Act, difficulty, player.Class, player.Level / LevelsAlike);
+        if (Volatile.Read(ref _known) is { } known && known.For == key)
             return known.Worth;
-        var worth = Work(player, here.Act, difficulty);
-        _known = (key, worth);
-        return worth;
+        lock (_lock)
+        {
+            if (_asked != key)
+            {
+                _asked = key;
+                _ = Task.Factory.StartNew(() => Find(key, player), CancellationToken.None, TaskCreationOptions.None, Scheduler);
+            }
+        }
+
+        return Volatile.Read(ref _known) is { } now && now.For.Class == player.Class ? now.Worth : ResistWorth.Usual;
     }
+
+    private void Find(Act key, MainPlayer player)
+    {
+        var worth = ResistWorth.Usual;
+        try
+        {
+            worth = Work(player, key.Id, key.Difficulty);
+        }
+        catch (Exception e) when (e is not AutomationInterruptedException)
+        {
+            _logger.LogError(e, "What this act's monsters do to her could not be worked out: her resistances count as usual.");
+        }
+
+        // (She may have gone on to another act meanwhile: that one's answer is the one waited for.)
+        lock (_lock)
+        {
+            if (_asked == key)
+                Volatile.Write(ref _known, new Known(key, worth));
+        }
+    }
+
+    private sealed record Act(ActId Id, Difficulty Difficulty, CharacterClass Class, int Level);
+
+    private sealed record Known(Act For, ResistWorth Worth);
 
     private ResistWorth Work(MainPlayer player, ActId act, Difficulty difficulty)
     {

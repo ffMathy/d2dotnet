@@ -36,7 +36,7 @@ D2Dotnet.Automation
 ├── Interaction      L3  ObjectInteractor (IObjectUse), NpcInteractor (INpcTalk), LootCollector + IPickupPolicy,
 │                        ShrineUser, Cinematics
 ├── Combat           L3  FightEngine + IFightTactic (files in Tactics/), IAttackStrategy, ITargetSelector, IPositioning,
-│                        IImmunityPolicy, IBuffStrategy, ISummonStrategy, HazardService, BossFighter + IBossTactic,
+│                        IImmunityPolicy, IBuffStrategy, ISummonStrategy, HazardService (its costs in every path), BossFighter + IBossTactic,
 │                        AreaClearer, SkillMana, SkillKeyBinder
 ├── Survival         L3  ISurvivalPolicy, SurvivalCheck, PotionDrinker, FieldUpkeep, MercenaryTender, BeltRefiller, Retreat,
 │                        DeathRecovery, CorpseRecovery, CorpsePickup
