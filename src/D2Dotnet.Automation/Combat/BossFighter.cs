@@ -124,9 +124,10 @@ public sealed class PlainBossTactic : IBossTactic
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="clock">The wait for the guards to come to her.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="byMercenary">A boss she cannot hurt left to her mercenary; none: left for another game.</param>
     public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger = null) =>
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger);
+        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null) =>
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger, byMercenary);
 
     /// <summary>How near a boss's guards are fought, and how near they count as on their way to her.</summary>
     public const int InReach = 30, Coming = 45;
@@ -186,13 +187,14 @@ public sealed class PortalFirstBossTactic : IBossTactic
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
     /// <param name="clock">The wait for the guards to come to her.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="byMercenary">A boss she cannot hurt left to her mercenary; none: left for another game.</param>
     public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
         ProofTrail proof, IWalker walker,
-        ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, IGameClock clock, ILogger? logger = null)
+        ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(hitAndRunAreas);
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger);
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger, byMercenary);
         (_portals, _hitAndRun) = (portals, hitAndRunAreas);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -237,9 +239,10 @@ internal sealed class BossRounds
     private readonly ILogger _logger;
     private readonly SummonersFirstSelector _selector;
     private readonly IGameClock _clock;
+    private readonly MercenaryBossFight? _byMercenary;
 
     public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger)
+        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger, MercenaryBossFight? byMercenary)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
@@ -250,7 +253,7 @@ internal sealed class BossRounds
         ArgumentNullException.ThrowIfNull(walker);
         (_reader, _monsters, _player, _grid, _monsterFight, _proof, _walker) = (reader, monsters, player, grid, monsterFight, proof, walker);
         ArgumentNullException.ThrowIfNull(clock);
-        _clock = clock;
+        (_clock, _byMercenary) = (clock, byMercenary);
         _selector = new SummonersFirstSelector(monsters);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -322,9 +325,12 @@ internal sealed class BossRounds
                 if (found.LifePercent == 0)
                     break;
                 // Immune to every skill she has (Nightmare's Countess, fire enchanted and magic resistant, hit with the
-                // staff among her pack until she died): left for another game, whose roll of her modifiers may differ.
+                // staff among her pack until she died): her mercenary's, when her build leaves them to him and he lives; else
+                // left for another game, whose roll of her modifiers may differ.
                 if (_monsters.IsImmune(_player.Player(), found))
                 {
+                    if (_byMercenary?.CanFight(_player.Player()) == true && await _byMercenary.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
+                        continue;
                     Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
                     _proof.Proof($"{name} immune", true);
                     return false;

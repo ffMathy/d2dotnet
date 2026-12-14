@@ -5717,6 +5717,11 @@ levels 59 to 61, each cause read in the log before it was changed:
   with no shot fired. Now one hop a curse, out of three or more, to a landing clear of them all (`OutOfThePack.Landing`);
   otherwise she fights. The leave level's `CurseMargin` counts whole with a unique or champion about or six monsters, half
   with three, not at all for fewer. The golden fights' "cursed" lines changed for this, and only those.
+- *A boss she cannot hurt is her mercenary's* (`MercenaryBossFight`, held by `BossRounds`). The Grand Vizier of Chaos is fire
+  enchanted on a class of 75 fire resistance in Nightmare (`superuniques.txt`, `monstats.txt`): immune to fire in every game,
+  and Diablo waits for his death. "Left for another game" never ends there. With a profile whose `ImmunityFallback` names the
+  mercenary (the Sorceress's does now) and him alive, she fights what she can about the boss, keeps 9 to 18 from him and logs
+  his life every 5 s; it is given up when the mercenary dies or takes nothing off him for a minute.
 
 ### 12.3 Order and parallel work
 

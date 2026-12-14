@@ -195,14 +195,15 @@ public sealed class NewRolesTests
     // ---- ProfileImmunityPolicy ----
 
     [Fact]
-    public void An_immune_target_is_left_alone_by_every_built_in_profile_as_before()
+    public void An_immune_target_is_the_sorceress_s_mercenary_s_and_left_alone_by_the_profiles_without_a_plan()
     {
         // (Stage 44: but the Hammerdin's, who leaves a magic immune to the mercenary: HammerdinProfileTests. Stage 45: and the
         // Bone Necromancer's, who blows up a corpse beside it: BoneNecroProfileTests. The new builds have their own tests.)
         foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !D2Dotnet.Automation.Tests.Characters.NewBuilds.Has(c)))
         {
             var policy = new ProfileImmunityPolicy();
-            Assert.Equal(ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Her, level: 30)), Foe(1, new Point(105, 100))));
+            // (The Sorceress's since 2026-12-14: the Grand Vizier of Chaos is immune to fire in every game of Nightmare.)
+            Assert.Equal(characterClass == CharacterClass.Sorceress ? ImmunityPlan.Mercenary : ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Her, level: 30)), Foe(1, new Point(105, 100))));
         }
     }
 

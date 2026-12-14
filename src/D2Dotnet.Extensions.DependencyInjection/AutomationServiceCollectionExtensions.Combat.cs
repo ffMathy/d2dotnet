@@ -96,12 +96,14 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IMonsterFight, FightEngine>();
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.
+        services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(),
+            sp.Get<IWalker>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()));
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
-                sp.Get<IWalker>(), sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>()),
+                sp.Get<IWalker>(), sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>()),
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
-                sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<PlainBossTactic>()),
+                sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>()),
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()));
         services.TryAddRole<IBossFight, BossFighter>();
         return services;

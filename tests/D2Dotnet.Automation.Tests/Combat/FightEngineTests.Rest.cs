@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Survival;
@@ -507,6 +508,62 @@ public sealed partial class FightEngineTests
         Assert.Equal([new UnitId(1)], fights);
         Assert.Contains("Andariel immune", f.Fight.Proofs);
     }
+
+    // The Grand Vizier of Chaos, immune to a Fire Sorceress in every game: her mercenary's to kill, his guards hers.
+    [GoldenFact]
+    public async Task A_boss_immune_to_her_is_killed_by_her_mercenary_while_she_stays_near_and_fights_the_guards()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var fights = new List<uint>();
+        f.Roles.OnFight = (id, _) =>
+        {
+            fights.Add(id.Value);
+            f.World.Monsters.RemoveAll(m => m.Id == id);
+        };
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(2, new Point(110, 104)));
+        f.World.Monsters.Add(Foe(3, new Point(110, 100), kind: MonsterId.Guard, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        // (A hundredth of his life a wait, as the mercenary strikes him.)
+        f.Clock.OnWait = () =>
+        {
+            if (f.Clock.Waits[^1] == "MercenaryBossFight.StayNear" && f.World.Monsters.FindIndex(m => m.Id.Value == 1) is >= 0 and var at)
+                f.World.Monsters[at] = f.World.Monsters[at] with { Stats = new StatList([new Stat(StatId.Life, Math.Max(0, f.World.Monsters[at].GetStat(StatId.Life)!.Value - 328))]) };
+        };
+        Assert.True(await ByMercenary(f).FightAsync(new BossContext(m => m.Id.Value == 1, "Grand Vizier of Chaos", f.Roles.Her)));
+        Assert.Equal([2u], fights);
+        Assert.DoesNotContain(f.Fight.Proofs, p => p.Contains("immune", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_boss_immune_to_her_is_left_when_her_mercenary_dies_or_takes_nothing_off_it()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(3, new Point(110, 100), kind: MonsterId.Guard, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var boss = new BossContext(m => m.Id.Value == 1, "Grand Vizier of Chaos", f.Roles.Her);
+        var started = f.Now;
+        Assert.False(await ByMercenary(f).FightAsync(boss));
+        Assert.InRange((f.Now - started).TotalSeconds, 60, 70);
+        // Dead: at once.
+        f.World.Monsters.RemoveAt(1);
+        started = f.Now;
+        Assert.False(await ByMercenary(f).FightAsync(boss));
+        Assert.True(f.Now - started < TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public void She_steps_off_a_boss_who_is_on_her_to_where_he_is_still_in_sight()
+    {
+        var aside = MercenaryBossFight.Aside(Open(), new Point(103, 100), new Point(100, 100));
+        Assert.InRange(aside!.Value.DistanceTo(new Point(100, 100)), MercenaryBossFight.Close, MercenaryBossFight.Far);
+        Assert.True(aside.Value.X > 103); // (the side she is on)
+    }
+
+    private static PlainBossTactic ByMercenary(Fixture f) =>
+        new(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, new StepByStep(f.Roles), f.Clock, null,
+            new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, new StepByStep(f.Roles), CharacterProfileProvider.Default, f.Reporter, f.Clock));
 
     [Fact]
     public async Task A_boss_never_seen_is_not_taken_for_killed()

@@ -72,6 +72,8 @@ public static partial class Profiles
         // (GearEvaluator.NeedsOf's numbers for a Sorceress: 2 life a point of Vitality, 2 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 2,
+        // A fire immune (the Grand Vizier of Chaos from Nightmare on, whom Diablo waits for): the mercenary's.
+        Immunity = new ImmunityFallback(Mercenary: true),
         // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
         // Diablo at 2%.
         MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],

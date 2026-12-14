@@ -1,0 +1,174 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// (2026-12-14: the Grand Vizier of Chaos is fire enchanted on a class of 75 fire resistance in Nightmare (superuniques.txt's
+// mods 5 and 9, monstats.txt's fingermage3): immune to fire in every game, and Diablo does not come while he lives. He was
+// "left for another game", as a boss whose modifiers are rolled anew may be; a Fire Sorceress never got past him.)
+
+/// <summary>
+/// A boss none of her attacks hurts, killed by her mercenary: she fights what she can about him, stays near enough for the
+/// mercenary to fight him (he follows her) and out of the boss's reach, until he is dead.
+/// </summary>
+public sealed class MercenaryBossFight
+{
+    /// <summary>How far from the boss she stays: nearer than <see cref="Close"/> she steps off, beyond <see cref="Far"/> she comes up.</summary>
+    public const int Close = 9, Far = 18;
+
+    /// <summary>How near her what she can hurt is fought first.</summary>
+    public const int Guards = 20;
+
+    // No life off the boss for this long: the mercenary does not get him down (his life comes back as fast).
+    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), LogEvery = TimeSpan.FromSeconds(5);
+
+    private readonly GameReader _reader;
+    private readonly MonsterQueries _monsters;
+    private readonly HeartbeatPlayer _player;
+    private readonly IPlayerGrid _grid;
+    private readonly IMonsterFight _monsterFight;
+    private readonly IWalker _walker;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly IActivityReporter _reporter;
+    private readonly IGameClock _clock;
+    private readonly SummonersFirstSelector _selector;
+    private readonly ILogger _logger;
+
+    /// <summary>The boss left to her mercenary.</summary>
+    /// <param name="reader">The boss's and the mercenary's reads.</param>
+    /// <param name="monsters">Which monsters she cannot hurt.</param>
+    /// <param name="player">Her, read afresh at a safe point (her potions and the mercenary's).</param>
+    /// <param name="grid">The walkable grid of the level she stands in.</param>
+    /// <param name="monsterFight">The fight of one monster (the boss's guards).</param>
+    /// <param name="walker">The walk up to the boss, and off him.</param>
+    /// <param name="profiles">Her profile: whether what she cannot hurt is left to the mercenary.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="clock">The times of the fight.</param>
+    /// <param name="logger">The log lines.</param>
+    public MercenaryBossFight(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
+        IWalker walker, ICharacterProfileProvider profiles, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsterFight);
+        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_reader, _monsters, _player, _grid, _monsterFight, _walker) = (reader, monsters, player, grid, monsterFight, walker);
+        (_profiles, _reporter, _clock) = (profiles, reporter, clock);
+        _selector = new SummonersFirstSelector(monsters);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    private Monster? Mercenary() => _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.LifePercent > 0);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    /// <summary>True when her profile leaves what she cannot hurt to the mercenary, and he is alive beside her.</summary>
+    public bool CanFight(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return _profiles.For(player).Immunity.Mercenary && Mercenary() is not null;
+    }
+
+    /// <summary>
+    /// The boss <paramref name="isBoss"/> picks fought by the mercenary until it is dead or out of sight (true), or until he
+    /// is dead himself or takes nothing off it (false).
+    /// </summary>
+    public async Task<bool> FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(isBoss);
+        ArgumentNullException.ThrowIfNull(name);
+        var outer = _reporter.Step;
+        var fought = new Dictionary<UnitId, int>();
+        var (least, lessAt, loggedAt, started, stepped) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue);
+        Log($"{name} resists every skill she has: her mercenary fights him, she stays near.");
+        try
+        {
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var me = _player.Player();
+                var about = _reader.ReadMonsters();
+                if (about.FirstOrDefault(isBoss) is not { } boss || boss.LifePercent is null or 0)
+                    return true;
+                _reporter.Step = $"her mercenary fights {name}, whom her spells do not hurt ({boss.LifePercent}% of his life left)";
+                var now = Now();
+                if (boss.GetStat(StatId.Life) is { } life && life < least)
+                    (least, lessAt) = (life, now);
+                if (Mercenary() is not { } mercenary)
+                {
+                    Log($"{name}: her mercenary is dead after {(now - started).TotalSeconds:0} s, {boss.LifePercent}% of the boss's life left.");
+                    return false;
+                }
+
+                if (now - loggedAt >= LogEvery)
+                {
+                    loggedAt = now;
+                    Log($"{name}: {boss.LifePercent}% of his life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from him, she {me.Position.DistanceTo(boss.Position):0}.");
+                }
+
+                // What she can hurt about her: hers to fight, so that he is left to the boss.
+                var guards = about.Where(m => m.IsEnemy && !isBoss(m) && m.Position.DistanceTo(me.Position) <= Guards
+                                              && fought.GetValueOrDefault(m.Id) < 8 && !_monsters.IsImmune(me, m)).ToList();
+                if (guards.Count > 0 && _selector.Next(me, _grid.GridHere(), guards) is { } guard)
+                {
+                    fought[guard.Id] = fought.GetValueOrDefault(guard.Id) + 1;
+                    await _monsterFight.FightAsync(guard.Id, seconds: 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    lessAt = Now();
+                    continue;
+                }
+
+                if (now - lessAt > NoProgress)
+                {
+                    Log($"{name}: the mercenary took nothing off him for {NoProgress.TotalSeconds:0} s, {boss.LifePercent}% left.");
+                    return false;
+                }
+
+                var off = me.Position.DistanceTo(boss.Position);
+                if (off > Far)
+                {
+                    await _walker.WalkToAsync(_grid.GridHere(), boss.Position, arriveWithin: Far - 4, fight: true,
+                        until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2, cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                else if (off < Close && now - stepped > TimeSpan.FromSeconds(2) && Aside(_grid.GridHere(), me.Position, boss.Position) is { } aside)
+                {
+                    stepped = now;
+                    await _walker.WalkToAsync(_grid.GridHere(), aside, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MercenaryBossFight.StayNear", cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _reporter.Step = outer;
+        }
+    }
+
+    /// <summary>The open ground nearest her, out of the boss's reach and in his sight (the mercenary keeps by her); null when none.</summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she stands.</param>
+    /// <param name="boss">Where he stands.</param>
+    public static Point? Aside(MapGrid grid, Point at, Point boss)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        const int ring = (Close + Far) / 2;
+        return Enumerable.Range(0, 24).Select(i => 2 * Math.PI * i / 24)
+            .Select(a => new Point(boss.X + (int)Math.Round(ring * Math.Cos(a)), boss.Y + (int)Math.Round(ring * Math.Sin(a))))
+            .Where(p => grid.IsWalkable(p) && grid.IsLineClear(p, boss))
+            .OrderBy(p => p.DistanceTo(at)).Select(p => (Point?)p).FirstOrDefault();
+    }
+}
