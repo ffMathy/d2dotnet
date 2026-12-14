@@ -392,3 +392,8 @@ const D2Dotnet.Automation.Town.TownTripCheck.WorthATrip = 1300 -> int
 D2Dotnet.Automation.Items.SellPolicy.WorthSelling(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> int
 D2Dotnet.Automation.Town.TownTripCheck.Selling.init -> void
 static D2Dotnet.Automation.Town.IdentifyService.ByTome(int unknown, int scrolls, double? toCain) -> bool
+static readonly D2Dotnet.Automation.Items.BaseHuntPatience.First -> System.TimeSpan
+D2Dotnet.Automation.Items.BaseHuntPatience
+D2Dotnet.Automation.Items.BaseHuntPatience.Worth(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IEnumerable<string!>! asks, System.DateTime now) -> bool
+D2Dotnet.Automation.Items.BaseHuntPatience.BaseHuntPatience(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
+D2Dotnet.Automation.Items.BaseHuntPatience.Made(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IReadOnlyList<string!>! asks, bool bought, System.DateTime now) -> void

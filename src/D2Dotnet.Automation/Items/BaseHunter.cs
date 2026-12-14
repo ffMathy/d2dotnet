@@ -71,6 +71,7 @@ public sealed partial class BaseHunter
     {
         _folder = folder;
         _seen = new ShopSocketRecord(folder);
+        _patience = new BaseHuntPatience(folder);
         _profiles = profiles;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -122,8 +123,8 @@ public sealed partial class BaseHunter
         }
     }
 
-    private StoreKey HuntKey() =>
-        StoreKey.ForCharacterDifficulty("next-base-hunt", _reader.ReadMainPlayer()?.Name is { Length: > 0 } her ? her : "unknown", _roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal);
+    private StoreKey HuntKey(string file = "next-base-hunt") =>
+        StoreKey.ForCharacterDifficulty(file, _reader.ReadMainPlayer()?.Name is { Length: > 0 } her ? her : "unknown", _roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal);
 
     private DateTime KeptHunt(StoreKey key)
     {
@@ -140,6 +141,7 @@ public sealed partial class BaseHunter
 
     private readonly DataFolder? _folder;
     private readonly ShopSocketRecord _seen;
+    private readonly BaseHuntPatience _patience;
     private uint? _seenIn;
     private readonly Dictionary<StoreKey, DateTime> _nextHunts = [];
 
@@ -345,6 +347,14 @@ public sealed partial class BaseHunter
                      + (round.Count == 0 ? "No shop of another town can have one she can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
         if (round.Count == 0)
             return false;
+        // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
+        var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
+        if (!_patience.Worth(rounds, asks, UtcNow))
+        {
+            Log(_logger, "All of them asked for before, for nothing: no round yet.");
+            return false;
+        }
+
         var bought = false;
         foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
         {
@@ -352,6 +362,7 @@ public sealed partial class BaseHunter
             bought |= await InspectAsync(ui, now: true, town.Select(s => s.Vendor).ToList(), cancellationToken).ConfigureAwait(false);
         }
 
+        _patience.Made(rounds, asks, bought, UtcNow);
         if (_roles.Town != home)
             await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
         return bought;
