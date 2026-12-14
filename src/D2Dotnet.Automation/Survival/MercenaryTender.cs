@@ -68,6 +68,30 @@ public sealed partial class MercenaryTender
         _mercenarySeen = null;
         _mercenaryFed = null;
         _mercenaryReadsLife.Clear();
+        _lives.Clear();
+    }
+
+    // His life as it changed, the last six readings, and where he was: for what is told of his death.
+    private readonly Queue<(int Life, DateTime At)> _lives = [];
+    private Point _wasAt;
+
+    private void NoteLife(Monster mercenary, int life)
+    {
+        _wasAt = mercenary.Position;
+        if (_lives.Count > 0 && _lives.Last().Life == life)
+            return;
+        _lives.Enqueue((life, Now()));
+        while (_lives.Count > 6)
+            _lives.Dequeue();
+    }
+
+    // "his life 92% 4.1 s, 40% 1.2 s before; round him 5 Balrog, 2 OblivionKnight; last potion 3.0 s before".
+    private string LastMoments()
+    {
+        var round = _monsters.Enemies(_wasAt, 12).GroupBy(m => m.Class).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Count()} {g.Key}").ToList();
+        return FormattableString.Invariant($"his life {string.Join(", ", _lives.Where(l => l.Life > 0).Select(l => FormattableString.Invariant($"{l.Life}% {(Now() - l.At).TotalSeconds:F1} s")))} before; ")
+            + $"round him {(round.Count == 0 ? "no monster" : string.Join(", ", round))}; "
+            + (Now() - _mercenaryFedAt < TimeSpan.FromMinutes(1) ? FormattableString.Invariant($"his last potion {(Now() - _mercenaryFedAt).TotalSeconds:F1} s before") : "no potion in the last minute");
     }
 
     /// <summary>
@@ -82,10 +106,13 @@ public sealed partial class MercenaryTender
         ArgumentNullException.ThrowIfNull(player);
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
         var life = mercenary?.LifePercent ?? 0;
+        if (life > 0)
+            NoteLife(mercenary!, life);
         if (_mercenarySeen is { } seen && (mercenary is null || mercenary.Id == seen.Id) && life == 0 && seen.Life > 0
             && !player.Area.IsTown() && (mercenary is not null || _reader.ReadCorpses().Any(c => c.Id == seen.Id)))
         {
-            Log(_logger, $"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near her).");
+            Log(_logger, $"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near her). {LastMoments()}.");
+            _lives.Clear();
             _mercenaryState.MercenaryDead = true;
             _proof("the mercenary died");
         }
