@@ -19,6 +19,9 @@ internal static class BotDataFolder
     [ModuleInitializer]
     internal static void Point()
     {
+        // (Spare pool threads from the start: the pool adds one only every half second or so once all are blocked, which the
+        // tests that block one for another's sake waited out on a machine of two cores.)
+        ThreadPool.SetMinThreads(32, 32);
         Directory.CreateDirectory(Folder);
         foreach (var file in Directory.EnumerateFiles(Path.Combine(GoldenFile.Folder, "data")))
             File.Copy(file, Path.Combine(Folder, Path.GetFileName(file)));
