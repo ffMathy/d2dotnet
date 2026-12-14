@@ -84,6 +84,18 @@ public sealed class ScreenshotTests : IDisposable
 
     // (--screenshot and --quest-log return right after the picture: the provider's end waits for the file.)
     [Fact]
+    public void A_picture_of_the_trail_does_not_hold_the_caller_up()
+    {
+        using var window = new ManualResetEventSlim();
+        var shots = new GameScreenshots(() => { window.Wait(); return Black(); }, _folder);
+        var path = shots.Save(_folder, "0001", "fighting Hephasto", log: false); // (the window has drawn nothing yet)
+        Assert.False(File.Exists(path));
+        window.Set();
+        shots.Flush();
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
     public void The_provider_s_end_waits_for_the_pictures()
     {
         string? path;

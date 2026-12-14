@@ -27,6 +27,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     private readonly Lock _captureLock = new();
     private readonly Lock _savingLock = new();
     private Task _saving = Task.CompletedTask;
+    private Task _capturing = Task.CompletedTask;
     private int _savedSinceCheck;
 
     /// <summary>Pictures of <paramref name="window"/> (<see cref="GameScreen.Capture(nint)"/>), saved in <paramref name="folder"/>.</summary>
@@ -69,7 +70,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     /// the picture could not be taken.
     /// </summary>
     /// <param name="reason">Why, in a few words.</param>
-    public string? Screenshot(string reason) => Save(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true);
+    public string? Screenshot(string reason) => Save(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true, wait: true);
 
     /// <summary>The provider that made it disposed, however the run ended: <see cref="Flush"/>.</summary>
     // (--screenshot exited with the JPEG still being written on the pool, its path logged and 0 returned.)
@@ -78,7 +79,10 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     /// <summary>Waits (up to 10 seconds) until the screenshots taken so far are on disk: before the bot exits.</summary>
     public void Flush()
     {
-        Task saving;
+        Task capturing, saving;
+        lock (_savingLock)
+            capturing = _capturing;
+        capturing.Wait(TimeSpan.FromSeconds(10)); // (each queues its file before it ends)
         lock (_savingLock)
             saving = _saving;
         saving.Wait(TimeSpan.FromSeconds(10));
@@ -128,7 +132,12 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     }
 
     /// <inheritdoc />
-    public string? Save(string folder, string prefix, string reason, bool log)
+    // (The capture waits for the window's next frame, some 250 ms: taken on the caller's time at the start and the end of
+    // every fight with a boss, a unique or a summoner, and of each of the thirty flies round Hephasto, she stood that long
+    // among them each time: "the loop 253" in 300 such fights, 7 in the others.)
+    public string? Save(string folder, string prefix, string reason, bool log) => Save(folder, prefix, reason, log, wait: false);
+
+    private string? Save(string folder, string prefix, string reason, bool log, bool wait)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(prefix);
@@ -138,34 +147,22 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
             Directory.CreateDirectory(folder);
             var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
             var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
-            // Only the capture holds the bot up (a fraction of a second); the JPEG, the file and the budget's scan of the
-            // folder (1 to 2 seconds together, before every first cast on arriving somewhere) are done in the background,
-            // one after another.
-            Screenshot shot;
-            lock (_captureLock)
-                shot = _capture();
-            // The overlay as it is now, not when the file is written: with the pictures queueing behind each other (5 to
-            // 30 s on a busy machine), one of her dead read "Life 100%" and "Fighting Sand Raer".
-            var layer = _layer?.Layer;
-            lock (_savingLock)
+            if (wait)
+                CaptureThenSave(path);
+            else
             {
-                // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
-                _saving = DetachedStart.Run(() => _saving.ContinueWith(_ =>
-                {
-                    try
+                lock (_savingLock)
+                    _capturing = DetachedStart.Run(() => _capturing.ContinueWith(_ =>
                     {
-                        // The overlay drawn over it (the capture is of the game window alone).
-                        if (layer is { } frame)
-                            shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
-                        shot.SaveJpeg(path, quality: 80);
-                        if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
-                            KeepWithinBudget();
-                    }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                    {
-                        Log(_logger, $"No screenshot saved at {path}: {e.Message}");
-                    }
-                }, TaskScheduler.Default));
+                        try
+                        {
+                            CaptureThenSave(path);
+                        }
+                        catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+                        {
+                            Log(_logger, $"No screenshot: {e.Message}");
+                        }
+                    }, TaskScheduler.Default));
             }
 
             if (log)
@@ -176,6 +173,38 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
         {
             Log(_logger, $"No screenshot: {e.Message}");
             return null;
+        }
+    }
+
+    // The picture taken now; the JPEG, the file and the budget's scan of the folder (1 to 2 seconds together) after those
+    // queued before it.
+    private void CaptureThenSave(string path)
+    {
+        Screenshot shot;
+        lock (_captureLock)
+            shot = _capture();
+        // The overlay as it is now, not when the file is written: with the pictures queueing behind each other (5 to
+        // 30 s on a busy machine), one of her dead read "Life 100%" and "Fighting Sand Raer".
+        var layer = _layer?.Layer;
+        lock (_savingLock)
+        {
+            // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
+            _saving = DetachedStart.Run(() => _saving.ContinueWith(_ =>
+            {
+                try
+                {
+                    // The overlay drawn over it (the capture is of the game window alone).
+                    if (layer is { } frame)
+                        shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
+                    shot.SaveJpeg(path, quality: 80);
+                    if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
+                        KeepWithinBudget();
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    Log(_logger, $"No screenshot saved at {path}: {e.Message}");
+                }
+            }, TaskScheduler.Default));
         }
     }
 

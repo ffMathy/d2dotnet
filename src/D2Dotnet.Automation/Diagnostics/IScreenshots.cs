@@ -27,9 +27,9 @@ public interface IScreenshots
     string? Screenshot(string reason);
 
     /// <summary>
-    /// Saves a picture of the game window in <paramref name="folder"/>, named <c>prefix-reason.jpg</c>: only the capture
-    /// holds the caller up, the JPEG and the file are written in the background. Returns the path, or null when the
-    /// picture could not be taken.
+    /// Saves a picture of the game window in <paramref name="folder"/>, named <c>prefix-reason.jpg</c>, without holding the
+    /// caller up: it is taken and written in the background, at once unless one is being taken. Returns the path it goes
+    /// to, or null when the folder cannot be made (a picture that cannot be taken is logged).
     /// </summary>
     /// <param name="folder">Where.</param>
     /// <param name="prefix">The start of its name (a time, a number).</param>
