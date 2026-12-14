@@ -65,6 +65,11 @@ public sealed class ImbueBasesTests
         Assert.Equal(carried.Id, host.GetRequiredService<IImbueBases>().ForCharsi()?.Id);
         Assert.NotNull(host.GetRequiredService<IWishList>().For(carried));
         Assert.False(host.GetRequiredService<WantedGuard>().MaySell(carried));
+        // (The line of the rewards says so; without it, what is missing.)
+        var rewards = new D2Dotnet.Automation.Quests.QuestRewards(host.GetRequiredService<QuestServices>());
+        Assert.StartsWith("Rewards waiting: Charsi's imbue (with the ", rewards.Line());
+        fake.Inventory = new Inventory();
+        Assert.Equal("Rewards waiting: Charsi's imbue (needs a plain item without sockets).", rewards.Line());
     }
 
     [GoldenFact]
