@@ -55,9 +55,11 @@ What it does, in order:
 5. `OpenGameScope` reads the class and picks its profile. `BeatOn` makes every wait of the bot a
    [safe point](explanation/safe-points-and-interrupts.md): the End key, a death or a stall is noticed during it.
 6. `QuestRunner` runs the goal: without one of yours, every quest of the difficulty, side quests included, then the next
-   difficulty.
+   difficulty. [A goal of your own](xref:D2Dotnet.Automation.Goals.IGoal), registered before `AddD2Automation`, ends the run
+   when nothing is left to do for it.
 
-Press **End** to stop it. You keep the mouse and the keyboard, and the game may be behind other windows.
+Press **End** to stop it: the run ends in an `AutomationStoppedException` whose message says so, as it does when it gives up
+(after 30 deaths, or 300 tries at one quest). You keep the mouse and the keyboard, and the game may be behind other windows.
 
 ## Which classes
 

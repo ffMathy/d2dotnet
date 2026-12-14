@@ -9,7 +9,11 @@ using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Docs.Samples.HowTo;
+using D2Dotnet.Docs.Samples.Roles;
+using D2Dotnet.Game;
 using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Maps;
 using Microsoft.Extensions.DependencyInjection;
@@ -151,6 +155,26 @@ public sealed partial class DocsTests
         Assert.NotNull(provider.GetRequiredService<QuestRunner>());
     }
 
+    [Theory]
+    [InlineData(29, false)]
+    [InlineData(30, true)]
+    public void The_sample_goal_of_level_30_has_nothing_left_to_do_at_level_30(int level, bool achieved)
+    {
+        using var provider = Provider(LevelThirty.Register);
+        var state = DispatchProxy.Create<IGameState, AtLevel>();
+        ((AtLevel)(object)state).Level = level;
+        var goal = new LevelThirty(provider.GetRequiredService<QuestCatalog>(), state);
+        var context = provider.GetRequiredService<ActivityContext>();
+
+        Assert.Equal(achieved, goal.IsAchieved(context));
+        Assert.Equal(achieved, !goal.Candidates(context).Any());
+    }
+
+    // (End, the way to stop it the page names, throws out of the run: uncaught, the first bot ended in a stack trace.)
+    [Fact]
+    public void The_first_bot_catches_the_stop_the_End_key_is() =>
+        Assert.Matches(@"try\s*\{[^}]*QuestRunner[^}]*\}\s*catch \(AutomationStoppedException", Read(Path.Combine(Docs, "samples", "HowTo", "GettingStarted.cs")));
+
     // ---- What the tests are written with ----
 
     private static readonly string Readme = Path.Combine(ArchitectureRule.RepositoryRoot(), "README.md");
@@ -204,6 +228,16 @@ public sealed partial class DocsTests
 
     private static T Stand<T>()
         where T : class => DispatchProxy.Create<T, Nothing>();
+
+    // The game read: only her level.
+    public class AtLevel : DispatchProxy
+    {
+        public int Level { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod!.Name == "get_Player"
+            ? new MainPlayer { Stats = new StatList([new Stat(StatId.Level, Level)]) }
+            : throw new NotSupportedException(targetMethod.Name);
+    }
 
     // A role that does nothing: every member answers its default.
     public class Nothing : DispatchProxy

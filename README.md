@@ -23,7 +23,15 @@ if (await bot.GetRequiredService<GameEntrance>().EnterAsync(cancellationToken) i
     return 1;
 bot.GetRequiredService<CurrentGame>().OpenGameScope();
 using var safePoints = bot.GetRequiredService<IGameClock>().BeatOn(bot.GetRequiredService<WaitHeartbeat>());
-await bot.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: cancellationToken);
+try
+{
+    await bot.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: cancellationToken);
+}
+catch (AutomationStoppedException stopped) // (End pressed, or the run gave up: it says why)
+{
+    Console.WriteLine(stopped.Message);
+    return 2;
+}
 ```
 
 The project file, the `using` lines and what each step does are in [Getting started](docs/getting-started.md).

@@ -1,4 +1,5 @@
 #region Usings
+using D2Dotnet.Automation;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
@@ -33,7 +34,15 @@ internal static class GettingStarted
             return 1;
         bot.GetRequiredService<CurrentGame>().OpenGameScope();
         using var safePoints = bot.GetRequiredService<IGameClock>().BeatOn(bot.GetRequiredService<WaitHeartbeat>());
-        await bot.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: cancellationToken);
+        try
+        {
+            await bot.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: cancellationToken);
+        }
+        catch (AutomationStoppedException stopped) // (End pressed, or the run gave up: it says why)
+        {
+            Console.WriteLine(stopped.Message);
+            return 2;
+        }
         #endregion
         return 0;
     }
