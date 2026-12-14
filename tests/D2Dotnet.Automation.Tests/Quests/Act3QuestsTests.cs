@@ -311,12 +311,14 @@ public sealed class Act3QuestsTests
             "TravelTo DuranceOfHateLevel3", "WalkTo (17566, 8069) within 25", "TopUpMana 80", "WalkTo (17566, 8069) within 4",
             "MoveTo (17563, 8072)", "MoveTo (17575, 8086)", "MoveTo (17584, 8091)", "MoveTo (17600, 8095)", "MoveTo (17610, 8094)",
             "OpenPortalHere", "FightNearby 10", "MoveTo (17610, 8094)", "Proof Mephisto at the moat", "OpenPortalHere", "Fight 30 60",
-            "Proof Mephisto killed", "TravelTo KurastDocks", "TalkTo DeckardCain3 6",
+            "Proof Mephisto killed", "WalkTo (17600, 8100) within 6", "FightNearby 20", "PickUpNearby 30",
+            "TravelTo KurastDocks", "TalkTo DeckardCain3 6",
         ], bot.Calls);
         Assert.Equal(
         [
             "Act3TheGuardian: to Mephisto, for the moat trick.", "A town portal standing at the moat.", "Mephisto lured to the moat (at Point { X = 17600, Y = 8100 }).",
-            "A town portal standing for the fight with Mephisto.", "Mephisto killed.", "Act3TheGuardian: the goal is met.",
+            "A town portal standing for the fight with Mephisto.", "Mephisto killed.", "Looted Mephisto: nothing lay there.",
+            "Act3TheGuardian: the goal is met.",
         ], log.Lines);
         Assert.True(quest.IsDone(Context));
     }
@@ -331,7 +333,7 @@ public sealed class Act3QuestsTests
 
         Assert.Equal(MoatOutcome.Fought, await tactic.FightAtTheMoatAsync(TheGuardian.Mephisto(bot.Player())));
 
-        Assert.Equal(["Proof Mephisto at the moat", "OpenPortalHere", "Fight 30 60", "Proof Mephisto killed"], bot.Calls);
+        Assert.Equal(["Proof Mephisto at the moat", "OpenPortalHere", "Fight 30 60"], bot.Calls);
         Assert.Equal("Back at the moat with Mephisto still there: fighting at once.", log.Lines[0]);
     }
 

@@ -44,7 +44,7 @@ public static class ArcaneSanctuary
         {
             QuestSteps.Log(services.Logger, "The Summoner found.");
             bot.Proof("the Summoner found");
-            await services.FightAsync(summoner.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await services.KillUnitAsync(summoner, "the Summoner", seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);

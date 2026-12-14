@@ -38,7 +38,8 @@ public sealed class Act4QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo PlainsOfDespair", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Izual", "TravelTo PandemoniumFortress",
+            "TravelTo PlainsOfDespair", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Izual", "Proof Izual killed",
+            "FightNearby 20", "PickUpNearby 30", "TravelTo PandemoniumFortress",
             "TalkTo Tyrael2 6", "Proof talked to Tyrael2", "Proof Act4TheFallenAngel goal met",
         ], bot.Calls);
         Assert.Equal("Act4TheFallenAngel: to PlainsOfDespair for Izual.", log.Lines[0]);
@@ -234,16 +235,16 @@ public sealed class Act4QuestsTests
             "TopUpMana 70", "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
             "TopUpMana 70", "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
             "TopUpMana 70", "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
-            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "PickUpNearby 30",
+            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
         Assert.Equal(
         [
             "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
             "Lord De Seis is 5 away: fighting him.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
             "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
-            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Terror's End: the quest log has not moved on.",
+            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: the quest log has not moved on.",
         ], log.Lines);
-        Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits);
+        Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits.Where(w => w != "Quest.Counted"));
         // The way to the seals is fought clear, as a level is for its monsters; after them no longer.
         Assert.Equal([true, true, true], clearing);
         Assert.False(bot.Field.Clearing);
@@ -278,7 +279,7 @@ public sealed class Act4QuestsTests
         Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
         Assert.Equal(["WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal))); // (his seal only)
         Assert.Single(bot.Calls, "FightBoss Lord De Seis");
-        Assert.Equal("Proof Diablo killed", bot.Calls[^1]);
+        Assert.Equal("Proof Diablo killed", bot.Calls[^3]);
     }
 
     [Fact]

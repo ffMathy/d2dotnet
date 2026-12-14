@@ -57,13 +57,19 @@ public sealed class TheGuardian : QuestActivity
 
         q.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
         await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (await _moat.FightAtTheMoatAsync(mephisto, cancellationToken).ConfigureAwait(false) == MoatOutcome.NotLured)
+        var outcome = MoatOutcome.NotLured;
+        await bot.BossLoot.KillAsync(mephisto.IsBoss, mephisto.Name, async alive =>
+        {
+            outcome = await _moat.FightAtTheMoatAsync(new BossContext(alive, mephisto.Name, mephisto.Player), cancellationToken).ConfigureAwait(false);
+            return outcome == MoatOutcome.Fought && !bot.ReadMonsters().Any(alive);
+        }, cancellationToken).ConfigureAwait(false);
+        if (outcome == MoatOutcome.NotLured)
         {
             await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
             return;
         }
 
-        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
             await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);

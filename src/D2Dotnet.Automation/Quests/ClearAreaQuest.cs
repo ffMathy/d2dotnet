@@ -103,7 +103,7 @@ public class ClearAreaQuest : QuestActivity
             }
 
             await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.FightBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.KillBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {

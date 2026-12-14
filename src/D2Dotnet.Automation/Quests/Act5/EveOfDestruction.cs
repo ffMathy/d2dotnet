@@ -41,7 +41,7 @@ public sealed class EveOfDestruction : QuestActivity
         }
 
         await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);
-        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "EveOfDestructionQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
     }
 }

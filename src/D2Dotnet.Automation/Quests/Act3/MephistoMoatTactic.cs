@@ -151,12 +151,6 @@ public sealed class MephistoMoatTactic : IBossTactic
             await _services.FightAsync(him.Id, seconds: 60, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        if (Mephisto() is null)
-        {
-            Log("Mephisto killed.");
-            bot.Proof("Mephisto killed");
-        }
-
         return MoatOutcome.Fought;
     }
 

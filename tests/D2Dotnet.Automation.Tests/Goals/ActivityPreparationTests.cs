@@ -97,6 +97,18 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
+    public async Task A_boss_s_drop_she_had_to_leave_is_fetched_after_the_town_s_chores_before_anything_else()
+    {
+        var rig = new Rig(AreaId.LutGholein);
+        rig.Bot.PortalBackTo = AreaId.DurielsLair;
+        rig.Services.Acts.Owed.Owe(new OwedDrop("Duriel", AreaId.DurielsLair, FakeQuestBot.Start));
+
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
+
+        Assert.Equal(["visit full", "ReturnThroughPortal DurielsLair", "FightNearby 20", "PickUpNearby 30"], rig.Bot.Calls.TakeLast(4));
+    }
+
+    [Fact]
     public async Task A_start_out_of_town_goes_to_town_first_by_portal()
     {
         var rig = new Rig(AreaId.RockyWaste);
@@ -343,6 +355,7 @@ public sealed class ActivityPreparationTests
         public Rig(AreaId area)
         {
             Bot = new FakeQuestBot(area);
+            Services = Bot.Services(Log.Logger, equipment: true);
             Retreat = new Retreat(new RetreatOptions(), Bot.Clock, () => Bot.Player(), new Lazy<ITownPortalTrips>(this), new Lazy<ITraveler>(Bot), new Lazy<ITownHealer>(this));
             var events = new AutomationEventBus();
             events.Subscribe<ActivityStarted>(e => Titles.Add(e.Title));
@@ -370,7 +383,8 @@ public sealed class ActivityPreparationTests
                 Inventory = new InventoryPanel(Bot.Reader, this, () => keys, Bot.Clock, HdLayout.Default),
                 Ui = new GameUi(Bot.Reader, Bot.Database, this, this, Bot.Player, () => keys, Bot.Clock, this,
                     message => throw new InvalidOperationException(message), HdLayout.Default),
-                Equipment = Bot.Services(Log.Logger, equipment: true).Equipment!,
+                Equipment = Services.Equipment!,
+                BossLoot = Services.BossLoot,
                 Visits = this,
                 LeaveBelow = () => 50,
                 FieldMode = Field,
@@ -388,6 +402,8 @@ public sealed class ActivityPreparationTests
         }
 
         public FakeQuestBot Bot { get; }
+
+        public QuestServices Services { get; }
 
         public Retreat Retreat { get; }
 

@@ -5767,6 +5767,15 @@ levels 59 to 61, each cause read in the log before it was changed:
   last does and then walked to another side, and the quests waited 1.5 s more: 11 s at the forge in run 2662, 13 s at the orb
   in run 2617. Now the next click goes as soon as her own blow is over, from the same spot; only a click that did not land
   moves her; each blow is logged with its time, her mode and the object's.
+- *A quest boss's drop is picked up where he fell before she goes anywhere* (`BossLoot`, `QuestServices.KillBossAsync` and
+  `KillUnitAsync`). Andariel, Duriel, Mephisto, Diablo and Baal roll a better treasure class the first time
+  (`TreasureClassQuest` of [monstats](https://raw.githubusercontent.com/blizzhackers/d2data/master/json/monstats.json)), and
+  Radament, Izual, the Summoner and Nihlathak their own; yet the clear-area quests, Duriel's, Mephisto's at the moat and
+  Baal's took nothing (Izual dead at 02:28:14 in run 2649, the portal home at 02:28:17), and the others looked about her, not him.
+  Now the body is waited for, what is about him fought, and what lies within 30 of where he fell taken: "Looted Izual: 3
+  things taken (...)". Until then it is owed (`OwedLoot`): after a trip to town the `ActivityPreparation` goes back for it before
+  anything else, twice at most; a new game forgets it with a line. The fixed 2 and 3 s after the last three acts' bosses end
+  as soon as the quest log counts the kill.
 
 ### 12.3 Order and parallel work
 

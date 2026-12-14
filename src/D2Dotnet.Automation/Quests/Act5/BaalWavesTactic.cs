@@ -58,11 +58,7 @@ public sealed class BaalWavesTactic : IBossTactic
 
         bool BaalNear() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m));
         await bot.ExploreLevelAsync(until: BaalNear, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!await bot.FightBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false))
-            return false;
-        Log($"{context.Name} killed.");
-        bot.Proof($"{context.Name} killed");
-        return true;
+        return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);

@@ -45,6 +45,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IQuestPanels>(sp => new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()));
 
         services.TryAddSingleton<ChaosSanctuaryProgress>();
+        services.TryAddSingleton<OwedLoot>();
 
         // What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.
         services.TryAddSingleton(sp =>
@@ -56,7 +57,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<IWalkableGround>(), sp.Get<IWaypointRegistry>(),
                     sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<INpcMenu>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
                     sp.Get<IQuestLogProof>(), sp.Get<IRewardAnvil>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
-                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>() },
+                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), Owed = sp.Get<OwedLoot>() },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>());
         });
         // The catalogue of the quests (shared by the run and the agent).
@@ -111,6 +112,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Inventory = sp.Get<InventoryPanel>(),
                 Ui = sp.Get<RunPanels>().Ui,
                 Equipment = sp.Get<EquipmentService>(),
+                BossLoot = sp.Get<QuestServices>().BossLoot,
                 Visits = sp.Get<ITownVisits>(),
                 LeaveBelow = () => upkeep.LeaveBelow,
                 FieldMode = sp.Get<FieldMode>(),

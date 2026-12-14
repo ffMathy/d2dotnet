@@ -242,3 +242,41 @@ static D2Dotnet.Automation.Items.QuestWeapons.NeedsHerWeapon(System.Collections.
 D2Dotnet.Automation.Interaction.ObjectInteractor.StrikeObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! done, int maxStrikes = 8, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.QuestServices.StrikeObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! done, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.IObjectUse.StrikeObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! done, int maxStrikes = 8, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.OwedDrop.From.get -> string!
+D2Dotnet.Automation.Quests.OwedDrop.From.init -> void
+D2Dotnet.Automation.Quests.OwedDrop.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Quests.OwedDrop.Area.init -> void
+D2Dotnet.Automation.Quests.OwedDrop.At.get -> D2Dotnet.Point
+D2Dotnet.Automation.Quests.OwedDrop.At.init -> void
+D2Dotnet.Automation.Quests.OwedDrop
+D2Dotnet.Automation.Quests.OwedLoot
+D2Dotnet.Automation.Quests.OwedLoot.OwedLoot() -> void
+override D2Dotnet.Automation.Quests.OwedDrop.ToString() -> string!
+static D2Dotnet.Automation.Quests.OwedDrop.operator !=(D2Dotnet.Automation.Quests.OwedDrop? left, D2Dotnet.Automation.Quests.OwedDrop? right) -> bool
+static D2Dotnet.Automation.Quests.OwedDrop.operator ==(D2Dotnet.Automation.Quests.OwedDrop? left, D2Dotnet.Automation.Quests.OwedDrop? right) -> bool
+override D2Dotnet.Automation.Quests.OwedDrop.GetHashCode() -> int
+override D2Dotnet.Automation.Quests.OwedDrop.Equals(object? obj) -> bool
+D2Dotnet.Automation.Quests.BossLoot
+D2Dotnet.Automation.Quests.OwedDrop.Equals(D2Dotnet.Automation.Quests.OwedDrop? other) -> bool
+D2Dotnet.Automation.Quests.OwedDrop.<Clone>$() -> D2Dotnet.Automation.Quests.OwedDrop!
+D2Dotnet.Automation.Quests.OwedDrop.Deconstruct(out string! From, out D2Dotnet.AreaId Area, out D2Dotnet.Point At) -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.BossLoot.get -> D2Dotnet.Automation.Quests.BossLoot?
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.BossLoot.init -> void
+D2Dotnet.Automation.Quests.QuestActivity.WaitUntilCountedAsync(D2Dotnet.Automation.Activities.ActivityContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestServices.KillBossAsync(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.QuestServices.BossLoot.get -> D2Dotnet.Automation.Quests.BossLoot!
+D2Dotnet.Automation.Quests.BossLoot.BossLoot(D2Dotnet.Automation.Quests.QuestServices! services) -> void
+D2Dotnet.Automation.Quests.BossLoot.KillAsync(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Func<System.Func<D2Dotnet.Game.Monster!, bool>!, System.Threading.Tasks.Task<bool>!>! fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.BossLoot.TakeAsync(D2Dotnet.Automation.Quests.OwedDrop! drop, D2Dotnet.Game.UnitId? body = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.BossLoot.GoBackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.BossLoot.ForgetGame() -> void
+D2Dotnet.Automation.Quests.OwedLoot.Drop.get -> D2Dotnet.Automation.Quests.OwedDrop?
+D2Dotnet.Automation.Quests.OwedLoot.Returns.get -> int
+D2Dotnet.Automation.Quests.OwedLoot.Owe(D2Dotnet.Automation.Quests.OwedDrop! drop) -> void
+D2Dotnet.Automation.Quests.OwedLoot.Settle() -> void
+D2Dotnet.Automation.Quests.OwedLoot.ForgetGame() -> D2Dotnet.Automation.Quests.OwedDrop?
+D2Dotnet.Automation.Quests.OwedDrop.OwedDrop(string! From, D2Dotnet.AreaId Area, D2Dotnet.Point At) -> void
+D2Dotnet.Automation.Quests.OwedLoot.GoingBack() -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Owed.get -> D2Dotnet.Automation.Quests.OwedLoot!
+D2Dotnet.Automation.Quests.ActQuestRoles.Owed.init -> void
+D2Dotnet.Automation.Quests.QuestServices.KillUnitAsync(D2Dotnet.Game.Monster! boss, string! name, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

@@ -128,11 +128,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             await HuntAsync(spots, cancellationToken).ConfigureAwait(false);
         }
 
-        if (!await bot.FightBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false))
-            return false;
-        Log($"{context.Name} killed.");
-        bot.Proof($"{context.Name} killed");
-        return true;
+        return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
@@ -308,8 +304,7 @@ public sealed class TerrorsEnd : QuestActivity
         q.Log("Terror's End: to the Chaos Sanctuary.");
         await bot.TravelToAsync(AreaId.ChaosSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _seals.FightAsync(Diablo(bot.Player()), cancellationToken).ConfigureAwait(false);
-        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "TerrorsEndQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         q.Log(IsDone(q.Context) ? "Terror's End: the goal is met." : "Terror's End: the quest log has not moved on.");
     }
 }

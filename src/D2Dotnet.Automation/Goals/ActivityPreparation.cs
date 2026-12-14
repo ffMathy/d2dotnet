@@ -8,6 +8,7 @@ using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -93,6 +94,9 @@ public sealed class ActivityPreparationRoles
 
     /// <summary>Her own weapon, taken off for a quest's: worn again before anything else is begun.</summary>
     public required EquipmentService Equipment { get; init; }
+
+    /// <summary>The drop of a boss she had to leave behind, gone back for; null: none is.</summary>
+    public BossLoot? BossLoot { get; init; }
 
     /// <summary>The town visit.</summary>
     public required ITownVisits Visits { get; init; }
@@ -310,6 +314,10 @@ public sealed partial class ActivityPreparation : IActivityPreparation
         if (Player().Area == Town && !choresDone)
             await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Retreat.QuickReturn = false;
+        // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
+        // another portal or another game takes it from her).
+        if (_roles.BossLoot is { } loot)
+            await loot.GoBackAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // Records the town she stands in (a town's waypoint is always active): she has been in its act. (Bot.RememberTown.)

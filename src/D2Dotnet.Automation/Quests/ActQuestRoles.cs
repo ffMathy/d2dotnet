@@ -126,6 +126,9 @@ public sealed class ActQuestRoles
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 
+    /// <summary>The boss's drop still to be picked up in this game.</summary>
+    public OwedLoot Owed { get; init; } = new();
+
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 
