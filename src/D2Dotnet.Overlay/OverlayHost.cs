@@ -59,16 +59,23 @@ public sealed class OverlayHost
     /// <summary>
     /// Shows the overlay over the game window <paramref name="gameWindow"/> (on a thread of its own), in the game's own
     /// fonts when given: the text font (Formal436BT, data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet,
-    /// exocetblizzardot-medium.otf). It closes with the game window.
+    /// exocetblizzardot-medium.otf). It closes with the game window. The user's pointer, which the game hides, is shown over
+    /// the game by a window of its own (<see cref="PointerWindow"/>).
     /// </summary>
     public void Start(nint gameWindow, byte[]? textFont = null, byte[]? titleFont = null)
     {
-        var thread = new Thread(() =>
+        Show("Overlay", () =>
         {
             System.Windows.Forms.Application.EnableVisualStyles();
             using var renderer = new OverlayRenderer(textFont, titleFont) { Art = Art };
             System.Windows.Forms.Application.Run(new LayeredOverlayWindow(gameWindow, Compose, renderer, _images, _time));
-        }) { IsBackground = true, Name = "Overlay" };
+        });
+        Show("Overlay pointer", () => PointerWindow.Run(gameWindow, Art, _time));
+    }
+
+    private static void Show(string name, ThreadStart run)
+    {
+        var thread = new Thread(run) { IsBackground = true, Name = name };
         thread.SetApartmentState(ApartmentState.STA);
         // (Off the flow, stage 60: its waits never take the bot's safe point.)
         DetachedStart.Run(thread.Start);
