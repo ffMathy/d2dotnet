@@ -48,11 +48,11 @@ public sealed class GoldFarmOptions
 
     // Level after level from one waypoint, 4 to 6 packs with a leader in each (levels.txt, MonUMin(N) and MonUMax(N)), where
     // the Sewers have 3 to 4: what a hunt for champions and uniques alone looks for.
-    private static readonly AreaId[] Jail = [AreaId.JailLevel1, AreaId.JailLevel2, AreaId.JailLevel3];
-    private static readonly AreaId[] Catacombs = [AreaId.CatacombsLevel2, AreaId.CatacombsLevel3];
+    private static AreaId[] Jail => [AreaId.JailLevel1, AreaId.JailLevel2, AreaId.JailLevel3];
+    private static AreaId[] Catacombs => [AreaId.CatacombsLevel2, AreaId.CatacombsLevel3];
 
     // (All seven, not three: one new game and one way from the waypoint for twice the leaders.)
-    private static readonly AreaId[] Tombs =
+    private static AreaId[] Tombs =>
     [
         AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3, AreaId.TalRashasTomb4, AreaId.TalRashasTomb5, AreaId.TalRashasTomb6, AreaId.TalRashasTomb7,
     ];
