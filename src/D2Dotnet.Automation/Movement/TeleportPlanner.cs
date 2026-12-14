@@ -129,6 +129,11 @@ public sealed partial class TeleportPlanner
                 for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
                     if (at.DistanceTo(plan[i]) <= _options.AtLandingWithin)
                         next = i + 1;
+            // (A few steps on from where the path was worked out, the next landing can lie under the bottom panel or on a
+            // button: worked out again. Run 2658, 04:16:56: she ran on two steps during the search, three clicks on the
+            // panel, 1.9 s.)
+            if (next >= 0 && next < plan.Count && !Reaches(at, plan[next]))
+                next = -1;
         }
 
         if (next < 0)

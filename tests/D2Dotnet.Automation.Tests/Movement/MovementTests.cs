@@ -105,6 +105,21 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public void The_next_landing_is_one_a_cast_reaches_from_where_she_is_now()
+    {
+        // (Run 2658, 04:16:56: the path worked out on the run, two steps on its first landing lay under the bottom panel.)
+        for (var x = -2; x <= 2; x++)
+            for (var y = -2; y <= 2; y++)
+            {
+                var (planner, legacy, _, _) = Planner();
+                legacy.At = new Point(60, 60);
+                Assert.NotNull(planner.NextTeleport(Open(), new Point(150, 160), 0, out _));
+                legacy.At = new Point(60 + x, 60 + y);
+                Assert.True(planner.Reaches(legacy.At, planner.NextTeleport(Open(), new Point(150, 160), 0, out _)!.Value), $"{x},{y}");
+            }
+    }
+
+    [Fact]
     public void A_short_last_hop_is_walked()
     {
         var (planner, legacy, _, _) = Planner();
