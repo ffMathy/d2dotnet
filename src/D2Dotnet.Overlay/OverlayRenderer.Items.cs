@@ -39,6 +39,9 @@ public sealed partial class OverlayRenderer
     /// <summary>The tooltip last drawn, or null for none.</summary>
     internal Tooltip? Tip { get; private set; }
 
+    /// <summary>How many pictures of parts and tooltips were made so far: what a frame costs, the rest of it is copied.</summary>
+    internal int Made { get; private set; }
+
     /// <summary>True when the pointer at <paramref name="pointer"/> is on something else than when last drawn.</summary>
     internal bool IsElsewhere(System.Drawing.Point? pointer) => !Equals(SpotAt(pointer), _pointed);
 
@@ -87,8 +90,9 @@ public sealed partial class OverlayRenderer
     }
 
     // A part drawn into a picture of its own, in the layout's units from the window's corner.
-    private static Bitmap Drawn(Rectangle box, double scale, Action<Graphics> draw)
+    private Bitmap Drawn(Rectangle box, double scale, Action<Graphics> draw)
     {
+        Made++;
         var picture = new Bitmap((int)Math.Ceiling(box.Width * scale) + 1, (int)Math.Ceiling(box.Height * scale) + 1, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(picture);
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -276,6 +280,7 @@ public sealed partial class OverlayRenderer
     {
         if (_tip is not { } tip || !tip.Spot.Equals(spot) || tip.Window != layout.Window)
         {
+            Made++;
             _tip?.Picture.Dispose();
             var scale = (float)layout.Scale;
             var made = Tooltip.Over(new RectangleF(spot.Box.X * scale, spot.Box.Y * scale, spot.Box.Width * scale, spot.Box.Height * scale), layout.Window, TipWords.Of(spot.Subject), _letters.Width);
