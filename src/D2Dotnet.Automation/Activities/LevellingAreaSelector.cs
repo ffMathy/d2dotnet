@@ -135,6 +135,17 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             + (TooLowIn(area, characterLevel).Count > 0 ? 0 : OrdinaryOnes * Average(MonsterType.Normal));
     }
 
+    /// <summary>
+    /// The experience a minute <paramref name="area"/> gives her, the trip there and back with it: what it gave at this level
+    /// (<see cref="AreaDifficultyMemory.RateOf"/>), else <see cref="ExperienceOf"/> over the time a trip there takes.
+    /// </summary>
+    // (By what a whole area holds, a big one she clears in four minutes went before two small ones of a minute each. 15 December 2026.)
+    public double PerMinute(AreaId area, int characterLevel) =>
+        _memory.RateOf(area) ?? (ExperienceOf(area, characterLevel) / (_memory.TripTo(area) is { } trip && trip > TimeSpan.Zero ? trip : UsualTrip).TotalMinutes);
+
+    // A trip where none was made yet: the middle of those of 14 December 2026.
+    private static readonly TimeSpan UsualTrip = TimeSpan.FromMinutes(3);
+
     // A leader and those by it, five kills alike; and the ordinary ones she fights in an area, about (22 to 110 a trip in run 2702
     // and 2705). By the ordinary ones alone the Great Marsh passed for two thirds of the Durance of Hate at level 66; measured at
     // each kill there, 14 December 2026: an ordinary one 252 to 874 against 454 to 590, one of a leader's 2,184 against 19,211.
@@ -169,7 +180,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         foreach (var place in _data.Levels
             .Where(l => here.Contains(l.Id) || (_waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id)))
             .Where(l => l.MonsterLevelIn(difficulty) > 0 && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id))
-            .Select(l => (l.Id, Gives: ExperienceOf(l.Id, characterLevel)))
+            .Select(l => (l.Id, Gives: PerMinute(l.Id, characterLevel)))
             .Reverse().OrderByDescending(l => l.Gives))
         {
             if (worth.Count == 4 || (worth.Count > 0 && place.Gives < worth[0].Gives / 2))

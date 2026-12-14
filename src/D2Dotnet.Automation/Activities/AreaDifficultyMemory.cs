@@ -75,6 +75,9 @@ public sealed class AreaDifficultyMemory
     private (string Character, Difficulty Difficulty)? _whose;
     private int _level;
 
+    // The trips at other levels: what they gave tells nothing now, how long they took does.
+    private readonly Dictionary<AreaId, AreaYield> _before = [];
+
     /// <summary>
     /// She chooses where to level at <paramref name="level"/>: what the areas gave her at it before a restart is known again. (It
     /// takes two trips to tell, and at each restart she made them in the poor areas again: 73 % of the time in those two that gave
@@ -82,6 +85,14 @@ public sealed class AreaDifficultyMemory
     /// </summary>
     public void Recall(int level, DateTime now)
     {
+        // (What an area gave at the level before is not what it gives now: ten levels above its monsters she gets a tenth.)
+        if (_level != level && _level > 0)
+        {
+            foreach (var (area, sum) in _trips)
+                _before[area] = new AreaYield(area, _level, sum.Experience, sum.Time, sum.Trips, _lastTrip.GetValueOrDefault(area));
+            _trips.Clear();
+        }
+
         _level = level;
         if (Yields is not { } yields || Who?.Invoke() is not { } who || who == _whose)
             return;
@@ -89,10 +100,14 @@ public sealed class AreaDifficultyMemory
         {
             _trips.Clear();
             _lastTrip.Clear();
+            _before.Clear();
         }
 
         _whose = who;
-        foreach (var known in yields.Load(who.Character, who.Difficulty).Where(y => y.Level == level && now - y.Last < Remembered))
+        var kept = yields.Load(who.Character, who.Difficulty);
+        foreach (var other in kept.Where(y => y.Level != level || now - y.Last >= Remembered))
+            _before.TryAdd(other.Area, other);
+        foreach (var known in kept.Where(y => y.Level == level && now - y.Last < Remembered))
             if (_trips.TryAdd(known.Area, (known.Experience, known.Time, known.Trips)))
                 _lastTrip[known.Area] = known.Last;
     }
@@ -100,7 +115,8 @@ public sealed class AreaDifficultyMemory
     private void Keep()
     {
         if (Yields is { } yields && _whose is { } who)
-            yields.Save(who.Character, who.Difficulty, _trips.Select(t => new AreaYield(t.Key, _level, t.Value.Experience, t.Value.Time, t.Value.Trips, _lastTrip.GetValueOrDefault(t.Key))));
+            yields.Save(who.Character, who.Difficulty, _trips.Select(t => new AreaYield(t.Key, _level, t.Value.Experience, t.Value.Time, t.Value.Trips, _lastTrip.GetValueOrDefault(t.Key)))
+                .Concat(_before.Values.Where(b => !_trips.ContainsKey(b.Area))));
     }
 
     /// <summary>A trip to level in <paramref name="area"/> begins (the last one's price is known now).</summary>
@@ -135,6 +151,22 @@ public sealed class AreaDifficultyMemory
     /// <summary>The experience a minute <paramref name="area"/> gave, over two trips or more; null when not known yet.</summary>
     public double? RateOf(AreaId area) =>
         _trips.TryGetValue(area, out var sum) && sum.Trips >= 2 && sum.Time > TimeSpan.Zero ? sum.Experience / sum.Time.TotalMinutes : null;
+
+    /// <summary>
+    /// How long a trip to <paramref name="area"/> takes, the way there and back and the new game with it, at whatever level it was
+    /// made; where she has not levelled yet, as long as those she knows take; null when there are none.
+    /// </summary>
+    /// <param name="area">The area.</param>
+    public TimeSpan? TripTo(AreaId area)
+    {
+        (TimeSpan Time, int Trips) Of(AreaId place) => _trips.TryGetValue(place, out var now) ? (now.Time, now.Trips)
+            : _before.TryGetValue(place, out var then) ? (then.Time, then.Trips) : default;
+        var own = Of(area);
+        if (own.Trips > 0)
+            return own.Time / own.Trips;
+        var all = _trips.Keys.Union(_before.Keys).Select(Of).Where(t => t.Trips > 0).ToList();
+        return all.Count == 0 ? null : all.Aggregate(TimeSpan.Zero, (sum, t) => sum + t.Time) / all.Sum(t => t.Trips);
+    }
 
     /// <summary>A memory read from, and kept in, <paramref name="store"/>.</summary>
     public AreaDifficultyMemory(IAreaDifficultyStore store)

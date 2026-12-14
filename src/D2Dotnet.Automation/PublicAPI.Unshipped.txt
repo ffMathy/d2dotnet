@@ -1943,3 +1943,5 @@ D2Dotnet.Automation.Persistence.FoughtPlaces.Known(D2Dotnet.AreaId place) -> boo
 D2Dotnet.Automation.Persistence.FoughtPlaces.Note(D2Dotnet.AreaId place, double said, double took) -> void
 const D2Dotnet.Automation.Goals.PlaceDanger.TooMuchUntried = 0.45 -> double
 const D2Dotnet.Automation.Persistence.FoughtPlaces.Enough = 10 -> int
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.TripTo(D2Dotnet.AreaId area) -> System.TimeSpan?
+D2Dotnet.Automation.Activities.LevellingAreaSelector.PerMinute(D2Dotnet.AreaId area, int characterLevel) -> double

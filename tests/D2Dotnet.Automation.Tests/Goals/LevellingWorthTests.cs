@@ -92,6 +92,76 @@ public sealed class LevellingWorthTests
     }
 
     [Fact]
+    public void A_level_on_what_an_area_gave_is_forgotten_and_how_long_a_trip_takes_is_not()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
+            {
+                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Her", Difficulty.Nightmare),
+            };
+            var memory = Started();
+            memory.Recall(66, Start);
+            Assert.Null(memory.TripTo(AreaId.GreatMarsh));
+            for (var trip = 0; trip < 2; trip++)
+            {
+                memory.TripBegins(AreaId.GreatMarsh, Start.AddMinutes(4 * trip));
+                memory.TripEnds(100_000, 0.01, Start.AddMinutes(4 * trip + 4));
+            }
+
+            // Levelled without a restart, and then one trip elsewhere: kept across a restart too.
+            memory.Recall(67, Start.AddMinutes(8));
+            Assert.Null(memory.RateOf(AreaId.GreatMarsh));
+            memory.TripBegins(AreaId.RuinedFane, Start.AddMinutes(8));
+            memory.TripEnds(10_000, 0.01, Start.AddMinutes(9));
+            var after = Started();
+            after.Recall(67, Start.AddMinutes(10));
+            foreach (var one in new[] { memory, after })
+            {
+                Assert.Null(one.RateOf(AreaId.GreatMarsh));
+                Assert.Equal(4, one.TripTo(AreaId.GreatMarsh)!.Value.TotalMinutes, 0.01);
+                Assert.Equal(1, one.TripTo(AreaId.RuinedFane)!.Value.TotalMinutes, 0.01);
+                // Where she has not been: as long as the three trips took.
+                Assert.Equal(3, one.TripTo(AreaId.RiverOfFlame)!.Value.TotalMinutes, 0.01);
+            }
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [GoldenFact]
+    public void A_place_is_ranked_by_what_it_gives_a_minute_the_trip_with_it()
+    {
+        var data = GoldenGame.Install!.Data;
+        var bot = new LevellingFundsFarmingTests.FakeLevelling
+        {
+            Me = LevellingFundsFarmingTests.Her(67, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare }, Safe = _ => true,
+        };
+        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore());
+        void Trips(AreaId area, double experience, double minutes)
+        {
+            for (var trip = 0; trip < 2; trip++)
+            {
+                memory.TripBegins(area, Start);
+                memory.TripEnds(experience, 0.01, Start.AddMinutes(minutes));
+                memory.TripBegins(AreaId.DenOfEvil, Start.AddMinutes(minutes));
+            }
+        }
+
+        Trips(AreaId.FlayerJungle, 70_000, 3);
+        var selector = bot.Selector(data, memory);
+        // Measured there; elsewhere the tables over the time the known trips took.
+        Assert.Equal(70_000 / 3.0, selector.PerMinute(AreaId.FlayerJungle, 67), 1.0);
+        Assert.Equal(selector.ExperienceOf(AreaId.RiverOfFlame, 67) / 3.0, selector.PerMinute(AreaId.RiverOfFlame, 67), 1.0);
+        foreach (var area in new[] { AreaId.RiverOfFlame, AreaId.CityOfTheDamned, AreaId.PlainsOfDespair, AreaId.DuranceOfHateLevel2, AreaId.FlayerJungle, AreaId.DisusedReliquary })
+            Console.WriteLine($"GIVES {area} {selector.ExperienceOf(area, 67):0} {selector.PerMinute(area, 67):0}");
+        Assert.True(selector.PerMinute(AreaId.RiverOfFlame, 67) > selector.PerMinute(AreaId.FlayerJungle, 67));
+    }
+
+    [Fact]
     public async Task She_levels_where_it_gives_the_most_and_leaves_what_gives_much_less()
     {
         var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = At(0) };
