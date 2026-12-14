@@ -2,3 +2,55 @@
 static D2Dotnet.Overlay.OverlayText.Now(string! step, D2Dotnet.Game.OpenMenus menus, bool dead) -> string!
 D2Dotnet.Overlay.OverlayScene.Rewards.get -> string!
 D2Dotnet.Overlay.OverlayScene.Rewards.set -> void
+D2Dotnet.Overlay.CharacterPanelModel.Difficulty.get -> D2Dotnet.Difficulty?
+D2Dotnet.Overlay.CharacterPanelModel.Difficulty.init -> void
+D2Dotnet.Overlay.Contributors.CharacterPanel.CharacterPanel(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Data.GameDatabase? data = null, System.Func<D2Dotnet.Difficulty?>? difficulty = null) -> void
+D2Dotnet.Overlay.Contributors.Possessions
+D2Dotnet.Overlay.Contributors.Possessions.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.Possessions.Of(D2Dotnet.Game.Inventory! inventory) -> D2Dotnet.Overlay.ItemsPanelModel!
+D2Dotnet.Overlay.Contributors.Possessions.Possessions(D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Overlay.ItemLine
+D2Dotnet.Overlay.ItemLine.<Clone>$() -> D2Dotnet.Overlay.ItemLine!
+D2Dotnet.Overlay.ItemLine.Base.get -> string!
+D2Dotnet.Overlay.ItemLine.Base.init -> void
+D2Dotnet.Overlay.ItemLine.Deconstruct(out string! Name, out string! Base, out D2Dotnet.Game.ItemQuality Quality, out bool IsRuneword, out string! Specs) -> void
+D2Dotnet.Overlay.ItemLine.Equals(D2Dotnet.Overlay.ItemLine? other) -> bool
+D2Dotnet.Overlay.ItemLine.IsRuneword.get -> bool
+D2Dotnet.Overlay.ItemLine.IsRuneword.init -> void
+D2Dotnet.Overlay.ItemLine.ItemLine(string! Name, string! Base, D2Dotnet.Game.ItemQuality Quality, bool IsRuneword, string! Specs) -> void
+D2Dotnet.Overlay.ItemLine.Name.get -> string!
+D2Dotnet.Overlay.ItemLine.Name.init -> void
+D2Dotnet.Overlay.ItemLine.Quality.get -> D2Dotnet.Game.ItemQuality
+D2Dotnet.Overlay.ItemLine.Quality.init -> void
+D2Dotnet.Overlay.ItemLine.Specs.get -> string!
+D2Dotnet.Overlay.ItemLine.Specs.init -> void
+D2Dotnet.Overlay.ItemsPanelModel
+D2Dotnet.Overlay.ItemsPanelModel.<Clone>$() -> D2Dotnet.Overlay.ItemsPanelModel!
+D2Dotnet.Overlay.ItemsPanelModel.Belt.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Overlay.ItemsPanelModel.Belt.init -> void
+D2Dotnet.Overlay.ItemsPanelModel.Carried.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.ItemLine!>!
+D2Dotnet.Overlay.ItemsPanelModel.Carried.init -> void
+D2Dotnet.Overlay.ItemsPanelModel.Equals(D2Dotnet.Overlay.ItemsPanelModel? other) -> bool
+D2Dotnet.Overlay.ItemsPanelModel.IsEmpty.get -> bool
+D2Dotnet.Overlay.ItemsPanelModel.ItemsPanelModel() -> void
+D2Dotnet.Overlay.ItemsPanelModel.Plain.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Overlay.ItemsPanelModel.Plain.init -> void
+D2Dotnet.Overlay.ItemsPanelModel.Stashed.get -> int
+D2Dotnet.Overlay.ItemsPanelModel.Stashed.init -> void
+D2Dotnet.Overlay.ItemsPanelModel.Worn.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.ItemLine!>!
+D2Dotnet.Overlay.ItemsPanelModel.Worn.init -> void
+D2Dotnet.Overlay.OverlayScene.Items.get -> D2Dotnet.Overlay.ItemsPanelModel?
+D2Dotnet.Overlay.OverlayScene.Items.set -> void
+D2Dotnet.Overlay.OverlayScene.Menus.get -> D2Dotnet.Game.OpenMenus
+D2Dotnet.Overlay.OverlayScene.Menus.set -> void
+override D2Dotnet.Overlay.ItemLine.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.ItemLine.GetHashCode() -> int
+override D2Dotnet.Overlay.ItemLine.ToString() -> string!
+override D2Dotnet.Overlay.ItemsPanelModel.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.ItemsPanelModel.GetHashCode() -> int
+override D2Dotnet.Overlay.ItemsPanelModel.ToString() -> string!
+static D2Dotnet.Overlay.ItemLine.operator !=(D2Dotnet.Overlay.ItemLine? left, D2Dotnet.Overlay.ItemLine? right) -> bool
+static D2Dotnet.Overlay.ItemLine.operator ==(D2Dotnet.Overlay.ItemLine? left, D2Dotnet.Overlay.ItemLine? right) -> bool
+static D2Dotnet.Overlay.ItemsPanelModel.operator !=(D2Dotnet.Overlay.ItemsPanelModel? left, D2Dotnet.Overlay.ItemsPanelModel? right) -> bool
+static D2Dotnet.Overlay.ItemsPanelModel.operator ==(D2Dotnet.Overlay.ItemsPanelModel? left, D2Dotnet.Overlay.ItemsPanelModel? right) -> bool
+*REMOVED*D2Dotnet.Overlay.Contributors.CharacterPanel.CharacterPanel(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Data.GameDatabase? data = null) -> void
