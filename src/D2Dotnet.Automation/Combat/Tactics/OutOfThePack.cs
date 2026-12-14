@@ -35,8 +35,8 @@ public sealed class OutOfThePack : IFightTactic
     private const int MostHops = 25;
 
     // The will-o'-wisps: their lightning reaches her wherever she hops to.
-    private static bool IsWisp(MonsterId kind) => kind.ToString() is var name && Wisps.Any(w => name.StartsWith(w, StringComparison.Ordinal));
-    private static readonly string[] Wisps = ["Gloam", "SwampGhost", "BurningSoul", "BlackSoul"];
+    private static bool IsWisp(MonsterId kind) => kind.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
+        is "Gloam" or "SwampGhost" or "BurningSoul" or "BlackSoul";
 
     private readonly MonsterQueries _monsters;
     private readonly IMovement _movement;
