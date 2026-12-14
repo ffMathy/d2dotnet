@@ -292,9 +292,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
-        // (A Meteor at her own feet, or on her mercenary's spot: the CrowdBlast's.)
+        // (A Meteor at her own feet, on her mercenary's spot, or where a pack will be when it falls: the CrowdBlast's.)
         if (Tactics is { } before)
+        {
             await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
+            // (That cast may have been the very skill: the game casts no other yet, so the next best meanwhile.)
+            if (skill is { } same && Cooling(same))
+                skill = Choose(_player.Player(), target);
+        }
+
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
         // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
         if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
@@ -335,7 +341,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
                     if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
                         continue;
-                    Casts.Cast(chosen);
+                    Casts.Cast(chosen, aim.Position);
                     return;
                 }
 

@@ -31,13 +31,20 @@ public sealed record CrowdBlastOptions
     /// <summary>The mercenary has not moved for longer than this: he holds them where the blast falls.</summary>
     public TimeSpan MercenaryStill { get; init; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>So many must stand in the blast as it comes down for one aimed ahead of them: the one shot at and two others.</summary>
+    public int Ahead { get; init; } = 3;
+
+    /// <summary>How far from where it comes down the blast hits, in subtiles (one less than skills.txt's 6 for the Meteor).</summary>
+    public int Radius { get; init; } = 5;
+
     /// <summary>The skill's level at the least (a level 1 Meteor hurts next to nothing, and its cast holds her there).</summary>
     public int MinimumLevel { get; init; } = 10;
 }
 
 /// <summary>
 /// Monsters closing in on her, more than three: a blast called down on her own spot (a Meteor), where they stand when it
-/// falls. The same on her mercenary's, when he stands and holds them. Her spells hurt neither of them.
+/// falls. The same on her mercenary's, when he stands and holds them, and on the spot where three or more will be as it
+/// comes down, going on as they go (<see cref="BlastForecast"/>). Her spells hurt neither of them.
 /// </summary>
 public sealed class CrowdBlast : IAttackTactics
 {
@@ -54,6 +61,10 @@ public sealed class CrowdBlast : IAttackTactics
     private readonly SkillCooldowns _cooldowns;
     private readonly CrowdBlastOptions _options;
     private readonly ILogger _logger;
+    private readonly BlastForecast _forecast;
+
+    // The last one aimed ahead, until it has come down: what came of it is logged.
+    private (BlastForecast.Spot Spot, DateTimeOffset Lands)? _aimedAhead;
 
     /// <summary>The blasts of <paramref name="options"/>, cast at the ground.</summary>
     /// <param name="reader">The mercenary.</param>
@@ -85,6 +96,7 @@ public sealed class CrowdBlast : IAttackTactics
         ArgumentNullException.ThrowIfNull(cooldowns);
         (_reader, _monsters, _motion, _player, _mana, _caster, _keys, _aim, _input, _clock, _cooldowns) =
             (reader, monsters, motion, player, mana, caster, keys, aim, input, clock, cooldowns);
+        _forecast = new BlastForecast(motion);
         (_options, _logger) = (options ?? new CrowdBlastOptions(), logger ?? NullLogger.Instance);
     }
 
@@ -95,6 +107,7 @@ public sealed class CrowdBlast : IAttackTactics
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
+        LogHowItWent();
         if (Blast(player) is not { } skill)
             return false;
         var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95).ToList();
@@ -107,12 +120,45 @@ public sealed class CrowdBlast : IAttackTactics
             && !closing.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, player.Position, $"at her own feet: {Kinds(closing)} closing in on her", cancellationToken).ConfigureAwait(false);
 
-        if (_reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= _options.Reach)
-                .MinBy(m => m.Position.DistanceTo(player.Position)) is { } mercenary
+        var his = _reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= _options.Reach)
+            .MinBy(m => m.Position.DistanceTo(player.Position));
+        if (his is { } mercenary
             && _motion.StillFor(mercenary) is var still && still > _options.MercenaryStill
             && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd && !round.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, mercenary.Position, $"on her mercenary's spot: {Kinds(round)} round him, and he has stood there for {still.TotalSeconds:F0} s", cancellationToken).ConfigureAwait(false);
-        return false;
+
+        // Where several will be when it comes down, though none of them is there yet.
+        if (SkillCooldowns.FallOf(skill) is not { Ticks: > 0 } fall)
+            return false;
+        // (The blast leaves her hands half way through the cast.)
+        var ahead = fall + TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25);
+        IReadOnlyCollection<Point> fronts = his is null ? [player.Position] : [player.Position, his.Position];
+        // (Those the one still falling will hit are not aimed at again.)
+        var open = near.Where(m => _forecast.PositionIn(m, ahead, fronts) is { } there && !_cooldowns.FallingOn(skill, there, _options.Radius + 1));
+        if (_forecast.Best(open, ahead, _options.Radius, fronts, at => at.DistanceTo(player.Position) <= _options.Reach) is not { } spot
+            // (Coming down on herself it takes a crowd, as above: the cast holds her there while they come.)
+            || spot.Hit.Count < (spot.At.DistanceTo(player.Position) <= _options.Radius ? _options.Crowd : _options.Ahead)
+            || spot.At.DistanceTo(player.Position) <= _options.Near && spot.Hit.Any(_monsters.ExplodesOnDeath))
+            return false;
+        var moving = spot.Hit.Count(m => _motion.VelocityOf(m) is not (0, 0));
+        if (!await CastAsync(player, skill, spot.At, $"where {Kinds(spot.Hit)} will be when it falls ({moving} of them on the move)", cancellationToken).ConfigureAwait(false))
+            return false;
+        _aimedAhead = (spot, _clock.Time.GetUtcNow() + fall);
+        return true;
+    }
+
+    // What became of those the last one was aimed ahead of, read as it comes down: how good the forecast is.
+    private void LogHowItWent()
+    {
+        if (_aimedAhead is not { } last || _clock.Time.GetUtcNow() < last.Lands)
+            return;
+        _aimedAhead = null;
+        if (_clock.Time.GetUtcNow() - last.Lands > TimeSpan.FromSeconds(1))
+            return; // (too late to tell where they stood)
+        var now = _reader.ReadMonsters().Where(m => m.LifePercent > 0).ToDictionary(m => m.Id);
+        var there = last.Spot.Hit.Count(m => now.TryGetValue(m.Id, out var alive) && alive.Position.DistanceTo(last.Spot.At) <= _options.Radius + 1);
+        var gone = last.Spot.Hit.Count(m => !now.ContainsKey(m.Id));
+        CombatLog.Line(_logger, $"The blast came down: of {last.Spot.Hit.Count} expected there {there} were, {last.Spot.Hit.Count - there - gone} were elsewhere, {gone} dead or out of sight.");
     }
 
     /// <summary>Those of <paramref name="enemies"/> at her already, or near and nearer than a moment ago.</summary>
@@ -152,7 +198,7 @@ public sealed class CrowdBlast : IAttackTactics
         }
 
         if (went)
-            _cooldowns.Cast(skill);
+            _cooldowns.Cast(skill, at);
         CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall.");
         return went;
     }

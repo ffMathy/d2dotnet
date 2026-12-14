@@ -378,7 +378,6 @@ D2Dotnet.Automation.Combat.SkillCooldowns
 D2Dotnet.Automation.Combat.SorceressMeteorTactics.Cooldowns.get -> D2Dotnet.Automation.Combat.SkillCooldowns?
 D2Dotnet.Automation.Combat.SorceressMeteorTactics.Cooldowns.init -> void
 D2Dotnet.Automation.Combat.SkillCooldowns.SkillCooldowns(System.TimeProvider! time) -> void
-D2Dotnet.Automation.Combat.SkillCooldowns.Cast(D2Dotnet.SkillId skill) -> void
 static D2Dotnet.Automation.Combat.SkillTableAttack.ResistanceOf(D2Dotnet.SkillId skill) -> D2Dotnet.StatId?
 D2Dotnet.Automation.Combat.SkillCooldowns.Cooling(D2Dotnet.SkillId skill) -> bool
 D2Dotnet.Automation.Combat.CrowdBlast.CrowdBlast(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillKeyBinder! keys, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.SkillCooldowns! cooldowns, D2Dotnet.Automation.Combat.CrowdBlastOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
@@ -816,3 +815,30 @@ const D2Dotnet.Automation.Items.BasePrices.ClearlyBetter = 30 -> double
 const D2Dotnet.Automation.Items.BasePrices.GoldPerPoint = 100 -> int
 static D2Dotnet.Automation.Items.BasePrices.AtMost(D2Dotnet.Data.ItemInfo! kind) -> int
 static D2Dotnet.Automation.Items.BasePrices.Worth(double gain) -> int
+D2Dotnet.Automation.Combat.BlastForecast
+D2Dotnet.Automation.Combat.BlastForecast.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, System.TimeSpan ahead, int radius, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Point>! fronts, System.Func<D2Dotnet.Point, bool>? allowed = null) -> D2Dotnet.Automation.Combat.BlastForecast.Spot?
+D2Dotnet.Automation.Combat.BlastForecast.BlastForecast(D2Dotnet.Automation.Combat.MonsterMotionTracker! motion) -> void
+D2Dotnet.Automation.Combat.BlastForecast.PositionIn(D2Dotnet.Game.Monster! monster, System.TimeSpan ahead, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Point>! fronts) -> D2Dotnet.Point?
+D2Dotnet.Automation.Combat.BlastForecast.Spot
+D2Dotnet.Automation.Combat.BlastForecast.Spot.<Clone>$() -> D2Dotnet.Automation.Combat.BlastForecast.Spot!
+D2Dotnet.Automation.Combat.BlastForecast.Spot.At.get -> D2Dotnet.Point
+D2Dotnet.Automation.Combat.BlastForecast.Spot.At.init -> void
+D2Dotnet.Automation.Combat.BlastForecast.Spot.Deconstruct(out D2Dotnet.Point At, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! Hit) -> void
+D2Dotnet.Automation.Combat.BlastForecast.Spot.Equals(D2Dotnet.Automation.Combat.BlastForecast.Spot? other) -> bool
+D2Dotnet.Automation.Combat.BlastForecast.Spot.Hit.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Combat.BlastForecast.Spot.Hit.init -> void
+D2Dotnet.Automation.Combat.BlastForecast.Spot.Spot(D2Dotnet.Point At, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! Hit) -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Ahead.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Ahead.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Radius.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Radius.init -> void
+D2Dotnet.Automation.Combat.MonsterMotionTracker.VelocityOf(D2Dotnet.Game.Monster! monster) -> (double X, double Y)?
+D2Dotnet.Automation.Combat.SkillCooldowns.Cast(D2Dotnet.SkillId skill, D2Dotnet.Point? at = null) -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.FallingOn(D2Dotnet.SkillId skill, D2Dotnet.Point at, int within) -> bool
+const D2Dotnet.Automation.Items.GearEvaluator.GoldAtHand = 10 -> int
+override D2Dotnet.Automation.Combat.BlastForecast.Spot.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Combat.BlastForecast.Spot.GetHashCode() -> int
+override D2Dotnet.Automation.Combat.BlastForecast.Spot.ToString() -> string!
+static D2Dotnet.Automation.Combat.BlastForecast.Spot.operator !=(D2Dotnet.Automation.Combat.BlastForecast.Spot? left, D2Dotnet.Automation.Combat.BlastForecast.Spot? right) -> bool
+static D2Dotnet.Automation.Combat.BlastForecast.Spot.operator ==(D2Dotnet.Automation.Combat.BlastForecast.Spot? left, D2Dotnet.Automation.Combat.BlastForecast.Spot? right) -> bool
+static D2Dotnet.Automation.Combat.SkillCooldowns.FallOf(D2Dotnet.SkillId skill) -> System.TimeSpan
