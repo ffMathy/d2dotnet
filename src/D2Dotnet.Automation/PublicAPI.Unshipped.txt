@@ -163,3 +163,15 @@ const D2Dotnet.Automation.Combat.MercenaryBossFight.Close = 9 -> int
 const D2Dotnet.Automation.Combat.MercenaryBossFight.Far = 18 -> int
 const D2Dotnet.Automation.Combat.MercenaryBossFight.Guards = 20 -> int
 static D2Dotnet.Automation.Combat.MercenaryBossFight.Aside(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, D2Dotnet.Point boss) -> D2Dotnet.Point?
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Alive.get -> System.Collections.Generic.ISet<int>!
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.ChaosSanctuaryProgress() -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Dead.get -> System.Collections.Generic.ISet<int>!
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.ForgetGame() -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.MercenaryTrips.get -> int
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.MercenaryTrips.set -> void
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Open.get -> System.Collections.Generic.ISet<D2Dotnet.ObjectId>!
+D2Dotnet.Automation.Quests.ActQuestRoles.Field.get -> D2Dotnet.Automation.Survival.FieldMode?
+D2Dotnet.Automation.Quests.ActQuestRoles.Field.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Sanctuary.get -> D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress!
+D2Dotnet.Automation.Quests.ActQuestRoles.Sanctuary.init -> void

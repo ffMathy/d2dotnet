@@ -52,7 +52,7 @@ internal sealed class ListLogger : ILogger
 internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, ILevelExplorer, INearbyFight, IBossFight, IObjectUse,
     ILevelPresets, IQuestLoot, ICarriedItems, INpcTalk, IAreaTransitionWaiter, IWaypointActivation, ITransmuter, IWeaponSwap, IScreenshots,
     IActMap, IWalkableGround, IWaypointRegistry, INewGames, ICinematics, INpcMenu, INpcDialogOpener, IGameInput, IQuestLogProof, IRewardAnvil, IMonsterFight,
-    ITownPortalHere, IQuestPanels, ICursorClearer, IManaTopUp
+    ITownPortalHere, IQuestPanels, ICursorClearer, IManaTopUp, IHurtCheck
 {
     /// <summary>Where she stands at first.</summary>
     public static readonly Point Start = new(1000, 1000);
@@ -121,6 +121,24 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
 
     public bool TransmuteFails { get; set; }
 
+    /// <summary>What the field is played for.</summary>
+    public FieldMode Field { get; } = new();
+
+    /// <summary>The profile she plays with.</summary>
+    public CharacterProfile Profile { get; set; } = Profiles.FireSorceress;
+
+    /// <summary>Bosses no fight kills.</summary>
+    public HashSet<UnitId> Undying { get; } = [];
+
+    /// <summary>The highest fire resistance her fire hurts a monster through; null: not asked.</summary>
+    public int? FireHurtsUpTo { get; set; }
+
+    bool IHurtCheck.CanHurt(MainPlayer player, Monster target)
+    {
+        var kind = Database.Monsters.Find(target.Class)!;
+        return kind.ResistancesIn(On).Of(StatId.FireResist) + (target.Mods.Contains(9) ? 50 : 0) <= FireHurtsUpTo;
+    }
+
     // (Each act's areas are numbered from its town on.)
     public AreaId Town => TownNpcs.All.Last(t => t.Town <= Her.Area).Town;
 
@@ -131,9 +149,9 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
     /// <summary>The real quests' services over this fake's roles (with the quest weapons unless <paramref name="equipment"/> is false).</summary>
     public QuestServices Services(ILogger? logger = null, bool equipment = true) =>
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
-            new ActQuestRoles(Database, this, () => Profiles.FireSorceress,
-                new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => throw new NotSupportedException("The quests ask not what hurts a monster."))),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases },
+            new ActQuestRoles(Database, this, () => Profile,
+                new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => FireHurtsUpTo is null ? throw new NotSupportedException("The quests ask not what hurts a monster.") : this)),
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, Field = Field },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     public T Read<T>(string read) => (T)(read switch
@@ -211,7 +229,7 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
     public bool FightBoss(Func<Monster, bool> isBoss, string name)
     {
         Calls.Add($"FightBoss {name}");
-        if (!ReadMonsters().Any(isBoss))
+        if (!ReadMonsters().Any(isBoss) || ReadMonsters().Any(m => isBoss(m) && Undying.Contains(m.Id)))
             return false;
         Put("Monsters", ReadMonsters().Where(m => !isBoss(m)).ToList());
         return true;

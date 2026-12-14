@@ -1154,6 +1154,7 @@ Kept by singletons, and cleared by the `IGameLifecycleHandler`s of section 7.3, 
 | `_cursedSince` | `CurseEvasion` tactic state (since 2026-12-14: whether she hopped for the curse) |
 | `_lastPotion`, `_lastHealing`, `_lastMana`, `_lifeAtHealing`, `_lastRejuvenation`, `_lifeSeen` | `PotionDrinker` state and `VitalsHistory` (read by `DiabloBeamDodge` through the interface, not by hidden coupling) |
 | `LastFlinch` | `PlayerStateTracker` |
+| The seals open and the seal bosses dead | `ChaosSanctuaryProgress`, forgotten with the game |
 | `Bot._travelling` | a field of `MoveContext` (per call) |
 | `_walkPath`, `_teleportPath` | `WalkSession` (per call) |
 | `_usingObject`, `_openingDoor` | gone: `InterjectionRunner` never nests |
@@ -5722,6 +5723,11 @@ levels 59 to 61, each cause read in the log before it was changed:
   and Diablo waits for his death. "Left for another game" never ends there. With a profile whose `ImmunityFallback` names the
   mercenary (the Sorceress's does now) and him alive, she fights what she can about the boss, keeps 9 to 18 from him and logs
   his life every 5 s; it is given up when the mercenary dies or takes nothing off him for a minute.
+- *The Sanctuary is entered from cleared ground, a side at a time* (`DiabloSealsTactic`, `ChaosSanctuaryProgress`). The seals
+  nearest first led through the middle by teleport (32 to 47 monsters in sight), and the seal boss came on top of them. Now a
+  portal at the entrance, `FieldMode.Clearing` until the seals are done, and De Seis, the Infector, the Vizier in that order.
+  A seal boss a fight leaves alive is gone back to (and named when he stays so) rather than Diablo waited for; a town trip is
+  gone on from. Before the Vizier a build he is immune to has its mercenary alive (`NeedTownException`, twice a game).
 
 ### 12.3 Order and parallel work
 

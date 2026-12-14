@@ -1,0 +1,29 @@
+namespace D2Dotnet.Automation.Quests.Act4;
+
+/// <summary>
+/// What is done of the Chaos Sanctuary in this game: the seals open and the seal bosses dead, so that a trip to town in
+/// between is gone on from, not begun anew. Forgotten with the game.
+/// </summary>
+public sealed class ChaosSanctuaryProgress
+{
+    /// <summary>The seals she opened.</summary>
+    public ISet<ObjectId> Open { get; } = new HashSet<ObjectId>();
+
+    /// <summary>The seal bosses killed (superuniques.txt's rows).</summary>
+    public ISet<int> Dead { get; } = new HashSet<int>();
+
+    /// <summary>The seal bosses a fight ended with still alive.</summary>
+    public ISet<int> Alive { get; } = new HashSet<int>();
+
+    /// <summary>How many times she went to town for her mercenary.</summary>
+    public int MercenaryTrips { get; set; }
+
+    /// <summary>A new game: the Sanctuary is shut again.</summary>
+    public void ForgetGame()
+    {
+        Open.Clear();
+        Dead.Clear();
+        Alive.Clear();
+        MercenaryTrips = 0;
+    }
+}

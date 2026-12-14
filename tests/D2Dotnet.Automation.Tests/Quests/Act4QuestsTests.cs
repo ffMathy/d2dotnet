@@ -1,9 +1,11 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act4;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -180,12 +182,19 @@ public sealed class Act4QuestsTests
         Assert.True(bot.Calls.IndexOf("WearOldWeapon HellforgeHammer 7") < bot.Calls.IndexOf("Proof the soulstone not smashed"));
     }
 
+    // (Until 2026-12-14 the nearest first: the seals are 1, 3, 2 from the entrance here.)
     [Fact]
-    public async Task The_seals_are_opened_nearest_first_their_bosses_fought_then_Diablo_at_the_star()
+    public async Task The_seals_are_opened_a_side_at_a_time_their_bosses_fought_then_Diablo_at_the_star()
     {
         var (bot, services, log) = World();
         SealsWorld(bot);
-        bot.OnTopUpMana = _ => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) });
+        var clearing = new List<bool>();
+        bot.OnUse += _ => clearing.Add(bot.Field.Clearing);
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) });
+        };
         var quest = new TerrorsEnd(services, new DiabloSealsTactic(services));
 
         Assert.Equal(QuestId.Act4TerrorsEnd, quest.Quest);
@@ -193,41 +202,54 @@ public sealed class Act4QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo ChaosSanctuary",
-            "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss StormCaster", "FightNearby 30", "PickUpNearby 30",
-            "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss OblivionKnight", "FightNearby 30", "PickUpNearby 30",
-            "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal2", "FightBoss VenomLord", "FightNearby 30", "PickUpNearby 30",
+            "TravelTo ChaosSanctuary", "OpenPortalHere",
+            "TopUpMana 70", "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
+            "TopUpMana 70", "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
+            "TopUpMana 70", "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
             "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "PickUpNearby 30",
         ], bot.Calls);
         Assert.Equal(
         [
-            "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
-            "Seal boss StormCaster (superunique 36) 5 away: fighting it.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
-            "Seal boss OblivionKnight (superunique 38) 5 away: fighting it.", "Terror's End: to DiabloSeal2.", "DiabloSeal2 is open.",
-            "Seal boss VenomLord (superunique 37) 5 away: fighting it.", "Diablo killed.", "Terror's End: the quest log has not moved on.",
+            "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
+            "Lord De Seis is 5 away: fighting him.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
+            "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
+            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Terror's End: the quest log has not moved on.",
         ], log.Lines);
         Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits);
+        // The way to the seals is fought clear, as a level is for its monsters; after them no longer.
+        Assert.Equal([true, true, true], clearing);
+        Assert.False(bot.Field.Clearing);
     }
 
     [Fact]
-    public async Task A_seal_boss_not_met_at_its_seal_is_hunted_round_the_seals_and_Diablo_waited_for_again()
+    public async Task A_seal_boss_not_met_at_its_seal_is_hunted_there_and_Diablo_waited_for_again()
     {
         var (bot, services, log) = World();
         SealsWorld(bot);
-        var topUps = 0;
-        bot.OnTopUpMana = _ => bot.Put("Monsters", ++topUps == 1
-            // (Lord De Seis comes out late, by the far seal; Diablo only once he is dead.)
-            ? new List<Monster> { Unit(MonsterId.VenomLord, new Point(1310, 1000), MonsterType.SuperUnique, id: 77, superUnique: 37) }
-            : new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
+        var called = bot.OnUse!;
+        // (Lord De Seis comes out late, by his seal; Diablo only once he is dead.)
+        bot.OnUse = seal =>
+        {
+            called(seal);
+            if (seal == ObjectId.DiabloSeal3)
+                bot.Put("Monsters", new List<Monster>());
+        };
+        var waits = 0;
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", ++waits == 1
+                    ? new List<Monster> { Unit(MonsterId.OblivionKnight, new Point(1210, 1000), MonsterType.SuperUnique, id: 77, superUnique: 37) }
+                    : new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
+        };
         var tactic = new DiabloSealsTactic(services);
 
         Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
         Assert.Contains("Diablo did not come: hunting the seal bosses still alive round the seals.", log.Lines);
         Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
-        Assert.Contains("WalkTo (1300, 1000) within 8", bot.Calls);
-        Assert.Equal(2, bot.Calls.Count(c => c == "FightBoss VenomLord"));
-        Assert.Equal(2, bot.Calls.Count(c => c == "TopUpMana 70"));
+        Assert.Equal(["WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal))); // (his seal only)
+        Assert.Single(bot.Calls, "FightBoss Lord De Seis");
         Assert.Equal("Proof Diablo killed", bot.Calls[^1]);
     }
 
@@ -241,8 +263,83 @@ public sealed class Act4QuestsTests
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
 
         Assert.Equal("Diablo did not come (a seal boss still alive?).", stuck.Message);
-        Assert.Equal(3, bot.Calls.Count(c => c == "TopUpMana 70"));
+        Assert.Equal(6, bot.Calls.Count(c => c == "TopUpMana 70")); // (each side's, and each wait's)
         Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
+    }
+
+    [Fact]
+    public async Task A_seal_boss_a_fight_leaves_alive_is_gone_back_to_before_Diablo_is_waited_for_and_named_when_he_stays_so()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.Undying.Add(new UnitId(96)); // (the Infector)
+        var tactic = new DiabloSealsTactic(services);
+
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal("The Infector of Souls is still alive: Diablo does not come while he is.", stuck.Message);
+        Assert.Equal(2, log.Lines.Count(l => l == "The Infector of Souls is still alive: back to him before Diablo."));
+        Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
+    }
+
+    [Fact]
+    public async Task Back_from_town_the_seals_open_and_their_dead_are_not_gone_to_again()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        var called = bot.OnUse!;
+        bot.OnUse = seal =>
+        {
+            called(seal);
+            if (seal == ObjectId.DiabloSeal5)
+                throw new NeedTownException("Her belt is empty.");
+        };
+        var tactic = new DiabloSealsTactic(services);
+        await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.False(bot.Field.Clearing);
+        bot.Calls.Clear();
+        bot.OnUse = called;
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
+        };
+
+        Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal(["OpenPortalHere", "TopUpMana 70", "WalkTo (1300, 1000) within 6"], bot.Calls.Take(3));
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("WalkTo (1100", StringComparison.Ordinal) || c.StartsWith("WalkTo (1200", StringComparison.Ordinal));
+        // A new game: all of it again.
+        services.Acts.Sanctuary.ForgetGame();
+        Assert.Empty(services.Acts.Sanctuary.Open);
+        Assert.Empty(services.Acts.Sanctuary.Dead);
+    }
+
+    // Nightmare's Grand Vizier is immune to fire (monstats.txt's 75, fire enchanted): a Fire Sorceress needs her mercenary.
+    [GoldenFact]
+    public async Task Before_the_Grand_Vizier_she_goes_to_town_for_a_dead_mercenary_twice_at_most()
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var log = new ListLogger();
+        var services = bot.Services(log);
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        var tactic = new DiabloSealsTactic(services);
+        for (var trip = 0; trip < 2; trip++)
+        {
+            var need = await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+            Assert.Equal("Only her mercenary can hurt the Grand Vizier of Chaos, and he is not with her: to town for him.", need.Message);
+        }
+
+        Assert.DoesNotContain("UseObject DiabloSeal5", bot.Calls);
+        Assert.Contains("UseObject DiabloSeal1", bot.Calls);
+        // (No gold for him: on without him, rather than to town for ever.)
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.Contains("UseObject DiabloSeal5", bot.Calls);
+        Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and she has none: on without him.", log.Lines);
     }
 
     [Fact]
@@ -320,24 +417,26 @@ public sealed class Act4QuestsTests
         };
     }
 
-    // Three of the five seals placed (and in sight, idle), the star; each seal opened calls its boss beside it.
+    // Three of the five seals placed, one of each side (and in sight, idle), the star; each seal opened calls its boss beside it.
     private static void SealsWorld(FakeQuestBot bot)
     {
+        // (Whom her spells do not hurt is not asked: no game's tables here.)
+        bot.Profile = Profiles.FireSorceress with { Immunity = ImmunityFallback.Default };
         bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
-        bot.Presets[ObjectId.DiabloSeal2] = new Point(1300, 1000);
+        bot.Presets[ObjectId.DiabloSeal5] = new Point(1300, 1000);
         bot.Presets[ObjectId.DiabloSeal3] = new Point(1200, 1000);
         bot.Presets[ObjectId.DiabloStartPoint] = Star;
         bot.Show(
             new GameObject { Id = new UnitId(51), Class = ObjectId.DiabloSeal1, Position = new Point(1100, 1000) },
-            new GameObject { Id = new UnitId(52), Class = ObjectId.DiabloSeal2, Position = new Point(1300, 1000) },
+            new GameObject { Id = new UnitId(52), Class = ObjectId.DiabloSeal5, Position = new Point(1300, 1000) },
             new GameObject { Id = new UnitId(53), Class = ObjectId.DiabloSeal3, Position = new Point(1200, 1000) });
         bot.OnUse = used =>
         {
             var (kind, superUnique) = used switch
             {
-                ObjectId.DiabloSeal1 => (MonsterId.StormCaster, 36),
-                ObjectId.DiabloSeal2 => (MonsterId.VenomLord, 37),
-                _ => (MonsterId.OblivionKnight, 38),
+                ObjectId.DiabloSeal1 => (MonsterId.VenomLord, 36),
+                ObjectId.DiabloSeal5 => (MonsterId.StormCaster, 38),
+                _ => (MonsterId.OblivionKnight, 37),
             };
             bot.Put("Monsters", new List<Monster>
             {

@@ -18,9 +18,15 @@ namespace D2Dotnet.Automation.Quests.Act4;
 // 56; the Chaos Sanctuary with no seal fails with the old line, checked before the visit (VisitAllPresets would word it
 // its own way). Stage 64: asynchronous (FightAsync is the old Fight, each step and wait awaited, the token passed down).
 
+// (2026-12-14, runs 2653 to 2665: the seals nearest first took her by teleport through the middle, 32 to 47 monsters in
+// sight at once, and a seal boss on top of them: driven out or dead within a minute at each. Now a portal at the entrance,
+// the way to each side fought clear as a level is for its monsters (FieldMode.Clearing: what is in reach before the next
+// hop, half the mana kept), one side at a time, and what is done kept for the way back from town.)
+
 /// <summary>
-/// Diablo in the Chaos Sanctuary: the five seals opened (the nearest next), the Grand Vizier of Chaos, Lord De Seis and
-/// the Infector of Souls killed as they come, then Diablo, who comes only once they are dead, at the star's centre.
+/// Diablo in the Chaos Sanctuary: a town portal at the entrance, the way fought clear, and the seals a side at a time:
+/// Lord De Seis's, the Infector of Souls's, then the Grand Vizier of Chaos's, each side's boss killed before the next;
+/// then Diablo, who comes only once they are dead, at the star's centre.
 /// </summary>
 public sealed class DiabloSealsTactic : IBossTactic
 {
@@ -28,10 +34,25 @@ public sealed class DiabloSealsTactic : IBossTactic
     public static readonly IReadOnlyList<ObjectId> Seals =
         [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4, ObjectId.DiabloSeal5];
 
-    // The seal bosses (superuniques.txt): the Infector of Souls, Lord De Seis and the Grand Vizier of Chaos.
-    private static readonly ImmutableArray<int> SealBosses = [36, 37, 38];
+    private sealed record Side(int Boss, string Name, ImmutableArray<ObjectId> Seals);
+
+    // The seal bosses (superuniques.txt's rows) with their seals (objects.txt's 392 to 396), in the order they are taken:
+    // one seal calls Lord De Seis, two the Infector of Souls (the log's: DiabloSeal1 opened, the Infector came) and two the
+    // Grand Vizier of Chaos, who is immune to fire from Nightmare on and is taken with all else dead.
+    private static readonly ImmutableArray<Side> Sides =
+    [
+        new(37, "Lord De Seis", [ObjectId.DiabloSeal3]),
+        new(36, "the Infector of Souls", [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2]),
+        new(38, "the Grand Vizier of Chaos", [ObjectId.DiabloSeal4, ObjectId.DiabloSeal5]),
+    ];
+
+    // Back to town for her mercenary twice a game at most: a third time he is not to be had (no gold).
+    private const int MostMercenaryTrips = 2;
 
     private readonly QuestServices _services;
+
+    private ChaosSanctuaryProgress Progress => _services.Acts.Sanctuary;
+
     /// <summary>The seals and Diablo through <paramref name="services"/>.</summary>
     public DiabloSealsTactic(QuestServices services)
     {
@@ -61,13 +82,19 @@ public sealed class DiabloSealsTactic : IBossTactic
         if (!Seals.Any(s => bot.PresetPosition(s) is not null))
             throw new NavigationStuckException("The Chaos Sanctuary places no seals.");
         var star = bot.PresetPosition(ObjectId.DiabloStartPoint) ?? Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().First();
-        await new QuestSteps(_services, "Terror's End")
-            .VisitAllPresets(Seals, async (_, ct) =>
-            {
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "TerrorsEndQuest.Run", ct).ConfigureAwait(false);
-                await FightSealBossesAsync(ct).ConfigureAwait(false);
-            })
-            .RunAsync(cancellationToken).ConfigureAwait(false);
+        await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
+        var field = bot.Acts.Field;
+        if (field is not null)
+            field.Clearing = true;
+        try
+        {
+            await TakeSidesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (field is not null)
+                field.Clearing = false;
+        }
 
         bot.Proof("the seals open");
         bool DiabloNear() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m));
@@ -94,15 +121,11 @@ public sealed class DiabloSealsTactic : IBossTactic
             if (hunt >= 2)
                 throw new NavigationStuckException("Diablo did not come (a seal boss still alive?).");
             Log("Diablo did not come: hunting the seal bosses still alive round the seals.");
-            var spots = Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
-            while (spots.Count > 0)
-            {
-                var here = bot.Player().Position;
-                var spot = spots.MinBy(p => here.DistanceTo(p));
-                spots.Remove(spot);
-                await bot.WalkToAsync(spot, arriveWithin: 8, until: () => SealBossInSight() is not null, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await FightSealBossesAsync(cancellationToken).ConfigureAwait(false);
-            }
+            // (Those not seen dead; all of them when every one is thought to be.)
+            var missing = Sides.Where(s => !Progress.Dead.Contains(s.Boss)).SelectMany(s => s.Seals).ToList();
+            Progress.Dead.Clear();
+            var spots = (missing.Count > 0 ? missing : Seals).Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
+            await HuntAsync(spots, cancellationToken).ConfigureAwait(false);
         }
 
         if (!await bot.FightBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -114,13 +137,100 @@ public sealed class DiabloSealsTactic : IBossTactic
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
+    // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.
+    private async Task TakeSidesAsync(CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        foreach (var side in Sides)
+        {
+            var shut = side.Seals.Where(s => !Progress.Open.Contains(s) && bot.PresetPosition(s) is not null).ToList();
+            if (shut.Count == 0)
+            {
+                // (Opened before a trip to town, and its boss not met: he waits there.)
+                if (!Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss))
+                    await HuntAsync(side.Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList(), cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            await ReadyForAsync(side, cancellationToken).ConfigureAwait(false);
+            await new QuestSteps(bot, "Terror's End")
+                .VisitAllPresets(shut, async (seal, ct) =>
+                {
+                    Progress.Open.Add(seal);
+                    await bot.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "TerrorsEndQuest.Run", ct).ConfigureAwait(false);
+                    await FightSealBossesAsync(ct).ConfigureAwait(false);
+                })
+                .RunAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        for (var hunt = 0; Sides.FirstOrDefault(s => Progress.Alive.Contains(s.Boss)) is { } alive; hunt++)
+        {
+            if (hunt >= 2)
+                throw new NavigationStuckException($"{Titled(alive.Name)} is still alive: Diablo does not come while he is.");
+            Log($"{Titled(alive.Name)} is still alive: back to him before Diablo.");
+            await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
+            await HuntAsync(alive.Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList(), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static string Titled(string name) => char.ToUpperInvariant(name[0]) + name[1..];
+
+    // Before a side: her mana up, and her mercenary alive when only he can hurt its boss.
+    private async Task ReadyForAsync(Side side, CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        await bot.TopUpManaAsync(70, cancellationToken).ConfigureAwait(false);
+        if (!bot.Profile.Immunity.Mercenary || !ImmuneToHer(side.Boss))
+            return;
+        bool Beside() => bot.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent > 0);
+        // (He comes after her a moment later than her hop.)
+        if (Beside() || await bot.Clock.UntilAsync(Beside, TimeSpan.FromSeconds(3), "TerrorsEndQuest.ForHim", cancellationToken).ConfigureAwait(false))
+            return;
+        if (Progress.MercenaryTrips >= MostMercenaryTrips)
+        {
+            Log($"Only a mercenary can hurt {side.Name}, and she has none: on without him.");
+            return;
+        }
+
+        Progress.MercenaryTrips++;
+        throw new NeedTownException($"Only her mercenary can hurt {side.Name}, and he is not with her: to town for him.");
+    }
+
+    // Whether none of her attacks hurts the super unique of this row, by the game's tables (he is not there yet).
+    private bool ImmuneToHer(int boss)
+    {
+        var data = _services.Data;
+        return data.SuperUniques.Find(boss) is { } unique && data.Monsters.FirstOrDefault(m => m.Code == unique.MonsterCode) is { } kind
+            && _services.Acts.Monsters.IsImmune(_services.Player(), new Monster
+            {
+                Class = kind.Id,
+                Type = MonsterType.SuperUnique,
+                SuperUniqueId = boss,
+                Mods = [.. new[] { unique.Mods.First, unique.Mods.Second, unique.Mods.Third }.Where(m => m != 0)],
+            });
+    }
+
+    // Round the spots, the nearest next, for the seal bosses about them.
+    private async Task HuntAsync(List<Point> spots, CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        while (spots.Count > 0)
+        {
+            var here = bot.Player().Position;
+            var spot = spots.MinBy(p => here.DistanceTo(p));
+            spots.Remove(spot);
+            await bot.WalkToAsync(spot, arriveWithin: 8, until: () => SealBossInSight() is not null, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await FightSealBossesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     // The nearest seal boss alive within 60.
     private Monster? SealBossInSight()
     {
         var bot = _services;
         var here = bot.Player().Position;
         return bot.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && here.DistanceTo(m.Position) <= 60
-                                             && (m.SuperUniqueId is { } id ? SealBosses.Contains(id) : m.Type == MonsterType.SuperUnique))
+                                             && (m.SuperUniqueId is { } id ? Sides.Any(s => s.Boss == id) : m.Type == MonsterType.SuperUnique))
             .MinBy(m => here.DistanceTo(m.Position));
     }
 
@@ -142,8 +252,23 @@ public sealed class DiabloSealsTactic : IBossTactic
 
             if (boss is null)
                 return;
-            Log($"Seal boss {boss.Class} (superunique {boss.SuperUniqueId}) {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting it.");
-            await bot.FightBossAsync(m => m.Id == boss.Id, boss.Class.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            var name = Sides.FirstOrDefault(s => s.Boss == boss.SuperUniqueId)?.Name ?? boss.Class.ToString();
+            Log($"{Titled(name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting him.");
+            // (Still alive when a fight of him ends otherwise, a trip to town among it: kept so until he is seen dead.)
+            if (boss.SuperUniqueId is { } id)
+                Progress.Alive.Add(id);
+            if (!await bot.FightBossAsync(m => m.Id == boss.Id, name, cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                Log($"{Titled(name)} is not dead yet.");
+                return;
+            }
+
+            if (boss.SuperUniqueId is { } dead)
+            {
+                Progress.Alive.Remove(dead);
+                Progress.Dead.Add(dead);
+            }
+
             await bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -151,8 +276,8 @@ public sealed class DiabloSealsTactic : IBossTactic
 }
 
 /// <summary>
-/// Terror's End: the five seals of the Chaos Sanctuary opened (the nearest next), the Grand Vizier of Chaos, Lord De
-/// Seis and the Infector of Souls killed as they come, then Diablo at the star's centre (<see cref="DiabloSealsTactic"/>).
+/// Terror's End: the five seals of the Chaos Sanctuary opened a side at a time, Lord De Seis, the Infector of Souls and
+/// the Grand Vizier of Chaos killed as they come, then Diablo at the star's centre (<see cref="DiabloSealsTactic"/>).
 /// </summary>
 // Stage 57 of docs/architecture.md: the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim onto QuestActivity, its
 // seals and Diablo the DiabloSealsTactic beside it.

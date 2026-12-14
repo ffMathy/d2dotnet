@@ -11,6 +11,7 @@ using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -43,6 +44,8 @@ public static partial class AutomationServiceCollectionExtensions
         // The inventory and Charsi's imbue panel, as the quests click them.
         services.TryAddSingleton<IQuestPanels>(sp => new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()));
 
+        services.TryAddSingleton<ChaosSanctuaryProgress>();
+
         // What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.
         services.TryAddSingleton(sp =>
         {
@@ -53,7 +56,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<IWalkableGround>(), sp.Get<IWaypointRegistry>(),
                     sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<INpcMenu>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
                     sp.Get<IQuestLogProof>(), sp.Get<IRewardAnvil>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
-                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>() },
+                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>() },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>());
         });
         // The catalogue of the quests (shared by the run and the agent).

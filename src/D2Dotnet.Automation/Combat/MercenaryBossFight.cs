@@ -94,7 +94,7 @@ public sealed class MercenaryBossFight
         var outer = _reporter.Step;
         var fought = new Dictionary<UnitId, int>();
         var (least, lessAt, loggedAt, started, stepped) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue);
-        Log($"{name} resists every skill she has: her mercenary fights him, she stays near.");
+        Log($"{name} resists every skill she has: her mercenary fights it, she stays near.");
         try
         {
             while (true)
@@ -104,20 +104,20 @@ public sealed class MercenaryBossFight
                 var about = _reader.ReadMonsters();
                 if (about.FirstOrDefault(isBoss) is not { } boss || boss.LifePercent is null or 0)
                     return true;
-                _reporter.Step = $"her mercenary fights {name}, whom her spells do not hurt ({boss.LifePercent}% of his life left)";
+                _reporter.Step = $"her mercenary fights {name}, whom nothing of hers hurts ({boss.LifePercent}% life left)";
                 var now = Now();
                 if (boss.GetStat(StatId.Life) is { } life && life < least)
                     (least, lessAt) = (life, now);
                 if (Mercenary() is not { } mercenary)
                 {
-                    Log($"{name}: her mercenary is dead after {(now - started).TotalSeconds:0} s, {boss.LifePercent}% of the boss's life left.");
+                    Log($"{name}: her mercenary is dead after {(now - started).TotalSeconds:0} s, {boss.LifePercent}% of the boss left.");
                     return false;
                 }
 
                 if (now - loggedAt >= LogEvery)
                 {
                     loggedAt = now;
-                    Log($"{name}: {boss.LifePercent}% of his life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from him, she {me.Position.DistanceTo(boss.Position):0}.");
+                    Log($"{name}: {boss.LifePercent}% life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from it, she {me.Position.DistanceTo(boss.Position):0}.");
                 }
 
                 // What she can hurt about her: hers to fight, so that he is left to the boss.
@@ -133,7 +133,7 @@ public sealed class MercenaryBossFight
 
                 if (now - lessAt > NoProgress)
                 {
-                    Log($"{name}: the mercenary took nothing off him for {NoProgress.TotalSeconds:0} s, {boss.LifePercent}% left.");
+                    Log($"{name}: the mercenary took nothing off it for {NoProgress.TotalSeconds:0} s, {boss.LifePercent}% left.");
                     return false;
                 }
 

@@ -9,14 +9,25 @@ Infector of Souls) are dead. The sanctuary's layout differs per game, and a seal
 
 ## How it is done
 
-1. **The seals, nearest first.** The map says where they are. At each she clears round it, clicks it until it is open, and
-   watches five seconds, within 60 subtiles, for a boss. One second within 45 missed Lord De Seis.
-2. **Each seal boss** is fought with the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter), then what is left of his pack, then the loot.
-3. **Mana before Diablo.** She fills it to 70% and goes to the star. Once she met him with 2%, after the teleports between the
+1. **A way out at the entrance.** A town portal is opened where she comes in, and left standing.
+2. **The way fought clear.** Until the seals are done the level is fought as one cleared for its monsters
+   ([`FieldMode.Clearing`](xref:D2Dotnet.Automation.Survival.FieldMode)): what is in reach is fought before the next hop, and half the mana is kept. Teleporting
+   to the nearest seal took her through the middle, with 32 to 47 monsters awake at once.
+3. **A side at a time**, with her mana at 70% first: Lord De Seis's seal, the Infector of Souls's two, then the Grand Vizier of
+   Chaos's two. At each seal she clears round it, clicks it until it is open, and watches five seconds, within 60 subtiles,
+   for a boss. One second within 45 missed Lord De Seis.
+4. **Each seal boss** is fought with the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter), then what is left of his pack, then the loot. One still alive
+   after the fight is gone back to, twice at most, before Diablo is waited for.
+5. **The Grand Vizier is fire enchanted**, on a kind that resists 75% of fire in Nightmare: no fire hurts him, in any game. A
+   build whose attacks do not hurt him leaves him to the mercenary ([`MercenaryBossFight`](xref:D2Dotnet.Automation.Combat.MercenaryBossFight)): she fights his guards and stays
+   near. Without a living mercenary she goes to town for him before that side, twice a game at most.
+6. **Mana before Diablo.** She fills it to 70% and goes to the star. Once she met him with 2%, after the teleports between the
    seals.
-4. **The wait**, up to 20 seconds. If he does not come, a seal boss is alive: she goes round the seals again and fights
-   whoever is there, twice at most, then gives up the try.
-5. **The fight**, in a hit-and-run level, so with a town portal standing first ([`PortalFirstBossTactic`](xref:D2Dotnet.Automation.Combat.PortalFirstBossTactic)).
+7. **The wait**, up to 20 seconds. If he does not come, a seal boss was missed: she goes round the seals of those not seen dead
+   and fights whoever is there, twice at most, then gives up the try.
+8. **The fight**, in a hit-and-run level, so with a town portal standing first ([`PortalFirstBossTactic`](xref:D2Dotnet.Automation.Combat.PortalFirstBossTactic)).
+
+What is open and who is dead is kept for the game ([`ChaosSanctuaryProgress`](xref:D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress)), so a trip to town does not begin it anew.
 
 ## The lightning
 
