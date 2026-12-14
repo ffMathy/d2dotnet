@@ -54,10 +54,15 @@ public sealed record SurvivalOptions
 
     /// <summary>
     /// Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster within 10:
-    /// she leaves this much higher (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's
-    /// Catacombs).
+    /// she leaves this much higher with a unique or a champion about (a cursed unique Afflicted took her from 55% to 1% in
+    /// a second in Nightmare's Catacombs) or <see cref="CurseCrowd"/> of them; half as much with half as many, and no
+    /// higher for fewer.
     /// </summary>
     public int CurseMargin { get; init; } = 20;
+
+    /// <summary>How many monsters within 15 make the whole <see cref="CurseMargin"/> count.</summary>
+    // (Nightmare, run 2659 at 04:34:27: out of the game at 59% life, cursed, with one plain monster near.)
+    public int CurseCrowd { get; init; } = 6;
 
     /// <summary>A healing potion below this life while none works.</summary>
     public int HealBelow { get; init; } = 70;

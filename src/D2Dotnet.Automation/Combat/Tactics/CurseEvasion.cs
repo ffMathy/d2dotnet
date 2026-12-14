@@ -8,39 +8,52 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the curse's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
-// comments; when the curse came is this tactic's (the bot's _cursedSince, section 8.3), kept across fights as it was. The
+// Stage 35 of docs/architecture.md: the curse's rule of Bot.Fight's loop (Bot.Fight.cs); whether she hopped for the curse is this tactic's (section 8.3), kept across fights. The
 // curses are the survival policy's (DefaultSurvivalPolicy.DangerousCurses, as Bot.DangerousCurses was), the town the
 // act's (as the Traveler's Town reads it), the time the clock's. Stage 41: the hops away are blinks of the movement's
 // (IMovement.Can(Blink) fleeing, then Move with only a blink, no walk after it as before), not a Teleport by name.
 
+// (Until 2026-12-14 she hopped off any monster within 14, up to eight times a fight for 12 s from the curse's start, and stood
+// waiting with none near. Runs 2659 to 2663: 71 hops at 24 mana, 1,700 in all, some seven full pools, not a shot fired
+// meanwhile; in 40 of them a single monster was near, and 22 casts were at the spot she stood on or short of any clear one.)
+
 /// <summary>
-/// Cursed with one that multiplies what she takes: out of reach by Teleport and no casting until it wears off (up to
-/// 12 s, 8 hops a fight); without Teleport or the mana for it, the fight goes on.
+/// Cursed with one that multiplies what she takes, three or more monsters on their way to her: one hop right out of them, to
+/// a landing clear of them all. Once a curse; but for that the fight goes on: what cursed her dies by her attacks, not by
+/// waiting.
 /// </summary>
 public sealed class CurseEvasion : IFightTactic
 {
+    /// <summary>How many monsters, and how near, she hops away from while cursed.</summary>
+    public const int Crowd = 3, Near = 14;
+
+    // Not seen cursed for this long (no fight meanwhile), the next time she is it is another curse.
+    private static readonly TimeSpan AnotherCurse = TimeSpan.FromSeconds(15);
+
     private readonly MonsterQueries _monsters;
     private readonly HazardService _hazards;
     private readonly IActMap _acts;
     private readonly IMovement _movement;
     private readonly IActivityReporter _reporter;
-    private readonly IGameClock _clock;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly TeleportPlanner? _casts;
 
-    private DateTime _cursedSince = DateTime.MinValue;
+    // When she was last seen cursed, and whether she hopped for that curse.
+    private DateTime _seen = DateTime.MinValue;
+    private bool _hopped;
 
-    /// <summary>Waits out or teleports away from a dangerous curse.</summary>
+    /// <summary>Teleports once away from a crowd while a dangerous curse is on her.</summary>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="hazards">The fire on the ground (not hopped into).</param>
     /// <param name="acts">The act's generated map.</param>
     /// <param name="movement">The blink away (a teleport) and whether she can.</param>
     /// <param name="reporter">The step on the panel.</param>
-    /// <param name="clock">The curse's time, and the wait.</param>
+    /// <param name="clock">The curse's time.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
     public CurseEvasion(MonsterQueries monsters, HazardService hazards, IActMap acts, IMovement movement, IActivityReporter reporter,
-        IGameClock clock, ILogger? logger = null)
+        IGameClock clock, ILogger? logger = null, TeleportPlanner? casts = null)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(hazards);
@@ -48,17 +61,12 @@ public sealed class CurseEvasion : IFightTactic
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_monsters, _hazards, _acts, _movement, _reporter, _clock, _time) = (monsters, hazards, acts, movement, reporter, clock, clock.Time);
+        (_monsters, _hazards, _acts, _movement, _reporter, _time, _casts) = (monsters, hazards, acts, movement, reporter, clock.Time, casts);
         _logger = logger ?? NullLogger.Instance;
     }
 
     /// <inheritdoc/>
     public int Order => 400;
-
-    /// <summary>When the curse on her came (DateTime.MinValue when none is).</summary>
-    public DateTime CursedSince => _cursedSince;
-
-    private void Log(string line) => CombatLog.Line(_logger, line);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
@@ -68,50 +76,31 @@ public sealed class CurseEvasion : IFightTactic
     public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var session = context.Session;
-        var player = context.Player;
-        var (id, name) = (session.Id, session.Name);
-        // Cursed with one that multiplies what she takes (the Oblivion Knights' Lower Resist, Amplify Damage and
-        // Decrepify: her resistances below zero, physical damage doubled): out of reach by Teleport and no casting
-        // until it wears off (up to 12 s a fight, 8 hops); without Teleport or the mana for it, the fight goes on.
-        // (One window per curse, not per fight: Lower Resist lasts long, and fight after fight of hops at 25% mana
-        // got nothing killed in the Chaos Sanctuary.)
-        if (player.States.Where(DefaultSurvivalPolicy.DangerousCurses.Contains).ToList() is { Count: > 0 } curses && player.Area != Town)
+        var (session, player) = (context.Session, context.Player);
+        var curses = player.States.Where(DefaultSurvivalPolicy.DangerousCurses.Contains).ToList();
+        if (curses.Count == 0 || player.Area == Town)
         {
-            if (_cursedSince == DateTime.MinValue)
-                _cursedSince = Now();
-            if (Now() - _cursedSince < TimeSpan.FromSeconds(12))
-            {
-                var closeBy = _monsters.Enemies(player.Position, 14).ToList();
-                if (closeBy.Count == 0)
-                {
-                    _reporter.Step = $"waiting out {string.Join(", ", curses)} (fighting {name} {id.Value})";
-                    (session.LastAttackAt, session.Started) = (Now(), session.Attacks == 0 ? Now() : session.Started);
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Fight", cancellationToken: cancellationToken).ConfigureAwait(false);
-                    return TacticResult.Handled;
-                }
-
-                var grid = context.Grid;
-                if (session.CurseHops < 8 && _movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true))
-                    && _monsters.Enemies(player.Position, 40).ToList() is var curseRing
-                    && grid.FindPathTo(player.Position, p => curseRing.All(m => p.DistanceTo(m.Position) >= 16) && !HazardService.InFire(p, _hazards.GroundFire()), maxLength: 35) is { Count: > 1 } safe)
-                {
-                    session.CurseHops++;
-                    Log($"Cursed ({string.Join(", ", curses)}) with {closeBy.Count} monsters within 14: teleporting away until it wears off.");
-                    _reporter.Step = $"teleporting away from {string.Join(", ", curses)}";
-                    // (A hop reaches about 18 steps: the path's 30th step left her where she stood, half the time.)
-                    await _movement.MoveAsync(new MoveRequest(safe[Math.Min(safe.Count - 1, 18)]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    (session.LastAttackAt, session.Started) = (Now(), session.Attacks == 0 ? Now() : session.Started);
-                    return TacticResult.Handled;
-                }
-            }
-        }
-        else if (_cursedSince != DateTime.MinValue)
-        {
-            Log($"The curse has worn off after {(Now() - _cursedSince).TotalSeconds:F0} s: fighting again.");
-            _cursedSince = DateTime.MinValue;
+            _hopped = false;
+            return TacticResult.Pass;
         }
 
-        return TacticResult.Pass;
+        var now = Now();
+        if (now - _seen > AnotherCurse)
+            _hopped = false;
+        _seen = now;
+        if (_hopped || _monsters.Enemies(player.Position, Near).Count() is var close && close < Crowd
+            || !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
+            return TacticResult.Pass;
+        var fire = _hazards.GroundFire();
+        var ring = _monsters.Enemies(player.Position, 45).Select(m => m.Position).ToList();
+        if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire)) is not { } to)
+            return TacticResult.Pass;
+        _hopped = true;
+        session.CurseHops++;
+        _reporter.Step = $"teleporting out of {close} monsters round her while cursed";
+        if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
+            return TacticResult.Pass;
+        CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.DistanceTo(to)):0} from the nearest.");
+        return TacticResult.Handled;
     }
 }

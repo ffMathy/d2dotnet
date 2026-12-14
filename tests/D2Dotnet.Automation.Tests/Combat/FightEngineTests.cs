@@ -161,56 +161,65 @@ public sealed partial class FightEngineTests
 
     // ---- CurseEvasion ----
 
+    // (Until 2026-12-14 she waited 12 s with none close, and hopped off a single one up to eight times a fight.)
     [Fact]
-    public async Task Cursed_with_none_close_she_waits_it_out_and_the_fight_start_moves_on()
+    public async Task Cursed_with_none_or_only_two_close_she_fights_on()
     {
         var f = new Fixture();
         f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage] };
         var tactic = f.Curse();
         var context = f.Context(Foe(1, new Point(130, 100)));
-        var started = context.Session.Started;
-        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
-        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
-        Assert.Equal("waiting out AmplifyDamage (fighting Zombie 1)", f.Reporter.Step);
-        Assert.Equal(["Fight"], f.Clock.Waits);
-        Assert.True(context.Session.Started > started);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        f.World.Monsters.AddRange([Foe(1, new Point(105, 100)), Foe(2, new Point(106, 100))]);
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        Assert.Empty(f.Clock.Waits);
+        Assert.Empty(f.Movement.Blinks);
     }
 
     [Fact]
-    public async Task Cursed_with_monsters_close_she_teleports_away_eight_times_at_most()
+    public async Task Cursed_in_a_crowd_she_hops_clear_of_them_all_once_a_curse()
     {
         var f = new Fixture();
         f.Roles.Her = f.Roles.Her with { States = [StateId.LowerResist] };
-        f.World.Monsters.Add(Foe(1, new Point(105, 100)));
+        f.World.Monsters.AddRange([Foe(1, new Point(105, 100)), Foe(2, new Point(106, 102)), Foe(3, new Point(105, 98))]);
         var tactic = f.Curse();
         var context = f.Context(f.World.Monsters[0]);
-        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
-        var to = Assert.Single(f.Movement.Blinks);
-        Assert.True(to.Point.DistanceTo(new Point(105, 100)) >= 16 || to.Point.DistanceTo(Here) >= 18);
-        Assert.True(to.Quick && to.Fleeing);
-        Assert.Contains("Cursed (LowerResist) with 1 monsters within 14: teleporting away until it wears off.", f.CurseLines.Lines);
-        // No mana for it, or eight hops done: the fight goes on.
-        context.Session.CurseHops = 8;
-        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
-        context.Session.CurseHops = 0;
+        // No mana for it: the fight goes on, and the hop is still hers.
         f.Movement.Blink = false;
-        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+        f.Movement.Blink = true;
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        var to = Assert.Single(f.Movement.Blinks);
+        Assert.All(f.World.Monsters, m => Assert.True(to.Point.DistanceTo(m.Position) >= OutOfThePack.Clear));
+        Assert.InRange(to.Point.DistanceTo(Here), 10, OutOfThePack.Reach);
+        Assert.True(to.Quick && to.Fleeing);
+        Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("Cursed (LowerResist) with 3 monsters within 14: hopped out of them once", StringComparison.Ordinal));
+        // They come after her, in the next fight too: she shoots.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
+        // Off her, and cursed again: another hop. So too when she was not seen free of it between two fights.
+        f.Roles.Her = f.Roles.Her with { States = [] };
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        f.Roles.Her = f.Roles.Her with { States = [StateId.AmplifyDamage] };
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(60));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(f.World.Monsters[0])));
     }
 
     [Fact]
-    public async Task A_curse_is_evaded_for_twelve_seconds_and_its_end_is_logged()
+    public async Task Cursed_with_no_landing_clear_of_the_crowd_she_fights_on()
     {
         var f = new Fixture();
         f.Roles.Her = f.Roles.Her with { States = [StateId.Decrepify] };
-        var tactic = f.Curse();
-        var context = f.Context(Foe(1, new Point(130, 100)));
-        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
-        f.Clock.Fake.Advance(TimeSpan.FromSeconds(12));
-        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context))); // (twelve seconds of it: the fight goes on)
-        f.Roles.Her = f.Roles.Her with { States = [] };
-        Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(1, new Point(130, 100))))));
-        Assert.Contains(f.CurseLines.Lines, l => l.StartsWith("The curse has worn off after 12 s", StringComparison.Ordinal));
-        Assert.Equal(DateTime.MinValue, tactic.CursedSince);
+        // (They stand all round her, 10 apart, as far as a hop goes.)
+        for (var x = 70; x <= 130; x += 10)
+        {
+            for (var y = 70; y <= 130; y += 10)
+                f.World.Monsters.Add(Foe((uint)(x * 1000 + y), new Point(x, y)));
+        }
+
+        Assert.Equal(TacticResult.Pass, await f.Curse().TryAsync(f.Context(f.World.Monsters[0])));
+        Assert.Empty(f.Movement.Blinks);
     }
 
     [Fact]

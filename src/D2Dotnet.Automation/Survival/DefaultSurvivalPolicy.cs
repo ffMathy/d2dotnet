@@ -98,9 +98,10 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
             var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
                 && c.Carried.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
             // Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster
-            // close: 20 more (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's Catacombs).
+            // close: 20 more (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's Catacombs), less
+            // with few plain ones about.
             var cursedClose = c.States.Any(DangerousCurses.Contains) && about.Any(m => c.Position.DistanceTo(m.Position) <= 10);
-            var leaveAt = leaveBelowHere + (cursedClose ? options.CurseMargin : 0);
+            var leaveAt = leaveBelowHere + (cursedClose ? CurseMarginFor(about) : 0);
             if (life < leaveAt && CanRejuvenate())
                 return Rejuvenate($"{about.Count} monsters about, instead of leaving");
             if (life < leaveAt)
@@ -280,6 +281,12 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
 
         return SurvivalDecision.Continue;
     }
+
+    // How much higher she leaves while cursed: by how many there are to hit her through it, and whether one hits hard alone.
+    private int CurseMarginFor(IReadOnlyCollection<Monster> about) =>
+        about.Count >= options.CurseCrowd || about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion) ? options.CurseMargin
+        : about.Count * 2 >= options.CurseCrowd ? options.CurseMargin / 2
+        : 0;
 
     // In a hit-and-run level with her portal standing (anywhere in it) or a scroll for a new one: out by portal, not
     // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).

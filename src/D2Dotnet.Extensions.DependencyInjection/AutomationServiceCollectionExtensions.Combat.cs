@@ -121,7 +121,7 @@ public static partial class AutomationServiceCollectionExtensions
             new LightningDodge(hazards),
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
-            new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>()),
+            new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>()),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()),
             new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()),

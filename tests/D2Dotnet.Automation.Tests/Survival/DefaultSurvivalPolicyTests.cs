@@ -155,14 +155,19 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
-    public void A_dangerous_curse_with_a_monster_close_leaves_20_higher()
+    public void A_dangerous_curse_in_a_crowd_or_by_a_champion_leaves_20_higher()
     {
         var healing = BeltOf(Potion(PotionType.Healing, 0));
-        var context = Context(life: 40, belt: healing, enemies: [Foe(8)]) with { States = [StateId.AmplifyDamage] };
-        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 40% with 1 monsters about, cursed."), Policy.Evaluate(context));
+        var context = Context(life: 40, belt: healing, enemies: Pack(6, 8)) with { States = [StateId.AmplifyDamage] };
+        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 40% with 6 monsters about, cursed."), Policy.Evaluate(context));
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Enemies = [Foe(8, MonsterType.Champion)] }).Action);
+        // Three ordinary ones: half of it; one: a fight like any other (at 59% she left the game for it, 2026-12-14).
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = Pack(3, 8) }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Enemies = Pack(3, 8), Life = 30 }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(8)], Life = 30 }).Action);
         // Weaken does not count; nor a curse with the monster 12 away.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { States = [StateId.Weaken] }).Action);
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(12)] }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(12, MonsterType.Champion)] }).Action);
     }
 
     [Fact]

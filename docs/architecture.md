@@ -1151,7 +1151,7 @@ Kept by singletons, and cleared by the `IGameLifecycleHandler`s of section 7.3, 
 | The act map | `ActMapCache` keyed by (seed, difficulty, act), so a new game's is another |
 | `QuestsAct5._wavesBegunAt` | `BaalWavesTactic` state |
 | `Combat._seen` (monster stillness), `_lastSelfMeteor` | `MonsterMotionTracker`, `SorceressMeteorTactics` state |
-| `_cursedSince` | `CurseEvasion` tactic state |
+| `_cursedSince` | `CurseEvasion` tactic state (since 2026-12-14: whether she hopped for the curse) |
 | `_lastPotion`, `_lastHealing`, `_lastMana`, `_lifeAtHealing`, `_lastRejuvenation`, `_lifeSeen` | `PotionDrinker` state and `VitalsHistory` (read by `DiabloBeamDodge` through the interface, not by hidden coupling) |
 | `LastFlinch` | `PlayerStateTracker` |
 | `Bot._travelling` | a field of `MoveContext` (per call) |
@@ -5708,6 +5708,15 @@ level 59 with the runes of a Spirit and an Insight in the stash):
 Sources: the installed game's tables, https://maxroll.gg/d2/items/sockets (the caps, Larzuk, the cube's rolls) and
 https://locbones.github.io/D2R_DataGuide/ (the vendor columns). Deferred live check: the log's "On the ground:", "In ...'s
 shop:", "Larzuk's sockets wait:", "Asking ... for a ..." and "the cube gave the ..." lines, each against a screenshot.
+
+**The Chaos Sanctuary (2026-12-14, after runs 2653 to 2665).** What drove her out of it, or killed her, try after try at
+levels 59 to 61, each cause read in the log before it was changed:
+
+- *A curse is not waited out* (`CurseEvasion`, `SurvivalOptions.CurseCrowd`). She hopped off any monster within 14, eight
+  times a fight, and stood waiting with none near: 71 hops in five runs, 40 of them from a single monster, and the mana gone
+  with no shot fired. Now one hop a curse, out of three or more, to a landing clear of them all (`OutOfThePack.Landing`);
+  otherwise she fights. The leave level's `CurseMargin` counts whole with a unique or champion about or six monsters, half
+  with three, not at all for fewer. The golden fights' "cursed" lines changed for this, and only those.
 
 ### 12.3 Order and parallel work
 
