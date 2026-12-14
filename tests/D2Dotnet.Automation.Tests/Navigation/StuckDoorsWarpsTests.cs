@@ -239,6 +239,16 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
+    public void A_trap_door_opened_from_close_up_is_clicked_from_a_few_steps_off()
+    {
+        // (The sewers' in Lut Gholein: from 3 away no click took her down, from 4 and more each did.)
+        var me = new Point(100, 100);
+        Assert.InRange(CoverWarpObstacle.StepsOff(Open(), me, new Point(97, 100))![^1].DistanceTo(new Point(97, 100)), 5, 7);
+        Assert.Null(CoverWarpObstacle.StepsOff(Open(), me, new Point(104, 100)));
+        Assert.Null(CoverWarpObstacle.StepsOff(Corridor(), me, new Point(100, 100)));
+    }
+
+    [Fact]
     public async Task A_town_portal_over_the_warp_moves_the_aim_past_it()
     {
         var f = new Fixture();
@@ -486,7 +496,7 @@ public sealed class StuckDoorsWarpsTests
             [
                 new PortalOverWarpObstacle(reader),
                 new StandingOnWarpObstacle(Movement.Heart, Movement, Walker),
-                new CoverWarpObstacle(Movement.Heart, Navigation.Objects, Navigation, reader, data, Transitions, Clock),
+                new CoverWarpObstacle(Movement.Heart, Navigation.Objects, Navigation, reader, data, Transitions, Movement, Walker, Clock),
                 new LeverWarpObstacle(Navigation.Objects, reader, Clock),
             ];
         }

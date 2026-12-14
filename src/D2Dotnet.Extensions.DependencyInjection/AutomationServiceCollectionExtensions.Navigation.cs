@@ -113,7 +113,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IWalker>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<IActivityReporter>(), [
                 new LeverWarpObstacle(sp.Late<IObjectUse>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<LeverWarpObstacle>()),
                 new CoverWarpObstacle(sp.Get<HeartbeatPlayer>(), sp.Late<IObjectUse>(), sp.Get<IUnitClicks>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(),
-                    sp.Get<IAreaTransitionWaiter>(), sp.Get<IGameClock>(), sp.Log<CoverWarpObstacle>()),
+                    sp.Get<IAreaTransitionWaiter>(), sp.Get<IPlayerGrid>(), sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<CoverWarpObstacle>()),
                 new StandingOnWarpObstacle(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IWalker>(), sp.Log<StandingOnWarpObstacle>()),
                 new PortalOverWarpObstacle(sp.Get<GameReader>(), sp.Log<PortalOverWarpObstacle>()),
             ], sp.Log<WarpTraveler>()));

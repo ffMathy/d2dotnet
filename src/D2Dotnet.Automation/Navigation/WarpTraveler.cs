@@ -361,15 +361,17 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IAreaTransitionWaiter _transitions;
+    private readonly IPlayerGrid _grid;
+    private readonly IWalker _walker;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
     /// <summary>
     /// A handler that opens what covers the warp with <paramref name="objects"/>' object click (the ObjectInteractor,
-    /// taken late) and clicks it with <paramref name="clicks"/>.
+    /// taken late), steps off it with <paramref name="walker"/> and clicks it with <paramref name="clicks"/>.
     /// </summary>
     public CoverWarpObstacle(HeartbeatPlayer player, Lazy<IObjectUse> objects, IUnitClicks clicks, GameReader reader, GameDatabase data,
-        IAreaTransitionWaiter transitions, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
+        IAreaTransitionWaiter transitions, IPlayerGrid grid, IWalker walker, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(objects);
@@ -377,15 +379,31 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(transitions);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(clock);
         (_player, _objects, _clicks, _reader, _data, _transitions, _clock) = (player, objects, clicks, reader, data, transitions, clock);
+        (_grid, _walker) = (grid, walker);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
     /// <inheritdoc />
     public int Order => 200;
 
+    // Nearer than this to the cover, a click on it takes her nowhere.
+    private const double TooNear = 3.9;
+
     private void Log(string line) => NavigationLog.Line(_logger, line);
+
+    /// <summary>
+    /// The steps from <paramref name="me"/> to 5 to 7 off the <paramref name="cover"/>, when she is so near that a click on
+    /// it takes her nowhere; null when she is far enough off already, or there is no way off.
+    /// </summary>
+    public static IReadOnlyList<Point>? StepsOff(MapGrid grid, Point me, Point cover)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        return me.DistanceTo(cover) < TooNear && grid.FindPathTo(me, p => p.DistanceTo(cover) is >= 5 and <= 7, maxLength: 60) is { Count: > 1 } off ? off : null;
+    }
 
     /// <summary>Of <paramref name="objects"/>, what covers <paramref name="warp"/>, if anything.</summary>
     /// <param name="objects">The objects in sight.</param>
@@ -425,7 +443,16 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         }
 
-        Log($"Entering {destination} through the {cover.Class} at {cover.Position}.");
+        // Off it first when she opened it from closer than 4, as with a bare warp (see EnterWarpAsync): from there the click
+        // takes her nowhere. (The sewers' trap door: from 4 and more every click took her in, from 3 none of 15, 8 s each.)
+        var me = _player.Player().Position;
+        if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
+        {
+            Log($"{me.DistanceTo(cover.Position):0.0} from the {cover.Class}: {off.Count - 1} steps off it before the click.");
+            await _walker.WalkToAsync(grid, off[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        Log($"Entering {destination} through the {cover.Class} at {cover.Position}, {_player.Player().Position.DistanceTo(cover.Position):0.0} from it and {_player.Player().Position.DistanceTo(context.Warp.Position):0.0} from the warp.");
         var coverBox = _data.Objects.Find(cover.Class)?.Selection;
         if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, cover.Id, cover.Position, $"Object:{(int)cover.Class}", coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
         {
